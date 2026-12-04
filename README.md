@@ -1,10 +1,9 @@
 # Roblox games
 
-A new original Roblox game every other day, built and published automatically by a scheduled Claude session.
+A new original Roblox game every other day, from a random six-part idea roll (Goal, Setting, Genre, Art Style, Twist, Bonus), built and published automatically by a scheduled Claude session.
 
 | # | Game | Genre |
 |---|------|-------|
-| 001 | [Prism Drop](games/001-prism-drop) | Round-based survival |
 
 See `CLAUDE.md` for how each game is made, and `slots.json` for where they're published.
 
@@ -12,7 +11,7 @@ See `CLAUDE.md` for how each game is made, and `slots.json` for where they're pu
 
 ```bash
 cargo install rojo selene --locked
-scripts/check.sh 001-prism-drop
+scripts/check.sh <game-folder>
 ```
 
-Open `build/001-prism-drop.rbxl` in Roblox Studio to play-test.
+Open `build/<game-folder>.rbxl` in Roblox Studio to play-test.
