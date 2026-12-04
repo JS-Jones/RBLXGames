@@ -1,0 +1,6 @@
+{
+  "_note": "One entry per empty experience you created in Creator Hub. Fill universeId and placeId; leave game empty. publish.py fills the rest.",
+  "slots": [
+    { "universeId": null, "placeId": null, "game": null }
+  ]
+}
