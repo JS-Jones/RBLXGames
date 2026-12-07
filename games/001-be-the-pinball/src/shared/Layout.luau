@@ -21,10 +21,15 @@
 	                                               -- u = 0..1, returns table (x, y, h) of the orb centre
 	Layout.ArcRail = 1                            -- an Arc's solid face sits at r - ArcRail (the rail's half thickness)
 
-	Engineer moves (GDD 4.3 allows +-4 studs; recorded here and reported to the game-designer):
-	- SlingL/R corner C: (-40, 58) -> (-40, 61). At 58 the gap between C's post and the inlane separator SepL is only
-	  7.2 studs, so a normal ball (8) wedged in the inlane exit and the 3.4..8 clearance rule failed. At 61 it is 9.9.
-	  The kicking-face normal becomes (0.907, 0.422) (GDD: (0.92, 0.40)).
+	Engineer moves (GDD 4.3 allows +-4 studs; recorded here and reported to the game-designer). The headless M1 checks
+	found a pocket: the flipper's pivot knuckle (r 3.5) stood 5.9 studs proud of the inlane guide SepL, so a ball rolling
+	down the inlane stopped dead against it (touching a flipper, so the stuck kick never fired). Fixed by:
+	- Flipper pivots (+-31, 46) -> (+-31, 43.5). Rest tips now about (+-8.0, 31.3), up tips about (+-9.0, 57.3).
+	- SepL/R guide end (-+35, 44) -> (-+33.5, 47): the guide now runs flush onto the knuckle (bump -0.02, no gap).
+	- SlingL/R corner C (-+40, 58) -> (-+39, 61.5): keeps the inlane exit between C and the guide at 8.2 studs (it
+	  was 7.2: a normal ball wedged there, and the 3.4..8 clearance rule failed). Kick normal (0.896, 0.443).
+	- Ramp channel cap (-74, 206) -> (-58, 206) became a shallow peak through (-66, 210) (RampCapL, RampCapR): balls
+	  landed on the flat cap and rested there (the bot's only stuck kicks).
 	- The plunger lane floor is the segment (90, 9.5) -> (106, 9.5) with r 0.5, so its top is y 10 (GDD) and the ball
 	  rests at (98, 14).
 ]]
@@ -238,10 +243,10 @@ local function buildDefault(): LayoutData
 		local s = if side == "L" then -1 else 1
 		-- Outlane/inlane separator: capsule polyline r 1.2 plus a rubber post r 2.5
 		addSeg(seg("Sep" .. side .. "1", 76 * s, 112, 76 * s, 64, 1.2, "Wall", WALL_E))
-		addSeg(seg("Sep" .. side .. "2", 76 * s, 64, 35 * s, 44, 1.2, "Wall", WALL_E))
+		addSeg(seg("Sep" .. side .. "2", 76 * s, 64, 33.5 * s, 47, 1.2, "Wall", WALL_E))
 		addCircle(circle("SepPost" .. side, 76 * s, 112, 2.5, "Post", POST_E))
-		-- Rib slingshot: triangle A, B, C (C moved +3 in y, see the header)
-		local ax, ay, bx, by, cx, cy = 60 * s, 104, 60 * s, 70, 40 * s, 61
+		-- Rib slingshot: triangle A, B, C (C moved, see the header)
+		local ax, ay, bx, by, cx, cy = 60 * s, 104, 60 * s, 70, 39 * s, 61.5
 		local fx, fy = cx - ax, cy - ay
 		local flen = math.sqrt(fx * fx + fy * fy)
 		-- outward normal of A->C: perpendicular, pointing away from B
@@ -268,7 +273,8 @@ local function buildDefault(): LayoutData
 	-- Spine Ramp channel (left only)
 	addSeg(seg("RampWallL", -74, 140, -74, 206, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampWallR", -58, 140, -58, 206, RAIL_R, "Wall", WALL_E))
-	addSeg(seg("RampCap", -74, 206, -58, 206, RAIL_R, "Wall", WALL_E))
+	addSeg(seg("RampCapL", -74, 206, -66, 210, RAIL_R, "Wall", WALL_E))
+	addSeg(seg("RampCapR", -66, 210, -58, 206, RAIL_R, "Wall", WALL_E))
 	addCircle(circle("RampPostL", -74, 140, 2, "Post", POST_E))
 	addCircle(circle("RampPostR", -58, 140, 2, "Post", POST_E))
 
@@ -300,7 +306,7 @@ local function buildDefault(): LayoutData
 		L = {
 			side = "L" :: "L",
 			px = -31,
-			py = 46,
+			py = 43.5,
 			length = F.Length,
 			pivotR = F.PivotRadius,
 			tipR = F.TipRadius,
@@ -310,7 +316,7 @@ local function buildDefault(): LayoutData
 		R = {
 			side = "R" :: "R",
 			px = 31,
-			py = 46,
+			py = 43.5,
 			length = F.Length,
 			pivotR = F.PivotRadius,
 			tipR = F.TipRadius,

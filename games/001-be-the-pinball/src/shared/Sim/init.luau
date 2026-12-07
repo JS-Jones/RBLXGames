@@ -601,7 +601,7 @@ local function flipperContact(sim: Sim, side: "L" | "R", omega: number)
 	local upper = nx * ux + ny * uy > 0.2
 	local pressT = sim.pressT
 	local active = sim.flipHeld and sim.state == "Play" and sim.t - pressT <= FL.ActiveWindow
-	local hitPress = if side == "L" then sim.hitPressL else sim.hitPressR
+	local hitPress = sim.hitPressL -- one flip hit per press, across both flippers
 	if upper and active then
 		if hitPress ~= pressT then
 			-- FLIP HIT
@@ -629,11 +629,8 @@ local function flipperContact(sim: Sim, side: "L" | "R", omega: number)
 			sim.vx = fnx * S + dx * vt * FL.KeepTangent
 			sim.vy = fny * S + dy * vt * FL.KeepTangent
 			clampSpeed(sim)
-			if side == "L" then
-				sim.hitPressL = pressT
-			else
-				sim.hitPressR = pressT
-			end
+			sim.hitPressL = pressT
+			sim.hitPressR = pressT
 			sim.stats.flipHits += 1
 			local ev = emit(sim, "FlipHit")
 			ev.side = side
@@ -651,15 +648,30 @@ local function flipperContact(sim: Sim, side: "L" | "R", omega: number)
 			return
 		end
 	end
+	-- cradle: a held, resting flipper damps a ball near its pivot so it settles in the V (GDD 2.2 criterion 9)
+	if sim.flipHeld and w == 0 and u < FL.CradleZone * def.length then
+		local k = math.exp(-FL.CradleDamping * PH.Step)
+		sim.vx *= k
+		sim.vy *= k
+	end
 	local rvx, rvy = sim.vx - svx, sim.vy - svy
 	local rvn = rvx * nx + rvy * ny
 	if rvn < 0 then
-		local e = FL.ImpulseMin > 0 and Config.Physics.FlipperRestitution or 0
+		local e = PH.FlipperRestitution
 		if -rvn < REST_THRESHOLD then
 			e = 0
 		end
-		rvx -= (1 + e) * rvn * nx
-		rvy -= (1 + e) * rvn * ny
+		local dvn = -(1 + e) * rvn
+		rvx += dvn * nx
+		rvy += dvn * ny
+		-- dead rubber: Coulomb friction on the tangential (relative) speed, proportional to the normal impulse
+		local tx, ty = rvx - (rvx * nx + rvy * ny) * nx, rvy - (rvx * nx + rvy * ny) * ny
+		local ts = math.sqrt(tx * tx + ty * ty)
+		if ts > 1e-6 then
+			local k = math.max(0, 1 - FL.ContactFriction * dvn / ts)
+			rvx -= tx * (1 - k)
+			rvy -= ty * (1 - k)
+		end
 		sim.vx, sim.vy = rvx + svx, rvy + svy
 		clampSpeed(sim)
 	end
@@ -774,7 +786,7 @@ local function drain(sim: Sim)
 	emit(sim, "Drain")
 end
 
-local function triggers(sim: Sim, prevX: number, prevY: number)
+local function triggers(sim: Sim, prevY: number)
 	local L = sim.layout
 	local x, y = sim.x, sim.y
 	-- drain
@@ -869,7 +881,7 @@ local function playStep(sim: Sim, prevDeg: number, newDeg: number)
 	sim.vy *= f
 	clampSpeed(sim)
 
-	local prevX, prevY = sim.x, sim.y
+	local prevY = sim.y
 	local dDeg = newDeg - prevDeg
 	local omega = math.rad(dDeg) / dt
 	local n = 1
@@ -900,13 +912,16 @@ local function playStep(sim: Sim, prevDeg: number, newDeg: number)
 	if y > sim.stats.maxY then
 		sim.stats.maxY = y
 	end
-	triggers(sim, prevX, prevY)
+	triggers(sim, prevY)
 	if sim.state ~= "Play" then
 		return
 	end
 	-- stuck ball
 	local speed = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
-	if speed < PH.StuckSpeed and not sim.touchingFlipper then
+	-- GDD 5.10 exempts a ball on a flipper; we exempt only a HELD flipper (the cradle) and a GIANT ball resting in the
+	-- flipper V (GDD 23), so nothing can rest forever against a lowered flipper
+	local exempt = sim.touchingFlipper and (sim.flipHeld or Sim.isGiant(sim))
+	if speed < PH.StuckSpeed and not exempt then
 		sim.stuckT += dt
 		if sim.stuckT >= PH.StuckTime then
 			sim.stuckT = 0

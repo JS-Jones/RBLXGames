@@ -69,6 +69,12 @@ T.Flipper = {
 	PerfectMinT = 0.35,
 	PerfectMinApproach = 30,
 	PerfectPoints = 250,
+	-- engineer addition (M1 cradle): Coulomb friction coefficient on non-flip flipper contacts (dead rubber)
+	ContactFriction = 0.3,
+	-- engineer addition (M1 cradle): velocity damping (1/s) while touching a held, resting flipper within
+	-- CradleZone x Length of its pivot, so a cradled ball settles in the V
+	CradleDamping = 10,
+	CradleZone = 0.35,
 }
 
 T.Nudge = { Accel = 24, MaxAssistSpeed = 70, Deadzone = 0.15 }
@@ -84,11 +90,13 @@ T.Plunger = {
 	MinCharge = 0.15,
 	SpeedMin = 140,
 	SpeedMax = 300,
-	SkillLanes = { 1, 2, 3 },
-	SkillWindow = { [1] = { 0.76, 0.84 }, [2] = { 0.62, 0.70 }, [3] = { 0.48, 0.56 } },
+	-- M1 calibration (Checks.calibrateSkill): R1 is unreachable from the plunger (one 0.25-wide sliver at 257.5), R2 is
+	-- reachable. Reported to the game-designer as a DESIGN ISSUE; the lanes below are applied meanwhile.
+	SkillLanes = { 2, 3, 4 },
+	SkillWindow = { [1] = { 0.76, 0.84 }, [2] = { 0.62, 0.70 }, [3] = { 0.48, 0.56 }, [4] = { 0.34, 0.42 } },
 	SkillWindowGame1 = { 0.45, 0.85 },
 	SkillLaneGame1 = 2,
-	SkillSpeed = { [1] = 0, [2] = 0, [3] = 0 }, -- calibrated by Checks.calibrateSkill() in M1; 0 = not yet calibrated
+	SkillSpeed = { [1] = 0, [2] = 275.75, [3] = 262.5, [4] = 245.5 }, -- Checks.calibrateSkill(): centre of the widest run; 0 = unreachable
 	SkillShotTime = 4.0,
 	SkillShotPoints = 5000,
 	IdlePromptTime = 8,
