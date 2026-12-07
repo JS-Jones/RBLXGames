@@ -8,7 +8,8 @@
 	Modules: Ctx (state, remotes, Bus), Format (pure text), Kit (themed widgets), Audio (the only Sfx caller),
 	Juice (shake/punch/slow-mo, flashes, pops), Feed (banners, toasts, prompts), Hud (score, balls, cycle bar,
 	LANTERN, crown arrow, potion ring), Reveal (nameplates by tier), Events (event -> text), Intro (title card),
-	Hub (results hub) with Index, Shop and Streak panels, Boards (cliff SurfaceGuis), LightingFx (cycle phases).
+	Hub (results hub) with Index, Shop and Streak panels, Boards (cliff SurfaceGuis), LightingFx (cycle phases),
+	Ambient (the bobbing ambient ghosts, hidden in the Rampage).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -74,7 +75,7 @@ function UI.Start()
 	disableResetButton()
 
 	-- order matters: Audio before anything that plays cues; Juice and Feed before the layers that use them
-	for _, name in { "Audio", "Juice", "Feed", "Hud", "Reveal", "Events", "Intro", "Hub", "LightingFx", "Boards" } do
+	for _, name in { "Audio", "Juice", "Feed", "Hud", "Reveal", "Events", "Intro", "Hub", "LightingFx", "Boards", "Ambient" } do
 		startModule(name)
 	end
 

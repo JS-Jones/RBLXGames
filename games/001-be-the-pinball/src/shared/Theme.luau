@@ -672,7 +672,8 @@ Theme.Potions = {
 	Grow = { Liquid = C.Grow, Glass = C.GrowGlass, GlassTransparency = 0.4, Light = C.Grow, LightRange = 10 },
 	Shrink = { Liquid = C.Shrink, Glass = C.ShrinkGlass, GlassTransparency = 0.4, Light = C.Shrink, LightRange = 10 },
 	MegaSparkle = C.Crown, -- MEGA GROW = the Grow look plus gold sparkles
-	PedestalEmpty = P.Mist,
+	PedestalEmpty = P.Tar, -- emptied pad ring: dark, never competes with footprints (round-1 F07)
+	PedestalEmptyTransparency = 0.3, -- at-rest ring transparency, matches World/Table.luau (Flasks.luau only sets Color today)
 	PedestalBase = P.Stone,
 	FloatMin = 3,
 	FloatMax = 11,
