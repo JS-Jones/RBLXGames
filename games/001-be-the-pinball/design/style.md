@@ -1,8 +1,9 @@
 # Style guide: Be the Pinball: Ghost Rex
 
 Owner: art-director. Phase 2, 2026-12-07. Sources: `design/pitch.md` (Revisions 2–3, Store art direction, every Producer
-note), `design/decisions.md`, `design/idea-rating.md` (try 3) and `design/gdd.md` (sections 0–2, 4, 5.11–5.12, 7, 10–13,
-16.2, 17.5, 18, 25). **GDD section 4 is the collision truth**: every solid-looking thing sits on its 2D geometry.
+note), `design/decisions.md`, `design/idea-rating.md` (try 3), `design/gdd.md` (sections 0–2, 4, 5.11–5.12, 7, 10–13,
+16.2, 17.5, 18, 25), `design/story.md` (character looks, signs, renames) and `design/contract.md` (builder and anchor
+names, `Config.Table.Origin`). Player-facing names (shop items, tiers, signs) live in `Content.luau`, not here. **GDD section 4 is the collision truth**: every solid-looking thing sits on its 2D geometry.
 All values here are mirrored in `src/shared/Theme.luau`. If this file and Theme disagree, **Theme wins** and this file is fixed.
 
 ---
@@ -46,7 +47,7 @@ Eight core colours, each with one job. Mirrored in `Theme.Palette` (core) and `T
 | Token | RGB | Use |
 |-------|-----|-----|
 | `MossLight` | 64, 82, 68 | Floor of the flipper zone (y 10–100) and the lane strip (y 262–300): frames the flippers and letters |
-| `MossDeep` | 40, 52, 44 | The valley ground outside the table, the Overlook |
+| `MossDeep` | 40, 52, 44 | The valley ground outside the table, the green room floor |
 | `StoneDark` | 72, 84, 76 | Lower cliff strata, plunger lane floor |
 | `StoneLight` | 128, 142, 130 | Cliff tops, ledge caps (catch the moonlight) |
 | `BoneShade` | 182, 174, 148 | Secondary fossil parts: rails, fences, guides, vertebra ridges |
@@ -89,8 +90,8 @@ glows except footprints, lane plates when lit, and flat arrows that point at a s
 ---
 
 ## Lighting and atmosphere
-The **environment-artist** applies `Theme.Lighting.Base` in `World.Build()` (so headless renders read it), and a client
-`LightingFx` module tweens between `Theme.Lighting.Phases` on the `CyclePhase` event. **Lighting phases are applied per
+The **environment-artist** applies `Theme.Lighting.Base` in `World.Build()` (so headless renders read it), with exactly
+one `Atmosphere` named `Atmosphere` (contract section 9), and a client `LightingFx` module tweens between `Theme.Lighting.Phases` on the `CyclePhase` event. **Lighting phases are applied per
 client**, so game-1 clients skip the Rampage look (GDD change 3) while still getting the Surge fog.
 
 ### Base (moonlit night that still reads)
@@ -147,8 +148,9 @@ client**, so game-1 clients skip the Rampage look (GDD change 3) while still get
 8. **Anchored, CanCollide false** for everything visual on the table (the sim owns collisions). `CastShadow = false` on
    Neon, Glass, ghosts and flat floor marks.
 9. **Renderer-aware.** `render_map.py` draws Wedges and Cylinders as boxes in the perspective renders, but Balls and
-   Blocks correctly. For store-critical silhouettes (orb, mannequin, Rex head and jaws, raptor head, flipper ends)
-   prefer **Balls and rotated Blocks** over Wedges and Cylinders.
+   Blocks correctly. Eyes, the orb, the flipper ends and the mannequin are Balls and Blocks. The wedge features that
+   story.md asks for (the Rex's jaw and teeth, the Raptor's crest and snout, horns) stay Wedges in game; I correct their
+   silhouettes in the store art. Judge them in Studio or on the phone, not from `iso.png`.
 10. **Highlight budget.** Roblox renders at most 31 Highlights at once. Highlights are used **only** on revealed ghosts,
     the Rex/Echo/Lure/tutorial ghost, and your own orb's outline (worst case ≈ 22). Companions, crowns, others' orbs and
     props never use Highlights.
@@ -176,8 +178,9 @@ a Neon 235,140,255 eye bar and crest. The Mastery ring under a companion is Bron
 
 **Rex presets:**
 - `Theme.Rex`: body RexBody 150,255,210 at T 0.35, fill 80,255,170 / 0.6, outline 220,255,235 / 0, **eyes RexEye 255,60,60**,
-  teeth Bone, aqua wisps (LightEmission 0.8), PointLight 150,255,210 r18 b1.5, scale 1.0. During Rampage: the same plus
-  Bone-coloured stomp dust at each footfall.
+  blunt teeth Bone, aqua wisps (LightEmission 0.8), PointLight 150,255,210 r18 b1.5, scale 1.0. During Rampage: the same plus
+  Bone-coloured stomp dust at each footfall and the tiny arms waving. On `RexBonk`: 3 EyeWhite Neon star Balls circle its
+  head for 1.2 s.
 - `Theme.RexEcho` (the game-1 tutorial Rex, and the intro swoop): the **same look as the Rex** (it teaches "this is the
   Rex"), body T **0.45**, and on fade-in the outline flickers (outline T 0 ↔ 0.6 at 8 Hz for 0.4 s). Afterimage particles.
 
@@ -207,19 +210,20 @@ on the ghost plus a faint Mist ring. Then the tier burst plays at the ghost's po
 
 ## Orb, skins and trails
 
-### The orb (`Models.Orb(radius)` + `Models.ApplyOrbSkin(orb, skinId)`)
+### The orb (`Models.Orb({skin})`, `Models.OrbSkin(model, id)`, `Models.OrbTrail(model, id)`)
 | Part | Shape | Size | Material / colour | Notes |
 |------|-------|------|-------------------|-------|
-| `Shell` | Ball | D = 2r (8 normal, 24 GIANT, 3.2 tiny) | Glass, skin colour, **T ≥ 0.35 always** | PrimaryPart. The avatar must always show through |
+| `Glass` | Ball | D 8 (code scales the model with `ScaleTo(r / 4)`: 24 GIANT, 3.2 tiny) | Glass, skin colour, **T ≥ 0.35 always** | PrimaryPart. The avatar must always show through |
 | `Sheen` | Ball | 0.22 D | Neon, skin sheen colour, T 0.25 | On the shell surface at the upper-left-front; **spins with the roll** (the rolling cue) |
 | `Sheen2` | Ball | 0.10 D | Neon, same, T 0.35 | Opposite side |
 | `AccentA`, `AccentB` | per skin | ≤ 0.25 D | per skin | Optional; only some skins use them |
-| `Light` | PointLight in Shell | range 12 (x radius/4) | skin light colour | Lights the avatar's face: the "YOU are in here" read |
+| `Light` | PointLight in `Glass` | range 12 (x r / 4) | skin light colour | Lights the avatar's face: the "YOU are in here" read |
+| `Rim` | **Highlight** (not a part) | – | FillTransparency 1, OutlineTransparency 0 | `Enabled = false` by default; only **your own** orb turns it on |
 
-- **Own orb only:** a Highlight outline (FillTransparency 1, OutlineTransparency 0) in white; red (Grow) while GIANT,
-  cyan (Shrink) while tiny; Glow during ball save.
+- **Own orb only:** the `Rim` Highlight is enabled, outline white; red (Grow) while GIANT, cyan (Shrink) while tiny; Glow
+  during ball save.
 - **Others' orbs:** no Highlight; within 30 studs of your ball they render at 0.6 transparency (GDD 5.1).
-- **Name tag:** BillboardGui above the shell (StudsOffset r + 2.5), DisplayName in FredokaOne 20 px, UiText with a 2 px
+- **Name tag:** BillboardGui above the glass (StudsOffset r + 2.5), DisplayName in FredokaOne 20 px, UiText with a 2 px
   UiStroke, MaxDistance 140. The crowned player's tag is Crown gold. AFK: "AFK" in UiTextDim and the orb at T 0.5.
 - **Ball save halo:** a flat Neon Glow disc (D + 4 across, 0.2 thick, T 0.6) under the orb.
 - **GIANT / tiny aura:** a ParticleEmitter in Grow / Shrink (Rate 10, LightEmission 1), the PointLight tinted the same.
@@ -229,16 +233,16 @@ on the ghost plus a faint Mist ring. Then the tier burst plays at the ghost's po
 **No skin's dominant colour is a single rarity colour.** Each one is a non-rarity hue (teal, pink, cyan, red, navy,
 ivory, ice, white) or clearly two-tone or multi-colour.
 
-| id | Name | Shell RGB / T | Sheen | Light | Accent / particles | Dominant read |
+| id | Name (from Content) | Glass RGB / T | Sheen | Light | Accent / particles | Dominant read |
 |----|------|------|------|------|------|------|
 | `orb_classic` | Classic | 225,242,255 / 0.55 | white | 255,236,200 | – | clear glass |
-| `orb_ivory` | Ivory | 250,244,228 / 0.40 | pink 255,170,200 | 255,225,215 | – | ivory + pink |
+| `orb_ivory` | Pearl | 250,244,228 / 0.40 | pink 255,170,200 | 255,225,215 | – | ivory + pink |
 | `orb_swampglass` | Swamp Glass | 40,150,140 / 0.45 | 200,255,120 | 120,255,200 | bubbles 220,255,200 rising inside | teal |
 | `orb_lavalamp` | Lava Lamp | 255,80,170 / 0.40 | 255,220,240 | 255,120,200 | 2 Neon cyan blobs (60,230,255) bobbing inside | pink + cyan |
 | `orb_firefly` | Firefly | 20,46,64 / 0.38 | 180,255,220 | 220,255,140 | fireflies 230,255,110 (Rate 10, LE 1) | navy + firefly dots |
 | `orb_storm` | Storm | 64,74,104 / 0.40 | 180,240,255 | 170,220,255 | 2 Neon bolt blocks 190,245,255 (flicker) + sparks | slate-indigo + white bolt |
 | `orb_meteor` | Meteor | 70,52,48 / 0.38 | 255,200,190 | 255,90,70 | 2 Neon crack blocks 255,50,50 + flame 255,60,40 → 255,220,180 | charcoal + red |
-| `orb_glacier` | Glacier | 190,250,245 / 0.40 | white | 200,255,250 | 2 Neon frost crystals 225,255,255 + slow snow | ice-mint + white |
+| `orb_glacier` | Ice Age | 190,250,245 / 0.40 | white | 200,255,250 | 2 Neon frost crystals 225,255,255 + slow snow | ice-mint + white |
 | `orb_aurora` | Aurora | 215,240,235 / 0.50 | hue-cycles pink/cyan/lime | cycles | particles 255,110,200 → 80,235,255 → 190,255,120 | multi |
 | `orb_magmaheart` | Magma Heart (prestige) | 30,22,24 / 0.40 | 255,120,120 | **255,60,60, b2** (pulses) | 2 Neon magma spots 255,40,60 + embers 255,80,80 → 255,240,220 | obsidian + crimson |
 | `orb_nightglass` | Night-Glass (prestige) | 18,24,52 / 0.40 | 160,230,255 | 150,200,255 | **ForceField rim ball** 200,240,255 + star field (white, 120,220,255) locked inside | midnight blue + stars |
@@ -255,7 +259,7 @@ anything that looks like a footprint** (that's the twist's cue). FaceCamera on, 
 | `trail_none` | – | – | – | – | – | – | – |
 | `trail_mist` | Mist | 235,250,255 → 170,230,240 | 0.35 → 1 | 0.5 | 1.0 → 0.3 | 0.2 | – |
 | `trail_spark` | Spark | white → 255,110,200 → 80,235,255 | 0.1 → 1 | 0.3 | 0.6 → 0.1 | 1 | 255,240,250, rate 25 |
-| `trail_smoke` | Volcano Smoke | 255,70,60 → 70,60,60 → 40,36,36 | 0.2 → 1 | 0.9 | 0.8 → 1.4 | 0.1 | – |
+| `trail_smoke` | Volcano | 255,70,60 → 70,60,60 → 40,36,36 | 0.2 → 1 | 0.9 | 0.8 → 1.4 | 0.1 | – |
 | `trail_starfall` | Starfall | white → 120,220,255 → 255,130,210 | 0 → 1 | 0.7 | 0.8 → 0.1 | 1 | white, rate 20 |
 | `trail_comet` | Great Comet (prestige) | white → 140,240,255 → 255,80,180 | 0 → 1 | 1.4 | 1.3 → 0 | 1 | white + 140,240,255, rate 30 |
 
@@ -342,171 +346,180 @@ The bottom-centre of the screen stays **empty**: that's where the flippers are (
 - **Index panel:** a modal 88% × 86%, 2 rows × 7 cards (1 : 1.25), radius 12. Owned: a ViewportFrame of the companion model
   in its tier look, a 3 px tier-colour stroke, the count, and three 14 px medal pips. Missing: a Bark silhouette with "?"
   and the odds ("1 in 308") in TextDim. Header "9/14 · Squad bonus +12% Fossils".
-- **Shop panel:** the same card style; a ViewportFrame of the orb skin (or a trail swatch strip); price with the Fossil glyph;
+- **Fossil Shop panel:** the same card style; a ViewportFrame of the orb skin (or a trail swatch strip); price with the Fossil glyph;
   BUY (Accent) / OWNED (TextDim) / EQUIP (Secondary).
 
 ---
 
 ## Model list (for the modeler)
-All models live in `src/shared/Models` (the modeler owns it) as functions that **return a Model with a PrimaryPart and no
-side effects**, so they can be required on a headless server (store-art posing in Phase 7 requires them). Parts are
-Anchored, CanCollide false, CanQuery false, CanTouch false. Name the parts listed in *Named parts* so code can animate them.
+All models live in `src/shared/Models` (the modeler owns it). Builder names follow **contract.md section 10**:
+`Models.<Name>(opts?): Model`, PrimaryPart set, welded, unanchored unless `opts.anchored`, **no side effects**, so they
+can be required on a headless server (I pose them for the store art in Phase 7). Parts are CanCollide, CanQuery and
+CanTouch false. Name the parts in *Named parts* so code can animate them. Shapes follow `design/story.md` (the Rex's
+wedge jaw and tiny arms, the Raptor's 3-spike crest, the Trike's disc frill; **eyes are always two Neon Balls**).
 
 **Local frames.**
-- *Table pieces* are built in **table-local space**: origin at the element's 2D centre on the playfield surface (h 0),
+- *Table pieces* are built in **table-local space**: origin at the element's 2D pivot on the playfield surface (h 0),
   **+Y = table normal (up)**, **+X = table +x (right)**, **−Z = table +y (up-table)**. World places them with
-  `TableCFrame * CFrame.new(x, 0, -y)`. A table angle θ (from +x, counter-clockwise toward +y) is `CFrame.Angles(0, rad(θ), 0)`.
-- *Dinos and characters:* origin on the ground under the body centre, facing **−Z** (LookVector), +Y up.
-- *Scenery, boards, podium:* origin at the base centre, world-upright (not tilted with the table).
+  `Layout.toWorldCFrame(x, y, 0, yawDeg)`. Exceptions stated per row (BoneFlipper runs along +X).
+- *Dinos and characters:* pivot on the ground under the body centre (the feet), facing **−Z**, +Y up.
+- *Scenery, boards, podium:* pivot at the base centre, **world-upright** (not tilted with the table).
 
-Budgets: heroes ≤ 40 parts, props ≤ 15. ★ = store-critical silhouette (Balls and rotated Blocks, see rule 9).
+Budgets: heroes ≤ 40 parts, props ≤ 15. ★ = store-critical silhouette (see rule 9).
 
 ### Ghosts and characters
-| Model | Function | Size (studs) | Description in primitives | Named parts | Budget |
-|-------|----------|--------------|---------------------------|-------------|--------|
-| Ghost Raptor ★ | `Models.GhostRaptor()` | 10.4 L × 4.2 W × 8 H (2D body r 5) | Torso Block 3.6×3.4×5 tilted 12° nose-up at h 4.2; neck Block 1.8×2.6×1.8 leaning forward; **big head** Block 2.8×2.4×3.4 at h 7; snout rotated Block 2.4×1.4×2 angled down to the tip at z −5.2; jaw Block 2.2×0.8×3 (slightly open); 2 Neon eye Blocks 0.7×0.7×0.5 on the top-front sides of the head; feather crest rotated Block 0.6×1.6×2.4 on the head; 2 thighs Blocks 1.4×2.6×2.2; 2 shins Blocks 1×2.4×1 angled back; 2 feet Blocks 1.2×0.8×2.2 with claws forward; 2 tiny arms Blocks 0.6×1.6×0.6; tail Block 2.4×2.2×3 then a tapering Block 1.6×1.6×2.6 to z +5.2 | `Body` (PrimaryPart), `Head`, `Jaw`, `EyeL`, `EyeR`, `Crest`, `Tail2`, feet `FootL/R` | ≤ 20 |
-| Ghost Trike | `Models.GhostTrike()` | 14 L × 7 W × 7.5 H (r 7) | Body Block 6×4.6×7.5 at h 3.9; head Block 4.4×3.6×3.6; beak rotated Block 3×2.4×2 down-forward; **frill** Block 7×5.2×0.9 tilted back 25° behind the head (the read from above); 3 frill-edge spikes (small Blocks); 2 brow horns Blocks 0.7×0.7×3.6 angled forward-up (tips at z −7); nose horn small Block; 4 stumpy legs Blocks 1.6×2.2×1.6; tail rotated Block 2.6×2.4×4 tapering to z +7; 2 Neon eyes | `Body`, `Head`, `Frill`, `EyeL`, `EyeR` | ≤ 18 |
-| Ghost Rex ★ | `Models.GhostRex()` | 22 L × 9 W × 18 H (r 10) | Torso Block 8×8×10 tilted 15° at h 9.5; lighter belly Block 6.6×5×7; neck Block 5×5.5×4; **big skull** Block 6.4×5×8 at h 15; snout rotated Block 5.6×2.4×3.4 (tip z −11); upper jaw Block 5.8×1.6×7; **lower jaw** Block 5.2×1.4×7 hinged at its back end (opens 35° for gulp and roar); upper and lower teeth rows (Bone Blocks 5.4×0.8×6.4, zigzag by 2 offset Blocks each if budget allows); 2 Neon RexEye Blocks 1.2×1.2×0.6; 2 angry-cute brow Blocks; **2 tiny arms** Blocks 0.9×2.6×0.9; 2 big thighs Blocks 3.2×6×5; 2 shins 2.2×5×2.2; 2 feet 2.8×1.6×4.6; tail Block 5.6×5×6 + tapering Block to z +11; 3 back-spine Blocks (darker aqua) | `Body`, `Head`, `Jaw` (hinge-pivoted), `EyeL`, `EyeR`, `TeethTop`, `TeethBottom` | ≤ 34 |
-| Rex Echo | preset only | as the Rex | `Models.GhostRex()` + `ApplyGhostLook(model, Theme.RexEcho)` | | – |
-| Companion Raptor | `Models.CompanionRaptor()` | 2.6 L × 1.1 W × 2 H | Body Block; head Block; snout rotated Block; tail rotated Block; one leg Block (both legs); **one Neon eye bar** through the head (shows both eyes); optional Mastery ring (flat Neon Cylinder 3 across, 0.1 thick, below) | `Body`, `EyeBar`, `Ring` | **≤ 8** (7 with ring) |
-| Companion Trike | `Models.CompanionTrike()` | 3.5 L × 1.8 W × 1.9 H | Body Block; head Block; frill Block tilted back; one horn Block (forward); tail Block; leg Block; Neon eye bar; optional Ring | `Body`, `EyeBar`, `Ring` | **≤ 8** |
-| Apply a look | `Models.ApplyGhostLook(model, look, isCompanion?)` | – | Sets colours, transparency (+ the wisp rule on `Foot*`, `Tail*`, legs), material, eyes, a Highlight (ghosts only), wisp ParticleEmitter, PointLight, and the visual scale | – | – |
-| Mannequin ★ | `Models.Mannequin(pose, look)` pose `"Cheer"` / `"Stand"`, look `"Kid"` / `"Statue"` | 5.6 H (0.7 × the 8-stud orb) × 2.8 W | **Head** Block 1.8 cube (big, kid proportions); 2 eye Blocks (Bark, 0.35×0.5) with a white glint each built into the face? no: 2 eye Blocks only; **open happy mouth** Block 0.7×0.45 (Bark); cap Block 1.9×0.6×1.9 + brim Block 1.9×0.2×1 (forward); torso Block 1.8×1.8×1; 2 arms Blocks 0.7×1.6×0.7 (**raised high** in Cheer, down in Stand); 2 legs Blocks 0.8×1.8×0.8 | `Head` (PrimaryPart), `Mouth` | ≤ 12 |
+| Model | Builder | Size (studs) | Description in primitives | Named parts | Budget |
+|-------|---------|--------------|---------------------------|-------------|--------|
+| Ghost Raptor ★ | `Models.Raptor({scale?, tier?})` | 10.4 L × 4.2 W × 8 H (2D body r 5) | Slim torso Block 3.6×3.4×5 leaning 12° forward-up at h 4.2; neck Block 1.8×2.6×1.8; **big head** Block 2.8×2.4×3.4 at h 7; **long wedge snout** Wedge 2.4×1.4×2.2 (tip z −5.2); jaw Block 2.2×0.8×3 slightly open; **2 Neon eye Balls 1.0** on the top-front sides of the head; **3-spike crest**: 3 small Wedges 0.5×1.4×1.2 standing in a row on the head (middle tallest), tier accent; 2 chunky thighs Blocks 1.4×2.6×2.2; 2 shins Blocks 1×2.4×1 angled back; **2 big wedge feet** 1.4×0.9×2.4, claws forward; 2 tiny arm Blocks 0.6×1.6×0.6; tail: Block 2.4×2.2×3 + 2 tapering Wedges to z +5.2 | `Body` (PrimaryPart), `Head`, `Jaw`, `EyeL`, `EyeR`, `Crest1..3`, `FootL/R`, `Tail1..3` | ≤ 22 |
+| Ghost Trike | `Models.Trike({scale?, tier?})` | 14 L × 7 W × 7.5 H (r 7) | Wide, low body Block 6×4.6×7.5 at h 3.9; head Block 4.4×3.6×3.6; **short wedge beak** 3×2.4×2 down-forward; **big round frill**: a Cylinder disc 7.2 across × 0.9 thick behind the head, tilted back 25° (the read from above); **3 horn Wedges**: 2 long brow horns 0.8×0.8×3.6 angled forward-up (tips at z −7), 1 short nose horn; 4 stumpy leg Blocks 1.6×2.2×1.6; tail Wedge 2.6×2.4×4 to z +7; **2 sleepy Neon eye Balls 1.1** each half-covered by a lid Block in the body colour (half-lidded) | `Body`, `Head`, `Frill`, `EyeL`, `EyeR` | ≤ 18 |
+| Ghost Rex ★ | `Models.Rex({scale?, echo?})`, `Models.RexJaw(model, open 0..1)` | 22 L × 9 W × 18 H (r 10) | Chunky leaning torso Block 8×8×10 tilted 15° at h 9.5; lighter belly Block 6.6×5×7; neck Block 5×5.5×4; **big box head** (a third of the body) Block 6.4×5.4×8 at h 15; snout Block 5.6×2.6×3.4 (tip z −11); **heavy brow Block** 6.6×1.4×2.4 over the eyes; **2 big Neon RexEye Balls 1.6**; **hinged wedge lower jaw** `Jaw`: a Wedge 5.2×1.6×7 pivoting at its back end (open = 35° down; 0 = closed); **blunt, rounded tooth wedges**: 3 short white (Bone) Wedges along the upper jaw edge and 3 on the lower jaw (cartoon, not sharp); **comically tiny arms**: 2 Blocks 0.9×2.4×0.9 (`ArmL/R`, they wave during Rampage); 2 thick thighs Blocks 3.2×6×5; 2 shins 2.2×5×2.2; 2 feet Blocks 2.8×1.6×4.6; **tail of 3 tapering Wedges** (5.6 → 3.6 → 2 wide) to z +11; 3 bonk stars `Star1..3` (Neon Balls 1.2, EyeWhite, Transparency 1 until a `RexBonk`, then they circle the head for 1.2 s). `echo = true` applies `Theme.RexEcho` instead of `Theme.Rex` | `Body`, `Head`, `Jaw`, `EyeL`, `EyeR`, `ArmL`, `ArmR`, `Star1..3` | ≤ 34 |
+| Companion ★ (squad) | **`Models.Companion({species, tier})`** (requested; see notes) | Raptor 2.6 L × 1.1 W × 2 H; Trike 3.5 L × 1.8 W × 1.9 H | A **low-part** version, not the ghost at 0.25 scale. Raptor: body Block, head Block, snout Wedge, tail Wedge, one leg Block (both legs), a **3-spike crest as one Wedge**, a Neon eye bar through the head (both eyes in one part), optional Mastery `Ring` (a flat Neon Cylinder 3 across, 0.1 thick, below it). Trike: body, head, frill disc, one horn Wedge, tail Wedge, leg Block, eye bar, optional `Ring` | `Body`, `EyeBar`, `Ring` | **≤ 8** |
+| Tier look | `Models.ApplyTier(model, tier 1..7, {highlight?})` | – | Reads `Theme.TiersByIndex[tier]`: colours, transparency (+ the wisp rule on feet, legs and tail parts), material, eye colour, a Highlight only when `highlight` is true (revealed ghosts), a wisp ParticleEmitter, a PointLight, and the visual scale. Companions use the `Companion*` fields and never get a Highlight | – | – |
+| Fallback avatar | `Models.FallbackAvatar()` | 5.6 H × 2.8 W, pivot at the feet | `Models.Mannequin("Stand", "Statue")`: the bone-white Podium and orb fallback figure (GDD 12.3) | – | ≤ 12 |
+| Mannequin ★ | `Models.Mannequin(pose, look)` pose `"Cheer"`/`"Stand"`, look `"Kid"`/`"Statue"` | 5.6 H (0.7 × the 8-stud orb) × 2.8 W | **Head** Block 1.8 cube (big, kid proportions); 2 eye Blocks 0.35×0.5 (Bark); an **open happy mouth** Block 0.7×0.45 (Bark); cap Block 1.9×0.6×1.9 + a forward brim Block 1.9×0.2×1; torso Block 1.8×1.8×1; 2 arm Blocks 0.7×1.6×0.7 (**raised high** in Cheer, down in Stand); 2 leg Blocks 0.8×1.8×0.8 | `Head` (PrimaryPart), `Mouth` | ≤ 12 |
 
-Mannequin colours, `look = "Kid"`: Skin 236,188,140; Shirt 255,100,120 (coral); Pants 44,58,112 (navy); Cap 245,245,250 with
-a coral brim; eyes and mouth 24,24,30. `look = "Statue"`: every part Bone, eyes and mouth BoneDark (the Podium fallback figure,
-GDD 12.3). The mannequin is what sells "YOU are the pinball" in the intro swoop and the store art, and it's the podium
-fallback. It's never placed in the live world on its own.
+Mannequin colours (`Theme.Mannequin`), look `"Kid"`: skin 236,188,140; shirt 255,100,120 (coral); pants 44,58,112 (navy);
+cap 245,245,250 with a coral brim; eyes and mouth 24,24,30. Look `"Statue"`: every part Bone, eyes and mouth BoneDark.
+The Kid mannequin sells "YOU are the pinball" in the intro swoop (the client-only demo orb) and the store art.
 
 ### The orb, potions, eggs, footprints
-| Model | Function | Size | Description | Named parts | Budget |
-|-------|----------|------|-------------|-------------|--------|
-| Orb ★ | `Models.Orb(radius)`, `Models.ApplyOrbSkin(orb, id)`, `Models.ApplyTrail(orb, id)` | D = 2r | See "The orb" above | `Shell`, `Sheen`, `Sheen2`, `AccentA/B`, `Light` | ≤ 6 |
-| Demo orb ★ | `Models.DemoOrb(skinId?)` | D 8 | Orb (Classic) + Mannequin "Kid" "Cheer" inside, scaled to 0.7 D, upright | – | ≤ 18 |
-| Potion pad | `Models.PotionPad()` | 10 across, **flush** (h 0–0.3) | Stone Cylinder disc 10 × 0.3 + a Neon ring (a Cylinder disc 10.4 × 0.1 just under it, so only its rim shows) in the potion colour. **Not a pedestal:** the pad is a trigger and the ball rolls over it | `Ring` | ≤ 3 |
-| GROW flask ★ | `Models.Flask("Grow")` | 5 W × 8 H, floats at h 3–11, bobs ±0.6, spins 45°/s | Glass bulb Ball 5 (GrowGlass, T 0.4); Neon liquid Ball 3.8 (Grow) inside; neck Cylinder 1.6 × 1.8; cork Block (Bark); 2 Neon Grow chevrons **pointing up** floating either side; PointLight Grow r 10 | `Bulb`, `Liquid` | ≤ 8 |
-| SHRINK flask | `Models.Flask("Shrink")` | 3 W × 8 H, same float | **Slim vial**: Glass Cylinder 2.6 × 5 tall (ShrinkGlass); Neon liquid Cylinder 2 × 3.6 (Shrink); cork; 2 Neon Shrink chevrons **pointing down**; PointLight Shrink r 10 | `Bulb`, `Liquid` | ≤ 8 |
-| Flask label | (ui-engineer) | | BillboardGui "GROW" / "SHRINK" in FredokaOne 20 px, potion colour, 2 px stroke, MaxDistance 160 | | – |
-| Egg | `Models.Egg()` | 4.5 W × 6 H | Bottom Ball 4.5 at h 2.25 + Cylinder 4.5 × 1.4 + top Ball 3.8 (`Top`, flies off when cracked) in Bone; 2 Neon Glow speckles on the top | `Top`, `Bottom` | ≤ 6 |
-| Footprint | `Models.Footprint()` | 4.6 L × 4.2 W × 0.15 | **One shape for everything** (ghosts and the Rex): a three-toed print. Heel pad Cylinder disc 2.4 across; 3 toe Blocks 0.9 × 2.2 (middle straight, sides ±28°), all **Neon, 0.15 thick, at h 0.06**, flush. Colour FootPlain or FootWarm; transparency far 0.65, mid 0.25, fading to 1 over 3 s. Pooled on the client | – | 4 |
+| Model | Builder | Size | Description | Named parts | Budget |
+|-------|---------|------|-------------|-------------|--------|
+| Orb ★ | `Models.Orb({skin?})`, `Models.OrbSkin(model, id)`, `Models.OrbTrail(model, id): Trail?` | D 8 (scaled with `ScaleTo(r / 4)`) | See "The orb" above: `Glass`, `Sheen`, `Sheen2`, optional `AccentA/B`, the `Light`, and the `Rim` Highlight (disabled; enabled on your own orb only) | `Glass` (PrimaryPart), `Rim`, `Sheen` | ≤ 6 |
+| Demo orb ★ | `Models.DemoOrb({skin?})` | D 8 | An Orb (Classic) with a Kid Cheer Mannequin inside, upright, 0.7 D tall. For the intro swoop and the store poses | – | ≤ 18 |
+| Pedestal (potion pad) | `Models.Pedestal()` | **10 across, flush** (h 0–0.3) | A Stone Cylinder disc 10 × 0.3 + a Neon `Ring` (a Cylinder disc 10.4 × 0.1 just under it, so only the rim shows) recoloured to the current flask's colour (Mist while empty). **Not a raised pedestal:** it's a trigger and the ball rolls over it | `Ring` | ≤ 3 |
+| GROW flask ★ | `Models.Flask({kind = "Grow"})` | 5 W × 8 H; pivot at the pad surface; the flask floats at h 3–11, bobs ±0.6, spins 45°/s | Glass bulb Ball 5 (GrowGlass, T 0.4); Neon liquid Ball 3.8 (Grow) inside; neck Cylinder 1.6 × 1.8; cork Block (Bark); 2 Neon Grow chevrons **pointing up** floating either side; PointLight Grow r 10 | `Bulb`, `Liquid` | ≤ 8 |
+| SHRINK flask | `Models.Flask({kind = "Shrink"})` | 3 W × 8 H, same float | A **slim vial**: Glass Cylinder 2.6 × 5 tall (ShrinkGlass); Neon liquid Cylinder 2 × 3.6 (Shrink); cork; 2 Neon Shrink chevrons **pointing down**; PointLight Shrink r 10 | `Bulb`, `Liquid` | ≤ 8 |
+| Flask tag | (ui-engineer) | | BillboardGui `Content.Signs.PotionGrow/Shrink` in FredokaOne 20 px, the potion colour, a 2 px stroke, MaxDistance 160 | | – |
+| Egg | `Models.Egg()` | 4.5 W × 5.5 H | Bottom Ball 4.5 + a Cylinder band 4.5 × 1.2 (`ShellBottom`), top Ball 3.8 (`ShellTop`, flies off when cracked), all Bone; 2 Neon Glow speckle Balls on the top | `ShellTop`, `ShellBottom` | ≤ 6 |
+| Footprint | `Models.Footprint({warm?})` | **4.6 L × 4.2 W** × 0.15 | **One shape for everything** (ghosts and the Rex): a three-toed print. Heel pad Cylinder disc 2.4 across; 3 toe Blocks 0.9 × 2.2 (middle straight, sides ±28°), all **Neon, 0.15 thick, at h 0.06**, flush. FootPlain or FootWarm; transparency far 0.65, mid 0.25, fading to 1 over 3 s. Pooled on the client | – | 4 |
 
 ### Table pieces (built on GDD 4.3; left side given, right mirrored)
-| Model | Function | Size | Description in primitives | Named parts | Budget |
-|-------|----------|------|---------------------------|-------------|--------|
-| Bone Flipper ★ | `Models.Flipper("L" or "R")` | Tapered capsule: pivot r 3.5, tip r 2, length 26 (pivot → tip centre); height 5 (6.4 with ridges) | **Origin = the pivot**, length along local **+X for "L"** (−X for "R"). Pivot knuckle **Ball 7** at h 3 (sunk 0.5); tip knob **Ball 4** at (26, h 2.4); shaft Block 26 × 5 × 4 (h 0–5); **two taper Blocks** 26 × 5 × 1.5 rotated 3.3° so their outer faces run from the pivot circle tangent (z ±3.5) to the tip circle tangent (z ±2) (their ends hide inside the Balls); **Neon spine strip** Block 22 × 0.4 × 1.1 along the top centre (FlipGlow 190,255,220; Glow on press, white on PERFECT); 3 BoneShade vertebra ridges Blocks across the top (6.2, 5.4, 4.6 wide × 1.4 × 1.2, at x 5, 12, 19, top h 6.4); Neon Glow pivot cap Cylinder disc 3 × 0.4 on the knuckle top. **Symmetric about its length axis**, so it looks right at every angle and mirrored. All parts welded to the PrimaryPart `Pivot` and moved with `PivotTo` each RenderStepped | `Pivot`, `Spine` | ≤ 12 |
-| Skull Bumper | `Models.SkullBumper()` | r 9 below h 24; 18 H | Neon Glow kick ring Cylinder 18 × 1.6 (h 0–1.6); cranium Cylinder 17 × 8 (h 1.6–9.6); **dome Ball 15** at h 9.6; snout Block 7 × 5 × 6 with its front at z +8 (corners inside r 9) + a sloped top Block; 2 Tar eye-socket Blocks 3 × 3 × 1.6 on the dome front; 2 Neon Glow eye Balls 1.6 in them; 2 BoneDark brow Blocks angled up-back (top h 18); a Bone teeth Block at the snout bottom. **Face toward local +Z** (down-table, at the camera). Flash ring + eyes white for 0.08 s on a hit | `KickRing`, `EyeL`, `EyeR` | ≤ 13 |
-| Nest Skull ★ (landmark) | `Models.NestSkull()` | r 13 below h 24; dome top h 16, horns to h 32 | A giant Rex skull **buried snout-down, peeking out of the valley floor**, facing local +Z. Cranium Cylinder 26 × 9 (h 0–9); dome Ball 26 sunk so its top is **h 16** (low, so balls behind it stay visible); Neon Glow kick ring Cylinder 26.4 × 1 at h 7 (above the eyes); **eye tunnels at the floor** on the circle at 232° and 308° (table angles; centres ≈ (±8.0, 217.8)): each a **Neon Shrink frame** Block 7 × 6 × 1 with a **Tar hole** Block 5.9 × 4.8 × 1.2 in front of it (bottom at h 0), facing radially out, plus a Shrink PointLight r 12. Mouth slot at 270° (Tar Block 7 × 3 × 1, the NestExit) with 2 Bone teeth Blocks either side; 2 big BoneDark brow Blocks over the eyes (h 6–10, inside r 13); **2 swept horns** (rotated Blocks, 3 × 3 × 14) rising from the dome sides to h 32 and flaring to x ±19 — any point outside r 13 is above h 24; a crest Block along the dome. Eye frames pulse brighter while **your** ball is tiny | `KickRing`, `EyeL`, `EyeR`, `HornL`, `HornR` | ≤ 18 |
-| Rib Slingshot | `Models.RibSlingshot("L" or "R")` (built in table coordinates) | Triangle A (−60,104), B (−60,70), C (−40,58); h 7 | 3 Bone posts Cylinder 4 × 7 at A, B, C (rubber r 2); **Neon Glow kick band** Block along A→C (50.2 × 5 × 1, centred on the segment); BoneShade spine Block along A→B and base Block along B→C (2 × 5); 4 Bone ribs (Blocks 1.5 thick × 4 high) inside the triangle, parallel to A→C, shortening toward B (a ribcage). Band flashes white on a kick | `Band` | ≤ 11 |
-| Rail fence | `Models.Fence(a, b, radius, height)` | segment a → b, thickness 2 × radius, h 6 (posts h 7) | BoneShade Block along the segment + a Bone Cylinder joint at each end (diameter 2 × radius). Used for SepL/R, ramp channel walls and cap, RailR, the lane gate | – | 3 per segment |
-| Rubber post | `Models.Post(radius)` | r 2–2.5, h 7 | Bone Cylinder + a Tar "rubber" ring Cylinder (h 3–4.5) slightly wider (+0.2) | – | 2 |
-| Lane guide | `Models.LaneGuide()` | capsule r 1.5, y 266–294 | BoneShade Block 3 × 5 × 28 + 2 Bone Cylinder caps 3 × 5 at the ends (a fossil spike row) | – | 3 |
-| Lane plate | `Models.LanePlate(letter)` | 12 × 12, flush (h 0–0.3), centred on (lane x, 280) | A flat Block with a SurfaceGui on Top: the letter (FredokaOne, 85% of the plate, upright when read up-table). **Unlit:** plate Tar, letter BoneShade. **Lit:** plate **Neon Glow**, letter Tar. **Skill-shot lit lane:** blinks Glow ↔ white every 0.25 s. A flat Neon rollover arrow (rotated Block, 4 × 0.1 × 2) at y 270 pointing up | `Plate`, `Arrow` | 2 |
-| Tar Pit | `Models.TarPit()` | x −89..89, y 0..10 | Tar pool Block 178 × 1 × 10 (top h −0.3, Reflectance 0.15); **TarGlow Neon edge line** Block 178 × 0.3 × 0.8 along y 10; 2 Stone side lips; 2 BoneShade ribs half-sunk at y ≤ 4, ≤ 3 high (cute, past the drain line); a ParticleEmitter of TarGlow bubbles (Rate 8, rise 2 studs, LightEmission 1) | `Glow` | ≤ 8 |
-| Bone catapult (plunger) | `Models.Catapult()` | lane x 90–106, y 0–14 | StoneDark base Block 14 × 2 × 8 (y 0–8); **Bone paddle** Block 12 × 7 × 1.5 with its face at y 10 (the ball rests against it at (98, 14)); 3 BoneShade vertebra discs (Cylinders 6 across, 2 thick, axis along y) stacked under it as the spring (they compress while charging); a Bone handle Cylinder + knob Ball behind the bottom wall (y < 0); 3 flat Neon Glow chevrons on the lane floor at y 60, 120, 180 that chase upward on launch | `Paddle`, `Spring1..3`, `Chevron1..3` | ≤ 10 |
-| Kickback | `Models.Kickback()` | **flush**, x −90..−77, y 18–34 | A flat Neon plate (Block 10 × 0.15 × 14) + a flat Neon up-arrow. Glow when armed, Tar when not. Game 1: Tar (silent). **Nothing raised**: it's in the outlane's ball path | `Plate`, `Arrow` | 2 |
-| Ramp arrow | `Models.RampArrow()` | flush, in the channel at y 150–175 | 3 flat Neon Glow chevrons pointing into the channel; they chase while a Ramp Combo window is open | – | 3 |
-| Spine Ramp ★ | `Models.SpineRamp(points)` | about 190 studs of path | Path (table coords x, y, h): **P0 (−66,194,2) → P1 (−66,204,22) → P2 (−69,211,31) → P3 (−84,226,42) → P4 (−104,240,48) → P5 (−108,256,50) → P6 (−92,263,44) → P7 (−60,257,32)** (inside the skull's mouth), then the orb drops to the exit (−52,256, h 4). It's steep inside the channel (y 194–204, the only place it's below h 24, where no GIANT can go) and **above h 26 everywhere over the open playfield**. Vertebrae: a Bone Block 5 × 3 × 3 every 6.5 studs along the path, oriented along it; a BoneShade dorsal spike Block on every second one; 2 Stone support pillars from the cliff at P4 and P6. The orb tween follows the same points. Tag `CameraFade` | `Vertebra1..n` | ≤ 40 |
-| Stone Rex skull (ramp exit) ★ | `Models.RexSkullGate()` | x −94..−50, y 245..268, h 26..52 | A big **stone** (Slate, StoneLight) Rex skull jutting out of the left cliff, **facing +x** (into the table), jaws wide open: cranium Block 22 × 14 × 18; snout Block 12 × 8 × 14 ending at x −50; brow Blocks; upper teeth row and lower teeth row (Bone Blocks); the **lower jaw** Block 18 × 3 × 14 opened 30° down, its lowest point at **h ≥ 26** (GIANT clearance); 2 Neon Glow eye Balls 2.5 (it's a scoring shot: they flash on RampRun); a Tar mouth-interior Block. The ball pops out of the jaws at P7. Tag `CameraFade` | `JawLower`, `EyeL`, `EyeR` | ≤ 20 |
+| Model | Builder | Size | Description in primitives | Named parts | Budget |
+|-------|---------|------|---------------------------|-------------|--------|
+| Bone Flipper ★ | `Models.BoneFlipper()` | Tapered capsule: pivot r 3.5, tip r 2, length 26; **top face ≤ h 6** | **Pivot = the flipper axis on the playfield surface**, the bone running along local **+X**. Pivot knuckle **Ball 7** centred at h 2.5 (top at **h 6**, the lower part sunk into the floor); tip knob **Ball 4** at (26, h 2); shaft Block 26 × 5 × 4 (h 0–5); **two taper Blocks** 26 × 5 × 1.5 rotated 3.3° so their outer faces run from the pivot circle's tangent (z ±3.5) to the tip circle's tangent (z ±2), ends hidden inside the Balls; **Neon spine strip** `Spine` Block 22 × 0.4 × 1.1 along the top centre (FlipGlow; Glow on a press, white on PERFECT); 3 BoneShade vertebra ridge Blocks across the top (6.2 / 5.4 / 4.6 wide × 0.8 × 1.2 at x 5, 12, 19, top **h 5.8**); a Neon Glow pivot cap Cylinder disc 3 × 0.2 on the knuckle. **Symmetric about its length axis**, so the right flipper is the same model yawed (mirror angle), and it looks right at every angle. Everything welded to `Pivot` | `Pivot`, `Spine` | ≤ 12 |
+| Skull Bumper | `Models.SkullBumper()` | r 9 below h 24; 18 H | Neon Glow kick ring `Glow` Cylinder 18 × 1.6 (h 0–1.6); cranium Cylinder 17 × 8 (h 1.6–9.6); **dome Ball 15** at h 9.6; snout Block 7 × 5 × 6 with its front at z +8 (corners inside r 9) + a sloped top Wedge; 2 Tar eye-socket Blocks 3 × 3 × 1.6 on the dome front; 2 Neon Glow eye Balls 1.6 in them; 2 BoneDark brow Blocks angled up-back (top h 18); a row of 3 blunt Bone tooth Wedges under the snout. **Faces local +Z** (down-table, at the camera). Ring and eyes flash white for 0.08 s on a hit | `Glow`, `EyeL`, `EyeR` | ≤ 14 |
+| Nest Skull ★ (landmark) | `Models.NestSkull()` | r 13 below h 24; dome top h 16, horns to h 32 | A giant Rex skull **buried snout-down, peeking out of the valley floor**, facing local +Z. Cranium Cylinder 26 × 9 (h 0–9); dome Ball 26 sunk so its top is **h 16** (low, so balls behind it stay visible); Neon Glow kick ring `Glow` Cylinder 26.4 × 1 at h 7 (above the eyes); **eye tunnels at the floor** on the circle at 232° and 308° (centres ≈ (±8.0, 217.8)): each a **Neon Shrink frame** Block 7 × 6 × 1 (`EyeL`/`EyeR`) with a **Tar hole** Block 5.9 × 4.8 × 1.2 in front of it (bottom at h 0), facing radially out, plus a Shrink PointLight r 12; a mouth slot at 270° (Tar Block 7 × 3 × 1, the Nest exit) with 2 blunt Bone tooth Wedges either side; 2 big BoneDark brow Blocks over the eyes (h 6–10, inside r 13) carrying the `Content.Signs.NestSkull` carving ("Tiny visitors only.", a SurfaceGui in BoneDark on Bone); **2 swept horns** (rotated Blocks 3 × 3 × 14) rising from the dome sides to h 32 and flaring to x ±19, every point outside r 13 above h 24; a crest Block along the dome. The eye frames pulse brighter while **your** ball is tiny | `Glow`, `EyeL`, `EyeR`, `HornL`, `HornR` | ≤ 18 |
+| Rib Slingshot | `Models.RibSlingshot({a, b, c})` | left: A (−60,104), B (−60,70), C (−40,58) relative to the pivot; h 7 | 3 Bone posts Cylinder 4 × 7 at A, B, C (rubber r 2); **Neon Glow kick band** `Glow` Block along A→C (50.2 × 5 × 1, centred on the segment); BoneShade spine Block along A→B and base Block along B→C (2 × 5); 4 Bone ribs (Blocks 1.5 thick × 4 high) inside the triangle, parallel to A→C, shortening toward B (a ribcage). The band flashes white on a kick | `Glow` | ≤ 11 |
+| Rail fence | `Models.Fence(a, b, radius, height?)` | segment a → b, thickness 2 × radius, h 6 | BoneShade Block along the segment + a Bone Cylinder joint at each end. For SepL/R, the ramp channel walls and cap, RailR and the lane gate | – | 3 / segment |
+| Rubber post | `Models.Post(radius)` | r 2–2.5, h 7 | Bone Cylinder + a slightly wider Tar "rubber" ring Cylinder at h 3–4.5 | – | 2 |
+| Lane guide | `Models.LaneGuide()` | capsule r 1.5, y 266–294 | BoneShade Block 3 × 5 × 28 + 2 Bone Cylinder caps 3 × 5 (a row of fossil spikes) | – | 3 |
+| Lane letter | `Models.LaneLetter({letter})` | 12 × 12, flush (h 0–0.3), centred on (lane x, 280) | A flat Block `Letter` with a SurfaceGui on Top: the letter (FredokaOne, 85% of the plate, upright when read up-table). **Unlit:** plate Tar, letter BoneShade. **Lit:** plate **Neon Glow**, letter Tar. **Skill-shot lane:** blinks Glow ↔ white every 0.25 s. Plus a flat Neon rollover arrow (Block 4 × 0.1 × 2, rotated) at y 270 pointing up | `Letter`, `Arrow` | 2 |
+| Tar Pit | built by World (Table) | x −89..89, y 0..10 | Tar pool Block 178 × 1 × 10 (top h −0.3, Reflectance 0.15); **TarGlow Neon edge line** Block 178 × 0.3 × 0.8 along y 10; 2 Stone side lips; 2 BoneShade ribs half-sunk at y ≤ 4, ≤ 3 high (past the drain line); a TarGlow bubble ParticleEmitter (Rate 8, rise 2 studs, LightEmission 1). The `TarPit` sign goes on the left rail's inner face at y 8–20, never on or between the flippers | – | ≤ 8 |
+| Bone catapult (plunger) | `Models.BoneCatapult()` | pivot = the ball rest point (98, 14); lane x 90–106 | `Rod`: a Bone paddle Block 12 × 7 × 1.5 (its face 4 studs behind the pivot, where the ball touches) welded to a Bone handle Cylinder and knob Ball running back past the bottom wall; it **pulls back along local +Z by up to 6** while charging. Fixed: a StoneDark base Block 14 × 2 × 8, 3 BoneShade vertebra discs (Cylinders 6 across, 2 thick) as the "spring" behind the paddle; 3 flat Neon Glow chevrons on the lane floor at y 60, 120, 180 that chase upward on launch. The `Catapult` sign beside the lane (on the right cliff skirting) | `Rod`, `Chevron1..3` | ≤ 10 |
+| Kickback lamp | a lamp Part (World) | **flush**, x −90..−77, y 18–34 | A flat Neon plate (10 × 0.15 × 14) with a flat Neon up-arrow. Glow when armed, Tar when not; game 1 Tar (silent). **Nothing raised**: it's in the outlane's ball path | – | 2 |
+| Ramp arrow | `Models.RampArrow()` | flush, inside the channel at y 150–175 | 3 flat Neon Glow chevrons pointing into the channel; they chase while a Ramp Combo window is open. The `SpineRamp` sign stands outside the channel mouth on the left rail skirting | – | 3 |
+| Spine segment ★ | `Models.SpineSegment()` | 5 × 3 × 3 (+ spike) | One vertebra: a Bone Block 5 × 3 × 3 (centrum, pivot at its centre, length along local −Z) + a BoneShade dorsal spike Wedge 1 × 2.4 × 2 on top. World places one every **6.5 studs along `RampPath`** (about 24 segments) and 2 Stone support pillars from the cliff. Tag `CameraFade` | – | 2 each (≤ 50 for the ramp) |
+| Stone Rex skull (ramp exit) ★ | `Models.RexSkullGate()` | x −94..−50, y 245..268, h 26..52 | A big **stone** (Slate, StoneLight) Rex skull jutting out of the left cliff, **facing table +x**, jaws wide open: cranium Block 22 × 14 × 18; snout Block 12 × 8 × 14 ending at x −50; brow Blocks; blunt Bone tooth Wedges top and bottom (3 + 3); a **lower jaw** Wedge 18 × 3 × 14 opened 30° down with its lowest point at **h ≥ 26** (GIANT clearance); 2 Neon Glow eye Balls 2.5 (a scoring shot: they flash on `RampRun`); a Tar mouth-interior Block. The orb pops out of the jaws at the last `RampPath` point above the floor. Tag `CameraFade` | `JawLower`, `EyeL`, `EyeR` | ≤ 20 |
 
 ### The Egg Nest room (hidden)
-| Model | Function | Size | Description | Budget |
-|-------|----------|------|-------------|--------|
-| Egg Nest room | `Models.NestRoom()` | 44 × 26 × 44 inside, fully enclosed | Floor Block (MossDeep), 4 Slate wall Blocks (StoneDark) and a roof; a **round entry tunnel** on the back wall: a Tar Block hole with a **Shrink Neon frame** (it matches the skull's eyes, so the room reads as "inside the skull"); a bowl nest: Bark Cylinder disc 16 × 1.5 + 8 BoneShade stick Blocks in a ring, crossed; 3 Egg anchors (Attachments) in a row in the nest; 3 Neon Glow crystal clusters (2 rotated Blocks each) in the corners with Glow PointLights r 16; an exit arch (2 Bone tooth Blocks + Tar opening) at the front; a fixed camera anchor Attachment `CameraAnchor` (front-high corner, looking at the eggs) | ≤ 34 + 3 eggs |
+| Model | Builder | Size | Description | Budget |
+|-------|---------|------|-------------|--------|
+| Egg Nest room | `Models.NestRoom()` (or World) | 44 × 26 × 44 inside, fully enclosed | Floor Block (MossDeep), 4 Slate walls (StoneDark) and a roof; a **round entry tunnel** at `NestEntry`: a Tar hole Block with a **Shrink Neon frame** (it matches the skull's eyes, so the room reads as "inside the skull"); a bowl nest: Bark Cylinder disc 16 × 1.5 + 8 BoneShade stick Blocks in a crossed ring; the 3 eggs at `NestEgg1..3` in the nest; 3 Neon Glow crystal clusters (2 rotated Blocks each) in the corners with Glow PointLights r 16; an exit arch (2 Bone tooth Blocks + a Tar opening); the `EggNest` sign over the nest and the `EggNestLore` sign on a side wall (Bark planks, Bone text) | ≤ 36 + 3 eggs |
 
-### The crown, the Podium and the cliff boards
-| Model | Function | Size | Description | Named parts | Budget |
-|-------|----------|------|-------------|-------------|--------|
-| Crown | `Models.Crown(scale)` | 0.6 D wide; sits on the shell top | Crown-gold band Cylinder (scale × 4.8 across, 1.6 tall, Reflectance 0.25); 5 point Blocks (rotated 45° diamonds) around the rim with Neon jewel Balls on 3 of them (255,90,160 / 60,230,255 / white). Scales with the orb (GIANT, tiny, Podium x3) | `Band` | ≤ 10 |
-| Crown pillar | Beam (ui/gameplay code) | 180 studs tall | A Beam from the crown to an Attachment 180 studs above it (world up). Width0 4, Width1 7, colour Pillar, LightEmission 1, Transparency 0.15 → 0.85, FaceCamera on, no texture; a slow pulse (Width ±10%, 1.2 s). Readable from across the table on a phone | – | 0 parts |
+### The crown, the Podium, the cliff boards and signs
+| Model | Builder | Size | Description | Named parts | Budget |
+|-------|---------|------|-------------|-------------|--------|
+| Crown | `Models.Crown({scale?})` | 0.6 D wide; sits on the orb top or an avatar's head | Crown-gold band Cylinder (4.8 across × 1.6 tall at scale 1, Reflectance 0.25); 5 point Blocks (rotated 45° diamonds) around the rim with Neon jewel Balls on 3 of them (255,90,160 / 60,230,255 / white) | `Band` | ≤ 10 |
+| Crown pillar | Beam (code) | 180 studs tall | A Beam from the crown to an Attachment 180 studs above it (world up). Width0 4, Width1 7, colour Pillar, LightEmission 1, Transparency 0.15 → 0.85, FaceCamera on, no texture; a slow pulse (width ±10%, 1.2 s). It reads from across the table on a phone | – | 0 |
 | Crown shield | effect | D + 3 | A ForceField-material Ball in Moonlight for 5 s | – | 1 |
-| Podium | `Models.Podium()` | 54 W × 16 H × 18 D | 3 Stone step Blocks 16 wide (1st centre 14 tall, 2nd left 10, 3rd right 7) with Bone top slabs; a Neon front strip on each in Gold / Silver / Bronze with a SurfaceGui number; a Bone arch (2 posts + a crossbar with a SurfaceGui banner); 2 Neon Glow brazier flames on Bark posts; 3 SpotLights (Gold, 30°) aimed at the figures; avatar anchors (Attachments) on each step for 3x-scaled avatars or Statue mannequins, plus crown anchors above them | `Step1..3`, `Anchor1..3` | ≤ 22 |
-| Cliff board | `Models.Board(kind, width, height)` kind `"Live"`, `"Top"`, `"Jackpot"`, `"Cycle"` | Live/Top 40 × 30; Jackpot 70 × 22; Cycle 70 × 9 | Stone frame Block (w + 4) × (h + 4) × 2; a Bark face Block inset with the SurfaceGui (ui-engineer fills it); Bone top cap Block; 2 Neon trim strips (Glow; **Crown gold** for Jackpot); 2 small Bone skull knobs on the top corners. Faces down-table, tilted back 12° toward the camera. Jackpot digits ≥ 10 studs tall | `Face` | ≤ 8 |
+| Podium | `Models.Podium()` | 54 W × 16 H × 18 D | 3 Stone step Blocks 16 wide (1st centre 14 tall, 2nd left 10, 3rd right 7) with Bone top slabs matching `PodiumSpot1..3`; a Neon front strip on each in Gold / Silver / Bronze with a SurfaceGui number; a Bone arch (2 posts + a crossbar with the `Podium.Title` SurfaceGui, "HAUNT CYCLE CHAMPS"); 2 Neon Glow brazier flames on Bark posts; 3 Gold SpotLights (30°) aimed at the spots. Avatars stand at **3x scale** so they read from the table | `Step1..3` | ≤ 22 |
+| Cliff board frame | `Models.BoardFrame(width, height, trim)` | Live/Global 40 × 30; Jackpot 70 × 22; Cycle 70 × 9 | Stone frame Block (w + 4) × (h + 4) × 2; Bone top cap; 2 Neon trim strips (Glow; **Crown gold** for the Jackpot); 2 small Bone skull knobs on the top corners. The screen is the `Board*` anchor part's Front face, set into the frame. Faces down-table, tilted back 12° toward the camera. Jackpot digits ≥ 10 studs tall | – | ≤ 7 |
+| Sign | `Models.Sign(width, height, style)` style `"Ranger"` / `"Stone"` / `"Marquee"` | per sign | **Ranger** (Pip's signs, Catapult, TarPit, SpineRamp, EggNest): 2 Bark plank Blocks on 2 Bark posts, text in Bone (FredokaOne), the "- Ranger Pip" line in BoneShade. **Stone** (ValleyArch): a Slate slab with Bone text. **Marquee** (`Content.Signs.Marquee`, above the cliff boards): a Bark board 90 × 18 with Glow text (SurfaceGui, LightInfluence 0) and a Bone frame. All SurfaceGuis: LightInfluence 0, text stroke Bark | – | ≤ 6 |
 
 ### Scenery kit
-| Model | Function | Size | Description | Budget |
-|-------|----------|------|-------------|--------|
-| Cliff chunk | `Models.CliffChunk(size, seed)` | 20–60 wide, 10–40 tall | 2–4 stacked Slate Blocks in strata, each stepped back 2–6 studs and rotated a few degrees: StoneDark at the bottom, Stone in the middle, a StoneLight cap; 1–2 Fern tufts optional | ≤ 6 |
-| Dead tree | `Models.DeadTree(height, seed)` | 20–40 H | Bark trunk Block (2.5 → 1.6 wide, leaning 5°), 3–4 branch Blocks angled up 30–60°, 2 twig Blocks; 1 hanging moss strip (Mist Block 0.3 × 4 × 0.3). Gnarly, leafless silhouettes against the fog | ≤ 8 |
+| Model | Builder | Size | Description | Budget |
+|-------|---------|------|-------------|--------|
+| Cliff chunk | `Models.CliffChunk(size, seed)` | 20–60 wide, 10–40 tall | 2–4 stacked Slate Blocks in strata, each stepped back 2–6 studs and turned a few degrees: StoneDark at the bottom, Stone in the middle, a StoneLight cap; 1–2 Fern tufts optional | ≤ 6 |
+| Dead tree | `Models.DeadTree(height, seed)` | 20–40 H | A Bark trunk Block (2.5 → 1.6 wide, leaning 5°), 3–4 branch Blocks angled up 30–60°, 2 twig Blocks, 1 hanging moss strip (Mist Block 0.3 × 4 × 0.3). Gnarly, leafless silhouettes against the fog | ≤ 8 |
 | Fern | `Models.Fern(size)` | 4–10 across | 4–5 Fern-coloured fronds (rotated Blocks 0.3 × 0.6 × L) fanned from one point, arching out | ≤ 5 |
-| Fossil arch | `Models.FossilArch(span)` | 30–60 span, 20–40 H | A giant ribcage/spine fragment: 4–6 Bone rib Blocks arching (rotated, meeting at a BoneShade spine Block on top), half-buried in a cliff top | ≤ 8 |
+| Fossil arch | `Models.FossilArch(span)` | 30–60 span, 20–40 H | A giant ribcage/spine fragment: 4–6 Bone rib Blocks arching, meeting at a BoneShade spine Block on top, half-buried in a cliff top | ≤ 8 |
 | Rock | `Models.Rock(size)` | 3–12 | 2 rotated Slate Blocks (Stone / StoneDark) | ≤ 2 |
-| Moon | `Models.Moon()` | **Ball** sized for ≈ 7° angular size from the table centre | A Neon Ball in Moonlight + a halo Ball 1.4x at T 0.88 (Neon). Balls look round from every camera | 2 |
-| Spawn pad | `Models.SpawnPad()` | 18 × 1 × 18 | A `SpawnLocation` (Bone, Neutral, Duration 0) + a flat Neon Glow ring + 4 BoneShade standing stones around it | ≤ 7 |
+| Moon | `Models.Moon()` | a **Ball** sized for ≈ 7° from the table centre | A Neon Moonlight Ball + a halo Ball 1.4x at T 0.88 (Neon). Balls look round from every camera | 2 |
 
 ---
 
 ## Environment layout notes (for the environment-artist)
 
 ### Where the table sits
-- **TableOrigin = world (0, 10, 0)**, rotated +8° about X (GDD 4.1). Table +y runs toward world −Z and climbs: the top
-  rail is about 44.5 studs higher than the Tar Pit. For any table point: `world ≈ (x, 10 + 0.990 h + 0.139 y, 0.139 h − 0.990 y)`.
-- **Table bed:** a MossDeep Block 200 × 6 × 330 under the playfield (top at h 0), plus a Stone wedge-shaped support down to
-  the valley floor (world y 0) so no gap shows under the raised top end.
-- **Floor zones** (flush Blocks, 0.2 thick, h 0 → the top flush with the bed):
-  - Tar Pit y 0–10 (the model).
+- **`Config.Table.Origin` = CFrame.new(0, 30, 160)**, tilted +8° about X by `Layout.tableCFrame()`. Table +y runs toward
+  world −Z and climbs: the top rail is about 44.5 studs higher than the Tar Pit. For any table point:
+  `world ≈ (x, 30 + 0.990 h + 0.139 y, 160 + 0.139 h − 0.990 y)`. Use `Layout.toWorld` in code; these numbers are for planning.
+- **Table bed:** a MossDeep Block 200 × 6 × 330 under the playfield (top at h 0), plus a Stone support down to the
+  valley floor (world y 0) so no gap shows under the raised table.
+- **Floor zones** (flush Blocks, the top exactly at h 0):
+  - Tar Pit y 0–10.
   - **Flipper zone** y 10–100: **MossLight**. It frames the flippers and the inlanes.
-  - **Ghost zone** y 100–262: **Moss** (the darkest playable floor, so the footprints pop). **No floor decoration here
-    at all**, except flush stone seams within ±10% of the floor value. Nothing shaped like a print, anywhere.
-  - **Lane strip** y 262–300: MossLight, with the 4 lane plates.
+  - **Ghost zone** y 100–262: **Moss** (the darkest playable floor, so the footprints pop). **No floor decoration here,**
+    except flush stone seams within ±10% of the floor value. Nothing shaped like a print, anywhere.
+  - **Lane strip** y 262–300: MossLight, with the 4 lane letters.
   - Top arch y 300–320: Moss.
-- **Rails:** each rail's visual face sits on its collider surface (segment ± radius): the left rail face at x −89, the top
-  rail face at y 319, the launch-lane outer face at x 105, RailR (x 89–91, both faces). Use `Models.Fence` (BoneShade) for
-  all inner rails; the outer rails are the **cliff skirting**: StoneDark Blocks h 0–10 on the TableCFrame, hugging the
-  rail line. Arcs: **8 chord Blocks per corner arc**, inner faces on r 39 (sag < 0.2).
+- **Rails:** each rail's visual face sits on its collider surface (segment ± radius): the left rail face at x −89, the
+  top rail face at y 319, the launch-lane outer face at x 105, RailR spanning x 89–91. Use `Models.Fence` (BoneShade) for
+  the inner rails; the outer rails are the **cliff skirting**: StoneDark Blocks h 0–10 on the table frame, hugging the
+  rail line. Arcs: **8 chord Blocks per corner**, inner faces on r 39 (sag < 0.2).
 
 ### Cliffs, backdrop and the landmark
-- **Side canyon walls** (world-upright cliff chunks behind the skirting, extending below the bed so no gaps show):
+- **Side canyon walls** (world-upright cliff chunks behind the skirting, reaching below the bed so no gaps show):
   - Left: stepped strata, the first step back at x −96, the next at −108. **Keep h ≤ 26 for y < 100** (the low camera
-    frames the flippers without walls looming), rising to h 55 for y 100–320. **Saddle at y 215–270: h ≤ 34**, where
-    the Spine Ramp crosses over; the stone Rex skull juts out of the cliff here (its back merges into the rock).
+    frames the flippers without walls looming), rising to h 55 for y 100–320. **A saddle at y 215–270 with h ≤ 34**,
+    where the Spine Ramp crosses; the stone Rex skull juts out of the cliff here, its back merging into the rock.
   - Right: beyond the launch lane (x > 107). **Keep h ≤ 18 for y < 120** (the plunger camera looks across it), rising to h 50.
-  - Dead trees (6–8 per side) and ferns on the ledges, 2 fossil arches on the cliff tops. Trees lean outward, never over the table.
-- **The Rim (back cliff)** behind the top rail: a sheer Stone face from y 321, then a **level terrace at h ≈ 26** (world
-  ≈ 84) from y 330 to 372 holding:
-  - the **Podium** at table (0, 345), facing down-table;
-  - the **Cycle board** at (0, 372), h 50–58, and the **Jackpot board** above it at h 62–84 (it must clear the 3x
-    podium avatars from both cameras);
-  - the **Live board** at (−70, 350) and the **Top 10 board** at (70, 350).
-  - Behind them the cliff rises to h ≈ 90, with dead trees and **2 fossil arches framing the Podium** as silhouettes
-    against the sky.
-- **Far valley:** 3 layers of huge Stone cliff chunks at 250 / 400 / 550 studs behind the Rim and to the sides. Atmosphere
+  - 6–8 dead trees per side and ferns on the ledges; 2 fossil arches on the cliff tops. Trees lean outward, never over the table.
+- **The Rim (back cliff)** behind the top rail: a sheer Stone face from y 321, then a **level terrace at h ≈ 26**
+  (world y ≈ 104) from y 330 to 372 holding:
+  - the **Podium** at table (0, 345), facing down-table (`PodiumSpot1..3` on its steps);
+  - `BoardCycle` at (0, 372), h 50–58; `BoardJackpot` above it at h 62–84 (it must clear the 3x podium avatars from
+    both cameras); the **Marquee** sign ("BE THE PINBALL! Ghost Rex") on top of the jackpot frame;
+  - `BoardLive` at (−70, 350) and `BoardGlobal` at (70, 350);
+  - Pip's signs: `PipFeed` at the left end of the Rim, `PipPrints` at the right end, `PipPotions` on the left cliff ledge
+    above P1 (the potion side);
+  - behind them the cliff rises to h ≈ 90, with dead trees and **2 fossil arches framing the Podium**, and the
+    **ValleyArch** sign ("RUMBLETOOTH VALLEY") as a stone arch on the rim's left shoulder, seen in the intro swoop.
+- **Far valley:** 3 layers of huge cliff chunks at 250 / 400 / 550 studs behind the Rim and to the sides. The Atmosphere
   makes each layer paler; that's the depth.
-- **The moon:** behind the Rim, up and to the left (start at world ≈ (−420, 240, −800) and pull it closer if the Atmosphere
-  swallows it; keep ≈ 7° of angular size). It sits in the upper-left third of the HeroCamera shot, partly behind a fossil arch.
-- **The landmark from the play camera** is the **Nest Skull** in the centre (the biggest bone-white shape with lime ring,
-  cyan eyes and swept horns), backed by the **stone Rex skull** jaws over the top-left and the Rim with its Podium and
-  gold jackpot digits at the top of the screen. The moon is the landmark for the swoop, the hub camera and the thumbnails.
+- **The moon:** behind the Rim, up and to the left (start at world ≈ (−420, 260, −640); pull it closer if the
+  Atmosphere swallows it; keep ≈ 7° of angular size). It sits in the upper-left third of the HeroCamera shot, partly
+  behind a fossil arch.
+- **The landmark from the play camera** is the **Nest Skull** in the centre (the biggest bone-white shape, with a lime
+  ring, cyan eyes and swept horns), backed by the **stone Rex skull** jaws at the top-left and the Rim with its Podium
+  and gold jackpot digits at the top of the screen. The moon is the landmark for the swoop, the hub camera and the thumbnails.
+
+### Spine Ramp path (`Anchors.RampPath`, orb-centre points, table coords x, y, h)
+**P1 (−66, 194, 4) → P2 (−66, 204, 22) → P3 (−69, 211, 31) → P4 (−84, 226, 42) → P5 (−104, 240, 48) → P6 (−108, 256, 50)
+→ P7 (−92, 263, 44) → P8 (−60, 257, 32) (inside the jaws) → P9 (−52, 256, 4)** (the exit on the floor).
+It climbs steeply inside the channel (the only place it's below h 24, where no GIANT can go), so the orb never passes
+through the channel cap at y 206, and it stays **above h 26 over the open playfield**. The vertebrae sit 4 studs under the
+orb path (h − 4) from P1 to P8; nothing between P8 and P9 (the orb drops out of the jaws).
 
 ### Sightlines and how colour pulls the eye
 - **Bottom of the screen (always visible in Low mode):** bone flippers with lime spines on the MossLight zone, the lime
   sling bands, the inlane arrows, and the black Tar Pit with its emerald line. Nothing else bright down there.
-- **The middle:** the darkest floor (Moss), where the footprints and the potion pads (red/cyan rings) are the only
-  colour. Potion pads P1 (−40,130), P2 (44,150), P3 (0,120) and RP1–3 are **flush rings**: never raised.
+- **The middle:** the darkest floor, where the footprints and the pedestal rings (red/cyan) are the only colour. The
+  pedestals P1 (−40,130), P2 (44,150), P3 (0,120) and RP1–3 are **flush rings**, never raised.
 - **The top:** the skull row's lime kick rings form a bright triangle (BumperL, BumperR, Nest Skull) that pulls the eye
-  up-table; the lit lane plates above them; the ramp's lime chevrons point into the channel at the left.
-- **Tag `CameraFade`** on: the Nest Skull horns and dome, the bumper brows, every Spine Ramp vertebra over the playfield,
-  the stone Rex skull, and any cliff part that overhangs the rails.
+  up-table; the lit lane letters above them; the ramp chevrons point into the channel at the left.
+- **Tag `CameraFade`** on the Nest Skull horns and dome, the bumper brows, every spine segment over the playfield, the
+  stone Rex skull, and any cliff part that overhangs the rails.
 
 ### Lobby and spawn (you join and play at once)
-- **Spawn:** a `Models.SpawnPad` on the **Overlook**, a small Stone ledge south of the Tar Pit at world ≈ (0, 6, 60),
-  **behind and below every play camera**, so it's never seen in play. The character spawns there for a moment; the
-  game code then puts the avatar in the orb (GDD 5.12). Spawn `Duration = 0` (no force-field bubble).
-- The Overlook is dressed (2 dead trees, ferns, a fossil arch, a view down the table) because the intro swoop ends near
-  it and a returning player might glimpse it. It holds no gameplay.
-- **Hub camera** (GDD 7): a slow drift from the Rim, eye at table (−50, 360, h 70) → (50, 360, h 70) over 30 s,
-  ping-pong, looking at (0, 150, 0). The results card covers the right 42%, so the drift keeps the Nest Skull and the
-  live orbs on the left half.
-- **Intro swoop** (GDD 18.2, 4 s): S0 eye (−60, 430, h 120) looking at (0, 200, 0) with the moon behind → S1 (−30, 300,
-  h 70) looking at the stone Rex skull as the demo orb pops out of its jaws → S2 (20, 150, h 45) looking at the Nest
-  Skull while the Echo flickers beside the orb → the plunger camera.
-- **Nest room:** at table (0, 380, h −120) (inside/under the Rim, world y ≈ −56); fully enclosed; no camera but the Nest
-  camera ever sees it.
+- Per contract section 9: the `Spawn` (SpawnLocation, Transparency 1, Neutral, **Duration 0**) and `CharacterPark` sit in a
+  sealed "green room" far from the table and every camera. Dress its inside in Theme colours anyway (MossDeep floor,
+  StoneDark walls), so a glitched camera never sees grey. The avatar shown inside your orb is the game's own clone (GDD 5.12).
+- **Hub camera** (`HubCamera` anchor): a slow drift from the Rim, eye at table (−50, 360, h 70) → (50, 360, h 70) over
+  30 s, ping-pong, looking at (0, 150, 0). The results card covers the right 42%, so the drift keeps the Nest Skull and
+  the live orbs on the left half.
+- **Intro swoop** (`IntroPath` Cam1..Cam4, 4 s): Cam1 eye (−60, 430, h 120) looking at (0, 200, 0) with the moon and the
+  ValleyArch behind → Cam2 (−30, 300, h 70) looking at the stone Rex skull as the demo orb pops out of its jaws → Cam3
+  (20, 150, h 45) looking at the Nest Skull while the Echo flickers beside the orb → Cam4 = the Low play camera.
+- **Nest room** (`NestRoom`): at table (0, 380, h −120) (inside and under the Rim, world y ≈ −36); fully enclosed; only
+  the Nest camera ever sees it.
 
-### HeroCamera (`World:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))`)
-- **Eye** table (75, −45, h 60) ≈ world (75, 63, 53); **target** table (−5, 175, h 0) ≈ world (−5, 34, −173).
+### HeroCamera (`workspace.World:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))`)
+- **Eye** table (75, −45, h 60) ≈ world (75, 83, 213); **target** table (−5, 175, h 0) ≈ world (−5, 54, −13).
 - Composition: both bone flippers and the Tar Pit glow in the lower third, the skull row and the Nest Skull in the
-  centre, the stone Rex skull upper-left, the Rim with the Podium and the jackpot board along the top edge, and the moon
-  upper-left. This is `hero.png`, the base for thumbnail 1.
+  centre, the stone Rex skull upper-left, the Rim with the Podium, the boards and the Marquee along the top edge, and
+  the moon upper-left. This is `hero.png`, the base for thumbnail 1.
 
 ---
 
@@ -518,9 +531,9 @@ for drama; they never change a model's look. Nothing from these poses ships in t
 
 | Image | Hook in 2 s | The pose (table coordinates) | Shot | PIL finish |
 |-------|-------------|------------------------------|------|------------|
-| **Icon** 512 | The face in the orb, plus the Rex's jaws, nothing else | `DemoOrb` (Classic, Kid, Cheer) at (0, 150, h 6); `GhostRex` (Rex look, jaw open 35°) directly behind it, head at the orb's height, upper teeth above the orb and lower teeth below | eye 13 studs in front of the orb and 2 above, looking at the orb centre; `icon:...:1024x1024` | Boost the Rex glow and the Highlight-like outline (the renderer has no Highlights), add a dark vignette, oversaturate the face lighting. **No text.** Test at 64 px |
-| **Thumb 1** "BE THE PINBALL" | You're the ball, launching, and a Rex is coming | Left flipper up (+32°); `DemoOrb` mid-air just off its tip at (−6, 66, h 10) with a trail; `GhostRex` x1.4 at (−5, 125) facing the camera, jaw open, rising out of a Mist fog bank (translucent Mist slabs); bumpers lit | Close behind the right flipper: eye (30, 5, h 26), target (−8, 95, h 8) | Huge "BE THE PINBALL!" top-left (FredokaOne-style heavy type, Bone fill, 10 px Bark stroke, Glow outer glow); small "GHOST REX" tag in RexBody |
-| **Thumb 2** "MYTHIC! Shadow Raptor" | The rarity gamble's biggest win | `GhostRaptor` in the **Shadow** look x1.3 at (20, 165), mid-burst: ink shards (dark Blocks) and violet Neon sparks flying out; a trail of 6 footprints from the lower left, FootPlain → FootWarm as they approach; `DemoOrb` rolling in from the left at (−15, 140) | eye (−40, 95, h 32), target (18, 168, h 6) | The slam nameplate "MYTHIC!" (235,140,255 with a white glow) over "Shadow Raptor" (Text), a violet-black ink vignette at the edges |
+| **Icon** 512 | The face in the orb, plus the Rex's jaws, nothing else | `DemoOrb` (Classic, Kid, Cheer) at (0, 150, h 6); `Rex` (Rex look, jaw open 35°) directly behind it, head at the orb's height, upper teeth above the orb and lower teeth below | eye 13 studs in front of the orb and 2 above, looking at the orb centre; `icon:...:1024x1024` | Boost the Rex glow and the Highlight-like outline (the renderer has no Highlights), add a dark vignette, oversaturate the face lighting. **No text.** Test at 64 px |
+| **Thumb 1** "BE THE PINBALL" | You're the ball, launching, and a Rex is coming | Left flipper up (+32°); `DemoOrb` mid-air just off its tip at (−6, 66, h 10) with a trail; `Rex` x1.4 at (−5, 125) facing the camera, jaw open, rising out of a Mist fog bank (translucent Mist slabs); bumpers lit | Close behind the right flipper: eye (30, 5, h 26), target (−8, 95, h 8) | Huge "BE THE PINBALL!" top-left (FredokaOne-style heavy type, Bone fill, 10 px Bark stroke, Glow outer glow); small "GHOST REX" tag in RexBody |
+| **Thumb 2** "MYTHIC! Shadow Raptor" | The rarity gamble's biggest win | `Raptor` in the **Shadow** look x1.3 at (20, 165), mid-burst: ink shards (dark Blocks) and violet Neon sparks flying out; a trail of 6 footprints from the lower left, FootPlain → FootWarm as they approach; `DemoOrb` rolling in from the left at (−15, 140) | eye (−40, 95, h 32), target (18, 168, h 6) | The slam nameplate "MYTHIC!" (235,140,255 with a white glow) over "Shadow Raptor" (Text), a violet-black ink vignette at the edges |
 | **Thumb 3** "STEAL THE CROWN!" | The social chase | The Rim Podium with 3 `Mannequin`s (Kid looks with different shirt colours) at 3x, each with a Crown; below on the table, a **GIANT** `DemoOrb` (D 24, red Grow aura) slamming into a crowned orb with its gold **pillar** (a tall Pillar-gold Neon Block for the render) at (0, 280) | eye (0, 200, h 40), target (0, 330, h 30) | "STEAL THE CROWN!" in Crown gold with a Bark stroke, an impact burst at the contact point |
 
 Store rules: max 3 thumbnails at 1920 × 1080; every image shows the orb with a face inside; text is ≤ 4 words; no UI

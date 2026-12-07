@@ -4,6 +4,9 @@
 Usage:
     python3 scripts/render_map.py <game> [--version N] [--slot N] [--out DIR]
     python3 scripts/render_map.py --from-json dump.json --out DIR      # re-render a saved dump offline (fast, free)
+    --setup scene.luau   extra Luau run after World.Build() and before the dump, e.g. a game's store/scene.luau
+              that places showcase models (client-rendered things like ghosts or player orbs) for review and store shots.
+              It runs inside a pcall; its error, if any, is reported as info.setup.
     --shot name:ex,ey,ez:tx,ty,tz[:WxH]   extra perspective shot(s) from eye to target, e.g. for the icon:
               --shot icon:12,9,-14:0,5,0:1024x1024        (repeatable; works with --from-json)
 
@@ -43,6 +46,7 @@ if not workspace:FindFirstChild("World") then
 else
 	info.build = "already present"
 end
+--[[SETUP]]
 task.wait(1)
 local function r(n) return math.floor(n * 100 + 0.5) / 100 end
 local parts = {}
@@ -400,7 +404,7 @@ def main() -> int:
         i = argv.index("--shot")
         shots.append(argv[i + 1])
         del argv[i:i + 2]
-    for flag in ("--version", "--slot", "--out", "--from-json"):
+    for flag in ("--version", "--slot", "--out", "--from-json", "--setup"):
         if flag in argv:
             i = argv.index(flag)
             opts[flag] = argv[i + 1]
@@ -415,7 +419,13 @@ def main() -> int:
     slot = slot_for_tests(gdir.name, int(opts["--slot"]) if "--slot" in opts else None)
     version = int(opts["--version"]) if "--version" in opts else None
     print(f"Dumping world from place {slot['placeId']} version {version or 'latest'}...")
-    out = run_luau(slot, DUMP_LUAU, version)
+    script = DUMP_LUAU
+    if "--setup" in opts:
+        setup_src = "\n".join(l for l in Path(opts["--setup"]).read_text().splitlines() if not l.startswith("--!"))
+        script = script.replace("--[[SETUP]]", "do\n\tlocal okSetup, errSetup = pcall(function()\n" + setup_src
+                                + "\n\tend)\n\tinfo.setup = if okSetup then \"ok\" else (\"error: \" .. tostring(errSetup))\nend", 1)
+        print(f"With setup script {opts['--setup']}")
+    out = run_luau(slot, script, version)
     if out["state"] != "COMPLETE":
         for line in out["logs"]:
             print(line)

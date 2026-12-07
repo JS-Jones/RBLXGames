@@ -4,7 +4,7 @@ Owner: gameplay-engineer (tech lead). Phase 3, 2026-12-07. Inputs: `design/pitch
 including the M1 verification note), `design/decisions.md`, `design/gdd.md` (the mechanics truth), `design/audio.md`
 (code dependencies), and early drafts of `design/story.md` and `src/shared/Content.luau`.
 
-Sections 10 (Model names) and 11 (Content keys) are **to sync with style.md / story.md**. Everything else is binding
+Sections 10 (Model names) and 11 (Content keys) are synced with `design/style.md` and `src/shared/Content.luau` as they stood on 2026-12-07; the art-director's final pass may still move a name, and the Producer forwards any mismatch. Everything else is binding
 for Phase 4. If code and this contract disagree, fix the code or ask the tech lead through the Producer. Don't fork
 the protocol.
 
@@ -183,6 +183,7 @@ export type LayoutData = {
 	slings: { L: { a: Vector2, b: Vector2, c: Vector2, kickNormal: Vector2 }, R: { a: Vector2, b: Vector2, c: Vector2, kickNormal: Vector2 } },
 	lanes: { Lane }, rolloverY: number, guides: { Seg },
 	rampChannel: Box, rampMakeY: number, rampExit: { pos: Vector2, vel: Vector2 },
+	rampPath: { Vector3 },                     -- table coords (x, y, h) of the 3D ramp ride (section 9)
 	outlanes: { L: Box, R: Box }, kickback: { L: Box, R: Box }, inlanes: { L: Box, R: Box },
 	eyes: { Eye }, nestMouth: Vector2,
 	plungerRest: Vector2, laneGate: Seg, launchLane: Box, drainY: number,
@@ -237,7 +238,7 @@ export type Sim = {
 	state: SimState, stateT: number,                 -- time spent in the current state
 	charge: number, charging: boolean,
 	flipHeld: boolean, pressT: number,               -- sim time of the last press
-	flipperDeg: number,                              -- left-flipper convention, RestDeg..UpDeg; right = 180 - flipperDeg
+	flipperDeg: number,                              -- left-flipper convention, RestDeg..UpDeg; the right flipper's table angle is 180 - flipperDeg
 	touchingFlipper: boolean,
 	inputLockedUntil: number,                        -- sim time; Plunger input ignored before this
 	rules: Rules, stats: SimStats,
@@ -346,7 +347,7 @@ export type ProfileView = {
 	unlocked: { shop: boolean, streak: boolean, invite: boolean, challenges: boolean, lantern: boolean, cycleBar: boolean, autoReplay: boolean },
 }
 export type FossilLine = { id: string, amount: number, count: number?, pct: number? }
-	-- ids, in hub order: "Score","Catches","Assists","RexBonk","Companions","FriendBoost","FirstGameBonus","WelcomeBonus","Minimum","Total"
+	-- ids, in hub order: "Score","Catches","Assists","RexBonk","Squad","FriendBoost","FirstGame","Welcome","Minimum","Total" (= Content.Hub.Lines keys)
 export type FossilsEarned = { lines: { FossilLine }, extras: { FossilLine }, total: number, balance: number, companionsEarned: number }
 	-- extras ids: "Medals","Stars","Eggs","Podium","Challenges","Streak"
 ```
@@ -403,15 +404,16 @@ TableClient.SetInputEnabled(enabled: boolean): ()       -- UI panels open: no FL
 - The plunger idle rules: an 8 s prompt (`Bus.Fire("PlungerIdle")`), and the 20 s auto-launch if any input
   happened in the last 90 s (GDD 8.2).
 - The verdict timeout: no verdict `Game.VerdictTimeout` seconds after a Drain → `Play("Resync")`.
-- The Ramp ride along `Anchors.RampPath` (orb and camera).
+- The Ramp ride along `Layout.rampPath` (orb and camera).
 - The Nest sequence (`Table/Nest.luau`: camera cut, rolling to each egg, FLIP taps crack early via
   `Play("EggCrack", i)`, exit).
-- The intro swoop (`Table/Intro.luau`: a camera path through `Anchors.IntroPath`; a client-only demo orb rides
-  `RampPath`; a client-only `Models.Rex` flickers beside it; fires `IntroSwoop`; skippable by a tap after
+- The intro swoop (`Table/Intro.luau`: a camera path through `Anchors.IntroPath` (`Cam1..Cam3`), blending into the Plunger camera; a client-only `Models.DemoOrb` rides
+  `Layout.rampPath`; a client-only `Models.GhostRex` with `Theme.RexEcho` flickers beside it; fires `IntroSwoop`; skippable by a tap after
   `IntroSkipAfter`).
 - GIANT contact claims: own ball GIANT and within `12 + rOther + 2` of an interpolated remote orb →
   `Play("GiantTouch", slot, x, y, t)` (at most 1 per second per target).
-- The hub camera (a slow drift around `Anchors.HubCamera`).
+- The hub camera (a 30 s ping-pong drift between `Anchors.HubCameraA` and `HubCameraB`).
+- The `CameraFade` tag: `Table/Camera` fades tagged parts to 0.65 transparency while they sit between the camera and the ball (style.md), restoring them after.
 - **Could:** a faint "ghost flipper" flash (0.15 s) when a remote orb's frame has `FlipHit`, so other balls don't seem to
   bounce off flippers that didn't move on your screen (section 7.6).
 
@@ -455,7 +457,7 @@ Hunt.GetVisible(): { { id: number, x: number, y: number, species: string?, tier:
 ```
 - **Ghosts.** Decode `GhostStream`; buffer per id; interpolate at `TableClient.GetViewTime()` minus
   `Ghost.InterpDelay - Net.InterpDelay`. Render nothing for unrevealed entities. Revealed ones get a pooled
-  `Models.Raptor`/`Models.Trike` with `Models.ApplyTier`: a bob, yaw to heading, the 0.5 s freeze, then flee and fade.
+  `Models.GhostRaptor`/`Models.GhostTrike` with `Models.ApplyGhostLook(model, Theme.Tiers[tier])`: a bob, yaw to heading, the 0.5 s freeze, then flee and fade.
 - **Detection** (own ball only, every frame, distances from the ball's surface):
   - entering 25 → `Bus.Fire("RevealAnticipation", {id})` + `Play("RevealRequest", id, x, y, t)` (once per id);
   - centre within `r + body` of a revealed ghost → `Play("GhostCatch", id, x, y, t)`.
@@ -463,8 +465,8 @@ Hunt.GetVisible(): { { id: number, x: number, y: number, species: string?, tier:
   `Warm`, with `Bus.Fire("FootprintsNear", {id, warm})` once per id.
 - **Rex** (`Hunt/Rex.luau`): when an entity has `Rex`, compute the rumble
   `c = 1 − dist / GameState.RumbleRange` and call `TableClient.SetRumble(c)` and `Bus.Fire("RexRumble", {c})` at
-  ≤ 10 Hz. Render `Models.Rex` when `Revealed` or `RexVisible`; play its jaw on `Gulp`/`RexBonk`.
-- **Flasks** (`Hunt/Flasks.luau`): render `Models.Flask` on each pedestal from the `GameState.Potion_<id>`
+  ≤ 10 Hz. Render `Models.GhostRex` (`Theme.Rex` look) when `Revealed` or `RexVisible`; play its jaw (`Models.SetJaw`) on `Gulp`/`RexBonk`/`RexReveal`.
+- **Flasks** (`Hunt/Flasks.luau`): render `Models.Flask(kind)` with its GROW/SHRINK label above each `PotionPad_<id>` from the `GameState.Potion_<id>`
   attributes. Touch (centre within `r + Potion.TouchRadius`) → `Play("PotionTouch", pedestalId, x, y, t)` (once per
   flask instance until denied or taken).
 - **Lantern** (`Hunt/Lantern.luau`): on `LanternUse` (self), outline the listed ghosts and the Rex for 5 s.
@@ -473,7 +475,7 @@ Hunt.GetVisible(): { { id: number, x: number, y: number, species: string?, tier:
   - the first-flip assist: `TableClient.SetTimeScale(0.5)` until the first `FlipHit` or 2.0 s;
   - the private Bone Raptor, client-only; its catch → `Play("TutorialCatch", gx, gy, x, y, t)`;
   - the private GROW flask with `TableClient.SetAttractor`; its touch → `Play("TutorialGrow", x, y, t)`;
-  - the Rex Echo, client-only `Models.Rex` with the echo preset; its bonk → `Play("EchoBonk", ex, ey, x, y, t)`;
+  - the Rex Echo, client-only `Models.GhostRex` with `Theme.RexEcho`; its bonk → `Play("EchoBonk", ex, ey, x, y, t)`;
   - prompts via `Bus.Fire("TutorialPrompt", {id})`, with ids from `Content.Onboarding.Game1Ids`
     (`Launch`, `Flip`, `Footprints`, `Potion`, `Giant`);
   - local juice for the private reveal via `Bus.Fire("GhostReveal", {..., private = true})`, then
@@ -583,7 +585,7 @@ and is the exact code path the remote uses, so tests exercise the real validatio
 | `Nest` | `tryEnter(ps, eye, x, y, t)` (rolls the 3 rewards); `tryCrack(ps, i)`; `tryExit(ps)`; `rollRewards(rng): { string }` (pure) |
 | `Cycle` | Built on **`lib/Rounds`**: `roundTime = 300`, `resultsTime = 8`, `intermission = 0`, `minPlayers = 0`; stepped from `Game.Step` with `rounds:Step(dt)`, never `Run()`. An error ends the cycle with reason `"error"` and a new Calm starts, so it can't freeze. API: `step(dt)`, `time(): number` (0..308), `phase(): string`, `setTime(t)` (tests), `pointsMult(): number`, `rumbleRange(): number`, `onPoints(ps, newTotal)` (medals). |
 | `Crown` | `step(dt)`; `holder(): PState?`; `trySteal(thief, victim): (boolean, number)` |
-| `Podium` | `show(top3: { PState })` (the avatars at `Anchors.PodiumSpot1..3`, via `CreateHumanoidModelFromUserId` in a pcall, in a `task.spawn`; fallback `Models.FallbackAvatar`); `clear()` |
+| `Podium` | `show(top3: { PState })` (the avatars at `Anchors.PodiumSpot1..3`, via `CreateHumanoidModelFromUserId` in a pcall, in a `task.spawn`; 3x scale; fallback `Models.Mannequin("Cheer", "Statue")`; a `Models.Crown(3)` on each); `clear()` |
 | `Economy` | `gameFossils(input: FossilInput): FossilsEarned` (pure, GDD 16.1); `credit(ps, amount, reason: string)` (live, with lifetime); `payGame(ps, run, how: "Over" \| "Afk" \| "Leave" \| "Shutdown"): FossilsEarned` |
 | `Collection` | `credit(ps, species, tier, kind: "Catch" \| "Assist"): { fossils: number, reactions: { Reaction }, newEntry: boolean, star: number? }` (index, stars, pity, lures, index skins, challenges); `reactions(companions: { string }, species, tier): { Reaction }` (pure, GDD 13.3); `squadPct(data): number`; `setCompanions(ps, ids): (boolean, string?)` |
 | `Shop` | `buy(ps, itemId)` (auto-equips on success); `equip(ps, itemId)`; `cheapestUnowned(data): { id: string, price: number }?` |
@@ -720,7 +722,7 @@ use userIds for players and table coordinates for positions. "Effect" is what th
 | `GiantShove` / `Shoved` | `{giant, target}` | giant + target | (the target also gets `Impulse`) |
 | `NestEnter` *(addition)* | `{}` | self | runs the Nest sequence |
 | `NestDenied` *(addition)* | `{}` | self | `release` at the eye with a bumper kick outward |
-| `EggCrack` | `{index, reward: "Fossils"\|"Lantern"\|"MegaGrow"\|"ExtraBall", amount?}` | self | – |
+| `EggCrack` | `{index, reward: "Fossils"\|"Lantern"\|"MegaGrow"\|"ExtraBall", amount?, overflow?: "Lantern"\|"ExtraBall"}` | self | – |
 | `CyclePhase` | `{phase: "Calm"\|"Surge"\|"Rising"\|"Rampage"\|"Podium", endsAt}` | all | – |
 | `SurgeStart` / `SurgeEnd` | `{}` | all | – |
 | `RampageWarning` / `RampageStart` / `RampageEnd` | `{}` | ¬g1 | – |
@@ -752,14 +754,16 @@ sends them.
   with Hermite interpolation (positions plus velocities):
   - extrapolate at most `Net.ExtrapolateMax` past the newest sample;
   - snap when two samples are more than `Net.SnapDistance` apart (plunger reset, ramp exit, Nest exit);
-  - **Ramp:** the orb follows `RampPath` by state time;
+  - **Ramp:** the orb follows `Layout.rampPath` by state time;
   - **Tunnel / Nest:** hidden;
   - **Held:** shown at the reported point (the Rex's jaws).
 - Remote orbs within `Ball.OtherOrbFadeRange` (30) of your ball render at `Ball.OtherOrbTransparency`. AFK orbs
-  render at `Afk.OrbTransparency` with an "AFK" tag. Your own orb has a thin white rim. Every remote orb has a small
+  render at `Afk.OrbTransparency` with an "AFK" tag. Your own orb has the outline below. Every remote orb has a small
   name tag (BillboardGui, the display name truncated to 12).
 - **Orb looks** come from the attributes `OrbSkin`, `Trail`, `Companions`, `CompanionStars` and `Size`, plus the
-  slot's radius from the stream. They are built by `Models.Orb` and `Models.OrbSkin` / `Models.OrbTrail`.
+  slot's radius from the stream. They are built by `Models.Orb(radius)`, `Models.ApplyOrbSkin` and `Models.ApplyTrail`.
+  Own orb only: the outline Highlight (white; Grow red while GIANT; Shrink cyan while tiny; Glow during ball save) and
+  the ball-save halo (style.md).
   Companions orbit at `radius + 3`, one turn every 2.5 s, at 0.25 scale, and play their reaction on the
   `Companion*` events. The crown (`Models.Crown` plus a gold Beam pillar) sits on `GameState.CrownHolder`'s orb.
 - **The avatar is upright inside every orb.** A local anchored clone (7.2) is pivoted at the orb centre, scaled to
@@ -781,7 +785,7 @@ sends them.
   - strip scripts, sounds, ForceFields and tools; anchor every BasePart with `CanCollide = CanQuery = CanTouch = false`;
   - keep the Humanoid (it renders clothing), with `EvaluateStateMachine = false` and `DisplayDistanceType = None`;
   - parent the clone under `workspace.ClientFX.Avatars`;
-  - if the clone fails or takes more than 8 s, use `Models.FallbackAvatar()`;
+  - if the clone fails or takes more than 8 s, use `Models.Mannequin("Stand", "Kid")`;
   - move it with `workspace:BulkMoveTo` or `PivotTo` every frame, and rescale (`Model:ScaleTo`) only while the size
     tween runs.
 - The camera is always scripted (`CameraType = Scriptable`), so the parked character is never seen.
@@ -852,8 +856,8 @@ sends them.
 
 ### 7.6 Per-client world state
 - Each client simulates **only its own flippers**. `Table/Flippers.luau` CFrames the World's anchored `FlipperL` and
-  `FlipperR` models locally. The server never moves them. The left flipper's yaw is `flipperDeg`; the right one's is
-  `180 − flipperDeg`.
+  `FlipperR` models locally. The server never moves them. Model yaw (`Layout.toWorldCFrame`): left = `flipperDeg`; right =
+  `−flipperDeg`, because `Models.Flipper("R")` points along local −X (its table angle is 180 − flipperDeg).
 - The R-O-A-R letters, kickback lights and plunger rod show **your own** state, set locally from the server events.
 - Bumper and sling glows flash for your own hits and for remote orbs' flash flags.
 - Visual consequence: a remote orb can seem to bounce off a flipper that didn't move on your screen. The Could-tier
@@ -901,116 +905,149 @@ sends them.
 
 ## 9. World anchors (environment-artist; exact names)
 
-`World.Build(): Model` returns `workspace.World` and is idempotent. Everything below is anchored. Anchor parts are
-`Transparency = 1`, `CanCollide = CanQuery = CanTouch = false`, size 1, unless stated.
+`World.Build(): Model` returns `workspace.World` and is idempotent. Everything below is anchored.
+- Positions come from `Layout` and `Layout.toWorld`, with table coordinates and `Config.Table.Origin = CFrame.new(0, 30, 160)`.
+- **style.md's few world-space numbers** (for example "the Overlook at world ≈ (0, 6, 60)") predate this origin.
+  Convert its table-coordinate placements with `Layout.toWorld`, and put the Overlook just south of the Tar Pit (table
+  y < 0), below every play camera.
+- Anchor parts are `Transparency = 1`, `CanCollide = CanQuery = CanTouch = false`, size 1, unless stated.
 
-**Attributes on `workspace.World`:** `HeroCamera` (CFrame, the poster shot of the table with the Rex-skull ramp,
-the Nest Skull and the cliff boards) and, optionally, `HeroCameraAlt` (CFrame).
+**Attributes on `workspace.World`:** `HeroCamera` (CFrame, per style.md "HeroCamera") and, optionally, `HeroCameraAlt`.
 
 **`workspace.World.Anchors` (Folder):**
 
 | Name | Class | Rule |
 |------|-------|------|
 | `TableOrigin` | Part | CFrame exactly `Config.Table.Origin` (untilted). Code uses `Layout.tableCFrame()`; this anchor is for tools and tests. |
-| `Spawn` | SpawnLocation | `Neutral = true`, `Transparency = 1`, inside a sealed room (the green room), well away from the table and from every camera |
-| `CharacterPark` | Part | in the same sealed room; the server pivots characters here |
-| `HubCamera` | Part | its CFrame is the hub camera's base pose (eye position + look). It must see the table and the cliff boards and Podium. |
-| `IntroPath` | Folder | Parts `Cam1` … `Cam4`: camera keyframe CFrames for the 4 s intro swoop, from the moonlit rim over the table. `Cam4` must be close to the Low play camera. |
-| `RampPath` | Folder | Parts `P1` … `Pn` (6 ≤ n ≤ 12): the orb-centre path of the Spine Ramp. `P1` = `Layout.toWorld(-66, 206, 4)`; `Pn` = `Layout.toWorld(-52, 256, 4)` |
-| `NestRoom` | Part | the centre of the hidden Egg Nest room (inside the cliff behind the top rail) |
-| `NestEntry` | Part | where the orb appears in the Nest room |
-| `NestEgg1`, `NestEgg2`, `NestEgg3` | Part | where the orb stops to crack each egg |
-| `NestCamera` | Part | the fixed Nest camera CFrame |
-| `PodiumSpot1`, `PodiumSpot2`, `PodiumSpot3` | Part | the feet position and facing (LookVector toward the table) for the 1st, 2nd and 3rd place avatars |
-| `BoardLive`, `BoardGlobal`, `BoardJackpot`, `BoardCycle` | Part | the cliff boards' display surfaces. The **Front** face is the screen (≥ 24 × 14 studs). The UI renders SurfaceGuis on them. The frames and dressing are the environment's. |
+| `Spawn` | SpawnLocation | the `SpawnLocation` inside `Models.SpawnPad()` on the Overlook (style.md); `Neutral`, `Duration = 0`. Characters stand here for a moment only. |
+| `CharacterPark` | Part | inside a **sealed** box no camera ever sees, for example inside the Rim cliff next to the Nest room. The server pivots and anchors characters here (7.2). |
+| `HubCameraA`, `HubCameraB` | Part | the hub drift's two eye poses: table (−50, 360, h 70) and (50, 360, h 70), both looking at table (0, 150, 0). The client ping-pongs between them over 30 s. |
+| `IntroPath` | Folder | Parts `Cam1`, `Cam2`, `Cam3`: the style.md intro keyframes S0, S1, S2 as CFrames (eye + look). The swoop ends by blending into the live Plunger camera (CameraMath). |
+| `NestRoom` | Part | the centre of the hidden Egg Nest room (style.md: table (0, 380, h −120)) |
+| `NestEntry` | Part | where the orb appears (at the room's entry tunnel) |
+| `NestEgg1`, `NestEgg2`, `NestEgg3` | Part | at the `Models.NestRoom()` egg Attachments; the orb stops here to crack each egg |
+| `NestCamera` | Part | at the room's `CameraAnchor` Attachment (the fixed Nest camera CFrame) |
+| `PodiumSpot1`, `PodiumSpot2`, `PodiumSpot3` | Part | at `Models.Podium()`'s `Anchor1..3`: the feet position and facing (LookVector toward the table) for the 1st, 2nd and 3rd place avatars (3x scale) |
 
-**`workspace.World.Table` (Model), built from `Layout.Default`:**
-- the playfield surface;
-- rails, arcs, posts, guides and the ramp channel, all sitting on the 2D colliders (GDD 4.5);
-- the Tar Pit;
-- the launch lane and the one-way gate.
+**`workspace.World.Boards` (Model):** four `Models.Board(kind, w, h)` instances named exactly `BoardLive`
+(kind "Live"), `BoardGlobal` (kind "Top"), `BoardJackpot` (kind "Jackpot") and `BoardCycle` (kind "Cycle"), at the
+style.md positions. The UI adorns one SurfaceGui to each board's `Face` part on **`Enum.NormalId.Front`**, so the
+modeler must orient `Face` with its Front toward the table. The World puts no text on them.
+
+**`workspace.World.Table` (Model), built from `Layout.Default` with the style.md table kit:**
+- `Fence`, `Post` and `LaneGuide` on every 2D collider;
+- the playfield surface, `TarPit`, `RampArrow`, `SpineRamp(Layout.rampPath)` and `RexSkullGate`.
 
 Every table part is anchored with `CanCollide = CanQuery = CanTouch = false`, because no Roblox physics touches the
-ball. The named children are below.
+ball. Parts the camera fades are tagged `CameraFade` (style.md list). The named children are below.
 
-| Name | What | Animated by |
-|------|------|-------------|
-| `FlipperL`, `FlipperR` | `Models.BoneFlipper()` pivoted at `Layout.toWorldCFrame(px, py, 0, restDeg)` | Table/Flippers (client) |
-| `BumperL`, `BumperR` | `Models.SkullBumper()` at the bumper centres | Table/Props (glow) |
-| `NestSkull` | `Models.NestSkull()` at (0, 228) | Table/Props (glow) |
-| `SlingL`, `SlingR` | `Models.RibSlingshot({a, b, c})` | Table/Props (glow) |
-| `Plunger` | `Models.BoneCatapult()` at the plunger rest point | Table/Props (rod) |
-| `LaneR1`, `LaneO`, `LaneA`, `LaneR2` | `Models.LaneLetter({letter})` at the lane centres, y = 280 | Table/Props (lit state) |
-| `KickbackL`, `KickbackR` | a lamp Part at each outlane, below y = 34 | Table/Props |
-| `Pedestal_P1`, `Pedestal_P2`, `Pedestal_P3`, `Pedestal_RP1`, `Pedestal_RP2`, `Pedestal_RP3` | `Models.Pedestal()` at the Layout pedestals | – (flasks are Hunt's) |
-| `RexSkullGate`, spine segments | the ramp visuals along `RampPath` | – |
+| Name | Builder and placement | Animated by |
+|------|-----------------------|-------------|
+| `FlipperL`, `FlipperR` | `Models.Flipper("L")` / `Models.Flipper("R")`, pivoted at `Layout.toWorldCFrame(px, py, 0, yaw)` with yaw = RestDeg for L and **−RestDeg** for R (the "R" model points along local −X) | Table/Flippers (client) |
+| `BumperL`, `BumperR` | `Models.SkullBumper()` at the bumper centres, facing local +Z (down-table) | Table/Props (`KickRing`, `EyeL`, `EyeR` flash) |
+| `NestSkull` | `Models.NestSkull()` at (0, 228) | Table/Props (`KickRing`; the eye frames pulse while your ball is tiny) |
+| `SlingL`, `SlingR` | `Models.RibSlingshot("L")` / `("R")` (built in table coordinates) | Table/Props (`Band` flash) |
+| `Plunger` | `Models.Catapult()` | Table/Props (`Spring1..3` compress with charge; `Chevron1..3` chase on launch) |
+| `LaneR1`, `LaneO`, `LaneA`, `LaneR2` | `Models.LanePlate("R" / "O" / "A" / "R")` at (lane cx, 280) | Table/Props (`Plate` and `Arrow` lit, unlit or skill-blink; your own state) |
+| `KickbackL`, `KickbackR` | `Models.Kickback()` in each outlane, y 18–34 | Table/Props (Glow when armed, Tar otherwise, Tar in game 1) |
+| `PotionPad_P1`, `PotionPad_P2`, `PotionPad_P3`, `PotionPad_RP1`, `PotionPad_RP2`, `PotionPad_RP3` | `Models.PotionPad()` at the Layout pedestals | Hunt/Flasks (the `Ring` colour shows the flask type) |
+| `SpineRamp`, `RexSkullGate`, `RampArrow` | the ramp visuals; the vertebrae follow `Layout.rampPath` | Table/Props (`RexSkullGate` `EyeL`/`EyeR` flash on `RampRun`; `RampArrow` chases during a combo window) |
 
-- **`workspace.World.Nest` (Model):** the Nest room dressing, and `Egg1`, `Egg2`, `Egg3` (`Models.Egg()`) at
-  `NestEgg1..3`. Table/Nest hides and cracks them locally.
+- **`workspace.World.Nest` (Model):** `Models.NestRoom()`, plus `Egg1`, `Egg2`, `Egg3` (`Models.Egg()`) at the egg
+  Attachments. Table/Nest hides and cracks them locally (`Top` flies off), and restores them for each visit.
+- **`workspace.World.Podium` (Model):** `Models.Podium()` at table (0, 345).
 - **`Lighting`:** exactly one `Atmosphere` named `Atmosphere` (Cycle scales its Density during the Surge), plus the
   Theme lighting preset.
-- **Signs:** text from `Content.Signs` (static SurfaceGuis built by World).
+- **Signs:** `Content.Signs` text on static SurfaceGuis built by World.
+
+**`Layout.rampPath`** (an addition to 3.2, WP-Table) is the single source of truth for the Spine Ramp, shared by the
+World build, the client ride and the intro demo orb. It's `{ Vector3 }` in table coordinates `(x, y, h)`, the
+style.md points P0…P7 followed by the exit:
+(−66,194,2), (−66,204,22), (−69,211,31), (−84,226,42), (−104,240,48), (−108,256,50), (−92,263,44), (−60,257,32),
+(−52,256,4). The orb's centre follows a Catmull-Rom spline through them, at radius height, in `Ramp.RideTime`.
 
 ---
 
-## 10. Model names and builders (to sync with style.md)
+## 10. Model names and builders (synced with style.md "Model list", 2026-12-07)
 
-**Rules:**
-- Every builder is `Models.<Name>(opts: { scale: number?, anchored: boolean?, ... }?): Model`, with `PrimaryPart` set,
-  welded, and unanchored unless `anchored = true`.
-- The pivot is at the base (y = 0), or at the stated axis.
-- The model's **forward is local −Z**, except the table props, where the stated axis applies.
-- Colours come from Theme tokens.
-- **Highlight budget:** Roblox renders at most 31 Highlights at once. Only *revealed* ghosts, the Rex and your own orb
-  rim may use a Highlight. Companions, flasks, prints and skins use Neon, transparency and particles instead.
+**Rules** (from style.md):
+- Every builder returns a Model with `PrimaryPart` set and no side effects (QA and store art require them headlessly).
+- Parts are Anchored, CanCollide/CanQuery/CanTouch false, and named as listed.
+- Table pieces are built in table-local space: origin at the element's 2D centre on the surface, +Y = the table normal,
+  +X = table +x, **−Z = table +y**. Dinos and characters face −Z with their origin on the ground under the body.
+  Scenery is world-upright with its origin at the base centre.
+- **Code moves models with `PivotTo` / `BulkMoveTo` (anchored).** Builders don't need welds for animation; named parts
+  are offset relative to the PrimaryPart.
+- **Highlight budget:** Roblox renders at most 31 Highlights at once. Only *revealed* ghosts, the Rex, lantern-lit ghosts
+  and your own orb's outline may use one. Companions, flasks, prints, skins and remote orbs never do. Hunt caps the live
+  ghost Highlights at 24, nearest first.
 
-| Model | Builder | Size / pivot | Used by | Animated by (where) |
-|-------|---------|--------------|---------|---------------------|
-| Raptor (ghost) | `Raptor(opts: {scale?, tier?, anchored?})` | ~10 long (body radius 5); pivot at the feet | Hunt (ghosts), Table/Companions (scale 0.25), Intro | Hunt: whole-model bob, yaw, flee (client) |
-| Trike (ghost) | `Trike(opts)` | ~14 long (body radius 7) | same | same |
-| Rex | `Rex(opts: {scale?, anchored?, echo: boolean?})` | ~22 long, ~18 tall; has a part named `Jaw` | Hunt (server Rex and the Echo), Intro flicker | Hunt, via `Models.RexJaw(model, open: number)` (0..1) |
-| Tier preset | `ApplyTier(model, tier: number, opts: {highlight: boolean?}?)` | – | Hunt, Companions | – |
-| Orb | `Orb(opts: {skin: string?})` | a glass Ball of diameter 8 named `Glass` (PrimaryPart), plus `Rim` and `Sheen`; the pivot is the centre | Table/Orbs | Table/Orbs: scale with `ScaleTo(r / 4)`, spin the sheen |
-| Orb skin / trail | `OrbSkin(model, skinId: string)`, `OrbTrail(model, trailId: string): Trail?` | Theme presets per item id (including `orb_classic`, `trail_none`, `orb_fern`, `orb_wisp`, `orb_spectral`) | Table/Orbs | – |
-| Crown | `Crown(opts)` | sits on an orb or an avatar's head | Table/Orbs, Podium | Table/Orbs (the Beam pillar is added by code) |
-| Footprint | `Footprint(opts: {warm: boolean?})` | a flat print about 3 studs long | Hunt/Prints | Hunt (fade) |
-| Flask | `Flask(opts: {kind: "Grow" \| "Shrink"})` | ~3 tall; pivot at the base | Hunt/Flasks | Hunt (bob, glug) |
-| Pedestal | `Pedestal()` | ~6 wide, low (it's not a collider) | World | – |
-| BoneFlipper | `BoneFlipper()` | **the pivot is the flipper axis on the playfield surface.** The bone runs along local **+X** for 26 studs (a tapered capsule, pivot r 3.5 → tip r 2), up is +Y, the top face no higher than 6 | World places it; Table/Flippers moves it | client |
-| SkullBumper | `SkullBumper()` | footprint radius 9; contains a Neon part named `Glow` | World | Table/Props |
-| NestSkull | `NestSkull()` | radius 13; eye sockets at 232° and 308° (local +X = table +x, local −Z = table +y); parts `Glow`, `EyeL`, `EyeR` | World | Table/Props |
-| RibSlingshot | `RibSlingshot({a: Vector2, b: Vector2, c: Vector2})` | the vertices in table units relative to the pivot; part `Glow` | World | Table/Props |
-| BoneCatapult | `BoneCatapult()` | the pivot is the ball rest point; a part named `Rod` that pulls back along local +Z by up to 6 | World | Table/Props |
-| LaneLetter | `LaneLetter({letter: string})` | a lamp with a part named `Letter` | World | Table/Props |
-| Egg | `Egg()` | ~4 tall; parts `ShellTop`, `ShellBottom` | World (Nest) | Table/Nest |
-| Podium | `Podium()` | 3 steps that match `PodiumSpot1..3` | World | – |
-| FallbackAvatar | `FallbackAvatar()` | a bone-white blocky figure, 5.6 tall, pivot at the feet | Table/Avatars, Podium | – |
-| RexSkullGate, SpineSegment | `RexSkullGate()`, `SpineSegment()` | the ramp exit jaws and a vertebra | World | – |
-| Decor | per style.md (dead trees, rocks, ferns, cliffs) | – | World | – |
+| Model | Builder | Named parts | Used by | Animated by |
+|-------|---------|-------------|---------|-------------|
+| Ghost Raptor | `Models.GhostRaptor()` | `Body` (Primary), `Head`, `Jaw`, `EyeL`, `EyeR`, `Crest`, `Tail2`, `FootL`, `FootR` | Hunt (ghosts, the tutorial Bone Raptor) | Hunt: bob, yaw, freeze, flee, fade |
+| Ghost Trike | `Models.GhostTrike()` | `Body`, `Head`, `Frill`, `EyeL`, `EyeR` | Hunt | Hunt |
+| Ghost Rex | `Models.GhostRex()` | `Body`, `Head`, `Jaw` (hinge-pivoted), `EyeL`, `EyeR`, `TeethTop`, `TeethBottom` | Hunt (the server Rex and the Rex Echo), Table/Intro (flicker) | Hunt, via **`Models.SetJaw(model, open: number)`** (0..1 → 0..35°; requested from the modeler) |
+| Companion Raptor / Trike | `Models.CompanionRaptor()`, `Models.CompanionTrike()` | `Body`, `EyeBar`, `Ring` | Table/Companions (0.25 scale is built in) | Table/Companions: orbit, spin, sparkle; `Ring` colour = Mastery star |
+| Ghost look | `Models.ApplyGhostLook(model, look, isCompanion: boolean?)` with `look = Theme.Tiers[tier]`, `Theme.Rex`, `Theme.RexEcho` or `Theme.Lantern` | – | Hunt, Table/Companions, Table/Intro | – |
+| Mannequin | `Models.Mannequin(pose: "Cheer" \| "Stand", look: "Kid" \| "Statue")` | `Head` (Primary), `Mouth` | Table/Avatars fallback (`"Stand", "Kid"`), Podium fallback (`"Cheer", "Statue"`) | – |
+| Orb | `Models.Orb(radius: number)`, `Models.ApplyOrbSkin(orb, skinId)`, `Models.ApplyTrail(orb, trailId)` | `Shell` (Primary), `Sheen`, `Sheen2`, `AccentA`, `AccentB`, `Light` (a PointLight) | Table/Orbs (every orb) | Table/Orbs: `ScaleTo(r / 4)` during the 0.25 s size tween, sheen spin with the roll, the outline Highlight (own orb), halo, aura, name tag |
+| Demo orb | `Models.DemoOrb(skinId?)` | – | Table/Intro, store art | Table/Intro |
+| Potion pad | `Models.PotionPad()` | `Ring` | World | Hunt/Flasks (ring colour) |
+| Flask | `Models.Flask("Grow" \| "Shrink")` | `Bulb`, `Liquid` | Hunt/Flasks | Hunt/Flasks: bob, spin, glug; **Hunt also adds the GROW/SHRINK BillboardGui label** (`Content.Signs.PotionGrow/PotionShrink`, Theme UI tokens), because the flask is client-created |
+| Egg | `Models.Egg()` | `Top`, `Bottom` | World (Nest) | Table/Nest |
+| Footprint | `Models.Footprint()` | – | Hunt/Prints (pooled, colour FootPlain/FootWarm set by code) | Hunt/Prints |
+| Bone Flipper | `Models.Flipper("L" \| "R")` | `Pivot` (Primary), `Spine` | World places; Table/Flippers moves | client; `Spine` glows on a press, white on PERFECT |
+| Skull Bumper | `Models.SkullBumper()` | `KickRing`, `EyeL`, `EyeR` | World | Table/Props |
+| Nest Skull | `Models.NestSkull()` | `KickRing`, `EyeL`, `EyeR`, `HornL`, `HornR` | World | Table/Props |
+| Rib Slingshot | `Models.RibSlingshot("L" \| "R")` | `Band` | World | Table/Props |
+| Fence / Post / Lane guide | `Models.Fence(a, b, radius, height)`, `Models.Post(radius)`, `Models.LaneGuide()` | – | World | – |
+| Lane plate | `Models.LanePlate(letter)` | `Plate`, `Arrow` | World | Table/Props |
+| Tar Pit | `Models.TarPit()` | `Glow` | World | – |
+| Catapult | `Models.Catapult()` | `Paddle`, `Spring1..3`, `Chevron1..3` | World | Table/Props |
+| Kickback | `Models.Kickback()` | `Plate`, `Arrow` | World | Table/Props |
+| Ramp arrow | `Models.RampArrow()` | – | World | Table/Props |
+| Spine Ramp | `Models.SpineRamp(points: { Vector3 })` (`Layout.rampPath`) | `Vertebra1..n` | World | – |
+| Stone Rex skull | `Models.RexSkullGate()` | `JawLower`, `EyeL`, `EyeR` | World | Table/Props (the eyes flash on `RampRun`) |
+| Egg Nest room | `Models.NestRoom()` | egg Attachments, `CameraAnchor` | World | – |
+| Crown | `Models.Crown(scale)` | `Band` | Table/Orbs (crowned orb), Podium (server) | Table/Orbs adds the pillar Beam and the 5 s shield Ball on `CrownShield` |
+| Podium | `Models.Podium()` | `Step1..3`, `Anchor1..3` | World | – |
+| Cliff board | `Models.Board(kind: "Live" \| "Top" \| "Jackpot" \| "Cycle", width, height)` | `Face` | World | UI/Boards (SurfaceGui) |
+| Scenery | `Models.CliffChunk(size, seed)`, `DeadTree(height, seed)`, `Fern(size)`, `FossilArch(span)`, `Rock(size)`, `Moon()`, `SpawnPad()` | – | World | – |
 
 ---
 
-## 11. Content keys (to sync with story.md)
+## 11. Content keys (synced with `Content.luau` and story.md, 2026-12-07)
 
-- Code reads only `Content`, with the keys and `%` placeholders that `story.md`'s "Event → Content key map" and
-  `Content.luau` define. That map is binding for the UI, Hunt and World code.
-- The server sends ids and numbers, not text. The ids in the tables below must exist as Content keys, and QA greps for
-  them.
+- Code reads text only from `Content`, using the keys and `%` placeholders in `Content.luau` and story.md's
+  "Event → Content key map". That map is binding for UI, Hunt and World.
+- **The server sends ids and numbers, never sentences.** Its only text reads are `Content.Leaderstats` (Boards) and
+  player display names.
+- The ids below must exist as Content keys, and QA greps for them.
+- Renames that change no id: the shop is the "Fossil Shop" (`Content.Shop.Title`), and `orb_ivory` displays as
+  "Pearl Orb".
 
-| Code use | Content key (from the current draft) | Ids the server or code sends |
-|----------|--------------------------------------|------------------------------|
-| The 5 game-1 prompts | `Onboarding.Game1[1..5]`, `Onboarding.Game1Ids` | `TutorialPrompt.id` ∈ `Launch`, `Flip`, `Footprints`, `Potion`, `Giant` |
-| Tier and species names | `Tiers[1..7]`, `Species.Raptor / Trike / Rex`, `EntryName` | tier 1..7, species "Raptor" or "Trike" |
-| Reveal nameplates and cards | `Reveal.*` | – |
-| Banners and toasts | `Banners.*`, `Banners.Server.*`, `Toasts.*` | `ServerBanner.kind` ∈ `Golden`, `Shadow`, `RexBonk`, `CrownSteal` |
-| Cycle bar and phases | `Cycle.Phases.*`, `Cycle.Bar.*`, `Medals.*` | phase ∈ `Calm`, `Surge`, `Rising`, `Rampage`, `Podium`; medal `Bronze`, `Silver`, `Gold` |
-| Hub lines | `Hub.Lines.*` | `FossilLine.id` (3.9) |
-| Next Goal | `NextGoal.*` | `NextGoal.kind` ∈ `Shop`, `Afford`, `Index`, `Mastery`, `Medal`, `Best` |
-| Shop items | `Shop.Items[itemId].Name` | every `Config.Shop.Items` id, plus `orb_classic`, `trail_none`, `orb_fern`, `orb_wisp`, `orb_spectral` |
-| Challenges | `Challenges[id]`, `ChallengeCard.*` | the 12 pool ids |
-| Egg rewards | `Nest.Rewards.*` | `Fossils`, `Lantern`, `MegaGrow`, `ExtraBall` |
-| Input labels | `Input.Hold / Tap / Lantern[device]` | device ∈ `Touch`, `Keyboard`, `Gamepad` |
-| Boards and signs | `Boards.*`, `Signs.*` | – |
+| Code use | Content key | Ids the server or code sends |
+|----------|-------------|-----------------------------|
+| The 5 game-1 prompts | `Onboarding.Game1[1..5]`, `Onboarding.Game1Ids` | `TutorialPrompt.id` ∈ `Launch`, `Flip`, `Footprints`, `Potion`, `Giant`. **`Potion`** (new) fires when the private GROW flask appears. The order is fixed. |
+| Later onboarding | `Onboarding.Game2Cycle`, `CrownIntro`, `Hub1Index`, `Hub1IndexTap`, `Hub2Shop`, `Hub3Challenges`, `Hub3Lantern`, `Hub3LanternHow`, `PlungerIdle` | `OnboardStep.stage`, `CrownAppear`, the Bus `PlungerIdle` |
+| Input labels | `Input.Hold / Tap / Lantern[device]` | device ∈ `Touch`, `Keyboard`, `Gamepad` (from `UserInputService`) |
+| HUD | `Hud.*` | attributes `Score`, `Multiplier`, `Balls`, `Best`; `GameState.Jackpot` |
+| Tiers and species | `Tiers[1..7]` (`Name`, `Rarity`, `RarityCaps`), `Species.Raptor / Trike / Rex`, `EntryName` | tier 1..7; species "Raptor" or "Trike"; entry ids `Raptor_Fog` … `Trike_Shadow` |
+| Reveal | `Reveal.Nameplate`, `Reveal.Rex`, `Reveal.Card[6/7]`, `Reveal.Assist`, `Reveal.NewEntry` … | `GhostReveal`, `GhostCatch`, `Assist`, `IndexNew` |
+| Rex lines | `Rex.Roar / Gulp / Spit / Bonk / Rampage / Respawn` | the Rex events |
+| Banners | `Banners.*` | `BallReady`, `BallSave`, `ExtraBall`, `GameOver`, `NewBest`, `SkillShot`, `PerfectFlip`, `RoarComplete`, `RampRun`, potions, `Gulp`, `GulpSpit`, `RexBonk`, `CrownSteal`, `CrownGain`, `MedalEarned` |
+| Server banners | `Banners.Server.Golden / Shadow / RexBonk / CrownSteal` | `ServerBanner.kind` ∈ `Golden`, `Shadow`, `RexBonk`, `CrownSteal` |
+| Toasts | `Toasts.*` | `KickbackArmed`, `KickbackFire`, `PotionDenied`, `SizeEnd`, `GiantShove`, `Shoved`, `RexRescue`, `BallRescue`, `LureSpawn` … |
+| Egg Nest | `Nest.Enter`, `Nest.TapHint`, `Nest.Crack`, `Nest.Rewards.*`, `Nest.LanternOverflow`, `Nest.ExtraBallOverflow` | `EggCrack.reward` ∈ `Fossils`, `Lantern`, `MegaGrow`, `ExtraBall` (overflow is `Fossils` with `overflow = "Lantern"` or `"ExtraBall"`) |
+| Cycle | `Cycle.Phases.*`, `Cycle.Bar.*`, `Cycle.Countdown`, `Cycle.NextMedal`, the announcement keys, `Medals.*`, `Podium.*`, `Crown.*` | phase ∈ `Calm`, `Surge`, `Rising`, `Rampage`, `Podium`; medal `Bronze`, `Silver`, `Gold` |
+| Hub lines | `Hub.Lines.<id>` | `FossilLine.id` ∈ `Score`, `Catches`, `Assists`, `RexBonk`, `Squad`, `FriendBoost`, `FirstGame`, `Welcome`, `Minimum`, `Total`; extras `Medals`, `Stars`, `Eggs`, `Podium`, `Challenges`, `Streak` |
+| Next Goal | `NextGoal.<kind>` | `NextGoal.kind` ∈ `Shop`, `Afford`, `Index`, `Mastery`, `Medal`, `Best` |
+| Come back tomorrow | `ComeBackTomorrow.*` | `ProfileView.streak`, `challengesResetAt` |
+| Streak, challenges | `Streak.*`, `Challenges.<id>`, `ChallengeCard.*` | the 12 pool ids |
+| Index, squad, lantern | `Index.*`, `Squad.*`, `Lantern.*` | |
+| Shop | `Shop.*`, `Shop.Items[itemId]` | every `Config.Shop.Items` id plus `orb_classic`, `trail_none`, `orb_fern`, `orb_wisp`, `orb_spectral` |
+| Boards and signs | `Boards.*`, `Signs.*`, `Leaderstats.*` | |
+| Errors | `Errors.*` | `HubResult.reason` (`TooPoor` → `Errors.NotEnough`; `DataSaves = false` → `Errors.DataNotSaved`) |
 
 ---
 
@@ -1040,7 +1077,7 @@ Each check returns a result table with `ok: boolean` and `detail: string`, plus 
 | `Checks.calibrateSkill()` → `{[lane] = {speed, lo, hi, reachable}}` | 8 (setup) | Sweeps the launch speed from 140 to 300 in steps of 0.25. Records which lane each speed rolls over within 4 s with no contact. WP-Table copies the centre speed of the widest run into `Plunger.SkillSpeed`, and sets `Plunger.SkillLanes` to the reachable lanes. |
 | `Checks.skillShot(lane)` → `{ok}` | 8: skill shot | A release at the window centre rolls over that lane (deterministic, so one run is 100%) |
 | `Checks.cradle()` → `{stopTime}` | 9: cradle | With FLIP held and the ball placed at rest at t = 0.9 on the up flipper: speed < 3, in contact with the flipper, within 1.5 s |
-| `Checks.layout()` → `{problems: {string}}` | GDD 4.3 clearances | Gaps between 3.4 and 8 studs exist only at the eye sectors. Waypoints are ≥ 10 from solids. `computeEdges == expectedEdges`. Pedestals are ≥ 14 from geometry. A normal ball fits every lane, inlane, outlane, the orbit and the ramp channel. |
+| `Checks.layout()` → `{problems: {string}}` | GDD 4.3 clearances | Gaps between 3.4 and 8 studs exist only at the eye sectors. Waypoints are ≥ 10 from solids. `computeEdges == expectedEdges`. Potion pads are ≥ 14 from geometry. `rampPath` stays above h 26 over the open playfield. A normal ball fits every lane, inlane, outlane, the orbit and the ramp channel. |
 | `Checks.perf({seconds = 60})` → `{msPerSimSecond, msPerFrameAt60}` | 10 (proxy) | `msPerFrameAt60 ≤ 0.5` on the server, so a phone at ~2-3x slower stays under 1 ms |
 | `Checks.runAll({quick: boolean?})` → `{[name] = result}` | – | `quick` runs 1/10 of the sweeps |
 
@@ -1183,8 +1220,8 @@ Test.Snapshot(ps: PState): { [string]: any }   -- a deep copy of the saved data
 |-------|-------------------------------|------|
 | WP-Table | `Layout.luau` (**within the first hour**: World, the server validators and Hunt read it), `Wire.luau`, `Sim`, `Sim/Checks`, `CameraMath` | `Sim/Bot`, calibration (`SkillSpeed`), then `Bus`, `Table/*` (input, camera, orbs, avatars, flippers, props, reporter), then Ramp, Nest, Intro, GIANT touches |
 | WP-Server | `lib/Sfx` and `lib/Data` changes, `Protocol.luau`, `HuntWire.luau`, `Game` core (`Clock`, `Registry`, `Net`, `RateLimit`, `Track`, `Save`, `TableRules`, `Score`) with `Game.Test` | M2: `Rarity`, `Ghosts`, `Rex`, `Potions`, `Nest`, `Onboarding`. M3: `Collection`, `Economy`, `Shop`, `NextGoal`, `Boards`. M4: `Cycle`, `Crown`, `Podium`, `Social`, `Daily`, `Lantern`. The client `Hunt/*` after `TableClient` exists. |
-| environment-artist | the valley, cliffs, sealed green room, Nest room, boards and anchors | the table dressing from `Layout.Default` once it lands, then the models as they arrive |
-| modeler | `BoneFlipper`, `SkullBumper`, `NestSkull`, `RibSlingshot`, `BoneCatapult`, `Orb` (M1 needs these) | `Raptor`, `Trike`, `Rex`, `ApplyTier`, `Flask`, `Footprint`, `Crown`, `Egg`, `LaneLetter`, `Pedestal`, `Podium`, `FallbackAvatar`, the ramp pieces, decor |
+| environment-artist | the valley, cliffs, Overlook spawn, sealed `CharacterPark`, Nest room, boards, Podium and anchors | the table dressing from `Layout.Default` once it lands, then the models as they arrive |
+| modeler | `Flipper`, `SkullBumper`, `NestSkull`, `RibSlingshot`, `Fence`, `Post`, `LaneGuide`, `LanePlate`, `Catapult`, `Kickback`, `TarPit`, `Orb`, `Mannequin` (M1 needs these) | `GhostRaptor`, `GhostTrike`, `GhostRex` + `SetJaw`, `ApplyGhostLook`, companions, `Flask`, `PotionPad`, `Footprint`, `Crown`, `Egg`, `NestRoom`, `Podium`, `Board`, `SpineRamp`, `RexSkullGate`, `RampArrow`, `DemoOrb`, scenery |
 | ui-engineer | the HUD and banners against the Bus names, `UI/Audio` (needs `Sfx.SetMusic`), boards | the hub, Index, shop, streak, challenges and juice; `Main.client.luau` |
 | audio-composer | compose and upload in tier order | – |
 
