@@ -11,7 +11,8 @@
 			World.Table       the playfield and its named pieces (FlipperL/R, BumperL/R, NestSkull, SlingL/R, Plunger,
 			                  LaneR1/O/A/R2, KickbackL/R, PotionPad_*, TarPit, SpineRamp, RampArrow, RexSkullGate)
 			World.Boards      BoardLive, BoardGlobal, BoardJackpot, BoardCycle
-			World.Podium, World.Nest (NestRoom + Egg1..3), World.Rim, World.Valley, World.Overlook
+			World.Podium, World.Nest (NestRoom + Egg1..3), World.Rim, World.Valley, World.OldBones (far landmark),
+			                  World.Overlook
 		Attributes: HeroCamera (the store/review hero shot), HeroCameraAlt.
 	World.PartCount(): number   -- BaseParts under workspace.World (0 if not built)
 ]]
@@ -22,6 +23,7 @@ local Valley = require(script.Valley)
 local TableBuilder = require(script.Table)
 local Rim = require(script.Rim)
 local Rooms = require(script.Rooms)
+local Landmark = require(script.Landmark)
 
 local Layout = Util.Layout
 
@@ -59,6 +61,7 @@ function World.Build(): Model
 	world.Name = "World"
 
 	Valley.Build(world)
+	Landmark.Build(world)
 	TableBuilder.Build(world)
 	local rim = Rim.Build(world)
 	local rooms = Rooms.Build(world)

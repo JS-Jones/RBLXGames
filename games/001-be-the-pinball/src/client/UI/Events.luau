@@ -251,6 +251,9 @@ function Events.Start()
 		end
 	end)
 	Ctx.on("TutorialAck", function(p)
+		if p.ok == false then
+			return -- refused: Hunt/Tutorial re-arms the beat, so its prompt stays up
+		end
 		if p.step == "Catch" then
 			completePrompt("Footprints")
 		elseif p.step == "Grow" then
@@ -524,7 +527,8 @@ function Events.Start()
 		if g1() then
 			return
 		end
-		if holdingCrown and not Ctx.isMe(p.holder) then
+		-- Crown.luau sends the holder who LOST it (the old holder)
+		if holdingCrown and Ctx.isMe(p.holder) then
 			holdingCrown = false
 			if os.clock() - stolenAt > 2 then
 				Feed.toast(Content.Crown.Lost, C.TextDim)

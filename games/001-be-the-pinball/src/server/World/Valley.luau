@@ -471,6 +471,59 @@ function Valley.Build(world: Model)
 	local ra = Valley.ledgePoint(RIGHT, 3, 200, 0.5)
 	Valley.arch(arches, CFrame.new(ra - Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(90), 0), 44)
 
+	-- Half-buried fossil bones: BoneDark/BoneShade so they say "fossil valley" without competing with the table bones
+	local bones = Instance.new("Model")
+	bones.Name = "BoneScatter"
+	bones.Parent = folder
+	local function boneAt(base: Vector3, len: number, yaw: number)
+		local tilt = rng:NextNumber(10, 35)
+		local cf = CFrame.new(base) * CFrame.Angles(0, math.rad(yaw), 0) * CFrame.Angles(math.rad(tilt), 0, 0)
+		local w = math.max(len * 0.14, 0.8)
+		Util.part(bones, {
+			Name = "Bone",
+			Size = Vector3.new(w, w, len),
+			CFrame = cf,
+			Color = if rng:NextNumber() < 0.5 then C.BoneShade else C.BoneDark,
+			Material = M.Bone,
+		})
+		Util.part(bones, {
+			Name = "BoneKnob",
+			Size = Vector3.new(w * 1.9, w * 1.5, w * 1.5),
+			CFrame = cf * CFrame.new(0, 0, -len / 2),
+			Color = C.BoneDark,
+			Material = M.Bone,
+		})
+	end
+	-- the open valley floor around the Overlook and to the sides
+	for _ = 1, 22 do
+		local x = rng:NextNumber(-270, 270)
+		local z = rng:NextNumber(225, 420)
+		if math.abs(x) > 40 or z > 300 then
+			boneAt(Vector3.new(x, GROUND_Y + 0.5, z), rng:NextNumber(6, 16), rng:NextNumber(0, 360))
+		end
+	end
+	-- ledges on both side walls (steps 2 and 3, clear of the table)
+	for i = 1, 16 do
+		local steps = if i % 2 == 0 then LEFT else RIGHT
+		local p = Valley.ledgePoint(steps, rng:NextInteger(2, 3), rng:NextNumber(-40, 330), rng:NextNumber(0.25, 0.75))
+		boneAt(p + Vector3.new(0, 0.4, 0), rng:NextNumber(4, 9), rng:NextNumber(0, 360))
+	end
+
+	-- Tall rock needles just outside the side walls: they give the canyon a jagged middle layer between the ledges
+	-- and the far rings (world-upright, well clear of the play cameras' low side views)
+	for i, spec in { { -300, -40 }, { -285, -190 }, { -320, 90 }, { 300, -60 }, { 290, -200 }, { 330, 80 } } do
+		local x, z = spec[1], spec[2]
+		local hgt = rng:NextNumber(130, 175)
+		local w = rng:NextNumber(26, 36)
+		local yaw = rng:NextNumber(0, 45)
+		Util.part(rocks, { Name = "Needle", Size = Vector3.new(w, hgt * 0.6, w * 1.1), CFrame = CFrame.new(x, hgt * 0.3 - 4, z) * CFrame.Angles(0, math.rad(yaw), 0), Color = C.StoneDark, Material = M.Stone })
+		Util.part(rocks, { Name = "Needle", Size = Vector3.new(w * 0.72, hgt * 0.3, w * 0.8), CFrame = CFrame.new(x + rng:NextNumber(-3, 3), hgt * 0.75 - 6, z) * CFrame.Angles(0, math.rad(yaw + 12), 0), Color = C.Stone, Material = M.Stone })
+		Util.part(rocks, { Name = "Needle", Size = Vector3.new(w * 0.45, hgt * 0.14, w * 0.5), CFrame = CFrame.new(x + rng:NextNumber(-3, 3), hgt * 0.96 - 8, z) * CFrame.Angles(0, math.rad(yaw + 25), 0), Color = C.StoneLight, Material = M.Stone })
+		if i % 2 == 1 then
+			Valley.tree(trees, Vector3.new(x, hgt * 1.03 - 8, z), rng:NextNumber(18, 26), 500 + i, if x < 0 then -8 else 8)
+		end
+	end
+
 	-- The moon: behind the Rim, up and to the left
 	Valley.moon(folder, Vector3.new(-330, 205, -380), 64)
 end
