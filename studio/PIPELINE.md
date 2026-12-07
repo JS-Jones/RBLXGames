@@ -35,8 +35,8 @@ published, Public, with a full store page.
   **Escalation ladder for stuck work (owner-approved):**
   1. Re-run the owning specialist at `effort: "high"` with the advisor's diagnosis.
   2. The advisor at `effort: "xhigh"` writes the exact fix.
-  3. The specialist with `model: "fable"` (Claude Fable 5.2) at high, for that one fix only.
-  4. At any step, prefer a simpler design that gives the same player payoff (the creative-director rules on it) over burning rounds.
+  3. Otherwise, use a simpler design. **Never use Claude Fable; every agent stays on Opus 5.5 (owner rule).**
+  At any step, prefer a simpler design that gives the same player payoff (the creative-director rules on it) over burning rounds.
 
   Everything else stays at medium. Log each escalation in `design/advice.md`.
   Start a **fresh advisor per event**. For a follow-up on the same event, `SendMessage` the same advisor.
