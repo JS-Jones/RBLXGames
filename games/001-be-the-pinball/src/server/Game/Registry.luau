@@ -61,6 +61,7 @@ export type GameRun = {
 	pointsLog: { { t: number, points: number, cycle: number } },
 	tableLog: { { t: number, base: number } },
 	eggsCracked: number,
+	scoredSinceLaunch: boolean,
 }
 export type NestVisit = { enteredAt: number, rewards: { string }, cracked: { boolean }, megaPending: boolean }
 export type PState = {
