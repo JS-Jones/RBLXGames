@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Roll a random game idea: Goal, Setting, Genre, Art Style, Twist, Bonus.
+"""Roll a random game idea: Goal, Setting, Genre, Art Style, Twist, Bonus (+ Mode).
 
 Usage:
     python3 scripts/roll_idea.py            # print a roll
     python3 scripts/roll_idea.py --save NNN-slug   # also write games/NNN-slug/idea.json
 
-The roll is final. No re-rolling because a combination is weird: weird is the point.
+No re-rolling: weird combinations are the point. The creative director may drop answers that would hurt the game
+(with reasons), and the Producer challenges every drop. See studio/PIPELINE.md Phase 1.
 Answers used by any of the last 3 games are excluded, so consecutive games feel different.
 Options live in scripts/idea_table.json (50+ per category). All art styles can be done with Roblox parts, materials, lighting and UI (no asset IDs).
 """
@@ -27,6 +28,7 @@ LABELS = {
     "art_style": "Art Style",
     "twist": "Twist",
     "bonus": "Bonus",
+    "mode": "Mode",
 }
 
 
@@ -54,7 +56,7 @@ def roll() -> dict:
 def main() -> int:
     result = roll()
     for key, value in result.items():
-        print(f"{LABELS[key]:>10}: {value}")
+        print(f"{LABELS.get(key, key):>10}: {value}")
 
     if "--save" in sys.argv:
         idx = sys.argv.index("--save")

@@ -11,14 +11,15 @@ Usage:
 
 Picks the slot already assigned to this game, or the first free one. Uploads build/<name>.rbxl
 (run scripts/check.sh first), prints `version=N`, and records the slot in slots.json.
-A Published upload also sets the place's display name and description from game.json (best effort).
+A Published upload then runs store_page.py: name, description, icon, thumbnails, and Public visibility
+(pass --no-store to skip).
 """
 
 import json
 import sys
 from datetime import datetime, timezone
 
-from roblox_api import ROOT, find_slot, game_dir, request, request_json, save_slots
+from roblox_api import ROOT, find_slot, game_dir, request, save_slots
 
 
 def main() -> int:
@@ -65,16 +66,6 @@ def main() -> int:
 
     meta_file = gdir / "game.json"
     meta = json.loads(meta_file.read_text()) if meta_file.is_file() else {}
-    if not saved and meta.get("name"):
-        st, resp = request_json(
-            "PATCH",
-            f"/cloud/v2/universes/{universe}/places/{place}?updateMask=displayName,description",
-            {"displayName": meta["name"], "description": meta.get("description", "")[:1000]},
-        )
-        if st == 200:
-            print("Place name and description updated.")
-        else:
-            print(f"Warning: couldn't set the name or description (HTTP {st}): {str(resp)[:300]}")
 
     if slot_index is None:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -89,7 +80,13 @@ def main() -> int:
             slot["publishedAt"] = now
         save_slots(data)
     if not saved:
-        print(f"Live: https://www.roblox.com/games/{place}")
+        print(f"Live version uploaded: https://www.roblox.com/games/{place}")
+        if meta.get("name") and "--no-store" not in argv:
+            import subprocess
+            cmd = [sys.executable, str(ROOT / "scripts" / "store_page.py"), str(gdir)]
+            if slot_index is not None:
+                cmd += ["--slot", str(slot_index), "--keep-private"]
+            return subprocess.call(cmd)
     return 0
 
 

@@ -1,27 +1,28 @@
 # Pitch: <Game Name>
 
-## The roll
-| Goal | Setting | Genre | Art Style | Twist | Bonus |
-|------|---------|-------|-----------|-------|-------|
-|      |         |       |           |       |       |
+## Source
+- **Roll:** Goal / Setting / Genre / Art Style / Twist / Bonus / Mode
+- **Queued idea (if any):** the owner's idea, verbatim. This is the core.
+- **Inspiration used:** files, and what you took from each
 
-## Three candidates
-For each one: a one-line hook, how the twist plays, what's risky about it.
-1. ...
-2. ...
-3. ...
+## Candidates (at least 3, genuinely different)
+For each one:
+- **Hook:** one sentence a kid would repeat to a friend
+- **Uses:** which rolled answers, and how each shows up in gameplay
+- **Drops:** which rolled answers, and why each would hurt the game
+- **30-second loop**, and why it's addictive
+- **Risk**
 
 ## The pick: <Name>
-- **Hook (one sentence a kid would repeat to a friend):**
-- **Player fantasy:** what it feels like to play.
-- **Where each rolled answer shows up** (in the game, not just in text):
-  - Goal:
-  - Setting:
-  - Genre:
-  - Art Style:
-  - Twist:
-  - Bonus:
-- **First 60 seconds:** what the player sees and does, step by step.
-- **Why it's fun:** tension, reward and replay.
-- **Out of scope:** what we deliberately won't build.
+- **Hook:**
+- **Player fantasy:**
+- **Elements used**, and where each shows up in play:
+- **Elements dropped**, and why:
+- **First 60 seconds:** step by step
+- **Why it's popular:** thumbnail hook, social and trend fit
+- **Why it's addictive:** loop, progression, rewards, "one more round"
+- **Out of scope:**
 - **Roblox description** (≤ 1000 chars, family friendly):
+
+## Producer review
+(Written by the Producer: judgement on each drop, veto or approval, and notes.)

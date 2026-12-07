@@ -1,11 +1,19 @@
 # Roblox games
 
-A new original Roblox game every other day, from a random six-part idea roll (Goal, Setting, Genre, Art Style, Twist, Bonus), built and published automatically by a scheduled Claude session.
+An AI game studio that ships a complete, original Roblox game every cycle (about every other day).
+A Producer session leads 11 specialist agents (creative director, game rater, game designer, narrative, art director,
+modeler, environment artist, gameplay engineer, UI engineer, audio composer and QA). It takes each idea, either a
+random roll or one from `ideas/queue.md`, through concept and rating loops, pre-production, production, real-server
+tests, review rounds and a full store page, aiming for 10/10.
+
+- **Add your own idea:** `ideas/queue.md` (plus pictures or models in `inspiration/`)
+- **Give feedback:** `feedback/NNN.md`, or open a GitHub issue
+- **Read what was made:** `reports/`
 
 | # | Game | Genre |
 |---|------|-------|
 
-See `CLAUDE.md` for how each game is made, and `slots.json` for where they're published.
+See `CLAUDE.md` and `studio/PIPELINE.md` for how each game is made, and `slots.json` for where they're published.
 
 ## Build one locally
 

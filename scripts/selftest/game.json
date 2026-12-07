@@ -1,0 +1,7 @@
+{
+  "name": "Studio Self-Test",
+  "tagline": "Proves the studio pipeline works",
+  "features": ["Real server tests", "Auto store art", "Original audio"],
+  "description": "Internal test place for the RBLXGames studio pipeline. Not a game.",
+  "accent": "#ffcc33"
+}

@@ -4,3 +4,5 @@ build/
 *.lock
 scripts/selftest/audio/*.ogg
 __pycache__/
+scripts/selftest/reviews/
+scripts/selftest/store/

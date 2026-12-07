@@ -2,7 +2,13 @@
 
 Short lessons from past games. Newest at the bottom. Entries marked [USER] come from the user and are never removed.
 
-- [USER] Game ideas must come from the six-part roll and the roll is final. Odd combinations are the point; lean into them.
+- [USER] Game ideas start from the random roll (or the owner's queued idea). Odd combinations are the point; lean into them. The creative director may drop elements that would hurt the game. The Producer challenges each drop (would it have made the game more unique, addictive or original?) and can veto concepts.
+- [USER] The goal is 10/10 for popularity and addictiveness. The game-rater scores every idea and every build; keep improving toward 10.
+- [USER] Ship complete: published, Public, with name, description, icon and thumbnails. The owner should never need to edit anything.
+- [USER] Owner ideas in `ideas/queue.md` go through every pre-planning step, like rolled ideas. Owner inspiration files guide pre-production and production.
+- [USER] Every agent may veto what hurts the game in its area; the creative director settles disagreements. Production reports design problems to the Producer, who sends them back to pre-production to refine.
+- [USER] Grow the idea table every cycle with novel options and game modes that worked.
 - [USER] Generic, safe ideas are "lame". Every game needs a hook that's surprising in the first minute.
 - A Roblox player decides in about 10 seconds whether to stay: show the goal and something moving straight away.
-- Without asset IDs, visual quality comes from a tight palette, Neon accents, lighting/Atmosphere, and chunky readable silhouettes. It doesn't come from detail.
+- Without third-party assets, visual quality comes from a tight palette, Neon accents, lighting/Atmosphere, and chunky readable silhouettes. It doesn't come from detail.
+- Headless test servers (Luau Execution) don't run server scripts: tests must call World.Build() and the game hooks themselves.

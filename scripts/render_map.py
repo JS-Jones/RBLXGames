@@ -3,13 +3,17 @@
 
 Usage:
     python3 scripts/render_map.py <game> [--version N] [--slot N] [--out DIR]
-    python3 scripts/render_map.py --from-json dump.json --out DIR      # re-render a saved dump offline
+    python3 scripts/render_map.py --from-json dump.json --out DIR      # re-render a saved dump offline (fast, free)
+    --shot name:ex,ey,ez:tx,ty,tz[:WxH]   extra perspective shot(s) from eye to target, e.g. for the icon:
+              --shot icon:12,9,-14:0,5,0:1024x1024        (repeatable; works with --from-json)
 
 On a headless Roblox server (Open Cloud Luau Execution) with the Saved version loaded, it:
   1. calls ServerScriptService.Server.World.Build() if workspace.World doesn't exist yet
   2. dumps every visible BasePart in workspace (CFrame, size, colour, material, shape, transparency)
 Then it renders with PIL to <game>/reviews/renders/:
-  top.png (plan view), side.png (looking north), iso.png (isometric, shaded faces), and dump.json.
+  top.png (plan view), side.png (looking north), iso.png (isometric, shaded faces),
+  hero.png + hero_alt.png (1920x1080 perspective shots with sky, fog and Neon glow, for review and store
+  thumbnails), and dump.json. Aim the hero shot with workspace.World:SetAttribute("HeroCamera", CFrame.lookAt(eye, target)).
 Approximate: balls and cylinders are drawn as their bounding boxes in iso and side views, and as ellipses from the top.
 """
 
@@ -53,6 +57,22 @@ for _, d in workspace:GetDescendants() do
 	end
 end
 info.count = #parts
+local world = workspace:FindFirstChild("World")
+local hero = world and world:GetAttribute("HeroCamera")
+if typeof(hero) == "CFrame" then
+	local c = { hero:GetComponents() }
+	for i = 1, 12 do c[i] = r(c[i]) end
+	info.heroCamera = c
+end
+local Lighting = game:GetService("Lighting")
+local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
+info.lighting = {
+	clockTime = Lighting.ClockTime,
+	ambient = Lighting.OutdoorAmbient:ToHex(),
+	atmosphere = if atmo then atmo.Color:ToHex() else nil,
+	decay = if atmo then atmo.Decay:ToHex() else nil,
+	haze = if atmo then atmo.Haze else 0,
+}
 return HttpService:JSONEncode({ info = info, parts = parts })
 """
 
@@ -170,7 +190,178 @@ def render_iso(parts, out, ss=2):
     img.resize((w, h), Image.LANCZOS).save(out)
 
 
-def render_all(dump: dict, out_dir: Path):
+def _hex(h, default):
+    try:
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except (TypeError, ValueError, IndexError):
+        return default
+
+
+def _clip_near(poly_cam, near):
+    """Sutherland-Hodgman clip of a camera-space polygon against z >= near."""
+    out = []
+    n = len(poly_cam)
+    for i in range(n):
+        a, b = poly_cam[i], poly_cam[(i + 1) % n]
+        ina, inb = a[2] >= near, b[2] >= near
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = (near - a[2]) / (b[2] - a[2])
+            out.append(a + (b - a) * t)
+    return out
+
+
+def _raster_tri(P, Z, color, zb, cb, nb, alpha, neon):
+    """Z-buffered flat triangle. P: 3x2 screen px, Z: 3 camera depths (all >= near)."""
+    Hs, Ws = zb.shape
+    x0, y0 = P[0]
+    x1, y1 = P[1]
+    x2, y2 = P[2]
+    xmin, xmax = max(int(min(x0, x1, x2)), 0), min(int(max(x0, x1, x2)) + 1, Ws - 1)
+    ymin, ymax = max(int(min(y0, y1, y2)), 0), min(int(max(y0, y1, y2)) + 1, Hs - 1)
+    if xmin > xmax or ymin > ymax:
+        return
+    denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+    if abs(denom) < 1e-9:
+        return
+    X = np.arange(xmin, xmax + 1)[None, :] + 0.5
+    Y = np.arange(ymin, ymax + 1)[:, None] + 0.5
+    w0 = ((y1 - y2) * (X - x2) + (x2 - x1) * (Y - y2)) / denom
+    w1 = ((y2 - y0) * (X - x2) + (x0 - x2) * (Y - y2)) / denom
+    w2 = 1 - w0 - w1
+    inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+    if not inside.any():
+        return
+    z = 1.0 / (w0 / Z[0] + w1 / Z[1] + w2 / Z[2])
+    zr = zb[ymin:ymax + 1, xmin:xmax + 1]
+    m = inside & (z < zr)
+    if not m.any():
+        return
+    cr = cb[ymin:ymax + 1, xmin:xmax + 1]
+    if alpha >= 0.999:
+        zr[m] = z[m]
+        cr[m] = color
+        nb[ymin:ymax + 1, xmin:xmax + 1][m] = neon
+    else:
+        cr[m] = cr[m] * (1 - alpha) + np.asarray(color) * alpha
+
+
+def render_persp(parts, out, info, view="hero", size=(1920, 1080), ss=2):
+    """Perspective 'hero shot' for review and store thumbnails (z-buffered, flat-shaded, fog, Neon glow).
+    Camera: World attribute HeroCamera (CFrame) if set, otherwise an elevated diagonal view of the scene.
+    view='alt' looks from the opposite diagonal."""
+    from PIL import ImageFilter
+
+    W, H = size[0] * ss, size[1] * ss
+    centers = np.array([p["pos"] for p in parts])
+    lo, hi = np.percentile(centers, 5, axis=0), np.percentile(centers, 95, axis=0)
+    target = (lo + hi) / 2
+    span = max(float(np.max(hi - lo)), 40.0)
+    hero = info.get("heroCamera")
+    if hero and view == "hero":
+        eye = np.array(hero[0:3], dtype=float)
+        fwd = -np.array(hero[3:12], dtype=float).reshape(3, 3)[:, 2]  # CFrame LookVector = -Z column
+    else:
+        d = np.array([-0.8, 0.5, -0.8]) if view == "hero" else np.array([0.8, 0.45, 0.8])
+        eye = target + d * span * 0.85
+        fwd = target - eye
+    fwd = fwd / np.linalg.norm(fwd)
+    right = np.cross(fwd, [0, 1, 0])
+    right = right / (np.linalg.norm(right) or 1)
+    up = np.cross(right, fwd)
+    fpx = (W / 2) / math.tan(math.radians(70) / 2)
+    near, far = 0.5, span * 4
+
+    light = info.get("lighting") or {}
+    sky_top = np.array(_hex(light.get("decay"), (90, 140, 210)), dtype=float)
+    sky_bot = np.array(_hex(light.get("atmosphere"), (190, 215, 240)), dtype=float)
+    clock = light.get("clockTime", 14) or 14
+    if clock < 6 or clock > 19:
+        sky_top *= 0.35
+        sky_bot *= 0.55
+    grad = np.linspace(0, 1, H)[:, None, None]
+    cb = np.repeat(sky_top[None, None, :] * (1 - grad) + sky_bot[None, None, :] * grad, W, axis=1)
+    zb = np.full((H, W), np.inf)
+    nb = np.zeros((H, W), dtype=bool)
+
+    def to_cam(pts):
+        v = pts - eye
+        return np.stack([v @ right, v @ up, v @ fwd], axis=-1)
+
+    def project(c):
+        return (W / 2 + fpx * c[0] / c[2], H / 2 - fpx * c[1] / c[2])
+
+    opaque, transparent = [], []
+    for p in parts:
+        (opaque if p["alpha"] >= 250 else transparent).append(p)
+    transparent.sort(key=lambda p: -float(to_cam(p["pos"][None, :])[0][2]))
+
+    for p in opaque + transparent:
+        alpha = p["alpha"] / 255
+        neon = p["material"] == "Neon"
+        cam = to_cam(p["corners"])
+        if cam[:, 2].max() < near:
+            continue
+        if p["shape"] == "Ball":
+            c = to_cam(p["pos"][None, :])[0]
+            r = float(p["size"].min()) / 2
+            if c[2] - r < near:
+                continue
+            rpx = fpx * r / c[2]
+            cx, cy = project(c)
+            x0, x1 = max(int(cx - rpx), 0), min(int(cx + rpx) + 1, W - 1)
+            y0, y1 = max(int(cy - rpx), 0), min(int(cy + rpx) + 1, H - 1)
+            if x0 > x1 or y0 > y1:
+                continue
+            X = (np.arange(x0, x1 + 1)[None, :] + 0.5 - cx) / rpx
+            Y = (np.arange(y0, y1 + 1)[:, None] + 0.5 - cy) / rpx
+            d2 = X * X + Y * Y
+            inside = d2 < 1
+            nz = np.sqrt(np.clip(1 - d2, 0, 1))
+            z = c[2] - r * nz
+            nw = X[..., None] * right + (-Y)[..., None] * up + (-nz)[..., None] * fwd
+            k = 0.55 + 0.6 * np.clip(nw @ LIGHT, 0, None)
+            if neon:
+                k = np.maximum(k, 1.15)
+            col = np.clip(np.asarray(p["color"], dtype=float)[None, None, :] * k[..., None], 0, 255)
+            zr = zb[y0:y1 + 1, x0:x1 + 1]
+            m = inside & (z < zr)
+            cr = cb[y0:y1 + 1, x0:x1 + 1]
+            if alpha >= 0.999:
+                zr[m] = z[m]
+                cr[m] = col[m]
+                nb[y0:y1 + 1, x0:x1 + 1][m] = neon
+            else:
+                cr[m] = cr[m] * (1 - alpha) + col[m] * alpha
+            continue
+        for idx, n_local in FACES:
+            n = p["rot"] @ np.array(n_local, dtype=float)
+            face_world = p["corners"][list(idx)]
+            if n @ (face_world.mean(axis=0) - eye) >= 0:
+                continue
+            clipped = _clip_near([c for c in cam[list(idx)]], near)
+            if len(clipped) < 3:
+                continue
+            k = 0.55 + 0.6 * max(0.0, float(n @ LIGHT))
+            col = shade(p["color"], k, p["material"])
+            pts = [project(c) for c in clipped]
+            for t in range(1, len(clipped) - 1):
+                _raster_tri(np.array([pts[0], pts[t], pts[t + 1]]),
+                            np.array([clipped[0][2], clipped[t][2], clipped[t + 1][2]]),
+                            col, zb, cb, nb, alpha, neon)
+
+    hit = np.isfinite(zb)
+    fog = np.clip(np.where(hit, zb, 0) / far, 0, 1)[..., None] * 0.6
+    cb = np.where(hit[..., None], cb * (1 - fog) + sky_bot[None, None, :] * fog, cb)
+    img = Image.fromarray(np.clip(cb, 0, 255).astype(np.uint8), "RGB")
+    if nb.any():
+        glow_arr = np.where(nb[..., None], cb, 0).astype(np.uint8)
+        glow = Image.fromarray(glow_arr, "RGB").filter(ImageFilter.GaussianBlur(14 * ss))
+        img = Image.fromarray(np.clip(np.asarray(img, dtype=float) + np.asarray(glow, dtype=float) * 0.9, 0, 255).astype(np.uint8))
+    img.resize(size, Image.LANCZOS).save(out)
+
+def render_all(dump: dict, out_dir: Path, shots: list[str] | None = None):
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "dump.json").write_text(json.dumps(dump))
     parts = parse(dump["parts"])
@@ -180,13 +371,35 @@ def render_all(dump: dict, out_dir: Path):
     render_ortho(parts, [0, 2], lambda p: p["corners"][:, 1].max(), False, out_dir / "top.png")
     render_ortho(parts, [0, 1], lambda p: -p["pos"][2], True, out_dir / "side.png")
     render_iso(parts, out_dir / "iso.png")
-    print(f"Rendered {len(parts)} parts to {out_dir}/top.png, side.png, iso.png")
+    info = dump.get("info", {})
+    render_persp(parts, out_dir / "hero.png", info, "hero")
+    render_persp(parts, out_dir / "hero_alt.png", info, "alt")
+    for shot in shots or []:
+        # name:ex,ey,ez:tx,ty,tz[:WxH]   e.g. icon:10,8,-12:0,5,0:1024x1024
+        bits = shot.split(":")
+        eye = [float(v) for v in bits[1].split(",")]
+        tgt = [float(v) for v in bits[2].split(",")]
+        size = tuple(int(v) for v in bits[3].split("x")) if len(bits) > 3 else (1920, 1080)
+        f = np.array(tgt) - np.array(eye)
+        f = f / np.linalg.norm(f)
+        r = np.cross(f, [0, 1, 0]); r = r / (np.linalg.norm(r) or 1)
+        u = np.cross(r, f)
+        rot = np.stack([r, u, -f], axis=1)  # CFrame rotation columns: right, up, back
+        shot_info = dict(info, heroCamera=eye + list(rot.reshape(-1)))
+        render_persp(parts, out_dir / f"{bits[0]}.png", shot_info, "hero", size=size)
+        print(f"  custom shot {bits[0]}.png")
+    print(f"Rendered {len(parts)} parts to {out_dir}/: top.png, side.png, iso.png, hero.png, hero_alt.png")
     return 0
 
 
 def main() -> int:
     argv = sys.argv[1:]
     opts = {}
+    shots = []
+    while "--shot" in argv:
+        i = argv.index("--shot")
+        shots.append(argv[i + 1])
+        del argv[i:i + 2]
     for flag in ("--version", "--slot", "--out", "--from-json"):
         if flag in argv:
             i = argv.index(flag)
@@ -194,7 +407,7 @@ def main() -> int:
             del argv[i:i + 2]
     if "--from-json" in opts:
         dump = json.loads(Path(opts["--from-json"]).read_text())
-        return render_all(dump, Path(opts.get("--out", ".")))
+        return render_all(dump, Path(opts.get("--out", ".")), shots)
     if len(argv) != 1:
         print(__doc__)
         return 2
@@ -210,7 +423,7 @@ def main() -> int:
         return 1
     dump = json.loads(out["results"][0])
     print(f"World: {dump['info']}")
-    return render_all(dump, Path(opts.get("--out", gdir / "reviews" / "renders")))
+    return render_all(dump, Path(opts.get("--out", gdir / "reviews" / "renders")), shots)
 
 
 if __name__ == "__main__":

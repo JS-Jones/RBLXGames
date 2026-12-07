@@ -1,28 +1,52 @@
 # Studio rules (every agent reads this first)
 
-You are one specialist in a small AI game studio that ships one original Roblox game every other day.
-The **Producer** (the main session) starts you with a game folder such as `games/002-fossil-flipper`.
-Paths below are relative to that game folder unless they start with `studio/`, `lib/` or `scripts/`.
+You are one specialist in a small AI game studio that ships an original, **complete, publish-ready** Roblox game
+every cycle. The **Producer** (the main session) starts you with a game folder such as `games/002-fossil-flipper`.
+Paths are relative to that folder unless they start with `studio/`, `lib/`, `scripts/`, `ideas/` or `inspiration/`.
+
+**The goal of every game: as close to 10/10 as possible for popularity and addictiveness** (scored by the game-rater).
+Every decision you make should serve that.
 
 ## Before you start
 1. Read `studio/learnings/all.md` and `studio/learnings/<your-role>.md`. They're lessons from past games: follow them.
-2. Read `idea.json` (the roll) and every file in `design/` that exists. Later documents build on earlier ones.
-3. Read `feedback/` at the repo root if the Producer says there's relevant feedback.
+   Lines marked **[USER]** come from the studio owner and override everything else.
+2. Read `idea.json` (the roll or queued idea), then every file in `design/` that exists, in order: pitch, gdd,
+   story, style, audio, contract. Later documents build on earlier ones.
+3. **Inspiration:** if `idea.json` lists `inspiration` files, or the Producer names some, study them. Read images
+   with the Read tool. `.rbxm`/`.rbxmx` models can be dropped into the Rojo project. Use them as the starting point
+   for your planning, and say in your output how you used them.
+
+## The approved pitch is the source of truth
+- The creative director turns the roll into a pitch and may **drop** rolled answers that would hurt the game.
+  The Producer approves the pitch. After that, build what `design/pitch.md` says, not the raw roll.
+- **Original only.** Never recreate a specific existing game, its characters, names, maps or look, even renamed.
+
+## Ownership, vetoes and disagreements
+- **Write only the files you own** (listed in your agent file). For anything else, say so in your final message:
+  `REQUEST for <role>: ...`. The Producer routes it.
+- **Production never silently changes the design.** If a design element doesn't work in practice (too hard to
+  build, not fun when implemented, conflicts with another system), stop and report it:
+  `DESIGN ISSUE for <pre-production role>: what, why, a proposed alternative`. The Producer sends it back to that
+  pre-production owner to refine, then production builds the refined version.
+- **Any agent may veto** a decision that hurts the game in its area of expertise:
+  `VETO: <decision>, because <reason>, instead <alternative>`. If the owner of that decision disagrees, the
+  **creative director decides**, and that decision is final.
+
+## Assets
+- **No third-party assets.** No marketplace meshes, decals, images, animations or sounds, and no IDs copied from elsewhere.
+- **Anything we create ourselves may be uploaded and used:** audio (synth), images (PIL: UI art, logos, decals,
+  textures), using `scripts/upload_asset.py`. Uploads wait for Roblox moderation, so the game must look and work
+  fine before approval: use a text or colour fallback for images and stay silent for audio.
+- Everything else visual is Parts, materials, lighting, particles, Beams, Trails, Highlights, SurfaceGuis and UI made in code.
 
 ## Hard rules
-- **Write only the files you own** (listed in your agent file). If something outside them needs to change,
-  say so in your final message: "REQUEST for <role>: ...". The Producer routes it.
-- **The roll is final.** All six answers (Goal, Setting, Genre, Art Style, Twist, Bonus) must be visible in the game.
-  The Twist must change how the game is played, not just appear in text.
-- **Original only.** Never recreate a specific existing game, its characters, names, maps or look, even renamed.
-- **No asset IDs** except the ones our own audio-composer uploads (in `src/shared/AudioIds.luau`).
-  No marketplace meshes, decals, images, animations or sounds. Everything visual is Parts, materials, lighting,
-  particles, Beams, Trails, Highlights, SurfaceGuis and UI made in code.
-- **Family friendly.** Roblox content rules apply: no gore, no real-world violence, no romance, nothing scary-gross.
-  "Kill" means defeat or zap. Horror means spooky, not graphic.
-- **Server-authoritative.** The server owns game state and validates every RemoteEvent argument.
-- **Playable solo and with friends**, on desktop and mobile (touch-sized buttons, no keyboard-only controls).
+- **Family friendly** (Roblox community standards): no gore, no real-world violence, no romance, nothing
+  disturbing. "Kill" means defeat, zap or bonk. Horror means spooky, never graphic.
+- **Server-authoritative:** the server owns game state and validates every RemoteEvent argument.
+- **Playable solo and with friends**, on desktop **and** mobile (touch buttons, no keyboard-only controls).
 - **Budget:** at most 6,000 parts in the world. Prefer fewer, bigger parts. Anchor everything static.
+- **Complete means complete:** no placeholders, no TODOs, no "coming soon", no grey default parts, no debug prints
+  left on. The studio owner must never need to edit anything.
 - Use `lib/` modules (`Build`, `Data`, `Rounds`, `HudKit`, `Sfx`) instead of rewriting them. Read their headers.
 
 ## Code conventions
@@ -30,13 +54,15 @@ Paths below are relative to that game folder unless they start with `studio/`, `
 - Rojo layout per game: `src/server` → ServerScriptService.Server, `src/client` → StarterPlayerScripts.Client,
   `src/shared` → ReplicatedStorage.Shared, `lib/` → ReplicatedStorage.Lib.
 - Game logic lives in ModuleScripts. `Main.server.luau` and `Main.client.luau` are thin bootstraps that only
-  require modules and call `Start()`. That way QA can require modules in headless tests.
+  require modules and call `Start()`. **Server scripts do not auto-run in headless tests**: tests require modules
+  and call `World.Build()` and the test hooks themselves.
 - `World.Build()` must be idempotent: if `workspace.World` exists, return it.
 - After editing Luau, run `scripts/check.sh <game-folder>`. It must report 0 errors and 0 parse errors.
+- Run commands from the repo root. Avoid `cd` chains.
 
 ## When you finish
 End with a short message for the Producer:
 - **Done:** the files you wrote.
 - **Notes:** anything others need to know (new module functions, assumptions).
-- **REQUESTS:** changes you need from other roles, if any.
-- **Lessons:** up to 3 one-line lessons worth keeping for future games (the Producer decides what goes into learnings).
+- **REQUESTS / DESIGN ISSUES / VETOES:** if any.
+- **Lessons:** up to 3 one-line, reusable lessons for future games (the Producer adds them to the learnings).

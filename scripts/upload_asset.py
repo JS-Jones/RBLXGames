@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Upload an audio file to Roblox as an asset owned by the studio's group (Open Cloud Assets API).
+"""Upload audio or an image to Roblox as an asset owned by the studio's group (Open Cloud Assets API).
 
 Usage:
-    python3 scripts/upload_asset.py <file.ogg|file.mp3> --name "Game - Track" [--description "..."]
+    python3 scripts/upload_asset.py <file.ogg|.mp3|.png|.jpg> --name "Game - Track" [--description "..."] [--type Audio|Image|Decal]
     python3 scripts/upload_asset.py --status <assetId>      # check moderation state
 
 Prints `assetId=N` and the moderation state (Approved / Reviewing / Rejected).
@@ -18,7 +18,8 @@ from pathlib import Path
 
 from roblox_api import load_slots, request, request_json
 
-CONTENT_TYPES = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac"}
+CONTENT_TYPES = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac",
+                 ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 
 def moderation(asset_id: str) -> str:
@@ -28,7 +29,7 @@ def moderation(asset_id: str) -> str:
     return f"unknown (HTTP {st})"
 
 
-def upload(path: Path, name: str, description: str) -> int:
+def upload(path: Path, name: str, description: str, asset_type: str | None = None) -> int:
     group = str(load_slots().get("groupId", ""))
     if not group:
         print("slots.json needs a groupId")
@@ -37,8 +38,10 @@ def upload(path: Path, name: str, description: str) -> int:
     if not ctype:
         print(f"Unsupported audio type {path.suffix}")
         return 1
+    if asset_type is None:
+        asset_type = "Audio" if ctype.startswith("audio") else "Image"
     meta = {
-        "assetType": "Audio",
+        "assetType": asset_type,
         "displayName": name[:50],
         "description": description[:1000],
         "creationContext": {"creator": {"groupId": group}},
@@ -86,7 +89,7 @@ def main() -> int:
         print(f"assetId={aid}\nmoderation={moderation(aid)}")
         return 0
     opts = {}
-    for flag in ("--name", "--description"):
+    for flag in ("--name", "--description", "--type"):
         if flag in argv:
             i = argv.index(flag)
             opts[flag] = argv[i + 1]
@@ -98,7 +101,7 @@ def main() -> int:
     if not path.is_file():
         print(f"No such file: {path}")
         return 1
-    return upload(path, opts["--name"], opts.get("--description", "Original audio by RBLXGames studio."))
+    return upload(path, opts["--name"], opts.get("--description", "Original content by RBLXGames studio."), opts.get("--type"))
 
 
 if __name__ == "__main__":
