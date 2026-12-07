@@ -28,3 +28,5 @@
 - Game-1 Echo bonk: server fallback ends game 1 normally (no jackpot) if the bonk is 20 s overdue or the game passes 360 s (QA-05).
 - Flipper.PerfectWindow re-tuned from 0.06 after QA showed the perfect rate too high; final value set from a human-like bot (QA-03).
 - Kickback softlock defence: game-1 kickback capped per ball and a server no-score backstop, on top of the right-kickback aim fix (QA-08).
+- Game 1 sets no best score and is skipped in recentGames (QA-11). Unlimited kickbacks end at the Echo bonk; EchoFallbackGameCap 240 s; game 1 target ≤ 5 min (advisor gate).
+- Rex lunges outside Rampage stay out of the flipper zone (GDD 10.7). Calm gulp target ≤ 1 per 40 s.

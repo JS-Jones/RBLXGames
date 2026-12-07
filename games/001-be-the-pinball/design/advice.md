@@ -1,2 +1,3 @@
 # Advisor log
 - 2026-12-07 plan check (resume, M1): GO WITH CHANGES. Client Table runtime missing 10 required modules (Ctx, Input, TouchControls, Camera, Orbs, Flippers, Props, Reporter, Nest, Intro). Server wired, untested. Producer ruling: 4A gate = contract M1 + one full game flow (3 balls, GameOver, Play again) + ghost reveal/catch scoring. Outcome: WP-Table writes modules; QA writes boot/sim/server/seam/hunt tests.
+- 2026-12-07 core-loop gate review: PASS with 2 must-fixes (mobile stuck flipper; game-1 recentGames) and 4B should-fixes (Rex lunge clamp, game-1 length, gulp rate, ramp window, outlanes). Saved as reviews/m1-gate.md.
