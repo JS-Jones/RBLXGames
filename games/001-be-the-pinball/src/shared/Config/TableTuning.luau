@@ -125,6 +125,9 @@ T.Game = {
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
 
+-- GDD 24.3 T2 (rev 2): one-way outlane gates; TipX is the distance from the centre line (the right side mirrors)
+T.OutlaneGate = { TopY = 138, TipX = 81, TipY = 124 }
+
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
 T.Ramp = {

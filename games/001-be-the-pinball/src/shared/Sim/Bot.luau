@@ -32,6 +32,7 @@ export type BotOptions = {
 	launch: ("Random" | "Skill")?,
 	yield: boolean?,
 	lead: number?, -- the swing lead in s (default 0.02)
+	layout: any?, -- a Layout.LayoutData variant (tuning experiments); default Layout.Default
 }
 export type BotReport = {
 	balls: number,
@@ -126,7 +127,7 @@ function Bot.play(opts: BotOptions): BotReport
 
 	for ball = 1, balls do
 		local t0 = os.clock()
-		local sim = Sim.new({ seed = (opts.seed or 1) * 100003 + ball })
+		local sim = Sim.new({ seed = (opts.seed or 1) * 100003 + ball, layout = opts.layout })
 		sim.radius, sim.targetRadius = radius, radius
 		Sim.setRules(sim, { kickbackL = false, kickbackR = false, kickbackUnlimited = false })
 		local skillLane = 0
