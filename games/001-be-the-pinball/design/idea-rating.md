@@ -1,10 +1,114 @@
 # Idea rating: Be the Pinball: Ghost Rex (candidate A)
 
-Rated by the game-rater, Phase 1, 2026-12-07. Pitch: `design/pitch.md` (concept try 2, Producer-approved), with the
+Rated by the game-rater, Phase 1, 2026-12-07. Pitch: `design/pitch.md` (concept try 3, Producer-approved), with the
 rulings in `design/decisions.md`. Scale: 10 is a front-page hit, and an average Roblox game is a 4 or 5. The studio's
 bar is an overall of 8.
 
-## Try 2 (current)
+## Try 3 (current)
+
+### Scores
+
+| Axis | Try 1 | Try 2 | Try 3 | One-line evidence |
+|------|-------|-------|-------|-------------------|
+| **Popularity potential** | 6 | 7 | **7.5** | The Friend Boost and Catch Assists finally reward bringing a friend, Cycle Medals give solo players the 5-minute goal, and the store art brief (face-in-orb icon, a hook thumbnail, a Mythic reveal, a crown steal) is clickable. Pinball still has no built-in Roblox audience, which caps this axis below 8. |
+| **Addictiveness** | 5 | 7.5 | **8** | The results hub's "Next Goal" is never empty, there are 42 Mastery stars, the 15-item shop lasts 10 to 15 hours, a medal is up for grabs every 5 minutes, and a new system unlocks after each of the first 3 games. That's a complete Roblox retention stack on top of a strong 30-second loop. It's held at 8 by having no power progression and no weekly or limited content, which is deliberate and within scope. |
+| **Originality** | 8 | 8 | **8** | The core twist and the hint ladder are unchanged. The new layers are well-made standard Roblox parts that add no originality. |
+| **Overall** | 6 | 7.5 | **8** | The weighted result is about 7.8, and I round it up to 8 because the staged onboarding removes the dilution risk I flagged in try 2. **It clears the bar.** The remaining distance to 10 is mostly in execution (table feel, reveal juice, economy tuning), not in the concept, so I don't recommend another concept try. |
+
+### What moved since try 2
+- **Popularity, 7 to 7.5:**
+  - **Friend Boost and Catch Assists** turn "my friend took my Golden" into "we both got it", and give players a reason to invite someone. This was the biggest social gap.
+  - **Medals plus "Podium and crown need 2 or more players"** remove the hollow solo crown.
+  - **The store art brief** gives one clear message per image.
+  - **Not higher**, because the genre ceiling is unchanged and no concept change can fix it. Only the thumbnail and the first 10 seconds can beat it.
+- **Addictiveness, 7.5 to 8:**
+  - The **Next Goal** line gives every game a target you can always reach.
+  - **Mastery stars** fill the gap between Ember and Shadow.
+  - **Prestige shop items** give Fossils a use after 3 hours.
+  - **Staged unlocks** after games 1 to 3 are themselves a reason to play "one more".
+  - **Not higher:** I said in try 2 that all 7 items would reach about 8.5. That was too generous. Items 4 to 7 are polish: they protect retention more than they add to it.
+- **Dilution: resolved on paper.**
+  - Game 1 teaches 5 ideas with one prompt each, and the HUD is capped at 5 items. That's exactly what was needed.
+  - The concept now has about 15 systems. The risk has moved from the design to the build. The Producer's scope guard (the core beats the extras) is essential. Below I suggest a Must / Should / Could tiering so production knows what to cut first.
+
+### Checking the three adaptations
+1. **Companions react on a species *or* tier match: accepted, but it needs grading.**
+   - There are only 2 species. With 3 companions equipped, almost every catch will match at least one companion and often 2 or 3, so the spin and chirp will fire on nearly every catch.
+   - A reaction that fires every time stops feeling like a reward and turns into noise.
+   - The +1 Fossil is harmless to the economy, but the *feedback* needs grading. See item 3 below.
+2. **Prestige items go in the shop (15 items), not behind Mastery: agreed.**
+   - Better than my suggestion: there's one currency and one sink, so Fossils never become useless.
+   - The stars still have a visible payoff (the ring colour and the companion %).
+3. **The crown is only available from game 2: agreed.**
+   - It keeps game 1 clean. Excluding the Rex Echo from cycle points also closes the Podium fairness hole.
+
+### Problems found in the pitch (for the game-designer to fix in the GDD)
+- **The numbers in the first-game hub don't match.**
+  - Game 1 pays "about 160 Fossils" and the Next Goal reads "Bone Orb: 40 Fossils to go", which means the Bone Orb costs 200.
+  - But the shop says prices start at **150**, and the hub after game 2 says "You can afford Bone Orb!".
+  - **Fix:** make the cheapest item exactly **200**, so game 1 ends at "40 to go" and game 2 always affords it. Or lower game 1's payout. Either way, write one source of truth for the numbers in Config.
+- **Name clash:** "Bone" is a rarity tier (Bone Raptor or Trike) *and* "Bone Orb" is the first shop skin. A kid will think the skin is linked to the ghost. **Fix:** rename the skin, for example "Fossil Orb" or "Ivory Orb".
+- **Game 1 can overlap Rex Rampage.**
+  - A new player may see the real server Rex visible and charging, plus their private Rex Echo: two Rexes, with no UI explaining either.
+  - **Fix:** if a game-1 player's Rex Echo beat would fall inside Rampage, hide the server Rex on that client for game 1 only, and suppress the server jackpot banner for them.
+
+### What would make it a 10 (try 3, ranked by impact, for pre-production, all within the scope guard)
+1. **Lock in the core feel before anything else. (Protects the whole score: a weak table makes this a 4.)**
+   - **Owners:** game-designer, with the gameplay-engineer in the contract.
+   - **Write numeric feel targets into the GDD and Config:**
+     - ball top speed and table tilt force;
+     - flipper response, which must fire on the same frame as input;
+     - Perfect Flip window in ms;
+     - nudge acceleration as a % of gravity;
+     - the camera rule (flippers always on screen in the lower third, plus the mobile FOV);
+     - drain to relaunch in under 2 s.
+   - **Make the first production milestone a playable table only:** launch, flip, bumpers and the drain, with no ghosts and no UI. Judge it on a phone-sized viewport before building any layers.
+2. **Make the reveal the best second in the game.**
+   - **Owners:** game-designer, audio-designer and ui-engineer.
+   - **Scale the reveal juice by tier:**
+     - Common: a small puff and a mid-pitch shriek.
+     - Rare and above: a coloured burst, a camera punch and a rising pitch.
+     - Epic and above: a 0.2 s slow-motion on the owning client, and a nameplate that slams in.
+     - Golden and Mythic: a full-screen flash, a unique sting, a server banner and confetti.
+   - The variable reward is only as addictive as its presentation. This is the moment players will clip and share.
+3. **Grade the companion reactions.** (Owner: game-designer.)
+   - Species-only match: a silent sparkle and +1.
+   - Tier match: a spin with a chirp, +tier-index Fossils (1 to 7).
+   - Species *and* tier match (the exact entry): a big spin, a "SQUAD MATCH!" toast and +10.
+   - This keeps the try-3 rule that a reaction is always felt, makes the rare match a moment, and gives players a real reason to pick which companions to equip.
+4. **Add a one-tap invite to the results hub.** (Owners: ui-engineer and gameplay-engineer.)
+   - Add an INVITE button that calls `SocialService:PromptGameInvite`, labelled "Invite a friend: +10% Fossils".
+   - Show it from the hub after game 2 onward, and only when the Friend Boost is below +30%.
+   - The Friend Boost only spreads the game if inviting takes one tap. It's a UI step, so it's within scope.
+5. **Write an economy and RNG pacing table in the GDD.** (Owner: game-designer.)
+   - Include: expected catches per game, Fossils per game at minutes 5, 30, 120 and 600, the first Epic, Legendary, Golden and Mythic in expected games, and the time to each shop tier and to 14/14.
+   - Target a first Epic in game 1 or 2 (outside the script), a first Legendary within about 30 minutes, and a first Golden within about 2 hours. Tune spawn counts, not odds, if the table misses.
+   - Add a **bad-luck guarantee:** a hidden counter that makes the next spawn near you Legendary or better after 150 catches without one. It's a counter on an event that already fires.
+6. **Fix the three pitch problems above.** (Owner: game-designer.)
+   - The 150 vs 200 price, the Bone Orb name clash, and the overlap between game 1 and Rampage.
+   - All three are cheap, but each would confuse a new player in their first 5 minutes.
+7. **End every session with a reason to come back tomorrow.** (Owner: ui-engineer.)
+   - Put one line on the results hub, from the hub after game 2 onward: "Tomorrow: Day 3 chest, 100 Fossils + LANTERN".
+   - Refresh the challenges at a fixed daily time and show the countdown on the challenges card.
+8. **Tier the scope for production.** (Owners: game-designer and Producer.)
+   - **Must:** the table and feel, the reveal and rarity, the Index and companions, Fossils, the hub and Next Goal, staged onboarding, the Rex and GROW/SHRINK, and leaderboards.
+   - **Should:** the Haunt Cycle, medals, the Podium, the crown, Friend Boost and assists, the streak and dailies.
+   - **Could:** Mastery stars, prestige items, companion reactions and LANTERN.
+   - If production runs short, cut from the bottom, so the hook and the collection loop always ship strong.
+
+Past this point, more concept work won't raise the score. A build at **9 or more** needs items 1 and 2 done
+excellently (a table that feels great on a phone and reveals kids want to clip) plus the store art. A **10** also needs a trend window,
+which nobody controls.
+
+### Lessons (try 3)
+1. Retention polish protects a score more than it raises it. After the core retention stack (collection, currency, next goal, dailies) is in place, the genre's audience ceiling and the build's feel decide the rest.
+2. "One Next Goal line that's never empty" on the results screen is the cheapest universal one-more-game hook. Every game should have one.
+3. If a reward trigger fires on almost every event, it becomes noise. Grade the feedback so the rarer condition gets the bigger moment.
+
+---
+
+
+## Try 2 (history)
 
 ### Scores
 

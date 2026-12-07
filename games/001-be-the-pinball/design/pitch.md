@@ -440,3 +440,7 @@ Everything else is contextual and slides in only when it changes or applies: new
 **Producer review (concept try 3): APPROVED.** All 7 of the rater's try-2 items are adopted or adapted with clear
 rulings. The Rex Echo resolves my fairness note. Staged onboarding protects the hook in the first minute, and the
 5-item mobile HUD budget is the right constraint. Still no rolled answer is dropped. Re-rating.
+
+**Producer: concept approved after 3 tries.** The idea rating for try 3 is 8/10 (Popularity 7.5, Addictiveness 8,
+Originality 8), which meets the bar. The rater's try-3 "What would make it a 10" list and its three pitch problems
+(the price mismatch, the "Bone" name clash, and two Rexes in game 1) go to pre-production as required changes.
