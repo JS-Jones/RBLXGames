@@ -498,6 +498,8 @@ function Tutorial.Start(c: any)
 			end
 		end
 	end)
+	-- Beats never wait for an ack (QA-15): each claim advances at once; only a refusal (ok = false) re-arms a beat.
+	-- The server answers "Done" (already done, or out of order) with no ack at all.
 	c.on("TutorialAck", function(p)
 		if not S.active then
 			return

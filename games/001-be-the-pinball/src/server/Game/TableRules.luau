@@ -456,6 +456,12 @@ function TableRules.endGame1Kickbacks(ps: PState)
 	run.kickbackArmed = false
 	run.kickbackCapped = false
 	sendKickback(ps, run)
+	-- QA-13 (game 1 <= ~5 min): once game 1 stops saving drains, the current ball is its last; the next lost ball
+	-- is GameOver. The HUD pips follow the Balls attribute.
+	if run.game1 and run.ballsLeft > 1 then
+		run.ballsLeft = 1
+		Registry.setAttr(ps, "Balls", run.ballsLeft)
+	end
 end
 
 function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boolean, string?)
