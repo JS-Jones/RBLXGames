@@ -110,7 +110,7 @@ local function preview(parent: Instance, it: Item)
 		strip.Position = UDim2.fromScale(0.5, 0.5)
 		strip.Size = UDim2.fromScale(0.85, 0.28)
 		strip.BorderSizePixel = 0
-		strip.BackgroundColor3 = Color3.new(1, 1, 1)
+		strip.BackgroundColor3 = Theme.Colors.White
 		Kit.round(strip)
 		strip.Parent = parent
 		local colors = if look then look.Colors else {}

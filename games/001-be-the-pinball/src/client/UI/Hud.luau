@@ -400,7 +400,7 @@ local function build()
 		pip.Size = UDim2.fromOffset(S.BallPip, S.BallPip)
 		pip.BackgroundColor3 = C.Pip
 		Kit.round(pip)
-		Kit.stroke(pip, Color3.new(1, 1, 1), 2, 0)
+		Kit.stroke(pip, Theme.Colors.White, 2, 0)
 		pip.Parent = pipRow
 		pips[i] = pip
 	end

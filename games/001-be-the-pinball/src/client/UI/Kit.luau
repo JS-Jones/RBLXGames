@@ -34,6 +34,9 @@ local UI = Theme.UI
 local C = UI.Colors
 
 local Kit = {}
+
+-- a cool moonlit fill for model previews (round-1 F14; the old grey-green washed the tier colours out)
+local VIEWPORT_AMBIENT = Color3.fromRGB(150, 160, 180)
 Kit.UI = UI
 Kit.C = C
 
@@ -319,7 +322,7 @@ function Kit.viewport(parent: Instance, model: Model?, props: { [string]: any }?
 	vf.Size = UDim2.fromScale(1, 1)
 	vf.LightColor = C.Text
 	vf.LightDirection = Vector3.new(-0.4, -1, -0.6)
-	vf.Ambient = Color3.fromRGB(170, 180, 175)
+	vf.Ambient = VIEWPORT_AMBIENT
 	for _, d in model:GetDescendants() do
 		if d:IsA("ParticleEmitter") or d:IsA("Highlight") or d:IsA("Light") or d:IsA("Script") then
 			d:Destroy()

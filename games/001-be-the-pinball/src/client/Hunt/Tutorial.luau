@@ -513,6 +513,13 @@ function Tutorial.Start(c: any)
 		-- The server refused a beat (lag, a far position): re-arm that beat instead of moving on to a step the
 		-- server would refuse too. Every beat keeps its fallback timer.
 		if p.step == "Catch" and S.growT == 0 then
+			-- F09: the re-armed Raptor prompts again (and a GROW prompt from the optimistic next beat goes away).
+			if S.promptShown.Potion then
+				promptDone("Potion")
+			end
+			S.promptShown.Footprints = nil
+			S.promptShown.Potion = nil
+			prompt("Footprints")
 			if S.flask then
 				clearModel(S.flask.model)
 				c.tableCall("ClearAttractor")
@@ -536,6 +543,10 @@ function Tutorial.Start(c: any)
 			}
 			c.extras.tut = { x = gx, y = gy, warm = true, heading = lt.heading or 0 }
 		elseif p.step == "Grow" and S.catchT > 0 then
+			-- F09: drop the stale "GIANT! Now BONK..." and let the re-armed flask prompt "Potion" again.
+			promptDone("Giant")
+			S.promptShown.Potion = nil
+			S.promptShown.Giant = nil
 			-- back to beat 4: the director spawns a fresh flask
 			if S.echo then
 				clearModel(S.echo.model)

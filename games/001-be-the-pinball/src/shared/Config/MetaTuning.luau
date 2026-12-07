@@ -240,8 +240,7 @@ M.Challenges = {
 		{ id = "CATCH_5", target = 5, diff = "Easy" },
 		{ id = "SKILL_SHOT", target = 1, diff = "Easy" },
 		{ id = "POTIONS_4", target = 4, diff = "Easy" },
-		{ id = "RAMP_3", target = 3, diff = "Easy" },
-		{ id = "FRIEND_GAME", target = 1, diff = "Easy" },
+		{ id = "OTHERS_GAME", target = 1, diff = "Easy" },
 		{ id = "CATCH_RARE", target = 1, diff = "Medium" },
 		{ id = "PERFECT_3", target = 3, diff = "Medium" },
 		{ id = "GIANT_BUMPERS_15", target = 15, diff = "Medium" },
@@ -249,6 +248,7 @@ M.Challenges = {
 		{ id = "REX_BONK", target = 1, diff = "Hard" },
 		{ id = "ROAR_2", target = 2, diff = "Hard" },
 		{ id = "EGGS_2", target = 2, diff = "Hard" },
+		{ id = "RAMP_1", target = 1, diff = "Hard" }, -- F05 (was RAMP_3, Easy)
 	},
 }
 

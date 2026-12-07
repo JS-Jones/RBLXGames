@@ -521,6 +521,12 @@ function Table.Build(world: Model): Model
 		local m = get("PotionPad", Fallback.PotionPad)
 		m.Name = "PotionPad_" .. id
 		Util.placeLocal(m, Layout.toWorldCFrame(ped.x, ped.y, 0, 0))
+		-- empty pads stay dark so they never compete with footprints; only filled pads glow (round-1 F07)
+		local ring = m:FindFirstChild("Ring", true)
+		if ring and ring:IsA("BasePart") then
+			ring.Color = C.Tar
+			ring.Transparency = 0.3
+		end
 		m.Parent = tbl
 	end
 
@@ -531,6 +537,38 @@ function Table.Build(world: Model): Model
 		Util.placeFit(tar, 0, 5)
 	else
 		Util.placeLocal(tar, Layout.tableCFrame())
+	end
+	-- Make it read as a pool, not a line (round-1 F06): the surface sits just under the floor (top at h -0.05),
+	-- an emerald lip glows along both long edges, and the bubbles emit at Rate 8.
+	local pool = tar:FindFirstChild("Pool", true)
+	if pool and pool:IsA("BasePart") then
+		local tc = Layout.tableCFrame()
+		local localCf = tc:ToObjectSpace(pool.CFrame)
+		local topH = localCf.Position.Y + pool.Size.Y / 2
+		pool.CFrame = tc * CFrame.new(0, -0.05 - topH, 0) * localCf
+		local bubbles = pool:FindFirstChildWhichIsA("ParticleEmitter", true)
+		if bubbles then
+			bubbles.Rate = 8
+		end
+		local glowParts: { BasePart } = {}
+		for _, d in tar:GetDescendants() do
+			if d:IsA("BasePart") and d.Material == M.Glow then
+				table.insert(glowParts, d)
+			end
+		end
+		for _, edgeY in { 0.15, 9.85 } do
+			local has = false
+			for _, g in glowParts do
+				local gy = -tc:ToObjectSpace(g.CFrame).Position.Z
+				if math.abs(gy - edgeY) < 1 then
+					has = true
+				end
+			end
+			if not has then
+				local strip = Util.tpart(tar, -88.5, 88.5, edgeY - 0.3, edgeY + 0.3, -0.2, 0.1, C.TarGlow, M.Glow, "Glow")
+				strip.CastShadow = false
+			end
+		end
 	end
 	tar.Parent = tbl
 

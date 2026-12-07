@@ -136,14 +136,15 @@ local function slamText(parent: Instance, look: any, word: string, name: string,
 	}, {
 		size = UI.TextSize.NameplateSlam,
 		color = look.Text,
-		strokeColor = if shadow then Color3.new(1, 1, 1) else look.TextStroke,
+		strokeColor = if shadow then Theme.Colors.White else look.TextStroke,
 		stroke = 4,
 	})
 	if golden then
-		wordLabel.TextColor3 = Color3.new(1, 1, 1)
+		wordLabel.TextColor3 = Theme.Colors.White
 		local grad = Instance.new("UIGradient")
 		grad.Rotation = 90
-		grad.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 190, 30))
+		-- the Golden tier look: its pale burst colour fading into its gold text (style.md slam nameplate)
+		grad.Color = ColorSequence.new(look.Burst.Secondary, look.Text)
 		grad.Parent = wordLabel
 	end
 	if shadow then
@@ -424,7 +425,7 @@ end
 
 local function rexRibbon()
 	local look = {
-		PlateColor = Color3.fromRGB(16, 40, 32),
+		PlateColor = C.Panel,
 		Text = Theme.Colors.RexBody,
 		TextStroke = C.TextStroke,
 		Body = Theme.Colors.RexBody,

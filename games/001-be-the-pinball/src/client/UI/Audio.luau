@@ -494,17 +494,7 @@ local function wire()
 	Ctx.on("BallReset", function()
 		play("Flip", 0.8, 0.4)
 	end)
-	local kickArmed: boolean? = nil
-	Ctx.on("GameStart", function()
-		kickArmed = nil
-	end)
-	Ctx.on("KickbackArmed", function(p)
-		local armed = p.armed == true
-		if armed and kickArmed == false and p.silent ~= true and not g1() then
-			play("Ding", 1.498, 0.3)
-		end
-		kickArmed = armed
-	end)
+	-- KickbackArmed is silent on purpose (round-1 F14: it also fires on flag flips the player can't see)
 	Ctx.on("NestDenied", function()
 		play("Drain", 2.0, 0.3)
 		play("Flip", 0.7, 0.5)
@@ -1030,7 +1020,11 @@ function Audio.Start()
 	startCalm()
 	-- a late joiner who arrives during the Rampage hears the Rampage (never in game 1)
 	task.delay(3, function()
-		if Ctx.gameState("CyclePhase") == "Rampage" and track ~= "Rampage" and not Ctx.isGame1() then
+		local ph = Ctx.gameState("CyclePhase")
+		if ph == "Surge" then
+			Sfx.SetMusic({ speed = 1.122, fade = 1.0 })
+		end
+		if ph == "Rampage" and track ~= "Rampage" and not Ctx.isGame1() then
 			if hasMusic("Rampage") then
 				track = "Rampage"
 				Sfx.PlayMusic("Rampage", { volume = baseVolume(), fade = 1.0 })

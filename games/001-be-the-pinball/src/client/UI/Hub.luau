@@ -382,7 +382,7 @@ local function challengesSection(parent: Instance, p: any)
 			Size = UDim2.new(1, 0, 0, px(UI.Sizes.ChallengeBar)),
 		})
 		setBar(if done then 1 else (ch.progress or 0) / math.max(1, ch.target or 1))
-		if ch.id == "FRIEND_GAME" and not done and Ctx.unlocked("invite") and inviteOk == true then
+		if ch.id == "OTHERS_GAME" and not done and Ctx.unlocked("invite") and inviteOk == true then
 			row.Size = UDim2.new(1, 0, 0, px(44) + UI.Sizes.MinTouch + 4)
 			Kit.button(row, Content.Buttons.Invite, Hub.invite, "Social", {
 				Position = UDim2.new(0, 0, 0, px(42)),

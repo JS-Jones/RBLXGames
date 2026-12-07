@@ -88,6 +88,16 @@ function Daily.refreshIfNewDay(ps: PState)
 	local today = Daily.today()
 	if ps.data.challengeDay ~= today and (not ps.run or #ps.data.challenges == 0) then
 		newSet(ps, today)
+		return
+	end
+	-- A saved set with a retired id (RAMP_3, FRIEND_GAME before rev 3) is re-rolled for today, outside a game.
+	if not ps.run then
+		for _, c in ps.data.challenges do
+			if type(c) ~= "table" or not POOL[c.id] then
+				newSet(ps, today)
+				return
+			end
+		end
 	end
 end
 

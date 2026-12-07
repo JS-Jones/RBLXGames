@@ -125,6 +125,22 @@ function Landmark.Build(world: Model): Model
 	block(m, frame, "Jaw", Vector3.new(80, 8, 24), jaw * CFrame.new(40, -4, 0), SHADE)
 	for _, s in { -1, 1 } do
 		block(m, frame, "EyeSocket", Vector3.new(11, 10, 2), skull * CFrame.new(6, 4, s * 17), C.Bark, M.Stone)
+		-- the Rex is still in there: red eyes glow in the sockets (round-1 F02). Sized up from 1.6 so they read at
+		-- 500+ studs; still well inside the 11 x 10 socket.
+		local eye = Util.part(m, {
+			Name = "RexEye",
+			Shape = "Ball",
+			Size = Vector3.one * 4.5,
+			CFrame = frame * skull * CFrame.new(6, 4, s * 17.6),
+			Color = C.RexEye,
+			Material = M.Glow,
+			CastShadow = false,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = C.RexEye
+		light.Brightness = 1
+		light.Range = 14
+		light.Parent = eye
 		block(m, frame, "Cheek", Vector3.new(26, 8, 3), skull * CFrame.new(16, -8, s * 16), DARK)
 	end
 	for k = 1, 6 do

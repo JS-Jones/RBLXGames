@@ -50,6 +50,7 @@ export type GameRun = {
 	rexBonks: number,
 	reactionFossils: number,
 	maxFriends: number,
+	maxActive: number, -- most non-AFK players in the server during this game (OTHERS_GAME)
 	giantBumpers: number,
 	extrasPaid: { [string]: number },
 	-- private server bookkeeping

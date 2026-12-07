@@ -12,6 +12,7 @@
 			                  LaneR1/O/A/R2, KickbackL/R, PotionPad_*, TarPit, SpineRamp, RampArrow, RexSkullGate)
 			World.Boards      BoardLive, BoardGlobal, BoardJackpot, BoardCycle
 			World.Podium, World.Nest (NestRoom + Egg1..3), World.Rim, World.Valley, World.OldBones (far landmark),
+			                  World.Haunts (AmbientGhost-tagged ledge ghosts),
 			                  World.Overlook
 		Attributes: HeroCamera (the store/review hero shot), HeroCameraAlt.
 	World.PartCount(): number   -- BaseParts under workspace.World (0 if not built)
@@ -24,6 +25,7 @@ local TableBuilder = require(script.Table)
 local Rim = require(script.Rim)
 local Rooms = require(script.Rooms)
 local Landmark = require(script.Landmark)
+local Haunts = require(script.Haunts)
 
 local Layout = Util.Layout
 
@@ -65,6 +67,7 @@ function World.Build(): Model
 	TableBuilder.Build(world)
 	local rim = Rim.Build(world)
 	local rooms = Rooms.Build(world)
+	Haunts.Build(world)
 
 	-- Anchors (contract 9)
 	local anchors = Instance.new("Folder")
@@ -107,7 +110,7 @@ function World.Build(): Model
 
 	-- Hero shots. style.md asks for eye (75, -45, h 60) -> (-5, 175, 0); render_map's 70 degree HORIZONTAL field of
 	-- view crops the Tar Pit and the Rim from that eye, so the eye pulls back and up along the same line of sight.
-	world:SetAttribute("HeroCamera", look(Layout.toWorld(55, -125, 108), Layout.toWorld(-5, 190, 0)))
+	world:SetAttribute("HeroCamera", look(Layout.toWorld(55, -125, 108), Layout.toWorld(-5, 190, 0) + Vector3.new(0, 14, 0)))
 	world:SetAttribute("HeroCameraAlt", look(Layout.toWorld(-135, 300, 105), Layout.toWorld(10, 120, 0)))
 
 	-- Everything static is anchored

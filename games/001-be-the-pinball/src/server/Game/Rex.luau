@@ -478,14 +478,18 @@ function Rex.sampleFor(ps: PState): any
 	if not st.alive or ps.attrs.Game1 == true then
 		return nil
 	end
-	local flags = F.Warm
+	local flags = 0
 	local flagged = st.revealed or st.rampage
-	if not flagged then
-		local s = Track.latest(ps)
-		if s then
-			local d = math.sqrt((s.x - st.x) ^ 2 + (s.y - st.y) ^ 2) - Track.radius(ps)
-			flagged = d <= rumbleRange() + Config.Ghost.RexFlagExtraRange
-		end
+	local warm = flagged
+	local s = Track.latest(ps)
+	if s then
+		local d = math.sqrt((s.x - st.x) ^ 2 + (s.y - st.y) ^ 2) - Track.radius(ps)
+		-- F12/D3: warm only within tint range of the viewer's ball (or revealed / Rampage).
+		warm = warm or d <= Config.Ghost.TintRange + Config.Validation.PosSlack
+		flagged = flagged or d <= rumbleRange() + Config.Ghost.RexFlagExtraRange
+	end
+	if warm then
+		flags += F.Warm
 	end
 	if flagged then
 		flags += F.Rex

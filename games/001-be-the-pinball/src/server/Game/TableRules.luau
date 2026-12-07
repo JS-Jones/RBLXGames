@@ -143,6 +143,7 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		rexBonks = 0,
 		reactionFossils = 0,
 		maxFriends = if Sys.Social then Sys.Social.friendCount(ps) else 0,
+		maxActive = Registry.nonAfkCount(),
 		giantBumpers = 0,
 		extrasPaid = {},
 		firstLaunchDone = false,
@@ -384,7 +385,7 @@ function TableRules.onRamp(ps: PState, x: number, y: number, _t: number): (boole
 	Net.send(ps, "RampRun", { combo = combo, points = pts })
 	Track.allowJump(ps, Config.Ramp.RideTime + 0.6)
 	if Sys.Daily then
-		Sys.Daily.count(ps, "RAMP_3", 1)
+		Sys.Daily.count(ps, "RAMP_1", 1)
 	end
 	return true, nil
 end
@@ -458,8 +459,9 @@ function TableRules.endGame1Kickbacks(ps: PState)
 	sendKickback(ps, run)
 	-- QA-13 (game 1 <= ~5 min): once game 1 stops saving drains, the current ball is its last; the next lost ball
 	-- is GameOver. The HUD pips follow the Balls attribute.
-	if run.game1 and run.ballsLeft > 1 then
-		run.ballsLeft = 1
+	-- F11: extra balls already won (Nest "+1 BALL!") are kept on top of the last ball.
+	if run.game1 and run.ballsLeft > 1 + run.extraBalls then
+		run.ballsLeft = 1 + run.extraBalls
 		Registry.setAttr(ps, "Balls", run.ballsLeft)
 	end
 end
@@ -592,8 +594,9 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 	if Sys.Rex then
 		Sys.Rex.onGameEnd(ps)
 	end
-	if Sys.Daily and (reason == "Over" or reason == "Afk") and run.maxFriends > 0 then
-		Sys.Daily.count(ps, "FRIEND_GAME", 1)
+	-- OTHERS_GAME (F12/D2): any finished game that had 2+ non-AFK players at some point (solo-finishable on a busy server).
+	if Sys.Daily and (reason == "Over" or reason == "Afk") and run.maxActive >= 2 then
+		Sys.Daily.count(ps, "OTHERS_GAME", 1)
 	end
 	setRunAttrs(ps, nil)
 	Registry.setAttr(ps, "Score", run.score)
@@ -637,6 +640,9 @@ function TableRules.step(_dt: number)
 		end
 		-- Anti-loop backstop: unlight the kickbacks after NoScoreDrainAfter s without a score; relight on the next score.
 		local run = ps.run
+		if run then
+			run.maxActive = math.max(run.maxActive, Registry.nonAfkCount())
+		end
 		if run and run.kickbackUnlimited and run.game1 and not echoSavePending(ps, run) then
 			TableRules.endGame1Kickbacks(ps)
 		end
