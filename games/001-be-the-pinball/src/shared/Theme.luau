@@ -155,11 +155,11 @@ local Theme = {}
 -- Palette: 8 core colours, one job each
 ---------------------------------------------------------------------------------------------------------------------
 Theme.Palette = {
-	Mist = rgb(150, 174, 158), -- fog, sky, far silhouettes, dim UI text
+	Mist = rgb(84, 104, 128), -- night fog, sky, far silhouettes (round 1: cool blue so lime and bone pop)
 	Moss = rgb(50, 64, 54), -- the playfield floor (ghost zone)
-	Stone = rgb(98, 112, 102), -- cliffs, rocks, stone Rex skull, board frames, pedestals
+	Stone = rgb(68, 78, 98), -- cliffs, rocks, stone Rex skull, board frames, pedestals
 	Bone = rgb(228, 221, 196), -- fossils you play on; UI text
-	Bark = rgb(34, 40, 36), -- deep darks: trees, sockets, UI panels
+	Bark = rgb(26, 28, 40), -- deep darks: trees, sockets, UI panels
 	Glow = rgb(165, 255, 80), -- Neon lime: everything that scores; primary UI accent
 	Moonlight = rgb(214, 230, 234), -- the moon, sheens, rim lights, LANTERN
 	TarGlow = rgb(30, 200, 140), -- danger only: the Tar Pit glow and bubbles
@@ -179,9 +179,9 @@ Theme.Colors = {
 	TarGlow = P.TarGlow,
 	-- shades (same hues)
 	MossLight = rgb(64, 82, 68), -- flipper zone and lane strip floor
-	MossDeep = rgb(40, 52, 44), -- valley ground, table bed, green room
-	StoneDark = rgb(72, 84, 76), -- lower cliff strata, lane floor, rail skirting
-	StoneLight = rgb(128, 142, 130), -- cliff tops, the stone Rex skull
+	MossDeep = rgb(28, 36, 44), -- valley ground, table bed, green room
+	StoneDark = rgb(48, 56, 74), -- lower cliff strata, lane floor, rail skirting
+	StoneLight = rgb(96, 110, 134), -- cliff tops, the stone Rex skull
 	BoneShade = rgb(182, 174, 148), -- rails, fences, guides, ridges
 	BoneDark = rgb(130, 124, 104), -- brows, cracks, carved text
 	Tar = rgb(16, 22, 18), -- Tar Pit surface, holes, tunnel mouths, unlit lane plates
@@ -232,12 +232,12 @@ local calm: PhaseLook = {
 		Offset = 0.25,
 		Haze = 1.4,
 		Glare = 0,
-		Color = rgb(152, 176, 160),
-		Decay = rgb(62, 84, 72),
+		Color = rgb(78, 100, 128),
+		Decay = rgb(28, 36, 64),
 	},
-	ColorCorrection = { Brightness = 0.02, Contrast = 0.16, Saturation = -0.12, TintColor = rgb(232, 248, 236) },
+	ColorCorrection = { Brightness = 0.02, Contrast = 0.2, Saturation = -0.02, TintColor = rgb(228, 238, 255) },
 	Bloom = { Intensity = 0.85, Size = 30, Threshold = 1.3 },
-	Lighting = { Brightness = 2.6, Ambient = rgb(78, 92, 84) },
+	Lighting = { Brightness = 2.6, Ambient = rgb(70, 80, 98) },
 	Moon = P.Moonlight,
 	TweenIn = 2.0,
 }
@@ -252,12 +252,12 @@ local phases: { [string]: PhaseLook } = {
 			Offset = 0.25,
 			Haze = 2.6,
 			Glare = 0,
-			Color = rgb(138, 182, 150),
-			Decay = rgb(56, 96, 70),
+			Color = rgb(70, 132, 118),
+			Decay = rgb(24, 56, 58),
 		},
 		ColorCorrection = { Brightness = 0.03, Contrast = 0.20, Saturation = -0.05, TintColor = rgb(215, 255, 225) },
 		Bloom = { Intensity = 1.1, Size = 34, Threshold = 1.2 },
-		Lighting = { Brightness = 2.6, Ambient = rgb(74, 98, 82) },
+		Lighting = { Brightness = 2.6, Ambient = rgb(62, 92, 88) },
 		Moon = rgb(200, 255, 215),
 		TweenIn = 1.0,
 	},
@@ -268,12 +268,12 @@ local phases: { [string]: PhaseLook } = {
 			Offset = 0.25,
 			Haze = 1.5,
 			Glare = 0,
-			Color = rgb(156, 170, 156),
-			Decay = rgb(74, 76, 66),
+			Color = rgb(96, 100, 112),
+			Decay = rgb(48, 44, 52),
 		},
 		ColorCorrection = { Brightness = 0.02, Contrast = 0.18, Saturation = -0.10, TintColor = rgb(242, 242, 230) },
 		Bloom = { Intensity = 0.85, Size = 30, Threshold = 1.3 },
-		Lighting = { Brightness = 2.6, Ambient = rgb(82, 88, 80) },
+		Lighting = { Brightness = 2.6, Ambient = rgb(78, 78, 86) },
 		Moon = rgb(235, 225, 205),
 		TweenIn = 6.0,
 	},
@@ -297,7 +297,7 @@ local phases: { [string]: PhaseLook } = {
 		Atmosphere = calm.Atmosphere,
 		ColorCorrection = { Brightness = 0.04, Contrast = 0.18, Saturation = -0.05, TintColor = rgb(240, 250, 236) },
 		Bloom = { Intensity = 1.0, Size = 32, Threshold = 1.25 },
-		Lighting = { Brightness = 2.6, Ambient = rgb(78, 92, 84) },
+		Lighting = { Brightness = 2.6, Ambient = rgb(70, 80, 98) },
 		Moon = P.Moonlight,
 		TweenIn = 2.0,
 	},
@@ -308,10 +308,10 @@ Theme.Lighting = {
 		ClockTime = 0,
 		GeographicLatitude = 25,
 		Brightness = 2.6,
-		Ambient = rgb(78, 92, 84),
-		OutdoorAmbient = rgb(118, 138, 126),
-		ColorShift_Top = rgb(170, 200, 190),
-		ColorShift_Bottom = rgb(40, 60, 50),
+		Ambient = rgb(70, 80, 98),
+		OutdoorAmbient = rgb(92, 106, 130),
+		ColorShift_Top = rgb(176, 196, 230),
+		ColorShift_Bottom = rgb(30, 40, 60),
 		EnvironmentDiffuseScale = 0.35,
 		EnvironmentSpecularScale = 0.25,
 		ExposureCompensation = 0.35,

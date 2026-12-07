@@ -214,6 +214,9 @@ Content.Reveal = {
 Content.Banners = {
 	BallNumber = "BALL %d OF %d", -- BallReady. %d = ball number, %d = balls in this game
 	LastBall = "LAST BALL!", -- small line under BallNumber on the final ball
+	-- Game 1 only: right after the Rex Echo bonk banner. From here the next drain ends game 1 (the server stops
+	-- saving drains and sets Balls to 1), so the player must be told before it happens.
+	Game1LastBall = "LAST BALL! Go for a HIGH score!",
 	BallSaved = "BALL SAVED!", -- BallSave
 	ExtraBall = "EXTRA BALL!", -- ExtraBall
 	GameOver = "GAME OVER", -- GameOver
@@ -480,7 +483,7 @@ Content.Challenges = {
 	GIANT_BUMPERS_15 = { Name = "Hit 15 bumpers as a GIANT", Hint = "Giants score double on skulls!" },
 	MEDAL_SILVER = { Name = "Earn a Silver medal", Hint = "Score 40,000 in one Haunt Cycle." },
 	REX_BONK = { Name = "Bonk the Ghost Rex", Hint = "Go GIANT, then roll into it!" },
-	ROAR_2 = { Name = "Light R-O-A-R twice in 1 ball", Hint = "Roll over all 4 top lanes." },
+	ROAR_2 = { Name = "R-O-A-R twice in one ball", Hint = "Roll over all 4 top lanes." },
 	EGGS_2 = { Name = "Crack 2 eggs", Hint = "Go TINY and find the secret door..." },
 }
 
@@ -523,8 +526,8 @@ Content.Shop = {
 		orb_lavalamp = { Name = "Lava Lamp Orb", Flavor = "Groovy blobs float around inside." },
 		orb_firefly = { Name = "Firefly Orb", Flavor = "A jar full of tiny friendly lights." },
 		trail_spark = { Name = "Spark Trail", Flavor = "Crackle, pop, ZOOM!" },
-		orb_storm = { Name = "Storm Orb", Flavor = "A tiny thunderstorm. Bring a brolly." },
-		orb_meteor = { Name = "Meteor Orb", Flavor = "The dinos' least favourite rock." },
+		orb_storm = { Name = "Storm Orb", Flavor = "A tiny thunderstorm. Bring an umbrella!" },
+		orb_meteor = { Name = "Meteor Orb", Flavor = "The dinos' least favorite rock." },
 		trail_smoke = { Name = "Volcano Trail", Flavor = "Puff, puff, ka-BOOM!" },
 		orb_glacier = { Name = "Ice Age Orb", Flavor = "Way too cool for the Tar Pit." },
 		orb_aurora = { Name = "Aurora Orb", Flavor = "Northern lights, rolled into a ball." },

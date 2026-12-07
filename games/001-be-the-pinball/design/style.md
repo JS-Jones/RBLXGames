@@ -10,7 +10,7 @@ All values here are mirrored in `src/shared/Theme.luau`. If this file and Theme 
 
 ## Mood words (3)
 **Spooky-cute. Moonlit. Glowing.**
-A foggy grey-green valley at night where the only bright things are the things that matter: your orb, bone-white
+A foggy blue-slate valley at night around a green glowing table where the only bright things are the things that matter: your orb, bone-white
 fossils you play on, lime glows you can score on, and a burst of rarity colour when a ghost pops out.
 
 ## The one rule behind every other rule: the read order
@@ -21,7 +21,10 @@ A kid on a phone must read the table in this order, through fog, in under a seco
 3. **The Tar Pit**: the black pool with an emerald glow line under the flippers (danger).
 4. **Footprints**: flat glowing marks on the darkest floor. Nothing else on the floor is shaped or coloured like them.
 5. **Scorables**: everything that scores glows lime (bumper rings, sling bands, lane plates, skull eyes, ramp arrows).
-6. **Everything else** (cliffs, trees, rails) is low-contrast grey-green stone and bark that frames, never competes.
+6. **Everything else** (cliffs, trees, rails) is low-contrast blue-slate stone and inky bark that frames, never competes.
+
+**Hue rule (round 1):** scenery is cool (blue-slate night), the table is green (the ghost zone), fossils are warm bone,
+glows are lime/emerald. Green belongs to the table and glows only, so lime never sits on a green-grey world.
 
 Value rule: the floor is dark (Moss), the fossils are light (Bone), the fog is mid (Mist). Bright, saturated colour is
 **reserved** for rarity, potions, the crown, footprints, orb skins and the UI. Never spend it on scenery.
@@ -33,11 +36,11 @@ Eight core colours, each with one job. Mirrored in `Theme.Palette` (core) and `T
 
 | Token | RGB | Job |
 |-------|-----|-----|
-| `Mist` | 150, 174, 158 | Fog and Atmosphere colour, sky, far silhouettes, dim UI text |
+| `Mist` | 84, 104, 128 | Night fog and Atmosphere colour, sky, far silhouettes (cool blue, round 1) |
 | `Moss` | 50, 64, 54 | **The playfield floor** (the ghost zone). Dark so the orb, flippers and prints pop |
-| `Stone` | 98, 112, 102 | Cliffs, rocks, the stone Rex skull at the ramp, board frames, pads |
+| `Stone` | 68, 78, 98 | Cliffs, rocks, the stone Rex skull at the ramp, board frames, pads |
 | `Bone` | 228, 221, 196 | **Fossils you play on**: flippers, skulls, ribs, the spine, posts, the podium tops; UI text |
-| `Bark` | 34, 40, 36 | Deep darks: dead trees, eye sockets, UI panels, outlines |
+| `Bark` | 26, 28, 40 | Deep darks: dead trees, eye sockets, UI panels, outlines |
 | `Glow` | 165, 255, 80 | **Neon lime: everything that scores**, the PLAY/FLIP accent in UI |
 | `Moonlight` | 214, 230, 234 | The moon, orb sheens, rim lights, LANTERN |
 | `TarGlow` | 30, 200, 140 | **Danger only**: the Tar Pit glow line and bubbles (emerald, not lime) |
@@ -47,9 +50,9 @@ Eight core colours, each with one job. Mirrored in `Theme.Palette` (core) and `T
 | Token | RGB | Use |
 |-------|-----|-----|
 | `MossLight` | 64, 82, 68 | Floor of the flipper zone (y 10–100) and the lane strip (y 262–300): frames the flippers and letters |
-| `MossDeep` | 40, 52, 44 | The valley ground outside the table, the Overlook, the sealed character box |
-| `StoneDark` | 72, 84, 76 | Lower cliff strata, plunger lane floor |
-| `StoneLight` | 128, 142, 130 | Cliff tops, ledge caps (catch the moonlight) |
+| `MossDeep` | 28, 36, 44 | The valley ground outside the table, the Overlook, the sealed character box |
+| `StoneDark` | 48, 56, 74 | Lower cliff strata, plunger lane floor |
+| `StoneLight` | 96, 110, 134 | Cliff tops, ledge caps (catch the moonlight) |
 | `BoneShade` | 182, 174, 148 | Secondary fossil parts: rails, fences, guides, vertebra ridges |
 | `BoneDark` | 130, 124, 104 | Brows, cracks, fossil detail |
 | `Tar` | 16, 22, 18 | The Tar Pit surface, holes, tunnel mouths |
@@ -100,10 +103,10 @@ client**, so game-1 clients skip the Rampage look (GDD change 3) while still get
 | `ClockTime` | **0** (midnight) | Moon overhead: the light comes from above, so shadows fall straight down and never hide the ball |
 | `GeographicLatitude` | 25 | |
 | `Brightness` | **2.6** | A bright moon; night but readable |
-| `Ambient` | 78, 92, 84 | Lifts the shadow side of every part so nothing goes black |
-| `OutdoorAmbient` | 118, 138, 126 | Grey-green fill |
-| `ColorShift_Top` | 170, 200, 190 | Cold moonlight on top faces (the faces the camera sees) |
-| `ColorShift_Bottom` | 40, 60, 50 | |
+| `Ambient` | 70, 80, 98 | Lifts the shadow side of every part so nothing goes black |
+| `OutdoorAmbient` | 92, 106, 130 | Cool moonlit fill |
+| `ColorShift_Top` | 176, 196, 230 | Cold moonlight on top faces (the faces the camera sees) |
+| `ColorShift_Bottom` | 30, 40, 60 | |
 | `EnvironmentDiffuseScale` / `SpecularScale` | 0.35 / 0.25 | |
 | `ExposureCompensation` | **0.35** | |
 | `GlobalShadows` / `ShadowSoftness` | true / 0.4 | |
@@ -114,9 +117,9 @@ client**, so game-1 clients skip the Rampage look (GDD change 3) while still get
 ### Atmosphere, ColorCorrection, Bloom per phase
 | Phase | Atmosphere Density / Offset / Haze / Glare | Atmosphere Color / Decay | ColorCorrection (Bright / Contrast / Sat / Tint) | Bloom (Intensity / Size / Threshold) | Moon colour | Tween in |
 |-------|------|------|------|------|------|------|
-| **Calm** | 0.32 / 0.25 / 1.4 / 0 | 152,176,160 / 62,84,72 | 0.02 / 0.16 / −0.12 / 232,248,236 | 0.85 / 30 / 1.3 | Moonlight | 2.0 s |
-| **Ghost Surge** (fog x1.6) | **0.51** / 0.25 / 2.6 / 0 | 138,182,150 / 56,96,70 | 0.03 / 0.20 / −0.05 / 215,255,225 | 1.10 / 34 / 1.2 | 200,255,215 | 1.0 s |
-| **Rising** | 0.32 / 0.25 / 1.5 / 0 | 156,170,156 / 74,76,66 | 0.02 / 0.18 / −0.10 / 242,242,230 | 0.85 / 30 / 1.3 | 235,225,205 | 6.0 s (slow dread) |
+| **Calm** | 0.32 / 0.25 / 1.4 / 0 | 78,100,128 / 28,36,64 | 0.02 / 0.20 / −0.02 / 228,238,255 | 0.85 / 30 / 1.3 | Moonlight | 2.0 s |
+| **Ghost Surge** (fog x1.6) | **0.51** / 0.25 / 2.6 / 0 | 70,132,118 / 24,56,58 | 0.03 / 0.20 / −0.05 / 215,255,225 | 1.10 / 34 / 1.2 | 200,255,215 | 1.0 s |
+| **Rising** | 0.32 / 0.25 / 1.5 / 0 | 96,100,112 / 48,44,52 | 0.02 / 0.18 / −0.10 / 242,242,230 | 0.85 / 30 / 1.3 | 235,225,205 | 6.0 s (slow dread) |
 | **REX RAMPAGE** | **0.24** / 0.3 / 1.0 / 0 | 176,150,140 / 96,50,44 | 0.03 / 0.26 / +0.05 / 255,226,214 | 1.20 / 34 / 1.2 | 255,140,120 | 0.8 s |
 | **Podium** | as Calm | as Calm | 0.04 / 0.18 / −0.05 / 240,250,236 | 1.0 / 32 / 1.25 | Moonlight | 2.0 s |
 
