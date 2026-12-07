@@ -236,7 +236,9 @@ local function reveal(by: PState?)
 	if not st.rampage and by and by.size ~= "Giant" then
 		st.mode = "Lunge"
 		st.lungeTarget = by
-		st.lungeUntil = Clock.now() + RC.LungeTime
+		-- T1 step 5: Calm lunges are short (LungeTimeCalm); Rising keeps LungeTime.
+		local calm = Sys.Cycle == nil or Sys.Cycle.phase() == "Calm"
+		st.lungeUntil = Clock.now() + (if calm then RC.LungeTimeCalm else RC.LungeTime)
 		Net.broadcastNotGame1("RexLunge", { x = st.x, y = st.y })
 	end
 end

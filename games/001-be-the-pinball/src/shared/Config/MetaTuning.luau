@@ -84,6 +84,7 @@ M.Rex = {
 	WanderRising = 16,
 	LungeSpeed = 28,
 	LungeTime = 2.5,
+	LungeTimeCalm = 1.0, -- T1 step 5: Calm phase only (Rising keeps LungeTime)
 	HideAfter = 3,
 	RumbleCalm = 50,
 	RumbleRising = 65,
@@ -105,7 +106,7 @@ M.Rex = {
 	-- GDD 24.3 T1 step 1: outside Rampage the Rex wanders and respawns only at waypoints with y >= this.
 	MinWaypointY = 120,
 	-- T1 step 2: no gulp for this long after a reveal (Calm/Rising; the RexReveal roar is the warning).
-	GulpArmDelay = 0.6,
+	GulpArmDelay = 1.0,
 	JackpotBase = 25000,
 	JackpotPerSec = 150,
 	JackpotMax = 250000,
