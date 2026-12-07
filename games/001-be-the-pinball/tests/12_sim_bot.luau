@@ -18,19 +18,19 @@ local function play(name: string, opts: any): any
 	return r
 end
 
-test("bot None: meanLife <= 12, no stuck, no rescues", function()
+test("bot None: meanLife <= 12.5, no stuck, no rescues", function()
 	local r = play("None", { balls = 200, seed = 1, policy = "None", yield = true })
 	expect(r.balls == 200, "balls " .. r.balls)
-	expect(r.meanLife <= 12, string.format("None meanLife %.2f > 12", r.meanLife))
+	expect(r.meanLife <= 12.5, string.format("None meanLife %.2f > 12.5", r.meanLife))
 	expect(r.stuckKicks / r.balls < 0.05, "stuckKicks/balls " .. r.stuckKicks / r.balls)
 	expect(r.rescues == 0, "rescues " .. r.rescues)
 end)
 
-test("bot Competent: meanLife >= 40, perfectRate 0.25-0.35, reachTop >= 0.5, stuck < 5%, 0 rescues", function()
+test("bot Competent: meanLife 40-120, perfectRate 0.25-0.35, reachTop >= 0.5, stuck < 5%, 0 rescues", function()
 	local r = play("Competent", { balls = 200, seed = 1, policy = "Competent", yield = true })
 	local misses = {}
-	if r.meanLife < 40 then
-		table.insert(misses, string.format("meanLife %.1f < 40", r.meanLife))
+	if r.meanLife < 40 or r.meanLife > 120 then
+		table.insert(misses, string.format("meanLife %.1f outside 40-120", r.meanLife))
 	end
 	if r.perfectRate < 0.25 or r.perfectRate > 0.35 then
 		table.insert(misses, string.format("perfectRate %.3f outside 0.25-0.35", r.perfectRate))

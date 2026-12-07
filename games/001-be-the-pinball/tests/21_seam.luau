@@ -33,14 +33,15 @@ export type SeamReport = {
 	kinds: { [string]: number },
 	gulps: number,
 	reason: string?,
+	beats: { [string]: number },
 }
 
-local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number): SeamReport
+local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number, beats: boolean?): SeamReport
 	T.Init({ seed = seed, ambient = false })
 	local ps = T.AddFake({ name = "Seam", gamesPlayed = gamesPlayed })
 	local rep: SeamReport = {
 		games = 0, score = 0, sent = 0, rejected = {}, strikes = 0, ballResets = 0, gameOver = false, ballReady = 0,
-		simTime = 0, kinds = {}, gulps = 0,
+		simTime = 0, kinds = {}, gulps = 0, beats = {},
 	}
 	local res = T.Hub(ps, "Play")
 	expect(res.ok, "Hub Play: " .. tostring(res.reason))
@@ -87,6 +88,14 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 				Sim.release(sim, p.x, p.y, p.vx, p.vy)
 			elseif e.name == "RexRescue" and p.rescued == ps.id then
 				Sim.release(sim, p.x, p.y, p.vx, p.vy)
+			elseif (e.name == "PotionGrow" or e.name == "PotionMegaGrow") and p.player == ps.id then
+				Sim.setRadius(sim, Config.Ball.GiantRadius)
+			elseif e.name == "PotionShrink" and p.player == ps.id then
+				Sim.setRadius(sim, Config.Ball.ShrinkRadius)
+			elseif e.name == "SizeEnd" and p.player == ps.id then
+				Sim.setRadius(sim, Config.Ball.Radius)
+			elseif e.name == "TutorialAck" then
+				rep.beats["ack" .. tostring(p.step) .. (if p.ok then "Ok" else "Refused")] = sim.t
 			elseif e.name == "Impulse" then
 				Sim.impulse(sim, p.vx, p.vy, p.mode)
 			elseif e.name == "KickbackArmed" then
@@ -112,6 +121,24 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 			elseif sim.t >= launchAt then
 				launchAt = math.huge
 				Sim.launch(sim, rng:NextNumber(0.5, 1))
+			end
+		end
+		-- stand-in tutorial beats (what Hunt/Tutorial would send): catch ~30 s, grow ~78 s, Echo bonk ~90 s
+		if beats and sim.state == "Play" and not rep.gameOver then
+			local b = rep.beats
+			if b.catch == nil and sim.t >= 30 and sim.y >= 95 and sim.y <= 250 then
+				local ok = T.Play(ps, "TutorialCatch", sim.x, sim.y + 2, sim.x, sim.y)
+				if ok then
+					b.catch = sim.t
+				end
+			elseif b.catch and b.grow == nil and sim.t >= 78 then
+				if T.Play(ps, "TutorialGrow", sim.x, sim.y) then
+					b.grow = sim.t
+				end
+			elseif b.grow and b.echo == nil and sim.t >= b.grow + 10 and ps.size == "Giant" then
+				if T.Play(ps, "EchoBonk", sim.x, sim.y + 6, sim.x, sim.y) then
+					b.echo = sim.t
+				end
 			end
 		end
 		if frame % 600 == 0 then
@@ -198,10 +225,30 @@ test("seam game 1 seed " .. g1seed .. " (new player, no Echo client, input stand
 	show("game1 seed" .. g1seed, r)
 	expect(r.gameOver, "game 1 did not end within 900 s")
 	expect(r.reason == "Over", "game 1 ended by " .. tostring(r.reason) .. ", not by drains")
+	expect(r.simTime <= 390, string.format("game 1 without beats took %.0f s (> ~6 min + margin)", r.simTime))
 	expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 	expect(#r.rejected == 0, #r.rejected .. " rejected claims")
 	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
 end)
+end
+
+for _, g1seed in { 21, 22 } do
+	test("seam game 1 seed " .. g1seed .. " with stand-in tutorial beats: Echo ~90 s, GameOver in <= 300 s, clean", function()
+		local r = playOneGame(g1seed, 0, 900, true)
+		show("game1+beats seed" .. g1seed, r)
+		local parts = {}
+		for k, v in r.beats do
+			table.insert(parts, string.format("%s=%.1f", k, v))
+		end
+		table.sort(parts)
+		print("[seam]   beats " .. table.concat(parts, " "))
+		expect(r.beats.echo ~= nil, "EchoBonk never accepted")
+		expect(r.gameOver and r.reason == "Over", "no normal GameOver (" .. tostring(r.reason) .. ")")
+		expect(r.simTime <= 300, string.format("game 1 took %.0f s (> 300)", r.simTime))
+		expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
+		expect(#r.rejected == 0, #r.rejected .. " rejected claims")
+		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+	end)
 end
 
 test("Wire.playFromEvent: local-only events map to nil; junk is safe", function()
