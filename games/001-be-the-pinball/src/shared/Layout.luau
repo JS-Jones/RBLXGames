@@ -32,6 +32,11 @@
 	  landed on the flat cap and rested there (the bot's only stuck kicks).
 	- The plunger lane floor is the segment (90, 9.5) -> (106, 9.5) with r 0.5, so its top is y 10 (GDD) and the ball
 	  rests at (98, 14).
+	- Ramp mouth (round-1 F03, after T4 failed): RampWallR and RampPostR start at y 155 instead of 140, so the channel
+	  is open on its right side between y 140 and 155. A left-flipper shot from the cradle crosses x = -58 at y 134-150
+	  moving up-left; at 140 it hit RampPostR (delays 31-38). With the side opening and Ramp.MakeY 180 the cradle
+	  window is 8 steps (33 ms; 2 at v47), the Competent bot makes the ramp on about 21% of balls (600 balls), and
+	  the outlane share and ball life are unchanged within noise. RAMP_PATH starts at the make line (-66, 180).
 ]]
 
 local Config = require(script.Parent.Config)
@@ -171,7 +176,11 @@ local function box(x0: number, x1: number, y0: number, y1: number): Box
 	return { x0 = x0, x1 = x1, y0 = y0, y1 = y1 }
 end
 
+-- bottom of the ramp channel's right wall (the left wall starts at 140); the side opening is the ramp mouth
+local RAMP_SIDE_Y = 155
+
 local RAMP_PATH: { Vector3 } = {
+	Vector3.new(-66, Config.Ramp.MakeY, 0), -- the make line, so the ride starts where the ball crossed it
 	Vector3.new(-66, 194, 2),
 	Vector3.new(-66, 204, 22),
 	Vector3.new(-69, 211, 31),
@@ -278,11 +287,12 @@ local function buildDefault(): LayoutData
 
 	-- Spine Ramp channel (left only)
 	addSeg(seg("RampWallL", -74, 140, -74, 206, RAIL_R, "Wall", WALL_E))
-	addSeg(seg("RampWallR", -58, 140, -58, 206, RAIL_R, "Wall", WALL_E))
+	-- the right wall starts at RAMP_SIDE_Y: a shot from the left cradle enters the mouth from the right (see the header)
+	addSeg(seg("RampWallR", -58, RAMP_SIDE_Y, -58, 206, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampCapL", -74, 206, -66, 210, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampCapR", -66, 210, -58, 206, RAIL_R, "Wall", WALL_E))
 	addCircle(circle("RampPostL", -74, 140, 2, "Post", POST_E))
-	addCircle(circle("RampPostR", -58, 140, 2, "Post", POST_E))
+	addCircle(circle("RampPostR", -58, RAMP_SIDE_Y, 2, "Post", POST_E))
 
 	-- R-O-A-R lane guides
 	local guides: { Seg } = {}

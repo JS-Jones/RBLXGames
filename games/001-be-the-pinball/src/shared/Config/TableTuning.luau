@@ -134,7 +134,9 @@ T.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
 T.Ramp = {
-	MakeY = 192,
+	-- round-1 F03 (GDD 24.3 T4 replaced): with the side mouth (Layout RAMP_SIDE_Y 155) the left-cradle window is
+	-- 8 steps at 172-180 and 3 at 184; 180 is the highest that keeps >= 6. Must stay below 194 (RAMP_PATH[2].Y).
+	MakeY = 180,
 	RideTime = 1.1,
 	ExitPos = Vector2.new(-52, 256),
 	ExitVel = Vector2.new(95, -20),
