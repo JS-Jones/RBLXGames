@@ -79,3 +79,41 @@ A TutorialGrow sent before the Catch returns "Done" and gets no `TutorialAck{ok=
   - two game-1 runs with stand-in beats (Catch about 30 s, Grow about 78 s, Echo about 88 s), each ≤ 300 s;
   - the no-beat game-1 runs must finish in ≤ 390 s;
   - it now applies PotionGrow, PotionShrink and SizeEnd to the sim radius, and records TutorialAck.
+
+---
+
+## R3b (QA-13 fix: after the Echo or the fallback, game 1 sets ballsLeft = 1)
+
+Build: commit fd7e1a1, which includes 0fae6bb. `check.sh` reported 0 errors; `publish.py --saved` gave **version=47**.
+**60 passed, 1 failed.**
+
+| Group | Pass | Fail |
+|-------|------|------|
+| `00_boot` | 8 | 0 |
+| `10_sim_checks` | 13 | 0 |
+| `11_sim_tunnel` | 3 | 0 |
+| `12_sim_bot` | 5 | 0 |
+| `13_sim_kickback` | 2 | 0 |
+| `20_server` | 20 | 0 |
+| `21_seam` | 7 | **1** |
+| `22_hunt` | 5 | 0 |
+
+Every seam run has 0 rejected claims, 0 strikes and 0 resets, and ends with GameOver "Over".
+
+| Run | Sim time | Target | Result | Notes |
+|-----|----------|--------|--------|-------|
+| Game 1, no beats, seed 11 | 318 s | ≤ 360 (asserted ≤ 375) | pass | |
+| Game 1, no beats, seed 12 | 262 s | ≤ 360 (asserted ≤ 375) | pass | |
+| Game 1 + beats, seed 21 | **307 s** | ≤ 300 | **fail** | Echo at 88 s; 2 drains (1 saved) |
+| Game 1 + beats, seed 22 | 112 s | ≤ 300 | pass | |
+| Normal, seeds 1–3 | 303 / 192 / 229 s | – | – | unchanged from R3 |
+
+### QA-13: fixed structurally; the one remaining fail is a skill outlier
+- Every game-1 run now ends on the first lost ball after the Echo or the fallback.
+- In seed 21 that final ball lived 219 s (from 88 s to 307 s). That's player skill (Competent max life is 300 s), not a rule gap.
+- No wall-clock cap can hold for a player who keeps one ball alive.
+- **Recommendation (Producer decides):** replace the "≤ 300 s" wall-clock assert with a structural one: after the Echo, the first non-saved drain is GameOver. Keep the time only as a printed metric.
+- I didn't loosen the assertion myself. With the current targets, version 47 is **not all green**.
+
+### QA-15: closed
+Per the Producer, the client never waits for an ack.

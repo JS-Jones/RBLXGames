@@ -225,7 +225,7 @@ test("seam game 1 seed " .. g1seed .. " (new player, no Echo client, input stand
 	show("game1 seed" .. g1seed, r)
 	expect(r.gameOver, "game 1 did not end within 900 s")
 	expect(r.reason == "Over", "game 1 ended by " .. tostring(r.reason) .. ", not by drains")
-	expect(r.simTime <= 390, string.format("game 1 without beats took %.0f s (> ~6 min + margin)", r.simTime))
+	expect(r.simTime <= 375, string.format("game 1 without beats took %.0f s (> ~360 s target)", r.simTime))
 	expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 	expect(#r.rejected == 0, #r.rejected .. " rejected claims")
 	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
