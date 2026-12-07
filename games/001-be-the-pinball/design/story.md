@@ -108,9 +108,20 @@ Rex" gives each of the five ideas exactly one prompt, as GDD 18.1 requires. Each
 ### Game 1 text policy (what may appear besides the 5 prompts)
 Allowed, because it's feedback rather than teaching: the intro card; score floats ("+100"); SKILL SHOT; PERFECT FLIP; the
 reveal nameplate ("RARE! Bone Raptor") and the shriek pop; CAUGHT!; GIANT! / TINY! / MEGA GIANT!; BALL SAVED!; "BONK! REX
-JACKPOT +25,000"; the Egg Nest's "SECRET EGG NEST!", the egg points pop `Nest.Crack` ("CRACK! +2,000") and only the MEGA GROW and +1 BALL reward pops (no TapHint); BALL N OF 3; GAME OVER.
+JACKPOT +25,000"; the Egg Nest's "SECRET EGG NEST!", the egg points pop `Nest.Crack` ("CRACK! +2,000") and only the MEGA GROW and +1 BALL reward pops (no TapHint); `Banners.Game1LastBall` ("LAST BALL! Go for a HIGH score!") right after the Echo bonk banner; GAME OVER.
+**Not in game 1 (round-1 review):** "BALL 1 OF 3". Game 1 is one long ball (every drain before the bonk is saved, and the
+bonk sets Balls to 1), so "OF 3" would promise balls that never come.
 **Hidden in game 1:** everything in `Content.Toasts`, all `Banners.Server`, `Cycle` announcements, Crown, Medals, Podium,
 `Reveal.NewEntry`, Fossil amounts, `NewBest`, the LANTERN, the streak and challenges (GDD 18.1). The Egg Nest's Fossils and LANTERN rewards are granted silently (GDD 11.3 rev 1): `Nest.Rewards.Fossils`, `Nest.Rewards.Lantern`, `Nest.LanternOverflow` and `Nest.ExtraBallOverflow` are hidden. LANTERN charges earned in games 1-3 are saved, but the button stays hidden until the hub after game 3. The game-1 kickback is silent.
+
+### Game 1 rules the text must match (GDD rev 2, checked in review round 1)
+- **Every drain before the Echo bonk is saved** ("BALL SAVED!"), and both kickbacks fire without limit (silently).
+- **At the Echo bonk** (or the server's Echo fallback) the unlimited saves and kickbacks stop, Balls drops to 1 and the
+  **next drain ends game 1**. `Banners.Game1LastBall` warns the player once, after the bonk banner.
+- **Game 1 sets no best score:** no NEW BEST, no "BEST" slide-in, no "X from your best"; the hub's Next Goal is the Shop
+  line ("Pearl Orb: 40 Fossils to go"). The first best comes from game 2.
+- **A refused beat re-arms** (the server says no to a catch, GROW or bonk): the beat's prompt shows again and no reward
+  text (CAUGHT!, GIANT!, BONK! REX JACKPOT) is shown until the server accepts it.
 
 ### Later stages (GDD 17.5, 18.1)
 | When | Key | Text |
@@ -238,7 +249,7 @@ of the 20 cosmetic names contains Fog, Moss, Bone(s), Moon, Ember, Gold(en), Sha
   Rex is so grumpy about orbs in the valley, and why "Tiny visitors only." is carved over the eye tunnels.
 - **Ranger Pip** signs everything but is never seen. Pip knows suspiciously much about ghosts, can never be found by
   daylight, and writes "- Ranger Pip" in exactly the ghost-green the footprints glow. Nobody says it out loud.
-- **The Meteor Orb** ("The dinos' least favourite rock.") is the valley's one origin joke: the meteor is why everyone here is
+- **The Meteor Orb** ("The dinos' least favorite rock.") is the valley's one origin joke: the meteor is why everyone here is
   a ghost.
 - **The Shadow tier** is the only ghost that doesn't shriek. It just says "...boo." (Raptor) or "...honk." (Trike), which
   makes the 1-in-1,000 reveal feel eerie instead of loud.

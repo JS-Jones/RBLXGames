@@ -169,7 +169,7 @@ Scale is **visual only**: the 2D catch radius never changes.
 
 | Tier | Body RGB / Transparency | Material (Reflectance) | Highlight fill / fill T | Highlight outline / outline T | Eyes | Particles (colour, LightEmission) | PointLight | Scale |
 |------|------|------|------|------|------|------|------|------|
-| **Fog** (Common) | 205,212,208 / 0.45 | SmoothPlastic | 190,200,196 / 0.72 | 240,245,242 / 0.2 | EyeWhite | 220,228,224, 0.4 | none | 1.00 |
+| **Fog** (Common) | 205,220,240 / 0.45 | SmoothPlastic | 190,205,228 / 0.72 | 240,245,242 / 0.2 | EyeWhite | 220,228,224, 0.4 | none | 1.00 |
 | **Moss** (Uncommon) | 100,230,120 / 0.40 | SmoothPlastic | 70,220,100 / 0.66 | 190,255,195 / 0.1 | EyeWhite | 130,255,150, 0.6 | none | 1.00 |
 | **Bone** (Rare) | 155,200,255 / 0.35 | SmoothPlastic | 80,150,255 / 0.60 | 215,235,255 / 0 | EyeWhite | 120,180,255, 0.8 | none | 1.00 |
 | **Moon** (Epic) | 170,115,255 / 0.32 | SmoothPlastic | 150,90,255 / 0.58 | 230,200,255 / 0 | EyeWhite | 185,140,255, 0.9 | 170,115,255, r10, b1 | 1.05 |
