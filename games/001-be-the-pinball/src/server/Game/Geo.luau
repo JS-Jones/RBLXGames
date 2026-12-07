@@ -3,6 +3,7 @@
 -- source of truth). If Layout is missing or fails to load, it falls back to the GDD 4.3/4.4 numbers so the server
 -- never breaks. Also: the ghost waypoint graph (GDD 4.4 linking rule) and small 2D helpers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
 
 export type Box = { x0: number, x1: number, y0: number, y1: number }
 export type Circle = { x: number, y: number, r: number }
@@ -223,7 +224,7 @@ local function computeEdges(linkDist: number): { { number } }
 	end
 	return adj
 end
-Geo.adjacency = computeEdges(56)
+Geo.adjacency = computeEdges(Config.Ghost.WaypointLinkDist)
 
 function Geo.nearestWaypoint(x: number, y: number): number
 	local best, bestD = 1, math.huge

@@ -41,6 +41,7 @@ Ctx.promptBottom = 0 -- px; 0 = no prompt
 Ctx.inGame = false
 Ctx.hubVisible = false
 Ctx.panelOpen = false
+Ctx.lanternVisible = false
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Warnings (never spam)

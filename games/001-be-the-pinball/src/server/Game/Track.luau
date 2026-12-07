@@ -1,7 +1,7 @@
 --!strict
 -- Track: validates ball reports and keeps a short history per player (GDD 19, design/contract.md 5.3).
 --   Track.accept(ps, sample) -> boolean          GDD 19 report rules; violations are strikes; 3 in 10 s -> BallReset
---   Track.consistent(ps, t, x, y) -> boolean     a claim position vs the nearest sample:
+--   Track.consistent(ps, t, x, y) -> boolean     a claim position vs the recent samples (any may match):
 --                                                 |dp| <= MaxSpeed * |dt| * MoveTolerance + MoveSlack
 --   Track.latest(ps) -> Sample?   Track.fresh(ps, maxAge?) -> Sample?   Track.allowJump(ps, seconds)
 --   Track.strike(ps, why)
@@ -20,7 +20,16 @@ type Sample = Registry.Sample
 local Track = {}
 
 Track.State = { Off = 0, Plunger = 1, Play = 2, Ramp = 3, Tunnel = 4, Nest = 5, Held = 6, Draining = 7 }
-Track.StateName = { [0] = "Off", "Plunger", "Play", "Ramp", "Tunnel", "Nest", "Held", "Draining" }
+Track.StateName = {
+	[0] = "Off",
+	[1] = "Plunger",
+	[2] = "Play",
+	[3] = "Ramp",
+	[4] = "Tunnel",
+	[5] = "Nest",
+	[6] = "Held",
+	[7] = "Draining",
+} :: { [number]: string }
 Track.ReportFlag = { FlipHeld = 1, Nudging = 2, TouchFlipper = 4, Charging = 8 }
 Track.OrbFlag = { FlashBumperL = 1, FlashBumperR = 2, FlashNest = 4, FlashSlingL = 8, FlashSlingR = 16, FlipHit = 32, FlipHeld = 64 }
 
@@ -141,20 +150,16 @@ function Track.accept(ps: PState, sample: Sample): boolean
 end
 
 function Track.consistent(ps: PState, t: number, x: number, y: number): boolean
-	local best: Sample? = nil
-	local bestDt = math.huge
-	for _, s in ps.track do
-		local d = math.abs(s.t - t)
-		if d < bestDt then
-			best, bestDt = s, d
+	-- Consistent if any recent sample could have reached (x, y) by time t.
+	for i = #ps.track, 1, -1 do
+		local s = ps.track[i]
+		local limit = MAX_SPEED * math.abs(s.t - t) * V.MoveTolerance + V.MoveSlack
+		local dx, dy = s.x - x, s.y - y
+		if dx * dx + dy * dy <= limit * limit then
+			return true
 		end
 	end
-	if not best then
-		return false
-	end
-	local limit = MAX_SPEED * bestDt * V.MoveTolerance + V.MoveSlack
-	local dx, dy = best.x - x, best.y - y
-	return dx * dx + dy * dy <= limit * limit
+	return false
 end
 
 function Track.radius(ps: PState): number

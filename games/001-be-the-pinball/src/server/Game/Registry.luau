@@ -201,6 +201,9 @@ local function register(ps: PState)
 	Registry.setAttr(ps, "Balls", 0)
 	Registry.setAttr(ps, "Multiplier", 1)
 	Registry.setAttr(ps, "FriendBoost", 0)
+	-- Until the data loads, treat the player as game 1 (hides the server Rex and the not-game-1 events).
+	Registry.setAttr(ps, "GamesPlayed", 0)
+	Registry.setAttr(ps, "Game1", true)
 	if ps.attrs.AvatarVersion == nil then
 		Registry.setAttr(ps, "AvatarVersion", 0)
 	end

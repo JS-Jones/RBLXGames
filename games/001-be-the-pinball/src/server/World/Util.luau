@@ -6,6 +6,7 @@
 	Util.Models: any?                                               ReplicatedStorage.Shared.Models (nil until it exists)
 	Util.model(name, ...): Model?                                   calls Models[name](...) safely; nil if missing or broken
 	Util.placeLocal(model, cf)                                      moves a model built around its local origin to cf
+	Util.placeFit(model, tx, ty, yaw?)                              centres a fresh model's footprint on table (tx, ty)
 	Util.part(parent, props): Part                                  Build.part + visual-only defaults (no collide/query/touch)
 	Util.wedge(parent, props): WedgePart
 	Util.tpart(parent, x0, x1, y0, y1, h0, h1, color, material, name?)  a block in TABLE space (tilted with the table)
@@ -72,6 +73,14 @@ end
 -- rigidly so that its local origin lands on `cf`.
 function Util.placeLocal(model: Model, cf: CFrame)
 	model:PivotTo(cf * model:GetPivot())
+end
+
+-- For a freshly built table piece whose origin convention is uncertain: moves it so the centre of its local bounding
+-- box (in the table plane) lands on table (tx, ty), keeping its local heights, then turns it by yawDeg.
+function Util.placeFit(model: Model, tx: number, ty: number, yawDeg: number?)
+	local box = model:GetBoundingBox()
+	local offset = Vector3.new(box.Position.X, 0, box.Position.Z)
+	Util.placeLocal(model, Util.Layout.toWorldCFrame(tx, ty, 0, yawDeg or 0) * CFrame.new(-offset))
 end
 
 local function visual(p: BasePart)

@@ -302,14 +302,9 @@ local function rumble(c: number)
 	local now = os.clock()
 	local real = has("Rumble")
 	local period = if real then 1.0 else 2.0
-	local trigger = false
-	if not rumbleActive then
-		trigger = true
-	elseif now - rumbleLast >= period then
-		trigger = true
-	elseif c - rumbleLastC >= 0.35 and now - rumbleLast >= 0.25 then
-		trigger = true
-	end
+	local trigger = (not rumbleActive)
+		or (now - rumbleLast >= period)
+		or (c - rumbleLastC >= 0.35 and now - rumbleLast >= 0.25)
 	rumbleActive = true
 	if not trigger then
 		return
@@ -709,9 +704,21 @@ local function wire()
 		end
 		play("Potion", 2.0, 0.2, { parent = pad })
 	end)
+	-- the touch plays at once on the client (GDD 11.1); the server confirm then skips the repeat
+	local touchedAt = -math.huge
+	Ctx.on("PotionTouch", function(p)
+		touchedAt = os.clock()
+		if p.kind == "Shrink" then
+			play("Potion", 1.498, 0.7)
+		else
+			play("Potion", 0.749, 0.85)
+		end
+	end)
 	local function potion(p: { [string]: any }, pitch: number, volume: number, extra: (() -> ())?)
 		if Ctx.isMe(p.player) then
-			play("Potion", pitch, volume)
+			if os.clock() - touchedAt > 1.0 or extra then
+				play("Potion", pitch, volume, { exempt = true })
+			end
 			if extra then
 				extra()
 			end

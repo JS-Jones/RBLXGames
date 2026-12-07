@@ -5,7 +5,10 @@
     {
       "universeId": 10782014337,
       "placeId": 94781409845660,
-      "game": null
+      "game": "001-be-the-pinball",
+      "name": "001-be-the-pinball",
+      "status": "testing",
+      "testVersion": 21
     },
     {
       "universeId": 10782016481,

@@ -221,7 +221,7 @@ function Valley.fern(parent: Instance, base: Vector3, size: number, yaw: number)
 		f.WorldPivot = CFrame.new()
 		m = f
 	end
-	assert(m)
+	assert(m, "model")
 	m.Name = "Fern"
 	Util.placeLocal(m, CFrame.new(base) * CFrame.Angles(0, math.rad(yaw), 0))
 	m.Parent = parent
@@ -249,7 +249,7 @@ function Valley.rock(parent: Instance, base: Vector3, size: number, yaw: number)
 		r.WorldPivot = CFrame.new()
 		m = r
 	end
-	assert(m)
+	assert(m, "model")
 	m.Name = "Rock"
 	Util.placeLocal(m, CFrame.new(base) * CFrame.Angles(0, math.rad(yaw), 0))
 	m.Parent = parent
@@ -283,7 +283,7 @@ function Valley.arch(parent: Instance, base: CFrame, span: number): Model
 		a.WorldPivot = CFrame.new()
 		m = a
 	end
-	assert(m)
+	assert(m, "model")
 	m.Name = "FossilArch"
 	Util.placeLocal(m, base)
 	m.Parent = parent
@@ -292,7 +292,7 @@ end
 
 -- The moon: a Neon Ball sized for about 7 degrees from the table centre.
 function Valley.moon(parent: Instance, pos: Vector3, diameter: number): Model
-	local m = Util.model("Moon")
+	local m = Util.model("Moon", diameter)
 	if not m then
 		local mm = Instance.new("Model")
 		local core = Util.part(mm, {
@@ -317,7 +317,7 @@ function Valley.moon(parent: Instance, pos: Vector3, diameter: number): Model
 		mm.PrimaryPart = core
 		m = mm
 	end
-	assert(m)
+	assert(m, "model")
 	m.Name = "Moon"
 	-- scale the model so its biggest opaque ball has the wanted diameter
 	local biggest = 0
@@ -441,7 +441,7 @@ function Valley.Build(world: Model)
 	Valley.arch(arches, CFrame.new(ra - Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(90), 0), 44)
 
 	-- The moon: behind the Rim, up and to the left
-	Valley.moon(folder, Vector3.new(-250, 236, -430), 64)
+	Valley.moon(folder, Vector3.new(-330, 205, -380), 64)
 end
 
 return Valley
