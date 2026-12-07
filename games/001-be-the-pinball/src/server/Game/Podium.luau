@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local Registry = require(script.Parent.Registry)
+local Theme = require(game:GetService("ReplicatedStorage").Shared.Theme)
 
 type PState = Registry.PState
 
@@ -79,7 +80,7 @@ local function nameTag(model: Model, name: string)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
-	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextColor3 = Theme.Colors.White
 	label.TextStrokeTransparency = 0.3
 	label.Text = string.sub(name, 1, 20)
 	label.Parent = gui

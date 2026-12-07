@@ -88,8 +88,12 @@ local function setRing(id: string, kind: string?)
 	local P = ctx.Theme and ctx.Theme.Potions
 	if kind and potionLook(kind) then
 		ring.Color = potionLook(kind).Liquid
-	elseif P and P.PedestalEmpty then
-		ring.Color = P.PedestalEmpty
+		ring.Transparency = 0 -- the filled pad glows fully (Models.PotionPad default)
+	else
+		if P and P.PedestalEmpty then
+			ring.Color = P.PedestalEmpty
+		end
+		ring.Transparency = if P and type(P.PedestalEmptyTransparency) == "number" then P.PedestalEmptyTransparency else 0.3
 	end
 end
 
