@@ -13,6 +13,10 @@
 	Wire.encodeOrbs(serverTime, orbs: { OrbSample }): buffer
 	Wire.decodeOrbs(b: buffer): (serverTime, { OrbSample })
 	Wire.hasFlag(flags, flag): boolean
+	Wire.playFromEvent(ev: SimEvent, serverT: number): (string?, { any })
+		-- the contract 4.3 table: a sim event -> the Play remote kind and its argument list (nil kind = not sent).
+		-- serverT is the event's time converted to server time. Pure, so QA can test the client->server seam.
+	Wire.reportFlags(flipHeld, nudging, touchingFlipper, charging): number   -- the BallReport flags
 
 	Frame (little-endian): f64 serverTime, u8 count, then per orb 12 bytes:
 	u8 slot, i16 x*10, i16 y*10, i16 vx*10, i16 vy*10, u8 radius*10, u8 state, u8 flags.
@@ -125,6 +129,86 @@ function Wire.decodeOrbs(b: buffer): (number, { OrbSample })
 		})
 	end
 	return t, out
+end
+
+local function finite(v: any, default: number): number
+	if type(v) == "number" and v == v and math.abs(v) < 1e6 then
+		return v
+	end
+	return default
+end
+
+local function side(v: any): string
+	return if v == "R" then "R" else "L"
+end
+
+function Wire.playFromEvent(ev: { [string]: any }, serverT: number): (string?, { any })
+	if type(ev) ~= "table" then
+		return nil, {}
+	end
+	local kind = ev.kind
+	local x, y = finite(ev.x, 0), finite(ev.y, 0)
+	local t = finite(serverT, 0)
+	if kind == "Launch" then
+		return "Launch", { finite(ev.charge, 0), ev.inWindow == true }
+	elseif kind == "AutoLaunch" then
+		return "Launch", { finite(ev.charge, 0), false }
+	elseif kind == "GateReturn" then
+		return "GateReturn", {}
+	elseif kind == "Flip" then
+		return "Flip", { true }
+	elseif kind == "FlipRelease" then
+		return "Flip", { false }
+	elseif kind == "FlipHit" then
+		return "FlipHit", { side(ev.side), ev.perfect == true, x, y, t }
+	elseif kind == "BumperHit" then
+		local id = ev.id
+		if id ~= "L" and id ~= "R" and id ~= "Nest" then
+			return nil, {}
+		end
+		return "BumperHit", { id, x, y, t }
+	elseif kind == "SlingHit" then
+		return "SlingHit", { side(ev.side), x, y, t }
+	elseif kind == "LaneRoll" then
+		local lane = finite(ev.lane, 0)
+		if lane < 1 or lane > 4 then
+			return nil, {}
+		end
+		return "LaneRoll", { lane, x, y, t }
+	elseif kind == "RampEnter" then
+		return "RampEnter", { x, y, t }
+	elseif kind == "KickbackFire" then
+		return "KickbackFire", { side(ev.side), x, y, t }
+	elseif kind == "EyeEnter" then
+		local eye = finite(ev.eye, 0)
+		if eye ~= 1 and eye ~= 2 then
+			return nil, {}
+		end
+		return "EyeEnter", { eye, x, y, t }
+	elseif kind == "Drain" then
+		return "Drain", { x, y, t }
+	elseif kind == "BallRescue" then
+		return "Rescue", {}
+	end
+	-- ChargeStart, ChargeInWindow, PlungerReady, RampExit, StuckKick, SizeApplied: local only
+	return nil, {}
+end
+
+function Wire.reportFlags(flipHeld: boolean, nudging: boolean, touchingFlipper: boolean, charging: boolean): number
+	local f = 0
+	if flipHeld then
+		f += Wire.ReportFlag.FlipHeld
+	end
+	if nudging then
+		f += Wire.ReportFlag.Nudging
+	end
+	if touchingFlipper then
+		f += Wire.ReportFlag.TouchFlipper
+	end
+	if charging then
+		f += Wire.ReportFlag.Charging
+	end
+	return f
 end
 
 return Wire
