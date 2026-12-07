@@ -405,3 +405,77 @@ test("QA-06: a Play handler error lands in Sys.errors", function()
 	expect(#Sys.errors > n0, "handler error not recorded in Sys.errors")
 	table.clear(Sys.errors)
 end)
+
+local function fireKickback(ps: any, side: string): (boolean, string?)
+	local kb = Sys.Geo.kickback[side]
+	local kx, ky = (kb.x0 + kb.x1) / 2, (kb.y0 + kb.y1) / 2
+	T.Report(ps, kx, ky, 0, -60, "Play")
+	return T.Play(ps, "KickbackFire", side, kx, ky)
+end
+
+test("round 2: game-1 kickback cap per launch, reset on the next launch", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
+	T.StartGame(ps)
+	expect(ps.run.kickbackUnlimited, "game 1 kickback not unlimited")
+	local cap = Config.Onboarding.Game1KickbackCap
+	T.ClearOutbox(ps)
+	for i = 1, cap do
+		T.Advance(0.6)
+		T.Play(ps, "Input")
+		local ok, why = fireKickback(ps, if i % 2 == 0 then "L" else "R")
+		expect(ok, "kickback " .. i .. " rejected: " .. tostring(why))
+	end
+	T.Advance(0.6)
+	local ok, why = fireKickback(ps, "L")
+	expect(not ok and why == "NotArmed", "kickback " .. (cap + 1) .. ": " .. tostring(ok) .. " " .. tostring(why))
+	local ev = T.Outbox(ps, "KickbackArmed")
+	expect(#ev >= 1 and ev[#ev].payload.armed == false, "KickbackArmed(false) not sent at the cap")
+	-- a game-1 drain is saved; the next launch relights
+	drain(ps)
+	expect(ps.run.state == "Plunger", "game-1 drain not saved")
+	T.ClearOutbox(ps)
+	relaunch(ps)
+	ev = T.Outbox(ps, "KickbackArmed")
+	expect(#ev >= 1 and ev[#ev].payload.armed == true, "kickback not relit after the launch")
+	ok, why = fireKickback(ps, "L")
+	expect(ok, "kickback after relaunch rejected: " .. tostring(why))
+	expectNoErrors()
+end)
+
+test("round 2: kickbacks unlight after NoScoreDrainAfter s without score, relight on the next score", function()
+	local ps = fresh(5)
+	-- arm by ROAR (this scores)
+	for lane = 1, 4 do
+		local ln = Sys.Geo.lanes[lane]
+		T.Report(ps, ln.cx, 280, 0, 50, "Play")
+		T.Play(ps, "LaneRoll", lane, ln.cx, 280)
+		T.Advance(0.1)
+	end
+	expect(ps.run.kickbackArmed, "not armed after ROAR")
+	T.ClearOutbox(ps)
+	local wait = Config.Validation.NoScoreDrainAfter
+	local t = 0
+	while t < wait - 5 do
+		T.Play(ps, "Input")
+		T.Report(ps, 0, 150, 0, 0, "Play")
+		T.Advance(5)
+		t += 5
+	end
+	expect(#T.Outbox(ps, "KickbackArmed") == 0, "unlit too early")
+	T.Advance(6)
+	local ev = T.Outbox(ps, "KickbackArmed")
+	expect(#ev == 1 and ev[1].payload.armed == false, "KickbackArmed(false) not sent after " .. wait .. " s without score")
+	local ok, why = fireKickback(ps, "L")
+	expect(not ok and why == "NotArmed", "stale kickback fired: " .. tostring(why))
+	T.ClearOutbox(ps)
+	T.Advance(0.3)
+	ok = hitBumper(ps, "L")
+	expect(ok, "bumper rejected")
+	T.Advance(0.2)
+	ev = T.Outbox(ps, "KickbackArmed")
+	expect(#ev >= 1 and ev[#ev].payload.armed == true, "kickback not relit after a score")
+	ok, why = fireKickback(ps, "L")
+	expect(ok, "relit kickback rejected: " .. tostring(why))
+	expectNoErrors()
+end)

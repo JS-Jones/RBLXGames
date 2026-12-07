@@ -192,15 +192,17 @@ for _, seed in { 1, 2, 3 } do
 	end)
 end
 
-test("seam game 1 (new player, no Echo client): ends via the server fallback, clean", function()
-	local r = playOneGame(11, 0, 900)
-	show("game1", r)
+for _, g1seed in { 11, 12 } do
+test("seam game 1 seed " .. g1seed .. " (new player, no Echo client, input stand-in): reaches GameOver, clean", function()
+	local r = playOneGame(g1seed, 0, 900)
+	show("game1 seed" .. g1seed, r)
 	expect(r.gameOver, "game 1 did not end within 900 s")
 	expect(r.reason == "Over", "game 1 ended by " .. tostring(r.reason) .. ", not by drains")
 	expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 	expect(#r.rejected == 0, #r.rejected .. " rejected claims")
 	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
 end)
+end
 
 test("Wire.playFromEvent: local-only events map to nil; junk is safe", function()
 	for _, k in { "ChargeStart", "ChargeInWindow", "PlungerReady", "RampExit", "StuckKick", "SizeApplied" } do
