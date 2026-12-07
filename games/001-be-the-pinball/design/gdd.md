@@ -19,7 +19,7 @@ pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Gh
 | # | Change | Why |
 |---|--------|-----|
 | 1 | **The cheapest shop item costs exactly 200** (`Shop` list, one source of truth). Game 1 pays 160–180 Fossils (a "First game bonus" line tops it up to 160, and it's capped at 180). Game 2 adds a "Welcome bonus" line so the balance reaches at least 200. | The rater's price fix: game 1 ends "N to go", and game 2 always affords the first item. |
-| 2 | **No cosmetic name contains a rarity name** (Fog, Moss, Bone(s), Moon, Ember, Golden/Gold, Shadow), the currency (Fossil), a species (Raptor, Trike, Rex) or "Crown". Renamed: Bone Orb → **Ivory Orb**; Moss Orb (Index 5) → **Fern Orb**; Moon Orb (Index 10) → **Wisp Orb**; Ember Crown Orb → **Magma Heart Orb**; Shadow-Glass Orb → **Night-Glass Orb**; Comet of Bones → **Great Comet Trail**. The pitch's example "Amber Orb" is dropped because it sounds like "Ember". | The rater's name-clash fix, extended to every way a kid could think a skin is linked to a ghost. |
+| 2 | **No cosmetic name contains a rarity name** (Fog, Moss, Bone(s), Moon, Ember, Golden/Gold, Shadow), the currency (Fossil), a species (Raptor, Trike, Rex) or "Crown". Renamed: Bone Orb → **Pearl Orb** (rev 1; was Ivory Orb in rev 0); Moss Orb (Index 5) → **Fern Orb**; Moon Orb (Index 10) → **Wisp Orb**; Ember Crown Orb → **Magma Heart Orb**; Shadow-Glass Orb → **Night-Glass Orb**; Comet of Bones → **Great Comet Trail**. **(rev 1)** The narrative-designer's final names also apply: the shop panel is the **Fossil Shop** ("Bone" is the Rare tier), `trail_smoke` is the **Volcano Trail**, `orb_glacier` is the **Ice Age Orb**, and the player-facing word for companions is **squad** (code keeps "companion"). The pitch's example "Amber Orb" is dropped because it sounds like "Ember". | The rater's name-clash fix, extended to every way a kid could think a skin is linked to a ghost. |
 | 3 | **Game-1 clients never see, hear or touch the server Rex** for the whole of game 1: no model, no footprints, no rumble, no gulp, no bonk, no jackpot board line, no jackpot or Golden/Shadow banners, and no Rampage music or roar. They see only their private Rex Echo. | The rater's "two Rexes" fix, applied to the whole game rather than only an overlap window, so it can't be mistimed. |
 | 4 | **Prestige prices 12,000 / 20,000 / 30,000** (pitch: 20,000 / 35,000 / 50,000). The shop is **15 items = 8 orbs + 4 trails + 3 prestige**. | The pacing model (section 17) puts the full shop at about 14 hours with these prices, inside the pitch's 10–15 h target. The pitch's prices would take about 20 h. The pitch's "9 orbs + 4 trails + 3 prestige" added up to 16. |
 | 5 | **Hint-ladder ranges widened:** footprint tint inside **60** studs (pitch 45); Rex rumble inside **50** in Calm and **65** in Rising (pitch 30). The reveal stays at **25**. | At pinball speeds (100–150 studs/s), a 30→25 rumble band lasts 0.05 s, so you couldn't react to it. The new bands give about 0.3 s of rumble warning before a reveal, which is enough for a nudge or a flip to change the outcome. |
@@ -51,7 +51,7 @@ Could upward. A Must item may ship lean, but it may not be cut.
 | **Must** | Potions GROW and SHRINK, the eye tunnels and the Egg Nest (3 eggs) | SHRINK has no purpose without the Nest |
 | **Must** | Scripted first game with the private Rex Echo, and staged onboarding (game 1, hubs 1–3) | |
 | **Must** | Ghost Dino Index (14 entries), companions (up to 3, % Fossil bonus) | |
-| **Must** | Fossils, results hub with count-up lines, Next Goal, PLAY AGAIN, the Bone Shop (12 standard items) | |
+| **Must** | Fossils, results hub with count-up lines, Next Goal, PLAY AGAIN, the Fossil Shop (rev 1) (12 standard items) | |
 | **Must** | Saved data, best score, live server board, global top-10 board | |
 | **Must** | Server validation of every reported event | |
 | **Should** | Haunt Cycle (Calm, Surge, Rising, Rampage, Podium) and the cycle bar | |
@@ -398,7 +398,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 | FLIP (both flippers) | Space or left mouse button | a big FLIP button bottom-right (≥ 140 px). A touch anywhere in the right 40% of the screen that isn't on another button also counts as FLIP. | A, R2 or L2 |
 | LAUNCH | hold and release FLIP while in the plunger | hold and release FLIP (the button reads "HOLD" while in the plunger) | hold and release A or R2 |
 | NUDGE | WASD or arrow keys (digital, full strength) | a dynamic thumbstick: touch anywhere in the left 40% of the screen; radius 60 px; deadzone 15% | left stick (deadzone 15%) |
-| LANTERN | L | a round button above FLIP, shown only while you hold charges | Y |
+| LANTERN | L | a round button above FLIP, shown only while you hold charges **and** from onboarding stage 3 (rev 1) | Y |
 | Hub and panels | mouse | tap | D-pad and A (GuiService selection) |
 
 - There's no player camera control (the camera is scripted). The mouse cursor is free on desktop.
@@ -468,7 +468,7 @@ A game is **3 balls** (`Game.BallsPerGame`), plus at most 1 extra ball per game 
 
 ### 8.2 AFK handling
 - **Input** means any FLIP press, nudge past the deadzone, LANTERN, or UI tap.
-- **In the plunger:** after **8 s** with no input the FLIP button pulses "HOLD to launch". At **20 s** the ball auto-launches at
+- **In the plunger:** after **8 s** with no input the FLIP button (which reads "HOLD" in the plunger) pulses, with the hint "HOLD, then let go!" above it (rev 1). At **20 s** the ball auto-launches at
   charge 0.6 (no skill shot), **but only if the player had any input in the last 90 s**.
 - **AFK:** no input for **90 s**. The orb dims to 50% transparency with an "AFK" tag. An AFK player:
   - doesn't count toward ghost scaling, pedestal P3, the 2-player crown or Podium rule, or jackpot growth;
@@ -674,6 +674,11 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 | MEGA GROW | 25% | applied after the exit, when the giant circle fits; a second one in the same visit doesn't stack |
 | +1 ball | 10% | at most 1 per game; after that, it becomes +25 Fossils |
 
+- **(rev 1) Game 1 and early stages:** in game 1 the +25 Fossils and +1 LANTERN egg rewards are granted silently (no reward
+  pop; the egg shows only "CRACK! +2,000"), because Fossil amounts and the LANTERN are hidden in game 1. MEGA GROW and +1 ball
+  pop normally. LANTERN charges earned before onboarding stage 3 are saved but the button stays hidden until the hub after
+  game 3 introduces it.
+
 ---
 
 ## 12. Haunt Cycle, medals, Podium and crown (Should)
@@ -734,6 +739,7 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 - **Index unlock skins** (free, auto-owned, with a toast): **Fern Orb** at 5 entries, **Wisp Orb** at 10, **Spectral Orb** at 14.
 
 ### 13.2 Companions
+- **(rev 1) Player-facing word:** players see "squad" ("YOUR SQUAD", "ADD TO SQUAD", "Squad bonus", "Squad earned you +N"). "Companion" stays the code and design term.
 - Equip up to **3 different owned entries** (tap a card in the Index). They orbit your orb, and everyone sees them.
 - Each adds **its tier's companion %** (1/2/3/5/7/10/15) **+1% per Mastery star** to your Fossils (section 16.1). The sum is the
   "squad bonus", max 3 × 18% = 54%.
@@ -747,7 +753,7 @@ Each equipped companion checks the caught entry and plays **only its best match*
 | Same tier, different species | a **spin + chirp** | **+tier #** (Fog 1 … Shadow 7) | `CompanionChirp(slot, tier)` |
 | Same entry (species and tier) | a **big spin + "SQUAD MATCH!"** toast (once per event, however many companions match) | **+10** | `SquadMatch(slot)` |
 
-The Fossils go into the game's "Companions earned you +N" line. Example: with Fog Raptor, Bone Trike and Moon Raptor
+The Fossils go into the game's "Squad earned you +N" line (rev 1). Example: with Fog Raptor, Bone Trike and Moon Raptor
 equipped, catching a Bone Raptor gives a sparkle (+1), a chirp (+3) and a sparkle (+1), so +5.
 
 ### 13.4 Mastery stars (Could)
@@ -799,7 +805,7 @@ equipped, catching a Bone Raptor gives a sparkle (+1), a chirp (+3) and a sparkl
 
 ---
 
-## 16. Economy: Fossils and the Bone Shop
+## 16. Economy: Fossils and the Fossil Shop (rev 1: was "Bone Shop")
 
 ### 16.1 Fossils per game (one formula, server-side)
 ```
@@ -821,7 +827,7 @@ game 2:  gameFossils += max(0, 200 − (balance + gameFossils))  -- "Welcome bon
   2. Catches (n) → N
   3. Assists (n) → N
   4. Rex bonk → N
-  5. "Companions earned you +N"
+  5. "Squad earned you +N" (rev 1)
   6. Friend Boost +X% → N
   7. First game / Welcome bonus
   8. Minimum reward
@@ -831,11 +837,11 @@ game 2:  gameFossils += max(0, 200 − (balance + gameFossils))  -- "Welcome bon
 
   Lines that are 0 are hidden.
 
-### 16.2 The Bone Shop (15 items, `Shop.Items`; cosmetic only; no Robux)
+### 16.2 The Fossil Shop (rev 1) (15 items, `Shop.Items`; cosmetic only; no Robux)
 
 | # | id | Working name | Type | Price |
 |---|----|--------------|------|-------|
-| 1 | `orb_ivory` | Ivory Orb | orb | **200** |
+| 1 | `orb_ivory` | Pearl Orb (rev 1) | orb | **200** |
 | 2 | `orb_swampglass` | Swamp Glass Orb | orb | 450 |
 | 3 | `trail_mist` | Mist Trail | trail | 600 |
 | 4 | `orb_lavalamp` | Lava Lamp Orb | orb | 800 |
@@ -843,8 +849,8 @@ game 2:  gameFossils += max(0, 200 − (balance + gameFossils))  -- "Welcome bon
 | 6 | `trail_spark` | Spark Trail | trail | 1,500 |
 | 7 | `orb_storm` | Storm Orb | orb | 1,800 |
 | 8 | `orb_meteor` | Meteor Orb | orb | 2,600 |
-| 9 | `trail_smoke` | Volcano Smoke Trail | trail | 3,000 |
-| 10 | `orb_glacier` | Glacier Orb | orb | 3,600 |
+| 9 | `trail_smoke` | Volcano Trail (rev 1) | trail | 3,000 |
+| 10 | `orb_glacier` | Ice Age Orb (rev 1) | orb | 3,600 |
 | 11 | `orb_aurora` | Aurora Orb | orb | 5,000 |
 | 12 | `trail_starfall` | Starfall Trail | trail | 8,000 |
 | 13 | `trail_comet` | Great Comet Trail (prestige) | trail | 12,000 |
@@ -878,7 +884,7 @@ once per 45 minutes of play (one "day"). Purchases are made in price order.
 
 | Item | Price | Game | Playtime |
 |------|-------|------|----------|
-| Ivory Orb | 200 | 2 | 6 min |
+| Pearl Orb (rev 1) | 200 | 2 | 6 min |
 | Swamp Glass Orb | 450 | 3 | 9 min |
 | Mist Trail | 600 | 6 | 18 min |
 | Lava Lamp Orb | 800 | 11 | 33 min |
@@ -886,8 +892,8 @@ once per 45 minutes of play (one "day"). Purchases are made in price order.
 | Spark Trail | 1,500 | 22 | 68 min |
 | Storm Orb | 1,800 | 29 | 1.5 h |
 | Meteor Orb | 2,600 | 38 | 2.0 h |
-| Volcano Smoke Trail | 3,000 | 46 | 2.5 h |
-| Glacier Orb | 3,600 | 57 | 3.2 h |
+| Volcano Trail (rev 1) | 3,000 | 46 | 2.5 h |
+| Ice Age Orb (rev 1) | 3,600 | 57 | 3.2 h |
 | Aurora Orb | 5,000 | 71 | 4.0 h |
 | Starfall Trail | 8,000 | 91 | 5.3 h (alone: affordable at about 2.3 h) |
 | Great Comet Trail | 12,000 | 119 | 7.1 h |
@@ -959,15 +965,15 @@ During play a counter tick shows a slide-in ("Catch 5 ghosts: 3/5", `ChallengeTi
 | Candidate | Text | Estimated games |
 |-----------|------|-----------------|
 | **Shop** | "{item}: {n} Fossils to go" (the cheapest unowned item) | gap / average Fossils per game (the last 5 games; default 150) |
-| **Index** | "Index {n}/14: find a {most likely missing entry}!" | `1 / (Σ odds of missing entries × catches per game)` |
-| **Mastery** (Could) | "{entry} {silver} star: {k} more catches" | `k / (entry odds × catches per game)`; the smallest across entries |
+| **Index** | "Index {n}/14: find {most likely missing entry}!" (rev 1) | `1 / (Σ odds of missing entries × catches per game)` |
+| **Mastery** (Could) | "{entry} {Silver star}: catch {k} more" (rev 1) | `k / (entry odds × catches per game)`; the smallest across entries |
 | **Medal** (from game 2) | "{Silver} medal: {pts} more this cycle" | only if ≥ 60 s of the cycle is left and pts ≤ 2 × average game score; pts / average game score |
 
 - **Pick the smallest.** Ties go in the order shop, Index, Mastery, medal. The fallback is "Beat your best: {best}".
 - **Overrides:**
-  - If you can afford a shop item and the shop is unlocked: "You can afford {item}! Open SHOP".
-  - **Hub after game 1: always the shop line** ("Ivory Orb: 40 Fossils to go").
-  - Hub after game 2: "You can afford Ivory Orb!".
+  - If you can afford a shop item and the shop is unlocked: "You can buy {item}! Open SHOP" (rev 1).
+  - **Hub after game 1: always the shop line** ("Pearl Orb: 40 Fossils to go") (rev 1).
+  - Hub after game 2: "You can buy Pearl Orb! Open SHOP" (rev 1).
 
 ### 17.4 "Come back tomorrow" (from the hub after game 2)
 - One line under the Next Goal: "Tomorrow: Day {d+1} chest: {fossils} Fossils{ + LANTERN}{ + Rare Lure}".
@@ -978,8 +984,8 @@ During play a counter tick shows a slide-in ("Catch 5 ghosts: 3/5", `ChallengeTi
 
 | Stage (games finished) | Shows |
 |------------------------|-------|
-| 1 | the score; Fossils count-up; **INDEX (glowing)**: "1/14: Bone Raptor. Pick your first companion!"; Next Goal (shop line); PLAY AGAIN |
-| 2 | + "X points from your best" / NEW BEST; **SHOP** ("You can afford Ivory Orb!"); **streak chest** (day 1); **INVITE**; the "come back tomorrow" line |
+| 1 | the score; Fossils count-up; **INDEX (glowing)**: "1/14! Add Bone Raptor to your squad!" (rev 1); Next Goal (shop line); PLAY AGAIN |
+| 2 | + "X points from your best" / NEW BEST; **FOSSIL SHOP** ("The FOSSIL SHOP is open!", Next Goal "You can buy Pearl Orb! Open SHOP") (rev 1); **streak chest** (day 1); **INVITE**; the "come back tomorrow" line |
 | ≥ 3 | + the **challenges card** (with the countdown); a **free LANTERN** with one line explaining it ("Tap the lantern to see nearby ghosts for 5 s") |
 
 ### 17.6 Auto PLAY AGAIN (Could)
@@ -992,7 +998,8 @@ has had no input in the last 60 s.
 
 ### 18.1 Stages
 - **Game 1:** teaches only launch + skill shot, FLIP, footprints → reveal → catch, GROW, and the Rex Echo bonk. That's one prompt
-  each (5 in total) and **no other toasts**.
+  each, **exactly 5 prompts** with ids `Launch`, `Flip`, `Footprints`, `Potion`, `Giant` (rev 1), and **no other toasts**.
+  Each prompt stays up until its beat completes (or 6 s), then slides out; prompts never stack.
 - **Hidden in game 1:** the cycle bar, the crown, banners, daily slide-ins, LANTERN, Index or Fossil popups, the streak chest, the
   jackpot and the server Rex.
 - The world still runs (Surge fog, other players and their ghosts).
@@ -1004,13 +1011,13 @@ has had no input in the last 60 s.
 | Beat | Trigger | What happens | Fallback |
 |------|---------|--------------|----------|
 | **Swoop** (0–4 s) | join with gamesPlayed = 0 | The camera swoops from the moonlit rim over the foggy table. A client-only demo orb flies off the Spine Ramp, and a client-only Rex (the Echo model) flickers beside it and fades. Title card: "BE THE PINBALL! Ghost Rex". | Skippable by a tap after 3.0 s |
-| **1 Launch** | ball in the plunger | Lane O lit; window 0.45–0.85; charge time 1.6 s. Prompt: "HOLD… release in the GREEN!" → SKILL SHOT +5,000 | AFK rules (8 s pulse, 20 s auto-launch) |
-| **2 Flip** | first time the ball comes down to y < 95 within 30 of a flipper | The FLIP button pulses, "TAP FLIP!". **First-flip assist:** the sim runs at 0.5x until the first flip hit, or for 2.0 s at most. The Perfect window is 0.12 s. | A drain is saved (game-1 rule) |
-| **3 Twist** | 1.5 s after the first flip hit, or 18 s after the launch | A **private tutorial ghost** (Bone Raptor) appears as warm footprints at whichever of waypoints 8/9/10 is nearest the ball's x. Prompt: "Footprints = an INVISIBLE ghost. Roll into it!" It reveals at 30, **doesn't flee**, drifts toward the ball's x at 8 studs/s along the row, has a body radius of 10 and never fades. Catch → the full **Rare** reveal and catch → +2,500, Index credit. | Not caught in 15 s: it moves to waypoint 2 (0, 96), just above the flippers |
-| **4 GROW** | 2.0 s after the catch | A **private GROW flask** appears 30 studs ahead of the ball along its velocity (clamped to x ∈ [−50, 50], y ∈ [90, 230], ≥ 14 from geometry), with a **magnet**: within 30 studs it pulls the ball at 120 studs/s². GROW lasts **16 s** in this beat. On drink: "GIANT! Bonk the Ghost Rex!" | Not drunk in 10 s: it re-spawns by the same rule |
+| **1 Launch** | ball in the plunger | Lane O lit; window 0.45–0.85; charge time 1.6 s. Prompt `Launch`: "HOLD... let go in the GREEN!" (rev 1) → SKILL SHOT +5,000 | AFK rules (8 s pulse, 20 s auto-launch) |
+| **2 Flip** | first time the ball comes down to y < 95 within 30 of a flipper | The FLIP button pulses. Prompt `Flip`: "TAP to FLIP!" (rev 1). **First-flip assist:** the sim runs at 0.5x until the first flip hit, or for 2.0 s at most. The Perfect window is 0.12 s. | A drain is saved (game-1 rule) |
+| **3 Twist** | 1.5 s after the first flip hit, or 18 s after the launch | A **private tutorial ghost** (Bone Raptor) appears as warm footprints at whichever of waypoints 8/9/10 is nearest the ball's x. Prompt `Footprints`: "Footprints = INVISIBLE ghost! Roll in!" (rev 1) It reveals at 30, **doesn't flee**, drifts toward the ball's x at 8 studs/s along the row, has a body radius of 10 and never fades. Catch → the full **Rare** reveal and catch → +2,500, Index credit. | Not caught in 15 s: it moves to waypoint 2 (0, 96), just above the flippers |
+| **4 GROW** | 2.0 s after the catch | A **private GROW flask** appears, with prompt `Potion`: "Grab the GROW potion!" (rev 1). It appears 30 studs ahead of the ball along its velocity (clamped to x ∈ [−50, 50], y ∈ [90, 230], ≥ 14 from geometry), with a **magnet**: within 30 studs it pulls the ball at 120 studs/s². GROW lasts **16 s** in this beat. On drink, prompt `Giant`: "GIANT! Now BONK the Ghost Rex!" (rev 1) | Not drunk in 10 s: it re-spawns by the same rule |
 | **5 Rex Echo** | 1.0 s after GROW | The rumble ramps up over 1.5 s. The **Echo** fades in (0.4 s, roar) at the waypoint ≥ 50 from the ball (upper half preferred) and charges the ball in a straight line at 26 studs/s; bonk radius 12 + 14. **BONK! REX JACKPOT +25,000**, confetti, flash. | With < 3 s of GROW left: the GROW timer stops at 2 s and the Echo homes in at 60 studs/s until it bonks |
 | **6 Free play** | after the bonk | No more prompts. Ball save is 20 s; both kickbacks are always armed, silently; normal ghosts, potions and the Egg Nest are all live. | |
-| **End** | game over | Hub stage 1: about 160 Fossils count up; INDEX glows; "Ivory Orb: 40 Fossils to go"; PLAY AGAIN | |
+| **End** | game over | Hub stage 1: about 160 Fossils count up; INDEX glows; "Pearl Orb: 40 Fossils to go" (rev 1); PLAY AGAIN | |
 
 - **Server validation:** `TutorialCatch` and `EchoBonk` are each accepted once per account (gamesPlayed = 0 and
   `tutorialEchoDone == false`), with the ball within the beat's radius of the reported Echo/ghost position + 10.
@@ -1177,7 +1184,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 | `NextGoal` | S | text |
 | `InviteOpened` | C | – |
 | `AfkOn` / `AfkOff` | S | – |
-| `TutorialPrompt` | C | id (Launch, Flip, Footprints, Giant) |
+| `TutorialPrompt` | C | id (Launch, Flip, Footprints, Potion, Giant) (rev 1) |
 | `FirstGameBonus` / `WelcomeBonus` | S | amount |
 
 ---
