@@ -65,8 +65,13 @@ function Reporter.busFromEvent(ev: Sim.SimEvent): (string?, { [string]: any }?)
 	elseif kind == "EyeEnter" then
 		return "EyeEnter", { eye = ev.eye }
 	elseif kind == "Drain" then
+		-- the player's Balls attribute (balls left including this one) is the server's truth; the server can cut game 1
+		-- to its last ball mid-ball, so the last BallReady is only the fallback
+		local balls = if Ctx.player then Ctx.player:GetAttribute("Balls") else nil
 		local br = Ctx.lastBallReady
-		local left = if br and type(br.ballsLeft) == "number" then br.ballsLeft else 1
+		local left = if type(balls) == "number" then balls
+			elseif br and type(br.ballsLeft) == "number" then br.ballsLeft
+			else 1
 		return "Drain", { ballsLeft = math.max(0, left - 1) }
 	elseif kind == "StuckKick" then
 		return "StuckKick", {}
