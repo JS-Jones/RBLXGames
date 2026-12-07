@@ -125,8 +125,11 @@ T.Game = {
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
 
--- GDD 24.3 T2 (rev 2): one-way outlane gates; TipX is the distance from the centre line (the right side mirrors)
-T.OutlaneGate = { TopY = 138, TipX = 81, TipY = 124 }
+-- GDD 24.3 T2 (rev 2): one-way outlane gates; TipX is the distance from the centre line (the right side mirrors).
+-- Sweep (Competent 120 balls / None 100): GDD 81/138 -> outlanes 1%, meanLife 156 s; 84/138 17% 123 s; 84/132 29% 111 s;
+-- 86/132 45% 108 s; 87/130 62% 85 s (None 12.0); no gate 78% 45 s. Applied: the shortest gate (closest to both targets);
+-- reported to the game-designer as a DESIGN ISSUE (no gate setting meets outlanes 40-60% AND meanLife <= 70 s).
+T.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }
 
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
