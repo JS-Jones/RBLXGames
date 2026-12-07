@@ -168,6 +168,73 @@ function Ctx.tableCall(method: string, ...: any): any
 	return nil
 end
 
+-- The plunger read-out for the charge meter and the ratchet sound. TableClient.GetBall has no charge fields yet, so
+-- this reads the runtime's sim READ-ONLY through Table/Ctx (never writes it). Prefers GetBall fields if they appear.
+local tableCtx: any = nil
+local tableCtxTried = false
+function Ctx.plunger(): { inPlunger: boolean, charging: boolean, charge: number, window: { number }? }
+	local out = { inPlunger = false, charging = false, charge = 0, window = nil :: { number }? }
+	local ball = Ctx.tableCall("GetBall")
+	if type(ball) == "table" then
+		out.inPlunger = ball.state == "Plunger" and ball.inGame == true
+		if type(ball.charging) == "boolean" and type(ball.charge) == "number" then
+			out.charging = ball.charging
+			out.charge = ball.charge
+			out.window = if type(ball.skillWindow) == "table" then ball.skillWindow else nil
+			return out
+		end
+	end
+	if not tableCtxTried then
+		tableCtxTried = true
+		local mod = Ctx.Client:FindFirstChild("Table")
+		local c = mod and mod:FindFirstChild("Ctx")
+		if c and c:IsA("ModuleScript") then
+			local ok, result = pcall(require, c)
+			if ok and type(result) == "table" then
+				tableCtx = result
+			end
+		end
+	end
+	local sim = tableCtx and tableCtx.sim
+	if type(sim) == "table" then
+		out.charging = sim.charging == true
+		out.charge = if type(sim.charge) == "number" then sim.charge else 0
+		local rules = sim.rules
+		local win = type(rules) == "table" and rules.skillWindow
+		if type(win) == "table" and type(win[1]) == "number" and type(win[2]) == "number" and (rules.skillLane or 0) > 0 then
+			out.window = win
+		end
+	end
+	return out
+end
+
+-- Hunt (optional at runtime; guarded like TableClient)
+local huntClient: any = nil
+local huntTried = false
+function Ctx.huntCall(method: string, ...: any): any
+	if not huntClient then
+		if huntTried then
+			return nil
+		end
+		huntTried = true
+		local mod = Ctx.Client:FindFirstChild("Hunt")
+		if not mod then
+			return nil
+		end
+		local ok, result = pcall(require, mod)
+		if not ok or type(result) ~= "table" then
+			return nil
+		end
+		huntClient = result
+	end
+	local fn = huntClient[method]
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, result = pcall(fn, ...)
+	return if ok then result else nil
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Layout (lazy) and world helpers
 ---------------------------------------------------------------------------------------------------------------------

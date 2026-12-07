@@ -499,8 +499,60 @@ function Tutorial.Start(c: any)
 		end
 	end)
 	c.on("TutorialAck", function(p)
-		if p.step == "Echo" and p.ok and S.echo == nil then
-			S.done = true
+		if not S.active then
+			return
+		end
+		if p.ok then
+			if p.step == "Echo" and S.echo == nil then
+				S.done = true
+			end
+			return
+		end
+		-- The server refused a beat (lag, a far position): re-arm that beat instead of moving on to a step the
+		-- server would refuse too. Every beat keeps its fallback timer.
+		if p.step == "Catch" and S.growT == 0 then
+			if S.flask then
+				clearModel(S.flask.model)
+				c.tableCall("ClearAttractor")
+				S.flask = nil
+			end
+			local lt = S.lastTwist or {}
+			local gx, gy = lt.x, lt.y
+			if type(gx) ~= "number" or type(gy) ~= "number" then
+				gx, gy = waypoint(O.TutorialGhostRescueWaypoint)
+			end
+			S.catchT = 0
+			S.twist = {
+				x = gx,
+				y = gy,
+				spawnT = os.clock(),
+				revealed = false,
+				moved = lt.moved == true,
+				model = nil,
+				heading = lt.heading or 0,
+				claimed = false,
+			}
+			c.extras.tut = { x = gx, y = gy, warm = true, heading = lt.heading or 0 }
+		elseif p.step == "Grow" and S.catchT > 0 then
+			-- back to beat 4: the director spawns a fresh flask
+			if S.echo then
+				clearModel(S.echo.model)
+				S.echo = nil
+				c.extras.echo = nil
+			end
+			if c.rumbleOwner == "Tutorial" then
+				rumble(0)
+			end
+			S.growT = 0
+			S.done = false
+		elseif p.step == "Echo" and S.growT > 0 then
+			local e = S.echo
+			if e and e.claimed then
+				e.claimed = false
+				c.setLocalTransparency(e.model, 0)
+			elseif not e then
+				S.done = false -- the director re-spawns the Echo at once
+			end
 		end
 	end)
 	c.on("GameOver", function()
