@@ -15,10 +15,12 @@
 	Input.release(source: any)   -- that source went up
 	Input.isHeld(): boolean
 	Input.update(dt)             -- the nudge vector -> Sim.setNudge; marks activity for AFK (Play "Input", <= 1/s)
-	Input.releaseAll()           -- drops every held source and the nudge
+	Input.releaseAll()           -- drops every held source and the nudge (also on focus loss and the Roblox menu)
+	Input.onReleaseAll(fn)       -- TouchControls clears its touches and stick here
 	Input.onPress(fn): () -> ()  -- called on every FLIP press (Nest uses it for early egg cracks)
 ]]
 
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +36,7 @@ local keysDown: { [Enum.KeyCode]: boolean } = {}
 local padStick = Vector2.zero
 local lastActivitySent = -math.huge
 local pressFns: { () -> () } = {}
+local releaseAllFns: { () -> () } = {}
 local inited = false
 
 local FLIP_KEYS: { [Enum.KeyCode]: boolean } = {
@@ -107,7 +110,14 @@ function Input.onPress(fn: () -> ()): () -> ()
 	end
 end
 
+function Input.onReleaseAll(fn: () -> ())
+	table.insert(releaseAllFns, fn)
+end
+
 function Input.releaseAll()
+	for _, fn in releaseAllFns do
+		pcall(fn)
+	end
 	table.clear(held)
 	table.clear(keysDown)
 	padStick = Vector2.zero
@@ -159,21 +169,30 @@ function Input.init()
 			padStick = Vector2.new(p.X, p.Y)
 		end
 	end)
-	-- a lost window focus never leaves the flippers stuck up
-	UserInputService.WindowFocusReleased:Connect(function()
-		for source in table.clone(held) do
-			if typeof(source) == "EnumItem" or source == "Mouse1" then
+	-- a lost window focus or the Roblox menu never leaves the flippers stuck up (touches included)
+	UserInputService.WindowFocusReleased:Connect(Input.releaseAll)
+	GuiService.MenuOpened:Connect(Input.releaseAll)
+end
+
+-- drops touch sources whose InputObject already ended (a missed InputEnded must never hold a flipper up)
+local function sweepEnded()
+	local dropped = false
+	for source in held do
+		if typeof(source) == "Instance" and (source :: Instance):IsA("InputObject") then
+			local st = (source :: InputObject).UserInputState
+			if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
 				held[source] = nil
+				dropped = true
 			end
 		end
-		table.clear(keysDown)
-		if not anyHeld() then
-			apply()
-		end
-	end)
+	end
+	if dropped and not anyHeld() then
+		apply()
+	end
 end
 
 function Input.update(_dt: number)
+	sweepEnded()
 	local sx, sy = 0, 0
 	if Ctx.inputEnabled then
 		for k in keysDown do

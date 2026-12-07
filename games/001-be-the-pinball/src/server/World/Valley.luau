@@ -113,50 +113,81 @@ local function buildSide(parent: Instance, steps: { Step }, rng: Random)
 	end
 end
 
--- The far valley: three rings of huge rock around the table, each paler in the fog.
+-- The far valley: three rings of huge rock around the table. Each ring is stepped strata that taper upward, with a
+-- few tall needle spires for a jagged skyline, and each ring is tinted further toward Mist (aerial perspective on top
+-- of the Atmosphere), so the depth reads even on a phone.
 local function buildFarRings(parent: Instance, rng: Random)
 	local centre = Vector2.new(10, -40)
 	local rings = {
-		{ rx = 340, rz = 430, hMin = 90, hMax = 135, w = 110 },
-		{ rx = 500, rz = 590, hMin = 140, hMax = 195, w = 150 },
-		{ rx = 660, rz = 760, hMin = 190, hMax = 265, w = 190 },
+		{ rx = 340, rz = 430, hMin = 90, hMax = 135, w = 110, mist = 0.0 },
+		{ rx = 500, rz = 590, hMin = 140, hMax = 200, w = 150, mist = 0.3 },
+		{ rx = 660, rz = 760, hMin = 190, hMax = 275, w = 190, mist = 0.55 },
 	}
+	local shades = { C.StoneDark, C.Stone, C.StoneLight }
 	for ri, ring in rings do
 		local perim = 2 * math.pi * math.sqrt((ring.rx * ring.rx + ring.rz * ring.rz) / 2)
 		local count = math.ceil(perim / (ring.w * 0.85))
 		local offset = rng:NextNumber(0, 2 * math.pi)
+		local function tint(c: Color3): Color3
+			return c:Lerp(C.Mist, ring.mist)
+		end
 		for i = 0, count - 1 do
 			local a = offset + i / count * 2 * math.pi
 			local px = centre.X + math.cos(a) * ring.rx
 			local pz = centre.Y + math.sin(a) * ring.rz
-			local southFactor = if pz > 120 then 0.55 else 1
+			-- lower to the south (behind the Overlook), tallest behind the Rim
+			local northness = math.clamp(-math.sin(a), 0, 1)
+			local southFactor = if pz > 120 then 0.55 else 0.85 + 0.25 * northness
 			local hgt = rng:NextNumber(ring.hMin, ring.hMax) * southFactor
 			local w = ring.w * rng:NextNumber(1.0, 1.3)
 			local d = 70 + ri * 20
-			-- face the centre
 			local cf = CFrame.lookAt(Vector3.new(px, 0, pz), Vector3.new(centre.X, 0, centre.Y))
 				* CFrame.Angles(0, math.rad(rng:NextNumber(-8, 8)), 0)
-			local col = if (i + ri) % 2 == 0 then C.Stone else C.StoneDark
-			Util.part(parent, {
-				Name = "FarCliff",
-				Size = Vector3.new(w, hgt, d),
-				CFrame = cf * CFrame.new(0, hgt / 2 - 6, 0),
-				Color = col,
-				Material = M.Stone,
-				CastShadow = false,
-			})
-			-- a stepped-back upper stratum so the silhouette isn't a flat wall
-			local h2 = hgt * rng:NextNumber(0.25, 0.5)
-			Util.part(parent, {
-				Name = "FarCliff",
-				Size = Vector3.new(w * rng:NextNumber(0.45, 0.7), h2, d * 0.7),
-				CFrame = cf
-					* CFrame.new(rng:NextNumber(-w * 0.2, w * 0.2), hgt + h2 / 2 - 8, d * 0.12)
-					* CFrame.Angles(0, math.rad(rng:NextNumber(-10, 10)), 0),
-				Color = if col == C.Stone then C.StoneLight else C.Stone,
-				Material = M.Stone,
-				CastShadow = false,
-			})
+			-- 3 strata: a wide dark base, a narrower mid, a pale cap, each stepped back and turned a little
+			local fr = { 0.55, 0.3, 0.15 }
+			local y = -6
+			local lw, ld = w, d
+			local ox, oz = 0, 0
+			for li = 1, 3 do
+				local lh = hgt * fr[li]
+				Util.part(parent, {
+					Name = "FarCliff",
+					Size = Vector3.new(lw, lh + 2, ld),
+					CFrame = cf * CFrame.new(ox, y + lh / 2, oz) * CFrame.Angles(0, math.rad(rng:NextNumber(-6, 6)), 0),
+					Color = tint(shades[li]),
+					Material = M.Stone,
+					CastShadow = false,
+				})
+				y += lh
+				lw *= rng:NextNumber(0.55, 0.75)
+				ld *= rng:NextNumber(0.6, 0.8)
+				ox += rng:NextNumber(-w * 0.12, w * 0.12)
+				oz += rng:NextNumber(0, d * 0.1)
+			end
+			-- every third chunk grows a needle spire (2 stacked blocks), breaking the skyline
+			if (i + ri) % 3 == 0 then
+				local sh = hgt * rng:NextNumber(0.45, 0.8)
+				local sw = w * rng:NextNumber(0.16, 0.24)
+				local sx = rng:NextNumber(-w * 0.3, w * 0.3)
+				Util.part(parent, {
+					Name = "FarSpire",
+					Size = Vector3.new(sw, hgt * 0.7 + sh * 0.6, sw * 1.1),
+					CFrame = cf * CFrame.new(sx, (hgt * 0.7 + sh * 0.6) / 2 - 6, d * 0.2)
+						* CFrame.Angles(0, math.rad(rng:NextNumber(0, 40)), math.rad(rng:NextNumber(-3, 3))),
+					Color = tint(C.Stone),
+					Material = M.Stone,
+					CastShadow = false,
+				})
+				Util.part(parent, {
+					Name = "FarSpire",
+					Size = Vector3.new(sw * 0.6, sh * 0.5, sw * 0.6),
+					CFrame = cf * CFrame.new(sx + rng:NextNumber(-2, 2), hgt * 0.7 + sh * 0.6 + sh * 0.25 - 8, d * 0.2)
+						* CFrame.Angles(0, math.rad(rng:NextNumber(0, 40)), 0),
+					Color = tint(C.StoneLight),
+					Material = M.Stone,
+					CastShadow = false,
+				})
+			end
 		end
 	end
 end

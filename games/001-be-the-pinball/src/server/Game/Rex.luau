@@ -196,10 +196,12 @@ local function resumeWander()
 	st.mode = if st.rampage then "Rampage" else "Wander"
 end
 
+-- GDD 10.7: the flipper zone is safe from the Rex except in Rampage (the Rex area goes down to y = 60 only then).
 local function clampArea()
 	local a = Geo.rexArea
+	local minY = if st.rampage then a.y0 else math.max(a.y0, Config.Rex.CalmMinY)
 	st.x = math.clamp(st.x, a.x0, a.x1)
-	st.y = math.clamp(st.y, a.y0, a.y1)
+	st.y = math.clamp(st.y, minY, a.y1)
 end
 
 local function reveal(by: PState?)

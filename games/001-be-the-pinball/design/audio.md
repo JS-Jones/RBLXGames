@@ -365,29 +365,47 @@ they're mostly a transient, which is the intent. Their peaks carry them.
 - Music, `Sting`, `Podium`, `NewBest` and `SurgeRiser` go through a gentle tanh limiter before normalising, so a single
   kick or crash doesn't set the peak and leave everything else quiet.
 
+## Phase 4B event audit (2026-12-07)
+Checked against the built game: every server `Net.send`/`broadcast` name, every client `Bus.Fire`, and every
+`Ctx.on`/`Audio.Ui` in `src/client/UI/Audio.luau`. Every row in the events tables above has a live sender (the sim
+events `Launch`, `PerfectFlip`, `IntroSwoop`, `NestExit` come from `Table/Reporter`, `Table/Intro` and `Table/Nest`;
+`PotionGrow/Shrink/MegaGrow` from `Potions`; `CompanionChirp`/`SquadMatch` from `Collection`; the hub rows go through
+`Audio.Ui`). No sound plays for an event that no longer exists. No new files are needed: the additions below reuse
+uploaded sounds.
+
+| Event | Sound(s): pitch, volume, 2D/3D | Tier | Why |
+|-------|--------------------------------|------|-----|
+| `Audio.Ui("Error")` (a refused hub action) | `Drain` pitch 2.0, volume 0.3 (the `PotionDenied` fizzle) | Built | Already wired; documented here |
+| `GhostFlee` (your revealed ghost starts running) | `Whoosh` pitch 1.6, volume 0.3, 3D on the ghost | SHOULD | Starts the chase: "it's running, go!" |
+| `GhostFade` (an uncaught ghost you revealed is gone) | `Drain` pitch 1.8, volume 0.25, 2D (a soft "bloop", the one that got away) | SHOULD | The miss is currently silent, so the 8 s window has no ending |
+| `NestDenied` (kicked back out of the eye) | `Drain` pitch 2.0, volume 0.3, plus `Flip` pitch 0.7, volume 0.5 | SHOULD | Same family as `PotionDenied`; the kick needs a thunk |
+| `KickbackArmed` with `armed = true` and not `silent` (from unlit) | `Ding` pitch 1.498, volume 0.3 | COULD | Tells the player the outlane is safe again |
+| `BallRescue` / `BallReset` | `Flip` pitch 0.8, volume 0.4 (like `StuckKick`) | COULD | The ball teleports to the plunger; a thunk explains it |
+| `RexRespawn`, `RampExit`, `GateReturn`, `SizeApplied`, `LaneRoll`, `FlipHit`, `GhostGone` | Silent on purpose | - | Covered by the rumble ladder, the ramp's `RampRun`, `Flip`, the potion sounds and `LaneLit`/`LaneRelit` |
+
 ## Upload log
 All 20 files were uploaded on 2026-12-07 in tier order, group-owned (`scripts/upload_asset.py`). No quota or
 permission errors. The status is what `--status` reported at the final check.
 
 | Name | File | Tier | Asset ID | Uploaded (UTC) | Status |
 |------|------|------|----------|----------------|--------|
-| Reveal | `audio/reveal.ogg` | MUST | 117713843285912 | 2026-12-07 08:03:36 | Reviewing (checked 08:05:43 UTC) |
-| Anticipate | `audio/anticipate.ogg` | MUST | 131960590386947 | 2026-12-07 08:03:43 | Reviewing (checked 08:05:43 UTC) |
-| Ding | `audio/ding.ogg` | MUST | 124363942594324 | 2026-12-07 08:03:47 | Reviewing (checked 08:05:43 UTC) |
-| Flip | `audio/flip.ogg` | MUST | 79172735061189 | 2026-12-07 08:03:50 | Reviewing (checked 08:05:43 UTC) |
-| Calm (Music) | `audio/calm.ogg` | MUST | 84662087226994 | 2026-12-07 08:03:54 | Reviewing (checked 08:05:43 UTC) |
-| Catch | `audio/catch.ogg` | MUST | 104704472056606 | 2026-12-07 08:03:58 | Reviewing (checked 08:05:43 UTC) |
-| Drain | `audio/drain.ogg` | MUST | 112631394349226 | 2026-12-07 08:04:01 | Reviewing (checked 08:05:43 UTC) |
-| Roar | `audio/roar.ogg` | MUST | 111248337120372 | 2026-12-07 08:04:05 | Reviewing (checked 08:05:43 UTC) |
-| Potion | `audio/potion.ogg` | MUST | 106518026114393 | 2026-12-07 08:04:08 | Reviewing (checked 08:05:43 UTC) |
-| Sting | `audio/sting.ogg` | MUST | 106266442011568 | 2026-12-07 08:04:12 | Reviewing (checked 08:05:43 UTC) |
-| Rumble | `audio/rumble.ogg` | SHOULD | 112621901332764 | 2026-12-07 08:04:19 | Reviewing (checked 08:05:43 UTC) |
-| Rampage (Music) | `audio/rampage.ogg` | SHOULD | 106904447210030 | 2026-12-07 08:04:23 | Reviewing (checked 08:05:43 UTC) |
-| Whoosh | `audio/whoosh.ogg` | SHOULD | 108235262990383 | 2026-12-07 08:04:26 | Reviewing (checked 08:05:43 UTC) |
-| Chime | `audio/chime.ogg` | SHOULD | 136979302623236 | 2026-12-07 08:04:30 | Reviewing (checked 08:05:43 UTC) |
-| Podium | `audio/podium.ogg` | SHOULD | 73919744059030 | 2026-12-07 08:04:33 | Reviewing (checked 08:05:43 UTC) |
-| GameOver | `audio/gameover.ogg` | SHOULD | 133198584163784 | 2026-12-07 08:04:37 | Reviewing (checked 08:05:43 UTC) |
-| SurgeRiser | `audio/surge.ogg` | COULD | 79765977490101 | 2026-12-07 08:04:43 | Reviewing (checked 08:05:43 UTC) |
-| NewBest | `audio/newbest.ogg` | COULD | 107465931343079 | 2026-12-07 08:04:47 | Reviewing (checked 08:05:43 UTC) |
-| EggCrack | `audio/eggcrack.ogg` | COULD | 76793023060730 | 2026-12-07 08:04:51 | Reviewing (checked 08:05:43 UTC) |
-| Lantern | `audio/lantern.ogg` | COULD | 123210377671192 | 2026-12-07 08:04:54 | Reviewing (checked 08:05:43 UTC) |
+| Reveal | `audio/reveal.ogg` | MUST | 117713843285912 | 2026-12-07 08:03:36 | Approved (checked 20:13 UTC) |
+| Anticipate | `audio/anticipate.ogg` | MUST | 131960590386947 | 2026-12-07 08:03:43 | Approved (checked 20:13 UTC) |
+| Ding | `audio/ding.ogg` | MUST | 124363942594324 | 2026-12-07 08:03:47 | Approved (checked 20:13 UTC) |
+| Flip | `audio/flip.ogg` | MUST | 79172735061189 | 2026-12-07 08:03:50 | Approved (checked 20:13 UTC) |
+| Calm (Music) | `audio/calm.ogg` | MUST | 84662087226994 | 2026-12-07 08:03:54 | Approved (checked 20:13 UTC) |
+| Catch | `audio/catch.ogg` | MUST | 104704472056606 | 2026-12-07 08:03:58 | Approved (checked 20:13 UTC) |
+| Drain | `audio/drain.ogg` | MUST | 112631394349226 | 2026-12-07 08:04:01 | Approved (checked 20:13 UTC) |
+| Roar | `audio/roar.ogg` | MUST | 111248337120372 | 2026-12-07 08:04:05 | Approved (checked 20:13 UTC) |
+| Potion | `audio/potion.ogg` | MUST | 106518026114393 | 2026-12-07 08:04:08 | Approved (checked 20:13 UTC) |
+| Sting | `audio/sting.ogg` | MUST | 106266442011568 | 2026-12-07 08:04:12 | Approved (checked 20:13 UTC) |
+| Rumble | `audio/rumble.ogg` | SHOULD | 112621901332764 | 2026-12-07 08:04:19 | Approved (checked 20:13 UTC) |
+| Rampage (Music) | `audio/rampage.ogg` | SHOULD | 106904447210030 | 2026-12-07 08:04:23 | Approved (checked 20:13 UTC) |
+| Whoosh | `audio/whoosh.ogg` | SHOULD | 108235262990383 | 2026-12-07 08:04:26 | Approved (checked 20:13 UTC) |
+| Chime | `audio/chime.ogg` | SHOULD | 136979302623236 | 2026-12-07 08:04:30 | Approved (checked 20:13 UTC) |
+| Podium | `audio/podium.ogg` | SHOULD | 73919744059030 | 2026-12-07 08:04:33 | Approved (checked 20:13 UTC) |
+| GameOver | `audio/gameover.ogg` | SHOULD | 133198584163784 | 2026-12-07 08:04:37 | Approved (checked 20:13 UTC) |
+| SurgeRiser | `audio/surge.ogg` | COULD | 79765977490101 | 2026-12-07 08:04:43 | Approved (checked 20:13 UTC) |
+| NewBest | `audio/newbest.ogg` | COULD | 107465931343079 | 2026-12-07 08:04:47 | Approved (checked 20:13 UTC) |
+| EggCrack | `audio/eggcrack.ogg` | COULD | 76793023060730 | 2026-12-07 08:04:51 | Approved (checked 20:13 UTC) |
+| Lantern | `audio/lantern.ogg` | COULD | 123210377671192 | 2026-12-07 08:04:54 | Approved (checked 20:13 UTC) |

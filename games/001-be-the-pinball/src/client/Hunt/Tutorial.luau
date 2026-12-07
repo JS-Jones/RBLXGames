@@ -31,6 +31,8 @@ local S = {
 	flask = nil :: any,
 	growT = 0,
 	echo = nil :: any,
+	lastTwist = nil :: any, -- where the Raptor was caught (re-armed there if the server rejects the catch)
+	notGiantSince = 0,
 	done = false,
 	lastRumbleAt = 0,
 	promptShown = {} :: { [string]: boolean },
@@ -114,6 +116,8 @@ local function reset()
 	S.firstFlipT = 0
 	S.catchT = 0
 	S.growT = 0
+	S.lastTwist = nil
+	S.notGiantSince = 0
 	S.done = false
 	S.promptShown = {}
 end
@@ -190,6 +194,7 @@ local function stepTwist(ball: any, dt: number, now: number)
 	end
 	if g.revealed and not g.claimed and ball and d <= r + O.TutorialGhostBody then
 		g.claimed = true
+		S.lastTwist = { x = g.x, y = g.y, moved = g.moved, heading = g.heading }
 		ctx.play("TutorialCatch", g.x, g.y, ball.x, ball.y, ctx.serverNow())
 		clearModel(g.model)
 		ctx.extras.tut = nil
@@ -336,6 +341,23 @@ local function stepEcho(ball: any, dt: number, now: number)
 	end
 	local age = now - e.spawnT
 	ctx.setLocalTransparency(e.model, math.clamp(1 - age / 0.4, 0, 1))
+	-- Fallback: GIANT is gone (the server's pause ran out) -> the Echo can't be bonked; it fades away quietly and the
+	-- server's Echo fallback (Onboarding.EchoFallbackAfter) lets game 1 end normally.
+	if ctx.player:GetAttribute("Size") ~= "Giant" then
+		if S.notGiantSince == 0 then
+			S.notGiantSince = now
+		elseif now - S.notGiantSince >= 4 then
+			clearModel(e.model)
+			S.echo = nil
+			ctx.extras.echo = nil
+			rumble(0)
+			promptDone("Giant")
+			S.done = true
+			return
+		end
+	else
+		S.notGiantSince = 0
+	end
 	if ball then
 		local endsAt = ctx.player:GetAttribute("SizeEndsAt")
 		local left = if type(endsAt) == "number" and endsAt > 0 then endsAt - ctx.serverNow() else math.huge

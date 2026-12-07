@@ -15,6 +15,9 @@
 	Checks.calibrateSkill({ yield }?) -> { [lane] = { speed, lo, hi, reachable } }
 	Checks.skillShot(lane) -> { ok }
 	Checks.cradle() -> { stopTime }
+	Checks.rampWindow({ side, maxDelay?, layout? }) -> { steps, ms, from, to, hits, runs }
+		-- from a ball cradled on that flipper: release FLIP, wait k steps (k = 0 .. maxDelay / Step), press for 0.3 s;
+		-- which k make the Spine Ramp (RampEnter within 2.5 s)? steps = the longest contiguous run of such k.
 	Checks.layout() -> { problems }
 	Checks.perf({ seconds }) -> { msPerSimSecond, msPerFrameAt60 }
 	Checks.runAll({ quick }?) -> { [name] = result }
@@ -656,6 +659,127 @@ function Checks.cradle(opts: { side: ("L" | "R")? }?): Result
 	}
 end
 
+local function cradled(side: "L" | "R", layout: Layout.LayoutData?): Sim.Sim?
+	local L = layout or Layout.Default
+	local def = (L.flippers :: any)[side]
+	local sim = Sim.new({ layout = L })
+	Sim.hold(sim, "Held", 0, 150)
+	Sim.setFlip(sim, true)
+	for _ = 1, 48 do
+		Sim.step(sim)
+	end
+	local px, py, dx, dy, ux, uy = Collide.flipperFrame(def, def.upDeg)
+	local t = 0.9
+	local localR = def.pivotR + (def.tipR - def.pivotR) * t
+	Sim.release(
+		sim,
+		px + dx * def.length * t + ux * (localR + sim.radius + 0.05),
+		py + dy * def.length * t + uy * (localR + sim.radius + 0.05),
+		0,
+		0
+	)
+	local calm = 0
+	for _ = 1, 4 * 240 do
+		Sim.step(sim)
+		sim.outbox = {}
+		if sim.state ~= "Play" then
+			return nil
+		end
+		local sp = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
+		if sp < 3 and sim.touchingFlipper then
+			calm += 1
+			if calm >= 120 then
+				return sim
+			end
+		else
+			calm = 0
+		end
+	end
+	return nil
+end
+
+function Checks.rampWindow(opts: { side: ("L" | "R")?, maxDelay: number?, yield: boolean?, layout: Layout.LayoutData? }?): Result
+	local side: "L" | "R" = (opts and opts.side) or "R"
+	local yielder = makeYielder(opts and opts.yield)
+	local base = cradled(side, opts and opts.layout)
+	if not base then
+		return { ok = false, detail = side .. ": the ball never settled in the cradle", steps = 0, ms = 0, hits = 0, runs = "" }
+	end
+	local maxK = math.floor(((opts and opts.maxDelay) or 0.6) / STEP)
+	local made: { boolean } = {}
+	local hits = 0
+	for k = 0, maxK do
+		local sim = Sim.clone(base)
+		sim.outbox = {}
+		Sim.setFlip(sim, false)
+		for _ = 1, k do
+			Sim.step(sim)
+		end
+		local ok = false
+		if sim.state == "Play" then
+			Sim.setFlip(sim, true)
+			local held = math.floor(0.3 / STEP)
+			for i = 1, math.floor(2.5 / STEP) do
+				if i == held then
+					Sim.setFlip(sim, false)
+				end
+				Sim.step(sim)
+				for _, ev in Sim.takeEvents(sim) do
+					if ev.kind == "RampEnter" then
+						ok = true
+					end
+				end
+				if ok or sim.state ~= "Play" then
+					break
+				end
+			end
+		end
+		made[k] = ok
+		if ok then
+			hits += 1
+		end
+		yielder()
+	end
+	local bestLo, bestLen = -1, 0
+	local runs = {}
+	local k = 0
+	while k <= maxK do
+		if made[k] then
+			local j = k
+			while j + 1 <= maxK and made[j + 1] do
+				j += 1
+			end
+			table.insert(runs, string.format("%d-%d", k, j))
+			if j - k + 1 > bestLen then
+				bestLo, bestLen = k, j - k + 1
+			end
+			k = j + 1
+		else
+			k += 1
+		end
+	end
+	local ms = bestLen * STEP * 1000
+	return {
+		ok = bestLen >= 6,
+		detail = string.format(
+			"%s ramp window %d steps (%.1f ms) at delay %d; %d of %d delays make it; runs %s",
+			side,
+			bestLen,
+			ms,
+			bestLo,
+			hits,
+			maxK + 1,
+			if #runs > 0 then table.concat(runs, ",") else "none"
+		),
+		steps = bestLen,
+		ms = ms,
+		from = bestLo,
+		to = bestLo + bestLen - 1,
+		hits = hits,
+		runs = table.concat(runs, ","),
+	}
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- GDD 4.3 clearances
 ---------------------------------------------------------------------------------------------------------------------
@@ -850,6 +974,8 @@ function Checks.runAll(opts: { quick: boolean? }?): Result
 	out.reachR = Checks.reach({ side = "R" })
 	out.cradleL = Checks.cradle({ side = "L" })
 	out.cradleR = Checks.cradle({ side = "R" })
+	out.rampWindowL = Checks.rampWindow({ side = "L", yield = true })
+	out.rampWindowR = Checks.rampWindow({ side = "R", yield = true })
 	for _, lane in Config.Plunger.SkillLanes do
 		out["skillShot" .. lane] = Checks.skillShot(lane)
 	end

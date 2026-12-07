@@ -27,7 +27,17 @@ local eventRemote: RemoteEvent? = nil
 
 -- Argument kinds: "num" finite number; "bool"; "side" L|R; "bumper" L|R|Nest; "lane" 1..4; "eye" 1..2; "egg" 1..3;
 -- "id" integer 0..65535; "slot" integer 1..255; "pedestal" a pedestal id; "x"/"y"/"t" the claim position and time.
-type Spec = { args: { string }, perSec: number?, burst: number?, reject: ((PState, { any }) -> ())? }
+type Spec = { args: { string }, perSec: number?, burst: number?, reject: ((PState, { any }, string?) -> ())? }
+
+-- Game-1 beats: a rejected claim (lag, a far position) tells the client so Hunt/Tutorial re-arms the beat instead of
+-- moving on to a step the server will refuse. "Done" (already done, or not in the tutorial) needs no retry.
+local function tutorialReject(step: string): (PState, { any }, string?) -> ()
+	return function(ps: PState, _a: { any }, reason: string?)
+		if reason ~= "Done" then
+			Net.send(ps, "TutorialAck", { step = step, ok = false, reason = reason })
+		end
+	end
+end
 
 local SPECS: { [string]: Spec } = {
 	Launch = { args = { "num", "bool" }, perSec = 4 },
@@ -61,9 +71,9 @@ local SPECS: { [string]: Spec } = {
 	},
 	RexBonk = { args = { "x", "y", "t" }, perSec = 4 },
 	GiantTouch = { args = { "slot", "x", "y", "t" }, perSec = 10 },
-	TutorialCatch = { args = { "num", "num", "x", "y", "t" }, perSec = 4 },
-	TutorialGrow = { args = { "x", "y", "t" }, perSec = 4 },
-	EchoBonk = { args = { "num", "num", "x", "y", "t" }, perSec = 4 },
+	TutorialCatch = { args = { "num", "num", "x", "y", "t" }, perSec = 4, reject = tutorialReject("Catch") },
+	TutorialGrow = { args = { "x", "y", "t" }, perSec = 4, reject = tutorialReject("Grow") },
+	EchoBonk = { args = { "num", "num", "x", "y", "t" }, perSec = 4, reject = tutorialReject("Echo") },
 	LanternUse = { args = {}, perSec = 0.1, burst = 1 },
 	Input = { args = {}, perSec = 2 },
 	Resync = { args = {}, perSec = 1 },
@@ -260,7 +270,7 @@ function Net.handlePlay(ps: PState, kind: any, ...: any): (boolean, string?)
 	local args, reason = validate(ps, kind, { ... })
 	if not args then
 		if spec.reject and reason ~= "BadArg" then
-			spec.reject(ps, { ... })
+			spec.reject(ps, { ... }, reason)
 		end
 		return false, reason
 	end
@@ -274,7 +284,7 @@ function Net.handlePlay(ps: PState, kind: any, ...: any): (boolean, string?)
 		return false, "Error"
 	end
 	if not okOrErr and spec.reject then
-		spec.reject(ps, args)
+		spec.reject(ps, args, why)
 	end
 	return okOrErr, why
 end

@@ -100,6 +100,8 @@ M.Rex = {
 	RampageSpeed = 30,
 	RampageRetarget = 2,
 	Area = { MinX = -70, MaxX = 70, MinY = 60, MaxY = 260 },
+	-- GDD 10.7: outside Rampage the Rex never goes below this y (the ghost floor, Ghost.MinWaypointY): flipper-zone safety.
+	CalmMinY = 88,
 	JackpotBase = 25000,
 	JackpotPerSec = 150,
 	JackpotMax = 250000,
@@ -280,7 +282,7 @@ M.Onboarding = {
 	-- TutorialGrowTime), game 1 stops saving every drain and ends normally. EchoFallbackGameCap covers a client that
 	-- never reaches GROW at all (seconds from the game start).
 	EchoFallbackAfter = 20,
-	EchoFallbackGameCap = 360,
+	EchoFallbackGameCap = 240,
 	-- Game 1's always-on kickbacks fire at most this many times per launch (anti-loop backstop).
 	Game1KickbackCap = 6,
 	ValidationSlack = 10,

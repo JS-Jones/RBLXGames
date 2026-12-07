@@ -77,6 +77,9 @@ function Onboarding.tryEchoBonk(ps: PState, ex: number, ey: number, x: number, y
 	ps.data.tutorialEchoDone = true
 	Score.add(ps, Config.Rex.EchoPoints, "EchoBonk", { echo = true, noMult = true, noSurge = true, x = ex, y = ey })
 	Net.send(ps, "TutorialAck", { step = "Echo", ok = true })
+	if Sys.TableRules then
+		Sys.TableRules.endGame1Kickbacks(ps)
+	end
 	return true, nil
 end
 

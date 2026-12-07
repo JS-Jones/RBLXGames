@@ -40,7 +40,6 @@ local stickInput: InputObject? = nil
 local stickOrigin = Vector2.zero
 local touches: { [InputObject]: boolean } = {}
 local pulseUntil = 0
-local buttonDown = 0
 
 local function viewport(): Vector2
 	local cam = workspace.CurrentCamera
@@ -64,7 +63,6 @@ local function releaseTouches()
 		Input.release(io)
 	end
 	table.clear(touches)
-	buttonDown = 0
 	resetStick()
 end
 
@@ -118,24 +116,16 @@ local function build()
 	scale.Parent = btn
 	flipScale = scale
 	btn.InputBegan:Connect(function(io: InputObject)
-		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
-			if io.UserInputType == Enum.UserInputType.Touch then
-				pressTouch(io)
-			else
-				Input.press(btn)
-			end
-			buttonDown += 1
+		if io.UserInputType == Enum.UserInputType.Touch then
+			pressTouch(io)
+		elseif io.UserInputType == Enum.UserInputType.MouseButton1 then
+			-- the same source as a playfield click, so Input's InputEnded always releases it
+			Input.press("Mouse1")
 		end
 	end)
 	btn.InputEnded:Connect(function(io: InputObject)
 		if io.UserInputType == Enum.UserInputType.Touch then
-			if touches[io] then
-				buttonDown = math.max(0, buttonDown - 1)
-			end
 			releaseTouch(io)
-		elseif io.UserInputType == Enum.UserInputType.MouseButton1 then
-			Input.release(btn)
-			buttonDown = math.max(0, buttonDown - 1)
 		end
 	end)
 	btn.Parent = gui
@@ -177,6 +167,10 @@ function TouchControls.init()
 	if not UserInputService.TouchEnabled then
 		return
 	end
+	Input.onReleaseAll(function()
+		table.clear(touches)
+		resetStick()
+	end)
 	task.spawn(function()
 		local ok, err = pcall(build)
 		if not ok then
@@ -263,7 +257,7 @@ function TouchControls.update(_dt: number)
 	btn.Position = UDim2.new(1, -S.FlipMargin, 1, -S.FlipMargin)
 	btn.Text = if sim.state == "Plunger" then Content.Buttons.Hold else Content.Buttons.Flip
 	local s = 1
-	if buttonDown > 0 or Input.isHeld() then
+	if Input.isHeld() then
 		s = UI.Motion.PressScale
 	elseif os.clock() < pulseUntil and sim.state == "Plunger" then
 		s = 1 + 0.08 * (0.5 + 0.5 * math.sin(os.clock() * math.pi * 2 * 1.5))

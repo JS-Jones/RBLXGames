@@ -446,6 +446,18 @@ local function echoSavePending(ps: PState, run: GameRun): boolean
 	return now - run.startedAt <= O.EchoFallbackGameCap
 end
 
+-- Game 1's always-on kickbacks end at the Echo bonk (or when the Echo fallback expires); normal armed rules after.
+function TableRules.endGame1Kickbacks(ps: PState)
+	local run = ps.run
+	if not run or not run.kickbackUnlimited then
+		return
+	end
+	run.kickbackUnlimited = false
+	run.kickbackArmed = false
+	run.kickbackCapped = false
+	sendKickback(ps, run)
+end
+
 function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boolean, string?)
 	local run = ps.run
 	if not run or run.state ~= "Play" then
@@ -550,7 +562,10 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 	stats.catches += run.catches
 	stats.assists += run.assists
 	stats.rexBonks += run.rexBonks
-	table.insert(data.recentGames, { fossils = earned.total, score = gameScore, catches = run.catches + run.assists })
+	-- Game 1 (saved drains, tutorial rewards) would skew the hub averages: only games 2+ are recorded.
+	if not run.game1 then
+		table.insert(data.recentGames, { fossils = earned.total, score = gameScore, catches = run.catches + run.assists })
+	end
 	while #data.recentGames > 5 do
 		table.remove(data.recentGames, 1)
 	end
@@ -616,6 +631,9 @@ function TableRules.step(_dt: number)
 		end
 		-- Anti-loop backstop: unlight the kickbacks after NoScoreDrainAfter s without a score; relight on the next score.
 		local run = ps.run
+		if run and run.kickbackUnlimited and run.game1 and not echoSavePending(ps, run) then
+			TableRules.endGame1Kickbacks(ps)
+		end
 		if run and run.state == "Play" and (run.kickbackArmed or run.kickbackUnlimited) then
 			local stale = noScoreFor(run, now) >= V.NoScoreDrainAfter
 			if stale ~= run.kickbackStale then
