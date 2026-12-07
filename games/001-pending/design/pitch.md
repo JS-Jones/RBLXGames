@@ -1,4 +1,4 @@
-# Pitch: Ghost Rex Pinball
+# Pitch: Be the Pinball: Ghost Rex
 
 ## Source
 - **Roll:** Get the highest score / A dinosaur valley / Pinball / Haunted grey-green / Enemies are invisible until they're close / Size-changing potions / Mode: not rolled (the creative director chooses; solo + friends is required)
@@ -51,101 +51,258 @@ The three candidates differ on all three axes: **who you control** (the ball / t
 - **30-second loop:** run to your post, stomp a flipper at the right time, dodge a ghost, cheer as the ball lights up the valley. Addictive because of co-op chaos and team saves.
 - **Risk:** it's weak solo (one player can't cover both flippers), most players are idle while the single ball is far away, and running avatars are too slow for pinball timing. It's high-concept but has the most dead time.
 
-## The pick: Ghost Rex Pinball (candidate A)
+## The pick: Be the Pinball: Ghost Rex (candidate A)
 
-**Why A:** it's the only candidate where the surprising part, *you are the ball*, is both the thumbnail and the
-first 5 seconds of play. It's the most Roblox-native: your avatar is visible, there's physical comedy, and friends
-share one table. It also turns all six rolled answers into moment-to-moment decisions: whether to chase the
-shimmer, whether to take the potion, whether to risk the tiny lane. B is safer but avatar-less and generic-looking.
-C has too much dead time and fails solo. From B we keep server-wide social moments (jackpot banners). From C we keep
-the "giant valley-scale table" sense of size.
+### Revision 2 (concept try 2, after the idea rating of 6/10)
+The game-rater found the hook and the 30-second loop strong but the long loop too thin. This revision keeps the concept and adds the long loop:
+- **Ghost Dino Index.** Every ghost now has a visible rarity: 2 species x 7 tiers = 14 Index entries. You can equip up to 3 caught ghosts as companions that orbit your orb.
+- **Fossils currency and a Bone Shop.** Every game pays Fossils, including bad runs. The flat Ghost Log is folded in: 3 skins unlock through the Index and the rest are bought.
+- **Daily hooks.** A 7-day login streak plus 3 daily challenges, both very small.
+- **One escalating event, the Haunt Cycle (every 5 minutes).** It replaces the old standalone Ghost Surge: Calm, then Ghost Surge, then Rex Rampage, then a top-3 **Podium**. The cycle leader wears a **Crown** that a GIANT ball can bonk to steal points.
+- **Skill shot and the Spine Ramp.** A skill shot on launch, and one ramp with airtime that is scripted inside the 2D simulation.
+- **Scripted first game.** It guarantees a Rare catch, a GROW potion and a Rex bonk inside the first minute. It also has a 20 s ball save and an outlane kickback.
+- **New title, leading with the hook: "Be the Pinball: Ghost Rex".**
+- **Footprints get a mid-range warm/plain tint, and there's a LANTERN charge button.** The tint narrows the gamble without ending it.
+- **Cuts to pay for all this:**
+  - The Egg Nest stays at 3 eggs.
+  - The shop has 12 items: skins and trails only. Flip-burst and launch-effect cosmetics are cut.
+  - There are only 3 dino models (Raptor, Trike, Rex). Companions reuse the scaled-down Raptor and Trike.
+  - The friend save and "send a haunt" are out.
+  - All companions give the same kind of bonus.
 
-- **Hook:** "You ARE the pinball. Launch yourself across a haunted dinosaur valley, catch invisible ghost dinos, drink a potion to go GIANT and bonk the Ghost Rex for the jackpot."
-- **Player fantasy:** being a fearless glowing pinball that rockets around a spooky prehistoric valley, outsmarting
-  ghosts you can't see and showing your friends the giant jackpot bonk.
+- **Hook:** "You ARE the pinball. Launch yourself across a haunted dinosaur valley, catch invisible ghost dinos of every rarity, drink a potion to go GIANT and bonk the Ghost Rex for the jackpot."
+- **Player fantasy:** being a fearless glowing pinball that rockets around a spooky prehistoric valley with a gang of ghost dinos orbiting you. You outsmart ghosts you can't see, and you steal the crown from whoever is winning.
 
-- **Elements used**, and where each shows up in play:
-  - **Get the highest score:** each game is 3 balls (lives). The score climbs from bumpers, slingshots, R-O-A-R rollover lanes, ghost catches, Egg Nest eggs and the Rex Jackpot. The R-O-A-R lanes are four lanes at the top; lighting all four raises your bonus multiplier from x1 up to x5, and it resets on a drain. The HUD always shows your score, balls left, multiplier and your personal best. A live server leaderboard and an all-time global top-10 board stand on the cliff above the table. Beating your best triggers a big "NEW BEST!" celebration.
-  - **A dinosaur valley:** the table is a misty valley floor set between canyon cliffs, which act as the side rails. The **Bone Flippers** are two giant fossil dino tails. The **Skull Bumpers** are three fossil dino skulls; the middle skull has two small eye-socket tunnels. The **Rib Slingshots** are ribcages above the flippers. The **Tar Pit drain** glows green and bubbles. The plunger is a **bone catapult** in the right-side launch lane. The **Egg Nest** is the secret bonus room. Dead ferns, dead trees and fossil spines line the cliffs.
-  - **Pinball:** plunger launch (hold to charge, release), flippers, bumpers, slingshots, rollover lanes, outlanes, drain, a ball save (the first 8 s after each launch), and a bonus multiplier. This is the real genre, not a theme.
-  - **Haunted grey-green:** thick grey-green Atmosphere fog, cold moonlight, bone-white and moss-grey parts, neon-green accents on everything you can score on, and translucent glowing ghost dinos with green Highlights. The palette stays tight; the only off-palette colours are the potions (GROW toxic green, SHRINK pale bone-gold) and the rare Golden Raptor.
-  - **Enemies are invisible until they're close (the twist):** ghost dinos wander the table, and each one becomes visible only when a ball is within about 25 studs. It fades in with a shriek. Every client renders the reveal from the positions of the balls, so a friend's ball lights up ghosts for you too, which makes it fun to play near each other. Before a reveal, the only hints are faint glowing **mist footprints**, plus a **ground rumble** (camera shake and sound) that grows as a *big* ghost gets near. Three kinds share the same hint, which is why every chase is a gamble:
-    - **Ghost Raptor** (common): hitting it is a GHOST CATCH, +1,000 × multiplier, and adds +1 to your lifetime Ghost Log.
-    - **Golden Ghost Raptor** (rare, about 1 in 20 spawns): +10,000, sends a server-wide banner, and counts as a rare catch in the Ghost Log.
-    - **Ghost Rex** (one per server, always roaming): if it reveals next to a normal or tiny ball, it **GULPS** you. It holds you for 1.5 s, roars, wipes your lit R-O-A-R lanes and spits you hard toward the bottom of the table. That isn't an automatic drain, and a good flip saves you. A **giant** ball instead **BONKS** it for the **REX JACKPOT**.
-  - **Size-changing potions (the bonus):** two bubbling flasks sit on pedestals at random spots. They're shared, so whoever touches one first takes it, and a new one respawns 12 s later. Grabbing one is a race against your friends.
-    - **GROW** (10 s, 3x size): bumpers score double, you shove other balls aside with a scripted impulse, you can't be gulped, and it's the only way to bonk the Ghost Rex. You're too big to enter the tunnels.
-    - **SHRINK** (10 s, 0.4x size): you fit through the eye-socket tunnels of the middle skull into the **Egg Nest**. There are 3 eggs and rolling into one cracks it for a random reward: +5,000, an extra ball, MEGA GROW (15 s) or **LANTERN** (every ghost is revealed to you for 10 s). Tiny balls get knocked around more and can slip through a wider share of the flipper gap. That's the risk.
-  - **Mode (chosen):** a **drop-in shared table** for 1-12 players. There's no waiting room: you join and you play. Each player runs their own endless 3-ball games side by side on the same table (a score race, free-for-all). On top of that sit two server-wide social systems:
-    - The **REX JACKPOT** board starts at 25,000, grows by 150 per second until someone bonks the Rex, then resets.
-    - **GHOST SURGE** fires every 2 minutes. The fog thickens, the music speeds up, 8 extra raptors spawn and points are x2 for 20 s, for everyone at once.
+### Elements used, and where each shows up in play
 
-- **Elements dropped**, and why: **none.** Every answer is kept and does something in moment-to-moment play: the twist
-  drives the chase-or-avoid gamble, and the potions drive the risk lanes and the jackpot. The clash between pinball
-  and the invisible enemies is the hook: in pinball you normally see everything, and here you can't.
+**Get the highest score**
+- Each game is 3 balls (lives). Score comes from:
+  - bumpers (100), slingshots (50) and R-O-A-R rollover lanes (500 each)
+  - the skill shot (5,000) and Spine Ramp runs (2,500, or 5,000 for a ramp combo)
+  - ghost catches (by rarity), Egg Nest eggs, crown steals, and the Rex Jackpot
+- Light all 4 R-O-A-R lanes to raise the bonus multiplier from x1 to x5. It resets on a drain.
+- The HUD always shows your score, balls left, multiplier, personal best and your daily challenge tracker.
+- Three leaderboards:
+  - the live server board, showing this cycle's points and each player's best;
+  - an all-time global top 10 on the cliff;
+  - the Haunt Cycle Podium every 5 minutes.
+- "NEW BEST!" gets a big celebration.
 
-- **Controls (desktop, mobile, gamepad):**
-  - **Hold-and-release LAUNCH** in the plunger lane.
-  - **FLIP:** one giant button bottom-right on mobile (about a third of the screen height), Space or left click on desktop, A or R2 on gamepad. It fires both flippers, but only *your* ball is launched by them.
-  - **NUDGE:** the thumbstick, WASD or the left stick gives a gentle steering force, so you aim at footprints and potions.
-  - A **PERFECT FLIP** window (the ball within the flipper's sweet spot) gives +30% power, a green burst and a ding.
+**A dinosaur valley**
+- The table is a misty valley floor between canyon cliffs, which act as the side rails.
+- **Bone Flippers:** two giant fossil tails.
+- **Skull Bumpers:** three fossil skulls. The middle one has two small eye-socket tunnels.
+- **Rib Slingshots:** two ribcages above the flippers.
+- **Tar Pit:** the glowing green drain.
+- **Bone catapult:** the plunger, in the right-side launch lane.
+- **Spine Ramp:** a giant fossil backbone that climbs the left cliff and drops you through a stone Rex skull's open jaws onto the upper table.
+- **Egg Nest:** the secret bonus room.
+- **The Cliff:** above the table. It holds the leaderboards, the Podium and the jackpot board.
 
-- **Build notes (feasibility):** Parts and code only; no meshes.
-  - Dinos, skulls and flippers are chunky block-and-wedge models.
-  - Each player's ball is a **client-network-owned Ball part** with the avatar visible inside. The avatar is welded, massless and kept upright. The ball is a clear glass orb with a coloured rim, a trail and a name tag.
-  - The table floor is flat or gently tilted, with a **scripted "downhill" force**, speed caps, an invisible ceiling so the ball never leaves the table, and an anti-stuck nudge if the ball sits still for 3 s.
-  - **Flippers, bumpers and slingshots apply scripted impulses on the owning client.** We don't rely on physical flipper collisions, which tunnel on Roblox. Flipper swings are animated locally for the player who pressed, and other players see a flip burst on that player's ball.
-  - **Balls don't collide with each other.** A giant ball's shove is a scripted impulse relayed by the server.
-  - The **server owns** score, ghosts (server-moved, non-colliding), potions, the jackpot and events. It awards points from proximity checks on replicated ball positions, with speed and teleport sanity checks. Clients only send FLIP, LAUNCH and NUDGE input.
-  - Data: personal best, lifetime ghosts, golden catches and unlocked skins (`Lib.Data`), plus an OrderedDataStore all-time top 10.
+**Pinball**
+- **Skill-shot launch.** Hold to charge, then release. The charge meter has a green window and one R-O-A-R lane is lit at random. Release in the window and you roll through the lit lane: SKILL SHOT +5,000, and that letter lights up.
+- The rest of the table: flippers, bumpers, slingshots, the ramp, rollovers, outlanes and the drain.
+- Ball save: 8 s after each launch (20 s in your first game).
+- Bonus multiplier.
 
-- **First 60 seconds:**
-  1. **0-4 s:** the camera swoops from the moonlit valley rim down over the foggy table. Glowing skull bumpers flash, friends' orbs bounce, and a huge translucent Ghost Rex flickers into view beside someone's ball and fades away. A title card reads: "GHOST REX PINBALL: YOU are the ball!"
-  2. **4-8 s:** you're inside a glowing orb in the bone catapult. The prompt says "HOLD to charge, RELEASE to launch", with a big pulsing button on mobile. You release, the catapult cracks and you rocket up the launch lane, rattling over a R-O-A-R lane (+500, the letter lights up).
-  3. **8-18 s:** you pinball between the Skull Bumpers: DING DING DING, +100 numbers, a green flash and a little camera shake. "BALL SAVE" glows around you. You roll toward the Tar Pit and the FLIP button pulses with a "TAP FLIP!" prompt. You tap, the bone tail swings, a "PERFECT FLIP!" burst fires and you fly back up.
-  4. **18-30 s:** glowing footprints appear in the fog ahead, with a hint: "Footprints = a hidden ghost. Steer into it!" You nudge closer and a Ghost Raptor fades in with a shriek. You hit it: "GHOST CAUGHT! +1,000". A spirit fossil flies into your Ghost Log counter: "1/10 to unlock the Bone Orb".
-  5. **30-42 s:** a GROW potion bubbles on a pedestal and a friend is heading for it too. You nudge in first: WHOOMP, you're 3x size, bumpers score double and you shove your friend aside. A toast reads: "GIANT! Find the Ghost Rex and BONK it!" The REX JACKPOT board on the cliff reads 31,200 and is climbing.
-  6. **42-52 s:** the ground starts rumbling harder. The Ghost Rex reveals right in front of you, roaring. You're still giant, so BONK: "REX JACKPOT +31,200!" A server-wide banner shows your name and confetti fills the screen. (If the potion had run out, the Rex would have gulped you and spat you at the tar pit, followed by a frantic flip.)
-  7. **52-60 s:** you miss a flip and splash into the Tar Pit: "BALL 2 OF 3. 4,100 to beat your best!" You relaunch instantly. On the way up you notice a pale SHRINK flask and the two tiny glowing tunnels in the skull's eyes. *What's in there?*
+**Haunted grey-green**
+- Grey-green Atmosphere fog, cold moonlight, bone-white and moss-grey parts.
+- Neon green on everything you can score on.
+- Translucent glowing ghost dinos.
+- Off-palette colours are reserved for things that matter: the potions, and the rarity colours of ghosts, footprints, companions and the crown.
 
-- **Why it's popular:**
-  - **Thumbnail hook:** a kid's avatar inside a glowing orb, blasting off a giant bone flipper, with a huge green ghost T-rex face bursting out of the fog. "YOU ARE THE PINBALL" reads in one second and is unlike anything on the front page.
-  - **Trend fit:** dinosaurs plus spooky-cute horror-lite (both evergreen with 9-16 year olds), collect-the-rare-one (Golden Raptor, Ghost Log), and short sessions that work on phones.
-  - **Social:** friends share one table, see each other's avatars flying around, race for potions, light up ghosts for each other, and steal the jackpot from each other. Server banners turn every big moment into a show-off moment. There's a live leaderboard and a global top 10 to brag about.
-  - **Controls:** one big button plus a thumbstick, so it's instantly playable on a phone.
+**Enemies are invisible until they're close (the twist)**
 
-- **Why it's addictive:**
-  - **30-second loop with tension:** every drain is a near-miss you could have saved, and every pair of footprints is a gamble.
-  - **Variable rewards:** you never know whether a reveal is a raptor, a golden raptor or the Rex. Potion spawns are random, the Egg Nest eggs are a mystery, and the Rex Jackpot keeps growing while everyone watches it.
-  - **Visible progression:**
-    - Your personal best, always on the HUD.
-    - The **Ghost Log**: lifetime catches unlock 6 orb skins and trails at 10 / 25 / 50 / 100 / 250 catches plus 1 golden catch: Bone, Amber, Moss, Moonstone, Tar and Golden.
-    - Leaderboards.
-  - **One more ball:** a 3-ball game takes 2-4 minutes. The results screen shows "X points from your best" and the next skin's progress, with an instant PLAY AGAIN. Ghost Surge every 2 minutes always feels about to happen.
+Ghost dinos roam the table and only fade in when a ball comes within about 25 studs. Any ball reveals them, so a friend's ball lights them up for you too.
 
-- **Out of scope:**
-  - Multiple tables, true multiball, tilt penalties and table upgrades.
-  - Pets, trading, shops, Robux products, quests and daily rewards.
-  - Flying ghost pteros, ghost trikes and any third kind of potion.
-  - Ball-to-ball physics collisions, custom avatar animations, meshes and imported models.
-  - Story cutscenes beyond the 4 s intro swoop.
+*Approaching a ghost: the hint ladder.* The hints narrow the gamble but never settle it.
+- **Far (over 45 studs):** faint footprints, the same for every ghost.
+- **Mid-range (25-45 studs):** the footprints are tinted **plain** (grey-green) or **warm** (pale gold). Plain means Common or Uncommon. Warm means Rare or better, *or the Ghost Rex*. Warm is exciting and risky at the same time.
+- **Under 30 studs, Rex only:** a ground rumble (camera shake and sound). Warm footprints with no rumble mean a rare catch; warm footprints that rumble mean the Rex, so you run (or bonk it, if you're GIANT).
 
-- **Roblox description** (≤ 1000 chars, family friendly):
+*The reveal.*
+- A shriek and a rarity-coloured burst, plus a nameplate such as **"EPIC! Moon Trike"**.
+- Higher rarities flee faster.
+- Each revealed ghost fades away 8 s after its first reveal if nobody catches it, so there's urgency.
+- Ghosts are shared, so friends race each other to a rare one.
 
-> YOU are the pinball! Launch yourself across a spooky, foggy dinosaur valley and rack up the highest score.
+*The Ghost Dino Index (the collection).*
+- 2 catchable species x 7 rarity tiers = 14 entries.
+- Species, built as 2 models: the **Raptor** (fast, 65% of spawns) and the **Trike** (slow and bulky, 35% of spawns, 1.5x points).
+- Rarity is rolled when a ghost spawns. The odds table is visible in the Index panel:
+
+  | Tier | Name | Odds | Points | Fossils |
+  |------|------|------|--------|---------|
+  | Common | Fog | 50% | 1,000 | 2 |
+  | Uncommon | Moss | 25% | 1,500 | 3 |
+  | Rare | Bone | 14% | 2,500 | 5 |
+  | Epic | Moon | 7.5% | 5,000 | 10 |
+  | Legendary | Ember | 2.9% | 10,000 | 25 |
+  | Golden | Golden | 0.5%, about 1 in 200 | 25,000 | 50 |
+  | Mythic | Shadow | 0.1%, 1 in 1,000 | 50,000 | 150 |
+
+- Golden and Shadow catches trigger a server-wide banner.
+- Each tier is one palette, size, Highlight and particle preset applied to the same 2 models.
+
+*The Index panel.*
+- Missing entries show as silhouettes, with a counter like "9/14" and each entry's odds.
+- Your catch count per entry is shown.
+
+*Companions.*
+- Equip up to **3 caught entries** as tiny ghosts (the same models at 0.25 scale) that orbit your orb. Everyone sees them.
+- Each companion gives **+Fossils %** by rarity: 1 / 2 / 3 / 5 / 7 / 10 / 15%.
+- The bonus is to Fossils, not score, so the leaderboards stay skill-based.
+
+*The Ghost Rex.* There's one Rex per server and it isn't collectible.
+- A normal or tiny ball it reveals next to gets **GULPED**: held for 1.5 s, the lit R-O-A-R lanes are wiped, and the ball is spat hard toward the drain. That's savable with a good flip.
+- A **GIANT** ball **BONKS** it for the **REX JACKPOT**.
+
+**Size-changing potions (the bonus)**
+- Two shared flask pedestals: first touch wins, and a new flask respawns 12 s later.
+- **GROW** (10 s, 3x size):
+  - bumpers score double;
+  - you shove other balls with a scripted impulse;
+  - you can't be gulped;
+  - it's the only way to bonk the Rex for the jackpot or bonk the **Crown**;
+  - you're too big for the eye tunnels.
+- **SHRINK** (10 s, 0.4x size):
+  - you fit through the skull's eye tunnels into the **Egg Nest**, where 3 eggs each crack for one random reward: +25 Fossils, +1 LANTERN charge, MEGA GROW (15 s) or +1 ball;
+  - tiny balls get knocked around more and drain more easily.
+
+**LANTERN (a small second button, shown only while you hold charges)**
+- Reveals every ghost within 60 studs, with its rarity, for 5 s.
+- You can hold up to 3 charges. They come from the Egg Nest, the login streak and daily challenges.
+
+**Fossils and the Bone Shop (the economy)**
+- **Every game pays Fossils:**
+  - score / 200, plus per-catch Fossils by rarity (see the Index table), plus 15 per Rex bonk;
+  - companion bonus %, Podium bonuses and challenge rewards on top;
+  - a **minimum of 20 per game**, so a bad run still moves you forward. A typical early game pays 80-200.
+- **The Bone Shop** is one UI panel with 12 items: 8 orb skins and 4 trails. Prices run from 150 (about 2 games in) to 8,000 (about 3 hours in). No Robux.
+- **3 more skins unlock only through the Index:** Moss Orb at 5 entries, Moon Orb at 10, and the Spectral Orb for completing all 14.
+- **The results screen is the hub:**
+  - Fossils earned count up, shown next to "X points from your best" and "Next unlock: Amber Orb, 40 Fossils to go";
+  - INDEX, SHOP and PLAY AGAIN buttons;
+  - a challenge tick list.
+
+**Daily hooks (both kept tiny)**
+- **Login streak (7 days):** a chest popup on join.
+  - Day by day: 50 / 75 / 100 / 100 + 1 Lantern / 150 / 200 / 300 Fossils.
+  - Day 7 also gives a **Rare Lure**: a guaranteed Rare-or-better ghost spawns near you in your next game.
+  - Missing a day resets the streak to day 1.
+- **3 daily challenges** from a pool of 12 simple counters tied to events the game already fires. Examples: catch 5 ghosts, bonk the Rex, ride the Spine Ramp 3 times, hit a skill shot, light R-O-A-R twice in one ball, crack 2 eggs, steal the crown, land on the Podium, get 3 Perfect Flips in a row.
+  - Each pays 50-100 Fossils, plus 100 more for completing all 3.
+  - A small HUD tracker shows progress mid-game.
+
+**Mode (chosen): a drop-in shared table with one escalating Haunt Cycle**
+
+1-12 players share one table with no waiting room. Each player runs their own endless 3-ball games, and the whole server shares one **5-minute Haunt Cycle**. A cliff board always shows the phase and a countdown.
+
+| Time | Phase | What happens |
+|------|-------|--------------|
+| 0:00-2:00 | **Calm** | Normal ghosts. 4 roam, plus 1 per 2 players, up to 10. |
+| 2:00-2:20 | **Ghost Surge** | The fog thickens, 8 extra ghosts appear, and all points are x2. |
+| 2:20-4:30 | **Rising** | The Rex roams faster, the rumble range grows, and the HUD shows "REX RAMPAGE IN 1:30". |
+| 4:30-5:00 | **REX RAMPAGE** | The Rex turns visible (the only time it is) and charges around. 3 extra GROW potions spawn, and the jackpot pays double. |
+| 5:00 | **PODIUM** | 8 s. The top 3 cycle scorers appear on the cliff podium as their own avatars, with a crown, a banner and +100 / +60 / +30 Fossils. Then the cycle restarts. |
+
+- **REX JACKPOT:** starts at 25,000 and grows by 150 per second until someone bonks the Rex.
+- **Cycle points** are the points earned during the current 5-minute window, across games.
+- **The Crown** sits on the orb of whoever leads in cycle points.
+  - A GIANT ball that bonks the crowned orb makes a **CROWN STEAL**: it takes 10% of the leader's cycle points (at least 500) plus +2,500 game points.
+  - The victim gets a 5 s shield.
+  - Game scores and personal bests are never reduced, so stealing stings without ruining anyone's run.
+
+### Controls (desktop, mobile, gamepad)
+- **LAUNCH:** hold and release, with the skill-shot window.
+- **FLIP:** a huge button bottom-right on mobile; Space or left click on desktop; A or R2 on gamepad. It fires both flippers and only launches *your* ball.
+- **NUDGE:** the thumbstick, WASD or the left stick. It is gentle aiming, not driving.
+- **LANTERN:** a small button above FLIP, shown only while you hold charges; L, or Y on gamepad.
+- **PERFECT FLIP:** a sweet-spot window that adds +30% power.
+
+### Build notes (feasibility, all Parts and code)
+- **Table simulation:** a pure-Luau 2D table sim in `src/shared`, as the Producer's review notes specify. The owning client runs it at a fixed step, and the 3D orb is CFramed onto the table.
+  - Flippers, bumpers and slingshots are segments and arcs with scripted impulses.
+  - The **Spine Ramp** is a scripted path: an entry trigger, a tweened CFrame along the spine and out through the skull jaws, then an exit velocity. It has camera dip, speed lines and a whoosh.
+  - Balls don't collide with each other. The GIANT shove and the crown bonk are server-relayed impulses.
+- **Server authority:** the server owns score, cycle points, ghosts and their rarity, potions, the jackpot, the Haunt Cycle, the crown, Fossils and data. It validates reported hits with distance, rate and speed checks.
+- **Models: only 3 dinos** (Raptor, Trike, Rex), chunky blocks and wedges. Rarity tiers and companions are variants of those models.
+- **Podium avatars** come from the player's own avatar, built with `Players:CreateHumanoidModelFromUserId`.
+- **Data:** best score, Fossils, Index counts, owned and equipped items, companions, streak, daily challenges, lantern charges and a first-game flag (`Lib.Data`). An OrderedDataStore holds the all-time top 10.
+
+### First 60 seconds (a player's first game ever, scripted)
+1. **0-4 s:** the camera swoops from the moonlit rim over the foggy table. Friends' orbs fly off the Spine Ramp, and a green Ghost Rex flickers into view beside someone's ball and fades. A title card reads: "BE THE PINBALL! Ghost Rex".
+2. **4-9 s:** you're inside a glowing orb in the bone catapult, and the "O" lane is lit. The prompt reads: "HOLD... release in the GREEN!" The green window is wider in your first game. You release and get **SKILL SHOT +5,000**, and the letter O lights up.
+3. **9-18 s:** you bounce between the Skull Bumpers: DING DING, +100s, green flashes. A 20 s "BALL SAVE" glow surrounds you. Near the Tar Pit the FLIP button pulses: "TAP FLIP!" You get a PERFECT FLIP burst and fly up toward the pulsing Spine Ramp arrow.
+4. **~15-22 s (scripted):** **warm-tinted** footprints appear in your path, with the hint "Footprints = a hidden ghost. Warm ones are RARE!" You roll close, the ghost shrieks, and a rarity burst shows **"RARE! Bone Raptor"**. You catch it: +2,500, **"NEW! Ghost Index 1/14"**, +5 Fossils.
+5. **~25-32 s (scripted):** a GROW potion spawns on your path. Whoomp: you're GIANT and bumpers pay double. A toast reads: "GIANT! Bonk the Ghost Rex for the JACKPOT!" The jackpot board shows 31,200 and is climbing.
+6. **~35-45 s (scripted):** the Rex is steered toward you. The rumble builds and it reveals with a roar: **BONK! REX JACKPOT +31,200.** A server banner shows your name. You're now this cycle's leader, so a **crown drops onto your orb**: "You're the LEADER! Giants can steal your crown..."
+7. **45-60 s:** you slip into an outlane, but the first-game kickback fires ("SAVED!"). The HUD shows "Daily: Catch 5 ghosts 1/5" and "REX RAMPAGE IN 4:15". When the ball finally drains: "BALL 2 OF 3", with an instant relaunch. You've already seen a pale SHRINK flask and the glowing eye tunnels. *What's in there?*
+8. **End of the first game (about 3 min):** the results hub counts up 160 Fossils and shows "Bone Orb: you can afford it!" A tap on PLAY AGAIN starts the next game. The streak chest already gave you Day 1.
+
+### Why it's popular
+- **Thumbnail and icon:**
+  - The thumbnail: your avatar's face inside a glowing orb, three rarity-coloured ghost dinos orbiting it, and a huge green Rex jaw bursting out of the fog.
+  - The icon is a close-up of the face in the orb plus the jaws, with no table overview.
+  - "BE THE PINBALL" reads in one second, and nothing on the front page looks like it.
+- **Trend fit:** RNG rarity reveals and complete-the-Index collecting (the loop behind current hits), "steal" mechanics (the crown), dinosaurs and spooky-cute light horror, short phone-friendly sessions.
+- **Social:**
+  - one shared table with visible avatars and companions;
+  - potion races, and ghosts that friends light up for each other;
+  - shared rare ghosts that friends race to catch;
+  - the crown to steal, a Podium every 5 minutes with real winners, and Rex Rampage, where the whole server chases one monster.
+- **Show-off:**
+  - companions and skins that persist and are visible on your orb;
+  - Golden and Shadow banners;
+  - the crown;
+  - your own avatar standing on the Podium.
+
+### Why it's addictive
+- **30-second loop with tension:**
+  - every drain is a savable near-miss;
+  - every pair of footprints is a graded gamble (plain, warm, or warm with a rumble);
+  - the skill shot and ramp combos reward mastery.
+- **Variable rewards:**
+  - a 7-tier rarity roll on every reveal, with 1-in-200 and 1-in-1,000 chases;
+  - random Egg Nest rewards and random potion spawns;
+  - a climbing jackpot, and Rampage double payouts.
+- **Visible progression with a goal gradient:**
+  - the Index "x/14";
+  - always a next shop unlock a few games away, since every game pays at least 20 Fossils;
+  - skins unlocked by the Index;
+  - companion upgrades as you catch rarer tiers;
+  - your personal best.
+- **Session hooks:**
+  - the 7-day streak with a Rare Lure on day 7;
+  - 3 daily challenges with a HUD tracker;
+  - a Haunt Cycle that is always counting down to the next Rampage and Podium.
+- **One more game:** 2-4 minute games, then a results hub that shows "X points from your best", "Y Fossils to the next unlock" and the challenge ticks, with instant PLAY AGAIN.
+
+### Out of scope
+- Multiple tables, true multiball, tilt penalties and table upgrades.
+- Trading, pets beyond the orbiting ghost companions, rebirth, Robux products and gamepasses.
+- More than 2 catchable species, flying ghost pteros, a collectible Rex, and companion abilities beyond the flat Fossil %.
+- Any third kind of potion, more than 3 Egg Nest eggs, and a second ramp.
+- The friend save, sending haunts to other players, weekly or seasonal events, quests beyond the 3 dailies, and a shop inside the world. The shop is a UI panel.
+- Flip-burst and launch-effect cosmetics, ball-to-ball physics collisions, custom avatar animations, meshes and imported models.
+- Story cutscenes beyond the 4 s intro swoop.
+
+### Roblox description (≤ 1000 chars, family friendly)
+
+> BE THE PINBALL! Launch yourself across a spooky dinosaur valley and get the highest score.
 >
 > HOW TO PLAY
-> - HOLD to charge the bone catapult, RELEASE to launch.
-> - Bounce off the glowing skull bumpers and light the R-O-A-R lanes to raise your multiplier.
-> - Tap FLIP to swing the giant fossil tails, and don't fall in the Tar Pit! You get 3 balls.
-> - Steer toward glowing footprints: ghost dinosaurs are INVISIBLE until you get close! Catch Ghost Raptors for points, and hunt the rare Golden Raptor.
-> - Watch out for the Ghost Rex. It will GULP you up!
-> - Grab a GROW potion to go GIANT and bonk the Ghost Rex for the REX JACKPOT.
-> - Grab a SHRINK potion to sneak into the secret Egg Nest.
+> - HOLD to charge, then release in the GREEN for a Skill Shot.
+> - Tap FLIP to swing the giant fossil tails. Don't fall in the Tar Pit! You get 3 balls.
+> - Ride the Spine Ramp and bounce off the skull bumpers.
+> - Ghost dinos are INVISIBLE until you get close! Follow the footprints, catch them and roll their rarity, from Common up to the 1-in-1,000 Shadow.
+> - Fill your Ghost Index and pick 3 ghosts to orbit your ball.
+> - Drink GROW to go GIANT and bonk the Ghost Rex for the JACKPOT. Drink SHRINK to sneak into the secret Egg Nest.
+> - Every game earns Fossils. Buy new orbs and trails in the Bone Shop.
 >
-> Play with friends on the same table, race them to the potions, and beat their score. Catch ghosts to unlock new orbs and trails, and get your name on the all-time leaderboard!
+> Every 5 minutes it's REX RAMPAGE! Top 3 players win the Podium. The leader wears a crown, and giants can steal it!
 >
-> Works on phone, tablet, computer and console.
+> Daily rewards and challenges. Play with friends on phone, tablet, PC or console.
 
 ## Producer review
 
@@ -176,3 +333,14 @@ the "giant valley-scale table" sense of size.
      must not crowd the flippers, and ghosts, potions and the Egg Nest entrance need room.
   6. **First 10 seconds:** the intro swoop must show a ghost reveal and an orb flying. That's the hook, so it can't be
      skipped before it has played for 3 s.
+
+**Producer review (concept try 2): APPROVED, with notes for pre-production.**
+- The revision answers the rater's long-loop gaps without changing the hook, and still drops no rolled answer. The
+  added scope is large but made of cheap layers on top of one core (2 models x 7 tiers, one shop panel, counters on
+  events that already fire). The core table simulation remains the critical path, and production must build it first.
+- **Fairness note (game-designer):** in a busy server, a new player's scripted first-game Rex bonk must NOT reset the
+  shared Rex Jackpot that veterans are chasing. Use a **tutorial Rex Echo** that only the new player sees and that pays a
+  fixed tutorial jackpot (for example 25,000). Leave the server Rex and jackpot untouched. The crown can still drop on
+  them if their cycle points lead.
+- **Scope guard (everyone):** anything that threatens the core feel (flip, launch, camera, nudge, reveal) wins over
+  long-loop extras. If production runs short, the extras ship lean, but the core never ships weak.
