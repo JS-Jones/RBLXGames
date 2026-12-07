@@ -278,7 +278,14 @@ local function startCharge()
 	local t0 = os.clock()
 	task.spawn(function()
 		while token == chargeToken do
-			local charge = math.clamp((os.clock() - t0) / math.max(0.2, chargeTime), 0, 1)
+			-- a release below MinCharge fires no event: stop as soon as the sim says it isn't charging
+			local pl = Ctx.plunger()
+			if os.clock() - t0 > 0.05 and not pl.charging then
+				return
+			end
+			local charge = if pl.charging
+				then math.clamp(pl.charge, 0, 1)
+				else math.clamp((os.clock() - t0) / math.max(0.2, chargeTime), 0, 1)
 			play("Flip", 0.6 + 0.6 * charge, 0.3, { exempt = true })
 			if charge >= 1 then
 				return
@@ -480,6 +487,28 @@ local function wire()
 	Ctx.on("StuckKick", function()
 		play("Flip", 0.8, 0.4)
 	end)
+	-- audio.md "Phase 4B event audit": the teleport to the plunger gets the same thunk
+	Ctx.on("BallRescue", function()
+		play("Flip", 0.8, 0.4)
+	end)
+	Ctx.on("BallReset", function()
+		play("Flip", 0.8, 0.4)
+	end)
+	local kickArmed: boolean? = nil
+	Ctx.on("GameStart", function()
+		kickArmed = nil
+	end)
+	Ctx.on("KickbackArmed", function(p)
+		local armed = p.armed == true
+		if armed and kickArmed == false and p.silent ~= true and not g1() then
+			play("Ding", 1.498, 0.3)
+		end
+		kickArmed = armed
+	end)
+	Ctx.on("NestDenied", function()
+		play("Drain", 2.0, 0.3)
+		play("Flip", 0.7, 0.5)
+	end)
 	Ctx.on("Drain", function()
 		stopCharge()
 		play("Drain", 1.0, 0.8)
@@ -551,7 +580,54 @@ local function wire()
 			play("Reveal", r.pitch, r.volume * 0.5, { parent = atTable(p.x, p.y, 4) })
 		end
 	end)
+	-- ghosts I revealed (for the flee whoosh and the got-away bloop)
+	local mine: { [number]: boolean } = {}
+	Ctx.on("GhostReveal", function(p)
+		if type(p.id) == "number" then
+			-- ids are reused by the server, so every reveal overwrites the flag
+			mine[p.id] = if Ctx.isMe(p.by) or p.private == true then true else nil
+		end
+	end)
+	Ctx.on("GhostFlee", function(p)
+		if type(p.id) ~= "number" or not mine[p.id] then
+			return
+		end
+		local parent: BasePart? = nil
+		local vis = Ctx.huntCall("GetVisible")
+		if type(vis) == "table" then
+			for _, g in vis do
+				if type(g) == "table" and g.id == p.id then
+					parent = atTable(g.x, g.y, 6)
+					break
+				end
+			end
+		end
+		play("Whoosh", 1.6, 0.3, { parent = parent })
+	end)
+	Ctx.on("GhostFade", function(p)
+		if type(p.id) == "number" and mine[p.id] then
+			mine[p.id] = nil
+			play("Drain", 1.8, 0.25)
+		end
+	end)
+	Ctx.on("GhostGone", function(p)
+		local id = p.id
+		if type(id) ~= "number" then
+			return
+		end
+		if p.reason == "Fade" then
+			-- GhostFade may arrive just after; let it play its bloop first
+			task.delay(1, function()
+				mine[id] = nil
+			end)
+		else
+			mine[id] = nil
+		end
+	end)
 	Ctx.on("GhostCatch", function(p)
+		if type(p.id) == "number" then
+			mine[p.id] = nil
+		end
 		local tier = math.clamp(math.floor(num(p.tier, 1)), 1, 7)
 		play("Catch", CATCH_PITCH[tier], 0.7)
 	end)
@@ -952,6 +1028,17 @@ function Audio.Start()
 	Sfx.Init(AudioIds :: any)
 	wire()
 	startCalm()
+	-- a late joiner who arrives during the Rampage hears the Rampage (never in game 1)
+	task.delay(3, function()
+		if Ctx.gameState("CyclePhase") == "Rampage" and track ~= "Rampage" and not Ctx.isGame1() then
+			if hasMusic("Rampage") then
+				track = "Rampage"
+				Sfx.PlayMusic("Rampage", { volume = baseVolume(), fade = 1.0 })
+			else
+				Sfx.SetMusic({ speed = 1.189, fade = 1.0 })
+			end
+		end
+	end)
 end
 
 return Audio

@@ -114,7 +114,7 @@ local function buildSide(parent: Instance, steps: { Step }, rng: Random)
 end
 
 -- The far valley: three rings of huge rock around the table. Each ring is stepped strata that taper upward, with a
--- few tall needle spires for a jagged skyline, and each ring is tinted further toward Mist (aerial perspective on top
+-- peaked ridge caps and leaning crags for a jagged skyline, and each ring is tinted further toward Mist (aerial perspective on top
 -- of the Atmosphere), so the depth reads even on a phone.
 local function buildFarRings(parent: Instance, rng: Random)
 	local centre = Vector2.new(10, -40)
@@ -164,25 +164,38 @@ local function buildFarRings(parent: Instance, rng: Random)
 				ox += rng:NextNumber(-w * 0.12, w * 0.12)
 				oz += rng:NextNumber(0, d * 0.1)
 			end
-			-- every third chunk grows a needle spire (2 stacked blocks), breaking the skyline
-			if (i + ri) % 3 == 0 then
-				local sh = hgt * rng:NextNumber(0.45, 0.8)
-				local sw = w * rng:NextNumber(0.16, 0.24)
-				local sx = rng:NextNumber(-w * 0.3, w * 0.3)
+			-- a rolled ridge block on the cap gives a peaked, broken skyline instead of flat-topped boxes
+			if (i + ri) % 2 == 0 then
+				local rs = math.min(lw, ld) * 0.75
 				Util.part(parent, {
-					Name = "FarSpire",
-					Size = Vector3.new(sw, hgt * 0.7 + sh * 0.6, sw * 1.1),
-					CFrame = cf * CFrame.new(sx, (hgt * 0.7 + sh * 0.6) / 2 - 6, d * 0.2)
-						* CFrame.Angles(0, math.rad(rng:NextNumber(0, 40)), math.rad(rng:NextNumber(-3, 3))),
+					Name = "FarPeak",
+					Size = Vector3.new(lw * 0.9, rs, rs),
+					CFrame = cf * CFrame.new(ox, y - rs * 0.15, oz) * CFrame.Angles(math.rad(45), 0, math.rad(rng:NextNumber(-12, 12))),
+					Color = tint(C.StoneLight),
+					Material = M.Stone,
+					CastShadow = false,
+				})
+			end
+			-- every third chunk grows a leaning crag (a stocky stack topped by a diamond peak)
+			if (i + ri) % 3 == 0 then
+				local sh = hgt * rng:NextNumber(0.35, 0.6)
+				local sw = w * rng:NextNumber(0.22, 0.3)
+				local sx = rng:NextNumber(-w * 0.3, w * 0.3)
+				local lean = CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), math.rad(rng:NextNumber(0, 40)), math.rad(rng:NextNumber(-9, 9)))
+				local base = cf * CFrame.new(sx, -6, d * 0.2) * lean
+				local tall = hgt * 0.6 + sh
+				Util.part(parent, {
+					Name = "FarCrag",
+					Size = Vector3.new(sw, tall, sw * 1.1),
+					CFrame = base * CFrame.new(0, tall / 2, 0),
 					Color = tint(C.Stone),
 					Material = M.Stone,
 					CastShadow = false,
 				})
 				Util.part(parent, {
-					Name = "FarSpire",
-					Size = Vector3.new(sw * 0.6, sh * 0.5, sw * 0.6),
-					CFrame = cf * CFrame.new(sx + rng:NextNumber(-2, 2), hgt * 0.7 + sh * 0.6 + sh * 0.25 - 8, d * 0.2)
-						* CFrame.Angles(0, math.rad(rng:NextNumber(0, 40)), 0),
+					Name = "FarCrag",
+					Size = Vector3.new(sw * 0.72, sw * 0.72, sw * 0.9),
+					CFrame = base * CFrame.new(0, tall, 0) * CFrame.Angles(0, 0, math.rad(45)),
 					Color = tint(C.StoneLight),
 					Material = M.Stone,
 					CastShadow = false,

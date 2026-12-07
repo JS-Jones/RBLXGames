@@ -1,7 +1,9 @@
 # Game design: Be the Pinball: Ghost Rex
 
 Owner: game-designer. Phase 2, 2026-12-07. Built from `design/pitch.md` (Revisions 2 and 3, all Producer reviews),
-`design/decisions.md` and the try-3 section of `design/idea-rating.md`. The pitch's hook is unchanged: **you ARE the
+`design/decisions.md` and the try-3 section of `design/idea-rating.md`. **Rev 2 (Phase 4B design loop, 2026-12-07):**
+synced to the Producer's M1 decisions (`design/decisions.md`, `reviews/m1-gate.md`, `reviews/round-2-qa.md`) and added
+section 24.3, Tuning targets (4B). Rev-2 edits are marked `(rev 2)`. The pitch's hook is unchanged: **you ARE the
 pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Ghost Rex.**
 
 **How to read this document**
@@ -33,6 +35,12 @@ pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Gh
 | 13 | **Medal Fossils are paid the moment you reach each tier**, not at the end of the cycle. | Instant feedback. The cycle-end screen only summarises. |
 | 14 | **One FLIP input fires both flippers on every platform.** There are no separate left/right flipper keys. | Fairness across phone, PC and console on shared leaderboards, and one big button on mobile. |
 | 15 | **The Haunt Cycle is 308 s:** 300 s of play phases plus an 8 s Podium phase. The podium snapshot is taken at 300 s. Points scored during the Podium phase count toward the next cycle. | It matches the pitch's table ("5:00 Podium, 8 s, then restart") and the audio plan's 5:08 restart. |
+| 16 | **(rev 2) Perfect window 0.02 s** (game 1 stays 0.12). | QA-03: contacts land 0-45 ms after a press because of the swing itself, so 0.06 counted nearly every hit. 0.02 gives a human-like Competent bot about 30% Perfects, the original target. |
+| 17 | **(rev 2) Game 1 sets no best score and isn't stored in `recentGames`.** Best score and NEW BEST start at game 2. | QA-11: game 1's unlimited saves score 3-10x a normal game, an unbeatable best for hours. It would also inflate the Next Goal averages. |
+| 18 | **(rev 2) Game 1 is bounded:** the save-everything rule and the unlimited kickbacks end at the Echo bonk, or by a server fallback (20 s overdue / 240 s into the game) that ends game 1 normally with no Echo jackpot. Kickbacks cap at 6 per launch in game 1. Target game 1 ≤ 5 min. | QA-05/QA-08 and the M1 gate: a game 1 whose tutorial never fires ran 10-12 min, and a kickback could loop forever. |
+| 19 | **(rev 2) Any kickback goes unlit after 60 s of play without a scored event**, and relights on the next score or relaunch. | A softlock backstop for every game, not just game 1. |
+| 20 | **(rev 2) Outside Rampage the Rex never goes below y = 88** (lunges clamp there) and wanders only waypoints with y ≥ 120; it can't gulp in its first 0.6 s after a reveal (tuning ladder in 24.3). | QA-12: the Rex parked on waypoints 1-3, right over the flippers, gulped every 14-19 s in Calm and wiped R-O-A-R too often. The flipper zone is meant to be safe outside Rampage (10.7). |
+| 21 | **(rev 2) A one-way outlane gate on each side rail** (24.3). | QA-04: 74% of drains were outlanes, mainly rail-hugging balls from the left orbit. |
 
 ---
 
@@ -82,13 +90,13 @@ Could upward. A Must item may ship lean, but it may not be cut.
 | Typical speeds | Full flipper shot 220 (Perfect 286); fall from the top to the flippers without contacts about 2.6 s, arriving at about 200 | derived |
 | Flipper response | **The flipper starts moving on the same rendered frame as the input.** Input handlers set the flipper target directly; the next sim steps in that frame swing it, and the flipper part is CFramed in the same `RenderStepped`. No network round trip. | `Flipper.UpTime` = 0.045 s full swing |
 | Flip impulse | Outgoing speed **150 (pivot) → 220 (tip)** along the flipper normal | `Flipper.ImpulseMin/Max` |
-| Perfect Flip window | The ball contacts the swinging flipper **≤ 0.06 s after the press** (game 1: 0.12 s). **+30%** speed, +250 points | `Flipper.PerfectWindow`, `PerfectWindowGame1`, `PerfectMult` |
+| Perfect Flip window | The ball contacts the swinging flipper **≤ 0.02 s after the press** (rev 2; game 1: 0.12 s). **+30%** speed, +250 points | `Flipper.PerfectWindow`, `PerfectWindowGame1`, `PerfectMult` |
 | Nudge (aim, not drive) | **24 studs/s² = 30% of gravity**, only while the ball's speed in the stick direction is below 70 studs/s | `Nudge.Accel`, `Nudge.MaxAssistSpeed` |
 | Camera | Flippers always on screen while ball y < 100; looks up-table above 140; blend between (section 7) | `Camera.*` |
 | Field of view (vertical) | Desktop **60°**, touch devices **70°**. Landscape only on mobile. | `Camera.FovDesktop`, `Camera.FovTouch` |
 | Drain → relaunch | Ball back in the plunger **0.9 s** after the drain; launch input accepted at **1.0 s**; a normal skill-shot charge launches by about **1.7 s**. Always **< 2 s**. | `Game.DrainAnimTime`, `Game.RelaunchReady` |
 | Ball life (playtest target) | Not flipping: ≤ 12 s average. A competent flipper on a phone: ≥ 40 s average. | |
-| Game length | 2.5–4 min (3 balls) | |
+| Game length | 2.5–4 min (3 balls). **(rev 2) Game 1: ≤ 5 min** (the Echo bonk by about 1:30, then free play; the server fallback caps the saved part at 240 s) | `Onboarding.EchoFallbackGameCap` |
 
 ### 2.2 Milestone M1: "the table" (the first production milestone, before any other layer)
 
@@ -210,6 +218,7 @@ OL = outlane, IL = inlane, RC = Spine Ramp channel, W = ghost waypoint, P = poti
 | `Drain` | Tar Pit | ball centre y < **6** with x < 90 | Drain event |
 | `SepL` / `SepR` | Outlane/inlane separator | capsule polyline r 1.2: (−76, 112) → (−76, 64) → (−35, 44); a rubber post r 2.5 at (−76, 112) | wall; the post has restitution 0.7. The last segment's capsule overlaps the flipper pivot circle, so there's no gap. |
 | `OutlaneL` / `R` | Outlane | the corridor x ∈ (−90, −76), y < 112 (12.8 wide inside) | leads straight to the drain. A GIANT ball can't enter. |
+| `OutlaneGateL` / `R` | (rev 2) One-way outlane gate | segment r 1 (−90, 138) → (−81, 124); mirror (90, 138) → (81, 124) | solid only for vy < 0 (like `LaneGate`); turns rail-hugging balls into the inlane. Numbers and tuning in 24.3 T2. |
 | `KickbackL` / `R` | Outlane kickback | trigger box x ∈ [−90, −77], y ∈ [18, 34], fires on a ball moving down | when armed: set x = −83, velocity (0, **240**). One shot (section 5.8). |
 | `InlaneL` / `R` | Inlane | corridor between `SepL` (x −76) and the slingshot side (x −60) | feeds the ball onto the flipper |
 | `SlingL` / `SlingR` | Rib slingshot | triangle A (−60, 104), B (−60, 70), C (−40, 58); rubber posts r 2 at A, B, C | **kicking face A→C** (its normal points up and toward the centre, (0.92, 0.40)); faces A→B and B→C are passive walls |
@@ -307,7 +316,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
   - size factor: SHRINK × 0.9, GIANT × 1.0.
 - **After the active window, while held up,** the flipper is a wall (restitution 0.35). That's the cradle.
 - **PERFECT FLIP:** a flip hit where
-  - (contact time − press time) ≤ **0.06 s** (game 1: **0.12 s**), **and**
+  - (contact time − press time) ≤ **0.02 s** (rev 2; game 1: **0.12 s**), **and**
   - the ball wasn't touching that flipper at the press (so no Perfects from a cradle), **and**
   - `t ≥ 0.35`, **and**
   - the ball was approaching the flipper at ≥ **30 studs/s**.
@@ -353,10 +362,19 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 - **Ball save:** a drain within **8 s** of the launch (game 1: **20 s**) is saved once per ball. The ball returns to the plunger
   in 0.5 s and **auto-launches** at charge 0.75 at 0.8 s (no skill shot). Event `BallSave`.
 - **Game 1 extra rule:** every drain before the Rex Echo bonk is saved, with no limit, so game 1 can't end before the hook
-  has been seen.
+  has been seen. **(rev 2) Server fallback:** the unlimited save stops if the bonk is **20 s overdue** (20 s after GROW
+  should have ended: grow start + 16 s + any GIANT pause) or the game is **240 s** old (`Onboarding.EchoFallbackAfter`,
+  `EchoFallbackGameCap`), whichever comes first. Game 1 then plays on with the normal rules and ends normally: **no Echo
+  jackpot**, `tutorialEchoDone` stays false, and gamesPlayed still becomes 1 at game over (the hub reaches stage 1). A
+  valid late `EchoBonk` is still accepted while the run lasts.
 - **Kickback:** armed by `RoarComplete`, for both outlanes, until it fires once or the ball drains. **In game 1 both
-  kickbacks are always armed (unlimited) and fire silently** (no toast). On firing: velocity (0, 240) up the outlane.
+  kickbacks are always armed (unlimited) and fire silently** (no toast) **until the Echo bonk (or the fallback above)**;
+  after that game 1 uses the normal ROAR-armed rule (rev 2). On firing: velocity (0, 240) up the outlane.
   Event `KickbackFire`.
+  - **(rev 2) Game-1 cap:** the unlimited kickbacks fire at most **6 times per launch** (`Onboarding.Game1KickbackCap`;
+    a ball-save relaunch is a new launch and relights them). The 7th is unlit (`KickbackArmed(false)`).
+  - **(rev 2) No-score backstop (every game):** after **60 s** of play without a scored event (`Validation.NoScoreDrainAfter`),
+    the kickbacks go unlit. Any score or a relaunch relights them (if they were lit before).
 - **Drain:** the ball sinks into the Tar Pit (0.6 s), the multiplier resets, balls left −1. The next ball appears in the plunger at
   0.9 s, and launch input is accepted at 1.0 s. After the last ball: `GameOver`.
 
@@ -611,12 +629,16 @@ and sound only, at half volume, 3D) plays for balls within 60. Everyone else see
   - Event `RexBonk`.
 - **Rex Jackpot:** starts at **25,000**, grows **150/s** while at least one non-AFK player has a ball in play, max **250,000**.
 - **Game-1 balls are invisible to the server Rex** (no lunge, gulp or bonk). Change 3.
+- **(rev 2) Flipper-zone safety outside Rampage:** a lunge moves the Rex only within y ≥ **88** (`Rex.LungeMinY`; the
+  Rampage hunt still uses `Rex.Area`, down to y = 60). The Rex wanders and respawns only at waypoints with y ≥ **120**
+  (`Rex.MinWaypointY`, so not waypoints 1-3). After a reveal the Rex roars for **0.6 s** before it can gulp
+  (`Rex.GulpArmDelay`; Calm and Rising only, never in Rampage). Target and ladder: section 24.3.
 
 ### 10.7 How the twist interacts with every other mechanic
 
 | Mechanic | Interaction |
 |----------|-------------|
-| Flippers | Ghosts never come below y = 88, so the flip is your aiming tool for catches; the flipper zone is always safe from the Rex except during Rampage (the Rex area goes down to y = 60). |
+| Flippers | Ghosts never come below y = 88, so the flip is your aiming tool for catches; the flipper zone is always safe from the Rex except during Rampage (the Rex area goes down to y = 60). (rev 2) Enforced: Rex lunges clamp at y ≥ 88 and it wanders only at y ≥ 120 outside Rampage. |
 | Nudge | Tuned so you can steer about 1–2 ball widths toward or away from prints during a fall, but you can't chase a ghost by driving. |
 | Bumpers and slingshots | They randomise your path; a bumper can throw you into a ghost or into the Rex. |
 | Spine Ramp | While riding you can't reveal, catch or be gulped. The exit (−52, 256) is next to waypoints 13, 14 and 17, so the ramp is a ghost-hunting route. |
@@ -1016,14 +1038,17 @@ has had no input in the last 60 s.
 | **3 Twist** | 1.5 s after the first flip hit, or 18 s after the launch | A **private tutorial ghost** (Bone Raptor) appears as warm footprints at whichever of waypoints 8/9/10 is nearest the ball's x. Prompt `Footprints`: "Footprints = INVISIBLE ghost! Roll in!" (rev 1) It reveals at 30, **doesn't flee**, drifts toward the ball's x at 8 studs/s along the row, has a body radius of 10 and never fades. Catch → the full **Rare** reveal and catch → +2,500, Index credit. | Not caught in 15 s: it moves to waypoint 2 (0, 96), just above the flippers |
 | **4 GROW** | 2.0 s after the catch | A **private GROW flask** appears, with prompt `Potion`: "Grab the GROW potion!" (rev 1). It appears 30 studs ahead of the ball along its velocity (clamped to x ∈ [−50, 50], y ∈ [90, 230], ≥ 14 from geometry), with a **magnet**: within 30 studs it pulls the ball at 120 studs/s². GROW lasts **16 s** in this beat. On drink, prompt `Giant`: "GIANT! Now BONK the Ghost Rex!" (rev 1) | Not drunk in 10 s: it re-spawns by the same rule |
 | **5 Rex Echo** | 1.0 s after GROW | The rumble ramps up over 1.5 s. The **Echo** fades in (0.4 s, roar) at the waypoint ≥ 50 from the ball (upper half preferred) and charges the ball in a straight line at 26 studs/s; bonk radius 12 + 14. **BONK! REX JACKPOT +25,000**, confetti, flash. | With < 3 s of GROW left: the GROW timer stops at 2 s and the Echo homes in at 60 studs/s until it bonks |
-| **6 Free play** | after the bonk | No more prompts. Ball save is 20 s; both kickbacks are always armed, silently; normal ghosts, potions and the Egg Nest are all live. | |
-| **End** | game over | Hub stage 1: about 160 Fossils count up; INDEX glows; "Pearl Orb: 40 Fossils to go" (rev 1); PLAY AGAIN | |
+| **6 Free play** | after the bonk | No more prompts. Ball save is 20 s; drains count again (3 balls); the kickbacks follow the normal ROAR-armed rule (rev 2); normal ghosts, potions and the Egg Nest are all live. | Bonk never comes: the server fallback (5.8, 20 s overdue / 240 s) starts free play without the jackpot |
+| **End** | game over | Hub stage 1: about 160 Fossils count up; INDEX glows; "Pearl Orb: 40 Fossils to go" (rev 1); PLAY AGAIN. **(rev 2)** No best score, no NEW BEST and no `recentGames` entry from game 1. | |
 
 - **Server validation:** `TutorialCatch` and `EchoBonk` are each accepted once per account (gamesPlayed = 0 and
   `tutorialEchoDone == false`), with the ball within the beat's radius of the reported Echo/ghost position + 10.
 - The private ghost and the Echo are rendered only on the new player's client.
 - **Leaving during game 1:** if the Echo was bonked, game 1 counts as played (gamesPlayed = 1). If not, game 1 replays on
   the next join.
+- **(rev 2) Length budget:** Swoop 4 s + launch about 5 s + Flip/Twist/catch about 30-45 s + GROW/Echo about 20 s puts the
+  bonk at about 1:30, and 3 balls of free play bring game 1 to 3.5-5 min. The 240 s fallback plus 3 normal balls bounds a
+  game 1 whose tutorial never fires at about 6 min worst case.
 
 ---
 
@@ -1210,7 +1235,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 |-------|------|---------|-------|
 | `gamesPlayed` | number | 0 | drives the onboarding stage |
 | `tutorialEchoDone` | boolean | false | the Echo jackpot is paid once |
-| `bestScore` | number | 0 | Echo excluded |
+| `bestScore` | number | 0 | Echo excluded. **(rev 2) Never written by game 1**; the first best comes from game 2 (its GameOver shows NEW BEST). No mid-game NewBest in game 1. |
 | `fossils` | number | 0 | the balance |
 | `fossilsLifetime` | number | 0 | telemetry and future use |
 | `index` | {[entryId]: number} | {} | catches + assists per entry |
@@ -1231,7 +1256,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 | `everEpic` | boolean | false | |
 | `lurePending` | string | "" | "", "Epic", "Legendary" or "Rare" |
 | `stats` | table | {catches=0, assists=0, rexBonks=0, medals={0,0,0}, podiums={0,0,0}, crownSteals=0} | the hub, and future badges |
-| `recentGames` | {fossils, score, catches} ×5 | {} | for the Next Goal estimates |
+| `recentGames` | {fossils, score, catches} ×5 | {} | for the Next Goal estimates. **(rev 2) Game 1 is skipped** (its saved play would inflate the averages). |
 
 The OrderedDataStore `BeThePinball_Best_v1` holds `userId → bestScore`.
 
@@ -1253,6 +1278,8 @@ The OrderedDataStore `BeThePinball_Best_v1` holds `userId → bestScore`.
 | GIANT ball resting in the flipper V | Allowed (it can't drain through 12.1 studs); flipping launches it; when GROW ends it fits again. |
 | A potion taken in a game-1 player's tutorial | The tutorial potion is private; shared potions work normally. |
 | A game-1 player during Rampage | No Rex, no Rampage music, no banners; the world fog still changes. |
+| (rev 2) Game 1 never reaches the Echo bonk | Server fallback (5.8): the unlimited save and kickbacks stop at 20 s overdue / 240 s; game 1 ends normally, no jackpot, gamesPlayed = 1, no best score. |
+| (rev 2) A ball loops on kickbacks | Game 1: unlit after 6 per launch. Any game: unlit after 60 s without a score. |
 | A 3rd LANTERN while holding 3 | +25 Fossils instead. |
 | A second extra ball in one game | +25 Fossils instead. |
 | Index 14/14 and every star gold | The Next Goal falls back to the shop, then medals, then "Beat your best". |
@@ -1275,7 +1302,7 @@ The OrderedDataStore `BeThePinball_Best_v1` holds `userId → bestScore`.
 | Gravity | 80 studs/s² | A tip flip (220) reaches the top; a top-to-flipper fall takes about 2.6 s, so a phone player has time to react |
 | Max speed | 300 | Fast enough to feel wild; with a 1/240 step it never tunnels through walls |
 | Flip impulse | 150 → 220 | The pivot reaches mid-table; the tip reaches the top |
-| Perfect window / bonus | 0.06 s, x1.3, +250 | Roughly 25–35% of flips for an average player; a felt reward |
+| Perfect window / bonus | 0.02 s (rev 2; game 1 0.12), x1.3, +250 | Roughly 25–35% of flips for an average player; a felt reward. QA-03 bot: 0.300 at jitter 0.05 |
 | Nudge | 24 (30% g), assist up to 70 | 1–2 ball widths of steering per fall; can't drive |
 | Bumper / sling kick | 170 / 150 | Lively ricochets without leaving the camera frame |
 | Ball save | 8 s (game 1: 20) | Covers unlucky center drains straight after a launch |
@@ -1307,7 +1334,7 @@ Config.Physics = { Step = 1/240, MaxStepsPerFrame = 8, Gravity = 80, MaxSpeed = 
 Config.Flipper = { Length = 26, PivotRadius = 3.5, TipRadius = 2, RestDeg = -28, UpDeg = 32,
 	UpTime = 0.045, DownTime = 0.08, ActiveWindow = 0.10,
 	ImpulseMin = 150, ImpulseMax = 220, KeepTangent = 0.3, ShrinkMult = 0.9,
-	PerfectWindow = 0.06, PerfectWindowGame1 = 0.12, PerfectMult = 1.3, PerfectMinT = 0.35,
+	PerfectWindow = 0.02, PerfectWindowGame1 = 0.12, PerfectMult = 1.3, PerfectMinT = 0.35,
 	PerfectMinApproach = 30, PerfectPoints = 250 }
 
 Config.Nudge = { Accel = 24, MaxAssistSpeed = 70, Deadzone = 0.15 }
@@ -1368,6 +1395,7 @@ Config.Rex = { BodyRadius = 10, WanderCalm = 12, WanderRising = 16, LungeSpeed =
 	SpitTargetY = 40, GulpImmunity = 6, BonkSlack = 2, BonkFossils = 15, RespawnTime = 20,
 	RespawnTimeRampage = 6, RespawnMinDist = 70, RampageSpeed = 30, RampageRetarget = 2,
 	Area = { MinX = -70, MaxX = 70, MinY = 60, MaxY = 260 },
+	LungeMinY = 88, MinWaypointY = 120, GulpArmDelay = 0.6, -- rev 2 (24.3)
 	JackpotBase = 25000, JackpotPerSec = 150, JackpotMax = 250000, RampageJackpotMult = 2,
 	EchoPoints = 25000 }
 
@@ -1446,6 +1474,7 @@ Config.Onboarding = { IntroTime = 4.0, IntroSkipAfter = 3.0, ReturnSwoopTime = 2
 	GrowAfterCatch = 2.0, GrowAhead = 30, GrowMagnetRange = 30, GrowMagnetAccel = 120, GrowRespawn = 10, TutorialGrowTime = 16,
 	EchoAfterGrow = 1.0, EchoRumbleRamp = 1.5, EchoMinDist = 50, EchoSpeed = 26, EchoBonkBody = 14,
 	EchoRescueGrowLeft = 3, EchoHomingSpeed = 60,
+	EchoFallbackAfter = 20, EchoFallbackGameCap = 240, Game1KickbackCap = 6, -- rev 2
 	ShopStage = 2, StreakStage = 2, InviteStage = 2, ChallengesStage = 3, LanternStage = 3, CycleBarGame = 2,
 	AutoReplayStage = 3, AutoReplayTime = 15 }
 
@@ -1454,10 +1483,69 @@ Config.Afk = { AfterSeconds = 90, EndGameAfter = 180, OrbTransparency = 0.5 }
 Config.Net = { BallReportHz = 15, InterpDelay = 0.1 }
 
 Config.Validation = { PosSlack = 8, SpeedTolerance = 1.15, MoveSlack = 6, MoveTolerance = 1.3,
-	StrikesToReset = 3, StrikeWindow = 10, BumperMaxPerSec = 12, TablePointsPerSecMax = 6000 }
+	StrikesToReset = 3, StrikeWindow = 10, BumperMaxPerSec = 12, TablePointsPerSecMax = 6000,
+	NoScoreDrainAfter = 60 } -- rev 2
+
+-- rev 2 (24.3): one-way outlane gates (Layout reads these; the right side mirrors x -> -x)
+Config.OutlaneGate = { TopY = 138, TipX = 81, TipY = 124 }
 
 return Config
 ```
+
+### 24.3 Tuning targets (4B) (rev 2)
+
+Each target names the test that measures it, the Config values to change, and the order to try them. Change one step,
+re-measure, stop when the target holds. Report the final numbers to the designer.
+
+**T1. Calm gulp rate (QA-12), owner WP-Server.**
+- **Target:** a non-steering bot (Competent flip policy, no nudge) is gulped **at most once per 40 s of Calm play**, and
+  **at least once per 120 s** (the Rex must still bite, or the rumble stops meaning anything). Measure Calm phase only
+  (cycle 0-120 s), solo, normal games (not game 1), at least 600 s of Calm play over several seeds. Today: one per 14-19 s.
+- **Why the clamp alone won't do it:** most gulps are passive. The Rex wanders waypoints 1-3 (y 88-96), and its gulp
+  disc (radius 14 for a normal ball) covers y 74-110 across x ±38: the lane every flipped ball crosses. Reveal (25 from
+  the surface) comes about 0.2 s before contact at flip speed, so the reveal and the gulp happen on the same pass.
+- **Ladder:**
+
+  | Step | Change | Config |
+  |------|--------|--------|
+  | 0 (must) | Lunges clamp to y ≥ 88 outside Rampage | `Rex.LungeMinY = 88` (new; lunge uses `max(Area.MinY, LungeMinY)`) |
+  | 1 (do with step 0) | Wander and respawn only at waypoints with y ≥ 120 (waypoints 4-18; the graph stays connected) | `Rex.MinWaypointY = 120` (new) |
+  | 2 | No gulp for 0.6 s after each reveal (the RexReveal roar is the warning; a ball passing at flip speed is through in about 0.2 s) | `Rex.GulpArmDelay = 0.6` (new) |
+  | 3 | Longer immunity after a spit | `Rex.GulpImmunity` 6 → **10** |
+  | 4 (last) | Slower Calm drift | `Rex.WanderCalm` 12 → **9** |
+
+  Don't change `Rex.BodyRadius` (it sets the bonk and the art). None of these apply in Rampage. If the rate drops under
+  one per 120 s, undo the last step.
+- **Rising (soft):** at most one per 30 s with the same bot; no extra changes unless it's above that.
+
+**T2. Outlane share of drains (QA-04), owner WP-Table.**
+- **Target:** outlanes are **40-60% of Competent-bot drains** (today 74%); centre drains are the rest. Below 40% the side
+  game feels toothless; above 60% drains feel unfair. Competent meanLife must stay ≥ 40 s and ≤ 70 s; None stays ≤ 12 s.
+- **Why a post move won't do it:** most outlane balls hug the side rail (the left orbit's return drops along x ≈ −85).
+  A rail-hugging centre sits at x = −85, while the separator post (−76, 112) r 2.5 only reaches x = −82.5 - 4 = −78.5 for a
+  ball centre. Moving the post out far enough to catch it closes the outlane (gap < 8) and blocks the kickback path (x = −83).
+- **Change:** a **one-way outlane gate** on each side rail, using the `LaneGate` rule (solid only for a ball moving with
+  vy < 0, so kickback shots pass up through it):
+
+  | Id | Geometry | Behaviour |
+  |----|----------|-----------|
+  | `OutlaneGateL` | segment r 1 from the rail (−90, 138) to the tip (−81, 124) | one-way (vy < 0), wall restitution 0.55; deflects a falling rail ball inward so it leaves the tip at about x = −76 moving inward, into the inlane |
+  | `OutlaneGateR` | mirror: (90, 138) → (81, 124) | same |
+
+  Config: `OutlaneGate = { TopY = 138, TipX = 81, TipY = 124 }` (TipX is the distance from the centre line).
+  Clearances (checked): tip to the separator post gap 9.5, to `RampPostL` gap ≥ 11, outlane mouth below the gate
+  (−90, 116)-post gap 11; no gap in the 3.4-8 band. A ball can still enter an outlane moving sideways below y = 124
+  (off the sling or the post), which is the fair drain. Ghost waypoints stay clear (W4 is 32 away).
+- **Tuning knob:** `OutlaneGate.TipX`. Outlanes too high → 80 (not less: tip-post gap must stay ≥ 8). Too low → 84
+  (the deflected ball meets the post's left half and goes out more often). If 84 still keeps them under 40%, lower
+  `TopY` to 132 (shorter gate) before anything else.
+- **Kickback check:** re-run `13_sim_kickback` (r 4 and r 1.6) after the gate: the shot must still return to play in
+  ≥ 9 of 10 trials per side, and a ball whose apex is inside the gate must not stick (handle overlap like `LaneGate`).
+- **Ramp (measure only):** QA-04 also saw the Spine Ramp made on 3% of Competent balls. Target ≥ 10% once
+  `Checks.rampWindow` (≥ 6 sim steps on one flipper) is in; no layout change proposed until that check reports.
+
+**T3. Game 1 (measure only, WP-Server/QA):** the seam with a tutorial that never fires must end by about 6 min of sim
+time (240 s + 3 normal balls); with the scripted beats the target is ≤ 5 min. Not a Config change.
 
 `Layout.luau` (shared, gameplay-engineer) holds every element from section 4.3 and the waypoints from 4.4 as data, and the
 sim, the World builder and the server validator all read it, so geometry has one source of truth too.

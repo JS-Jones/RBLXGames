@@ -51,6 +51,9 @@ local arrowPointer: Frame
 local afkTag: Frame
 local ring: BillboardGui
 local ringDots: { Frame } = {}
+local meter: Frame
+local meterFill: Frame
+local meterWindow: Frame
 
 local scoreShown = 0
 local scoreTarget = 0
@@ -61,6 +64,7 @@ local phase = "Calm"
 local phaseEndsAt = 0
 local sizeDuration = 10
 local lanternCooldownUntil = 0
+local CHARGE_METER_W = 22 -- px; slim, so it never covers the launch lane
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Score and chip
@@ -211,6 +215,9 @@ local function layout()
 	-- the LANTERN sits above FLIP, on FLIP's vertical axis
 	local d = math.clamp(size.Y * S.FlipOfHeight, S.FlipMin, S.FlipMax)
 	lantern.Position = UDim2.new(1, -(S.FlipMargin + d / 2), 1, -(S.FlipMargin + d + 12))
+	-- the charge meter stands just left of FLIP (the same spot on desktop), as tall as FLIP
+	meter.Size = UDim2.fromOffset(CHARGE_METER_W, math.floor(d))
+	meter.Position = UDim2.new(1, -(S.FlipMargin + d + 14), 1, -S.FlipMargin)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -323,6 +330,30 @@ local function updateRing()
 		dot.BackgroundColor3 = col
 		dot.BackgroundTransparency = if i <= lit and not blinkOff then 0.05 else 0.85
 	end
+end
+
+-- The plunger charge meter (GDD 5.6: 0 -> 1, with the skill-shot window in green). Shown only in the plunger.
+local function updateMeter()
+	local pl = Ctx.plunger()
+	local show = pl.inPlunger and Ctx.inGame and not Ctx.hubVisible and not Ctx.panelOpen
+	meter.Visible = show
+	if not show then
+		return
+	end
+	local charge = if pl.charging then math.clamp(pl.charge, 0, 1) else 0
+	meterFill.Size = UDim2.fromScale(1, charge)
+	local win = pl.window
+	local inWin = false
+	if win then
+		local lo, hi = math.clamp(win[1], 0, 1), math.clamp(win[2], 0, 1)
+		meterWindow.Visible = true
+		meterWindow.Position = UDim2.fromScale(0, 1 - hi)
+		meterWindow.Size = UDim2.fromScale(1, math.max(0.01, hi - lo))
+		inWin = pl.charging and charge >= lo and charge <= hi
+	else
+		meterWindow.Visible = false
+	end
+	meterFill.BackgroundColor3 = if inWin then C.Accent elseif charge >= 1 then C.Text else C.Pip
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -478,6 +509,37 @@ local function build()
 	disc.Parent = arrow
 	arrow.Parent = fx
 
+	-- plunger charge meter
+	meter = Instance.new("Frame")
+	meter.Name = "ChargeMeter"
+	meter.AnchorPoint = Vector2.new(1, 1)
+	meter.BackgroundColor3 = C.Panel
+	meter.BackgroundTransparency = UI.PanelTransparency
+	meter.BorderSizePixel = 0
+	meter.ClipsDescendants = true
+	meter.Visible = false
+	Kit.round(meter)
+	Kit.stroke(meter, C.TextStroke, 2, 0.2)
+	meterWindow = Instance.new("Frame")
+	meterWindow.Name = "Window"
+	meterWindow.BackgroundColor3 = C.Accent
+	meterWindow.BackgroundTransparency = 0.45
+	meterWindow.BorderSizePixel = 0
+	meterWindow.ZIndex = 2
+	meterWindow.Visible = false
+	meterWindow.Parent = meter
+	meterFill = Instance.new("Frame")
+	meterFill.Name = "Fill"
+	meterFill.AnchorPoint = Vector2.new(0, 1)
+	meterFill.Position = UDim2.fromScale(0, 1)
+	meterFill.Size = UDim2.fromScale(1, 0)
+	meterFill.BackgroundColor3 = C.Pip
+	meterFill.BackgroundTransparency = 0.1
+	meterFill.BorderSizePixel = 0
+	meterFill.ZIndex = 3
+	meterFill.Parent = meter
+	meter.Parent = screen
+
 	-- AFK tag
 	afkTag = Instance.new("Frame")
 	afkTag.Name = "Afk"
@@ -551,10 +613,11 @@ function Hud.Start()
 		Juice.Pop(pipRow, 1.3)
 	end)
 	Ctx.on("ScoreUpdate", function(p)
+		-- p.mult is the EFFECTIVE multiplier of that award (ROAR x GIANT x Surge), not the ROAR chip: never shown here
 		setScore(p.score, true)
-		if type(p.mult) == "number" and p.mult ~= multiplier and p.mult >= 1 and p.mult <= 5 then
-			setMultiplier(p.mult)
-		end
+	end)
+	Ctx.on("RoarComplete", function(p)
+		setMultiplier(p.newMultiplier)
 	end)
 	Ctx.on("LaneState", function(p)
 		setMultiplier(p.multiplier)
@@ -673,6 +736,7 @@ function Hud.Start()
 		local ok, err = pcall(function()
 			updateArrow()
 			updateRing()
+			updateMeter()
 		end)
 		if not ok then
 			Ctx.warnOnce("hudFrame", tostring(err))

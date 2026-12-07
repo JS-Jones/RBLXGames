@@ -107,7 +107,7 @@ function World.Build(): Model
 
 	-- Hero shots. style.md asks for eye (75, -45, h 60) -> (-5, 175, 0); render_map's 70 degree HORIZONTAL field of
 	-- view crops the Tar Pit and the Rim from that eye, so the eye pulls back and up along the same line of sight.
-	world:SetAttribute("HeroCamera", look(Layout.toWorld(60, -95, 95), Layout.toWorld(-5, 160, 0)))
+	world:SetAttribute("HeroCamera", look(Layout.toWorld(55, -125, 108), Layout.toWorld(-5, 190, 0)))
 	world:SetAttribute("HeroCameraAlt", look(Layout.toWorld(-135, 300, 105), Layout.toWorld(10, 120, 0)))
 
 	-- Everything static is anchored
