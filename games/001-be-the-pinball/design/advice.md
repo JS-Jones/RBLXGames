@@ -1,0 +1,2 @@
+# Advisor log
+- 2026-12-07 plan check (resume, M1): GO WITH CHANGES. Client Table runtime missing 10 required modules (Ctx, Input, TouchControls, Camera, Orbs, Flippers, Props, Reporter, Nest, Intro). Server wired, untested. Producer ruling: 4A gate = contract M1 + one full game flow (3 balls, GameOver, Play again) + ghost reveal/catch scoring. Outcome: WP-Table writes modules; QA writes boot/sim/server/seam/hunt tests.
