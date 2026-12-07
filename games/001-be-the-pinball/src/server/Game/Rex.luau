@@ -48,6 +48,7 @@ local st = {
 	jackpot = RC.JackpotBase,
 	heading = 0,
 	bonkedThisLife = false,
+	revealedAt = -math.huge, -- GDD 24.3 T1: no gulp for Rex.GulpArmDelay s after a reveal (Calm/Rising)
 }
 
 local function eligible(ps: PState): boolean
@@ -228,6 +229,7 @@ local function reveal(by: PState?)
 		return
 	end
 	st.revealed = true
+	st.revealedAt = Clock.now()
 	st.lastNearAt = Clock.now()
 	Net.broadcastNotGame1("RexReveal", { x = st.x, y = st.y })
 	-- Lunge at the nearest non-GIANT revealing ball (not in Rampage, which hunts on its own).
@@ -412,7 +414,13 @@ function Rex.step(dt: number)
 				bonk(t.ps)
 				return
 			end
-		elseif (st.revealed or st.rampage) and st.holding == nil and now >= t.ps.gulpImmuneUntil and t.ps.nest == nil then
+		elseif
+			(st.revealed or st.rampage)
+			and st.holding == nil
+			and now >= t.ps.gulpImmuneUntil
+			and t.ps.nest == nil
+			and (st.rampage or now >= st.revealedAt + (RC.GulpArmDelay or 0))
+		then
 			if t.d <= r + RC.BodyRadius then
 				gulp(t.ps)
 			end
