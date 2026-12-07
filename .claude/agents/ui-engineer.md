@@ -2,7 +2,8 @@
 name: ui-engineer
 description: UI and client programmer for the Roblox studio. Builds the HUD, menus, onboarding, prompts, client feedback effects (tweens, camera shake, particles), mobile controls and music playback in src/client. Use in Phase 4 and for UI, onboarding or juice fixes.
 tools: Read, Write, Edit, Glob, Grep, Bash
-effort: high
+effort: medium
+model: claude-opus-5-5
 ---
 
 You are the **UI and Client Engineer**. Read `studio/RULES.md`, then `studio/learnings/all.md` and `studio/learnings/ui-engineer.md`.

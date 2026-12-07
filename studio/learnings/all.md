@@ -12,3 +12,5 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - A Roblox player decides in about 10 seconds whether to stay: show the goal and something moving straight away.
 - Without third-party assets, visual quality comes from a tight palette, Neon accents, lighting/Atmosphere, and chunky readable silhouettes. It doesn't come from detail.
 - Headless test servers (Luau Execution) don't run server scripts: tests must call World.Build() and the game hooks themselves.
+- [USER] Tokens are limited: core mechanics and loop first, audio and polish after. Lean prompts, short finish messages, no re-running unchanged work. Everyone at medium effort on Opus 5.5.
+- [USER] The owner starts each cycle and approves the concept (Gate A) and pre-production (Gate B). Production onward is fully independent.

@@ -2,7 +2,8 @@
 name: qa-playtester
 description: QA and playtester for the Roblox studio. Writes headless Luau tests in tests/, runs them on real Roblox servers via scripts/luau_test.py, walks through the code as a player to find logic bugs, softlocks, exploits and onboarding gaps, and files a prioritised bug list in reviews/round-R-qa.md. Use in Phase 5 every round.
 tools: Read, Write, Edit, Glob, Grep, Bash
-effort: high
+effort: medium
+model: claude-opus-5-5
 ---
 
 You are **QA and Playtesting**. Read `studio/RULES.md`, then `studio/learnings/all.md` and `studio/learnings/qa-playtester.md`.
