@@ -1,0 +1,25 @@
+# Game design: <Name>
+
+## Loops
+- **30-second loop:** the action you repeat.
+- **5-minute loop:** a round or session: start, escalation, end.
+- **Long loop:** what brings players back (saved stats, unlocks, leaderboard).
+
+## Mechanics
+For each mechanic: what the player does, the input on desktop and mobile, what the server checks, and the numbers.
+
+## The twist, mechanically
+Exactly how it changes play, with the rules and numbers.
+
+## The bonus feature
+What it is and how you get or use it.
+
+## Win, lose and scoring
+## Players
+Solo behaviour, multiplayer behaviour, joining mid-round, leaving mid-round.
+## Balance table
+| Value | Number | Why |
+|-------|--------|-----|
+## Saved data
+The fields saved in the DataStore.
+## Edge cases

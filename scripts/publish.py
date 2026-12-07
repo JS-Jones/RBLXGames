@@ -1,102 +1,95 @@
 #!/usr/bin/env python3
-"""Publish a built game to the next free Roblox experience slot.
+"""Publish a built game to its Roblox experience slot.
 
 Usage:
-    python3 scripts/publish.py <game-folder-name>          # e.g. 001-prism-drop
-    python3 scripts/publish.py <game-folder-name> --dry-run
+    python3 scripts/publish.py <game> [--saved] [--slot N] [--dry-run]
 
-Reads slots.json, picks the slot already assigned to this game (re-publish)
-or the first empty slot, uploads build/<game>.rbxl as a Published version via
-the Roblox Open Cloud Place Publishing API, then records the result in
-slots.json.
+    <game>     e.g. 001-slug (looks in games/), or a path to a Rojo project folder
+    --saved    upload a Saved (test) version: NOT live, players don't see it. Used for tests and renders.
+    --slot N   force slot N (1-based) and don't record anything in slots.json (for tool self-tests)
+    --dry-run  show what would happen
 
-Auth: the x-api-key header. In the cloud environment the network proxy injects
-the saved key; locally, set ROBLOX_API_KEY.
+Picks the slot already assigned to this game, or the first free one. Uploads build/<name>.rbxl
+(run scripts/check.sh first), prints `version=N`, and records the slot in slots.json.
+A Published upload also sets the place's display name and description from game.json (best effort).
 """
 
 import json
-import os
 import sys
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SLOTS = ROOT / "slots.json"
-API = "https://apis.roblox.com"
-
-
-def request(method: str, url: str, body: bytes, content_type: str) -> tuple[int, str]:
-    req = urllib.request.Request(url, data=body, method=method)
-    # Placeholder is replaced by the proxy when a credential is saved for the host.
-    req.add_header("x-api-key", os.environ.get("ROBLOX_API_KEY", "proxy-injected"))
-    req.add_header("Content-Type", content_type)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            return resp.status, resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+from roblox_api import ROOT, find_slot, game_dir, request, request_json, save_slots
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    dry_run = "--dry-run" in sys.argv
-    if len(args) != 1:
+    argv = sys.argv[1:]
+    saved = "--saved" in argv
+    dry = "--dry-run" in argv
+    slot_index = None
+    if "--slot" in argv:
+        slot_index = int(argv[argv.index("--slot") + 1])
+    positional = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] != "--slot")]
+    if len(positional) != 1:
         print(__doc__)
         return 2
-    game = args[0]
 
-    game_dir = ROOT / "games" / game
+    gdir = game_dir(positional[0])
+    game = gdir.name
     place_file = ROOT / "build" / f"{game}.rbxl"
-    if not game_dir.is_dir():
-        print(f"No such game folder: {game_dir}")
-        return 1
     if not place_file.is_file():
-        print(f"Build it first: rojo build games/{game} -o build/{game}.rbxl")
+        print(f"Build it first: scripts/check.sh {positional[0]}")
         return 1
 
-    data = json.loads(SLOTS.read_text())
-    slots = data["slots"]
-    slot = next((s for s in slots if s.get("game") == game), None)
+    data, slot = find_slot(game, slot_index)
     if slot is None:
-        slot = next((s for s in slots if not s.get("game") and s.get("universeId") and s.get("placeId")), None)
-    if slot is None:
-        print("No free slot with universeId/placeId in slots.json. Create more experiences and add them.")
+        print("No free slot in slots.json. Ask the user to create more experiences and add their IDs.")
         return 1
-
-    meta_file = game_dir / "game.json"
-    meta = json.loads(meta_file.read_text()) if meta_file.is_file() else {}
-
     universe, place = slot["universeId"], slot["placeId"]
-    print(f"Publishing {game} -> universe {universe}, place {place}")
-    if dry_run:
+    kind = "Saved" if saved else "Published"
+    print(f"{kind} upload: {game} -> universe {universe}, place {place}")
+    if dry:
         print("(dry run, nothing sent)")
         return 0
 
-    url = f"{API}/universes/v1/{universe}/places/{place}/versions?versionType=Published"
-    status, body = request("POST", url, place_file.read_bytes(), "application/octet-stream")
-    print(f"Publish: HTTP {status} {body}")
+    status, body = request(
+        "POST",
+        f"/universes/v1/{universe}/places/{place}/versions?versionType={kind}",
+        place_file.read_bytes(),
+        "application/octet-stream",
+    )
     if status != 200:
+        print(f"Upload failed: HTTP {status} {body[:500]}")
         return 1
     version = json.loads(body).get("versionNumber")
+    print(f"version={version}")
 
-    # Best effort: set the place's display name and description.
-    if meta.get("name"):
-        patch = {"displayName": meta["name"], "description": meta.get("description", "")}
-        url = f"{API}/cloud/v2/universes/{universe}/places/{place}?updateMask=displayName,description"
-        status, body = request("PATCH", url, json.dumps(patch).encode(), "application/json")
-        if status == 200:
-            print("Name/description updated.")
+    meta_file = gdir / "game.json"
+    meta = json.loads(meta_file.read_text()) if meta_file.is_file() else {}
+    if not saved and meta.get("name"):
+        st, resp = request_json(
+            "PATCH",
+            f"/cloud/v2/universes/{universe}/places/{place}?updateMask=displayName,description",
+            {"displayName": meta["name"], "description": meta.get("description", "")[:1000]},
+        )
+        if st == 200:
+            print("Place name and description updated.")
         else:
-            print(f"Warning: could not set name/description (HTTP {status}): {body[:300]}")
+            print(f"Warning: couldn't set the name or description (HTTP {st}): {str(resp)[:300]}")
 
-    slot["game"] = game
-    slot["name"] = meta.get("name", game)
-    slot["version"] = version
-    slot["publishedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    SLOTS.write_text(json.dumps(data, indent=2) + "\n")
-    print(f"Done: https://www.roblox.com/games/{place}")
+    if slot_index is None:
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        slot["game"] = game
+        slot["name"] = meta.get("name", game)
+        if saved:
+            slot.setdefault("status", "testing")
+            slot["testVersion"] = version
+        else:
+            slot["status"] = "published"
+            slot["version"] = version
+            slot["publishedAt"] = now
+        save_slots(data)
+    if not saved:
+        print(f"Live: https://www.roblox.com/games/{place}")
     return 0
 
 

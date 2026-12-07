@@ -2,3 +2,5 @@ build/
 *.rbxl
 *.rbxlx
 *.lock
+scripts/selftest/audio/*.ogg
+__pycache__/

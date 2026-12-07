@@ -1,0 +1,13 @@
+{
+  "name": "StudioSelfTest",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Lib": { "$path": "../../lib" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    }
+  }
+}

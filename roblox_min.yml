@@ -100,3 +100,7 @@ globals:
     any: true
   vector:
     any: true
+  test:
+    any: true
+  expect:
+    any: true
