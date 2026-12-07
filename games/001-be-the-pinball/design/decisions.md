@@ -36,3 +36,8 @@
 - Spine Ramp: right flipper couldn't make it, left only on an 8 ms window. Applying WP-Table's layout: channel 22 wide, mouth (−62,140), top (−76,206); target ≥ 6 steps (25 ms) on the left.
 - Spine Ramp: tilted channel reverted (closed the left orbit, stuck balls, ramp became near-automatic 182/200). Kept the original channel as a hard skill shot (left 8 ms window from a cradle; Competent bot 5.5% of balls). Revisit only if reviewers flag it.
 - QA-13: game 1 ends on the first drain after the Echo bonk/fallback (no fresh 3 balls), to keep game 1 ≤ 5 min.
+
+## 2026-12-07: Phase 6 round 1 rulings (creative-director)
+- **Ramp T4 is applied now, not after launch telemetry (Fix F03).** An 8 ms window is below one frame at 60 fps, so the pitch's Spine Ramp is luck nobody can learn. T4 leaves the left orbit alone; accept only at rampWindow L ≥ 6 steps and a Competent ramp rate of 8-25% with no stuck balls, otherwise revert to the v47 geometry after one retune.
+- **Ambient ghosts at rest (F02) and the Skull Gate rework (F04) both go in this round.** They're cheap Parts work for two owners in parallel, and both are in the hero shot that sells the game. The ambient-ghost item is reclassified from BLOCKER to MAJOR (the ghosts exist; nothing in the pitch is missing), but it is still mandatory before ship.
+- **RAMP_3 becomes RAMP_1 (Hard), and FRIEND_GAME becomes "Play a game with others" (2+ non-AFK players).** Dailies must be finishable by a solo player in one session; the social push stays.
