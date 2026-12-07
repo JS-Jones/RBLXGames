@@ -617,11 +617,18 @@ function Ghosts.samplesFor(ps: PState): { HuntWire.GhostSample }
 	local out: { HuntWire.GhostSample } = {}
 	local lantern = now < ps.lanternUntil
 	local own = Track.latest(ps)
+	-- F12/D3: the warm hint only goes out within tint range of the viewer's ball (or once revealed), so the frame
+	-- doesn't leak rarity at any range.
+	local warmRange = Config.Ghost.TintRange + Config.Validation.PosSlack
+	local ownR = if own then Track.radius(ps) else 0
 	for _, g in ghosts do
 		if visibleTo(g, ps) then
 			local flags = 0
 			if Config.Rarity[g.tier].warm then
-				flags += F.Warm
+				local near = own ~= nil and math.sqrt((own.x - g.x) ^ 2 + (own.y - g.y) ^ 2) - ownR <= warmRange
+				if g.revealed or near then
+					flags += F.Warm
+				end
 			end
 			if g.revealed then
 				flags += F.Revealed

@@ -365,7 +365,9 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 - **Game 1 extra rule:** every drain before the Rex Echo bonk is saved, with no limit, so game 1 can't end before the hook
   has been seen. **(rev 2) Server fallback:** the unlimited save stops if the bonk is **20 s overdue** (20 s after GROW
   should have ended: grow start + 16 s + any GIANT pause) or the game is **240 s** old (`Onboarding.EchoFallbackAfter`,
-  `EchoFallbackGameCap`), whichever comes first. Game 1 then plays on with the normal rules and ends normally: **no Echo
+  `EchoFallbackGameCap`), whichever comes first. **(rev 3) At the Echo bonk or the fallback, game 1 drops to one ball
+  (`ballsLeft = 1 + extra balls already earned`, e.g. a Nest "+1 BALL!"); the first unsaved drain after that ends it.**
+  It ends normally: **no Echo
   jackpot**, `tutorialEchoDone` stays false, and gamesPlayed still becomes 1 at game over (the hub reaches stage 1). A
   valid late `EchoBonk` is still accepted while the run lasts.
 - **Kickback:** armed by `RoarComplete`, for both outlanes, until it fires once or the ball drains. **In game 1 both
@@ -381,8 +383,10 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 
 ### 5.9 Spine Ramp
 - **Make:** the ball crosses y = 192 moving up inside the channel. It needs about 98 studs/s at the channel mouth.
-- **(rev 3) A hard skill shot:** only the left flipper makes it from a cradle, on a release window of about 8 ms; the
-  right flipper can't. The Competent bot makes it on about 5.5% of balls (most from live play, not the cradle). The tilted
+- **(rev 3) Ramp T4 applied (creative-director ruling, Phase 6 round 1):** in v47 only the left flipper made it from a
+  cradle, on an 8 ms window (below one frame: luck). The mouth is widened on the right side (24.3 T4); accept at
+  rampWindow L ≥ 6 steps and 8-25% of Competent balls, else revert to the v47 geometry after one retune. v47 notes: the
+  right flipper couldn't make it. The Competent bot makes it on about 5.5% of balls (most from live play, not the cradle). The tilted
   channel that made it easy was reverted (it closed the left orbit and became near-automatic). See 24.3 T2 for the watch.
 - **Ride:** the state becomes **Ramp** for **1.1 s**. The orb follows the 3D spine path (a tween); there's no 2D sim, no nudge,
   no ghost interaction, and the camera dips and follows. The ball re-enters at (−52, 256) with velocity (95, −20).
@@ -813,7 +817,7 @@ equipped, catching a Bone Raptor gives a sparkle (+1), a chirp (+3) and a sparkl
 - **INVITE button** (hub, from the hub after game 2):
   - Shown only while the Friend Boost is below +30% and `SocialService:CanSendGameInviteAsync` returns true.
   - Label: "Invite a friend: +10% Fossils". One tap calls `SocialService:PromptGameInvite(player)`.
-  - Also shown on the FRIEND_GAME challenge card. Event `InviteOpened`.
+  - Also shown on the OTHERS_GAME challenge card (rev 3). Event `InviteOpened`.
 - **Server banners:** Golden and Shadow catches, Rex bonks ("NAME bonked the Rex! +61,500"), Crown Steals. All are hidden
   for game-1 clients.
 - **Live board** (cliff, plus Roblox leaderstats "Best" and "Cycle"): players by cycle points, with their bests.
@@ -972,8 +976,8 @@ With 2–3 friends (+20–30%) and assists, everything is about 25–35% sooner.
 | `CATCH_5` | Catch 5 ghosts | 5 | Easy | catches + assists |
 | `SKILL_SHOT` | Hit a Skill Shot | 1 | Easy | `SkillShot` |
 | `POTIONS_4` | Drink 4 potions | 4 | Easy | GROW / SHRINK / MEGA GROW |
-| `RAMP_1` | Ride the Spine Ramp | 1 | **Hard** (rev 3; was RAMP_3 Easy: at about 0.2 ramps a game it took ~15 games) | `RampRun` |
-| `FRIEND_GAME` | Play a game with a friend | 1 | Easy | a finished game with Friend Boost > 0 (the card shows INVITE) |
+| `RAMP_1` | Ride the Spine Ramp | 1 | **Hard** (rev 3; was RAMP_3 Easy, about 15 games at the v47 ramp rate; stays Hard after T4) | `RampRun` |
+| `OTHERS_GAME` | Play a game with others | 1 | Easy | (rev 3; was FRIEND_GAME) a finished game with ≥ 2 non-AFK players in the server at its end (the card shows INVITE) |
 | `CATCH_RARE` | Catch a Rare or better ghost | 1 | Medium | catches + assists of tier ≥ 3 |
 | `PERFECT_3` | Get 3 Perfect Flips in a row | 3 | Medium | consecutive flip hits that are all Perfect (a non-Perfect flip hit resets; misses don't) |
 | `GIANT_BUMPERS_15` | Hit 15 bumpers while GIANT | 15 | Medium | |
@@ -1042,7 +1046,7 @@ has had no input in the last 60 s.
 | **3 Twist** | 1.5 s after the first flip hit, or 18 s after the launch | A **private tutorial ghost** (Bone Raptor) appears as warm footprints at whichever of waypoints 8/9/10 is nearest the ball's x. Prompt `Footprints`: "Footprints = INVISIBLE ghost! Roll in!" (rev 1) It reveals at 30, **doesn't flee**, drifts toward the ball's x at 8 studs/s along the row, has a body radius of 10 and never fades. Catch → the full **Rare** reveal and catch → +2,500, Index credit. | Not caught in 15 s: it moves to waypoint 2 (0, 96), just above the flippers |
 | **4 GROW** | 2.0 s after the catch | A **private GROW flask** appears, with prompt `Potion`: "Grab the GROW potion!" (rev 1). It appears 30 studs ahead of the ball along its velocity (clamped to x ∈ [−50, 50], y ∈ [90, 230], ≥ 14 from geometry), with a **magnet**: within 30 studs it pulls the ball at 120 studs/s². GROW lasts **16 s** in this beat. On drink, prompt `Giant`: "GIANT! Now BONK the Ghost Rex!" (rev 1) | Not drunk in 10 s: it re-spawns by the same rule |
 | **5 Rex Echo** | 1.0 s after GROW | The rumble ramps up over 1.5 s. The **Echo** fades in (0.4 s, roar) at the waypoint ≥ 50 from the ball (upper half preferred) and charges the ball in a straight line at 26 studs/s; bonk radius 12 + 14. **BONK! REX JACKPOT +25,000**, confetti, flash. | With < 3 s of GROW left: the GROW timer stops at 2 s and the Echo homes in at 60 studs/s until it bonks |
-| **6 Free play** | after the bonk | No more prompts. Ball save is 20 s; **(rev 3) this is the last ball: the first unsaved drain ends game 1**; the kickbacks follow the normal ROAR-armed rule (rev 2); normal ghosts, potions and the Egg Nest are all live. | Bonk never comes: the server fallback (5.8, 20 s overdue / 240 s) starts free play without the jackpot |
+| **6 Free play** | after the bonk | No more prompts. Ball save is 20 s; **(rev 3) this is the last ball (plus any extra ball already earned): the first unsaved drain ends game 1**; the kickbacks follow the normal ROAR-armed rule (rev 2); normal ghosts, potions and the Egg Nest are all live. | Bonk never comes: the server fallback (5.8, 20 s overdue / 240 s) starts free play without the jackpot |
 | **End** | game over | Hub stage 1: about 160 Fossils count up; INDEX glows; "Pearl Orb: 40 Fossils to go" (rev 1); PLAY AGAIN. **(rev 2)** No best score, no NEW BEST and no `recentGames` entry from game 1. | |
 
 - **Server validation:** `TutorialCatch` and `EchoBonk` are each accepted once per account (gamesPlayed = 0 and
@@ -1053,7 +1057,7 @@ has had no input in the last 60 s.
   the next join.
 - **(rev 2) Length budget:** Swoop 4 s + launch about 5 s + Flip/Twist/catch about 30-45 s + GROW/Echo about 20 s puts the
   bonk at about 1:30. **(rev 3)** After the Echo (or the fallback) game 1 has **one ball left**: it ends on the first lost ball
-  (a 20 s ball save still applies). Measured median about 285 s; 262-318 s with no beats.
+  (a 20 s ball save still applies; an extra ball earned before the Echo is kept). Measured median about 285 s; 262-318 s with no beats.
 
 ---
 
@@ -1222,7 +1226,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 ## 21. Players
 
 - **Solo:** everything works. The ghosts, Rex, potions, Surge, Rampage, medals, the cycle best, the Index, the shop and the dailies
-  are all there. There's no crown or Podium (they need 2+ players), and FRIEND_GAME can still appear as a challenge (with INVITE).
+  are all there. There's no crown or Podium (they need 2+ players), and every daily, including OTHERS_GAME (join a busy server), is finishable solo in one session (rev 3).
 - **2–12 players:** a shared table and shared ghosts (racing, assists, reveals for each other), potion races, GIANT shoves, the
   crown and steals, the Podium, banners and Friend Boost. Each player's game is independent: there's no waiting.
 - **Scaling with players:** ghosts `4 + floor(n/2)` (max 10); pedestal P3 at 6+; one Rex, one jackpot.
@@ -1457,7 +1461,7 @@ Config.Challenges = { ResetHourUtc = 0, Rewards = { Easy = 50, Medium = 75, Hard
 	Pool = {
 		{ id = "CATCH_5", target = 5, diff = "Easy" }, { id = "SKILL_SHOT", target = 1, diff = "Easy" },
 		{ id = "POTIONS_4", target = 4, diff = "Easy" }, { id = "RAMP_1", target = 1, diff = "Hard" },
-		{ id = "FRIEND_GAME", target = 1, diff = "Easy" }, { id = "CATCH_RARE", target = 1, diff = "Medium" },
+		{ id = "OTHERS_GAME", target = 1, diff = "Easy" }, { id = "CATCH_RARE", target = 1, diff = "Medium" },
 		{ id = "PERFECT_3", target = 3, diff = "Medium" }, { id = "GIANT_BUMPERS_15", target = 15, diff = "Medium" },
 		{ id = "MEDAL_SILVER", target = 1, diff = "Medium" }, { id = "REX_BONK", target = 1, diff = "Hard" },
 		{ id = "ROAR_2", target = 2, diff = "Hard" }, { id = "EGGS_2", target = 2, diff = "Hard" },
@@ -1553,17 +1557,18 @@ re-measure, stop when the target holds. Report the final numbers to the designer
 
 - **(rev 3) Result, accepted:** no gate setting met both the share and the life target. Built at `TipX = 87, TopY = 130`:
   **outlanes 61% of drains, Competent meanLife about 85 s, None 12.0 s.** Ramp: 5.5% of Competent balls, kept as a hard
-  shot. Watch: if live `RampRun` telemetry shows under 1 ramp per 3 games, widen the mouth on the right side only (24.3 T4).
+  shot. (rev 3) Superseded by the round-1 ruling: T4 is applied now.
 
 **T3. Game 1 (measure only, WP-Server/QA):** the seam with a tutorial that never fires must end by about 6 min of sim
 time (240 s + 3 normal balls); with the scripted beats the target is ≤ 5 min. Not a Config change.
-- **(rev 3) Result:** game 1 now ends on its first lost (unsaved) ball after the Echo or the fallback (`ballsLeft = 1`);
+- **(rev 3) Result:** game 1 now ends on its first lost (unsaved) ball after the Echo or the fallback (`ballsLeft = 1 + extraBalls`);
   median about 285 s. The test is structural (first unsaved drain after the Echo = GameOver); a player who keeps that ball
   alive may go longer, which is fine.
 
-**T4. (rev 3, only if telemetry asks) Ramp mouth, owner WP-Table.** Move `RampPostR` (−58, 140) to (−54, 140) and add a
+**T4. (rev 3, applied in Phase 6 round 1, fix F03) Ramp mouth, owner WP-Table.** Move `RampPostR` (−58, 140) to (−54, 140) and add a
 funnel lip segment r 1 (−54, 140) → (−58, 156); the left orbit is untouched. Accept only if `Checks.rampWindow` L ≥ 6 steps
-and the Competent bot makes it on 8-25% of balls (above 30% it's automatic again).
+and the Competent bot makes it on 8-25% of balls with no stuck balls (above 30% it's automatic again); after one
+failed retune, revert to the v47 geometry.
 
 `Layout.luau` (shared, gameplay-engineer) holds every element from section 4.3 and the waypoints from 4.4 as data, and the
 sim, the World builder and the server validator all read it, so geometry has one source of truth too.

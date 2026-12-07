@@ -97,20 +97,62 @@ local stolenAt = -math.huge
 local crownIntroShown = false
 local game2CycleShown = false
 
+local function bonkJuice()
+	Juice.Shake(1.0, 0.35)
+	Juice.Punch(8, 0.3)
+	Juice.Flash(C.Crown, 0.45, 0.3)
+end
+
+local function bonkBanner(amount: number, double: boolean)
+	local text = if double then Content.Banners.RexBonkDouble else Content.Banners.RexBonk
+	Feed.banner(Format.fill(text, Format.commas(amount)), { color = C.Crown, line = C.Crown, priority = true, time = 1.6 })
+	Juice.Confetti(50)
+	Hud.bump()
+end
+
+-- Game 1: when the Echo bonk ends the free saves, the server drops Balls to 1 (also by its fallback). Tell the player
+-- this ball is the last one, queued behind the bonk banner (round-1 F01).
+local game1LastShown = false
+local function watchGame1LastBall()
+	local plr = Ctx.Player
+	local prev = plr:GetAttribute("Balls")
+	plr:GetAttributeChangedSignal("Balls"):Connect(function()
+		local v = plr:GetAttribute("Balls")
+		local was = prev
+		prev = v
+		if game1LastShown or not g1() or not Ctx.inGame then
+			return
+		end
+		if v == 1 and type(was) == "number" and was > 1 then
+			game1LastShown = true
+			-- the attribute can beat the Echo ack; the bonk banner is a priority one and would clear the queue
+			task.delay(0.4, function()
+				Feed.banner(Content.Banners.Game1LastBall, { color = C.Danger, line = C.Danger, time = 2.0 })
+			end)
+		end
+	end)
+end
+
 function Events.Start()
+	watchGame1LastBall()
 	-------------------------------------------------------------------------------------------------- table and ball
 	Ctx.on("GameStart", function()
 		launched = false
+		game1LastShown = false
 		Feed.hint(nil)
 	end)
 	Ctx.on("BallReady", function(p)
 		local n = num(p.ballNumber, 1)
 		local total = num(p.totalBalls, Config.Game.BallsPerGame)
 		local last = num(p.ballsLeft, 2) <= 1 and total > 1
-		Feed.banner(Format.fill(Content.Banners.BallNumber, n, total), {
-			sub = if last then Content.Banners.LastBall else nil,
-			time = 1.0,
-		})
+		-- game 1 plays as one long ball (drains are saved until the Echo bonk): "BALL 1 OF 3" would promise balls
+		-- that never come, so the Launch prompt covers this moment instead (round-1 F01)
+		if not (p.game1 == true or g1()) then
+			Feed.banner(Format.fill(Content.Banners.BallNumber, n, total), {
+				sub = if last then Content.Banners.LastBall else nil,
+				time = 1.0,
+			})
+		end
 		if (p.game1 == true or g1()) and n == 1 then
 			-- Hunt/Tutorial fires TutorialPrompt "Launch"; this is the fallback if it never does
 			task.delay(1.3, function()
@@ -252,7 +294,19 @@ function Events.Start()
 	end)
 	Ctx.on("TutorialAck", function(p)
 		if p.ok == false then
-			return -- refused: Hunt/Tutorial re-arms the beat, so its prompt stays up
+			-- refused: Hunt/Tutorial re-arms the beat, so forget its prompts here too; the re-armed beat prompts again
+			if p.step == "Grow" then
+				completePrompt("Giant")
+				shownPrompts.Potion = nil
+				shownPrompts.Giant = nil
+			elseif p.step == "Catch" then
+				shownPrompts.Footprints = nil
+			end
+			return
+		end
+		if p.step == "Echo" then
+			-- the jackpot text only once the server has paid it (the local RexEchoBonk keeps the shake and sound)
+			bonkBanner(Config.Rex.EchoPoints, false)
 		end
 		if p.step == "Catch" then
 			completePrompt("Footprints")
@@ -268,13 +322,8 @@ function Events.Start()
 
 	-------------------------------------------------------------------------------------------------- the Rex
 	local function bonk(amount: number, double: boolean)
-		local text = if double then Content.Banners.RexBonkDouble else Content.Banners.RexBonk
-		Feed.banner(Format.fill(text, Format.commas(amount)), { color = C.Crown, line = C.Crown, priority = true, time = 1.6 })
-		Juice.Shake(1.0, 0.35)
-		Juice.Punch(8, 0.3)
-		Juice.Flash(C.Crown, 0.45, 0.3)
-		Juice.Confetti(50)
-		Hud.bump()
+		bonkJuice()
+		bonkBanner(amount, double)
 	end
 	Ctx.on("Gulp", function(p)
 		if g1() or not Ctx.isMe(p.victim) then
@@ -300,7 +349,7 @@ function Events.Start()
 	end)
 	Ctx.on("RexEchoBonk", function()
 		completePrompt("Giant")
-		bonk(Config.Rex.EchoPoints, false)
+		bonkJuice()
 	end)
 	Ctx.on("RexRescue", function(p)
 		if g1() then
