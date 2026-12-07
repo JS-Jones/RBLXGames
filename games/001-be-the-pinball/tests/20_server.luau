@@ -308,3 +308,100 @@ test("Remove mid-game: no errors, ends the run", function()
 	expect(ps.removed == true, "not removed")
 	expectNoErrors()
 end)
+
+test("QA-01: a Spine Ramp ride (reports out on the ramp path) gives no strikes; Play out there still does", function()
+	local ps = fresh(5)
+	local L = require(RS.Shared.Layout) :: any
+	T.Report(ps, -66, 190, 0, 100, "Play")
+	local ok, why = T.Play(ps, "RampEnter", -66, 190)
+	expect(ok, "RampEnter rejected: " .. tostring(why))
+	local strikes0 = #ps.strikes
+	for i, p in L.Default.rampPath do
+		T.Advance(Config.Ramp.RideTime / #L.Default.rampPath)
+		local acc = T.Report(ps, p.X, p.Y, 0, 0, "Ramp", true)
+		expect(acc, string.format("ramp report %d at (%.0f, %.0f) rejected", i, p.X, p.Y))
+	end
+	expect(#ps.strikes == strikes0, "strikes during the ride: " .. (#ps.strikes - strikes0))
+	expect(#T.Outbox(ps, "BallReset") == 0, "BallReset during a ramp ride")
+	-- the same far-out position reported as Play is still out of bounds
+	T.Advance(3)
+	local acc = T.Report(ps, -106, 250, 0, 0, "Play", true)
+	expect(not acc, "Play report at x -106 accepted")
+	expectNoErrors()
+end)
+
+local function keepActive(ps: any, seconds: number)
+	local t = 0
+	while t < seconds do
+		T.Play(ps, "Input")
+		T.Report(ps, 0, 150, 0, 0, "Play")
+		T.Advance(math.min(5, seconds - t))
+		t += 5
+	end
+end
+
+test("QA-05: game 1 without GROW ends normally after EchoFallbackGameCap", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
+	T.StartGame(ps)
+	local O = Config.Onboarding
+	keepActive(ps, 60)
+	drain(ps)
+	expect(ps.run and ps.run.ballsLeft == 3, "a game-1 drain before the cap lost a ball")
+	relaunch(ps)
+	keepActive(ps, O.EchoFallbackGameCap)
+	expect(ps.run ~= nil, "game 1 ended by AFK despite input")
+	for _ = 1, 3 do
+		T.Advance(Config.Game.BallSaveGame1 + 1)
+		T.Play(ps, "Input")
+		drain(ps)
+		if ps.run then
+			relaunch(ps)
+		end
+	end
+	expect(ps.run == nil, "game 1 did not end after 3 drains past the cap")
+	expect(#T.Outbox(ps, "GameOver") == 1, "GameOver missing")
+	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
+	expectNoErrors()
+end)
+
+test("QA-05: game 1 with GROW but no Echo bonk ends after EchoFallbackAfter", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "New2", gamesPlayed = 0 })
+	T.StartGame(ps)
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	local ok, why = T.Play(ps, "TutorialCatch", 0, 152, 0, 150)
+	expect(ok, "TutorialCatch: " .. tostring(why))
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	ok, why = T.Play(ps, "TutorialGrow", 0, 150)
+	expect(ok, "TutorialGrow: " .. tostring(why))
+	local O = Config.Onboarding
+	keepActive(ps, O.TutorialGrowTime + O.EchoFallbackAfter + 35)
+	expect(ps.run ~= nil, "run gone early")
+	for _ = 1, 3 do
+		T.Advance(Config.Game.BallSaveGame1 + 1)
+		T.Play(ps, "Input")
+		drain(ps)
+		if ps.run then
+			relaunch(ps)
+		end
+	end
+	expect(ps.run == nil, "game 1 did not end after GROW + fallback")
+	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
+	expectNoErrors()
+end)
+
+test("QA-06: a Play handler error lands in Sys.errors", function()
+	local ps = fresh(5)
+	local TR = Sys.TableRules
+	local orig = TR.onFlip
+	TR.onFlip = function()
+		error("qa injected")
+	end
+	local n0 = #Sys.errors
+	local ok = T.Play(ps, "Flip", true)
+	TR.onFlip = orig
+	expect(not ok, "errored handler returned ok")
+	expect(#Sys.errors > n0, "handler error not recorded in Sys.errors")
+	table.clear(Sys.errors)
+end)

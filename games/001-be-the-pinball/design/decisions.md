@@ -23,3 +23,8 @@
 - **The companion reaction triggers on a species OR tier match and pays +1 Fossil.** Matching both would almost never fire, so it wouldn't be felt. It's a reaction, not an ability, which stays inside the scope guard.
 - **Crown readability: adopted.** A gold Beam pillar on the crowned orb, and a HUD arrow while you're GIANT. GIANT lasts only 10 s, so a steal has to be findable to be learnable.
 - **Store art: adopted as specified in the pitch.** The icon is the face in the orb plus the Rex jaws. The thumbnails show the hook, a Mythic reveal, and the Podium and crown steal.
+
+## 2026-12-07: Producer decisions during M1 (owner waived gates)
+- Game-1 Echo bonk: server fallback ends game 1 normally (no jackpot) if the bonk is 20 s overdue or the game passes 360 s (QA-05).
+- Flipper.PerfectWindow re-tuned from 0.06 after QA showed the perfect rate too high; final value set from a human-like bot (QA-03).
+- Kickback softlock defence: game-1 kickback capped per ball and a server no-score backstop, on top of the right-kickback aim fix (QA-08).

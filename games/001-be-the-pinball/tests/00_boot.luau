@@ -122,6 +122,39 @@ test("World.Build: anchors, table pieces, budget, idempotent", function()
 	expect(typeof(w1:GetAttribute("HeroCamera")) == "CFrame", "HeroCamera attribute missing")
 end)
 
+test("require client Table modules, Bus and Wire headlessly (no LocalPlayer/Workspace at require time)", function()
+	local client = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client")
+	expect(client ~= nil, "StarterPlayerScripts.Client missing")
+	local failed = {}
+	local n = 0
+	local list: { Instance } = { RS.Shared.Wire }
+	local bus = (client :: Instance):FindFirstChild("Bus")
+	expect(bus ~= nil, "Client.Bus missing")
+	table.insert(list, bus :: Instance)
+	local tbl = (client :: Instance):FindFirstChild("Table")
+	expect(tbl ~= nil, "Client.Table missing")
+	table.insert(list, tbl :: Instance)
+	for _, d in (tbl :: Instance):GetDescendants() do
+		table.insert(list, d)
+	end
+	for _, d in list do
+		if d:IsA("ModuleScript") then
+			n += 1
+			local t0 = os.clock()
+			local ok, err = pcall(require, d)
+			local dt = os.clock() - t0
+			if not ok then
+				table.insert(failed, d.Name .. ": " .. tostring(err))
+			elseif dt > 1 then
+				table.insert(failed, d.Name .. ": require yielded " .. string.format("%.1f", dt) .. " s")
+			end
+		end
+	end
+	print(string.format("[boot] client Table+Bus+Wire: %d modules, %d failed", n, #failed))
+	expect(n >= 13, "expected >= 13 modules, got " .. n)
+	expect(#failed == 0, table.concat(failed, " | "))
+end)
+
 test("AudioIds entries are numbers", function()
 	local A = require(RS.Shared.AudioIds) :: any
 	local bad = {}

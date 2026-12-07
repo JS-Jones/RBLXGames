@@ -59,3 +59,9 @@ test("bot Random: runs clean (sanity)", function()
 	expect(r.rescues == 0, "rescues " .. r.rescues)
 	expect(r.stuckKicks / r.balls < 0.05, "stuckKicks/balls " .. r.stuckKicks / r.balls)
 end)
+
+test("info: Competent perfectRate sensitivity to press jitter (always passes)", function()
+	for _, j in { 0.05, 0.07 } do
+		play("Competent jitter " .. j, { balls = 80, seed = 5, policy = "Competent", jitter = j, yield = true })
+	end
+end)

@@ -1,7 +1,7 @@
 --!strict
--- 21_seam (DRAFT until Wire.playFromEvent lands): the real client sim drives the real server rules.
+-- 21_seam: the real client sim drives the real server rules through Wire.playFromEvent.
 -- A Sim ball with a simple flip policy plays whole games; every SimEvent goes through the Play path
--- (Wire.playFromEvent when it exists, else the contract 4.3 table mapped here), ball reports go in at 15 Hz with
+-- (Wire.playFromEvent), ball reports go in at 15 Hz with
 -- the movement check on, and server events feed back into the sim (BallReady/BallSave/GameOver verdicts, rules).
 -- Expect: 0 rejected claims, 0 strikes, score > 0, GameOver after 3 balls.
 local RS = game:GetService("ReplicatedStorage")
@@ -16,53 +16,8 @@ local Clock = Sys.Clock
 
 local FRAME = 1 / 60
 
--- Contract 4.3: SimEvent -> (kind, args...) or nil. `st` is the event time in server time.
-local function localMap(ev: any, st: number): (string?, { any })
-	local k = ev.kind
-	if k == "Launch" then
-		return "Launch", { ev.charge, ev.inWindow == true }
-	elseif k == "AutoLaunch" then
-		return "Launch", { ev.charge, false }
-	elseif k == "GateReturn" then
-		return "GateReturn", {}
-	elseif k == "Flip" then
-		return "Flip", { true }
-	elseif k == "FlipRelease" then
-		return "Flip", { false }
-	elseif k == "FlipHit" then
-		return "FlipHit", { ev.side, ev.perfect == true, ev.x, ev.y, st }
-	elseif k == "BumperHit" then
-		return "BumperHit", { ev.id, ev.x, ev.y, st }
-	elseif k == "SlingHit" then
-		return "SlingHit", { ev.side, ev.x, ev.y, st }
-	elseif k == "LaneRoll" then
-		return "LaneRoll", { ev.lane, ev.x, ev.y, st }
-	elseif k == "RampEnter" then
-		return "RampEnter", { ev.x, ev.y, st }
-	elseif k == "KickbackFire" then
-		return "KickbackFire", { ev.side, ev.x, ev.y, st }
-	elseif k == "EyeEnter" then
-		return "EyeEnter", { ev.eye, ev.x, ev.y, st }
-	elseif k == "Drain" then
-		return "Drain", { ev.x, ev.y, st }
-	elseif k == "BallRescue" then
-		return "Rescue", {}
-	end
-	return nil, {}
-end
-
 local function mapEvent(ev: any, st: number): (string?, { any })
-	if type(Wire.playFromEvent) == "function" then
-		local r = table.pack(Wire.playFromEvent(ev, st))
-		if r[1] == nil then
-			return nil, {}
-		end
-		if type(r[2]) == "table" then
-			return r[1], r[2]
-		end
-		return r[1], { table.unpack(r, 2, r.n) }
-	end
-	return localMap(ev, st)
+	return Wire.playFromEvent(ev, st)
 end
 
 export type SeamReport = {
@@ -77,6 +32,7 @@ export type SeamReport = {
 	simTime: number,
 	kinds: { [string]: number },
 	gulps: number,
+	reason: string?,
 }
 
 local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number): SeamReport
@@ -119,6 +75,7 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 			elseif e.name == "GameOver" then
 				rep.gameOver = true
 				rep.score = p.score
+				rep.reason = p.reason
 				Sim.setVerdict(sim, "Over")
 			elseif e.name == "BallReset" then
 				rep.ballResets += 1
@@ -156,6 +113,9 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 				launchAt = math.huge
 				Sim.launch(sim, rng:NextNumber(0.5, 1))
 			end
+		end
+		if frame % 600 == 0 then
+			T.Play(ps, "Input") -- a real player touches the screen at least every 10 s
 		end
 		Sim.advance(sim, FRAME)
 		T.Advance(FRAME, FRAME)
@@ -206,9 +166,9 @@ local function show(name: string, r: SeamReport)
 		table.insert(kinds, k .. "=" .. v)
 	end
 	table.sort(kinds)
-	print(string.format("[seam] %s (%s): simTime %.1f score %d sent %d rejected %d strikes %d resets %d ballReady %d gulps %d gameOver %s | %s",
-		name, if type(Wire.playFromEvent) == "function" then "Wire.playFromEvent" else "local map", r.simTime, r.score, r.sent,
-		#r.rejected, r.strikes, r.ballResets, r.ballReady, r.gulps, tostring(r.gameOver), table.concat(kinds, " ")))
+	print(string.format("[seam] %s (%s): simTime %.1f score %d sent %d rejected %d strikes %d resets %d ballReady %d gulps %d gameOver %s (%s) | %s",
+		name, "Wire.playFromEvent", r.simTime, r.score, r.sent,
+		#r.rejected, r.strikes, r.ballResets, r.ballReady, r.gulps, tostring(r.gameOver), tostring(r.reason), table.concat(kinds, " ")))
 	for i, s in r.rejected do
 		if i > 12 then
 			print("[seam]   ...")
@@ -223,6 +183,7 @@ for _, seed in { 1, 2, 3 } do
 		local r = playOneGame(seed, 5, 600)
 		show("seed" .. seed, r)
 		expect(r.gameOver, "no GameOver within 600 s")
+		expect(r.reason == "Over", "ended by " .. tostring(r.reason))
 		expect(r.ballReady == 3, "BallReady count " .. r.ballReady)
 		expect(r.score > 0, "score 0")
 		expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
@@ -230,3 +191,25 @@ for _, seed in { 1, 2, 3 } do
 		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
 	end)
 end
+
+test("seam game 1 (new player, no Echo client): ends via the server fallback, clean", function()
+	local r = playOneGame(11, 0, 900)
+	show("game1", r)
+	expect(r.gameOver, "game 1 did not end within 900 s")
+	expect(r.reason == "Over", "game 1 ended by " .. tostring(r.reason) .. ", not by drains")
+	expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
+	expect(#r.rejected == 0, #r.rejected .. " rejected claims")
+	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+end)
+
+test("Wire.playFromEvent: local-only events map to nil; junk is safe", function()
+	for _, k in { "ChargeStart", "ChargeInWindow", "PlungerReady", "RampExit", "StuckKick", "SizeApplied" } do
+		local kind = Wire.playFromEvent({ kind = k, t = 0, x = 0, y = 0 }, 0)
+		expect(kind == nil, k .. " mapped to " .. tostring(kind))
+	end
+	expect(Wire.playFromEvent(nil :: any, 0) == nil, "nil event mapped")
+	expect(Wire.playFromEvent({ kind = "BumperHit", id = "Z", x = 0, y = 0, t = 0 }, 0) == nil, "bad bumper id mapped")
+	local k, a = Wire.playFromEvent({ kind = "FlipHit", side = "R", perfect = true, x = 1, y = 2, t = 0 }, 5)
+	expect(k == "FlipHit" and a[1] == "R" and a[2] == true and a[3] == 1 and a[4] == 2 and a[5] == 5, "FlipHit args wrong")
+	expect(type(Wire.reportFlags(true, false, true, false)) == "number", "reportFlags not a number")
+end)
