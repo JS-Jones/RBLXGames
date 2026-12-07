@@ -276,6 +276,11 @@ M.Onboarding = {
 	EchoBonkBody = 14,
 	EchoRescueGrowLeft = 3,
 	EchoHomingSpeed = 60,
+	-- Server fallback (QA-05): if the Echo bonk hasn't arrived this long after GROW should have ended (growAt +
+	-- TutorialGrowTime), game 1 stops saving every drain and ends normally. EchoFallbackGameCap covers a client that
+	-- never reaches GROW at all (seconds from the game start).
+	EchoFallbackAfter = 20,
+	EchoFallbackGameCap = 360,
 	ValidationSlack = 10,
 	ShopStage = 2,
 	StreakStage = 2,

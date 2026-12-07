@@ -401,6 +401,22 @@ function TableRules.addExtraBall(ps: PState): boolean
 	return true
 end
 
+-- GDD rule 355: game 1 saves every drain until the Echo bonk. Server fallback (QA-05): once the bonk is overdue
+-- (EchoFallbackAfter s past the end of GROW, or EchoFallbackGameCap s into a game 1 that never reached GROW), stop the
+-- infinite save so game 1 always ends normally. A late, valid EchoBonk is still accepted while the run lasts.
+local function echoSavePending(ps: PState, run: GameRun): boolean
+	if not run.game1 or ps.data.tutorialEchoDone then
+		return false
+	end
+	local O = Config.Onboarding
+	local now = Clock.now()
+	local tut = ps.tutorial
+	if tut.growDone and now > tut.growAt + O.TutorialGrowTime + tut.giantPausedFor + O.EchoFallbackAfter then
+		return false
+	end
+	return now - run.startedAt <= O.EchoFallbackGameCap
+end
+
 function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boolean, string?)
 	local run = ps.run
 	if not run or run.state ~= "Play" then
@@ -411,7 +427,7 @@ function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boo
 	end
 	Track.allowJump(ps, 2)
 	local drainT = math.min(t, Clock.now())
-	local echoPending = run.game1 and not ps.data.tutorialEchoDone
+	local echoPending = echoSavePending(ps, run)
 	local inSave = not run.ballSaveUsed and drainT - run.launchAt <= ballSaveTime(run)
 	if echoPending or inSave then
 		if not echoPending then

@@ -291,7 +291,7 @@ function Ghosts.tryRevealRequest(ps: PState, id: number, x: number, y: number, _
 	if ps.revealRequested[id] then
 		return false, "Once"
 	end
-	ps.revealRequested[id] = true
+	-- The once-per-ghost flag is spent only by a request that passes (QA-02): a lagging early "Far" keeps it.
 	local g = byId[id]
 	if not g or not visibleTo(g, ps) then
 		return false, "Unknown"
@@ -301,12 +301,14 @@ function Ghosts.tryRevealRequest(ps: PState, id: number, x: number, y: number, _
 		return false, "State"
 	end
 	if g.revealed then
+		ps.revealRequested[id] = true
 		return true, nil
 	end
 	local d = math.sqrt((x - g.x) ^ 2 + (y - g.y) ^ 2) - Track.claimRadius(ps)
 	if d > GC.RevealRange + Config.Validation.PosSlack then
 		return false, "Far"
 	end
+	ps.revealRequested[id] = true
 	Ghosts.reveal(id, ps)
 	return true, nil
 end

@@ -266,7 +266,11 @@ function Net.handlePlay(ps: PState, kind: any, ...: any): (boolean, string?)
 	end
 	local ok, okOrErr, why = pcall(dispatch, ps, kind, args)
 	if not ok then
-		warn("[Net] Play handler error:", kind, okOrErr)
+		local msg = "Play " .. kind .. ": " .. tostring(okOrErr)
+		warn("[Net] Play handler error:", msg)
+		if #Sys.errors < 200 then
+			table.insert(Sys.errors, msg)
+		end
 		return false, "Error"
 	end
 	if not okOrErr and spec.reject then
@@ -287,7 +291,11 @@ function Net.handleHub(ps: PState, action: any, arg: any): Protocol.HubResult
 	end
 	local ok, res = pcall(Sys.Hub.handle, ps, action, arg)
 	if not ok then
-		warn("[Net] Hub handler error:", action, res)
+		local msg = "Hub " .. action .. ": " .. tostring(res)
+		warn("[Net] Hub handler error:", msg)
+		if #Sys.errors < 200 then
+			table.insert(Sys.errors, msg)
+		end
 		return { ok = false, reason = "Unknown" }
 	end
 	return res

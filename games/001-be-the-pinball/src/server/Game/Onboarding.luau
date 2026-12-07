@@ -10,6 +10,7 @@ local Track = require(script.Parent.Track)
 local Geo = require(script.Parent.Geo)
 local Score = require(script.Parent.Score)
 local Sys = require(script.Parent.Sys)
+local Clock = require(script.Parent.Clock)
 
 type PState = Registry.PState
 type GameRun = Registry.GameRun
@@ -56,7 +57,7 @@ function Onboarding.tryTutorialGrow(ps: PState, x: number, y: number, _t: number
 		return false, "BadArg"
 	end
 	ps.tutorial.growDone = true
-	ps.tutorial.growAt = os.clock()
+	ps.tutorial.growAt = Clock.now()
 	Sys.Potions.applySize(ps, "Grow", O.TutorialGrowTime)
 	Net.send(ps, "TutorialAck", { step = "Grow", ok = true })
 	return true, nil
