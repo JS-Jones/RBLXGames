@@ -38,6 +38,7 @@ local startAt = 0
 local duration = 0
 local skipAfter = 0
 local keys: { CFrame } = {}
+local isFirst = false
 local callback: (() -> ())? = nil
 local props: { Instance } = {}
 local demo: Model? = nil
@@ -153,7 +154,7 @@ local function pose(): (CFrame?, number?)
 		task.defer(finish, my)
 	end
 	-- the path: keys spread over the first 75 %, then blend into the live Plunger camera (First only)
-	local pathEnd = if callback and #keys > 1 then 0.75 else 1
+	local pathEnd = if isFirst and #keys > 1 then 0.75 else 1
 	local cf: CFrame
 	local n = #keys
 	if n == 1 then
@@ -164,7 +165,7 @@ local function pose(): (CFrame?, number?)
 		cf = keys[i]:Lerp(keys[i + 1], smooth(pu - (i - 1)))
 	end
 	local fov = Config.Camera.FovDesktop
-	if pathEnd < 1 and u > pathEnd and duration >= O.IntroTime - 1e-3 then
+	if pathEnd < 1 and u > pathEnd then
 		local live, liveFov = Camera.playPose()
 		local w = smooth((u - pathEnd) / (1 - pathEnd))
 		cf = cf:Lerp(live, w)
@@ -210,6 +211,7 @@ function Intro.play(kind: string, onDone: () -> ())
 		skipAfter = O.IntroSkipAfter
 	end
 	keys = pathKeys(kind)
+	isFirst = kind ~= "Return"
 	local ok, err = pcall(spawnProps)
 	if not ok then
 		Ctx.warnOnce("intro:props", "intro props failed: " .. tostring(err))

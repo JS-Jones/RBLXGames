@@ -111,7 +111,10 @@ function Track.accept(ps: PState, sample: Sample): boolean
 	if speed > MAX_SPEED * V.SpeedTolerance then
 		ok = false
 	end
-	if not Geo.inBounds(sample.x, sample.y, 4) then
+	-- Play/Plunger (and any other state) must sit on the playfield; ride states may follow the Spine Ramp
+	-- outside it (QA-01), so they're checked against the ramp-widened box.
+	local ride = sample.state == S.Ramp or sample.state == S.Tunnel or sample.state == S.Nest or sample.state == S.Held
+	if not (if ride then Geo.inRideBounds(sample.x, sample.y, 4) else Geo.inBounds(sample.x, sample.y, 4)) then
 		ok = false
 	end
 	local prev = ps.track[#ps.track]

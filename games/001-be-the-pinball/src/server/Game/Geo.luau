@@ -70,6 +70,20 @@ Geo.waypoints = {
 } :: { Vector2 }
 Geo.rexArea = { x0 = -70, x1 = 70, y0 = 60, y1 = 260 } :: Box
 Geo.plungerRest = Vector2.new(98, 14)
+-- The Spine Ramp ride (GDD 4.3) leaves the playfield box (x down to -108); Layout.rampPath overrides this fallback.
+Geo.rampPath = {
+	Vector2.new(-66, 194),
+	Vector2.new(-66, 204),
+	Vector2.new(-69, 211),
+	Vector2.new(-84, 226),
+	Vector2.new(-104, 240),
+	Vector2.new(-108, 256),
+	Vector2.new(-92, 263),
+	Vector2.new(-60, 257),
+	Vector2.new(-52, 256),
+} :: { Vector2 }
+-- bounds grown to also contain the ramp path: the box for off-playfield ride states (Ramp, Tunnel, Nest, Held).
+Geo.rideBounds = table.clone(Geo.bounds) :: Box
 Geo.fromLayout = false
 
 local function num(v: any, d: number): number
@@ -171,6 +185,17 @@ local function load()
 		if typeof(L.plungerRest) == "Vector2" then
 			Geo.plungerRest = L.plungerRest
 		end
+		if type(L.rampPath) == "table" and #L.rampPath >= 2 then
+			local pts = {}
+			for _, v in L.rampPath do
+				if typeof(v) == "Vector3" or typeof(v) == "Vector2" then
+					table.insert(pts, Vector2.new(v.X, v.Y))
+				end
+			end
+			if #pts == #L.rampPath then
+				Geo.rampPath = pts
+			end
+		end
 	end)
 	if ok2 then
 		Geo.fromLayout = true
@@ -179,6 +204,20 @@ local function load()
 	end
 end
 load()
+
+-- rideBounds = bounds plus the bounding box of the ramp path (Catmull-Rom stays within a few studs of its points;
+-- callers add their own pad).
+do
+	local b = Geo.bounds
+	local r = { x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1 }
+	for _, p in Geo.rampPath do
+		r.x0 = math.min(r.x0, p.X)
+		r.x1 = math.max(r.x1, p.X)
+		r.y0 = math.min(r.y0, p.Y)
+		r.y1 = math.max(r.y1, p.Y)
+	end
+	Geo.rideBounds = r
+end
 
 -- Distance from point p to segment ab.
 function Geo.segDist(p: Vector2, a: Vector2, b: Vector2): number
@@ -195,6 +234,11 @@ end
 
 function Geo.inBounds(x: number, y: number, pad: number?): boolean
 	return Geo.inBox(x, y, Geo.bounds, pad)
+end
+
+-- Bounds for ride states (Ramp, Tunnel, Nest, Held): the playfield box widened to contain the ramp path.
+function Geo.inRideBounds(x: number, y: number, pad: number?): boolean
+	return Geo.inBox(x, y, Geo.rideBounds, pad)
 end
 
 -- GDD 4.4: link two waypoints if they're <= LinkDist apart and the line stays more than r + 4 from every bumper.
