@@ -270,12 +270,24 @@ local function computeEdges(linkDist: number): { { number } }
 end
 Geo.adjacency = computeEdges(Config.Ghost.WaypointLinkDist)
 
-function Geo.nearestWaypoint(x: number, y: number): number
+-- minY (optional): only waypoints at or above it count (falls back to all of them if none qualifies).
+function Geo.nearestWaypoint(x: number, y: number, minY: number?): number
 	local best, bestD = 1, math.huge
 	local p = Vector2.new(x, y)
+	local floor = minY or -math.huge
+	local any = false
+	for _, w in Geo.waypoints do
+		if w.Y >= floor then
+			any = true
+			break
+		end
+	end
+	if not any then
+		floor = -math.huge
+	end
 	for i, w in Geo.waypoints do
 		local d = (w - p).Magnitude
-		if d < bestD then
+		if w.Y >= floor and d < bestD then
 			best, bestD = i, d
 		end
 	end

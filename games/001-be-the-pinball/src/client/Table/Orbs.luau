@@ -16,6 +16,9 @@
 	ForceFields and tools; re-cloned on AvatarVersion and CharacterAppearanceLoaded; Models.Mannequin("Stand", "Kid")
 	if the clone fails or takes more than 8 s. Height = Ball.AvatarHeightFrac x diameter, yaw only, toward the velocity,
 	smoothed over Ball.AvatarTurnTime.
+	Decor: companions (Table/Companions) on every orb; the crown (Models.Crown + a gold Beam pillar, Theme.Crown.Pillar)
+	on GameState.CrownHolder's orb (hidden for game-1 clients; Bus "CrownOrb" {holder} when it moves, for the UI);
+	the CrownShield ball until its untilT; the ball-save halo (Theme.Fx.BallSaveHalo) on your own orb.
 	GIANT contact claims: own ball GIANT and within 12 + rOther + 2 of a remote Play orb -> Play("GiantTouch", slot,
 	x, y, t), at most once per second per target.
 
@@ -37,6 +40,7 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local Wire = require(Shared:WaitForChild("Wire"))
 
 local Ctx = require(script.Parent.Ctx)
+local Companions = require(script.Parent.Companions)
 
 local Orbs = {}
 
@@ -96,6 +100,20 @@ local slotOf: { [Player]: number } = {}
 local slotScanAt = -math.huge
 local remoteBalls: { [number]: { x: number, y: number, radius: number, state: string } } = {}
 local avatarConns: { [Player]: { RBXScriptConnection } } = {}
+local centres: { [number]: { pos: Vector3, r: number } } = {} -- userId -> this frame's orb centre (visible orbs)
+local crown: Model? = nil
+local crownHidden = true
+local crownHolder = 0
+local crownScale = 1
+local pillar: Beam? = nil
+local pillarA0: Attachment? = nil
+local pillarA1: Attachment? = nil
+local shield: Part? = nil
+local shieldVictim = 0
+local shieldUntil = 0
+local halo: Part? = nil
+local updateHalo: (Vector3?, number) -> ()
+local updateDecor: () -> ()
 
 ---------------------------------------------------------------------------------------------------------------------
 -- helpers
@@ -428,6 +446,7 @@ local function destroyVisual(v: Visual)
 	if v.avatar.model then
 		v.avatar.model:Destroy()
 	end
+	Companions.remove(v)
 	v.orb:Destroy()
 	local conns = avatarConns[v.avatar.player]
 	if conns then
@@ -487,6 +506,7 @@ local function ownCentre(): (Vector3?, boolean)
 end
 
 function Orbs.updateOwn(dt: number)
+	table.clear(centres) -- rebuilt every frame by updateOwn + updateRemote
 	local v = ensureOwn()
 	if not v then
 		return
@@ -494,6 +514,11 @@ function Orbs.updateOwn(dt: number)
 	local sim = Ctx.sim
 	local centre, show = ownCentre()
 	drive(v, show, centre or Vector3.zero, sim.radius, sim.vx, sim.vy, dt)
+	local me = Ctx.player
+	centres[me.UserId] = if show and centre then { pos = centre, r = v.shownR } else nil
+	Companions.update(v, me, centre or Vector3.zero, v.shownR, dt, show)
+	local saving = show and Ctx.inGame and not Ctx.ballSaveUsed and os.clock() - launchAt < Ctx.ballSaveSecs
+	updateHalo(if saving then centre else nil, v.shownR)
 	local h = highlight
 	if h and show then
 		local rim = Theme.Fx.OwnRim
@@ -518,6 +543,7 @@ local FLASH_KEYS: { { number | string } } = {
 	{ Wire.OrbFlag.FlashNest, "BumperNest" },
 	{ Wire.OrbFlag.FlashSlingL, "SlingL" },
 	{ Wire.OrbFlag.FlashSlingR, "SlingR" },
+	{ Wire.OrbFlag.FlipHit, "RemoteFlipHit" },
 }
 
 local function scanSlots()
@@ -714,6 +740,8 @@ function Orbs.updateRemote(dt: number)
 		end
 		if stale then
 			drive(v, false, Vector3.zero, 4, 0, 0, dt)
+			Companions.update(v, p, Vector3.zero, 4, dt, false)
+			centres[p.UserId] = nil
 			continue
 		end
 		local x, y, vx, vy, rad, state = sampleAt(r, vt)
@@ -729,6 +757,8 @@ function Orbs.updateRemote(dt: number)
 			centre = Layout.toWorld(x, y, rad)
 		end
 		drive(v, show, centre, rad, vx, vy, dt)
+		Companions.update(v, p, centre, v.shownR, dt, show)
+		centres[p.UserId] = if show then { pos = centre, r = v.shownR } else nil
 		if show then
 			ensureTag(r, v, p)
 			local afk = p:GetAttribute("Afk") == true
@@ -776,6 +806,180 @@ function Orbs.updateRemote(dt: number)
 			end
 		end
 	end
+	updateDecor()
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- crown (+ gold pillar), crown shield, ball-save halo
+---------------------------------------------------------------------------------------------------------------------
+local function fxFolder(): Instance
+	return folder("Fx")
+end
+
+local function ensureCrown(): (Model?, Beam?, Attachment?, Attachment?)
+	if crown then
+		return crown, pillar, pillarA0, pillarA1
+	end
+	local ok, m = pcall(Models.Crown, 1)
+	if not ok or not m then
+		return nil, nil, nil, nil
+	end
+	crown = m
+	local root = Instance.new("Part")
+	root.Name = "PillarRoot"
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Transparency = 1
+	root.Size = Vector3.one * 0.2
+	root.Parent = m
+	local a0 = Instance.new("Attachment")
+	a0.Parent = root
+	local a1 = Instance.new("Attachment")
+	a1.Parent = root
+	local P = Theme.Crown.Pillar
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Color = ColorSequence.new(P.Color)
+	beam.Width0 = P.Width0
+	beam.Width1 = P.Width1
+	beam.LightEmission = P.LightEmission
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.Transparency = NumberSequence.new(P.Transparency0, P.Transparency1)
+	beam.Parent = root
+	pillar, pillarA0, pillarA1 = beam, a0, a1
+	return crown, pillar, pillarA0, pillarA1
+end
+
+local function holderId(): number
+	local gs = ReplicatedStorage:FindFirstChild("GameState")
+	local h = gs and gs:GetAttribute("CrownHolder")
+	return if type(h) == "number" then h else 0
+end
+
+local function updateCrown()
+	local holder = holderId()
+	local at = if holder ~= 0 then centres[holder] else nil
+	local hideForG1 = Ctx.game1 and Ctx.inGame
+	local m, beam, a0, a1 = ensureCrown()
+	if not m then
+		return
+	end
+	if not at or hideForG1 then
+		if not crownHidden then
+			crownHidden = true
+			m.Parent = nil
+		end
+		return
+	end
+	if crownHidden or m.Parent == nil then
+		crownHidden = false
+		m.Parent = fxFolder()
+	end
+	if holder ~= crownHolder then
+		crownHolder = holder
+		if Ctx.bus then
+			Ctx.bus.Fire("CrownOrb", { holder = holder })
+		end
+	end
+	local r = at.r
+	local scale = math.max(0.4, r / 4)
+	if math.abs(scale - crownScale) > 1e-3 then
+		crownScale = scale
+		pcall(function()
+			m:ScaleTo(scale)
+		end)
+	end
+	local bob = math.sin(os.clock() * 2) * 0.2
+	local spin = os.clock() * 0.8
+	local base = at.pos + Vector3.new(0, r + 0.2 + bob, 0)
+	m:PivotTo(CFrame.new(base) * CFrame.Angles(0, spin, 0))
+	if beam and a0 and a1 then
+		local P = Theme.Crown.Pillar
+		a0.WorldPosition = base + Vector3.new(0, 2 * scale, 0)
+		a1.WorldPosition = base + Vector3.new(0, P.Height, 0)
+		-- a soft pulse along the pillar
+		local k = (os.clock() % P.PulsePeriod) / P.PulsePeriod
+		local t0 = P.Transparency0 + (1 - P.Transparency0) * 0.5 * (1 - math.cos(k * 2 * math.pi)) * P.PulseWidth * 5
+		beam.Transparency = NumberSequence.new(math.clamp(t0, 0, 1), P.Transparency1)
+	end
+end
+
+local function updateShield()
+	local at = if shieldVictim ~= 0 then centres[shieldVictim] else nil
+	local active = at ~= nil and Ctx.serverNow() < shieldUntil
+	if not active then
+		if shield and shield.Parent then
+			shield.Parent = nil
+		end
+		return
+	end
+	if not shield then
+		local p = Instance.new("Part")
+		p.Name = "CrownShield"
+		p.Shape = Enum.PartType.Ball
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Color = Theme.Crown.Shield.Color
+		p.Material = Theme.Crown.Shield.Material
+		shield = p
+	end
+	local sp = shield :: Part
+	local a = at :: { pos: Vector3, r: number }
+	local d = 2 * a.r + Theme.Crown.Shield.ExtraDiameter
+	sp.Size = Vector3.one * d
+	sp.CFrame = CFrame.new(a.pos)
+	if sp.Parent == nil then
+		sp.Parent = fxFolder()
+	end
+end
+
+updateHalo = function(centre: Vector3?, r: number)
+	if not centre then
+		if halo and halo.Parent then
+			halo.Parent = nil
+		end
+		return
+	end
+	if not halo then
+		local H = Theme.Fx.BallSaveHalo
+		local p = Instance.new("Part")
+		p.Name = "BallSaveHalo"
+		p.Shape = Enum.PartType.Ball
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Color = H.Color
+		p.Material = Theme.Materials.Fx
+		p.Transparency = H.Transparency
+		halo = p
+	end
+	local hp = halo :: Part
+	local d = 2 * r + Theme.Fx.BallSaveHalo.ExtraDiameter
+	hp.Size = Vector3.one * d
+	hp.CFrame = CFrame.new(centre)
+	if hp.Parent == nil then
+		hp.Parent = fxFolder()
+	end
+end
+
+updateDecor = function()
+	local ok, err = pcall(updateCrown)
+	if not ok then
+		Ctx.warnOnce("orbs:crown", "crown failed: " .. tostring(err))
+	end
+	ok, err = pcall(updateShield)
+	if not ok then
+		Ctx.warnOnce("orbs:shield", "shield failed: " .. tostring(err))
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -791,12 +995,18 @@ function Orbs.init()
 		bus.On("Launch", function()
 			launchAt = os.clock()
 		end)
+		bus.On("CrownShield", function(p)
+			if type(p.victim) == "number" and type(p.untilT) == "number" then
+				shieldVictim, shieldUntil = p.victim, p.untilT
+			end
+		end)
 		bus.On("GameStart", function()
 			launchAt = -math.huge
 		end)
 	end
 	Players.PlayerRemoving:Connect(function(p: Player)
 		slotOf[p] = nil
+		centres[p.UserId] = nil
 		for slot, r in remotes do
 			if r.player == p then
 				if r.visual then

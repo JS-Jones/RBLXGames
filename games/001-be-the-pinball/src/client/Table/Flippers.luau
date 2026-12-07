@@ -3,7 +3,8 @@
 	Table/Flippers: moves the World's anchored FlipperL / FlipperR models from the local sim (design/contract.md 7.6).
 	Owner: gameplay-engineer (WP-Table). The server never moves them; each client shows its own flippers.
 	Yaw (Layout.toWorldCFrame): left = sim.flipperDeg; right = -sim.flipperDeg (Models.Flipper("R") points along -X).
-	The Spine strip brightens while FLIP is held and flashes white on a PERFECT flip hit (Theme.Fx.HitFlash).
+	The Spine strip brightens while FLIP is held and flashes white on a PERFECT flip hit (Theme.Fx.HitFlash); a remote
+	orb's FlipHit flag gives a faint 0.15 s moonlight "ghost flipper" flash (contract 7.6).
 
 	Flippers.init()       -- finds workspace.World.Table.FlipperL/R in a task (30 s timeout; never blocks)
 	Flippers.update(dt)   -- after Sim.advance, so input -> Sim.setFlip -> Flippers.update share one render step
@@ -25,6 +26,7 @@ local sides: { [string]: Side } = {}
 local inited = false
 local perfectUntil = 0
 local PERFECT_FLASH = 0.15
+local GHOST_FLASH = 0.15
 
 local function bind(world: Instance)
 	local tbl = world:WaitForChild("Table", 10)
@@ -91,8 +93,12 @@ function Flippers.update(_dt: number)
 		local spine = s.spine
 		if spine then
 			local c = s.spineColor
+			local ghostAt = Ctx.flashAt.RemoteFlipHit
 			if perfect then
 				c = Theme.Fx.HitFlash
+			elseif ghostAt and now - ghostAt < GHOST_FLASH and not sim.flipHeld then
+				-- the "ghost flipper": another ball was flipped on its owner's screen (contract 7.6)
+				c = s.spineColor:Lerp(Theme.Colors.Moonlight, 0.7)
 			elseif sim.flipHeld then
 				c = s.spineColor:Lerp(Theme.Fx.HitFlash, 0.45)
 			end

@@ -102,6 +102,8 @@ M.Rex = {
 	Area = { MinX = -70, MaxX = 70, MinY = 60, MaxY = 260 },
 	-- GDD 10.7: outside Rampage the Rex never goes below this y (the ghost floor, Ghost.MinWaypointY): flipper-zone safety.
 	CalmMinY = 88,
+	-- GDD 24.3 T1 step 1: outside Rampage the Rex wanders and respawns only at waypoints with y >= this.
+	MinWaypointY = 120,
 	JackpotBase = 25000,
 	JackpotPerSec = 150,
 	JackpotMax = 250000,

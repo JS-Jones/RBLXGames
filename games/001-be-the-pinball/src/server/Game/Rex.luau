@@ -73,6 +73,11 @@ local function newLife(wp: number?)
 	st.bonkedThisLife = false
 end
 
+-- GDD 24.3 T1: outside Rampage the Rex wanders and respawns only at waypoints with y >= MinWaypointY.
+local function minWaypointY(): number
+	return if st.rampage then -math.huge else RC.MinWaypointY
+end
+
 local function respawnWaypoint(): number
 	local list = {}
 	for _, ps in Registry.all() do
@@ -81,8 +86,12 @@ local function respawnWaypoint(): number
 			table.insert(list, s)
 		end
 	end
-	local cands, far, farD = {}, 1, -1
+	local cands, far, farD = {}, Geo.nearestWaypoint(0, 320, minWaypointY()), -1
+	local floorY = minWaypointY()
 	for i, w in Geo.waypoints do
+		if w.Y < floorY then
+			continue
+		end
 		local d = math.huge
 		for _, s in list do
 			d = math.min(d, math.sqrt((s.x - w.X) ^ 2 + (s.y - w.Y) ^ 2))
@@ -167,14 +176,24 @@ local function wander(dt: number, now: number)
 			return
 		end
 		local adj = Geo.adjacency[st.from] or {}
-		local choices = {}
+		local floorY = minWaypointY()
+		local allowed = {}
 		for _, n in adj do
+			if Geo.waypoints[n].Y >= floorY then
+				table.insert(allowed, n)
+			end
+		end
+		if #allowed == 0 then
+			allowed = adj -- below the floor (after Rampage): any neighbour, the next steps climb back
+		end
+		local choices = {}
+		for _, n in allowed do
 			if n ~= st.prev then
 				table.insert(choices, n)
 			end
 		end
 		if #choices == 0 then
-			choices = adj
+			choices = allowed
 		end
 		if #choices == 0 then
 			return
@@ -190,7 +209,7 @@ local function wander(dt: number, now: number)
 end
 
 local function resumeWander()
-	local wp = Geo.nearestWaypoint(st.x, st.y)
+	local wp = Geo.nearestWaypoint(st.x, st.y, minWaypointY())
 	st.from, st.to, st.prev = wp, wp, 0
 	st.pauseUntil = 0
 	st.mode = if st.rampage then "Rampage" else "Wander"
@@ -432,7 +451,7 @@ function Rex.step(dt: number)
 		else
 			st.mode = "Wander"
 			st.lungeTarget = nil
-			local wp = Geo.nearestWaypoint(st.x, st.y)
+			local wp = Geo.nearestWaypoint(st.x, st.y, minWaypointY())
 			st.from, st.to = wp, wp
 			st.pauseUntil = now + 0.5
 		end
