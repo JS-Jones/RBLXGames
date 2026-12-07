@@ -290,10 +290,10 @@ def calm() -> np.ndarray:
 def rampage() -> np.ndarray:
     song = Song(bpm=160)  # 1.5 s per bar, 20 bars = 30.0 s
     brass = Instrument("saw", a=0.01, d=0.15, s=0.7, r=0.08, detune=20, lowpass=1500, gain=0.30)
-    alarm = Instrument("square", duty=0.25, a=0.004, d=0.08, s=0.55, r=0.05, vibrato=(7, 0.12), lowpass=4000, gain=0.17)
-    hooksaw = Instrument("saw", a=0.005, d=0.12, s=0.6, r=0.08, detune=14, vibrato=(6, 0.15), lowpass=3200, gain=0.20)
+    alarm = Instrument("square", duty=0.25, a=0.004, d=0.08, s=0.55, r=0.05, vibrato=(7, 0.12), lowpass=4000, gain=0.21)
+    hooksaw = Instrument("saw", a=0.005, d=0.12, s=0.6, r=0.08, detune=14, vibrato=(6, 0.15), lowpass=3200, gain=0.25)
     holdlead = Instrument("square", duty=0.25, a=0.01, d=0.2, s=0.8, r=0.1, vibrato=(6.5, 0.6), lowpass=3500, gain=0.16)
-    bass = Instrument("square", duty=0.5, a=0.002, d=0.08, s=0.6, r=0.03, lowpass=800, gain=0.30)
+    bass = Instrument("square", duty=0.5, a=0.002, d=0.08, s=0.6, r=0.03, lowpass=800, gain=0.24)
     riser = Instrument("saw", a=0.4, d=0.1, s=1.0, r=0.04, detune=12, slide=24, lowpass=3000, gain=0.10)
     stab = Instrument("saw", a=0.005, d=0.25, s=0.0, r=0.1, detune=15, lowpass=2600, gain=0.22)
 
@@ -351,7 +351,7 @@ def rampage() -> np.ndarray:
     four = "x . . . x . . . x . . . x . . ."
     back = ". . . . x . . . . . . . x . . ."
     hats16 = "x x X x x x X x x x X x x x X x"
-    song.drums("kick", four, bar=0, repeat=16, gain=0.6)
+    song.drums("kick", four, bar=0, repeat=16, gain=0.48)
     song.drums("snare", back, bar=0, repeat=16, gain=0.42)
     song.drums("hat", hats16, bar=0, repeat=16, gain=0.13)
     song.drums("crash", "x . . . . . . . . . . . . . . .", bar=0, gain=0.35)
@@ -401,11 +401,11 @@ def podium() -> np.ndarray:
     song.drums("tom", "X . . . . . . . . . . . . . . .", bar=0, gain=0.7, pitch=note_freq("D2"))
     song.drums("tom", ". . . . . . . . x . x x X . . .", bar=1, gain=0.55, pitch=note_freq("A2"))
     song.drums("tom", "X . . . . . . . . . . . . . . .", bar=2, gain=0.8, pitch=note_freq("D2"))
-    song.drums("kick", "x . . . . . . . . . . . . . . .", bar=2, gain=0.6)
+    song.drums("kick", "x . . . . . . . . . . . . . . .", bar=2, gain=0.35)
     song.drums("crash", "x . . . . . . . . . . . . . . .", bar=2, gain=0.5)
     song.drums("snare", ". . . . x . . . . . . . x . . .", bar=0, gain=0.3)
     x = song.render(bars=3, reverb=0.25, loop=False)
-    return finish(x, 5.5, 0.6)
+    return finish(soft_limit(x, 3.5), 5.5, 0.6)
 
 
 def gameover() -> np.ndarray:
@@ -445,7 +445,7 @@ def newbest() -> np.ndarray:
     song.drums("crash", ". . . . . . . . . . . . . . x .", gain=0.5)
     song.drums("kick", ". . . . . . . . . . . . . . x .", gain=0.6)
     x = song.render(bars=2, reverb=0.2, loop=False)
-    return finish(x, 2.2, 0.35)
+    return finish(soft_limit(x, 3.5), 2.2, 0.35)
 
 
 # ------------------------------------------------------------------ sound effects (MUST)
@@ -559,9 +559,9 @@ def sfx_roar() -> np.ndarray:
     f = f * 2 ** (0.8 * np.minimum(t / 0.1, 1) * np.sin(2 * np.pi * 9 * t) / 12)
     saw = 0.6 * osc("saw", f, n) + 0.4 * osc("saw", f * 2 ** (25 / 1200), n)
     body = lowpass(saw, 1200)
-    vowel = lowpass(highpass(saw, 550), 1100) * 1.4  # the "AW" formant, for phone speakers
+    vowel = lowpass(highpass(saw, 450), 1300) * 2.4  # the "AW" formant, for phone speakers
     growl = lowpass(osc("noise", 0, n), 600) * 0.4 * (1 + 0.5 * np.sin(2 * np.pi * 23 * t))
-    sub = np.sin(2 * np.pi * 55 * t) * 0.35
+    sub = np.sin(2 * np.pi * 55 * t) * 0.15
     over = osc("triangle", 440 * 2 ** (-5 * t / roar_d / 12) * 2 ** (0.4 * np.sin(2 * np.pi * 6 * t) / 12), n) * 0.2
     env = np.minimum(t / 0.08, 1)
     env = np.where(t > 0.8, np.clip(1 - (t - 0.8) / (roar_d - 0.8), 0, 1) ** 1.5, env)
@@ -594,13 +594,13 @@ def sfx_sting() -> np.ndarray:
     for nm in ("D5", "F#5", "A5"):
         place(out, brass.play(note_freq(nm), 0.75), 0.0)
     place(out, brass.play(note_freq("D4"), 0.75), 0.0, 0.6)
-    place(out, drum("kick", 1.2), 0.0)
-    place(out, drum("crash", 1.0), 0.0, 0.55)
+    place(out, highpass(drum("kick", 1.2), 90), 0.0, 0.6)
+    place(out, drum("crash", 1.0), 0.0, 0.4)
     sp = Instrument("square", duty=0.125, a=0.001, d=0.07, s=0.2, r=0.15, gain=0.22)
     for k, nm in enumerate(("D6", "F#6", "A6", "D7")):
         place(out, sp.play(note_freq(nm), 0.04), 0.08 + k * 0.04)
     out = reverb(out, 0.3)
-    return finish(out, 1.6, 0.35)
+    return finish(soft_limit(out, 3.0), 1.6, 0.35)
 
 
 # ------------------------------------------------------------------ sound effects (SHOULD / COULD)
@@ -610,14 +610,16 @@ def sfx_rumble() -> np.ndarray:
     out = blank(dur)
     t = tvec(dur)
     for st in (0.0, 0.8):
-        place(out, drum("tom", 1.0, 45) * 1.0, st)
+        place(out, drum("tom", 1.0, 45) * 0.45, st)
         tt = tvec(0.18)
-        thud = bandpass_noise(len(tt), 180, 1000) * np.exp(-tt * 28) * np.minimum(tt / 0.002, 1) * 0.8
+        thud = bandpass_noise(len(tt), 180, 1000) * np.exp(-tt * 22) * np.minimum(tt / 0.002, 1) * 2.2
+        thud += osc("triangle", 90 * (1 + 0.6 * np.exp(-tt * 30)), len(tt)) * np.exp(-tt * 18) * 0.6
         place(out, thud, st)
-    bed = (np.sin(2 * np.pi * 38 * t) + np.sin(2 * np.pi * 55 * t)) * 0.18 * np.minimum(t / 0.15, 1)
-    rattle = bandpass_noise(len(t), 150, 300) * 0.55 * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * t)) * np.minimum(t / 0.01, 1)
+        place(out, bandpass_noise(int(0.35 * SR), 300, 900) * np.exp(-tvec(0.35) * 9) * 0.6, st + 0.02)
+    bed = (np.sin(2 * np.pi * 38 * t) + np.sin(2 * np.pi * 55 * t)) * 0.12 * np.minimum(t / 0.15, 1)
+    rattle = bandpass_noise(len(t), 150, 300) * 1.6 * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * t)) * np.minimum(t / 0.01, 1)
     out += bed + rattle
-    return finish(out, dur, 0.4)
+    return finish(soft_limit(out, 3.0), dur, 0.4)
 
 
 def sfx_whoosh() -> np.ndarray:
@@ -655,20 +657,20 @@ def sfx_surge() -> np.ndarray:
         pos += step
         step = max(0.045, step * 0.86)
     place(out, drum("crash", 1.0), rd)
-    place(out, drum("kick", 1.1), rd)
+    place(out, drum("kick", 0.6), rd)
     ooo = Scoop("sine", a=0.05, d=0.2, s=0.8, r=0.4, vibrato=(6, 0.5), scoop=3, gain=0.4)
     place(out, ooo.play(note_freq("A5"), 0.3), rd)
     place(out, ooo.play(note_freq("D6"), 0.3), rd + 0.02, 0.7)
     out = reverb(out, 0.2)
-    return finish(out, 2.0, 0.3)
+    return finish(soft_limit(out, 3.5), 2.0, 0.3)
 
 
 def sfx_eggcrack() -> np.ndarray:
     out = blank(0.35)
     for ct in (0.0, 0.06):
         tc = tvec(0.03)
-        crack = bandpass_noise(len(tc), 1500, 6000) * np.exp(-tc * 220) * 1.2
-        crack += np.sin(2 * np.pi * 850 * tc) * np.exp(-tc * 120) * 0.3
+        crack = bandpass_noise(len(tc), 1500, 6000) * np.exp(-tc * 150) * 1.2
+        crack += (np.sin(2 * np.pi * 850 * tc) + 0.6 * np.sin(2 * np.pi * 1370 * tc)) * np.exp(-tc * 90) * 0.5
         place(out, crack, ct)
     for k, rt in enumerate((0.15, 0.2, 0.26)):
         tr = tvec(0.02)
@@ -681,10 +683,10 @@ def sfx_lantern() -> np.ndarray:
     dur = 1.2
     out = blank(dur)
     t = tvec(dur)
-    swell = np.sin(2 * np.pi * note_freq("D3") * t) + 0.3 * osc("triangle", note_freq("D4"), len(t))
+    swell = 0.6 * np.sin(2 * np.pi * note_freq("D3") * t) + 0.6 * osc("triangle", note_freq("D4"), len(t))
     out += swell * np.sin(np.pi * t / dur) ** 1.5 * 0.35
     for k, nm in enumerate(("D5", "A5", "D6")):
-        place(out, bell(note_freq(nm), 0.9, 4.5), 0.08 + k * 0.08, 0.35)
+        place(out, bell(note_freq(nm), 0.9, 4.5), 0.08 + k * 0.08, 0.5)
     tw = tvec(0.6)
     place(out, sweep_band(0.6, 300, 2500, q=0.8) * np.sin(np.pi * tw / tw[-1]) ** 2 * 0.3, 0.0)
     out = reverb(out, 0.25, 0.8)
@@ -729,6 +731,7 @@ def stats(key: str, raw: np.ndarray, path: Path, is_loop: bool) -> str:
     spec = np.abs(np.fft.rfft(y)) ** 2
     freqs = np.fft.rfftfreq(len(y), 1 / SR)
     band = float(spec[(freqs >= 150) & (freqs <= 4000)].sum() / (spec.sum() or 1))
+    phone = db(float(np.sqrt(np.mean(highpass(y, 150) ** 2))))
     onset_ms = float(np.argmax(np.abs(y) >= 0.5 * np.max(np.abs(y))) / SR * 1000)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(path)], capture_output=True, text=True).stdout.strip() or 0)
@@ -739,7 +742,7 @@ def stats(key: str, raw: np.ndarray, path: Path, is_loop: bool) -> str:
     else:
         seam_txt = f"end {abs(y[-1]):.4f}"
     return (f"| {key:<10} | {dur:6.2f} | {db(peak):+6.1f} | {db(rms):6.1f} | {db(1) - 1 - db(rms):5.1f} "
-            f"| {band * 100:5.1f}% | {onset_ms:6.0f} | {seam_txt} |")
+            f"| {band * 100:5.1f}% | {phone:6.1f} | {onset_ms:6.0f} | {seam_txt} |")
 
 
 def main(argv: list[str]) -> int:
@@ -752,8 +755,8 @@ def main(argv: list[str]) -> int:
         path = export(raw, HERE / fname)
         rows.append(stats(key, raw, path, is_loop))
     print()
-    print("| Key        | Dur s  | RawPk  | RMS dB | Crest | 150-4k | Onset ms | Seam (loop) / end sample |")
-    print("|------------|--------|--------|--------|-------|--------|----------|--------------------------|")
+    print("| Key        | Dur s  | RawPk  | RMS dB | Crest | 150-4k | Phone dB | Onset ms | Seam (loop) / end sample |")
+    print("|------------|--------|--------|--------|-------|--------|----------|----------|--------------------------|")
     print("\n".join(rows))
     return 0
 

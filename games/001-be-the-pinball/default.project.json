@@ -3,14 +3,27 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
-      "$properties": { "StreamingEnabled": false }
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future"
+      }
     },
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" },
-      "Lib": { "$path": "../../lib" }
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Lib": {
+        "$path": "../../lib"
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "$properties": {
@@ -19,7 +32,9 @@
         "EnableMouseLockOption": false
       },
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
       }
     }
   }

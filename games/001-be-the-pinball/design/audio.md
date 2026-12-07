@@ -317,28 +317,77 @@ band (play it through `highpass(x, 150)` and check it still reads), and its firs
 - **The ui-engineer (a client audio wrapper in `src/client`)** applies the per-sound caps, the minimum gaps, the
   `Sfx.Has` fallbacks, the delayed layers, the `RexRumble` trigger rule and the game-1 filter from this document.
 
-## Upload log
-Nothing is uploaded yet: Phase 4 uploads in the tier order above.
+## Phase 4: render notes (2026-12-07)
+`python3 games/001-be-the-pinball/audio/compose.py` renders all 20 files in about 11 s and prints the table below.
+Every music note is checked against the key in code (`check_key`): D natural plus harmonic minor for Calm, plus Eb
+for Rampage, and D major for Podium and NewBest. Loops: the decoded `.ogg` files are exactly 45.000 s and 30.000 s,
+and played twice back to back, the step at the join (0.11) is below the 99th-percentile step elsewhere (0.15 and 0.25),
+so there's no click. Rumble: the first stomp peaks at 9.7 ms, and through a 150 Hz highpass it's still -17.5 dB RMS.
 
-| Name | File | Asset ID | Status |
-|------|------|----------|--------|
-| Reveal | `audio/reveal.ogg` | 0 | Not uploaded (Phase 4) |
-| Anticipate | `audio/anticipate.ogg` | 0 | Not uploaded (Phase 4) |
-| Ding | `audio/ding.ogg` | 0 | Not uploaded (Phase 4) |
-| Flip | `audio/flip.ogg` | 0 | Not uploaded (Phase 4) |
-| Calm (Music) | `audio/calm.ogg` | 0 | Not uploaded (Phase 4) |
-| Catch | `audio/catch.ogg` | 0 | Not uploaded (Phase 4) |
-| Drain | `audio/drain.ogg` | 0 | Not uploaded (Phase 4) |
-| Roar | `audio/roar.ogg` | 0 | Not uploaded (Phase 4) |
-| Potion | `audio/potion.ogg` | 0 | Not uploaded (Phase 4) |
-| Sting | `audio/sting.ogg` | 0 | Not uploaded (Phase 4) |
-| Rumble | `audio/rumble.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| Rampage (Music) | `audio/rampage.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| Whoosh | `audio/whoosh.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| Chime | `audio/chime.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| Podium | `audio/podium.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| GameOver | `audio/gameover.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| SurgeRiser | `audio/surge.ogg` | 0 | Not uploaded (Phase 4, COULD) |
-| EggCrack | `audio/eggcrack.ogg` | 0 | Not uploaded (Phase 4, COULD) |
-| Lantern | `audio/lantern.ogg` | 0 | Not uploaded (Phase 4, COULD) |
-| NewBest | `audio/newbest.ogg` | 0 | Not uploaded (Phase 4, COULD) |
+| Key | Dur s | RMS dBFS | Crest dB | Energy 150 Hz-4 kHz | Phone RMS (HP 150 Hz) |
+|-----|-------|----------|----------|---------------------|-----------------------|
+| Calm | 45.00 | -13.2 | 12.2 | 69% | -14.6 |
+| Rampage | 30.00 | -13.5 | 12.5 | 30% | -17.2 |
+| Reveal | 0.90 | -11.5 | 10.5 | 92% | -12.0 |
+| Anticipate | 0.35 | -15.8 | 14.8 | 80% | -15.9 |
+| Ding | 0.40 | -11.6 | 10.6 | 98% | -11.8 |
+| Flip | 0.20 | -19.8 | 18.8 | 91% | -21.1 |
+| Catch | 0.70 | -15.0 | 14.0 | 75% | -16.1 |
+| Drain | 1.10 | -13.8 | 12.8 | 86% | -15.6 |
+| Roar | 1.40 | -6.6 | 5.6 | 45% | -9.6 |
+| Potion | 1.00 | -12.7 | 11.7 | 98% | -13.4 |
+| Sting | 1.60 | -9.1 | 8.1 | 67% | -10.4 |
+| Rumble | 1.60 | -12.3 | 11.3 | 22% | -17.4 |
+| Whoosh | 0.90 | -14.9 | 13.9 | 89% | -15.3 |
+| Chime | 0.60 | -15.5 | 14.5 | 99% | -15.6 |
+| Podium | 5.50 | -11.2 | 10.2 | 40% | -13.7 |
+| GameOver | 2.00 | -11.2 | 10.2 | 99% | -12.2 |
+| SurgeRiser | 2.00 | -10.4 | 9.4 | 50% | -11.0 |
+| NewBest | 2.20 | -9.7 | 8.7 | 49% | -11.4 |
+| EggCrack | 0.35 | -23.6 | 22.6 | 74% | -23.8 |
+| Lantern | 1.20 | -16.0 | 15.0 | 80% | -16.8 |
+
+Every file peaks at -1 dBFS (`export` normalises). The short clicks (`Flip`, `EggCrack`) have a low RMS because
+they're mostly a transient, which is the intent. Their peaks carry them.
+
+**What changed from the plan while composing** (all small, none change a key, length, pitch or event):
+- **Calm:** a quiet square "edge" (duty 0.25, lowpass 3.5 kHz) doubles the triangle ghost lead, so the hook reads on
+  phone speakers. Bar 8 (the second ending) splits A | Dm, and the melody lands on D6. The bass plays half-time in
+  bars 9-12, under the half-time drums. A low wind bed runs under the A sections, with the planned swell in bars 9-12.
+- **Rampage:** the Rex brass motif sits at D3, an octave above the plan, so it doesn't muddy the 8th-note bass. It
+  follows the chords: the Bb bar plays it on Bb, and the A bar uses Bb as the Phrygian "sting" over A. The Calm hook in
+  B is reshaped onto Gm, Eb, Bb and A (the same "up-up, down-down" contour). The A-major stab is on beat 4 of bar 20.
+- **Roar:** the ghost "ooo" leads in for 0.18 s, then the ROAR. A 450-1300 Hz "AW" formant was added and the sub
+  lowered, so it isn't just sub-bass.
+- **Flip:** a short 1.05 kHz hollow knock was added (the "TOK" on phones).
+- **Rumble:** the stomp sub was lowered, with a 300-900 Hz debris crunch on each stomp and a soft limiter, so phones hear it.
+- **Sting:** a D4 under the D-major stab, a kick highpassed at 90 Hz, and a soft limiter, so the chord is loud and not the crash.
+- Music, `Sting`, `Podium`, `NewBest` and `SurgeRiser` go through a gentle tanh limiter before normalising, so a single
+  kick or crash doesn't set the peak and leave everything else quiet.
+
+## Upload log
+All 20 files were uploaded on 2026-12-07 in tier order, group-owned (`scripts/upload_asset.py`). No quota or
+permission errors. The status is what `--status` reported at the final check.
+
+| Name | File | Tier | Asset ID | Uploaded (UTC) | Status |
+|------|------|------|----------|----------------|--------|
+| Reveal | `audio/reveal.ogg` | MUST | 117713843285912 | 2026-12-07 08:03:36 | Reviewing (checked 08:05:43 UTC) |
+| Anticipate | `audio/anticipate.ogg` | MUST | 131960590386947 | 2026-12-07 08:03:43 | Reviewing (checked 08:05:43 UTC) |
+| Ding | `audio/ding.ogg` | MUST | 124363942594324 | 2026-12-07 08:03:47 | Reviewing (checked 08:05:43 UTC) |
+| Flip | `audio/flip.ogg` | MUST | 79172735061189 | 2026-12-07 08:03:50 | Reviewing (checked 08:05:43 UTC) |
+| Calm (Music) | `audio/calm.ogg` | MUST | 84662087226994 | 2026-12-07 08:03:54 | Reviewing (checked 08:05:43 UTC) |
+| Catch | `audio/catch.ogg` | MUST | 104704472056606 | 2026-12-07 08:03:58 | Reviewing (checked 08:05:43 UTC) |
+| Drain | `audio/drain.ogg` | MUST | 112631394349226 | 2026-12-07 08:04:01 | Reviewing (checked 08:05:43 UTC) |
+| Roar | `audio/roar.ogg` | MUST | 111248337120372 | 2026-12-07 08:04:05 | Reviewing (checked 08:05:43 UTC) |
+| Potion | `audio/potion.ogg` | MUST | 106518026114393 | 2026-12-07 08:04:08 | Reviewing (checked 08:05:43 UTC) |
+| Sting | `audio/sting.ogg` | MUST | 106266442011568 | 2026-12-07 08:04:12 | Reviewing (checked 08:05:43 UTC) |
+| Rumble | `audio/rumble.ogg` | SHOULD | 112621901332764 | 2026-12-07 08:04:19 | Reviewing (checked 08:05:43 UTC) |
+| Rampage (Music) | `audio/rampage.ogg` | SHOULD | 106904447210030 | 2026-12-07 08:04:23 | Reviewing (checked 08:05:43 UTC) |
+| Whoosh | `audio/whoosh.ogg` | SHOULD | 108235262990383 | 2026-12-07 08:04:26 | Reviewing (checked 08:05:43 UTC) |
+| Chime | `audio/chime.ogg` | SHOULD | 136979302623236 | 2026-12-07 08:04:30 | Reviewing (checked 08:05:43 UTC) |
+| Podium | `audio/podium.ogg` | SHOULD | 73919744059030 | 2026-12-07 08:04:33 | Reviewing (checked 08:05:43 UTC) |
+| GameOver | `audio/gameover.ogg` | SHOULD | 133198584163784 | 2026-12-07 08:04:37 | Reviewing (checked 08:05:43 UTC) |
+| SurgeRiser | `audio/surge.ogg` | COULD | 79765977490101 | 2026-12-07 08:04:43 | Reviewing (checked 08:05:43 UTC) |
+| NewBest | `audio/newbest.ogg` | COULD | 107465931343079 | 2026-12-07 08:04:47 | Reviewing (checked 08:05:43 UTC) |
+| EggCrack | `audio/eggcrack.ogg` | COULD | 76793023060730 | 2026-12-07 08:04:51 | Reviewing (checked 08:05:43 UTC) |
+| Lantern | `audio/lantern.ogg` | COULD | 123210377671192 | 2026-12-07 08:04:54 | Reviewing (checked 08:05:43 UTC) |
