@@ -289,14 +289,16 @@ Content.Toasts = {
 Content.Nest = {
 	Enter = "SECRET EGG NEST!",
 	TapHint = "%s to crack faster!", -- %s = Input.Tap[device]. Not shown in game 1.
-	Crack = "CRACK! +%s", -- %s = egg points (2,000)
+	Crack = "CRACK! +%s", -- EggCrack points pop, shown in every game incl. game 1. %s = egg points (2,000)
+	-- Egg reward pops (GDD 11.3 rev 1). In game 1, Fossils and Lantern are granted SILENTLY (no pop);
+	-- MegaGrow and ExtraBall still pop.
 	Rewards = {
-		Fossils = "+%d Fossils!", -- %d = 25
-		Lantern = "+1 LANTERN!",
-		MegaGrow = "MEGA GROW!",
-		ExtraBall = "+1 BALL!",
+		Fossils = "+%d Fossils!", -- %d = 25. Hidden in game 1.
+		Lantern = "+1 LANTERN!", -- Hidden in game 1 (the charge is saved; the button appears from the hub after game 3).
+		MegaGrow = "MEGA GROW!", -- Shown in game 1.
+		ExtraBall = "+1 BALL!", -- Shown in game 1.
 	},
-	-- Overflow conversions. %d = Fossils.
+	-- Overflow conversions. %d = Fossils. Both hidden in game 1.
 	LanternOverflow = "Lanterns full: +%d Fossils!",
 	ExtraBallOverflow = "Ball limit: +%d Fossils!",
 }

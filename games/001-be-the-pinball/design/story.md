@@ -108,9 +108,9 @@ Rex" gives each of the five ideas exactly one prompt, as GDD 18.1 requires. Each
 ### Game 1 text policy (what may appear besides the 5 prompts)
 Allowed, because it's feedback rather than teaching: the intro card; score floats ("+100"); SKILL SHOT; PERFECT FLIP; the
 reveal nameplate ("RARE! Bone Raptor") and the shriek pop; CAUGHT!; GIANT! / TINY! / MEGA GIANT!; BALL SAVED!; "BONK! REX
-JACKPOT +25,000"; the Egg Nest's "SECRET EGG NEST!" and egg reward pops (no TapHint); BALL N OF 3; GAME OVER.
+JACKPOT +25,000"; the Egg Nest's "SECRET EGG NEST!", the egg points pop `Nest.Crack` ("CRACK! +2,000") and only the MEGA GROW and +1 BALL reward pops (no TapHint); BALL N OF 3; GAME OVER.
 **Hidden in game 1:** everything in `Content.Toasts`, all `Banners.Server`, `Cycle` announcements, Crown, Medals, Podium,
-`Reveal.NewEntry`, Fossil amounts, `NewBest`, the LANTERN, the streak and challenges (GDD 18.1). The game-1 kickback is silent.
+`Reveal.NewEntry`, Fossil amounts, `NewBest`, the LANTERN, the streak and challenges (GDD 18.1). The Egg Nest's Fossils and LANTERN rewards are granted silently (GDD 11.3 rev 1): `Nest.Rewards.Fossils`, `Nest.Rewards.Lantern`, `Nest.LanternOverflow` and `Nest.ExtraBallOverflow` are hidden. LANTERN charges earned in games 1-3 are saved, but the button stays hidden until the hub after game 3. The game-1 kickback is silent.
 
 ### Later stages (GDD 17.5, 18.1)
 | When | Key | Text |
