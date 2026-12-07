@@ -120,6 +120,8 @@ T.Game = {
 	GameOverDelay = 0.6,
 	GameOverCardTime = 1.5,
 	KickbackSpeed = 240,
+	-- engineer addition (QA-08): inward aim of each kickback shot in degrees from straight up-table (L: +x, R: -x)
+	KickbackAimDeg = { L = 0, R = 0 },
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
 

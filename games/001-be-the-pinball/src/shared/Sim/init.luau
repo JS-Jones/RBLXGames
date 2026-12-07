@@ -832,7 +832,8 @@ local function triggers(sim: Sim, prevY: number)
 		local rules = sim.rules
 		if rules.kickbackL and inBox(L.kickback.L, x, y) then
 			sim.x = (L.kickback.L.x0 + L.kickback.L.x1) / 2 + 0.5
-			sim.vx, sim.vy = 0, Config.Game.KickbackSpeed
+			local a = math.rad(Config.Game.KickbackAimDeg.L)
+			sim.vx, sim.vy = math.sin(a) * Config.Game.KickbackSpeed, math.cos(a) * Config.Game.KickbackSpeed
 			if not rules.kickbackUnlimited then
 				rules.kickbackL, rules.kickbackR = false, false
 			end
@@ -840,7 +841,9 @@ local function triggers(sim: Sim, prevY: number)
 			ev.side = "L"
 		elseif rules.kickbackR and inBox(L.kickback.R, x, y) then
 			sim.x = (L.kickback.R.x0 + L.kickback.R.x1) / 2 - 0.5
-			sim.vx, sim.vy = 0, Config.Game.KickbackSpeed
+			-- aimed inward (QA-08): a straight-up R shot rode the right wall and fell back into its own outlane
+			local a = math.rad(Config.Game.KickbackAimDeg.R)
+			sim.vx, sim.vy = -math.sin(a) * Config.Game.KickbackSpeed, math.cos(a) * Config.Game.KickbackSpeed
 			if not rules.kickbackUnlimited then
 				rules.kickbackL, rules.kickbackR = false, false
 			end

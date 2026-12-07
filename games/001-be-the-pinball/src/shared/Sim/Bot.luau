@@ -56,6 +56,8 @@ export type BotReport = {
 	skillShots: number,
 	cpuMsPerSimSecond: number,
 	stuckAt: { Vector2 }, -- where stuck kicks fired (diagnostics)
+	hitLag: { number }, -- histogram of (flip hit - press) in 5 ms buckets: [1] = 0-5 ms ... [21] = >= 100 ms (diagnostics)
+	perfectByLag: { number }, -- the perfect hits in the same buckets
 }
 
 local Bot = {}
@@ -117,6 +119,8 @@ function Bot.play(opts: BotOptions): BotReport
 		rescues = 0,
 	}
 	local stuckAt: { Vector2 } = {}
+	local hitLag: { number } = table.create(21, 0)
+	local perfectByLag: { number } = table.create(21, 0)
 	local reached, sumMaxY, drainsCenter, drainsOutlane, skillShots = 0, 0, 0, 0, 0
 	local P = Config.Plunger
 
@@ -153,6 +157,7 @@ function Bot.play(opts: BotOptions): BotReport
 		local plannedRelease = math.huge
 		local stepIndex = 0
 		local maxY = 0
+		local lastPressT = -math.huge
 		local steps = math.floor(maxBallTime / STEP)
 		for _ = 1, steps do
 			stepIndex += 1
@@ -194,7 +199,14 @@ function Bot.play(opts: BotOptions): BotReport
 			local over = false
 			for _, ev in Sim.takeEvents(sim) do
 				local k = ev.kind
-				if k == "FlipHit" then
+				if k == "Flip" then
+					lastPressT = ev.t
+				elseif k == "FlipHit" then
+					local b = math.clamp(math.floor((ev.t - lastPressT) / 0.005) + 1, 1, 21)
+					hitLag[b] += 1
+					if ev.perfect then
+						perfectByLag[b] += 1
+					end
 					flippedOnce = true
 					skillPending = false
 				elseif k == "BumperHit" or k == "SlingHit" then
@@ -271,6 +283,8 @@ function Bot.play(opts: BotOptions): BotReport
 		skillShots = skillShots,
 		cpuMsPerSimSecond = if simSeconds > 0 then cpu * 1000 / simSeconds else 0,
 		stuckAt = stuckAt,
+		hitLag = hitLag,
+		perfectByLag = perfectByLag,
 	}
 end
 

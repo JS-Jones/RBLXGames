@@ -55,6 +55,9 @@ function Score.add(ps: PState, base: number, source: string, opts: Opts?): numbe
 	end
 	local points = math.floor(base * mult + 0.5)
 	run.score += points
+	if points > 0 then
+		run.lastScoreAt = now
+	end
 	local cyclePart = 0
 	if o.echo then
 		run.echoPoints += points

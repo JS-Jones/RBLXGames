@@ -281,6 +281,8 @@ M.Onboarding = {
 	-- never reaches GROW at all (seconds from the game start).
 	EchoFallbackAfter = 20,
 	EchoFallbackGameCap = 360,
+	-- Game 1's always-on kickbacks fire at most this many times per launch (anti-loop backstop).
+	Game1KickbackCap = 6,
 	ValidationSlack = 10,
 	ShopStage = 2,
 	StreakStage = 2,
@@ -295,6 +297,9 @@ M.Onboarding = {
 M.Afk = { AfterSeconds = 90, EndGameAfter = 180, OrbTransparency = 0.5 }
 
 M.Validation = {
+	-- Anti-loop backstop: after this many seconds of play with no scored event, the kickbacks go unlit (the client is
+	-- told via KickbackArmed) until the ball scores again or relaunches. Lives here, not in Game (TableTuning).
+	NoScoreDrainAfter = 60,
 	PosSlack = 8,
 	SpeedTolerance = 1.15,
 	MoveSlack = 6,

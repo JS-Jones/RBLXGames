@@ -34,12 +34,22 @@ local function sendLanes(ps: PState, run: GameRun)
 	Net.send(ps, "LaneState", { lit = table.clone(run.lit), multiplier = run.multiplier })
 end
 
+-- Anti-loop backstop: a kickback is live only if armed (or game 1's unlimited) and neither capped this launch
+-- (Onboarding.Game1KickbackCap) nor stale (Validation.NoScoreDrainAfter s of play without a scored event).
+local function kickbackLive(run: GameRun): boolean
+	return (run.kickbackArmed or run.kickbackUnlimited) and not run.kickbackCapped and not run.kickbackStale
+end
+
 local function sendKickback(ps: PState, run: GameRun)
 	Net.send(ps, "KickbackArmed", {
-		armed = run.kickbackArmed or run.kickbackUnlimited,
-		unlimited = run.kickbackUnlimited,
+		armed = kickbackLive(run),
+		unlimited = run.kickbackUnlimited and kickbackLive(run),
 		silent = run.game1,
 	})
+end
+
+local function noScoreFor(run: GameRun, now: number): number
+	return now - math.max(run.launchAt, run.lastScoreAt)
 end
 
 local function setRunAttrs(ps: PState, run: GameRun?)
@@ -144,6 +154,10 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		tableLog = {},
 		eggsCracked = 0,
 		scoredSinceLaunch = false,
+		lastScoreAt = -100,
+		kickbacksThisLaunch = 0,
+		kickbackCapped = false,
+		kickbackStale = false,
 	}
 	ps.run = run
 	ps.nest = nil
@@ -178,6 +192,12 @@ function TableRules.onLaunch(ps: PState, charge: number, inWindow: boolean): (bo
 	run.skillEligible = inWindow and not run.relaunchNoSkill and run.skillLane > 0
 	run.relaunchNoSkill = false
 	run.scoredSinceLaunch = false
+	run.kickbacksThisLaunch = 0
+	if run.kickbackCapped or run.kickbackStale then
+		run.kickbackCapped = false
+		run.kickbackStale = false
+		sendKickback(ps, run)
+	end
 	Track.allowJump(ps, 0.5)
 	if not run.firstLaunchDone then
 		run.firstLaunchDone = true
@@ -374,7 +394,7 @@ function TableRules.onKickback(ps: PState, side: string, x: number, y: number, _
 	if not run or run.state ~= "Play" then
 		return false, "State"
 	end
-	if not (run.kickbackArmed or run.kickbackUnlimited) then
+	if not kickbackLive(run) then
 		return false, "NotArmed"
 	end
 	if not Geo.inBox(x, y, Geo.kickback[side], 6) then
@@ -382,8 +402,17 @@ function TableRules.onKickback(ps: PState, side: string, x: number, y: number, _
 	end
 	touched(run)
 	Track.allowJump(ps, 0.5)
+	run.kickbacksThisLaunch += 1
 	if not run.kickbackUnlimited then
 		run.kickbackArmed = false
+	elseif run.game1 and run.kickbacksThisLaunch >= Config.Onboarding.Game1KickbackCap then
+		run.kickbackCapped = true
+	end
+	-- The client was lit for this one; if the ball has gone too long without scoring, the next one is unlit.
+	if noScoreFor(run, Clock.now()) >= V.NoScoreDrainAfter then
+		run.kickbackStale = true
+	end
+	if not kickbackLive(run) then
 		sendKickback(ps, run)
 	end
 	return true, nil
@@ -479,7 +508,7 @@ function TableRules.resync(ps: PState)
 		multiplier = if run then run.multiplier else 1,
 		lit = if run then table.clone(run.lit) else { false, false, false, false },
 		litLane = if run then run.skillLane else 0,
-		kickback = if run then (run.kickbackArmed or run.kickbackUnlimited) else false,
+		kickback = if run then kickbackLive(run) else false,
 		size = ps.size,
 	})
 end
@@ -583,6 +612,15 @@ function TableRules.step(_dt: number)
 		end
 		if ps.afk and ps.run and idle >= A.EndGameAfter then
 			TableRules.endGame(ps, "Afk")
+		end
+		-- Anti-loop backstop: unlight the kickbacks after NoScoreDrainAfter s without a score; relight on the next score.
+		local run = ps.run
+		if run and run.state == "Play" and (run.kickbackArmed or run.kickbackUnlimited) then
+			local stale = noScoreFor(run, now) >= V.NoScoreDrainAfter
+			if stale ~= run.kickbackStale then
+				run.kickbackStale = stale
+				sendKickback(ps, run)
+			end
 		end
 	end
 end
