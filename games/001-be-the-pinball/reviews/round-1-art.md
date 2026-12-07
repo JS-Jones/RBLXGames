@@ -20,3 +20,17 @@ Renders: top, side, iso, hero, hero_alt, model_gallery, model_rex. Renderer limi
 8. **MINOR, art-director (Theme), FIXED: the Fog-tier ghost read as default grey in the gallery.** Fog Body and CompanionColor are now 205,220,240 and HighlightFill is 190,205,228, a cool pale ghost. Modeler: nothing to do, because the values come from Theme.
 
 No floating or clipping parts were seen. No default-grey (163,162,165) parts were found in the dump.
+
+## Round 1 fixes check (build v50, renders top/iso/hero/hero_alt)
+The night palette works. The sky is navy, the cliffs are blue-slate, the green table and lime glows pop, and the bone fossils and moon are the brightest things in the frame. No default-grey parts and no floating or clipping parts were seen.
+- [x] **Night / monochrome world (Theme):** resolved.
+- [x] **1. Ghost presence:** resolved. Ambient ghosts stand on the ledges (lime, pale Fog, violet Moon, and a pale one on the right in hero.png), and the landmark skull has red RexEye sockets (iso, hero_alt).
+- [x] **2. Skull Gate:** resolved. It now reads as a dark stone skull with Glow eyes and teeth at the top-left of the table. It's no longer a box.
+- [~] **3. Tar Pit:** mostly resolved. Its emerald edge line reads clearly along the bottom rail in hero.png and hero_alt.png. No render angle shows the black pool face-on, so I can't confirm the pool itself, and I'm not flagging it further.
+- [x] **4. Empty potion pads:** resolved. They're dark slate squares that no longer compete with footprints. Theme `Potions.PedestalEmpty` is now `P.Tar`, plus `PedestalEmptyTransparency = 0.3`, so emptied pads stay dark at runtime.
+- [~] **5. HeroCamera:** improved. The ribcage arch is in frame, but the scoreboard covers its lower half and the skull (with the red eyes) is off-frame to the right. **REQUEST, environment-artist, MINOR:** move the HeroCamera target about 20 studs toward the landmark skull (+X in world) so the skull and eyes are in frame. This isn't blocking: Phase 7 store art will use a custom `--shot`.
+- [x] **6. Far rings:** resolved. The far ring is not brighter than the near ones.
+- [x] **7. UI hardcoded colours:** resolved. The Kit ViewportFrame Ambient is 150,160,180. Podium and Reveal have no literals left. The remaining `fromRGB` calls are only nil-fallbacks behind Theme lookups, which is fine.
+- [x] **8. Fog-tier ghost:** resolved through Theme.
+
+**Theme follow-ups:** none needed this round.
