@@ -462,7 +462,7 @@ Hunt.GetVisible(): { { id: number, x: number, y: number, species: string?, tier:
   - entering 25 → `Bus.Fire("RevealAnticipation", {id})` + `Play("RevealRequest", id, x, y, t)` (once per id);
   - centre within `r + body` of a revealed ghost → `Play("GhostCatch", id, x, y, t)`.
 - **Prints** (`Hunt/Prints.luau`): the GDD 10.3 trail for every entity, including Rex entities. Tint at ≤ 60 if
-  `Warm`, with `Bus.Fire("FootprintsNear", {id, warm})` once per id.
+  `Warm`, with `Bus.Fire("FootprintsNear", {id, warm, x, y})` (x, y = the newest print) once per id.
 - **Rex** (`Hunt/Rex.luau`): when an entity has `Rex`, compute the rumble
   `c = 1 − dist / GameState.RumbleRange` and call `TableClient.SetRumble(c)` and `Bus.Fire("RexRumble", {c})` at
   ≤ 10 Hz. Render `Models.GhostRex` (`Theme.Rex` look) when `Revealed` or `RexVisible`; play its jaw (`Models.SetJaw`) on `Gulp`/`RexBonk`/`RexReveal`.
@@ -688,7 +688,7 @@ use userIds for players and table coordinates for positions. "Effect" is what th
 | `GameOver` | `{score, best, isNewBest, echoPoints}` | self | `setVerdict("Over")`; hub camera after 2.1 s |
 | `FossilsEarned` | `FossilsEarned` | self | – |
 | `GameState` | `{inGame, state, ballNumber, ballsLeft, score, multiplier, lit, litLane, kickback, size}` | self | resync |
-| `ScoreUpdate` *(addition)* | `{score, delta, source, mult, x?, y?}` | self | – |
+| `ScoreUpdate` *(addition)* | `{score, delta, source, mult, x?, y?}`; `mult` is the effective multiplier applied (ROAR × GIANT × Surge) | self | – |
 | `LaneState` *(addition)* | `{lit: {boolean}, multiplier}` | self | own lane letters |
 | `LaneLit` | `{letterIndex}` | self | – |
 | `RoarComplete` | `{newMultiplier}` | self | – |
@@ -729,7 +729,7 @@ use userIds for players and table coordinates for positions. "Effect" is what th
 | `MedalEarned` | `{tier, fossils}` | self | – |
 | `CycleEnd` | `{myPoints, myMedal, cycleBest, cycleBestName, solo}` | all (per player) | – |
 | `Podium` | `{top3: {{userId, name, points, fossils}}}` | ¬g1 | – |
-| `CrownAppear` / `CrownGain` / `CrownLost` | `{holder}` | all | – |
+| `CrownAppear` / `CrownGain` / `CrownLost` | `{holder}`; for `CrownLost`, `holder` is the old (losing) holder | all | – |
 | `CrownSteal` | `{thief, victim, amount}` | all | – |
 | `CrownShield` | `{victim, untilT}` | all | – |
 | `FriendBoost` | `{pct}` | self | – |

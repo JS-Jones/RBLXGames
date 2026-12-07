@@ -155,10 +155,13 @@ function Prints.Step(_dt: number)
 			local id = tonumber(key)
 			local warm = false
 			local last = tr.prints[#tr.prints]
+			local px, py = tr.lastX, tr.lastY
 			if last then
 				warm = last.warm
+				px, py = last.x, last.y
 			end
-			ctx.fire("FootprintsNear", { id = id or key, warm = warm })
+			-- x, y: the newest print (table coordinates), for the 3D whisper.
+			ctx.fire("FootprintsNear", { id = id or key, warm = warm, x = px, y = py })
 		end
 		if not active[key] and #tr.prints == 0 then
 			trails[key] = nil
