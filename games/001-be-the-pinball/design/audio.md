@@ -379,7 +379,7 @@ uploaded sounds.
 | `GhostFlee` (your revealed ghost starts running) | `Whoosh` pitch 1.6, volume 0.3, 3D on the ghost | SHOULD | Starts the chase: "it's running, go!" |
 | `GhostFade` (an uncaught ghost you revealed is gone) | `Drain` pitch 1.8, volume 0.25, 2D (a soft "bloop", the one that got away) | SHOULD | The miss is currently silent, so the 8 s window has no ending |
 | `NestDenied` (kicked back out of the eye) | `Drain` pitch 2.0, volume 0.3, plus `Flip` pitch 0.7, volume 0.5 | SHOULD | Same family as `PotionDenied`; the kick needs a thunk |
-| `KickbackArmed` with `armed = true` and not `silent` (from unlit) | `Ding` pitch 1.498, volume 0.3 | COULD | Tells the player the outlane is safe again |
+| `KickbackArmed` | **Silent** (revised in Phase 6 round 1). Re-arming after `RoarComplete` is already covered by the ROAR fanfare; the other re-arms are the hidden stale/cap rules, so a ding there would sound random | - | A ding there tells the player nothing |
 | `BallRescue` / `BallReset` | `Flip` pitch 0.8, volume 0.4 (like `StuckKick`) | COULD | The ball teleports to the plunger; a thunk explains it |
 | `RexRespawn`, `RampExit`, `GateReturn`, `SizeApplied`, `LaneRoll`, `FlipHit`, `GhostGone` | Silent on purpose | - | Covered by the rumble ladder, the ramp's `RampRun`, `Flip`, the potion sounds and `LaneLit`/`LaneRelit` |
 
