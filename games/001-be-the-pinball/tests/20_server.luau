@@ -1,0 +1,310 @@
+--!strict
+-- 20_server: server table rules through Game.Test (contract 12.4): bumper validation, ball flow, ball save, ROAR,
+-- kickback, Play again, game-1 save rule. Fake clock, fake players, no Heartbeat.
+local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+local Config = require(RS.Shared.Config)
+local Game = require(SSS.Server.Game)
+local T = Game.Test
+local Sys = T.Sys
+
+local function fresh(gamesPlayed: number?): any
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "QA", gamesPlayed = gamesPlayed or 5 })
+	T.StartGame(ps)
+	return ps
+end
+
+local function count(ps: any, name: string): number
+	return #T.Outbox(ps, name)
+end
+
+local function lastScore(ps: any): any
+	local list = T.Outbox(ps, "ScoreUpdate")
+	return list[#list]
+end
+
+local function expectNoErrors()
+	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+end
+
+-- Puts the ball next to bumper `id` (below it, touching) and claims the hit.
+local function hitBumper(ps: any, id: string): (boolean, string?)
+	local b = Sys.Geo.bumpers[id]
+	local x, y = b.x, b.y - b.r - Config.Ball.Radius
+	T.Report(ps, x, y, 0, -40, "Play")
+	return T.Play(ps, "BumperHit", id, x, y)
+end
+
+local function drain(ps: any): (boolean, string?)
+	T.Report(ps, 0, 8, 0, -100, "Play")
+	return T.Play(ps, "Drain", 0, 8)
+end
+
+local function relaunch(ps: any)
+	local ok, why = T.Play(ps, "Launch", 0.6, false)
+	expect(ok, "Launch rejected: " .. tostring(why))
+	table.clear(ps.track)
+	T.Report(ps, 0, 150, 0, 0, "Play")
+end
+
+test("StartGame: GameStart + BallReady 1, run in Play", function()
+	local ps = fresh()
+	expect(count(ps, "GameStart") == 1, "GameStart count " .. count(ps, "GameStart"))
+	local br = T.Outbox(ps, "BallReady")
+	expect(#br == 1 and br[1].payload.ballNumber == 1, "BallReady 1 missing")
+	expect(br[1].payload.totalBalls == 3, "totalBalls " .. tostring(br[1].payload.totalBalls))
+	expect(ps.run and ps.run.state == "Play", "run state " .. tostring(ps.run and ps.run.state))
+	expectNoErrors()
+end)
+
+test("BumperHit at the wrong place is rejected and scores nothing", function()
+	local ps = fresh()
+	T.Report(ps, 0, 100, 0, 0, "Play")
+	local ok, why = T.Play(ps, "BumperHit", "L", 0, 100)
+	expect(not ok and why == "Far", "far claim: " .. tostring(ok) .. " " .. tostring(why))
+	-- a claim far from the reported ball track: inconsistent
+	local b = Sys.Geo.bumpers.L
+	local ok2, why2 = T.Play(ps, "BumperHit", "L", b.x, b.y - b.r - 4)
+	expect(not ok2 and why2 == "Inconsistent", "inconsistent claim: " .. tostring(ok2) .. " " .. tostring(why2))
+	-- bad args
+	expect(not (T.Play(ps, "BumperHit", "X", 0, 100)), "bad bumper id accepted")
+	expect(not (T.Play(ps, "BumperHit", "L", 0 / 0, 100)), "NaN accepted")
+	expect(not (T.Play(ps, "BumperHit", "L", b.x, b.y - 13, T.Sys.Clock.now() + 5)), "future t accepted")
+	expect(ps.run.score == 0, "score " .. ps.run.score)
+	expect(count(ps, "ScoreUpdate") == 0, "ScoreUpdate sent for a rejected claim")
+	expectNoErrors()
+end)
+
+test("BumperHit at the right place scores 100 x multiplier", function()
+	local ps = fresh()
+	local ok, why = hitBumper(ps, "L")
+	expect(ok, "rejected: " .. tostring(why))
+	local su = lastScore(ps)
+	local want = Config.Bumper.Points * ps.run.multiplier * Sys.Cycle.pointsMult()
+	expect(su and su.payload.delta == want, "delta " .. tostring(su and su.payload.delta) .. " want " .. want)
+	expect(ps.run.score == want, "score " .. ps.run.score)
+	-- with multiplier 3
+	T.Advance(0.2)
+	ps.run.multiplier = 3
+	ok, why = hitBumper(ps, "R")
+	expect(ok, "R rejected: " .. tostring(why))
+	su = lastScore(ps)
+	want = Config.Bumper.Points * 3 * Sys.Cycle.pointsMult()
+	expect(su.payload.delta == want, "x3 delta " .. tostring(su.payload.delta) .. " want " .. want)
+	-- same bumper inside its cooldown is dropped
+	ok = hitBumper(ps, "R")
+	expect(not ok, "R accepted again inside Bumper.Cooldown")
+	expectNoErrors()
+end)
+
+test("the 13th bumper hit in one second is dropped", function()
+	local ps = fresh()
+	local ids = { "L", "R", "Nest" }
+	local accepted = 0
+	local results = {}
+	for i = 1, 13 do
+		local ok, why = hitBumper(ps, ids[(i - 1) % 3 + 1])
+		table.insert(results, if ok then "ok" else tostring(why))
+		if ok then
+			accepted += 1
+		end
+		if i < 13 then
+			T.Advance(0.05)
+		end
+	end
+	expect(accepted == 12, "accepted " .. accepted .. " of 13: " .. table.concat(results, ","))
+	expect(results[13] ~= "ok", "13th accepted")
+	expectNoErrors()
+end)
+
+test("3 drains: BallReady 2 and 3, then GameOver + FossilsEarned", function()
+	local ps = fresh(5)
+	T.Advance(Config.Game.BallSave + 1) -- past ball save
+	T.ClearOutbox(ps)
+	local ok, why = drain(ps)
+	expect(ok, "drain 1: " .. tostring(why))
+	local br = T.Outbox(ps, "BallReady")
+	expect(#br == 1 and br[1].payload.ballNumber == 2 and br[1].payload.ballsLeft == 2, "BallReady 2 wrong")
+	expect(count(ps, "BallSave") == 0, "ball save outside the save window")
+	relaunch(ps)
+	T.Advance(Config.Game.BallSave + 1)
+	ok, why = drain(ps)
+	expect(ok, "drain 2: " .. tostring(why))
+	br = T.Outbox(ps, "BallReady")
+	expect(#br == 2 and br[2].payload.ballNumber == 3 and br[2].payload.ballsLeft == 1, "BallReady 3 wrong")
+	relaunch(ps)
+	hitBumper(ps, "L")
+	local score = ps.run.score
+	T.Advance(Config.Game.BallSave + 1)
+	ok, why = drain(ps)
+	expect(ok, "drain 3: " .. tostring(why))
+	expect(ps.run == nil, "run still exists after the last drain")
+	local go = T.Outbox(ps, "GameOver")
+	expect(#go == 1, "GameOver count " .. #go)
+	expect(go[1].payload.score == score, "GameOver score " .. tostring(go[1].payload.score) .. " want " .. score)
+	expect(count(ps, "FossilsEarned") == 1, "FossilsEarned missing")
+	expect(#T.Outbox(ps, "BallReady") == 2, "extra BallReady after the last ball")
+	expect(ps.data.gamesPlayed == 6, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
+	-- a drain claim after game over is rejected, not an error
+	local ok4 = T.Play(ps, "Drain", 0, 8)
+	expect(not ok4, "drain accepted with no game")
+	expectNoErrors()
+end)
+
+test("ball save: a drain within BallSave relaunches without losing a ball, once per ball", function()
+	local ps = fresh(5)
+	T.Advance(2)
+	T.ClearOutbox(ps)
+	local ok, why = drain(ps)
+	expect(ok, "drain: " .. tostring(why))
+	expect(count(ps, "BallSave") == 1, "no BallSave")
+	expect(count(ps, "BallReady") == 0, "BallReady after a saved drain")
+	expect(ps.run.ballsLeft == 3 and ps.run.state == "Plunger", "balls " .. ps.run.ballsLeft .. " state " .. ps.run.state)
+	relaunch(ps)
+	T.Advance(1)
+	ok = drain(ps)
+	expect(ok, "second drain rejected")
+	expect(count(ps, "BallSave") == 1, "second ball save in the same ball")
+	expect(ps.run.ballsLeft == 2, "ballsLeft " .. ps.run.ballsLeft)
+	expectNoErrors()
+end)
+
+test("R-O-A-R: four lanes raise the multiplier and arm the kickback", function()
+	local ps = fresh(5)
+	expect(ps.run.multiplier == 1, "start multiplier")
+	for lane = 1, 4 do
+		local ln = Sys.Geo.lanes[lane]
+		T.Report(ps, ln.cx, 280, 0, 50, "Play")
+		local ok, why = T.Play(ps, "LaneRoll", lane, ln.cx, 280)
+		expect(ok, "lane " .. lane .. ": " .. tostring(why))
+		T.Advance(0.1)
+	end
+	expect(ps.run.multiplier == 2, "multiplier " .. ps.run.multiplier)
+	expect(count(ps, "RoarComplete") == 1, "RoarComplete missing")
+	expect(count(ps, "LaneLit") == 4, "LaneLit count " .. count(ps, "LaneLit"))
+	local lit = ps.run.lit
+	expect(not (lit[1] or lit[2] or lit[3] or lit[4]), "lanes not reset after ROAR")
+	expect(ps.run.kickbackArmed, "kickback not armed after ROAR")
+	-- lane claim outside the lane band
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	expect(not (T.Play(ps, "LaneRoll", 1, 0, 150)), "lane claim at y 150 accepted")
+	-- the multiplier resets on a lost ball
+	T.Advance(Config.Game.BallSave + 1)
+	drain(ps)
+	expect(ps.run.multiplier == 1, "multiplier not reset after drain: " .. ps.run.multiplier)
+	expect(not ps.run.kickbackArmed, "kickback still armed after a lost ball")
+	expectNoErrors()
+end)
+
+test("kickback: rejected unarmed, fires once when armed", function()
+	local ps = fresh(5)
+	local kb = Sys.Geo.kickback.L
+	local kx, ky = (kb.x0 + kb.x1) / 2, (kb.y0 + kb.y1) / 2
+	T.Report(ps, kx, ky, 0, -60, "Play")
+	local ok, why = T.Play(ps, "KickbackFire", "L", kx, ky)
+	expect(not ok and why == "NotArmed", "unarmed: " .. tostring(ok) .. " " .. tostring(why))
+	ps.run.kickbackArmed = true
+	T.ClearOutbox(ps)
+	ok, why = T.Play(ps, "KickbackFire", "L", kx, ky)
+	expect(ok, "armed fire rejected: " .. tostring(why))
+	local ev = T.Outbox(ps, "KickbackArmed")
+	expect(#ev == 1 and ev[1].payload.armed == false, "KickbackArmed(false) not sent")
+	T.Advance(0.3)
+	T.Report(ps, kx, ky, 0, -60, "Play")
+	ok = T.Play(ps, "KickbackFire", "L", kx, ky)
+	expect(not ok, "kickback fired twice from one arming")
+	-- far from the box
+	ps.run.kickbackArmed = true
+	T.Report(ps, 0, 60, 0, 0, "Play")
+	ok = T.Play(ps, "KickbackFire", "L", 0, 60)
+	expect(not ok, "kickback accepted far from its box")
+	expectNoErrors()
+end)
+
+test("Play again after GameOver starts a fresh game", function()
+	local ps = fresh(5)
+	ps.run.ballsLeft = 1
+	T.Advance(Config.Game.BallSave + 1)
+	drain(ps)
+	expect(ps.run == nil, "game did not end")
+	T.ClearOutbox(ps)
+	local res = T.Hub(ps, "Play")
+	expect(res.ok, "Hub Play rejected: " .. tostring(res.reason))
+	expect(ps.run ~= nil and ps.run.score == 0 and ps.run.ballsLeft == 3 and ps.run.multiplier == 1, "new run not fresh")
+	local br = T.Outbox(ps, "BallReady")
+	expect(#br == 1 and br[1].payload.ballNumber == 1, "BallReady 1 for the new game missing")
+	-- Play while in a game is refused
+	local res2 = T.Hub(ps, "Play")
+	expect(not res2.ok, "second Play accepted while in game")
+	-- launch and score in game 2
+	relaunch(ps)
+	local ok = hitBumper(ps, "L")
+	expect(ok, "bumper rejected in the second game")
+	expectNoErrors()
+end)
+
+test("game 1: drains are saved until the Echo bonk, then count", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
+	expect(ps.attrs.Game1 == true, "Game1 attribute not set for a new player")
+	T.StartGame(ps)
+	expect(ps.run and ps.run.game1, "run not game1")
+	for i = 1, 4 do
+		T.Advance(Config.Game.BallSaveGame1 + 1)
+		local ok, why = drain(ps)
+		expect(ok, "game1 drain " .. i .. ": " .. tostring(why))
+		expect(ps.run.ballsLeft == 3, "game1 lost a ball before the Echo (drain " .. i .. ")")
+		relaunch(ps)
+	end
+	-- the Echo bonk: needs Giant
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	local ok, why = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
+	expect(not ok and why == "Size", "EchoBonk accepted while Normal: " .. tostring(why))
+	T.SetSize(ps, "Giant", 10)
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	ok, why = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
+	expect(ok, "EchoBonk rejected: " .. tostring(why))
+	expect(ps.run.echoPoints == Config.Rex.EchoPoints, "echoPoints " .. ps.run.echoPoints)
+	T.Report(ps, 0, 150, 0, 0, "Play")
+	ok = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
+	expect(not ok, "EchoBonk accepted twice")
+	for i = 1, 3 do
+		T.Advance(Config.Game.BallSaveGame1 + 1)
+		drain(ps)
+		if ps.run then
+			relaunch(ps)
+		end
+	end
+	expect(ps.run == nil, "game 1 did not end after 3 drains post-Echo")
+	local go = T.Outbox(ps, "GameOver")
+	expect(#go == 1, "GameOver count " .. #go)
+	expect(go[1].payload.isNewBest == false, "game 1 flagged NEW BEST")
+	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
+	expect((ps.data.bestScore or 0) < Config.Rex.EchoPoints, "Echo points counted in best: " .. tostring(ps.data.bestScore))
+	expectNoErrors()
+end)
+
+test("spam: 200 Play calls in one tick are rate-limited, no errors", function()
+	local ps = fresh(5)
+	local accepted = 0
+	for _ = 1, 200 do
+		if T.Play(ps, "Flip", true) then
+			accepted += 1
+		end
+	end
+	expect(accepted <= Config.Validation.FlipMaxPerSec, "Flip accepted " .. accepted .. " times in one tick")
+	-- garbage kinds and args
+	expect(not (T.Play(ps, "NotAKind")), "unknown kind accepted")
+	expect(not (T.Play(ps, "Launch", "x", false)), "string charge accepted")
+	expectNoErrors()
+end)
+
+test("Remove mid-game: no errors, ends the run", function()
+	local ps = fresh(5)
+	hitBumper(ps, "L")
+	T.Remove(ps, "Leave")
+	T.Advance(1)
+	expect(ps.removed == true, "not removed")
+	expectNoErrors()
+end)

@@ -1,0 +1,163 @@
+--!strict
+-- 00_boot: every shared and server Game/World module loads; World.Build() is idempotent and within budget.
+local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+
+local function requireAll(root: Instance, label: string)
+	local failed = {}
+	local n = 0
+	local list = { root }
+	for _, d in root:GetDescendants() do
+		table.insert(list, d)
+	end
+	for _, d in list do
+		if d:IsA("ModuleScript") then
+			n += 1
+			local ok, err = pcall(require, d)
+			if not ok then
+				table.insert(failed, d:GetFullName() .. ": " .. tostring(err))
+			end
+		end
+	end
+	print(string.format("[boot] %s: %d modules, %d failed", label, n, #failed))
+	expect(n > 0, label .. ": no modules found")
+	expect(#failed == 0, label .. " failed: " .. table.concat(failed, " | "))
+end
+
+test("require every module in ReplicatedStorage.Shared", function()
+	requireAll(RS.Shared, "Shared")
+end)
+
+test("require every module in ReplicatedStorage.Lib", function()
+	requireAll(RS.Lib, "Lib")
+end)
+
+test("require every module in Server.Game", function()
+	requireAll(SSS.Server.Game, "Server.Game")
+end)
+
+test("require every module in Server.World", function()
+	requireAll(SSS.Server.World, "Server.World")
+end)
+
+test("World.Build: anchors, table pieces, budget, idempotent", function()
+	local World = require(SSS.Server.World)
+	local t0 = os.clock()
+	local w1 = World.Build()
+	local buildMs = (os.clock() - t0) * 1000
+	local parts1 = World.PartCount()
+	local w2 = World.Build()
+	local parts2 = World.PartCount()
+	print(string.format("[boot] World.Build %.0f ms, %d parts (second call %d)", buildMs, parts1, parts2))
+	expect(w1 == w2, "second Build returned a different model")
+	expect(parts1 == parts2, "part count changed on second Build")
+	local worlds = 0
+	for _, c in workspace:GetChildren() do
+		if c.Name == "World" then
+			worlds += 1
+		end
+	end
+	expect(worlds == 1, "workspace has " .. worlds .. " World models")
+	expect(parts1 <= 4500, "World has " .. parts1 .. " parts (> 4500)")
+
+	local anchors = w1:FindFirstChild("Anchors")
+	expect(anchors ~= nil, "World.Anchors missing")
+	local missing = {}
+	local names = { "TableOrigin", "Spawn", "CharacterPark", "HubCameraA", "HubCameraB", "IntroPath", "NestRoom",
+		"NestEntry", "NestEgg1", "NestEgg2", "NestEgg3", "NestCamera", "PodiumSpot1", "PodiumSpot2", "PodiumSpot3" }
+	for _, n in names do
+		if not (anchors :: Instance):FindFirstChild(n) then
+			table.insert(missing, "Anchors." .. n)
+		end
+	end
+	local intro = (anchors :: Instance):FindFirstChild("IntroPath")
+	if intro then
+		for i = 1, 3 do
+			if not intro:FindFirstChild("Cam" .. i) then
+				table.insert(missing, "IntroPath.Cam" .. i)
+			end
+		end
+	end
+	local spawn = (anchors :: Instance):FindFirstChild("Spawn")
+	expect(spawn == nil or spawn:IsA("SpawnLocation"), "Anchors.Spawn is not a SpawnLocation")
+
+	local tbl = w1:FindFirstChild("Table")
+	expect(tbl ~= nil, "World.Table missing")
+	for _, n in { "FlipperL", "FlipperR", "BumperL", "BumperR", "NestSkull", "SlingL", "SlingR", "Plunger", "LaneR1",
+		"LaneO", "LaneA", "LaneR2", "KickbackL", "KickbackR", "PotionPad_P1", "PotionPad_P2", "PotionPad_P3",
+		"PotionPad_RP1", "PotionPad_RP2", "PotionPad_RP3", "SpineRamp", "RexSkullGate", "RampArrow" } do
+		if not (tbl :: Instance):FindFirstChild(n) then
+			table.insert(missing, "Table." .. n)
+		end
+	end
+	for _, n in { "Boards", "Nest", "Podium" } do
+		if not w1:FindFirstChild(n) then
+			table.insert(missing, n)
+		end
+	end
+	local boards = w1:FindFirstChild("Boards")
+	if boards then
+		for _, n in { "BoardLive", "BoardGlobal", "BoardJackpot", "BoardCycle" } do
+			if not boards:FindFirstChild(n) then
+				table.insert(missing, "Boards." .. n)
+			end
+		end
+	end
+	expect(#missing == 0, "missing: " .. table.concat(missing, ", "))
+
+	local unanchored = 0
+	for _, d in w1:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			unanchored += 1
+		end
+	end
+	expect(unanchored == 0, unanchored .. " unanchored parts")
+	local atm = 0
+	for _, c in game:GetService("Lighting"):GetChildren() do
+		if c:IsA("Atmosphere") then
+			atm += 1
+		end
+	end
+	expect(atm == 1, "Lighting has " .. atm .. " Atmospheres (want exactly 1)")
+	expect(typeof(w1:GetAttribute("HeroCamera")) == "CFrame", "HeroCamera attribute missing")
+end)
+
+test("AudioIds entries are numbers", function()
+	local A = require(RS.Shared.AudioIds) :: any
+	local bad = {}
+	local n = 0
+	local function walk(t: any, path: string)
+		for k, v in t do
+			if type(v) == "table" then
+				walk(v, path .. tostring(k) .. ".")
+			else
+				n += 1
+				if type(v) ~= "number" then
+					table.insert(bad, path .. tostring(k))
+				end
+			end
+		end
+	end
+	walk(A, "")
+	print("[boot] AudioIds: " .. n .. " entries")
+	expect(#bad == 0, "non-number AudioIds: " .. table.concat(bad, ", "))
+end)
+
+test("Content keys used by the code exist (232 paths, from a grep of src)", function()
+	local Content = require(RS.Shared.Content) :: any
+	local missing = {}
+	for _, path in { "Banners.BallNumber", "Banners.BallSaved", "Banners.CrownGain", "Banners.ExtraBall", "Banners.FinalScore", "Banners.GameOver", "Banners.Giant", "Banners.Gulped", "Banners.GulpedSub", "Banners.LastBall", "Banners.Medal", "Banners.MegaGiant", "Banners.NewBest", "Banners.PerfectFlip", "Banners.Ramp", "Banners.RampCombo", "Banners.RexBonk", "Banners.RexBonkDouble", "Banners.Roar", "Banners.Server", "Banners.SkillShot", "Banners.Spit", "Banners.Tiny", "Boards.Cycle.NextMedal", "Boards.Cycle.Title", "Boards.Global", "Boards.Jackpot", "Boards.Live", "Boards.Loading", "Buttons.AddToSquad", "Buttons.Buy", "Buttons.Claim", "Buttons.Close", "Buttons.Equip", "Buttons.Equipped", "Buttons.Flip", "Buttons.Hold", "Buttons.Index", "Buttons.Invite", "Buttons.Orbs", "Buttons.Play", "Buttons.PlayAgain", "Buttons.RemoveFromSquad", "Buttons.Shop", "Buttons.Trails", "ChallengeCard.AllDone", "ChallengeCard.AllDoneGoal", "ChallengeCard.Difficulty", "ChallengeCard.Done", "ChallengeCard.Progress", "ChallengeCard.Refresh", "ChallengeCard.Reward", "ChallengeCard.Title", "Challenges", "ComeBackTomorrow.Lantern", "ComeBackTomorrow.Line", "ComeBackTomorrow.Lure", "Crown.Intro", "Crown.Lost", "Crown.Shield", "Crown.Steal", "Crown.Stolen", "Cycle.AllMedals", "Cycle.Bar", "Cycle.Bar.Calm", "Cycle.Countdown", "Cycle.CycleEnd", "Cycle.NextMedal", "Cycle.Phases", "Cycle.RampageEnd", "Cycle.RampageStart", "Cycle.RampageWarning", "Cycle.SoloBest", "Cycle.SurgeEnd", "Cycle.SurgeStart", "Cycle.YourPoints", "EntryName", "Errors.BuyFailed", "Errors.DataNotSaved", "Errors.Generic", "Errors.InviteUnavailable", "Errors.NotEnough", "Hub.AutoPlay", "Hub.Best", "Hub.FossilsTitle", "Hub.FromBest", "Hub.InviteLabel", "Hub.Lines", "Hub.Lines.AlsoEarned", "Hub.Lines.Amount", "Hub.Lines.Balance", "Hub.Lines.Total", "Hub.NewBest", "Hub.NextGoalTitle", "Hub.Score", "Hub.WelcomeTitle", "Hud.Afk", "Hud.Best", "Hud.CrownArrow", "Hud.Jackpot", "Hud.LanternCharges", "Hud.Multiplier", "Hud.Score", "Index.CaughtCount", "Index.CompanionPct", "Index.Count", "Index.Odds", "Index.SquadBonus", "Index.SquadEmpty", "Index.SquadFull", "Index.SquadHelp", "Index.SquadTitle", "Index.StarCaps", "Index.StarProgress", "Index.Stars", "Index.Title", "Index.Unknown", "Input", "Input.Hold", "Input.Hold.Touch", "Input.Lantern", "Input.Tap", "Input.Tap.Touch", "Intro.Lines", "Intro.Skip", "Intro.Subtitle", "Intro.Title", "Intro.WelcomeBack", "Lantern.Button", "Leaderstats.Best", "Leaderstats.Cycle", "Medals", "Medals.None", "Nest.Crack", "Nest.Enter", "Nest.ExtraBallOverflow", "Nest.LanternOverflow", "Nest.Rewards.ExtraBall", "Nest.Rewards.Fossils", "Nest.Rewards.Lantern", "Nest.Rewards.MegaGrow", "Nest.TapHint", "NextGoal", "NextGoal.Afford", "NextGoal.Best", "NextGoal.Index", "NextGoal.Mastery", "NextGoal.Medal", "NextGoal.Shop", "Onboarding.Game1", "Onboarding.Game1Ids", "Onboarding.Game2Cycle", "Onboarding.Hub1Index", "Onboarding.Hub1IndexTap", "Onboarding.Hub2Shop", "Onboarding.Hub3Challenges", "Onboarding.Hub3Lantern", "Onboarding.Hub3LanternHow", "Onboarding.PlungerIdle", "Podium.Banner", "Podium.Places", "Podium.Title", "Reveal.Assist", "Reveal.Card", "Reveal.CatchPoints", "Reveal.Caught", "Reveal.Fade", "Reveal.Nameplate", "Reveal.NewEntry", "Reveal.Rex", "Rex.Bonk", "Rex.Gulp", "Rex.Rampage", "Rex.Respawn", "Rex.Roar", "Rex.Spit", "Shop", "Shop.Balance", "Shop.IndexUnlock", "Shop.Items", "Shop.NeedMore", "Shop.Prestige", "Shop.Price", "Shop.Title", "Signs", "Signs.EggNest", "Signs.EggNestLore", "Signs.Marquee", "Signs.NestSkull", "Signs.PipFeed", "Signs.PotionGrow", "Signs.PotionShrink", "Signs.RoarLanes", "Species", "Species.Rex", "Squad.Chirp", "Streak.Day", "Streak.Day7", "Streak.Lantern", "Streak.Lure", "Streak.LureHelp", "Streak.Restart", "Streak.Reward", "Streak.Title", "Streak.Total", "Tiers", "Toasts.AfkEnded", "Toasts.AfkWarn", "Toasts.BallRescue", "Toasts.Bought", "Toasts.ChallengeDone", "Toasts.ChallengeTick", "Toasts.ChallengesAllDone", "Toasts.Equipped", "Toasts.FriendBoost", "Toasts.IndexSkin", "Toasts.Kickback", "Toasts.KickbackReady", "Toasts.LanternGain", "Toasts.LanternLit", "Toasts.LanternWait", "Toasts.Lure", "Toasts.MasteryStar", "Toasts.PodiumReward", "Toasts.PotionDenied", "Toasts.RexRescued", "Toasts.RexRescuer", "Toasts.Shove", "Toasts.Shoved", "Toasts.SizeEnd", "Toasts.SquadJoined", "Toasts.SquadMatch" } do
+		local node = Content
+		for part in string.gmatch(path, "[^%.]+") do
+			if type(node) ~= "table" then
+				node = nil
+				break
+			end
+			node = node[part]
+		end
+		if node == nil then
+			table.insert(missing, path)
+		end
+	end
+	expect(#missing == 0, "missing Content keys: " .. table.concat(missing, ", "))
+end)

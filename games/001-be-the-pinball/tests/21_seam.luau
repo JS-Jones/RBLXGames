@@ -1,0 +1,232 @@
+--!strict
+-- 21_seam (DRAFT until Wire.playFromEvent lands): the real client sim drives the real server rules.
+-- A Sim ball with a simple flip policy plays whole games; every SimEvent goes through the Play path
+-- (Wire.playFromEvent when it exists, else the contract 4.3 table mapped here), ball reports go in at 15 Hz with
+-- the movement check on, and server events feed back into the sim (BallReady/BallSave/GameOver verdicts, rules).
+-- Expect: 0 rejected claims, 0 strikes, score > 0, GameOver after 3 balls.
+local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+local Config = require(RS.Shared.Config)
+local Sim = require(RS.Shared.Sim)
+local Wire = require(RS.Shared.Wire) :: any
+local Game = require(SSS.Server.Game)
+local T = Game.Test
+local Sys = T.Sys
+local Clock = Sys.Clock
+
+local FRAME = 1 / 60
+
+-- Contract 4.3: SimEvent -> (kind, args...) or nil. `st` is the event time in server time.
+local function localMap(ev: any, st: number): (string?, { any })
+	local k = ev.kind
+	if k == "Launch" then
+		return "Launch", { ev.charge, ev.inWindow == true }
+	elseif k == "AutoLaunch" then
+		return "Launch", { ev.charge, false }
+	elseif k == "GateReturn" then
+		return "GateReturn", {}
+	elseif k == "Flip" then
+		return "Flip", { true }
+	elseif k == "FlipRelease" then
+		return "Flip", { false }
+	elseif k == "FlipHit" then
+		return "FlipHit", { ev.side, ev.perfect == true, ev.x, ev.y, st }
+	elseif k == "BumperHit" then
+		return "BumperHit", { ev.id, ev.x, ev.y, st }
+	elseif k == "SlingHit" then
+		return "SlingHit", { ev.side, ev.x, ev.y, st }
+	elseif k == "LaneRoll" then
+		return "LaneRoll", { ev.lane, ev.x, ev.y, st }
+	elseif k == "RampEnter" then
+		return "RampEnter", { ev.x, ev.y, st }
+	elseif k == "KickbackFire" then
+		return "KickbackFire", { ev.side, ev.x, ev.y, st }
+	elseif k == "EyeEnter" then
+		return "EyeEnter", { ev.eye, ev.x, ev.y, st }
+	elseif k == "Drain" then
+		return "Drain", { ev.x, ev.y, st }
+	elseif k == "BallRescue" then
+		return "Rescue", {}
+	end
+	return nil, {}
+end
+
+local function mapEvent(ev: any, st: number): (string?, { any })
+	if type(Wire.playFromEvent) == "function" then
+		local r = table.pack(Wire.playFromEvent(ev, st))
+		if r[1] == nil then
+			return nil, {}
+		end
+		if type(r[2]) == "table" then
+			return r[1], r[2]
+		end
+		return r[1], { table.unpack(r, 2, r.n) }
+	end
+	return localMap(ev, st)
+end
+
+export type SeamReport = {
+	games: number,
+	score: number,
+	sent: number,
+	rejected: { string },
+	strikes: number,
+	ballResets: number,
+	gameOver: boolean,
+	ballReady: number,
+	simTime: number,
+	kinds: { [string]: number },
+	gulps: number,
+}
+
+local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number): SeamReport
+	T.Init({ seed = seed, ambient = false })
+	local ps = T.AddFake({ name = "Seam", gamesPlayed = gamesPlayed })
+	local rep: SeamReport = {
+		games = 0, score = 0, sent = 0, rejected = {}, strikes = 0, ballResets = 0, gameOver = false, ballReady = 0,
+		simTime = 0, kinds = {}, gulps = 0,
+	}
+	local res = T.Hub(ps, "Play")
+	expect(res.ok, "Hub Play: " .. tostring(res.reason))
+	local sim = Sim.new({ seed = seed })
+	local rng = Random.new(seed)
+	local outIdx = 0
+	local releaseAt = math.huge
+	local launchAt = math.huge
+	local frame = 0
+
+	local function applyServerEvents()
+		local box = T.Outbox(ps)
+		while outIdx < #box do
+			outIdx += 1
+			local e = box[outIdx]
+			local p = e.payload
+			if e.name == "BallReady" then
+				rep.ballReady += 1
+				Sim.setRules(sim, {
+					skillLane = p.litLane or 0,
+					skillWindow = p.skillWindow,
+					chargeTime = p.chargeTime,
+					perfectWindow = p.perfectWindow,
+				})
+				if sim.state == "Draining" then
+					Sim.setVerdict(sim, "Next")
+				else
+					Sim.placeInPlunger(sim)
+				end
+			elseif e.name == "BallSave" then
+				Sim.setVerdict(sim, "Save")
+			elseif e.name == "GameOver" then
+				rep.gameOver = true
+				rep.score = p.score
+				Sim.setVerdict(sim, "Over")
+			elseif e.name == "BallReset" then
+				rep.ballResets += 1
+				Sim.placeInPlunger(sim)
+			elseif e.name == "Gulp" and p.victim == ps.id then
+				rep.gulps += 1
+				Sim.hold(sim, "Held", p.x, p.y)
+			elseif e.name == "GulpSpit" and p.victim == ps.id then
+				Sim.release(sim, p.x, p.y, p.vx, p.vy)
+			elseif e.name == "RexRescue" and p.rescued == ps.id then
+				Sim.release(sim, p.x, p.y, p.vx, p.vy)
+			elseif e.name == "Impulse" then
+				Sim.impulse(sim, p.vx, p.vy, p.mode)
+			elseif e.name == "KickbackArmed" then
+				Sim.setRules(sim, { kickbackL = p.armed, kickbackR = p.armed, kickbackUnlimited = p.unlimited })
+			end
+		end
+	end
+
+	applyServerEvents()
+	while not rep.gameOver and sim.t < capSeconds do
+		frame += 1
+		-- a simple flip policy: press when the ball falls into the flipper zone, release after 0.2 s
+		if sim.state == "Play" then
+			if not sim.flipHeld and sim.y < 62 and sim.vy < 0 and math.abs(sim.x) < 48 and rng:NextNumber() < 0.5 then
+				Sim.setFlip(sim, true)
+				releaseAt = sim.t + 0.2
+			elseif sim.flipHeld and sim.t >= releaseAt then
+				Sim.setFlip(sim, false)
+			end
+		elseif sim.state == "Plunger" and not sim.charging then
+			if launchAt == math.huge then
+				launchAt = sim.t + 0.5
+			elseif sim.t >= launchAt then
+				launchAt = math.huge
+				Sim.launch(sim, rng:NextNumber(0.5, 1))
+			end
+		end
+		Sim.advance(sim, FRAME)
+		T.Advance(FRAME, FRAME)
+		local now = Clock.now()
+		for _, ev in Sim.takeEvents(sim) do
+			local kind, args = mapEvent(ev, now - (sim.t - ev.t))
+			if kind then
+				rep.sent += 1
+				rep.kinds[kind] = (rep.kinds[kind] or 0) + 1
+				local ok, why = T.Play(ps, kind, table.unpack(args))
+				if not ok and kind ~= "Flip" then
+					table.insert(rep.rejected, string.format("%s(%s) %s at t=%.2f state=%s", kind, ev.id or ev.side or ev.lane or "",
+						tostring(why), sim.t, sim.state))
+				end
+			end
+		end
+		if frame % 4 == 0 then
+			local strikes0 = #ps.strikes
+			local pv = ps.track[#ps.track]
+			local pre = string.format("pre: prev %s lastSeq %s jumpUntil %.2f heldUntil %s", if pv then string.format("(%.1f,%.1f) st %s t %.3f recv %.3f", pv.x, pv.y, tostring(pv.state), pv.t, pv.recvAt) else "nil", tostring(ps.lastSeq), ps.jumpUntil, tostring(ps.heldUntil))
+			T.Report(ps, sim.x, sim.y, sim.vx, sim.vy, sim.state, true)
+			if #ps.strikes > strikes0 then
+				rep.strikes += 1
+				if rep.strikes <= 4 then
+					local prev = ps.track[#ps.track]
+					local speed = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
+					print(string.format("[seam]   strike %d: state %s pos (%.1f, %.1f) speed %.0f inBounds4 %s prev %s jumpUntil %.2f now %.2f",
+						rep.strikes, sim.state, sim.x, sim.y, speed, tostring(Sys.Geo.inBounds(sim.x, sim.y, 4)),
+						if prev then string.format("(%.1f, %.1f) st %d t %.2f", prev.x, prev.y, prev.state, prev.t) else "nil",
+						ps.jumpUntil, now))
+					print("[seam]     " .. pre)
+					print(string.format("[seam]     heldUntil %s heldAt %s radius %s", tostring(ps.heldUntil), tostring(ps.heldAt), tostring(Sys.Potions.radiusOf(ps))))
+				end
+			end
+		end
+		applyServerEvents()
+	end
+	rep.simTime = sim.t
+	if ps.run then
+		rep.score = ps.run.score
+	end
+	return rep
+end
+
+local function show(name: string, r: SeamReport)
+	local kinds = {}
+	for k, v in r.kinds do
+		table.insert(kinds, k .. "=" .. v)
+	end
+	table.sort(kinds)
+	print(string.format("[seam] %s (%s): simTime %.1f score %d sent %d rejected %d strikes %d resets %d ballReady %d gulps %d gameOver %s | %s",
+		name, if type(Wire.playFromEvent) == "function" then "Wire.playFromEvent" else "local map", r.simTime, r.score, r.sent,
+		#r.rejected, r.strikes, r.ballResets, r.ballReady, r.gulps, tostring(r.gameOver), table.concat(kinds, " ")))
+	for i, s in r.rejected do
+		if i > 12 then
+			print("[seam]   ...")
+			break
+		end
+		print("[seam]   rejected " .. s)
+	end
+end
+
+for _, seed in { 1, 2, 3 } do
+	test("seam game (seed " .. seed .. "): 0 rejections, 0 strikes, score > 0, GameOver after 3 balls", function()
+		local r = playOneGame(seed, 5, 600)
+		show("seed" .. seed, r)
+		expect(r.gameOver, "no GameOver within 600 s")
+		expect(r.ballReady == 3, "BallReady count " .. r.ballReady)
+		expect(r.score > 0, "score 0")
+		expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
+		expect(#r.rejected == 0, #r.rejected .. " rejected claims")
+		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+	end)
+end
