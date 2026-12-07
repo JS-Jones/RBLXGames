@@ -13,7 +13,7 @@
 	- "Competent": at 60 Hz, while the ball is low and falling (or on a flipper) and no press is planned, a Sim.clone
 	  look-ahead (<= 0.25 s, flippers down) predicts the first contact with a flipper. The bot plans the press at
 	  (contact - swing lead), but never sooner than now + reaction (a human can't react faster than that), plus
-	  Gaussian jitter. It releases 0.25 s after the press and never nudges.
+	  Gaussian jitter (default SD 0.05 s, human-like). It releases 0.25 s after the press and never nudges.
 	Launch: "Random" (charge 0.5..1; a weak launch that falls back is relaunched) or "Skill" (a random skill lane from
 	Plunger.SkillLanes, released at the window centre).
 ]]
@@ -96,7 +96,7 @@ function Bot.play(opts: BotOptions): BotReport
 	local balls = math.max(1, opts.balls)
 	local policy = opts.policy or "Competent"
 	local reaction = opts.reaction or 0.07
-	local jitter = opts.jitter or 0.035
+	local jitter = opts.jitter or 0.05 -- human-like: a phone tap lands within about +-50 ms (1 SD) of the intent
 	local radius = opts.radius or Config.Ball.Radius
 	local maxBallTime = opts.maxBallTime or 300
 	local launchMode = opts.launch or "Random"

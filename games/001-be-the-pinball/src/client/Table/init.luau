@@ -174,6 +174,9 @@ local function connectServerEvents()
 		end
 		if (p.state == "Plunger" and sim.state ~= "Plunger") or sim.state == "Off" or sim.state == "Draining" then
 			Sim.placeInPlunger(sim, 0)
+		elseif p.state == "Play" and sim.state == "Held" then
+			-- the server no longer holds us (a missed GulpSpit / RexRescue): drop out where we are
+			Sim.release(sim, sim.x, sim.y, 0, 0)
 		end
 		Camera.setMode("Play")
 	end)
@@ -192,7 +195,10 @@ local function connectServerEvents()
 		Ctx.multiplier = num(p.multiplier, Ctx.multiplier)
 	end)
 	Bus.On("Gulp", function(p)
-		if isMe(p.victim) and (sim.state == "Play" or sim.state == "Held") then
+		-- QA-10: the server holds the ball whatever our latency says (a just-launched ball, a Ramp entry); only a ball
+		-- that is gone (Off, Draining) or inside the Nest sequence (Tunnel, Nest) ignores it
+		local st = sim.state
+		if isMe(p.victim) and st ~= "Off" and st ~= "Draining" and st ~= "Tunnel" and st ~= "Nest" then
 			Sim.hold(sim, "Held", num(p.x, sim.x), num(p.y, sim.y))
 		end
 	end)
@@ -279,6 +285,18 @@ local function flowUpdate(dt: number)
 			Ctx.drainAt = os.clock()
 			Ctx.play("Resync")
 		end
+	end
+	-- QA-09 held timeout: no GulpSpit / RexRescue Rex.GulpHold + 3 s into a hold -> Resync (repeats every 3 s)
+	if sim.state == "Held" then
+		local since = Ctx.heldAt
+		if not since then
+			Ctx.heldAt = os.clock()
+		elseif os.clock() - since >= Config.Rex.GulpHold + 3 then
+			Ctx.heldAt = os.clock() - Config.Rex.GulpHold
+			Ctx.play("Resync")
+		end
+	else
+		Ctx.heldAt = nil
 	end
 	-- the slow-motion lag of the view clock decays back to real time at 0.5 s per s
 	if Ctx.timeScale < 1 then

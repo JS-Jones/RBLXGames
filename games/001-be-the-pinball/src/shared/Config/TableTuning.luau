@@ -63,7 +63,7 @@ T.Flipper = {
 	ImpulseMax = 220,
 	KeepTangent = 0.3,
 	ShrinkMult = 0.9,
-	PerfectWindow = 0.045, -- QA-03 (Producer): 0.06 gave a competent-bot perfect rate of 0.44 vs target 0.25-0.35
+	PerfectWindow = 0.02, -- QA-03: with human-like press jitter (Bot, SD 50 ms) Competent lands ~0.29; hits come 0-45 ms after a press (the swing), so wider windows count nearly every hit
 	PerfectWindowGame1 = 0.12,
 	PerfectMult = 1.3,
 	PerfectMinT = 0.35,
@@ -121,7 +121,7 @@ T.Game = {
 	GameOverCardTime = 1.5,
 	KickbackSpeed = 240,
 	-- engineer addition (QA-08): inward aim of each kickback shot in degrees from straight up-table (L: +x, R: -x)
-	KickbackAimDeg = { L = 0, R = 0 },
+	KickbackAimDeg = { L = 0, R = 2 }, -- R: 1-4 deg return to the playfield (sweep, round 1); 0 and >= 7 loop or drain at once
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
 

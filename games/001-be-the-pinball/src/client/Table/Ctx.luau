@@ -57,6 +57,7 @@ type CtxT = {
 	touchStickX: number,
 	touchStickY: number,
 	ownOrbWorld: Vector3?,
+	heldAt: number?,
 	flashAt: { [string]: number },
 	[string]: any,
 }
@@ -88,6 +89,7 @@ local Ctx: CtxT = {
 	touchStickX = 0,
 	touchStickY = 0,
 	ownOrbWorld = nil,
+	heldAt = nil,
 	flashAt = {},
 } :: any
 
