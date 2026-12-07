@@ -34,3 +34,4 @@
 - T1 accepted at Calm 1 per 39 s / Rising 1 per 30 s (within noise of target; real players can steer away). LungeTimeCalm 1.0, GulpArmDelay 1.0.
 - Outlane gates (T2): TipX 87 / TopY 130 (outlanes 61%, Competent meanLife ~85 s accepted; bot None target ≤ 12.5 s for noise). No setting met both GDD targets.
 - Spine Ramp: right flipper couldn't make it, left only on an 8 ms window. Applying WP-Table's layout: channel 22 wide, mouth (−62,140), top (−76,206); target ≥ 6 steps (25 ms) on the left.
+- Spine Ramp: tilted channel reverted (closed the left orbit, stuck balls, ramp became near-automatic 182/200). Kept the original channel as a hard skill shot (left 8 ms window from a cradle; Competent bot 5.5% of balls). Revisit only if reviewers flag it.
