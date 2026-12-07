@@ -535,10 +535,10 @@ function TableKit.RexSkullGate(): Model
 	add(m, "JawRim", "Block", v(15, 1.5, 3), hinge * CFrame.new(0, -0.75, -2), SD, slate)
 	-- lower teeth: 4 BoneShade blocks along the jaw's side edges, clear of the orb's path down the middle
 	local k = 0
-	for _, zf in { -13, -8 } do
+	for _, zf in { -15, -10.5 } do
 		for _, xs in { -5.6, 5.6 } do
 			k += 1
-			add(m, "ToothBottom" .. k, "Block", v(1.4, 2, 1.4), hinge * CFrame.new(xs, 1, zf), C.BoneShade, M.Bone)
+			add(m, "ToothBottom" .. k, "Block", v(1.6, 2.6, 1.6), hinge * CFrame.new(xs, 1.3, zf), C.BoneShade, M.Bone)
 		end
 	end
 	blk("Throat", v(1.5, 6, 12), -79.5, 36.5, 0, C.Tar, M.Bone)
