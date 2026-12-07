@@ -60,6 +60,11 @@ published, Public, with a full store page.
   After every phase: `git add -A && git commit -m "NNN: <phase>" && git push`. A cycle may span several sessions
   and days. If you're stopped mid-cycle, the next session resumes from `status.json`.
   Agent ids don't survive a new session: on resume, start fresh agents and point them at the files plus the `notes`.
+- **Always keep a playable build online (owner rule).** Usage limits can stop a run for days, and the owner
+  must be able to keep working in Roblox Studio meanwhile. Once the core loop runs (mid-4A onward), at the end of
+  every phase and before any long agent batch, upload a **Saved** version that passes the tests, and record it as
+  `lastGoodVersion` in `status.json`. Never leave the slot's latest Saved version broken. If a run is interrupted,
+  that version is the owner's fallback (see `reports/HOW-TO-PUBLISH.md`).
 - Run everything from the repo root, with `export PATH="$HOME/.cargo/bin:$PATH"`.
 
 ---
