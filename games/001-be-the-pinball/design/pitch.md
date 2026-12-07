@@ -444,3 +444,14 @@ rulings. The Rex Echo resolves my fairness note. Staged onboarding protects the 
 **Producer: concept approved after 3 tries.** The idea rating for try 3 is 8/10 (Popularity 7.5, Addictiveness 8,
 Originality 8), which meets the bar. The rater's try-3 "What would make it a 10" list and its three pitch problems
 (the price mismatch, the "Bone" name clash, and two Rexes in game 1) go to pre-production as required changes.
+
+**Producer: GDD changes approved (Phase 2).** I accept all 15 changes in GDD section 0. In particular:
+- prestige prices of 12k/20k/30k for a 10-15 h shop;
+- hint ranges widened to 60 (tint) and 50/65 (rumble), as a reaction-time fix;
+- the Egg Nest as a 3.3 s scripted sequence (scope guard);
+- Rex Echo points counting toward the game-1 score only.
+
+**M1 verification is adapted to our tools.** We have no Studio and no human play. Criteria 1, 10 and 11 (same-frame
+flip, phone performance, the "feels good" sign-off) are checked by code review plus a **headless bot-play test**: a
+scripted flipper policy plays thousands of balls in the pure-Luau sim on the test server and reports ball life, reach,
+Perfect Flip rates and stuck balls against the GDD targets.
