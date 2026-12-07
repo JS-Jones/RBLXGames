@@ -3,12 +3,12 @@
 	Models/Ghosts: the Ghost Raptor, Ghost Trike, Ghost Rex and the two squad companions.
 
 	Frame: facing -Z, +Y up, pivot on the ground under the body (the feet). PrimaryPart = `Body`.
-	Every part carries a "Role" attribute (Body, Belly, Shade, Limb, Lid, Eye, Teeth, Star, Crest, Ring) that
+	Every part carries a "Role" attribute (Body, Belly, Shade, Mouth, Limb, Lid, Eye, Teeth, Star, Crest, Ring) that
 	ApplyGhostLook reads. Builders give a neutral Fog look; call Models.ApplyGhostLook(model, look) for a tier.
 
 	GhostRaptor(): Model   21 parts. Named: Body, Head, Jaw, EyeL, EyeR, Crest, CrestL, CrestR, FootL, FootR, Tail1..3
 	GhostTrike(): Model    17 parts. Named: Body, Head, Frill, EyeL, EyeR (+ LidL/LidR half-lids)
-	GhostRex(): Model      29 parts. Named: Body, Head, Jaw, EyeL, EyeR, TeethTop(+L/R), TeethBottom(+L/R), ArmL, ArmR,
+	GhostRex(): Model      31 parts. Named: Body, Head, Jaw, EyeL, EyeR, TeethTop(+L/R), TeethBottom(+L/R), MouthTop, MouthBottom, ArmL, ArmR,
 	                       Star1..3 (hidden: Transparency 1)
 	CompanionRaptor() / CompanionTrike(): Model   8 parts each, 0.25 scale built in. Named: Body, EyeBar, Ring
 
@@ -103,8 +103,8 @@ function Ghosts.GhostRaptor(): Model
 	gp(m, "FootL", "Wedge", v(1.4, 0.9, 2.4), at(-1.15, 0.45, -0.1), "Limb")
 	gp(m, "FootR", "Wedge", v(1.4, 0.9, 2.4), at(1.15, 0.45, -0.1), "Limb")
 	gp(m, "Tail1", "Block", v(2.4, 2.2, 2.8), at(0, 5.0, 3.9, -6), "Body")
-	gp(m, "Tail2", "Wedge", v(1.8, 1.9, 2.8), at(0, 5.2, 6.1, -8, 180), "Limb")
-	gp(m, "Tail3", "Wedge", v(1.0, 1.1, 2.4), at(0, 5.0, 7.9, -12, 180), "Limb")
+	gp(m, "Tail2", "Block", v(1.7, 1.6, 2.6), at(0, 5.35, 6.4, -6), "Limb")
+	gp(m, "Tail3", "Wedge", v(1.1, 1.3, 2.6), at(0, 5.6, 8.9, -6, 180), "Limb")
 	m:SetAttribute("Species", "Raptor")
 	return Util.finish(m, body)
 end
@@ -159,23 +159,28 @@ function Ghosts.GhostRex(): Model
 	gp(m, "TeethTopR", "Wedge", v(1.1, 1.1, 1.1), at(1.8, 12.2, -11.1, 0, 0, 180), "Teeth")
 	-- ... and the hinged lower jaw (flat top, thin chin), its teeth ride with it
 	local jaw = gp(m, "Jaw", "Wedge", v(5.2, 1.6, 7), at(0, 11.7, -8.1, 0, 0, 180), "Body")
+	-- dark mouth plates (roof fixed, floor rides the jaw) so the open mouth reads as a hole
+	gp(m, "MouthTop", "Block", v(4.8, 0.3, 6.2), at(0, 12.62, -8.6), "Mouth")
 	local tb = {
+		gp(m, "MouthBottom", "Block", v(4.2, 0.2, 5.6), at(0, 12.55, -8.1), "Mouth"),
 		gp(m, "TeethBottomL", "Wedge", v(1, 1.1, 1), at(-1.6, 13.05, -10.5), "Teeth"),
 		gp(m, "TeethBottom", "Wedge", v(1, 1.1, 1), at(0, 13.05, -10.5), "Teeth"),
 		gp(m, "TeethBottomR", "Wedge", v(1, 1.1, 1), at(1.6, 13.05, -10.5), "Teeth"),
 	}
 	-- signature: comically tiny arms
-	local armL = gp(m, "ArmL", "Block", v(0.9, 2.4, 0.9), at(-2.5, 10.6, -6.6, -55), "Body")
-	local armR = gp(m, "ArmR", "Block", v(0.9, 2.4, 0.9), at(2.5, 10.6, -6.6, -55), "Body")
+	-- (outboard of the jaw so they stay visible beside it when it's open)
+	local armL = gp(m, "ArmL", "Block", v(1.1, 2.4, 1.1), at(-3.25, 10.2, -5.9, -70), "Body")
+	local armR = gp(m, "ArmR", "Block", v(1.1, 2.4, 1.1), at(3.25, 10.2, -5.9, -70), "Body")
 	gp(m, "ThighL", "Block", v(3.2, 6, 5), at(-3.5, 7.0, 1.4, -12), "Body")
 	gp(m, "ThighR", "Block", v(3.2, 6, 5), at(3.5, 7.0, 1.4, -12), "Body")
 	gp(m, "ShinL", "Block", v(2.2, 5, 2.2), at(-3.5, 3.3, 2.2, 18), "Limb")
 	gp(m, "ShinR", "Block", v(2.2, 5, 2.2), at(3.5, 3.3, 2.2, 18), "Limb")
 	gp(m, "FootL", "Block", v(2.8, 1.6, 4.6), at(-3.5, 0.8, 0.9), "Limb")
 	gp(m, "FootR", "Block", v(2.8, 1.6, 4.6), at(3.5, 0.8, 0.9), "Limb")
-	gp(m, "Tail1", "Block", v(5.6, 5, 4.6), at(0, 9.6, 6.6, -8), "Body")
-	gp(m, "Tail2", "Wedge", v(3.6, 3.8, 4.4), at(0, 9.6, 10.2, -10, 180), "Body")
-	gp(m, "Tail3", "Wedge", v(2, 2.4, 3.8), at(0, 9.0, 13.4, -14, 180), "Limb")
+	-- tail: one continuous taper, tops stepping down, held out level (no staircase)
+	gp(m, "Tail1", "Block", v(5.6, 5, 4.4), at(0, 10.0, 6.7, -3), "Body")
+	gp(m, "Tail2", "Block", v(3.8, 3.6, 3.8), at(0, 10.3, 10.4, -3), "Body")
+	gp(m, "Tail3", "Wedge", v(2.2, 2.8, 3.8), at(0, 10.2, 14.1, -3, 180), "Limb")
 	for i = 1, 3 do
 		gp(m, "Star" .. i, "Ball", v(1.2, 1.2, 1.2), at(0, 20 + i * 0.01, -5.6), "Star")
 	end
@@ -189,7 +194,7 @@ function Ghosts.GhostRex(): Model
 		t:SetAttribute("JawRel", hinge:Inverse() * t.CFrame)
 	end
 	for _, arm in { armL, armR } do
-		local shoulder = CFrame.new(arm.Position.X, 11.4, -5.8)
+		local shoulder = CFrame.new(arm.Position.X, 11.0, -5.0)
 		arm:SetAttribute("ShoulderRel", body.CFrame:Inverse() * shoulder)
 		arm:SetAttribute("ArmRel", shoulder:Inverse() * arm.CFrame)
 	end
@@ -208,7 +213,7 @@ function Ghosts.SetJaw(model: Model, open: number)
 	end
 	local s = model:GetScale()
 	local hinge = body.CFrame * scaled(hingeRel, s) * CFrame.Angles(-JAW_MAX * math.clamp(open, 0, 1), 0, 0)
-	for _, name in { "Jaw", "TeethBottomL", "TeethBottom", "TeethBottomR" } do
+	for _, name in { "Jaw", "MouthBottom", "TeethBottomL", "TeethBottom", "TeethBottomR" } do
 		local p = model:FindFirstChild(name)
 		if p and p:IsA("BasePart") then
 			local rel = p:GetAttribute("JawRel")

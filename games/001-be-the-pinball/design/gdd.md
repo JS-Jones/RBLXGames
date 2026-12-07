@@ -629,7 +629,7 @@ and sound only, at half volume, 3D) plays for balls within 60. Everyone else see
   - Event `RexBonk`.
 - **Rex Jackpot:** starts at **25,000**, grows **150/s** while at least one non-AFK player has a ball in play, max **250,000**.
 - **Game-1 balls are invisible to the server Rex** (no lunge, gulp or bonk). Change 3.
-- **(rev 2) Flipper-zone safety outside Rampage:** a lunge moves the Rex only within y ≥ **88** (`Rex.LungeMinY`; the
+- **(rev 2) Flipper-zone safety outside Rampage:** the Rex never moves below y = **88** outside Rampage, lunges included (`Rex.CalmMinY`; the
   Rampage hunt still uses `Rex.Area`, down to y = 60). The Rex wanders and respawns only at waypoints with y ≥ **120**
   (`Rex.MinWaypointY`, so not waypoints 1-3). After a reveal the Rex roars for **0.6 s** before it can gulp
   (`Rex.GulpArmDelay`; Calm and Rising only, never in Rampage). Target and ladder: section 24.3.
@@ -1043,6 +1043,7 @@ has had no input in the last 60 s.
 
 - **Server validation:** `TutorialCatch` and `EchoBonk` are each accepted once per account (gamesPlayed = 0 and
   `tutorialEchoDone == false`), with the ball within the beat's radius of the reported Echo/ghost position + 10.
+  (rev 2) A refused beat (`TutorialAck{ok=false}`) re-arms on the client, so the player can retry it instead of being stuck.
 - The private ghost and the Echo are rendered only on the new player's client.
 - **Leaving during game 1:** if the Echo was bonked, game 1 counts as played (gamesPlayed = 1). If not, game 1 replays on
   the next join.
@@ -1395,7 +1396,7 @@ Config.Rex = { BodyRadius = 10, WanderCalm = 12, WanderRising = 16, LungeSpeed =
 	SpitTargetY = 40, GulpImmunity = 6, BonkSlack = 2, BonkFossils = 15, RespawnTime = 20,
 	RespawnTimeRampage = 6, RespawnMinDist = 70, RampageSpeed = 30, RampageRetarget = 2,
 	Area = { MinX = -70, MaxX = 70, MinY = 60, MaxY = 260 },
-	LungeMinY = 88, MinWaypointY = 120, GulpArmDelay = 0.6, -- rev 2 (24.3)
+	CalmMinY = 88, MinWaypointY = 120, GulpArmDelay = 0.6, -- rev 2 (24.3)
 	JackpotBase = 25000, JackpotPerSec = 150, JackpotMax = 250000, RampageJackpotMult = 2,
 	EchoPoints = 25000 }
 
@@ -1508,8 +1509,8 @@ re-measure, stop when the target holds. Report the final numbers to the designer
 
   | Step | Change | Config |
   |------|--------|--------|
-  | 0 (must) | Lunges clamp to y ≥ 88 outside Rampage | `Rex.LungeMinY = 88` (new; lunge uses `max(Area.MinY, LungeMinY)`) |
-  | 1 (do with step 0) | Wander and respawn only at waypoints with y ≥ 120 (waypoints 4-18; the graph stays connected) | `Rex.MinWaypointY = 120` (new) |
+  | 0 (done) | Outside Rampage the Rex stays at y ≥ 88, lunges included | `Rex.CalmMinY = 88` (WP-Server, implemented) |
+  | 1 (do now) | Wander and respawn only at waypoints with y ≥ 120 (waypoints 4-18; the graph stays connected) | `Rex.MinWaypointY = 120` (new) |
   | 2 | No gulp for 0.6 s after each reveal (the RexReveal roar is the warning; a ball passing at flip speed is through in about 0.2 s) | `Rex.GulpArmDelay = 0.6` (new) |
   | 3 | Longer immunity after a spit | `Rex.GulpImmunity` 6 → **10** |
   | 4 (last) | Slower Calm drift | `Rex.WanderCalm` 12 → **9** |

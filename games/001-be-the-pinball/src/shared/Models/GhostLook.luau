@@ -50,7 +50,7 @@ local function applyLantern(model: Model, look: any, isCompanion: boolean)
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			local role = p:GetAttribute("Role")
-			if role == "Body" or role == "Belly" or role == "Shade" or role == "Lid" or role == "Teeth" or role == "Crest" then
+			if role == "Body" or role == "Belly" or role == "Shade" or role == "Mouth" or role == "Lid" or role == "Teeth" or role == "Crest" then
 				p.Transparency = math.max(p.Transparency, look.BodyTransparency)
 			elseif role == "Limb" then
 				p.Transparency = math.max(p.Transparency, math.min(look.BodyTransparency + 0.1, 0.95))
@@ -112,6 +112,11 @@ function GhostLook.ApplyGhostLook(model: Model, look: any, isCompanion: boolean?
 					p.Color = bodyColor
 				end
 			end
+		elseif role == "Mouth" then
+			p.Color = bodyColor:Lerp(C.Tar, 0.75)
+			p.Material = material
+			p.Reflectance = 0
+			p.Transparency = math.min(bodyT * 0.5, 0.3)
 		elseif role == "Lid" then
 			p.Color = bodyColor
 			p.Material = material
