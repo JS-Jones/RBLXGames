@@ -19,7 +19,7 @@
 	  RibSlingshot(side, a?, b?, c?)  Vector2 corners in table coords for the LEFT sling; "R" mirrors x       10
 	  Fence(a, b, radius, height?)    a, b = Vector2 (or Vector3, x/y used) in table coords                  3
 	  SpineRamp(points)               points = Layout.rampPath ({ Vector3 } as (x, y, h)); last = the exit    <= 40
-	  RexSkullGate()                  the stone skull at x -94..-50, y 245..268, jaws around (-60, 257, 32)   18
+	  RexSkullGate()                  the stone skull at x -94..-50, y 245..268, jaws around (-60, 257, 32)   38
 
 	Setters (anchored CFrame/colour changes):
 	  SetCatapult(model, pull 0..1)            the paddle, handle and knob slide back up to 6 studs (+Z), springs squash
@@ -498,31 +498,50 @@ function TableKit.RexSkullGate(): Model
 	local zc = -256.5
 	local SL, ST, SD = C.StoneLight, P.Stone, C.StoneDark
 	local slate = M.Stone
-	local cranium = add(m, "Cranium", "Block", v(22, 14, 18), CFrame.new(-72, 45, zc), SL, slate)
-	add(m, "Snout", "Block", v(12, 8, 14), CFrame.new(-56, 42, zc), SL, slate)
-	add(m, "Back", "Block", v(12, 20, 20), CFrame.new(-88, 41, zc) * CFrame.Angles(0, 0, rad(-6)), SD, slate)
-	for i, dz in { -4.6, 4.6 } do
-		add(m, "Socket" .. i, "Block", v(1, 4.2, 4.6), CFrame.new(-60.8, 49.2, zc + dz), C.Tar)
-		local eye = add(m, if i == 1 then "EyeR" else "EyeL", "Ball", v(2.5, 2.5, 2.5), CFrame.new(-60.6, 49.2, zc + dz), P.Glow, M.Glow)
-		eye.CastShadow = false
-		add(m, "Brow" .. i, "Block", v(5, 2.2, 6), CFrame.new(-62, 52.2, zc + dz) * CFrame.Angles(rad(8 * (if dz < 0 then -1 else 1)), 0, rad(14)), ST, slate)
+	local function blk(name: string, size: Vector3, x: number, h: number, dz: number, col: Color3, mat: Enum.Material?): BasePart
+		return add(m, name, "Block", size, CFrame.new(x, h, zc + dz), col, mat or slate)
 	end
-	local faceX = CFrame.Angles(0, rad(90), 0)
-	local names = { "ToothTopR", "ToothTop", "ToothTopL" }
-	for i, dz in { -4.5, 0, 4.5 } do
-		add(m, names[i], "Wedge", v(1.8, 2, 1.6), CFrame.new(-51.6, 37.0, zc + dz) * faceX * CFrame.Angles(0, 0, math.pi), P.Bone)
+	-- skull mass: the back merges into the cliff; the cranium steps up 1.5 studs twice (Light on Dark so steps read)
+	blk("Back", v(12, 20, 20), -88, 41, 0, SD).CFrame = CFrame.new(-88, 41, zc) * CFrame.Angles(0, 0, rad(-6))
+	local cranium = blk("Cranium", v(22, 14, 18), -72, 45, 0, ST)
+	blk("CraniumStep", v(18, 1.5, 14), -73, 52.75, 0, SL)
+	blk("Crest", v(12, 1.5, 6), -75, 54.25, 0, SD)
+	for i, dz in { -9.75, 9.75 } do
+		blk("Cheek" .. i, v(8, 4, 1.5), -66, 42, dz, SL)
+	end
+	-- snout: three 1.5-stud steps rising toward the brow, dark nostrils on the front
+	blk("Snout", v(12, 8, 14), -56, 42, 0, SL)
+	blk("SnoutStep", v(9, 1.5, 11), -57.5, 46.75, 0, ST)
+	blk("Nose", v(5, 1.5, 5), -58.5, 48.25, 0, SL)
+	for i, dz in { -2.5, 2.5 } do
+		blk("Nostril" .. i, v(0.4, 1.2, 1.6), -49.9, 44.4, dz, C.Tar, M.Bone)
+	end
+	-- eyes: a StoneDark rim, a Tar socket, the Glow eye in front; a stepped brow overhangs each
+	for i, dz in { -4.6, 4.6 } do
+		blk("SocketRim" .. i, v(0.3, 6, 6.2), -60.85, 49.4, dz, SD)
+		blk("Socket" .. i, v(0.4, 4.6, 4.8), -60.6, 49.2, dz, C.Tar, M.Bone)
+		local eye = add(m, if i == 1 then "EyeR" else "EyeL", "Ball", v(2.5, 2.5, 2.5), CFrame.new(-60.1, 49.2, zc + dz), P.Glow, M.Glow)
+		eye.CastShadow = false
+		blk("Brow" .. i, v(6, 1.5, 6.4), -62.5, 52.6, dz, SL)
+		blk("BrowStep" .. i, v(4, 1.5, 4.6), -64, 54.1, dz, ST)
+	end
+	-- upper teeth: 4 BoneShade blocks along the snout's front edge (the orb drops out behind them)
+	for i, dz in { -5.25, -1.75, 1.75, 5.25 } do
+		blk("ToothTop" .. i, v(1.4, 2.2, 1.4), -51, 36.9, dz, C.BoneShade, M.Bone)
 	end
 	-- the lower jaw, hinged at (x -80, h 37), opened 30 deg; its lowest point stays above h 26
 	local hinge = CFrame.new(-80, 37, zc) * CFrame.Angles(0, rad(-90), 0) * CFrame.Angles(rad(-30), 0, 0)
-	add(m, "JawLower", "Wedge", v(14, 3, 18), hinge * CFrame.new(0, -1.5, -9) * CFrame.Angles(0, 0, math.pi), SL, slate)
+	add(m, "JawLower", "Wedge", v(14, 3, 18), hinge * CFrame.new(0, -1.5, -9) * CFrame.Angles(0, 0, math.pi), ST, slate)
+	add(m, "JawRim", "Block", v(15, 1.5, 3), hinge * CFrame.new(0, -0.75, -2), SD, slate)
+	-- lower teeth: 4 BoneShade blocks along the jaw's side edges, clear of the orb's path down the middle
 	local k = 0
-	for _, zf in { -14, -9 } do
-		for _, xs in { -5, 5 } do
+	for _, zf in { -13, -8 } do
+		for _, xs in { -5.6, 5.6 } do
 			k += 1
-			add(m, "ToothBottom" .. k, "Wedge", v(1.6, 1.8, 1.6), hinge * CFrame.new(xs, 0.8, zf) * CFrame.Angles(0, math.pi, 0), P.Bone)
+			add(m, "ToothBottom" .. k, "Block", v(1.4, 2, 1.4), hinge * CFrame.new(xs, 1, zf), C.BoneShade, M.Bone)
 		end
 	end
-	add(m, "Throat", "Block", v(1.5, 6, 12), CFrame.new(-79.5, 36.5, zc), C.Tar)
+	blk("Throat", v(1.5, 6, 12), -79.5, 36.5, 0, C.Tar, M.Bone)
 	for _, d in m:GetChildren() do
 		Util.fade(d)
 	end
