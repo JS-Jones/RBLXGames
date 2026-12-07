@@ -5,7 +5,7 @@
 	the Reporter (sim events -> Bus + Play remote, BallReport), the Ramp ride, the Egg Nest sequence and the intro.
 
 	TableClient.Start()
-	TableClient.GetBall(): { x, y, vx, vy, radius, state, inGame }
+	TableClient.GetBall(): { x, y, vx, vy, radius, state, inGame, charging, charge (0..1), skillWindow { lo, hi }? }
 	TableClient.GetRemoteBall(userId): { x, y, radius, state }?      -- interpolated at view time
 	TableClient.GetOrbPart(userId?): BasePart?                       -- the orb's Shell (own orb if nil)
 	TableClient.OnFrame(fn(dt)): () -> ()                            -- after the sim step, before the camera
@@ -461,6 +461,9 @@ function TableClient.GetBall(): { [string]: any }
 		radius = s.radius,
 		state = s.state,
 		inGame = Ctx.inGame,
+		charging = s.charging,
+		charge = s.charge,
+		skillWindow = if s.rules.skillWindow then { s.rules.skillWindow[1], s.rules.skillWindow[2] } else nil,
 	}
 end
 
