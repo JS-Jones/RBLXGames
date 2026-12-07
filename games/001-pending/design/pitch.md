@@ -71,6 +71,27 @@ The game-rater found the hook and the 30-second loop strong but the long loop to
   - All companions give the same kind of bonus.
 
 - **Hook:** "You ARE the pinball. Launch yourself across a haunted dinosaur valley, catch invisible ghost dinos of every rarity, drink a potion to go GIANT and bonk the Ghost Rex for the jackpot."
+### Revision 3 (concept try 3, after the try-2 rating of 7.5/10)
+This revision closes the last gaps: friend pull, solo social, an overloaded first game, the late game, felt companions, crown readability and store art.
+- **Friend Boost and Catch Assists.**
+  - Friend Boost: +10% Fossils per Roblox friend in the server, up to +30%.
+  - Catch Assists: every other ball within 25 studs of a caught ghost gets its Index credit and Fossils, but not its points.
+- **Cycle Medals.** Bronze, Silver and Gold cycle-point thresholds that anyone can earn, each paying Fossils.
+- **Podium and crown need 2 or more players.** A solo player still gets the countdown, Surge, Rampage and medals.
+- **Staged onboarding.**
+  - Game 1 teaches only five things: launch and skill shot, flip, footprints to reveal to catch, GROW, and the Rex Echo bonk.
+  - Everything else is introduced from the results hub, one or two systems per game.
+  - The mobile HUD has a hard limit of 5 always-on items.
+- **Index Mastery stars.**
+  - Each entry earns stars at 1 / 10 / 50 catches, paying 10 / 50 / 200 Fossils, and each star adds +1% to that companion's bonus.
+  - The shop grows to 15 items with 3 prestige cosmetics (a 20,000 trail, and orbs at 35,000 and 50,000).
+  - The results hub always shows one **Next Goal**.
+- **Felt companions.** A matching companion spins and chirps for +1 Fossil, and the hub shows "Companions earned you +N".
+- **Crown readability.** A gold light pillar on the crowned orb, and a HUD arrow to the crown while you're GIANT.
+- **Store art direction for the art-director.**
+- **Tutorial Rex Echo.** Per the Producer's try-2 fairness note, a new player's first Rex bonk is a private Rex Echo that pays a fixed 25,000. The server Rex and jackpot are untouched.
+- **Scope:** no new models, physics, potions or ramps. Everything added is a counter, a multiplier, a threshold or a UI step on events the game already fires.
+
 - **Player fantasy:** being a fearless glowing pinball that rockets around a spooky prehistoric valley with a gang of ghost dinos orbiting you. You outsmart ghosts you can't see, and you steal the crown from whoever is winning.
 
 ### Elements used, and where each shows up in play
@@ -81,11 +102,11 @@ The game-rater found the hook and the 30-second loop strong but the long loop to
   - the skill shot (5,000) and Spine Ramp runs (2,500, or 5,000 for a ramp combo)
   - ghost catches (by rarity), Egg Nest eggs, crown steals, and the Rex Jackpot
 - Light all 4 R-O-A-R lanes to raise the bonus multiplier from x1 to x5. It resets on a drain.
-- The HUD always shows your score, balls left, multiplier, personal best and your daily challenge tracker.
+- During play the HUD shows only score with multiplier, balls left and the cycle bar (see the HUD budget). Your best, the challenges and the jackpot slide in when they change.
 - Three leaderboards:
   - the live server board, showing this cycle's points and each player's best;
   - an all-time global top 10 on the cliff;
-  - the Haunt Cycle Podium every 5 minutes.
+  - the Haunt Cycle Podium every 5 minutes (with 2 or more players), plus Cycle Medals for everyone.
 - "NEW BEST!" gets a big celebration.
 
 **A dinosaur valley**
@@ -143,6 +164,12 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
 
 - Golden and Shadow catches trigger a server-wide banner.
 - Each tier is one palette, size, Highlight and particle preset applied to the same 2 models.
+- The 0.1% Shadow tier works out to about 1 in 1,540 spawns for a Shadow Raptor and 1 in 2,860 for a Shadow Trike.
+
+*Catch Assists (play together, collect together).*
+- When a ghost is caught, every *other* ball within the 25-stud reveal radius gets an **ASSIST**: the Index entry, the Mastery count, daily-challenge credit and that tier's Fossils, but **not the points**. The score race stays fair.
+- Their screen shows "ASSIST! Golden Raptor".
+- A friend grabbing "your" Golden now means you both have it. That makes rolling near your friends the smart play, and it builds on the reveal rule: any ball's light shows ghosts to everyone.
 
 *The Index panel.*
 - Missing entries show as silhouettes, with a counter like "9/14" and each entry's odds.
@@ -150,12 +177,23 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
 
 *Companions.*
 - Equip up to **3 caught entries** as tiny ghosts (the same models at 0.25 scale) that orbit your orb. Everyone sees them.
-- Each companion gives **+Fossils %** by rarity: 1 / 2 / 3 / 5 / 7 / 10 / 15%.
+- Each companion gives **+Fossils %** by rarity: 1 / 2 / 3 / 5 / 7 / 10 / 15%, plus +1% per Mastery star on that entry.
 - The bonus is to Fossils, not score, so the leaderboards stay skill-based.
+- **You can feel them working.** When you catch (or assist) a ghost that shares a companion's species *or* tier, that companion does a quick spin with a sparkle and a chirp, and pays **+1 Fossil**. Each matching companion pays its own +1.
+- The results hub shows **"Companions earned you +N Fossils"**, counting both the % bonus and the matches.
+
+*Index Mastery stars (the long tail).*
+- Each of the 14 entries earns a bronze, silver and gold star at **1 / 10 / 50 catches**, assists included. That's 42 milestones.
+- A star pays **10 / 50 / 200 Fossils** and adds +1% to that entry's companion bonus.
+- The star border shows on the Index card and as a ring colour on the equipped companion.
+- This gives hundreds of small goals between Ember and Shadow, and a reason to keep catching Fog Raptors.
 
 *The Ghost Rex.* There's one Rex per server and it isn't collectible.
 - A normal or tiny ball it reveals next to gets **GULPED**: held for 1.5 s, the lit R-O-A-R lanes are wiped, and the ball is spat hard toward the drain. That's savable with a good flip.
 - A **GIANT** ball **BONKS** it for the **REX JACKPOT**.
+- **Tutorial Rex Echo (game 1 only):** a private Rex that only the new player sees, steered to them while they're GIANT.
+  - It pays a fixed 25,000 to their game score only. It doesn't count toward cycle points.
+  - The server Rex and its jackpot are untouched, so veterans never lose the jackpot they're chasing to a tutorial.
 
 **Size-changing potions (the bonus)**
 - Two shared flask pedestals: first touch wins, and a new flask respawns 12 s later.
@@ -171,47 +209,85 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
 
 **LANTERN (a small second button, shown only while you hold charges)**
 - Reveals every ghost within 60 studs, with its rarity, for 5 s.
-- You can hold up to 3 charges. They come from the Egg Nest, the login streak and daily challenges.
+- You can hold up to 3 charges. They come from the Egg Nest, the login streak and daily challenges. It's introduced after game 3.
+- It stays scarce on purpose. If playtests show it being used constantly, cut charge sources first.
 
 **Fossils and the Bone Shop (the economy)**
 - **Every game pays Fossils:**
-  - score / 200, plus per-catch Fossils by rarity (see the Index table), plus 15 per Rex bonk;
-  - companion bonus %, Podium bonuses and challenge rewards on top;
+  - score / 200, plus per-catch and per-assist Fossils by rarity (see the Index table), plus 15 per Rex bonk;
+  - companion % and match bonuses, then the **Friend Boost**;
+  - Mastery stars, medals, Podium bonuses and challenge rewards are paid on top;
   - a **minimum of 20 per game**, so a bad run still moves you forward. A typical early game pays 80-200.
-- **The Bone Shop** is one UI panel with 12 items: 8 orb skins and 4 trails. Prices run from 150 (about 2 games in) to 8,000 (about 3 hours in). No Robux.
+- **Friend Boost:** +10% Fossils for each Roblox friend in the same server, up to +30%.
+  - The server checks `Player:IsFriendsWith` when players join and caches the result.
+  - It shows as a slide-in ("FRIEND BOOST +20%!") when a friend joins, and as a line on the results hub.
+- **The Bone Shop** is one UI panel with **15 items**:
+  - 9 orb skins and 4 trails, priced from 150 (about 2 games in) to 8,000 (about 3 hours in);
+  - 2 more **prestige orbs**, Ember Crown Orb (35,000) and Shadow-Glass Orb (50,000), plus a prestige trail, Comet of Bones (20,000). Each is just a palette, material and particle preset.
+  - The full shop takes about 10-15 hours. No Robux.
 - **3 more skins unlock only through the Index:** Moss Orb at 5 entries, Moon Orb at 10, and the Spectral Orb for completing all 14.
-- **The results screen is the hub:**
-  - Fossils earned count up, shown next to "X points from your best" and "Next unlock: Amber Orb, 40 Fossils to go";
-  - INDEX, SHOP and PLAY AGAIN buttons;
-  - a challenge tick list.
+- **The results screen is the hub.** Fossils earned count up, broken into lines: score, catches, assists, "Companions earned you +N", Friend Boost, medal. Next to that are "X points from your best" and the **Next Goal**.
+- **Next Goal:** exactly one line, never empty. The server picks the nearest of:
+  - the cheapest shop item you don't own yet ("Amber Orb: 40 Fossils to go");
+  - the nearest Mastery star ("Moss Trike silver star: 3 more catches");
+  - the next Index entry ("Index 9/14: find an Ember!");
+  - your next Cycle Medal tier.
+  - Mastery stars go up to 50 catches on the 1-in-2,860 Shadow Trike, so in practice the list never runs out. If it ever did, the hub falls back to "Beat your best: 84,300".
+- **Hub buttons:** INDEX, SHOP and PLAY AGAIN, plus the challenges card. Which of these exist depends on the onboarding stage below.
 
 **Daily hooks (both kept tiny)**
-- **Login streak (7 days):** a chest popup on join.
+- **Login streak (7 days):** a chest popup on join. For a brand-new player it waits until the results hub after game 2.
   - Day by day: 50 / 75 / 100 / 100 + 1 Lantern / 150 / 200 / 300 Fossils.
   - Day 7 also gives a **Rare Lure**: a guaranteed Rare-or-better ghost spawns near you in your next game.
   - Missing a day resets the streak to day 1.
-- **3 daily challenges** from a pool of 12 simple counters tied to events the game already fires. Examples: catch 5 ghosts, bonk the Rex, ride the Spine Ramp 3 times, hit a skill shot, light R-O-A-R twice in one ball, crack 2 eggs, steal the crown, land on the Podium, get 3 Perfect Flips in a row.
+- **3 daily challenges** from a pool of 12 simple counters tied to events the game already fires. Examples: catch 5 ghosts (assists count), bonk the Rex, ride the Spine Ramp 3 times, hit a skill shot, light R-O-A-R twice in one ball, crack 2 eggs, earn a Silver medal, play with a friend (Friend Boost active for one game), get 3 Perfect Flips in a row.
   - Each pays 50-100 Fossils, plus 100 more for completing all 3.
-  - A small HUD tracker shows progress mid-game.
+  - Progress shows on the hub's challenges card. During play it only appears as a slide-in when a counter ticks ("Catch 5 ghosts: 3/5").
 
 **Mode (chosen): a drop-in shared table with one escalating Haunt Cycle**
 
-1-12 players share one table with no waiting room. Each player runs their own endless 3-ball games, and the whole server shares one **5-minute Haunt Cycle**. A cliff board always shows the phase and a countdown.
+1-12 players share one table with no waiting room. Each player runs their own endless 3-ball games, and the whole server shares one **5-minute Haunt Cycle**. A cliff board and the thin HUD cycle bar show the phase, the countdown and your next medal.
 
 | Time | Phase | What happens |
 |------|-------|--------------|
 | 0:00-2:00 | **Calm** | Normal ghosts. 4 roam, plus 1 per 2 players, up to 10. |
 | 2:00-2:20 | **Ghost Surge** | The fog thickens, 8 extra ghosts appear, and all points are x2. |
-| 2:20-4:30 | **Rising** | The Rex roams faster, the rumble range grows, and the HUD shows "REX RAMPAGE IN 1:30". |
+| 2:20-4:30 | **Rising** | The Rex roams faster, the rumble range grows, and the cycle bar reads "REX RAMPAGE 1:30". |
 | 4:30-5:00 | **REX RAMPAGE** | The Rex turns visible (the only time it is) and charges around. 3 extra GROW potions spawn, and the jackpot pays double. |
-| 5:00 | **PODIUM** | 8 s. The top 3 cycle scorers appear on the cliff podium as their own avatars, with a crown, a banner and +100 / +60 / +30 Fossils. Then the cycle restarts. |
+| 5:00 | **MEDALS + PODIUM** | 8 s. Every player gets the **Cycle Medal** they reached. With 2 or more players in the server, the top 3 cycle scorers also appear on the cliff podium as their own avatars, with crowns, a banner and +100 / +60 / +30 Fossils. Then the cycle restarts. |
 
-- **REX JACKPOT:** starts at 25,000 and grows by 150 per second until someone bonks the Rex.
+- **Cycle Medals:** Bronze at 15,000 cycle points, Silver at 40,000 and Gold at 80,000. They pay +20 / +40 / +80 Fossils.
+  - Anyone can earn them, solo or in a full server.
+  - The thresholds live in Config, tuned so a median player gets Bronze and Gold takes skill.
+  - The cycle bar shows "Silver in 6,200".
+  - A solo player sees their medal plus "Cycle best: 52,300 (yours)" instead of the Podium.
+- **REX JACKPOT:** starts at 25,000 and grows by 150 per second until someone bonks the (server) Rex.
 - **Cycle points** are the points earned during the current 5-minute window, across games.
-- **The Crown** sits on the orb of whoever leads in cycle points.
+- **The Crown** appears only with **2 or more players** in the server. It sits on the orb of whoever leads in cycle points, from their game 2 onward.
+  - The crowned orb has a **tall rarity-gold light pillar** (a Beam) that you can see from anywhere on the table.
+  - While you're GIANT, a **HUD edge arrow points to the crown**.
   - A GIANT ball that bonks the crowned orb makes a **CROWN STEAL**: it takes 10% of the leader's cycle points (at least 500) plus +2,500 game points.
   - The victim gets a 5 s shield.
   - Game scores and personal bests are never reduced, so stealing stings without ruining anyone's run.
+
+**Staged onboarding (one new idea at a time)**
+
+| When | What's introduced | Hidden until then |
+|------|-------------------|-------------------|
+| **Game 1** | Only: launch and skill shot, FLIP, footprints to reveal (rarity nameplate) to catch, GROW, and the Rex Echo bonk. There's one short prompt per idea and no other toasts. The first-game kickback is silent. | Cycle bar, crown, daily slide-ins, LANTERN, Index and Fossil popups, the streak chest. The world still runs (Surge fog, a visible Rampage Rex), with no UI explaining it. |
+| **Hub after game 1** | Fossils count up. INDEX glows: "1/14. Pick your first companion!" Tapping a card equips it, and it starts orbiting you right away. | SHOP, challenges, streak. |
+| **Game 2** | The thin cycle bar appears, with one prompt: "Every 5 min: REX RAMPAGE! Earn medals." The crown introduces itself the first time it appears ("The leader wears the crown. GIANTS can steal it!"). | |
+| **Hub after game 2** | SHOP opens: "You can afford Bone Orb!" The streak chest gives Day 1. | Challenges. |
+| **Hub after game 3** | The challenges card appears, with progress already counted from games 1-3. A free LANTERN charge arrives with a one-line explanation. | |
+
+**Mobile HUD budget: 5 always-on items during play**
+1. Score with the multiplier chip.
+2. Balls left.
+3. The thin cycle bar (phase, countdown, next medal). Hidden in game 1.
+4. The FLIP button.
+5. The nudge thumbstick.
+
+Everything else is contextual and slides in only when it changes or applies: new best, challenge tick, jackpot value, Friend Boost, ASSIST, potion timer ring around your own orb, the crown arrow while GIANT, and the LANTERN button while you hold charges. Your best score and the jackpot live on the cliff board. The Index and the Shop open only from the results hub.
 
 ### Controls (desktop, mobile, gamepad)
 - **LAUNCH:** hold and release, with the skill-shot window.
@@ -228,34 +304,46 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
 - **Server authority:** the server owns score, cycle points, ghosts and their rarity, potions, the jackpot, the Haunt Cycle, the crown, Fossils and data. It validates reported hits with distance, rate and speed checks.
 - **Models: only 3 dinos** (Raptor, Trike, Rex), chunky blocks and wedges. Rarity tiers and companions are variants of those models.
 - **Podium avatars** come from the player's own avatar, built with `Players:CreateHumanoidModelFromUserId`.
-- **Data:** best score, Fossils, Index counts, owned and equipped items, companions, streak, daily challenges, lantern charges and a first-game flag (`Lib.Data`). An OrderedDataStore holds the all-time top 10.
+- **Data:** best score, Fossils, Index counts (which give the Mastery stars), owned and equipped items, companions, streak, daily challenges, lantern charges, games played (which drives the onboarding stage) and a first-game flag (`Lib.Data`). An OrderedDataStore holds the all-time top 10.
+- **Friendships:** the server checks `Player:IsFriendsWith` in a pcall when a player joins and caches the result per pair.
+- **Rex Echo:** a client-only copy of the Rex model, rendered for the new player. The server validates the scripted bonk once per account.
 
-### First 60 seconds (a player's first game ever, scripted)
-1. **0-4 s:** the camera swoops from the moonlit rim over the foggy table. Friends' orbs fly off the Spine Ramp, and a green Ghost Rex flickers into view beside someone's ball and fades. A title card reads: "BE THE PINBALL! Ghost Rex".
-2. **4-9 s:** you're inside a glowing orb in the bone catapult, and the "O" lane is lit. The prompt reads: "HOLD... release in the GREEN!" The green window is wider in your first game. You release and get **SKILL SHOT +5,000**, and the letter O lights up.
-3. **9-18 s:** you bounce between the Skull Bumpers: DING DING, +100s, green flashes. A 20 s "BALL SAVE" glow surrounds you. Near the Tar Pit the FLIP button pulses: "TAP FLIP!" You get a PERFECT FLIP burst and fly up toward the pulsing Spine Ramp arrow.
-4. **~15-22 s (scripted):** **warm-tinted** footprints appear in your path, with the hint "Footprints = a hidden ghost. Warm ones are RARE!" You roll close, the ghost shrieks, and a rarity burst shows **"RARE! Bone Raptor"**. You catch it: +2,500, **"NEW! Ghost Index 1/14"**, +5 Fossils.
-5. **~25-32 s (scripted):** a GROW potion spawns on your path. Whoomp: you're GIANT and bumpers pay double. A toast reads: "GIANT! Bonk the Ghost Rex for the JACKPOT!" The jackpot board shows 31,200 and is climbing.
-6. **~35-45 s (scripted):** the Rex is steered toward you. The rumble builds and it reveals with a roar: **BONK! REX JACKPOT +31,200.** A server banner shows your name. You're now this cycle's leader, so a **crown drops onto your orb**: "You're the LEADER! Giants can steal your crown..."
-7. **45-60 s:** you slip into an outlane, but the first-game kickback fires ("SAVED!"). The HUD shows "Daily: Catch 5 ghosts 1/5" and "REX RAMPAGE IN 4:15". When the ball finally drains: "BALL 2 OF 3", with an instant relaunch. You've already seen a pale SHRINK flask and the glowing eye tunnels. *What's in there?*
-8. **End of the first game (about 3 min):** the results hub counts up 160 Fossils and shows "Bone Orb: you can afford it!" A tap on PLAY AGAIN starts the next game. The streak chest already gave you Day 1.
+### First 60 seconds (a player's first game ever: scripted, and teaching only 5 ideas)
+1. **0-4 s:** the camera swoops from the moonlit rim over the foggy table. Orbs fly off the Spine Ramp, and a green Ghost Rex flickers into view beside someone's ball and fades. A title card reads: "BE THE PINBALL! Ghost Rex".
+2. **4-9 s (idea 1: launch):** you're inside a glowing orb in the bone catapult, and the "O" lane is lit. The prompt reads: "HOLD... release in the GREEN!" The green window is wider in game 1. You get **SKILL SHOT +5,000**, and the letter O lights up.
+3. **9-18 s (idea 2: flip):** you bounce between the Skull Bumpers: DING DING, +100s, green flashes. A 20 s ball-save glow rings your orb. Near the Tar Pit the FLIP button pulses: "TAP FLIP!" You get a PERFECT FLIP burst and fly back up.
+4. **~15-24 s (idea 3: the twist, scripted):** glowing footprints appear in your path, with the one prompt: "Footprints = an INVISIBLE ghost. Roll into it!" You get close, it shrieks, and a gold burst shows **"RARE! Bone Raptor"**. You catch it: **+2,500**. There's no Index popup yet; that's the hub's job.
+5. **~25-32 s (idea 4: GROW, scripted):** a GROW potion bubbles up on your path. Whoomp: you're GIANT, and the bumpers you smash pay double. The prompt reads: "GIANT! Bonk the Ghost Rex!"
+6. **~33-45 s (idea 5: the Rex Echo, scripted):** the ground rumbles harder and the tutorial **Rex Echo** stomps out of the fog toward you, roaring. **BONK! REX JACKPOT +25,000**, with confetti and a screen flash. You've seen the whole hook: you're the ball, ghosts hide in the fog, potions make you giant, and giants bonk the Rex.
+7. **45-60 s:** free play. You slip into an outlane and the first-game kickback silently pops you back. There are no other toasts or trackers. On the way up you see a pale SHRINK flask and two tiny glowing tunnels in the skull's eyes. *What's in there?* When the ball drains: "BALL 2 OF 3", with an instant relaunch.
+8. **End of game 1 (about 3 min), the hub:**
+   - About 160 Fossils count up line by line.
+   - INDEX glows: "1/14: Bone Raptor. Pick your first companion!" One tap and a tiny ghost raptor starts orbiting your orb.
+   - **Next Goal:** "Bone Orb: 40 Fossils to go."
+   - PLAY AGAIN.
+
+### Store art direction (for the art-director)
+- **Icon (512x512):** a close-up of the player-avatar face inside the glowing glass orb, with the Ghost Rex's open green jaws closing around it from behind. Nothing else: no companions, no table, readable at phone icon size.
+- **Thumbnail 1 (the hook):** "BE THE PINBALL" in big type. The orb launches off a giant bone flipper while the Ghost Rex bursts out of the grey-green fog.
+- **Thumbnail 2 (the collection):** a rarity reveal. A ghost raptor with a big purple-black burst and the nameplate **"MYTHIC! Shadow Raptor"**, with footprints in the fog leading to it.
+- **Thumbnail 3 (the social side):** the Podium on the cliff, three avatars with crowns, and below them a GIANT orb bonking a crowned orb that has a gold light pillar. Caption: "STEAL THE CROWN!"
 
 ### Why it's popular
-- **Thumbnail and icon:**
-  - The thumbnail: your avatar's face inside a glowing orb, three rarity-coloured ghost dinos orbiting it, and a huge green Rex jaw bursting out of the fog.
-  - The icon is a close-up of the face in the orb plus the jaws, with no table overview.
-  - "BE THE PINBALL" reads in one second, and nothing on the front page looks like it.
-- **Trend fit:** RNG rarity reveals and complete-the-Index collecting (the loop behind current hits), "steal" mechanics (the crown), dinosaurs and spooky-cute light horror, short phone-friendly sessions.
-- **Social:**
-  - one shared table with visible avatars and companions;
-  - potion races, and ghosts that friends light up for each other;
-  - shared rare ghosts that friends race to catch;
-  - the crown to steal, a Podium every 5 minutes with real winners, and Rex Rampage, where the whole server chases one monster.
-- **Show-off:**
-  - companions and skins that persist and are visible on your orb;
-  - Golden and Shadow banners;
-  - the crown;
-  - your own avatar standing on the Podium.
+- **Thumbnail and icon:** see Store art direction. "BE THE PINBALL" reads in one second, and nothing on the front page looks like it.
+- **Trend fit:**
+  - RNG rarity reveals and complete-the-Index collecting, with Mastery stars, the loop behind current hits;
+  - "steal" mechanics (the crown);
+  - dinosaurs and spooky-cute light horror;
+  - short phone-friendly sessions.
+- **Bring a friend:**
+  - The **Friend Boost** (+10% Fossils per friend, up to +30%) is the proven Roblox invite lever.
+  - **Catch Assists** mean friends who roll together *both* get the Golden. You light ghosts up for each other and share the Index.
+- **Social in any server:**
+  - potion races and the crown to steal, which has a light pillar so you can find it;
+  - a Podium every 5 minutes with real winners;
+  - Rex Rampage, where the whole server chases one monster;
+  - when you're alone, Cycle Medals and Surge and Rampage still make every 5 minutes a goal.
+- **Show-off:** companions with star rings, prestige skins, Golden and Shadow banners, the crown pillar, and your own avatar on the Podium.
 
 ### Why it's addictive
 - **30-second loop with tension:**
@@ -263,27 +351,30 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
   - every pair of footprints is a graded gamble (plain, warm, or warm with a rumble);
   - the skill shot and ramp combos reward mastery.
 - **Variable rewards:**
-  - a 7-tier rarity roll on every reveal, with 1-in-200 and 1-in-1,000 chases;
+  - a 7-tier rarity roll on every reveal, with chases at about 1 in 200 and 1 in 2,860;
   - random Egg Nest rewards and random potion spawns;
   - a climbing jackpot, and Rampage double payouts.
-- **Visible progression with a goal gradient:**
-  - the Index "x/14";
-  - always a next shop unlock a few games away, since every game pays at least 20 Fossils;
-  - skins unlocked by the Index;
-  - companion upgrades as you catch rarer tiers;
+- **A goal gradient that never ends:**
+  - the Results hub always shows one **Next Goal**;
+  - the Index "x/14", then 42 Mastery stars;
+  - a shop item a few games away early, then prestige orbs worth 10-15 hours;
+  - Cycle Medals every 5 minutes;
   - your personal best.
+- **Companions you can feel:** they spin and chirp when they match a catch, and the hub tells you what they earned. Starring up an entry makes its companion better, so the collection grows in value.
 - **Session hooks:**
   - the 7-day streak with a Rare Lure on day 7;
-  - 3 daily challenges with a HUD tracker;
-  - a Haunt Cycle that is always counting down to the next Rampage and Podium.
-- **One more game:** 2-4 minute games, then a results hub that shows "X points from your best", "Y Fossils to the next unlock" and the challenge ticks, with instant PLAY AGAIN.
+  - 3 daily challenges;
+  - a Haunt Cycle that is always counting down to the next Rampage and medal.
+- **Staged onboarding:** a new system shows up after each of the first 3 games, and that is itself a reason to play one more.
+- **One more game:** 2-4 minute games, then a hub that shows "X points from your best", the Next Goal and the challenge ticks, with instant PLAY AGAIN.
 
 ### Out of scope
 - Multiple tables, true multiball, tilt penalties and table upgrades.
 - Trading, pets beyond the orbiting ghost companions, rebirth, Robux products and gamepasses.
-- More than 2 catchable species, flying ghost pteros, a collectible Rex, and companion abilities beyond the flat Fossil %.
-- Any third kind of potion, more than 3 Egg Nest eggs, and a second ramp.
-- The friend save, sending haunts to other players, weekly or seasonal events, quests beyond the 3 dailies, and a shop inside the world. The shop is a UI panel.
+- More than 2 catchable species, flying ghost pteros, a collectible Rex, and companion abilities beyond the Fossil % and the +1 match reaction.
+- Any third kind of potion, more than 3 Egg Nest eggs, a second ramp, and more than 15 shop items.
+- The friend save, sending haunts to other players, and party or friend invite rewards beyond the Friend Boost.
+- Weekly or seasonal events, quests beyond the 3 dailies, and a shop inside the world. The shop is a UI panel.
 - Flip-burst and launch-effect cosmetics, ball-to-ball physics collisions, custom avatar animations, meshes and imported models.
 - Story cutscenes beyond the 4 s intro swoop.
 
@@ -294,15 +385,16 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
 > HOW TO PLAY
 > - HOLD to charge, then release in the GREEN for a Skill Shot.
 > - Tap FLIP to swing the giant fossil tails. Don't fall in the Tar Pit! You get 3 balls.
-> - Ride the Spine Ramp and bounce off the skull bumpers.
-> - Ghost dinos are INVISIBLE until you get close! Follow the footprints, catch them and roll their rarity, from Common up to the 1-in-1,000 Shadow.
-> - Fill your Ghost Index and pick 3 ghosts to orbit your ball.
-> - Drink GROW to go GIANT and bonk the Ghost Rex for the JACKPOT. Drink SHRINK to sneak into the secret Egg Nest.
-> - Every game earns Fossils. Buy new orbs and trails in the Bone Shop.
+> - Ghost dinos are INVISIBLE until you get close! Follow the footprints and catch them. Every ghost has a rarity, from Common to the super-rare Shadow.
+> - Fill your Ghost Index, earn Mastery stars, and pick 3 ghosts to orbit your ball.
+> - Drink GROW to go GIANT and bonk the Ghost Rex for the JACKPOT. SHRINK lets you sneak into the secret Egg Nest.
+> - Every game earns Fossils for new orbs and trails in the Bone Shop.
 >
-> Every 5 minutes it's REX RAMPAGE! Top 3 players win the Podium. The leader wears a crown, and giants can steal it!
+> Every 5 minutes it's REX RAMPAGE! Earn medals, win the Podium, and steal the leader's crown as a giant.
 >
-> Daily rewards and challenges. Play with friends on phone, tablet, PC or console.
+> Play with friends: friends boost your Fossils, and ghosts caught near you count for you too!
+>
+> Daily rewards and challenges. Phone, tablet, PC and console.
 
 ## Producer review
 
@@ -344,3 +436,7 @@ Ghost dinos roam the table and only fade in when a ball comes within about 25 st
   them if their cycle points lead.
 - **Scope guard (everyone):** anything that threatens the core feel (flip, launch, camera, nudge, reveal) wins over
   long-loop extras. If production runs short, the extras ship lean, but the core never ships weak.
+
+**Producer review (concept try 3): APPROVED.** All 7 of the rater's try-2 items are adopted or adapted with clear
+rulings. The Rex Echo resolves my fairness note. Staged onboarding protects the hook in the first minute, and the
+5-item mobile HUD budget is the right constraint. Still no rolled answer is dropped. Re-rating.

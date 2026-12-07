@@ -10,3 +10,16 @@
 - **Rarity is rolled at spawn, on the server.** That makes the mid-range tint possible and keeps one shared truth for friends racing the same ghost.
 - **The title is "Be the Pinball: Ghost Rex".** It leads with the hook, keeps the searchable words "pinball" and "ghost rex", and reads in 2 seconds.
 - **Both daily hooks are kept, as tiny versions.** The streak is a day counter plus a reward table. The challenges are 12 counters on events the game already fires. Together they're the cheapest retention on Roblox.
+
+## 2026-12-07: Concept try 3 (responding to the 7.5/10 try-2 rating)
+- **Friend Boost and Catch Assists: adopted.** Friend Boost is +10% Fossils per Roblox friend in the server, up to +30%, checked with `IsFriendsWith`. Assists give Index credit, Mastery count, challenge credit and Fossils, but not points. Shared credit turns racing a friend for a rare ghost into a reason to roll together, and the score race stays fair.
+- **Cycle Medals: adopted, and the Podium and crown need 2 or more players.** A crown nobody can steal and a podium you always win are hollow. Medals give solo players the same 5-minute goal.
+- **Players are only crown-eligible from game 2.** Game 1 stays focused on the five core ideas. Their game-1 cycle points still count toward medals.
+- **The Rex Echo jackpot counts to game score only, not cycle points.** A scripted tutorial bonk must not push a newcomer past veterans on the Podium.
+- **Staged onboarding is fixed as specified in the pitch (game 1, then hubs 1-3).** One new idea per moment protects the hook. This beats introducing systems early.
+- **The mobile HUD has 5 always-on items:** score with multiplier, balls, the cycle bar, FLIP and the stick. Everything else is contextual. The phone screen has to show the table first.
+- **Mastery stars at 1/10/50 per entry: adopted, and prestige items go in the shop, which grows to 15 items.** I chose the shop over mastery-locked skins because it keeps Fossils meaningful after the 3-hour mark (one currency, one sink), while stars pay the Fossils and boost companions. Mastery-locked skins would leave Fossils with nothing to buy.
+- **The Next Goal line is always shown on the results hub.** The game picks the nearest of: shop item, Mastery star, Index entry, medal tier. Shadow Trike stars make it effectively endless, and "Beat your best" is the fallback.
+- **The companion reaction triggers on a species OR tier match and pays +1 Fossil.** Matching both would almost never fire, so it wouldn't be felt. It's a reaction, not an ability, which stays inside the scope guard.
+- **Crown readability: adopted.** A gold Beam pillar on the crowned orb, and a HUD arrow while you're GIANT. GIANT lasts only 10 s, so a steal has to be findable to be learnable.
+- **Store art: adopted as specified in the pitch.** The icon is the face in the orb plus the Rex jaws. The thumbnails show the hook, a Mythic reveal, and the Podium and crown steal.
