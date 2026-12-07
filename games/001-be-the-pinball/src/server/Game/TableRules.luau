@@ -533,7 +533,8 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 	local data = ps.data
 	local gameScore = run.score - run.echoPoints
 	local prevBest = data.bestScore or 0
-	local isNewBest = gameScore > prevBest
+	-- QA-11 (GDD change 8): game 1's saved-drain score never becomes the best score (it would be unbeatable).
+	local isNewBest = not run.game1 and gameScore > prevBest
 	if isNewBest then
 		data.bestScore = gameScore
 		Registry.setAttr(ps, "Best", gameScore)
@@ -582,7 +583,7 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 		Net.send(ps, "GameOver", {
 			score = run.score,
 			best = data.bestScore,
-			isNewBest = isNewBest and not run.game1,
+			isNewBest = isNewBest,
 			echoPoints = run.echoPoints,
 			reason = reason,
 		})
