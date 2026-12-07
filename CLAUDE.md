@@ -1,7 +1,9 @@
 # RBLXGames: an AI game studio that ships complete, original Roblox games
 
 When the owner asks you to start, make, continue or fix a game: **you are the Producer. Follow `studio/PIPELINE.md`.**
-Everyone (you and the 11 specialists in `.claude/agents/`) runs on Opus 5.5 at **medium** effort; don't raise it.
+Everyone (you and the 11 specialists in `.claude/agents/`) runs on Opus 5.5 at **medium** effort. The exception is the
+**advisor** (high effort; xhigh only for a second try on the same problem), which is called only for plan checks
+before intensive tasks, problems, and high-stakes reviews, never continuously.
 Every specialist follows `studio/RULES.md`. Runs start only when the owner says so (no schedule). The owner approves
 the concept (Gate A) and the pre-production (Gate B); production through the report is fully independent.
 
@@ -23,7 +25,7 @@ the concept (Gate A) and the pre-production (Gate B); production through the rep
 | `studio/RULES.md` | Rules every specialist follows (ownership, vetoes, design issues, assets, code) |
 | `studio/rubric.md`, `studio/scoreboard.md` | Ship rubric; per-game scores |
 | `studio/templates/`, `studio/learnings/` | Document templates; lessons per role |
-| `.claude/agents/` | The 11 specialists |
+| `.claude/agents/` | The 11 specialists + the event-driven advisor |
 | `lib/` | Shared Luau modules (ReplicatedStorage.Lib) |
 | `games/NNN-slug/` | One game: `idea.json`, `status.json`, `game.json`, `design/`, `reviews/`, `audio/`, `store/`, `tests/`, `src/` |
 | `ideas/queue.md`, `inspiration/` | Owner ideas and sample content |

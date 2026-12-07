@@ -32,6 +32,14 @@ Every decision you make should serve that.
   `VETO: <decision>, because <reason>, instead <alternative>`. If the owner of that decision disagrees, the
   **creative director decides**, and that decision is final.
 
+## Getting help (the advisor)
+- If you're **stuck** (the same error or failing test after 2 honest fix attempts, or you don't know the right
+  approach), don't keep guessing. Stop and end with:
+  `ADVISOR REQUEST: problem, evidence (error/log/test), what you tried, files involved`.
+  The Producer decides whether to call the advisor, and sends you its answer.
+- If the Producer asks for a **plan first**, reply with only the plan: numbered steps, the files you'll touch, the
+  APIs you'll use, the testable checkpoints and the risks. Keep it short (about 200 words). Then wait for the go-ahead.
+
 ## Assets
 - **No third-party assets.** No marketplace meshes, decals, images, animations or sounds, and no IDs copied from elsewhere.
 - **Anything we create ourselves may be uploaded and used:** audio (synth), images (PIL: UI art, logos, decals,
@@ -64,5 +72,5 @@ Every decision you make should serve that.
 End with a short message for the Producer:
 - **Done:** the files you wrote.
 - **Notes:** anything others need to know (new module functions, assumptions).
-- **REQUESTS / DESIGN ISSUES / VETOES:** if any.
+- **REQUESTS / DESIGN ISSUES / VETOES / ADVISOR REQUEST:** if any.
 - **Lessons:** up to 3 one-line, reusable lessons for future games (the Producer adds them to the learnings).

@@ -17,7 +17,31 @@ published, Public, with a full store page.
 
 ## How you work
 - **Model and effort:** everyone runs on Opus 5.5 at **medium** effort: you and every specialist (set in their
-  definitions). Don't raise it. Get quality from clear prompts, good tests and review loops, not from more effort.
+  definitions). The one exception is the **advisor** (below), which runs at **high**. Don't raise anyone else's
+  effort. Get quality from clear prompts, good tests, review loops and the advisor at the moments that matter.
+- **The advisor** (`subagent_type: "advisor"`, high effort, read-only) is **event-driven: never running in the background,
+  never on routine work.** Call it only for:
+  1. **Plan check before an intensive task.** First `SendMessage` the owning agent: "plan only" (about 200 words:
+     steps, files, APIs, checkpoints, risks). Send that plan plus the relevant contract and GDD sections to the advisor.
+     Forward its corrected step list to the agent, which then builds. Use this for big or risky work packages
+     (the core server systems, a complex client system, anything crossing several owners' APIs), usually
+     2–4 per game. Small tasks and fixes skip it.
+  2. **Problem.** An agent ends with `ADVISOR REQUEST`, the same test or error survives 2 fix attempts, the build
+     or a real-server test is broken and the cause isn't obvious, or you can't tell which owner a bug belongs to.
+     Send a tight brief: problem, evidence, what was tried, files. Pass the advisor's fix to the owning agent.
+  3. **High-stakes review.** The core-loop gate at the end of Phase 4A, the tech contract before Gate B, and any
+     Fix-list item that failed twice.
+
+  Start a **fresh advisor per event**. For a follow-up on the same event, `SendMessage` the same advisor.
+  If its answer didn't solve the problem, call it once more for that event with `effort: "xhigh"` and the new evidence.
+  Then route the problem to its owner, or record it as a known issue. Log each call in `design/advice.md` (one line:
+  event, verdict, outcome). Design disputes still go to the creative-director, not the advisor.
+- **Who reviews what** (cheapest reviewer that keeps the quality):
+  - **QA tests** prove correctness.
+  - **You** check consistency and completeness: documents agree, files exist, the contract is followed.
+  - **The domain reviewers** (art, design, story, audio) check their own specs.
+  - **The advisor** reviews only what's expensive to get wrong: the contract, the core loop, repeat failures.
+  - **The creative-director and the game-rater** judge quality and fun.
 - **Token budget.** Tokens are limited, so:
   - Give agents **exact deliverables and the specific files to read**. Don't say "read everything".
   - Prefer `SendMessage` to an agent that already has the context over starting a fresh one.
@@ -105,7 +129,9 @@ Send contradictions back to their owners in one parallel round. Conflicts go to 
 - **test hooks** (core rules testable with fake players)
 - a **milestone split:** M1 = the core loop playable end to end; M2 = everything else
 
-You review it against the GDD.
+You review it against the GDD. Then run an **advisor high-stakes review** of the contract (engine pitfalls,
+server authority, replication, testability, the part budget, an M1 that is truly the minimum playable loop).
+Send its corrections to the gameplay-engineer before Gate B, so the owner approves a contract that has been checked.
 
 ### Gate B: pre-production approval (stop and wait)
 Set the phase to `awaiting-approval-preproduction`, commit and push, then send the owner a short summary and **end your turn**:
@@ -122,7 +148,8 @@ Route each change to the owning role, re-check that the documents still agree, p
 After approval, **everything until the report is independent.**
 
 ## Phase 4A: Core production (M1: the core game mechanics and loop)
-In parallel, only the agents the core needs:
+Before building, do the **advisor plan check** for the intensive work packages (always for the gameplay-engineer's
+core systems; for the others only if they're big or risky). Then in parallel, only the agents the core needs:
 - **gameplay-engineer:** the M1 server systems, `src/shared/Config.luau`
 - **environment-artist:** the playable layout, spawn and anchors (`src/server/World/*`), plain but correct
 - **modeler:** only the models marked **core**
@@ -130,7 +157,9 @@ In parallel, only the agents the core needs:
 
 Then run Phase 5 on M1 with **qa-playtester** (tests of the core rules plus a play-through review).
 **Exit 4A when** the core loop runs end to end on a real server with its tests passing.
-Then the **game-designer** reviews the M1 build against the GDD's core loop (`reviews/m1-design.md`): is it fun and correct?
+Then the **advisor** runs the **core-loop gate review** (`PASS`/`FAIL`) against the GDD's core loop, the contract and
+the test results: feel, edge cases, exploits, multiplayer, softlocks. Save its answer as `reviews/m1-gate.md`.
+It replaces a separate designer review at this point. The game-designer only gets the DESIGN ISSUEs it raises.
 Fix what it finds before moving on. A broken core isn't fixed by polish.
 
 **Design loop (any time):** when production reports a DESIGN ISSUE, send it to the pre-production owner to refine
@@ -170,7 +199,8 @@ Then, in order:
    potential, out of 10, plus the gaps holding it back, each with an owner.
 
 **Fixes:** add the rater's gaps to the Fix list. Send each owner its fixes **in parallel**, by `SendMessage` where
-possible. A fix that changes the design goes through the design loop. Then go back to Phase 5 with round R+1.
+possible. A fix that changes the design goes through the design loop. A fix that **failed twice** goes to the
+advisor (high-stakes review) before a third attempt. Then go back to Phase 5 with round R+1.
 
 **Exit when:** no BLOCKERs, rubric average ≥ 4.0, **and** build rating ≥ 8.5.
 - Stop early if two rounds in a row don't raise the rating.
@@ -192,7 +222,7 @@ possible. A fix that changes the design goes through the design loop. Then go ba
 5. Add a row to the `README.md` table: number, name linked to `https://www.roblox.com/games/<placeId>`, genre, tagline.
 
 ## Phase 8: Retrospective (every agent learns)
-1. Collect every agent's **Lessons** from their finish messages. Don't start agents just to ask.
+1. Collect every agent's **Lessons** from their finish messages, including the advisor's (into `studio/learnings/advisor.md`). Don't start agents just to ask.
    Add the good ones to `studio/learnings/<role>.md`, and cross-team ones to `all.md`.
    Deduplicate, keep each file under about 50 lines, and never remove **[USER]** lines.
 2. Add a row to `studio/scoreboard.md`: game, idea score, build score, rubric average, rounds, what worked, what didn't.

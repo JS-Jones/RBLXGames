@@ -14,3 +14,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Headless test servers (Luau Execution) don't run server scripts: tests must call World.Build() and the game hooks themselves.
 - [USER] Tokens are limited: core mechanics and loop first, audio and polish after. Lean prompts, short finish messages, no re-running unchanged work. Everyone at medium effort on Opus 5.5.
 - [USER] The owner starts each cycle and approves the concept (Gate A) and pre-production (Gate B). Production onward is fully independent.
+- [USER] An advisor (Opus 5.5, high effort) is called only on events: plan checks before intensive tasks, problems, high-stakes reviews. Never running continuously. Use whatever reviewer saves tokens at the same quality.
