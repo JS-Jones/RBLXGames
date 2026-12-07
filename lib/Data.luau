@@ -7,6 +7,11 @@
 	local d = store:Get(player)         -- the live table (a copy of defaults until loaded), or nil if the player left
 	store:Update(player, function(d) d.coins += 5 end)
 	store:OnLoaded(function(player, data) ... end)   -- e.g. to set up leaderstats
+	store:OnLeaving(function(player, data) ... end)  -- runs synchronously (each fn pcall-wrapped) in PlayerRemoving
+	                                                 -- and in BindToClose, BEFORE the final save and before the
+	                                                 -- cache is cleared (pay out a running game here). Once per player.
+	store:IsLoaded(player): boolean     -- the load attempt finished (successfully or not)
+	store:CanSave(player): boolean      -- false if the load failed or there's no DataStore (progress won't save)
 
 	- Every DataStore call is wrapped in pcall, with up to 3 retries and backoff.
 	- If loading fails, the player plays with defaults and is NOT saved, so real data is never overwritten.
@@ -27,7 +32,10 @@ export type Store = typeof(setmetatable(
 		store: DataStore?,
 		cache: { [Player]: { [string]: any } },
 		canSave: { [Player]: boolean },
+		loaded: { [Player]: boolean },
+		left: { [Player]: boolean },
 		loadedCallbacks: { (Player, { [string]: any }) -> () },
+		leavingCallbacks: { (Player, { [string]: any }) -> () },
 	},
 	Data
 ))
@@ -59,7 +67,10 @@ function Data.new(name: string, defaults: { [string]: any }): Store
 		store = nil,
 		cache = {},
 		canSave = {},
+		loaded = {},
+		left = {},
 		loadedCallbacks = {},
+		leavingCallbacks = {},
 	}, Data)
 	local ok, ds = pcall(function()
 		return DataStoreService:GetDataStore(name)
@@ -90,6 +101,35 @@ function Data.OnLoaded(self: Store, fn: (Player, { [string]: any }) -> ())
 	end
 end
 
+function Data.OnLeaving(self: Store, fn: (Player, { [string]: any }) -> ())
+	table.insert(self.leavingCallbacks, fn)
+end
+
+function Data.IsLoaded(self: Store, player: Player): boolean
+	return self.loaded[player] == true
+end
+
+function Data.CanSave(self: Store, player: Player): boolean
+	return self.canSave[player] == true
+end
+
+local function runLeaving(self: Store, player: Player)
+	if self.left[player] then
+		return
+	end
+	self.left[player] = true
+	local d = self.cache[player]
+	if not d then
+		return
+	end
+	for _, fn in self.leavingCallbacks do
+		local ok, err = pcall(fn, player, d)
+		if not ok then
+			warn("[Data] OnLeaving error:", err)
+		end
+	end
+end
+
 function Data.Load(self: Store, player: Player)
 	local data = deepCopy(self.defaults)
 	self.cache[player] = data
@@ -110,6 +150,9 @@ function Data.Load(self: Store, player: Player)
 		else
 			warn("[Data] Load failed, this session won't save:", player.Name, saved)
 		end
+	end
+	if self.cache[player] == data then
+		self.loaded[player] = true
 	end
 	if player.Parent == Players then
 		for _, fn in self.loadedCallbacks do
@@ -141,11 +184,17 @@ function Data.Start(self: Store)
 		task.spawn(self.Load, self, p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
+		runLeaving(self, p)
 		self:Save(p)
 		self.cache[p] = nil
 		self.canSave[p] = nil
+		self.loaded[p] = nil
+		self.left[p] = nil
 	end)
 	game:BindToClose(function()
+		for _, p in Players:GetPlayers() do
+			runLeaving(self, p)
+		end
 		for _, p in Players:GetPlayers() do
 			task.spawn(self.Save, self, p)
 		end
