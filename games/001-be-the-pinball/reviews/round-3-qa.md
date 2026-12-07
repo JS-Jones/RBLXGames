@@ -117,3 +117,10 @@ Every seam run has 0 rejected claims, 0 strikes and 0 resets, and ends with Game
 
 ### QA-15: closed
 Per the Producer, the client never waits for an ack.
+
+### R3b rerun (Producer decision: the game-1 check is now the rule, not a time limit)
+- `21_seam` on v47: **9 passed, 0 failed**.
+- The new check: in every game-1 run the switch (Echo or fallback) happens by 240 s, and there's no BallReady after it, so the first drain that isn't saved is GameOver.
+  - Switches: 240.0 s and 240.0 s without beats; 88.0 s and 88.0 s with beats.
+- Game-1 durations (printed only): 112, 262, 307 and 318 s; median 285 s.
+- Together with the other groups on v47 (all green above): **all groups are green, and status.json lastGoodVersion = 47.**

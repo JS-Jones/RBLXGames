@@ -34,6 +34,8 @@ export type SeamReport = {
 	gulps: number,
 	reason: string?,
 	beats: { [string]: number },
+	switchAt: number?,
+	readyAfterSwitch: number,
 }
 
 local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number, beats: boolean?): SeamReport
@@ -41,7 +43,7 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 	local ps = T.AddFake({ name = "Seam", gamesPlayed = gamesPlayed })
 	local rep: SeamReport = {
 		games = 0, score = 0, sent = 0, rejected = {}, strikes = 0, ballResets = 0, gameOver = false, ballReady = 0,
-		simTime = 0, kinds = {}, gulps = 0, beats = {},
+		simTime = 0, kinds = {}, gulps = 0, beats = {}, readyAfterSwitch = 0,
 	}
 	local res = T.Hub(ps, "Play")
 	expect(res.ok, "Hub Play: " .. tostring(res.reason))
@@ -60,6 +62,9 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 			local p = e.payload
 			if e.name == "BallReady" then
 				rep.ballReady += 1
+				if rep.switchAt then
+					rep.readyAfterSwitch += 1
+				end
 				Sim.setRules(sim, {
 					skillLane = p.litLane or 0,
 					skillWindow = p.skillWindow,
@@ -179,6 +184,11 @@ local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number
 			end
 		end
 		applyServerEvents()
+		-- game 1: the moment the server stops saving (Echo bonk or fallback) the current ball becomes the last
+		local run = ps.run
+		if rep.switchAt == nil and run and run.game1 and run.ballsLeft == 1 then
+			rep.switchAt = sim.t
+		end
 	end
 	rep.simTime = sim.t
 	if ps.run then
@@ -219,13 +229,26 @@ for _, seed in { 1, 2, 3 } do
 	end)
 end
 
+-- Game-1 rule (Producer, R3b): the Echo or the fallback switches game 1 to its last ball by 240 s, and the first
+-- drain after that which isn't saved is GameOver (no BallReady after the switch). Duration is printed only.
+local g1Times: { number } = {}
+local function g1Rule(r: SeamReport)
+	table.insert(g1Times, r.simTime)
+	print(string.format("[seam]   game 1: switch at %s s, ended at %.1f s, BallReady after switch %d",
+		if r.switchAt then string.format("%.1f", r.switchAt) else "never", r.simTime, r.readyAfterSwitch))
+	expect(r.switchAt ~= nil, "game 1 never switched to its last ball (no Echo, no fallback)")
+	expect((r.switchAt :: number) <= Config.Onboarding.EchoFallbackGameCap + 1,
+		string.format("switch at %.1f s (> %d s)", r.switchAt :: number, Config.Onboarding.EchoFallbackGameCap))
+	expect(r.readyAfterSwitch == 0, r.readyAfterSwitch .. " BallReady after the switch (a lost ball didn't end game 1)")
+end
+
 for _, g1seed in { 11, 12 } do
 test("seam game 1 seed " .. g1seed .. " (new player, no Echo client, input stand-in): reaches GameOver, clean", function()
 	local r = playOneGame(g1seed, 0, 900)
 	show("game1 seed" .. g1seed, r)
 	expect(r.gameOver, "game 1 did not end within 900 s")
 	expect(r.reason == "Over", "game 1 ended by " .. tostring(r.reason) .. ", not by drains")
-	expect(r.simTime <= 375, string.format("game 1 without beats took %.0f s (> ~360 s target)", r.simTime))
+	g1Rule(r)
 	expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 	expect(#r.rejected == 0, #r.rejected .. " rejected claims")
 	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
@@ -244,12 +267,23 @@ for _, g1seed in { 21, 22 } do
 		print("[seam]   beats " .. table.concat(parts, " "))
 		expect(r.beats.echo ~= nil, "EchoBonk never accepted")
 		expect(r.gameOver and r.reason == "Over", "no normal GameOver (" .. tostring(r.reason) .. ")")
-		expect(r.simTime <= 300, string.format("game 1 took %.0f s (> 300)", r.simTime))
+		g1Rule(r)
 		expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 		expect(#r.rejected == 0, #r.rejected .. " rejected claims")
 		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
 	end)
 end
+
+test("info: game 1 duration median across seeds", function()
+	local t = table.clone(g1Times)
+	table.sort(t)
+	local med = if #t == 0 then 0 elseif #t % 2 == 1 then t[(#t + 1) // 2] else (t[#t // 2] + t[#t // 2 + 1]) / 2
+	local parts = {}
+	for _, v in t do
+		table.insert(parts, string.format("%.0f", v))
+	end
+	print(string.format("[seam] game 1 durations: %s; median %.0f s", table.concat(parts, ", "), med))
+end)
 
 test("Wire.playFromEvent: local-only events map to nil; junk is safe", function()
 	for _, k in { "ChargeStart", "ChargeInWindow", "PlungerReady", "RampExit", "StuckKick", "SizeApplied" } do
