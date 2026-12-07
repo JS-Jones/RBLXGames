@@ -31,3 +31,4 @@
 - Game 1 sets no best score and is skipped in recentGames (QA-11). Unlimited kickbacks end at the Echo bonk; EchoFallbackGameCap 240 s; game 1 target ≤ 5 min (advisor gate).
 - Rex lunges outside Rampage stay out of the flipper zone (GDD 10.7). Calm gulp target ≤ 1 per 40 s.
 - T1 gulp rate: ladder steps 1–3 kept (MinWaypointY 120, GulpArmDelay, GulpImmunity 10) reached 1 per 25 s; Producer chose step 5: Calm-only LungeTimeCalm 1.0 + GulpArmDelay 1.0 (Rising/Rampage keep the 2.5 s lunge).
+- T1 accepted at Calm 1 per 39 s / Rising 1 per 30 s (within noise of target; real players can steer away). LungeTimeCalm 1.0, GulpArmDelay 1.0.
