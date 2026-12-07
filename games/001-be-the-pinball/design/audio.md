@@ -1,9 +1,9 @@
 # Audio plan: Be the Pinball: Ghost Rex
 
-Owner: audio-composer. Phase 2 plan, 2026-12-07. Sources: `design/pitch.md` (Revisions 2 and 3 and every Producer
-note), `design/decisions.md`, and the try-3 section of `design/idea-rating.md`. `design/gdd.md` didn't exist yet when
-this was written, so the moments below are named after the pitch. The Producer reconciles them with the GDD's
-gameplay-event list, and only the **Moment** column should need renaming.
+Owner: audio-composer. Phase 2 plan, 2026-12-07, aligned with `design/gdd.md`. Sources: `design/pitch.md`
+(Revisions 2 and 3 and every Producer note), `design/decisions.md`, the try-3 section of `design/idea-rating.md`, and
+the GDD. **Every sound is keyed to a named gameplay event from GDD section 20** (the `Event` column below). The
+ranges and timings come from GDD 5.6, 5.11, 10.3, 10.5, 12.1 and 13.3.
 
 **Sound identity: spooky-cute, never scary.** Everything is in **D minor**, so every bumper, rollover and stinger
 fits the music. The haunted parts are a detuned "ghost" lead with wide vibrato, wind made of filtered noise, and
@@ -39,8 +39,8 @@ A:  A5 _ C#6 _ E6 _ . . C#6 . A5 . E5 _ _ .
 "D-F-A, G-F-A" is the motif. Every other piece of music in the game quotes it: the Rampage B section, the Podium
 fanfare (in major) and the GameOver jingle (in fragments).
 
-### Rampage: "Rex Rampage" (the last 30 s of every Haunt Cycle)
-At 160 BPM a bar is 1.5 s, so 20 bars are exactly 30 s. The client starts the track at 4:30 with `fade = 0.3`, so the
+### Rampage: "Rex Rampage" (the last 30 s of every Haunt Cycle; SHOULD tier, like the Haunt Cycle in GDD 1)
+At 160 BPM a bar is 1.5 s, so 20 bars are exactly 30 s. The client starts the track on `RampageStart` (270 s, 4:30) with `fade = 0.3`, so the
 **STOMP section lands on the final 6 seconds of the cycle** and works as an audible countdown to the Podium.
 
 | Bars | Section | Chords | What happens |
@@ -50,40 +50,48 @@ At 160 BPM a bar is 1.5 s, so 20 bars are exactly 30 s. The client starts the tr
 | 17-20 | **C: STOMP (the final 6 s)** | A pedal | Drums strip to kick plus floor toms on every beat. The riser climbs for 4 bars, the lead holds A5 with wide vibrato, and bar 20 has a 16th snare roll. It ends on an A-major stab that resolves into the D-major Podium fanfare (or back to bar 1 if Rampage overruns). |
 
 ### One-shot musical cues (played with `Sfx.Play`, not looped)
-| Key (`AudioIds.Sfx`) | Moment | Length (s) | Character |
+| Key (`AudioIds.Sfx`) | Event | Length (s) | Character |
 |-----|--------|------------|-----------|
-| `Podium` | 5:00, Medals + Podium (8 s) | 5.5 | The Calm hook in **D major** (`D5 F#5 A5 . G5 F#5 A5 _ D6 ...`) on detuned brass, with timpani toms on D2 and A2, a crash, a sparkle arpeggio, and a final D-major chord with a ghost "ooo" ring-out. |
-| `GameOver` | Ball 3 drains, before the results hub | 2.0 | A gentle "wah-wah": triangle A4, F4, D4, each sliding down -1 st with vibrato, over a soft tar gloop. Sad-cute, not punishing. |
+| `Podium` | `CycleEnd` at 300 s (Medals + Podium, 8 s) | 5.5 | The Calm hook in **D major** (`D5 F#5 A5 . G5 F#5 A5 _ D6 ...`) on detuned brass, with timpani toms on D2 and A2, a crash, a sparkle arpeggio, and a final D-major chord with a ghost "ooo" ring-out. |
+| `GameOver` | `GameOver` (the last ball drained), before the results hub | 2.0 | A gentle "wah-wah": triangle A4, F4, D4, each sliding down -1 st with vibrato, over a soft tar gloop. Sad-cute, not punishing. |
 
-### How the music follows the game
-| State | Music call | Notes |
+### How the music follows the game (GDD 12.1: the cycle is 308 s)
+`Sfx.SetMusic({ speed: number?, volume: number?, fade: number? })` is the accepted lib addition (REQUEST 1, owned by
+the gameplay-engineer). Until it exists, every `Sfx.SetMusic` call below is skipped and the music just doesn't bend.
+
+| Event | Music call | Notes |
 |-------|-----------|-------|
-| Join, Calm (0:00-2:00) | `Sfx.PlayMusic("Calm", { volume = 0.3, fade = 1.5 })` | |
-| **Ghost Surge (2:00-2:20, everything x2)** | Calm **sped up to PlaybackSpeed 1.122** (+2 semitones, which is 143.6 BPM in E minor), tweened over 0.6 s. Plus the Surge-start stinger (see the events table). At 2:20, tween back to 1.0 over 1.0 s. | No extra upload. It needs a small lib function (see REQUEST 1). Without it, the Surge is expressed only by its stinger and the fog, and the music stays put. |
-| Rising (2:20-4:30) | Calm stays at 1.0 | The rumble range grows, which carries the tension. At **4:25**: the warning (see the events table). |
-| **REX RAMPAGE (4:30-5:00)** | `Sfx.PlayMusic("Rampage", { volume = 0.38, fade = 0.3 })` at exactly 4:30 server time | A late joiner starts mid-cycle. Use `Sfx.PlayMusic` as normal; their STOMP will be off by a bar or two, which is fine. |
-| Medals + Podium (5:00, 8 s) | `Sfx.StopMusic(0.4)`, then `Sfx.Play("Podium", { volume = 0.8 })` | Fallback while `Podium` is missing: `Sting` at pitch 1.0, then `Sting` at pitch 1.335 after 0.6 s, both at volume 0.7. |
-| Cycle restart (5:08) | `Sfx.PlayMusic("Calm", { volume = 0.3, fade = 1.5 })` | |
-| Results hub (between games) | Calm continues. If REQUEST 1 lands, dip it to volume 0.2 so the Fossil count-up ticks read. | The hub is per player, while the cycle is server-wide. If the cycle reaches Rampage while a player is in the hub, they get Rampage too, which is the bait to press PLAY AGAIN. |
-| **Game 1 rule** | If the gameplay-engineer hides the server Rex for a game-1 client (the rater's two-Rexes fix), that client **stays on Calm** during Rampage and doesn't hear the Rampage-start roar. Their private Rex Echo uses its own sounds. | Music never announces a monster the player can't see. |
+| Join / `CyclePhase(Calm)` (0-120 s) | `Sfx.PlayMusic("Calm", { volume = 0.3, fade = 1.5 })` | `IntroSwoop` plays over it. |
+| **`SurgeStart`** (120 s, Ghost Surge, everything x2) | `Sfx.SetMusic({ speed = 1.122, fade = 0.6 })`: Calm at +2 semitones and 143.6 BPM (E minor). Plus the Surge stinger (events table). | No extra upload. Without `SetMusic`, the Surge is the stinger plus the fog. Game-1 clients get the Surge too (the world runs for them). |
+| `SurgeEnd` (140 s) | `Sfx.SetMusic({ speed = 1.0, fade = 1.0 })` | |
+| `CyclePhase(Rising)` (140-270 s) | Calm stays at 1.0 | The rumble range grows to 65, which carries the tension. |
+| `RampageWarning` (265 s) | No music change; the rumble cue (events table) | Not for game-1 clients. |
+| **`RampageStart`** (270 s) | `Sfx.PlayMusic("Rampage", { volume = 0.38, fade = 0.3 })` | Fallback while `Rampage` isn't uploaded: `Sfx.SetMusic({ speed = 1.189, fade = 0.3 })` on Calm (+3 st, 152 BPM). A late joiner's STOMP lands a bar or two off, which is fine. |
+| **`CycleEnd`** (300 s; `Podium` follows if there are 2 or more players) | `Sfx.StopMusic(0.4)`, then `Sfx.Play("Podium", { volume = 0.8 })` | It's the cycle-end fanfare for solo players too (their medal summary). Fallback while `Podium` is missing: `Sting` pitch 1.0, then `Sting` pitch 1.335 at +0.6 s, both at volume 0.7. |
+| `CyclePhase(Calm)` (308 s, restart) | `Sfx.PlayMusic("Calm", { volume = 0.3, fade = 1.5 })`; also `Sfx.SetMusic({ speed = 1.0, fade = 0 })` to reset the fallback speed | |
+| Results hub (`GameOver` until the next `GameStart`) | `Sfx.SetMusic({ volume = 0.2, fade = 0.5 })`; back to 0.3 (or 0.38 in Rampage) on `GameStart` | The hub is per player, but the cycle is server-wide. If Rampage starts while a player is in the hub, they hear it too, which is bait to press PLAY AGAIN. |
+| **Game-1 clients** (GDD 0 item 3, 23) | They ignore `RampageWarning`, `RampageStart`, `CycleEnd` and `Podium` for music: **Calm plays through the whole cycle**, with no Rampage track, no roar, no fanfare and no stop. They do get the Surge speed-up. | Music never announces a Rex they can't see. Their only Rex is the private Rex Echo (events table). |
 
 ## Sound effects
 
 ### Upload budget and priority
-The group key's monthly audio upload limit is unknown. There are **20 distinct files** in 3 tiers. Upload them in
-the order below and stop at the first quota error. Every SHOULD and COULD sound has a **fallback built from MUST
-sounds**, so the game sounds complete with only the MUST tier. The code picks a fallback with `Sfx.Has(name)`.
+The group key's monthly audio upload limit is unknown. There are **20 distinct files** in 3 tiers, matched to the GDD
+scope tiers (GDD 1). Upload them in the order below and stop at the first quota error. Every SHOULD and COULD sound
+has a **fallback built from MUST sounds**, so the game sounds complete with only the MUST tier. The code picks the
+fallback with `Sfx.Has(name)`.
 
-- **MUST (10 files, including both music loops):** upload in this order: `Reveal`, `Ding`, `Flip`, `Calm`, `Catch`,
-  `Drain`, `Roar`, `Potion`, `Sting`, `Rampage`.
-- **SHOULD (5):** `Whoosh`, `Chime`, `Rumble`, `Podium`, `GameOver`.
-- **COULD (5):** `SurgeRiser`, `Shimmer`, `EggCrack`, `Lantern`, `NewBest`.
+- **MUST (10 files, including the Calm loop):** upload in this order: `Reveal`, `Anticipate`, `Ding`, `Flip`, `Calm`,
+  `Catch`, `Drain`, `Roar`, `Potion`, `Sting`.
+- **SHOULD (6):** `Rumble`, `Rampage`, `Whoosh`, `Chime`, `Podium`, `GameOver`. `Rampage` and `Podium` belong to the
+  Haunt Cycle, and the Spine Ramp's `Whoosh` to the ramp, which are all Should in GDD 1.
+- **COULD (4):** `SurgeRiser`, `NewBest`, `EggCrack`, `Lantern`.
 
 **Pitch is PlaybackSpeed.** `Sfx.Play(name, { pitch = p })` sets `Sound.PlaybackSpeed`, so a sound at pitch p also
 lasts length/p. The tonal sounds (`Ding`, `Chime`, `Catch`, `Reveal`, `Sting`) only use whole semitone steps, so
 they stay in tune with the music and with each other. Bell layers on rewards lean toward D major (D plus F#) on
-purpose. The noisy sounds (`Flip`, `Roar`, `Rumble`, `Potion`, `Whoosh`, `Drain`) use free values. 0.5 = -12 st, 0.667 = -7 st, 0.749 = -5,
-0.841 = -3, 0.891 = -2, 0.944 = -1, 1.06 = +1, 1.122 = +2, 1.189 = +3, 1.26 = +4, 1.335 = +5, 1.498 = +7, 2.0 = +12, 2.245 = +14, 2.378 = +15, 2.52 = +16, 2.997 = +19, 4.0 = +24.
+purpose. The noisy sounds (`Flip`, `Roar`, `Rumble`, `Potion`, `Whoosh`, `Drain`, `Anticipate`) use free values.
+0.5 = -12 st, 0.667 = -7 st, 0.749 = -5, 0.841 = -3, 0.891 = -2, 0.944 = -1, 1.06 = +1, 1.122 = +2, 1.189 = +3,
+1.26 = +4, 1.335 = +5, 1.498 = +7, 2.0 = +12, 2.245 = +14, 2.378 = +15, 2.52 = +16, 2.997 = +19, 4.0 = +24.
 
 ### The asset table (one row per uploaded file)
 `export()` normalises every file to -1 dBFS, so relative loudness is set only by the `volume` in the events table.
@@ -91,169 +99,223 @@ purpose. The noisy sounds (`Flip`, `Roar`, `Rumble`, `Potion`, `Whoosh`, `Drain`
 | Key | File | Length (s) | Character and synth recipe | Tier |
 |-----|------|------------|----------------------------|------|
 | `Calm` (Music) | `calm.ogg` | 45.0 | See Music | MUST |
-| `Rampage` (Music) | `rampage.ogg` | 30.0 | See Music | MUST |
-| `Reveal` | `reveal.ogg` | 0.9 | **The best second in the game.** A "POOF + wheee-OOO!" Recipe: 0-60 ms a `bandpass_noise(800, 4000)` puff plus a `drum("kick")` thump at 0.5; a ghost squeal of triangle + sine (detune 15) sliding A4 up to A5 (`slide=+12`) with vibrato (7 Hz, 0.4 st) over 0.5 s; from 0.2 s, a bell tail of sines on D6 and A6 decaying to 0.9 s. `reverb(0.3)`. Pitched per rarity tier (see the events table). | MUST |
+| `Reveal` | `reveal.ogg` | 0.9 | **The best second in the game.** A "POOF + wheee-OOO!" Recipe: 0-60 ms a `bandpass_noise(800, 4000)` puff plus a `drum("kick")` thump at 0.5; a ghost squeal of triangle + sine (detune 15) sliding A4 up to A5 (`slide=+12`) with vibrato (7 Hz, 0.4 st) over 0.5 s; from 0.2 s, a bell tail of sines on D6 and A6 decaying to 0.9 s. `reverb(0.3)`. Pitched per tier (GDD 10.5). | MUST |
+| `Anticipate` | `anticipate.ogg` | 0.35 | GDD 10.5 step 1: "a generic shimmer plus a rising whoosh" that covers the server round trip. A `highpass(noise, 4000)` shimmer with a 3 Hz wobble, plus a noise band sweeping up from 600 to 3000 Hz, plus a quiet sine glissando A5 to A6 with vibrato. A 20 ms attack, rising to the end, then a 50 ms tail, so the `Reveal` POOF lands on its peak. It's also the footprints whisper at low pitch. | MUST |
 | `Ding` | `ding.ogg` | 0.4 | The skull-bumper bell. A sine on D6 with a 2.76x inharmonic partial at 0.25 (a bell), a triangle on D5 at 0.3 for body, a 4 ms `highpass(noise, 3000)` click, and a 60 ms sine thump sliding 140 to 60 Hz. `a=0.001`, decay 0.3 s, `drive(1.5)`. It's also the game's all-purpose "tick" at high pitch. | MUST |
-| `Flip` | `flip.ogg` | 0.2 | A bone "TOK" plus air. `sweep(260, 90, 0.12, "triangle", decay=30)`, an 8 ms `bandpass_noise(2000, 6000)` click, and a 120 ms `bandpass_noise(400, 1500)` with a sin² envelope at 0.3. Also used for the catapult ratchet, the UI click and cracks. | MUST |
+| `Flip` | `flip.ogg` | 0.2 | A bone "TOK" plus air. `sweep(260, 90, 0.12, "triangle", decay=30)`, an 8 ms `bandpass_noise(2000, 6000)` click, and a 120 ms `bandpass_noise(400, 1500)` with a sin² envelope at 0.3. Also the catapult ratchet, the UI click and cracks. | MUST |
 | `Catch` | `catch.ogg` | 0.7 | "Ghost in a jar." A 60 ms sine "fwip" sliding D7 down to D6 (suction), then a square (duty 0.25) arpeggio D5-F5-A5-D6 at 35 ms per note, then sine bells on D6 and A6 ringing to 0.7 s, plus 3 quiet `hat` sparkles. | MUST |
 | `Drain` | `drain.ogg` | 1.1 | The Tar Pit "GLOOP." A sine sliding from 300 to 70 Hz with fast vibrato (14 Hz, 1 st, a bubbly wobble), a `lowpass(noise, 700)` splash with a fast decay, then two bubble plops (sine 200 to 500 Hz, 40 ms) at 0.6 s and 0.85 s. | MUST |
 | `Roar` | `roar.ogg` | 1.4 | The Ghost Rex: a cartoon "ooo-ROAR." A saw sliding 110 to 70 Hz (`slide=-7`) with vibrato (9 Hz, 0.8 st), detune 25, lowpass 1200; `lowpass(noise, 600)` growl at 0.4; a 55 Hz sine sub; and a ghost overtone (triangle 440 to 330 Hz, vibrato, gain 0.2). Then `drive(3)`. Envelope: attack 0.08 s, hold 0.8 s, release 0.5 s. Spooky-cute, never gory. | MUST |
 | `Potion` | `potion.ogg` | 1.0 | "Glug-glug-WHOOMP." Two bubble blips (sine sliding up 300 to 600 Hz, 50 ms) at 0 and 0.12 s, then a 0.7 s swell: a saw sweeping 150 to 600 Hz with a 6 Hz vibrato wobble, lowpass 1500, plus noise. **One file for both potions:** pitch 0.749 is a deep GIANT "WHOOMP", and pitch 1.498 is a chipmunk "wheep" for SHRINK. | MUST |
-| `Sting` | `sting.ogg` | 1.6 | The big-win sting. A **D-major** brass stab (D5+F#5+A5, saw, detune 12, lowpass 2500, a=0.01) with a `drum("kick", 1.2)` and a `drum("crash")`, then a sparkle cascade of square (duty 0.125) notes D6-F#6-A6-D7 at 40 ms per note, then the chord rings out. `reverb(0.3)`. | MUST |
+| `Sting` | `sting.ogg` | 1.6 | The big-win sting. A **D-major** brass stab (D5+F#5+A5, saw, detune 12, lowpass 2500, a=0.01) with a `drum("kick", 1.2)` and a `drum("crash")`, then a sparkle cascade of square (duty 0.125) notes D6-F#6-A6-D7 at 40 ms per note, then the chord rings out. `reverb(0.3)`. At pitch 1.0 it's the **Golden sting**; at 0.749 it's the **Shadow sting** (GDD 10.5). | MUST |
+| `Rumble` | `rumble.ogg` | 1.6 | The Rex is near (the hint ladder's danger cue). **The first stomp hits at 0 ms with a 10 ms attack**, because the rumble band can be crossed in about 0.3 s (GDD 0 item 5), so the very first frame must be audible. Two stomp thumps (`drum("tom", pitch=45)`) at 0.0 and 0.8 s, a 38 + 55 Hz sine bed (fades in over 0.15 s), and **a 150-300 Hz `bandpass_noise` "debris rattle" so phone speakers hear it** (phones can't play 40 Hz). Fades out over 0.4 s, so re-triggers overlap smoothly. | SHOULD |
+| `Rampage` (Music) | `rampage.ogg` | 30.0 | See Music | SHOULD |
 | `Whoosh` | `whoosh.ogg` | 0.9 | The Spine Ramp ride through the skull's jaws. A noise band sweeping upward (crossfaded `bandpass_noise` layers: 400-1200, 1200-3000 and 3000-7000) under a sin² envelope peaking at 0.35 s, a hollow sine "ooo" sliding 300 to 600 Hz at gain 0.2, then a short `delay(0.09, 0.3, 0.25)` "throat" echo. | SHOULD |
 | `Chime` | `chime.ogg` | 0.6 | The rollover chime: three bells D6, F6 and A6 at 60 ms apart (sine plus a 2.76x partial), with a soft `hat` shimmer. | SHOULD |
-| `Rumble` | `rumble.ogg` | 2.0 | The Rex is near (the hint ladder's danger cue). Two stomp thumps (`drum("tom", pitch=45)`) at 0.0 and 0.9 s, a 38 + 55 Hz sine bed with slow amplitude modulation, and **a 150-300 Hz `bandpass_noise` "debris rattle" so phone speakers can hear it** (phones can't play 40 Hz). Fades in over 0.2 s and out over 0.4 s, so re-triggers overlap smoothly. | SHOULD |
 | `Podium` | `podium.ogg` | 5.5 | See Music | SHOULD |
 | `GameOver` | `gameover.ogg` | 2.0 | See Music | SHOULD |
 | `SurgeRiser` | `surge.ogg` | 2.0 | A detuned saw sweeping 110 to 880 Hz under a snare roll accelerating from 8ths to 32nds, ending on a crash and a ghost "OOO" (sine, vibrato). | COULD |
-| `Shimmer` | `shimmer.ogg` | 0.8 | Footprints in the fog: an airy whisper. `highpass(noise, 5000)` with a slow 3 Hz amplitude wobble and a very quiet sine on A6 with wide vibrato. Soft attack (0.2 s). | COULD |
+| `NewBest` | `newbest.ogg` | 2.2 | The hook motif in **D major** as a fast square-lead jingle (`D5 F#5 A5 . G5 F#5 A5 _ D6`), with a crash and a sparkle arpeggio. | COULD |
 | `EggCrack` | `eggcrack.ogg` | 0.35 | Two sharp cracks (`bandpass_noise(1500, 6000)`, 5 ms) 60 ms apart, then a shell rattle (three 20 ms noise ticks). | COULD |
 | `Lantern` | `lantern.ogg` | 1.2 | "FWOOM, light." A low sine swell (D3) under a bell bloom D5-A5-D6 and a soft upward noise whoosh. | COULD |
-| `NewBest` | `newbest.ogg` | 2.2 | The hook motif in **D major** as a fast square-lead jingle (`D5 F#5 A5 . G5 F#5 A5 _ D6`), with a crash and a sparkle arpeggio. | COULD |
 
-### The events table (every moment, with exact pitch, volume, 2D/3D and fallback)
+### The events table (GDD section 20 events, with exact pitch, volume, 2D/3D and fallback)
 Volumes are `Sound.Volume` (the lib default is 0.6). **2D** means no `parent` (SoundService). **3D** means
-`parent = <part>`. "+0.1 s" means `task.delay(0.1, ...)`. The pitch "rnd 0.97-1.03" means a random value in that range
-on every play. The fallback is used when the named SHOULD/COULD sound isn't uploaded or approved (`Sfx.Has` is false).
+`parent = <part>`. "+0.1 s" means `task.delay(0.1, ...)`. "rnd 0.97-1.03" means a random pitch in that range on every
+play. The fallback is used when the named SHOULD or COULD sound isn't uploaded or approved (`Sfx.Has` is false); "-"
+means every sound in the row is MUST. Events not listed here (`GhostFlee`, `GhostFade`, `RexRespawn`, `JackpotUpdate`,
+`BallRescue`, `GameStart`, `OnboardStep`, `NextGoal`, `AfkOn`/`AfkOff`, `InviteOpened`, `FlipRelease`) are silent on purpose.
 
-**Launch and table (your own ball: always 2D)**
+**Table and ball** (your own ball only, always 2D)
 
-| Moment | Sound(s): pitch, volume | Fallback if missing |
-|--------|-------------------------|---------------------|
-| Launch charge (while held) | `Flip` every 0.1 s, pitch rising linearly from 0.6 to 1.2 across the meter, volume 0.3: a catapult ratchet | - |
-| Charge enters the green window | `Ding` pitch 2.0, volume 0.4 (once per entry) | - |
-| Launch release | `Flip` pitch 0.7, volume 0.8; `Whoosh` pitch 1.335, volume 0.5 | Drop the Whoosh |
-| SKILL SHOT | `Chime` pitch 1.498, volume 0.8; `Catch` pitch 1.335, volume 0.6 at +0.1 s | `Ding` pitches 2.0, 2.378 and 2.997 at 60 ms steps, volume 0.5, plus the Catch |
-| Bumper hit (normal size) | `Ding`: left skull pitch 1.0, middle skull 1.189, right skull 1.498 (the D-minor triad, so a bumper combo plays an arpeggio). Volume 0.55 | - |
-| Bumper hit while GIANT | The same pitches x 0.749 (-5 st), volume 0.8, plus `Flip` pitch 0.6, volume 0.4 for weight | - |
-| Bumper hit while tiny | The same pitches x 1.498, volume 0.4 | - |
-| Rib slingshot | `Flip` pitch 1.3, volume 0.5; `Ding` pitch 0.667, volume 0.35 | - |
-| Flipper swing | `Flip` pitch rnd 0.97-1.03, volume 0.5 | - |
-| **PERFECT FLIP** | `Flip` pitch 1.0, volume 0.6; `Ding` pitch 2.0, volume 0.45; `Ding` pitch 2.997, volume 0.35 at +0.05 s (a bright "ting-ting!") | - |
-| R-O-A-R rollover lane lit | `Chime` pitch by letter: R 1.0, O 1.122, A 1.189, R 1.335. Volume 0.55 | `Ding` pitch 2.0, 2.245, 2.378 or 2.997 by letter, volume 0.45 |
-| R-O-A-R complete / multiplier up | `Chime` pitch 1.0, then `Chime` pitch 1.498 at +0.12 s, both volume 0.7; `Catch` pitch by new multiplier (x2 1.0, x3 1.122, x4 1.26, x5 1.335), volume 0.7 at +0.25 s | `Ding` 2.0, 2.378, 2.997 and 4.0 at 70 ms steps, volume 0.5, plus the Catch |
-| Spine Ramp entry | `Whoosh` pitch 1.0, volume 0.75 | `Potion` pitch 1.122, volume 0.3 |
-| Spine Ramp exit / ramp combo | `Ding` pitch 1.498, volume 0.5 (combo: also `Chime` pitch 1.335, volume 0.6) | Combo: `Ding` pitch 2.0 extra |
-| Outlane kickback | `Flip` pitch 0.6, volume 0.7; `Ding` pitch 1.0, volume 0.3 | - |
-| Ball save | `Chime` pitch 0.749, volume 0.6; `Flip` pitch 0.6, volume 0.5 | `Ding` pitch 1.498 then 2.0 at +0.08 s, volume 0.45 |
-| Tar Pit drain | `Drain` pitch 1.0, volume 0.8 | - |
-| Game over (ball 3 drained) | `Drain` pitch 0.749, volume 0.8; `GameOver` pitch 1.0, volume 0.7 at +0.3 s | Drain only |
-| NEW BEST (the moment you pass it, and on the hub) | `NewBest` pitch 1.0, volume 0.85 | `Sting` pitch 1.122, volume 0.85 |
+| Event | Sound(s): pitch, volume | Fallback |
+|-------|-------------------------|----------|
+| `IntroSwoop` | `Whoosh` pitch 0.6, volume 0.6; at the Rex flicker (+1.8 s), `Reveal` pitch 1.0, volume 0.5 | Drop the Whoosh |
+| `ChargeStart`, then every 0.1 s while charging | `Flip` volume 0.3, pitch = 0.6 + 0.6 × charge (a catapult ratchet). The meter fills **0 → 1 in 1.0 s** (GDD 5.6), so that's 10 clicks rising from 0.6 to 1.2. In game 1's first launch it fills in 1.6 s, so 16 clicks over the same pitch range. At charge 1 the clicks stop (the meter holds). | - |
+| `ChargeInWindow` (once per entry) | `Ding` pitch 2.0, volume 0.4 | - |
+| `Launch` (and the ball-save auto-launch 0.8 s after `BallSave`) | `Flip` pitch 0.7, volume 0.8; `Whoosh` pitch 1.335, volume 0.5. A release below charge 0.15 does nothing and plays nothing. | Drop the Whoosh |
+| `SkillShot` | `Chime` pitch 1.498, volume 0.8; `Catch` pitch 1.335, volume 0.6 at +0.1 s | `Ding` pitches 2.0, 2.378 and 2.997 at 60 ms steps, volume 0.5, plus the Catch |
+| `BumperHit` (normal size) | `Ding` by `bumperId`: L pitch 1.0, Nest (middle) 1.189, R 1.498 (the D-minor triad, so a combo plays an arpeggio). Volume 0.55 | - |
+| `BumperHit` (`giant`) | The same pitches × 0.749, volume 0.8, plus `Flip` pitch 0.6, volume 0.4 for weight | - |
+| `BumperHit` (`tiny`) | The same pitches × 1.498, volume 0.4 | - |
+| `SlingHit` | `Flip` pitch 1.3, volume 0.5; `Ding` pitch 0.667, volume 0.35 | - |
+| `Flip` | `Flip` pitch rnd 0.97-1.03, volume 0.5 | - |
+| **`PerfectFlip`** | `Flip` pitch 1.0, volume 0.6; `Ding` pitch 2.0, volume 0.45; `Ding` pitch 2.997, volume 0.35 at +0.05 s (a bright "ting-ting!"). When `streak` reaches 3 (a daily challenge), also `Chime` pitch 1.498, volume 0.5 at +0.1 s | Streak 3: `Ding` pitch 4.0, volume 0.3 |
+| `LaneLit` | `Chime` pitch by `letterIndex`: 1 → 1.0, 2 → 1.122, 3 → 1.189, 4 → 1.335. Volume 0.55. An already-lit lane (+100) plays `Ding` pitch 2.0, volume 0.25 | `Ding` pitch 2.0, 2.245, 2.378 or 2.997 by letter, volume 0.45 |
+| `RoarComplete` | `Chime` pitch 1.0, then `Chime` pitch 1.498 at +0.12 s, both volume 0.7; `Catch` pitch by `newMultiplier` (x2 1.0, x3 1.122, x4 1.26, x5 1.335), volume 0.7 at +0.25 s | `Ding` 2.0, 2.378, 2.997 and 4.0 at 70 ms steps, volume 0.5, plus the Catch |
+| `RampEnter` | `Whoosh` pitch 1.0, volume 0.75 (the 1.1 s ride) | `Potion` pitch 1.122, volume 0.3 |
+| `RampRun` | `Ding` pitch 1.498, volume 0.5; with `combo`, also `Chime` pitch 1.335, volume 0.6 | Combo: `Ding` pitch 2.0, volume 0.4 |
+| `KickbackFire` | `Flip` pitch 0.6, volume 0.7; `Ding` pitch 1.0, volume 0.3. With `silent` (game 1), only the `Flip`: the physical thunk stays, the "reward" bell goes | - |
+| `BallSave` | `Chime` pitch 0.749, volume 0.6; `Flip` pitch 0.6, volume 0.5 | `Ding` pitch 1.498, then 2.0 at +0.08 s, volume 0.45 |
+| `StuckKick` | `Flip` pitch 0.8, volume 0.4 | - |
+| `Drain` | `Drain` pitch 1.0, volume 0.8 | - |
+| `ExtraBall` | `Catch` pitch 1.26, volume 0.7; `Ding` pitch 2.0, volume 0.4 at +0.1 s | - |
+| `GameOver` | `Drain` pitch 0.749, volume 0.8; `GameOver` pitch 1.0, volume 0.7 at +0.3 s | Drain only |
+| `NewBest` | `NewBest` pitch 1.0, volume 0.85 | `Sting` pitch 1.122, volume 0.85 |
 
-**Ghosts: the reveal ladder (the rater's top priority)**
+**Ghosts: the hint ladder** (GDD 10.3; all distances from your ball's surface)
 
-The reveal is graded on three axes at once: the pitch of the squeal rises with the tier, extra bell layers arrive
-from Rare upward, and Golden and Shadow add the `Sting` 0.12 s later, so the squeal reads first and then the boom
-lands. **Shadow breaks the ladder on purpose:** its squeal drops deep and eerie (pitch 0.667) under a darker sting
-and a sub growl. After five tiers of "higher means better", the rarest ghost sounds *different*. That's the
-"what was THAT?" moment players clip.
+| Event | Sound(s): pitch, volume, 2D/3D | Fallback |
+|-------|--------------------------------|----------|
+| Footprints over 60 studs | Silent: the faint prints are visual only | - |
+| `FootprintsNear(warm)` (once per ghost, inside 60) | `Anticipate` pitch 0.667 (plain) or 0.841 (warm), volume 0.2, **3D on the ghost's newest print**. At most one per 0.6 s. It's the same sound as the reveal anticipation, slower and quieter, so players learn "that whisper means a ghost". | - |
+| **`RexRumble(c)`** (inside **50** in Calm, **65** in Rising and Rampage; continuous) | `Rumble`, **2D**, with **volume = 0.35 + 0.55·c** and **pitch = 0.9 + 0.2·c**. Trigger rule: play **at once** the frame `c` first goes above 0; re-trigger **every 1.0 s** while `c > 0`; and also re-trigger at once whenever `c` has risen by 0.35 or more since the last trigger (with a 0.25 s minimum gap). Recommended: `c = clamp((range - d) / (range - 25), 0, 1)`, so `c` reaches 1 at the reveal edge. | `Roar` pitch 0.45, volume 0.1 + 0.35·c, with the same trigger rule but every 2.0 s |
 
-| Tier | `Reveal` pitch / volume | Extra layers | Fallback |
-|------|-------------------------|--------------|----------|
-| Common (Fog) | 0.841 / 0.45 | none | - |
-| Uncommon (Moss) | 0.944 / 0.5 | none | - |
-| Rare (Bone) | 1.0 / 0.6 | `Ding` pitch 2.0, volume 0.3 at +0.05 s | - |
-| Epic (Moon) | 1.122 / 0.7 | `Ding` pitch 2.0 and 2.52 at +0.05 and +0.1 s, volume 0.35. The 0.2 s slow-motion doesn't change the sound | - |
-| Legendary (Ember) | 1.26 / 0.8 | The Epic bells plus `Ding` pitch 2.997, volume 0.4 at +0.15 s | - |
-| Golden | 1.498 / 0.9 | `Sting` pitch 1.0, volume 0.9 at +0.12 s | - |
-| Mythic (Shadow) | **0.667** / 1.0 | `Sting` pitch 0.749, volume 1.0 at +0.12 s; `Roar` pitch 0.6, volume 0.35 (a sub growl) | - |
+**Why the rumble rule changed.** With the GDD's bands, a ball at 100-150 studs/s crosses from 50 (or 65) to 25 in
+about 0.2-0.3 s. A 1.5 s repeat would never escalate in time, and a faded-in onset would arrive after the reveal. So
+the first trigger is the warning: the stomp at 0 ms is loud even at the band's edge (volume 0.35 at `c = 0`). The jump
+rule makes a fast approach sound like 2-3 rapid stomps rising in pitch. The 1.0 s cadence is for a slow approach or a
+nearby Rex: about one stomp a second.
 
-| Moment | Sound(s): pitch, volume, 2D/3D | Fallback |
-|--------|--------------------------------|----------|
-| Your ball reveals a ghost | The ladder above, **2D** | - |
-| Another ball reveals a ghost within 60 studs of you | `Reveal` at the tier pitch, volume x 0.5, **3D on the ghost**. No extra layers. | - |
-| Footprints first come within 45 studs of you (once per ghost) | `Shimmer` pitch 1.0 (plain) or 1.26 (warm), volume 0.25, **3D on the footprint trail** | Silent: the footprints are visual only |
-| Catch (yours) | `Catch` pitch by tier: Fog 0.891, Moss 0.944, Bone 1.0, Moon 1.06, Ember 1.122, Golden 1.26, Shadow 1.335. Volume 0.7, 2D | - |
-| ASSIST | `Catch` pitch 1.498, volume 0.4, 2D (a lighter "you too!" ping) | - |
-| Companion reaction (graded per the rater) | Species-only match: silent sparkle. Tier match: `Catch` pitch 2.0, volume 0.25 (the chirp). **SQUAD MATCH**: `Catch` pitch 2.0, volume 0.4, then `Chime` pitch 1.498, volume 0.6 at +0.1 s | SQUAD MATCH: `Ding` 2.0 + 2.997 instead of the Chime |
-| Golden or Shadow server banner (everyone else) | `Sting` pitch 1.0 (Golden) or 0.749 (Shadow), volume 0.45, 2D | - |
-| LANTERN used | `Lantern` pitch 1.0, volume 0.7 | `Potion` pitch 1.0, volume 0.4, plus `Ding` pitch 1.498, volume 0.4 |
+**Ghosts: the reveal ladder** (GDD 10.5, "the best second in the game")
 
-**The Ghost Rex**
+| Event | Sound(s) | Fallback |
+|-------|----------|----------|
+| `RevealAnticipation` (your ball enters 25) | `Anticipate` pitch 1.0, volume 0.5, 2D. It covers the server round trip of about 0.1 s, so the `Reveal` lands on its peak. | - |
+| `GhostReveal` with `witnessLevel = full` | The tier ladder below, **2D** | - |
+| `GhostReveal` with `witnessLevel = lite` (within 60) | `Reveal` at the tier pitch, at **half** the tier volume, **3D on the ghost**. No bells and no sting (GDD 10.5: "the burst and sound only, at half volume, 3D"). | - |
+| `GhostReveal` with `witnessLevel = none` | Silent | - |
 
-| Moment | Sound(s): pitch, volume, 2D/3D | Fallback |
-|--------|--------------------------------|----------|
-| Rex rumble (hint ladder: the Rex within the rumble range, 30 studs in the pitch; the range grows in Rising) | The client re-triggers `Rumble` **every 1.5 s** while in range. With `c = 1 - distance / range`: volume = 0.15 + 0.75·c, pitch = 0.9 + 0.2·c. 2D (it's "the ground under you"), in step with the camera shake. | `Roar` pitch 0.45, volume 0.1 + 0.35·c, every 2.5 s |
-| Rex reveals next to a normal or tiny ball: **GULPED** | `Roar` pitch 1.0, volume 0.9; `Drain` pitch 1.498, volume 0.6 at +0.15 s (the gulp) | - |
-| Spat out (after 1.5 s) | `Whoosh` pitch 0.749, volume 0.7; `Flip` pitch 0.6, volume 0.5 | `Potion` pitch 1.335, volume 0.4, plus the Flip |
-| **REX BONK / JACKPOT** (and the tutorial Rex Echo) | `Ding` pitch 0.5, volume 1.0 (a huge BONK); `Roar` pitch 1.4, volume 0.7 (a cartoon yelp); `Sting` pitch 1.0, volume 1.0 at +0.15 s. During Rampage the jackpot pays double: add `Sting` pitch 1.498, volume 0.7 at +0.5 s | - |
-| Jackpot banner for other players | `Sting` pitch 1.0, volume 0.4, 2D | - |
+The reveal is graded on three axes at once, exactly as in GDD 10.5. The squeal's pitch rises with the tier, bell
+layers arrive from Rare upward, and Golden and Shadow add their sting 0.12 s later, so the squeal reads first and
+then the boom lands. **Shadow breaks the ladder on purpose:** its squeal drops deep and eerie under a darker sting and
+a sub growl. After five tiers of "higher means better", the rarest ghost sounds *different*. The slow motion (Moon and
+above) is visual only, so the sounds play at normal speed.
 
-**Potions and the Egg Nest**
+| Tier | `Reveal` pitch / volume | Layers (GDD 10.5 "stinger") |
+|------|-------------------------|-----------------------------|
+| Fog | 0.841 / 0.45 | none |
+| Moss | 0.944 / 0.5 | none |
+| Bone (Rare) | 1.0 / 0.6 | **bell layer:** `Ding` pitch 2.0, volume 0.3 at +0.05 s |
+| Moon (Epic) | 1.122 / 0.7 | **2 bells:** `Ding` pitch 2.0 at +0.05 s and 2.52 at +0.1 s, volume 0.35 |
+| Ember (Legendary) | 1.26 / 0.8 | **3 bells:** the Moon bells plus `Ding` pitch 2.997, volume 0.4 at +0.15 s |
+| Golden | 1.498 / 0.9 | **Golden sting:** `Sting` pitch 1.0, volume 0.9 at +0.12 s |
+| Shadow (Mythic) | **0.667** / 1.0 | **Shadow sting** + **sub growl:** `Sting` pitch 0.749, volume 1.0 at +0.12 s; `Roar` pitch 0.6, volume 0.35 |
 
-| Moment | Sound(s): pitch, volume | Fallback |
-|--------|-------------------------|----------|
-| GROW | `Potion` pitch 0.749, volume 0.85 | - |
-| MEGA GROW (egg reward) | `Potion` pitch 0.6, volume 1.0; `Ding` pitch 0.749, volume 0.5 | - |
-| SHRINK | `Potion` pitch 1.498, volume 0.7 | - |
-| Potion wearing off (last 2 s) | `Ding` pitch 2.0, volume 0.25, every 0.5 s | - |
-| Potion ends | `Flip` pitch 0.6, volume 0.4 (a "pop") | - |
-| GIANT shove (you shove another ball) | `Ding` pitch 0.5, volume 0.5; the victim hears the same 3D at 0.4 | - |
-| Egg cracks | `EggCrack` pitch rnd 0.95-1.05, volume 0.7, then the reward sound at +0.3 s | `Flip` pitch 1.6 then 1.3 at +0.06 s, volume 0.6 |
-| Egg reward: +25 Fossils / +1 LANTERN / +1 ball | `Catch` pitch 1.0 / `Ding` 1.498 + 2.0 / `Catch` pitch 1.26 + `Ding` pitch 2.0. Volume 0.7 | - |
+**Ghosts: catches, companions and the rest**
 
-**Haunt Cycle, crown and meta**
+| Event | Sound(s): pitch, volume, 2D/3D | Fallback |
+|-------|--------------------------------|----------|
+| `GhostCatch` (yours) | `Catch` pitch by tier: Fog 0.891, Moss 0.944, Bone 1.0, Moon 1.06, Ember 1.122, Golden 1.26, Shadow 1.335. Volume 0.7, 2D | - |
+| `Assist` | `Catch` pitch 1.498, volume 0.4, 2D (a lighter "you too!" ping) | - |
+| `CompanionSparkle` (same species, GDD 13.3) | **Silent**, as the GDD specifies: the sparkle and the +1 are visual only | - |
+| `CompanionChirp(slot, tier)` | `Catch` pitch 2.0, volume 0.25, 2D. If 2 or 3 companions chirp on one event, stagger them 0.08 s apart at pitches 2.0, 2.378 and 2.997 (a little chord) | - |
+| `SquadMatch` (once per event) | `Catch` pitch 2.0, volume 0.4; `Chime` pitch 1.498, volume 0.6 at +0.1 s. It replaces any chirps on the same event | `Ding` pitch 2.0 and 2.997 at +0.1 and +0.15 s, volume 0.4 |
+| `MasteryStar` | `Catch` pitch 1.26, volume 0.6 | - |
+| `IndexNew` (played when it's shown; in game 1 it's queued until the hub) | `Catch` pitch 1.335, volume 0.6; `Ding` pitch 2.0, volume 0.35 at +0.1 s | - |
+| `LureSpawn` | `Anticipate` pitch 1.26, volume 0.5; `Ding` pitch 2.52, volume 0.3 at +0.15 s | - |
+| `ServerBanner(Golden / Shadow)` (everyone except the catcher and game-1 clients) | `Sting` pitch 1.0 (Golden) or 0.749 (Shadow), volume 0.45, 2D | - |
+| `ServerBanner(RexBonk / CrownSteal)` | `Sting` pitch 1.0, volume 0.4, 2D (the people involved already hear their own sounds) | - |
+| `LanternUse` | `Lantern` pitch 1.0, volume 0.7 | `Potion` pitch 1.0, volume 0.4, plus `Ding` pitch 1.498, volume 0.4 |
+| `LanternGain` | `Ding` pitch 1.498, then 2.0 at +0.08 s, volume 0.4 | - |
 
-| Moment | Sound(s): pitch, volume | Fallback |
-|--------|-------------------------|----------|
-| Ghost Surge starts (2:00) | `SurgeRiser` pitch 1.0, volume 0.7; music speed 1.122 (REQUEST 1) | `Reveal` pitch 0.749, volume 0.6, plus `Whoosh` pitch 0.6, volume 0.6 if Whoosh exists |
-| Rampage warning (4:25) | `Rumble` pitch 0.8, volume 0.6 for everyone (not game-1 clients) | `Roar` pitch 0.6, volume 0.4 |
-| REX RAMPAGE starts (4:30) | `Roar` pitch 0.85, volume 1.0; music switches to `Rampage` | - |
-| Cycle Medal earned | Bronze `Chime` 0.841, Silver `Chime` 1.0, Gold `Chime` 1.26 plus `Sting` 1.26 at 0.6. Volume 0.75 | `Catch` at the same pitch |
-| Podium | See "How the music follows the game" | - |
-| CROWN STEAL (the stealer) | `Ding` pitch 0.5, volume 0.9; `Sting` pitch 0.891, volume 0.9 at +0.1 s | - |
-| Crown stolen (the victim) | `Drain` pitch 1.335, volume 0.5 (a "bloop"); shield on: `Ding` pitch 1.498, volume 0.3 | - |
-| Crown steal (everyone else) | `Ding` pitch 0.5, volume 0.5, 3D on the victim's orb | - |
-| Crown passes to you | `Ding` 1.0, then 1.498 at +0.08 s, volume 0.35 | - |
-| Fossil count-up tick (hub) | `Ding` pitch rising from 2.0 to 3.0 over the count, volume 0.15, at most one per 0.05 s | - |
-| Challenge tick slide-in | `Ding` pitch 2.52, volume 0.3 | - |
-| Mastery star | `Catch` pitch 1.26, volume 0.6 | - |
-| Friend Boost slide-in | `Catch` pitch 1.122, volume 0.4 | - |
-| Purchase (Bone Shop) | `Catch` pitch 0.841, volume 0.7; `Ding` pitch 2.0, volume 0.4 at +0.1 s | - |
-| Streak chest opens | `Flip` pitch 0.7, volume 0.6 (the lid); `Catch` pitch 1.0, volume 0.7 at +0.15 s | - |
-| UI click (every button) | `Flip` pitch 1.8, volume 0.3 (a small bone click) | - |
+**The Ghost Rex** (`all except game 1`: game-1 clients never play any row in this table except the Rex Echo rows)
+
+| Event | Sound(s): pitch, volume, 2D/3D | Fallback |
+|-------|--------------------------------|----------|
+| `RexReveal` | For balls within 25: `Roar` pitch 1.0, volume 0.9, 2D. For everyone else: `Roar` pitch 1.0, volume 0.4, **3D on the Rex** | - |
+| `RexLunge` | Silent (the reveal's roar covers it) | - |
+| `Gulp` (the victim) | `Drain` pitch 1.498, volume 0.6 (the gulp) | - |
+| `Gulp` (everyone else) | `Drain` pitch 1.498, volume 0.3, 3D on the Rex | - |
+| `GulpSpit` (the victim) | `Whoosh` pitch 0.749, volume 0.7; `Flip` pitch 0.6, volume 0.5 | `Potion` pitch 1.335, volume 0.4, plus the Flip |
+| **`RexBonk`** (the bonker) | `Ding` pitch 0.5, volume 1.0 (a huge BONK); `Roar` pitch 1.4, volume 0.7 (a cartoon yelp); `Sting` pitch 1.0, volume 1.0 at +0.15 s. With `rampage` (jackpot x2), also `Sting` pitch 1.498, volume 0.7 at +0.5 s | - |
+| `RexBonk` (everyone else) | `Ding` pitch 0.5, volume 0.5, 3D on the Rex (plus the `ServerBanner` sting) | - |
+| `RexRescue` (the rescued ball) | `Ding` pitch 1.498, volume 0.5; `Catch` pitch 1.335, volume 0.6 at +0.1 s | - |
+| `RexEchoAppear` (game 1 only, private) | `Roar` pitch 1.0, volume 0.9, 2D. While it approaches, the client runs the same `Rumble` rule as `RexRumble` using its distance to the Echo, so the tutorial teaches "rumble means Rex" | Rumble fallback as above |
+| `RexEchoBonk` (game 1 only) | Exactly like `RexBonk` for the bonker (without the Rampage extra). The new player's biggest moment must sound like the real thing | - |
+
+**Potions and the Nest**
+
+| Event | Sound(s): pitch, volume, 2D/3D | Fallback |
+|-------|--------------------------------|----------|
+| `PotionSpawn` | `Potion` pitch 2.0, volume 0.2, **3D on the pedestal** (a small bubble that starts the race) | - |
+| `PotionGrow` (self) | `Potion` pitch 0.749, volume 0.85, 2D. It plays on the client's touch, under the 0.25 s glug animation (GDD 11.1) | - |
+| `PotionMegaGrow` (self) | `Potion` pitch 0.6, volume 1.0; `Ding` pitch 0.749, volume 0.5 | - |
+| `PotionShrink` (self) | `Potion` pitch 1.498, volume 0.7 | - |
+| `PotionGrow` / `PotionShrink` / `PotionMegaGrow` (others) | The same pitch, volume 0.3, 3D on their orb | - |
+| `PotionDenied` | `Drain` pitch 2.0, volume 0.3 (a fizzle) | - |
+| `SizeWarning` (the last **2 s** of GROW, MEGA GROW or SHRINK, GDD 5.11) | `Ding` pitch 2.0, volume 0.25, every 0.5 s (4 ticks), in step with the blinking timer ring | - |
+| `SizeEnd` | `Flip` pitch 0.6, volume 0.4 (a "pop") | - |
+| `GiantShove` / `Shoved` | `Ding` pitch 0.5: the giant hears it at volume 0.5 (2D), the shoved player at 0.6 (2D), and others 3D at 0.3 | - |
+| `EyeEnter` | `Whoosh` pitch 1.5, volume 0.5 (sucked into the eye socket) | `Potion` pitch 1.6, volume 0.4 |
+| `EggCrack(index, reward)` | `EggCrack` pitch rnd 0.95-1.05, volume 0.7, then the reward at +0.2 s: +25 Fossils → `Catch` 1.0; +1 LANTERN → `Ding` 1.498 then 2.0; MEGA GROW → `Potion` 0.6; +1 ball → `Catch` 1.26 plus `Ding` 2.0. Reward volume 0.7 | `Flip` pitch 1.6, then 1.3 at +0.06 s, volume 0.6 |
+| `NestExit` | `Flip` pitch 0.7, volume 0.6; `Whoosh` pitch 1.2, volume 0.5 | Drop the Whoosh |
+
+**Cycle and social**
+
+| Event | Sound(s): pitch, volume, 2D/3D | Fallback |
+|-------|--------------------------------|----------|
+| `SurgeStart` | `SurgeRiser` pitch 1.0, volume 0.7, plus the music speed-up | `Reveal` pitch 0.749, volume 0.6, plus `Whoosh` pitch 0.6, volume 0.6 if Whoosh exists |
+| `RampageWarning` (265 s; not game 1) | `Rumble` pitch 0.8, volume 0.6, 2D | `Roar` pitch 0.6, volume 0.4 |
+| `RampageStart` (270 s; not game 1) | `Roar` pitch 0.85, volume 1.0, 2D, plus the music switch | - |
+| `RampageEnd` | Nothing extra: the Rampage track's STOMP section ends on the cycle | - |
+| `MedalEarned(tier)` | Bronze `Chime` pitch 0.841; Silver `Chime` 1.0; Gold `Chime` 1.26 plus `Sting` 1.26 at volume 0.6. Volume 0.75 | `Catch` at the same pitch |
+| `CycleEnd` / `Podium` | See "How the music follows the game" | - |
+| `CrownAppear` | `Ding` pitch 1.0, then 1.498 at +0.08 s, volume 0.35 | - |
+| `CrownGain` (you) | `Ding` pitch 1.0, 1.498 and 2.0 at 0.08 s steps, volume 0.4 | - |
+| `CrownLost` (you, without a steal) | `Ding` pitch 1.498, then 1.0 at +0.08 s, volume 0.3 | - |
+| `CrownSteal` (the thief) | `Ding` pitch 0.5, volume 0.9; `Sting` pitch 0.891, volume 0.9 at +0.1 s | - |
+| `CrownSteal` (the victim) | `Drain` pitch 1.335, volume 0.5 (a "bloop") | - |
+| `CrownSteal` (everyone else) | `Ding` pitch 0.5, volume 0.5, 3D on the victim's orb | - |
+| `CrownShield` (the victim) | `Ding` pitch 1.498, volume 0.3 | - |
+| `FriendBoost` | `Catch` pitch 1.122, volume 0.4 | - |
+
+**Hub and meta** (all 2D)
+
+| Event | Sound(s): pitch, volume | Fallback |
+|-------|-------------------------|----------|
+| `FossilsEarned` (each count-up line) | `Ding` volume 0.15, pitch rising from 2.0 to 3.0 over the count, at most one per 0.05 s; each finished line plays `Flip` pitch 1.2, volume 0.3 | - |
+| `FirstGameBonus` / `WelcomeBonus` | `Catch` pitch 1.0, volume 0.6 | - |
+| `ShopUnlocked` | `Catch` pitch 1.122, volume 0.7; `Ding` pitch 2.52, volume 0.35 at +0.1 s | - |
+| `ShopBuy` | `Catch` pitch 0.841, volume 0.7; `Ding` pitch 2.0, volume 0.4 at +0.1 s | - |
+| `Equip` / `CompanionEquip` | `Flip` pitch 1.5, volume 0.35; `Ding` pitch 2.0, volume 0.25 (companions: `Catch` pitch 2.0, volume 0.3, its first chirp) | - |
+| `IndexSkinUnlocked` | `Sting` pitch 1.26, volume 0.6 | - |
+| `StreakClaim` | `Flip` pitch 0.7, volume 0.6 (the lid); `Catch` pitch 1.0, volume 0.7 at +0.15 s | - |
+| `ChallengeTick` | `Ding` pitch 2.378, volume 0.3 | - |
+| `ChallengeDone` | `Catch` pitch 1.122, volume 0.6 | - |
+| `ChallengesAllDone` | `Sting` pitch 1.122, volume 0.7 | - |
+| `TutorialPrompt` | `Ding` pitch 2.0, volume 0.3 | - |
+| Every UI button tap | `Flip` pitch 1.8, volume 0.3 (a small bone click) | - |
 
 ## Mix notes
 
-**Levels.** Music sits under everything: Calm at 0.3, Rampage at 0.38. Frequent table sounds stay at 0.3-0.55, so the
-rare moments (reveal Epic+, Sting, jackpot at 0.85-1.0) clearly jump out. Loudness tracks rarity on purpose: the
-loudest thing you ever hear is a Shadow reveal or a Rex Jackpot.
+**Levels.** Music sits under everything: Calm at 0.3, Rampage at 0.38, and 0.2 on the hub. Frequent table sounds stay
+at 0.3-0.55, so the rare moments (Epic+ reveals, stings, the jackpot at 0.85-1.0) clearly jump out. Loudness tracks
+rarity on purpose: the loudest things you ever hear are a Shadow reveal and a Rex Jackpot.
 
 **Twelve balls without noise.**
-1. **Only your own ball's table sounds play** (bumpers, flips, slings, rollovers, drains and launches), always 2D.
-   Every client runs its own table sim, so other players' table hits aren't heard at all. Their orbs, trails and
-   bumper flashes carry the life of the table. If other players' bumper flashes are replicated anyway, the
-   gameplay-engineer may play their `Ding` 3D on the bumper part at volume 0.18 (at most one per 0.15 s across all
-   other players). Don't add a remote just for that.
-2. **Shared world events are 3D and quieter:** another ball's ghost reveal (volume x 0.5, on the ghost), a crown
-   steal (on the victim's orb) and a GIANT shove. Server-wide announcements (Golden/Shadow banner, jackpot banner)
-   are 2D at 0.4-0.45.
-3. **3D rolloff:** set `RollOffMode = InverseTapered`, `RollOffMinDistance = 15` and `RollOffMaxDistance = 120` on
-   3D sounds. The table is about 180 x 320 studs, so far events fade out (REQUEST 1).
-4. **Per-sound caps** in the client audio wrapper: at most 3 overlapping `Ding`, 2 `Flip` and 2 `Reveal`; a 50 ms
-   minimum gap per sound name (`Flip` 60 ms); at most 16 voices in total.
+1. **Only your own ball's table sounds play** (every `C`-source table event in GDD 20 is "self"), always 2D. Other
+   players' bumper hits are seen as flashes and never heard, so 12 balls never turn into a wall of dings.
+2. **Shared world events are 3D and quieter:** lite reveals (half volume, on the ghost), other players' gulps,
+   bonks, potions and crown steals (0.3-0.5, on the Rex or the orb). Server-wide banners are 2D at 0.4-0.45.
+3. **3D rolloff** (part of the accepted REQUEST 1): when `Sfx.Play` gets a BasePart as `parent`, it sets
+   `RollOffMode = Enum.RollOffMode.InverseTapered`, `RollOffMinDistance = 15` and `RollOffMaxDistance = 120`. The
+   table is 196 × 320 studs, so far-away events fade out.
+4. **Per-sound caps** (the client audio wrapper, owned by the ui-engineer): at most 3 overlapping `Ding`, 2 `Flip`,
+   2 `Reveal` and 2 `Rumble`; a 50 ms minimum gap per sound name (`Flip` 60 ms; the ratchet and count-up are
+   exempt, as they're already paced); at most 16 voices in total. When a cap is hit, drop the new sound, never the
+   old one.
 
-**Ducking** (REQUEST 1). On `Sting` and on Epic+ reveals, duck the music to 40% for 1.5 s, then fade it back over 0.5 s.
-On game over, duck it to 50% until the hub appears. On the results hub, hold the music at 0.2. Without REQUEST 1
-nothing ducks, and the levels above are set so the game still reads.
+**Ducking** (with `Sfx.SetMusic`). On `Sting` and on Epic+ reveals: `Sfx.SetMusic({ volume = 0.4 × current, fade = 0.1 })`,
+then back to the current level after 1.5 s with `fade = 0.5`. On `GameOver`: duck to 50% until the hub, then 0.2.
+Without `SetMusic`, nothing ducks, and the levels above are set so the game still reads.
 
 **Silent-safe.** Every call goes through `lib/Sfx`, so an ID of 0 or one still in moderation plays nothing. The
-game must work completely without sound: the camera shake carries the rumble, the visuals carry the reveal.
+game must work completely without sound: the camera shake carries the rumble, and the visuals carry the reveal.
 
 **Phase 4 listening checks.** Notes stay in D minor (Rampage also allows Eb), and wins resolve to D major. The loop
 seams must be inaudible (render twice back to back and listen at the join). There must be no clipping before
 normalisation (keep the summed peak under about 1.5 before `export`). The rumble must be audible on a phone-like
-band (play it through `highpass(x, 150)` and check it still reads).
+band (play it through `highpass(x, 150)` and check it still reads), and its first stomp must peak within 20 ms.
 
-## Code dependencies (REQUEST 1, routed by the Producer)
-The plan works with `lib/Sfx` as it is. These small additions make it better, and every one degrades to "nothing
-happens" when it's missing:
-- `Sfx.SetMusic({ speed: number?, volume: number?, fade: number? })` tweens the current music's `PlaybackSpeed` and
-  `Volume`. It's used for the Ghost Surge (speed 1.122), ducking and the hub dip. Today `PlayMusic` returns early for the
-  same track, so neither can be changed without it.
-- `Sfx.Play` should set the 3D rolloff (`InverseTapered`, min 15, max 120) when `parent` is a BasePart.
-- A client audio wrapper (gameplay-engineer or ui-engineer, in `src/client`) applies the per-sound caps, the minimum
-  gaps, the `Sfx.Has` fallbacks and the rumble re-trigger loop from this document.
+## Code dependencies (REQUEST 1: accepted)
+- **The gameplay-engineer (`lib/Sfx`, Phase 3/4)** adds:
+  - `Sfx.SetMusic({ speed: number?, volume: number?, fade: number? })`, which tweens the current music's
+    `PlaybackSpeed` and `Volume` over `fade` seconds. It's used for the Ghost Surge (speed 1.122), the Rampage fallback
+    (speed 1.189), ducking and the hub dip. It does nothing if no music is playing.
+  - The 3D rolloff above, whenever `Sfx.Play`'s `parent` is a BasePart.
+- **The ui-engineer (a client audio wrapper in `src/client`)** applies the per-sound caps, the minimum gaps, the
+  `Sfx.Has` fallbacks, the delayed layers, the `RexRumble` trigger rule and the game-1 filter from this document.
 
 ## Upload log
 Nothing is uploaded yet: Phase 4 uploads in the tier order above.
@@ -261,6 +323,7 @@ Nothing is uploaded yet: Phase 4 uploads in the tier order above.
 | Name | File | Asset ID | Status |
 |------|------|----------|--------|
 | Reveal | `audio/reveal.ogg` | 0 | Not uploaded (Phase 4) |
+| Anticipate | `audio/anticipate.ogg` | 0 | Not uploaded (Phase 4) |
 | Ding | `audio/ding.ogg` | 0 | Not uploaded (Phase 4) |
 | Flip | `audio/flip.ogg` | 0 | Not uploaded (Phase 4) |
 | Calm (Music) | `audio/calm.ogg` | 0 | Not uploaded (Phase 4) |
@@ -269,14 +332,13 @@ Nothing is uploaded yet: Phase 4 uploads in the tier order above.
 | Roar | `audio/roar.ogg` | 0 | Not uploaded (Phase 4) |
 | Potion | `audio/potion.ogg` | 0 | Not uploaded (Phase 4) |
 | Sting | `audio/sting.ogg` | 0 | Not uploaded (Phase 4) |
-| Rampage (Music) | `audio/rampage.ogg` | 0 | Not uploaded (Phase 4) |
+| Rumble | `audio/rumble.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
+| Rampage (Music) | `audio/rampage.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
 | Whoosh | `audio/whoosh.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
 | Chime | `audio/chime.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
-| Rumble | `audio/rumble.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
 | Podium | `audio/podium.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
 | GameOver | `audio/gameover.ogg` | 0 | Not uploaded (Phase 4, SHOULD) |
 | SurgeRiser | `audio/surge.ogg` | 0 | Not uploaded (Phase 4, COULD) |
-| Shimmer | `audio/shimmer.ogg` | 0 | Not uploaded (Phase 4, COULD) |
 | EggCrack | `audio/eggcrack.ogg` | 0 | Not uploaded (Phase 4, COULD) |
 | Lantern | `audio/lantern.ogg` | 0 | Not uploaded (Phase 4, COULD) |
 | NewBest | `audio/newbest.ogg` | 0 | Not uploaded (Phase 4, COULD) |
