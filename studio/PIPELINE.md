@@ -32,6 +32,13 @@ published, Public, with a full store page.
   3. **High-stakes review.** The core-loop gate at the end of Phase 4A, the tech contract before Gate B, and any
      Fix-list item that failed twice.
 
+  **Escalation ladder for stuck work (owner-approved):**
+  1. Re-run the owning specialist at `effort: "high"` with the advisor's diagnosis.
+  2. The advisor at `effort: "xhigh"` writes the exact fix.
+  3. The specialist with `model: "fable"` (Claude Fable 5.2) at high, for that one fix only.
+  4. At any step, prefer a simpler design that gives the same player payoff (the creative-director rules on it) over burning rounds.
+
+  Everything else stays at medium. Log each escalation in `design/advice.md`.
   Start a **fresh advisor per event**. For a follow-up on the same event, `SendMessage` the same advisor.
   If its answer didn't solve the problem, call it once more for that event with `effort: "xhigh"` and the new evidence.
   Then route the problem to its owner, or record it as a known issue. Log each call in `design/advice.md` (one line:
