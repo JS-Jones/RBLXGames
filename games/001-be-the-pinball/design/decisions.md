@@ -43,3 +43,4 @@
 - **RAMP_3 becomes RAMP_1 (Hard), and FRIEND_GAME becomes "Play a game with others" (2+ non-AFK players).** Dailies must be finishable by a solo player in one session; the social push stays.
 - Spine Ramp fixed (escalated, high effort): the right wall/post start at y 155 (side-open mouth), MakeY 180. Left window 8 steps (33 ms), Competent ramps ~21%. The advisor's energy diagnosis was wrong; the shots were blocked by RampPostR (aim).
 - Outlane share is about 0.64 across 3 seeds (the 61% was a lucky seed). Accepted, slightly above the 40–60% band; revisit with live data.
+- RAMP_1 stays Hard for launch (~0.7 ramps/game for the bot; humans who aim will do more). Re-tier with live data.

@@ -224,7 +224,7 @@ OL = outlane, IL = inlane, RC = Spine Ramp channel, W = ghost waypoint, P = poti
 | `InlaneL` / `R` | Inlane | corridor between `SepL` (x −76) and the slingshot side (x −60) | feeds the ball onto the flipper |
 | `SlingL` / `SlingR` | Rib slingshot | triangle A (−60, 104), B (−60, 70), C (−40, 58); rubber posts r 2 at A, B, C | **kicking face A→C** (its normal points up and toward the centre, (0.92, 0.40)); faces A→B and B→C are passive walls |
 | `FlipperL` / `FlipperR` | Bone flipper | pivot (−31, 46); length 26 (pivot to tip centre); pivot r 3.5, tip r 2 (a tapered capsule); rest angle **−28°** (pointing toward the centre and down), up angle **+32°**. Rest tip ≈ (−8.0, 33.8); up tip ≈ (−9.0, 59.8). The right flipper is the mirror (pivot (31, 46), angles mirrored). | section 5.3. The gap between the resting tips is 12.1 studs: a normal or tiny ball can drain through the middle; a GIANT ball can't. |
-| `RampMouth` | Spine Ramp channel | walls (−74, 140) → (−74, 206) and (−58, 140) → (−58, 206); cap (−74, 206) → (−58, 206); rubber posts r 2 at (−74, 140) and (−58, 140). Inside width 16. **Not mirrored** (there's one ramp). | A ball whose centre crosses **y = 192 moving up** inside the channel makes the ramp (section 5.9). A GIANT ball doesn't fit. |
+| `RampMouth` | Spine Ramp channel | walls (−74, 140) → (−74, 206) and **(rev 3)** (−58, 155) → (−58, 206); cap (−74, 206) → (−58, 206); rubber posts r 2 at (−74, 140) and **(−58, 155)**. Inside width 16; the right wall starts higher, so the mouth also opens on its right side (y 140–155). **Not mirrored** (there's one ramp). | A ball whose centre crosses **y = 180 moving up** (rev 3; was 192) inside the channel makes the ramp (section 5.9). A GIANT ball doesn't fit. |
 | `OrbitL` | Left orbit | the open corridor x ∈ (−90, −74), y ∈ (140, 206) | plain path, no trigger |
 | `BumperL` / `BumperR` | Skull Bumper | circle centre (−34, 198), r 9 (mirror (34, 198)) | kick (section 5.5) |
 | `NestSkull` | Middle skull: a bumper with eye tunnels | circle centre (0, 228), r 13. **Eye sectors:** centred at 232° and 308° (measured from +x, counter-clockwise), each ±13° wide, so the eye centres are at about (±8.0, 217.8) and each eye is about 5.9 studs wide | kick everywhere, except that a ball with radius ≤ **2.0** (SHRINK only) touching inside an eye sector enters the tunnel (section 9.4) |
@@ -382,12 +382,10 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
   0.9 s, and launch input is accepted at 1.0 s. After the last ball: `GameOver`.
 
 ### 5.9 Spine Ramp
-- **Make:** the ball crosses y = 192 moving up inside the channel. It needs about 98 studs/s at the channel mouth.
-- **(rev 3) Ramp T4 applied (creative-director ruling, Phase 6 round 1):** in v47 only the left flipper made it from a
-  cradle, on an 8 ms window (below one frame: luck). The mouth is widened on the right side (24.3 T4); accept at
-  rampWindow L ≥ 6 steps and 8-25% of Competent balls, else revert to the v47 geometry after one retune. v47 notes: the
-  right flipper couldn't make it. The Competent bot makes it on about 5.5% of balls (most from live play, not the cradle). The tilted
-  channel that made it easy was reverted (it closed the left orbit and became near-automatic). See 24.3 T2 for the watch.
+- **Make:** the ball crosses y = **180** (rev 3; was 192) moving up inside the channel. It needs about 98 studs/s at the channel mouth.
+- **(rev 3) A learnable left-flipper shot (T4 result):** the right wall and post start at (−58, 155), so the mouth opens on
+  its right side, and the make line is y = 180. From a cradle the left flipper has an **8-step (33 ms) release window**
+  (v47: 2 steps, 8 ms, luck); the Competent bot makes the ramp on **about 21% of balls**. The left orbit is untouched.
 - **Ride:** the state becomes **Ramp** for **1.1 s**. The orb follows the 3D spine path (a tween); there's no 2D sim, no nudge,
   no ghost interaction, and the camera dips and follows. The ball re-enters at (−52, 256) with velocity (95, −20).
 - **Points:** +2,500. A second ramp within **8 s** of the previous one is a **RAMP COMBO** worth **5,000** instead.
@@ -1367,7 +1365,7 @@ Config.Game = { BallsPerGame = 3, MaxExtraBalls = 1, BallSave = 8, BallSaveGame1
 
 Config.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
-Config.Ramp = { MakeY = 192, RideTime = 1.1, ExitPos = Vector2.new(-52, 256), ExitVel = Vector2.new(95, -20),
+Config.Ramp = { MakeY = 180, RideTime = 1.1, ExitPos = Vector2.new(-52, 256), ExitVel = Vector2.new(95, -20),
 	Points = 2500, ComboPoints = 5000, ComboWindow = 8 }
 
 Config.Nest = { MaxRadiusToEnter = 2.0, EyeAnglesDeg = { 232, 308 }, EyeHalfWidthDeg = 13,
@@ -1556,8 +1554,8 @@ re-measure, stop when the target holds. Report the final numbers to the designer
   `Checks.rampWindow` (≥ 6 sim steps on one flipper) is in; no layout change proposed until that check reports.
 
 - **(rev 3) Result, accepted:** no gate setting met both the share and the life target. Built at `TipX = 87, TopY = 130`:
-  **outlanes 61% of drains, Competent meanLife about 85 s, None 12.0 s.** Ramp: 5.5% of Competent balls, kept as a hard
-  shot. (rev 3) Superseded by the round-1 ruling: T4 is applied now.
+  **outlanes 61% of drains, Competent meanLife about 85 s, None 12.0 s.** (rev 3, after T4) **Outlane share about 64%**
+  (3-seed figure), accepted. Ramp: see T4.
 
 **T3. Game 1 (measure only, WP-Server/QA):** the seam with a tutorial that never fires must end by about 6 min of sim
 time (240 s + 3 normal balls); with the scripted beats the target is ≤ 5 min. Not a Config change.
@@ -1565,10 +1563,10 @@ time (240 s + 3 normal balls); with the scripted beats the target is ≤ 5 min. 
   median about 285 s. The test is structural (first unsaved drain after the Echo = GameOver); a player who keeps that ball
   alive may go longer, which is fine.
 
-**T4. (rev 3, applied in Phase 6 round 1, fix F03) Ramp mouth, owner WP-Table.** Move `RampPostR` (−58, 140) to (−54, 140) and add a
-funnel lip segment r 1 (−54, 140) → (−58, 156); the left orbit is untouched. Accept only if `Checks.rampWindow` L ≥ 6 steps
-and the Competent bot makes it on 8-25% of balls with no stuck balls (above 30% it's automatic again); after one
-failed retune, revert to the v47 geometry.
+**T4. (rev 3, done in Phase 6 round 1, fix F03) Ramp mouth, owner WP-Table. Result, accepted:** the right channel wall and
+`RampPostR` now start at (−58, 155) (was 140), opening the mouth on its right side; `Ramp.MakeY` 192 → 180. The left orbit
+is untouched. `Checks.rampWindow` L = **8 steps (33 ms)** (gate ≥ 6); the Competent bot makes the ramp on **about 21% of
+balls** (gate 8-25%) with no stuck balls. The earlier funnel-lip proposal was not used.
 
 `Layout.luau` (shared, gameplay-engineer) holds every element from section 4.3 and the waypoints from 4.4 as data, and the
 sim, the World builder and the server validator all read it, so geometry has one source of truth too.
