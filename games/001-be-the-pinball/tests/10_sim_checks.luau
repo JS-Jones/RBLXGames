@@ -102,11 +102,14 @@ test("perf: msPerFrameAt60 <= 0.5", function()
 	expect(r.msPerFrameAt60 <= 0.5, r.detail)
 end)
 
-test("info: rampWindow per side (recorded, not a gate)", function()
+test("rampWindow: L >= 6 steps (R recorded only)", function()
 	for _, side in { "L", "R" } do
 		local r = run("rampWindow" .. side, function()
 			return Checks.rampWindow({ side = side :: any, yield = true })
 		end)
 		print(string.format("[sim]   rampWindow %s: steps %s ms %s hits %s runs %s", side, tostring(r.steps), tostring(r.ms), tostring(r.hits), tostring(r.runs)))
+		if side == "L" then
+			expect(r.steps >= 6, "rampWindow L " .. tostring(r.steps) .. " steps (< 6)")
+		end
 	end
 end)

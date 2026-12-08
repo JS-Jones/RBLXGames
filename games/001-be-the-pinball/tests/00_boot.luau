@@ -103,6 +103,21 @@ test("World.Build: anchors, table pieces, budget, idempotent", function()
 			end
 		end
 	end
+	local haunts = w1:FindFirstChild("Haunts")
+	if not haunts then
+		table.insert(missing, "Haunts")
+	else
+		local ghosts = 0
+		for _, c in haunts:GetChildren() do
+			if c:IsA("Model") then
+				ghosts += 1
+			end
+		end
+		print("[boot] Haunts: " .. ghosts .. " models")
+		if ghosts ~= 4 then
+			table.insert(missing, "Haunts has " .. ghosts .. " models (want 4)")
+		end
+	end
 	expect(#missing == 0, "missing: " .. table.concat(missing, ", "))
 
 	local unanchored = 0
@@ -152,6 +167,62 @@ test("require client Table modules, Bus and Wire headlessly (no LocalPlayer/Work
 	end
 	print(string.format("[boot] client Table+Bus+Wire: %d modules, %d failed", n, #failed))
 	expect(n >= 13, "expected >= 13 modules, got " .. n)
+	expect(#failed == 0, table.concat(failed, " | "))
+end)
+
+test("every Models builder builds with a PrimaryPart (no silent World fallbacks)", function()
+	local Models = require(RS.Shared.Models) :: any
+	local Layout = require(RS.Shared.Layout) :: any
+	local cases: { { any } } = {
+		{ "GhostRaptor" }, { "GhostTrike" }, { "GhostRex" }, { "CompanionRaptor" }, { "CompanionTrike" },
+		{ "Mannequin", "Cheer", "Kid" }, { "Mannequin", "Stand", "Statue" }, { "Orb", 4 }, { "Orb", 12 }, { "DemoOrb" },
+		{ "PotionPad" }, { "Flask", "Grow" }, { "Flask", "Shrink" }, { "Egg" }, { "Footprint" }, { "Crown" },
+		{ "Flipper", "L" }, { "Flipper", "R" }, { "SkullBumper" }, { "NestSkull" }, { "RibSlingshot", "L" },
+		{ "RibSlingshot", "R" }, { "Fence", Vector2.new(0, 0), Vector2.new(10, 0), 1 }, { "Post", 2 }, { "LaneGuide" },
+		{ "LanePlate", "R" }, { "LanePlate", "O" }, { "LanePlate", "A" }, { "TarPit" }, { "Catapult" }, { "Kickback" },
+		{ "RampArrow" }, { "SpineRamp", Layout.Default.rampPath }, { "RexSkullGate" }, { "NestRoom" },
+		{ "Board", "Live", 40, 20 }, { "Board", "Top", 40, 20 }, { "Board", "Jackpot", 40, 20 }, { "Board", "Cycle", 40, 20 },
+		{ "Sign", 20, 8, "Stone" }, { "Sign", 20, 8, "Marquee" }, { "Podium" }, { "CliffChunk", Vector3.new(30, 20, 30), 1 },
+		{ "DeadTree", 20, 1 }, { "Fern", 4 }, { "FossilArch", 30 }, { "Rock", 6 }, { "Moon", 40 }, { "SpawnPad" },
+	}
+	local failed = {}
+	local n = 0
+	for _, c in cases do
+		local name = c[1]
+		local fn = Models[name]
+		n += 1
+		if type(fn) ~= "function" then
+			table.insert(failed, name .. ": missing")
+			continue
+		end
+		local ok, m = pcall(fn, table.unpack(c, 2))
+		if not ok then
+			table.insert(failed, name .. ": " .. tostring(m))
+		elseif typeof(m) ~= "Instance" or not m:IsA("Model") then
+			table.insert(failed, name .. ": not a Model")
+		else
+			if not m.PrimaryPart then
+				table.insert(failed, name .. ": no PrimaryPart")
+			end
+			local parts, loose = 0, 0
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					parts += 1
+					if not d.Anchored then
+						loose += 1
+					end
+				end
+			end
+			if parts == 0 or parts > 400 then
+				table.insert(failed, name .. ": " .. parts .. " parts")
+			end
+			if loose > 0 then
+				table.insert(failed, name .. ": " .. loose .. " unanchored")
+			end
+			m:Destroy()
+		end
+	end
+	print(string.format("[boot] Models builders: %d built, %d failed", n, #failed))
 	expect(#failed == 0, table.concat(failed, " | "))
 end)
 

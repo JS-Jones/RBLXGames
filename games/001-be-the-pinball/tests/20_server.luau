@@ -545,3 +545,112 @@ test("round 3: a refused tutorial beat sends TutorialAck{ok=false}", function()
 	expect(not ok and #T.Outbox(ps, "TutorialAck") == 0, "a repeated Catch was acked or accepted")
 	expectNoErrors()
 end)
+
+local function endGameNow(ps: any)
+	ps.run.ballsLeft = 1
+	T.Advance(Config.Game.BallSave + 1)
+	T.Play(ps, "Input")
+	drain(ps)
+end
+
+local function giveChallenge(ps: any, id: string)
+	ps.data.challengeDay = Sys.Daily.today()
+	ps.data.challenges = { { id = id, progress = 0, done = false } }
+end
+
+test("round 4: OTHERS_GAME counts a finished game with 2+ non-AFK players, not a solo game", function()
+	-- solo
+	T.Init({ seed = 1, ambient = false })
+	local solo = T.AddFake({ name = "Solo", gamesPlayed = 5 })
+	giveChallenge(solo, "OTHERS_GAME")
+	T.StartGame(solo)
+	T.ClearOutbox(solo)
+	endGameNow(solo)
+	expect(solo.run == nil, "solo game did not end")
+	expect(solo.data.challenges[1].progress == 0, "OTHERS_GAME counted a solo game")
+	-- two players
+	T.Init({ seed = 1, ambient = false })
+	local a = T.AddFake({ name = "A", gamesPlayed = 5 })
+	local b = T.AddFake({ name = "B", gamesPlayed = 5 })
+	giveChallenge(a, "OTHERS_GAME")
+	T.StartGame(a)
+	T.StartGame(b)
+	T.ClearOutbox(a)
+	endGameNow(a)
+	expect(a.run == nil, "A's game did not end")
+	local c = a.data.challenges[1]
+	expect(c.progress == 1 and c.done, "OTHERS_GAME not counted with 2 players: progress " .. tostring(c.progress))
+	expect(#T.Outbox(a, "ChallengeTick") >= 1, "no ChallengeTick")
+	-- a left game doesn't count
+	T.Init({ seed = 1, ambient = false })
+	local d = T.AddFake({ name = "D", gamesPlayed = 5 })
+	local e = T.AddFake({ name = "E", gamesPlayed = 5 })
+	giveChallenge(d, "OTHERS_GAME")
+	T.StartGame(d)
+	T.StartGame(e)
+	T.Remove(d, "Leave")
+	expect(d.data.challenges[1].progress == 0, "OTHERS_GAME counted a leave")
+	expectNoErrors()
+end)
+
+test("round 4: retired challenge ids (RAMP_3, FRIEND_GAME) re-roll the day's set outside a game", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "Old", gamesPlayed = 5 })
+	ps.data.challengeDay = Sys.Daily.today()
+	ps.data.challenges = { { id = "RAMP_3", progress = 1, done = false }, { id = "FRIEND_GAME", progress = 0, done = false } }
+	Sys.Daily.refreshIfNewDay(ps)
+	for _, c in ps.data.challenges do
+		expect(c.id ~= "RAMP_3" and c.id ~= "FRIEND_GAME", "retired id kept: " .. tostring(c.id))
+	end
+	expect(#ps.data.challenges == 3, "re-rolled set has " .. #ps.data.challenges .. " entries")
+	expectNoErrors()
+end)
+
+test("round 4: the warm flag is not sent out of tint range (ghosts and Rex), is sent near or after reveal", function()
+	T.Init({ seed = 1, ambient = false })
+	local ps = T.AddFake({ name = "W", gamesPlayed = 5 })
+	T.StartGame(ps)
+	local warmTier = 0
+	for i, r in Config.Rarity do
+		if r.warm then
+			warmTier = i
+			break
+		end
+	end
+	expect(warmTier > 0, "no warm tier in Config.Rarity")
+	local W = 1 -- HuntWire.Flag.Warm
+	local gx, gy = 40, 240
+	local id = T.SpawnGhost({ species = "Raptor", tier = warmTier, x = gx, y = gy })
+	T.PlaceRex(-60, 240, false)
+	local rexId = Sys.Rex.state().id
+	local range = Config.Ghost.TintRange + Config.Validation.PosSlack
+	local function flagsOf(eid: number): number?
+		for _, smp in T.Frame(ps) do
+			if smp.id == eid then
+				return smp.flags
+			end
+		end
+		return nil
+	end
+	-- far from both
+	T.Report(ps, 40, 20, 0, 0, "Play")
+	local gf = flagsOf(id)
+	expect(gf ~= nil, "ghost missing from the frame")
+	expect(bit32.band(gf :: number, W) == 0, "warm ghost flag sent at range " .. (gy - 20))
+	local rf = flagsOf(rexId)
+	expect(rf == nil or bit32.band(rf, W) == 0, "Rex warm flag sent out of range")
+	-- just inside the range of the ghost
+	T.Report(ps, gx, gy - (range + 4 - 1), 0, 0, "Play")
+	gf = flagsOf(id)
+	expect(gf ~= nil and bit32.band(gf, W) ~= 0, "warm ghost flag missing inside tint range")
+	-- revealed: warm at any range
+	Sys.Ghosts.reveal(id, nil)
+	T.Report(ps, 40, 20, 0, 0, "Play")
+	gf = flagsOf(id)
+	expect(gf ~= nil and bit32.band(gf, W) ~= 0, "revealed warm ghost lost its warm flag out of range")
+	-- Rex near: warm
+	T.Report(ps, -60, 240 - 30, 0, 0, "Play")
+	rf = flagsOf(rexId)
+	expect(rf ~= nil and bit32.band(rf, W) ~= 0, "Rex warm flag missing inside tint range")
+	expectNoErrors()
+end)
