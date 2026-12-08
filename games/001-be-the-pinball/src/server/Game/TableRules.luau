@@ -747,6 +747,14 @@ function TableRules.step(_dt: number)
 		end
 		-- backstop: the avatar follows the run state (parked while playing, on the terrace otherwise)
 		Registry.placeAvatar(ps)
+		-- QA-19: walking on the terrace counts as activity (round auto-entry needs input within IdleStayInLobby)
+		if not ps.run and ps.player and now - ps.lastInputAt > 1 then
+			local character = ps.player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.MoveDirection.Magnitude > 0.1 then
+				TableRules.markInput(ps)
+			end
+		end
 	end
 end
 

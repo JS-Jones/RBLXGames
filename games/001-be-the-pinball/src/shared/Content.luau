@@ -100,6 +100,7 @@ Content.Buttons = {
 	Play = "PLAY",
 	PlayAgain = "PLAY AGAIN", -- deprecated (rev 4: no PLAY AGAIN; the next round drops players in)
 	Lobby = "LOBBY", -- OUT: back to the terrace with the personal results card
+	Continue = "CONTINUE", -- closes the results card
 	Squad = "SQUAD", -- HUD, kiosk and results card: opens the Index/Equip panel
 	Unequip = "UNEQUIP",
 	Abilities = "ABILITIES", -- Shop tab

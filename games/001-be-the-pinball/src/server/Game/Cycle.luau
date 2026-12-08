@@ -307,6 +307,8 @@ local function placeOf(ps: PState, list: { PState }): number
 	return table.find(list, ps) or #list + 1
 end
 
+local podiumPaid: { [number]: number } = {} -- QA-20: this round's top-3 Fossils by player id
+
 local function sendResults(ps: PState, list: { PState })
 	Net.send(ps, "RoundResults", {
 		round = roundNumber,
@@ -317,6 +319,7 @@ local function sendResults(ps: PState, list: { PState })
 		best = ps.data.bestScore or 0,
 		isNewBest = ps.roundNewBest == true,
 		out = ps.attrs.Out == true,
+		podiumFossils = podiumPaid[ps.id] or 0,
 	})
 end
 
@@ -340,9 +343,11 @@ local function snapshot(reason: string)
 	end
 	local payload = {}
 	lastPodium = {}
+	table.clear(podiumPaid)
 	for i, ps in top do
 		local f = CC.PodiumFossils[i]
 		Sys.Economy.credit(ps, f, "Podium")
+		podiumPaid[ps.id] = f
 		ps.data.stats.podiums[i] = (ps.data.stats.podiums[i] or 0) + 1
 		table.insert(payload, { userId = ps.id, name = ps.name, points = ps.cyclePoints, fossils = f })
 		table.insert(lastPodium, ps.id)
@@ -378,6 +383,7 @@ local function onStart(cands: { any })
 	cycleBest = 0
 	cycleBestName = ""
 	table.clear(entered)
+	table.clear(podiumPaid)
 	if Sys.Podium then
 		Sys.Podium.clear()
 	end

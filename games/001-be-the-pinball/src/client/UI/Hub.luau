@@ -50,6 +50,7 @@ local lastOver: { [string]: any }? = nil -- the GameOver payload
 local earned: { [string]: any }? = nil -- the FossilsEarned payload
 local lastResults: { [string]: any }? = nil -- the RoundResults payload (rev 4 results card)
 local resultsToken = 0
+local resultsExpired = false -- the 12 s ran out while a panel was open: hide when it closes (QA-18)
 local MEDAL_IDS = { "Bronze", "Silver", "Gold" }
 local countedEarned: any = nil -- the earned table whose count-up already ran
 local lastInputAt = os.clock()
@@ -551,9 +552,9 @@ local function build(animate: boolean)
 	local autoH = 0
 	local results = mode == "Results"
 	if results then
-		playH = 0
+		playH = rowH -- the CONTINUE slot
 	end
-	local bottomH = playH + rowH + autoH + px(12) * (if results then 2 else 3)
+	local bottomH = playH + rowH + autoH + px(12) * 3
 	local bottom = Instance.new("Frame")
 	bottom.BackgroundTransparency = 1
 	bottom.AnchorPoint = Vector2.new(0, 1)
@@ -561,7 +562,15 @@ local function build(animate: boolean)
 	bottom.Size = UDim2.new(1, -px(24), 0, bottomH - px(12))
 	bottom.Parent = c
 	local play: TextButton? = nil
-	if not results then
+	if results then
+		-- CONTINUE: back to the terrace now (the lobby column returns)
+		play = Kit.button(bottom, (Content.Buttons :: any).Continue or Content.Buttons.Ok, function()
+			Hub.hide()
+		end, "Accent", {
+			Name = "Continue",
+			Size = UDim2.new(1, 0, 0, playH),
+		})
+	else
 		local pb = Kit.button(bottom, Content.Buttons.Play, doPlay, "Accent", {
 			Name = "Play",
 			Size = UDim2.new(1, 0, 0, playH),
@@ -574,7 +583,7 @@ local function build(animate: boolean)
 		play = pb
 	end
 	playButton = play
-	local rowY = if results then 0 else autoH + playH + px(12)
+	local rowY = autoH + playH + px(12)
 	local idx = Kit.button(bottom, Content.Buttons.Squad, function()
 		indexGlowSeen = true
 		Index.open()
@@ -633,6 +642,9 @@ local function build(animate: boolean)
 			line(scroll, medal.Caps, 30, { size = px(26), color = (Theme.Medals :: any)[mid] or C.Gold })
 		else
 			line(scroll, Content.Medals.None, 24, { size = px(18), color = C.TextDim, body = true })
+		end
+		if type(rr.podiumFossils) == "number" and rr.podiumFossils > 0 and type(rr.place) == "number" then
+			line(scroll, Format.fill(Content.Podium.Reward, rr.place, rr.podiumFossils), 28, { size = px(22), color = C.Gold })
 		end
 		if rr.isNewBest then
 			local nb = line(scroll, Content.Hub.NewBest, 34, { size = px(30), color = C.Gold })
@@ -920,10 +932,12 @@ function Hub.Start()
 		Hub.show("Results")
 		-- the card stays for the Results time (12 s), then the player is back on the terrace
 		resultsToken += 1
+		resultsExpired = false
 		local token = resultsToken
 		task.delay(Config.Cycle.ResultsTime or 12, function()
 			if token == resultsToken and visible and mode == "Results" then
 				if Ctx.panelOpen then
+					resultsExpired = true -- PanelClosed hides it
 					return
 				end
 				Hub.hide()
@@ -941,6 +955,13 @@ function Hub.Start()
 		Hub.refresh()
 	end)
 	Ctx.listen("PanelClosed", function()
+		if resultsExpired then
+			resultsExpired = false
+			if visible and mode == "Results" then
+				task.defer(Hub.hide)
+				return
+			end
+		end
 		if pendingRefresh then
 			pendingRefresh = false
 		end

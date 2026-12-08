@@ -25,7 +25,7 @@ local Pvp = {}
 
 local PV = Config.Pvp
 local V = Config.Validation
-local SAMPLE_SLACK = 0.12 -- a tracked sample must lie this close (s) to vt (reports are 15 Hz)
+local SAMPLE_SLACK = 0.25 -- a tracked sample must lie this close (s) to vt (reports are 15 Hz)
 
 local pairHits: { [string]: { number } } = {}
 local boardAcc = 0
@@ -34,19 +34,36 @@ local function pairKey(a: PState, b: PState): string
 	return if a.id < b.id then a.id .. ":" .. b.id else b.id .. ":" .. a.id
 end
 
--- The rival's tracked sample nearest to time vt (within SAMPLE_SLACK), or nil.
-local function sampleNear(ps: PState, vt: number): Registry.Sample?
-	local best, bestD = nil, math.huge
+-- QA-17: the rival's position at vt, interpolated between the two bracketing samples. Outside the bracket (or with one
+-- sample) it extrapolates from the nearest sample by its velocity and returns an extra allowance of speed x gap.
+-- Returns (x, y, extraAllowance, state) or nil when no sample lies within SAMPLE_SLACK of vt.
+local function positionAt(ps: PState, vt: number): (number?, number?, number, number)
+	local before, after = nil, nil
 	for _, s in ps.track do
-		local d = math.abs(s.t - vt)
-		if d <= bestD then -- ties: the newest sample wins
-			best, bestD = s, d
+		if s.t <= vt and (before == nil or s.t >= before.t) then
+			before = s
+		end
+		if s.t >= vt and (after == nil or s.t < after.t) then
+			after = s
 		end
 	end
-	if best and bestD <= SAMPLE_SLACK then
-		return best
+	if before and after and after.t > before.t and after.t - before.t <= 2 * SAMPLE_SLACK then
+		local u = (vt - before.t) / (after.t - before.t)
+		return before.x + (after.x - before.x) * u, before.y + (after.y - before.y) * u, 0, after.state
 	end
-	return nil
+	local s = before or after
+	if before and after then
+		s = if vt - before.t <= after.t - vt then before else after
+	end
+	if not s then
+		return nil, nil, 0, 0
+	end
+	local gap = vt - s.t
+	if math.abs(gap) > SAMPLE_SLACK then
+		return nil, nil, 0, 0
+	end
+	local speed = math.sqrt(s.vx * s.vx + s.vy * s.vy)
+	return s.x + s.vx * gap, s.y + s.vy * gap, speed * math.abs(gap), s.state
 end
 
 function Pvp.tryBump(ps: PState, otherSlot: number, x: number, y: number, t: number, vt: number): (boolean, string?)
@@ -63,12 +80,12 @@ function Pvp.tryBump(ps: PState, otherSlot: number, x: number, y: number, t: num
 		return false, "BadTime"
 	end
 	local own = Track.latest(ps)
-	local s = sampleNear(other, vt)
-	if not s or not own or own.state ~= Track.State.Play or s.state ~= Track.State.Play then
+	local ox, oy, extra, ostate = positionAt(other, vt)
+	if not ox or not oy or not own or own.state ~= Track.State.Play or ostate ~= Track.State.Play then
 		return false, "State"
 	end
-	local d = math.sqrt((x - s.x) ^ 2 + (y - s.y) ^ 2)
-	if d > Track.radius(ps) + Track.radius(other) + V.PosSlack then
+	local d = math.sqrt((x - ox) ^ 2 + (y - oy) ^ 2)
+	if d > Track.radius(ps) + Track.radius(other) + V.PosSlack + extra then
 		return false, "Far"
 	end
 	-- at most BumpMaxPerSecPair per pair (both reporters share the window)

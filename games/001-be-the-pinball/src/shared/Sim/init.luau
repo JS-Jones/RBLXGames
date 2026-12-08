@@ -119,6 +119,7 @@ export type Sim = {
 	rivals: { Rival }?, -- nil = no rivals: the sim is exactly the solo sim
 	rivalT: number, -- sim.t when rivals were set (they are extrapolated from then)
 	bumpT: { [number]: number }, -- per rival slot: sim.t of the last RivalBump event
+	launchT: number, -- sim.t of the last plunger launch (rivals are ignored for Pvp.LaunchGrace after it)
 	t: number,
 	x: number,
 	y: number,
@@ -272,6 +273,7 @@ function Sim.new(opts: { layout: Layout.LayoutData?, seed: number?, rules: Rules
 		rivals = nil,
 		rivalT = 0,
 		bumpT = {},
+		launchT = -math.huge,
 		slingT = { L = -math.huge, R = -math.huge },
 		laneT = { -math.huge, -math.huge, -math.huge, -math.huge },
 		stuckT = 0,
@@ -357,6 +359,7 @@ local function doLaunch(sim: Sim, charge: number, auto: boolean)
 	sim.charge = charge
 	sim.autoLaunchAt = math.huge
 	sim.stuckT = 0
+	sim.launchT = sim.t
 	local ev = emit(sim, if auto then "AutoLaunch" else "Launch")
 	ev.charge = charge
 	ev.inWindow = inWindow
@@ -906,16 +909,24 @@ end
 -- masses radius^MassExponent (a GIANT 7.2 weighs 3.24 normal balls), at least Pvp.MinSepSpeed of separation, then x
 -- rules.knockMult (Iron Shell). After a push that rival is a ghost for RIVAL_GHOST: its replicated velocity still
 -- points at us until its own bounce arrives (Net.InterpDelay later), so it would keep ploughing into our ball. One push
--- per contact, one RivalBump each (at most 4 per second per rival, the server's cap).
+-- per contact, one RivalBump each (at most 4 per second per rival, the server's cap). No pushes for Pvp.LaunchGrace
+-- after our own launch, and none from a rival still in the launch lane.
 local PVP = (Config :: any).Pvp or {}
 local RIVAL_E = PVP.Restitution or 0.9
 local RIVAL_MIN_SEP = PVP.MinSepSpeed or 40
 local RIVAL_EXPO = PVP.MassExponent or 2
 local RIVAL_AHEAD_MAX = 0.1
 local RIVAL_GHOST = 0.25
+-- QA round 5: at round start every ball shares the launch lane, so our ball ignores rivals for this long after its own
+-- launch, and ignores any rival whose centre is still in the launch lane
+local RIVAL_LAUNCH_GRACE = PVP.LaunchGrace or 2.0
 
 local function rivalContacts(sim: Sim)
+	if sim.t - sim.launchT < RIVAL_LAUNCH_GRACE then
+		return
+	end
 	local rivals = sim.rivals :: { Rival }
+	local lane = sim.layout.launchLane
 	local ahead = math.clamp(sim.t - sim.rivalT, 0, RIVAL_AHEAD_MAX)
 	for _, rv in rivals do
 		local last = sim.bumpT[rv.slot]
@@ -923,6 +934,9 @@ local function rivalContacts(sim: Sim)
 			continue
 		end
 		local rx, ry = rv.x + rv.vx * ahead, rv.y + rv.vy * ahead
+		if rx >= lane.x0 and rx <= lane.x1 and ry >= lane.y0 and ry <= lane.y1 then
+			continue
+		end
 		local dx, dy = sim.x - rx, sim.y - ry
 		local rr = sim.radius + rv.r
 		local d2 = dx * dx + dy * dy
