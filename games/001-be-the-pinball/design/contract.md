@@ -1298,10 +1298,30 @@ Reasons added to `Protocol.HubReasons`: `Wait`, `Entered`, `InRound`.
 - `Anchors.Spawn` is the terrace SpawnLocation (the avatar's lobby position; `Anchors.LobbySpawn` wins if present).
 - Event `BallLost {cause: "Drain" | "Rex", ballsLeft}` (self) on every real loss (16.2).
 
-### 16.5 Events (S2)
-`RexLoss {victim, x, y}` (all), `Knockout {bumper, victim, points}` (both players), `GhostCallout {tier, private}`
-(all in-round players; a Lure's to its owner). The live board is computed by the client from the attributes
-`CyclePoints`, `Balls`, `Out`, `InRound` (2 Hz).
+### 16.5 S2 (built 2026-12-08)
+- **Rex (always visible):** every frame carries the Rex with `Rex + Revealed + RexVisible`; no Rex prints. It stalks the
+  nearest non-GIANT, non-immune ball in Play within `Rex.StalkRange`, lunges inside `LungeRange` (2.0 s Calm / 2.5 s
+  Rising, then `LungeCooldown`), and gulps on any contact. `Gulp {victim, x, y, saved}` (all); the save is checked at
+  gulp time and is used up by it. After `GulpHold`: saved → `GulpSpit` as before; else `RexLoss {victim, x, y}` (all)
+  and `TableRules.loseBall(ps, "Rex")` (Balls −1, `BallLost`, then `BallReady` or OUT) — the victim's client drops the
+  held ball. Gulp immunity `Rex.GulpImmunity` (10 s) after every launch, rescue and saved spit.
+- **Bump:** Play `Bump (otherSlot, x, y, t, vt)` as in 16.4 (pair cap shared by both reporters). **KNOCKOUT** in
+  `loseBall` on a real loss: `Knockout {bumper, victim, points, bumperName, victimName}` to both players.
+- **Hits:** `PostHit`, `BumperHit C` (100, x2 GIANT) and `BumperHit Nest` (Nest Skull 250, no GIANT x2) share
+  `HitMaxPerSec` with bumpers and slings, and are refused as `Slow` when every tracked sample within 0.35 s of t is
+  below `HitMinSpeed` (25).
+- **Ghosts:** frame `tier` = tier ≥ 3 at any range, revealed, inside the viewer's tint range (+ PosSlack) or LANTERN;
+  `species` only when revealed or LANTERN; `Warm` is never set. `GhostCallout {tier, private}` on a tier ≥ 5 spawn (to
+  players with `InRound`; a Lure's to its owner). Beacons are client-side (Hunt/Ghosts) from the frame tier.
+  RevealRange 32, FadeAfterReveal 16, AssistRange 32.
+- **Abilities:** `Shop.Abilities` items (kind "ability"); `Equip` toggles it, refused in a run (`InRound`). Locked into
+  `run.ability` at entry (attribute `Ability`). Ghost Sense: tint 85 + reveal 40 (server: tier stream and reveals).
+  Long Save: ball save 12. Iron Shell: the client sim multiplies rival pushes on its own ball by
+  `Abilities.IronShellKnockMult` when its `Ability` attribute is `ab_ironshell` (WP-Table).
+- **Potions:** `RespawnTime` 40, at most `MaxOnTable` (2) shared flasks; a due pad waits.
+- **Round board:** `RoundBoard {top = {{userId, name, points, balls, out}}}` to everyone at `Pvp.BoardHz` (2 Hz) while
+  Playing, best first (all entered players still here). The attributes stay as a fallback.
+- **First round:** the Rare Lure spawns `Onboarding.FirstLureDelay` (5 s) after the first launch.
 
 ### 16.6 Test hooks (rev 4, `Game.Test`)
 ```lua

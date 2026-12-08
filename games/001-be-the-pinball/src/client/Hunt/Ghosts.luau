@@ -275,7 +275,74 @@ local function detect(now: number)
 	end
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- rev 4 (gdd 26.7): beacons. An unrevealed ghost of tier >= Ghost.BeaconMinTier carries a tier-coloured Beam pillar,
+-- 40 studs tall, Width0 3 -> Width1 0.5, LightEmission 1, Transparency 0.4, until it's revealed or gone.
+---------------------------------------------------------------------------------------------------------------------
+type Beacon = { part: BasePart, a0: Attachment, a1: Attachment, beam: Beam, tier: number }
+local beacons: { [number]: Beacon } = {}
+
+local function newBeacon(tier: number): Beacon
+	local part = Instance.new("Part")
+	part.Name = "GhostBeacon"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.new(0.2, 0.2, 0.2)
+	local a0 = Instance.new("Attachment")
+	a0.Parent = part
+	local a1 = Instance.new("Attachment")
+	a1.Parent = part
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Width0 = 3
+	beam.Width1 = 0.5
+	beam.LightEmission = 1
+	beam.Transparency = NumberSequence.new(0.4)
+	beam.FaceCamera = true
+	beam.Segments = 1
+	local look = themeTier(tier)
+	beam.Color = ColorSequence.new(if look then look.HighlightOutline else Color3.fromRGB(255, 220, 120))
+	beam.Parent = part
+	part.Parent = fxFolder
+	return { part = part, a0 = a0, a1 = a1, beam = beam, tier = tier }
+end
+
+local function stepBeacons()
+	local minTier = Config.Ghost.BeaconMinTier or 5
+	local seen: { [number]: boolean } = {}
+	for id, e in ctx.entities do
+		if not ctx.has(e, F.Rex) and not ctx.has(e, F.Revealed) and type(e.tier) == "number" and e.tier >= minTier then
+			seen[id] = true
+			local b = beacons[id]
+			if b and b.tier ~= e.tier then
+				b.part:Destroy()
+				b = nil
+			end
+			if not b then
+				b = newBeacon(e.tier)
+				beacons[id] = b
+			end
+			local bb = b :: Beacon
+			local base = ctx.toWorld(e.x, e.y, 1)
+			bb.part.CFrame = CFrame.new(base)
+			bb.a0.WorldPosition = base
+			bb.a1.WorldPosition = ctx.toWorld(e.x, e.y, 41)
+		end
+	end
+	for id, b in beacons do
+		if not seen[id] then
+			b.part:Destroy()
+			beacons[id] = nil
+		end
+	end
+end
+
 function Ghosts.Step(_dt: number)
+	stepBeacons()
 	local now = os.clock()
 	render(now)
 	detect(now)

@@ -39,7 +39,7 @@ local function sampleNear(ps: PState, vt: number): Registry.Sample?
 	local best, bestD = nil, math.huge
 	for _, s in ps.track do
 		local d = math.abs(s.t - vt)
-		if d < bestD then
+		if d <= bestD then -- ties: the newest sample wins
 			best, bestD = s, d
 		end
 	end

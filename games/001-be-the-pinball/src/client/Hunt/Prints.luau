@@ -8,7 +8,7 @@ local ctx: any = nil
 local Config: any = nil
 local F: any = nil
 
-type Print = { model: Model, x: number, y: number, born: number, warm: boolean, key: string, parts: { BasePart } }
+type Print = { model: Model, x: number, y: number, born: number, warm: boolean, tier: number, key: string, parts: { BasePart } }
 type Trail = { lastAt: number, lastX: number, lastY: number, side: number, prints: { Print } }
 
 local trails: { [string]: Trail } = {}
@@ -47,7 +47,7 @@ local function newPrint(): Print
 			table.insert(parts, d)
 		end
 	end
-	return { model = model, x = 0, y = 0, born = 0, warm = false, key = "", parts = parts }
+	return { model = model, x = 0, y = 0, born = 0, warm = false, tier = 0, key = "", parts = parts }
 end
 
 local function acquire(): Print?
@@ -77,7 +77,7 @@ local function releasePrint(p: Print)
 	table.insert(pool, p)
 end
 
-local function stamp(key: string, tr: Trail, x: number, y: number, heading: number, warm: boolean, now: number)
+local function stamp(key: string, tr: Trail, x: number, y: number, heading: number, tier: number, now: number)
 	local p = acquire()
 	if not p then
 		return
@@ -85,7 +85,7 @@ local function stamp(key: string, tr: Trail, x: number, y: number, heading: numb
 	tr.side = -tr.side
 	local off = 1.2 * tr.side
 	local px, py = x + math.cos(heading + math.pi / 2) * off, y + math.sin(heading + math.pi / 2) * off
-	p.x, p.y, p.born, p.warm, p.key = px, py, now, warm, key
+	p.x, p.y, p.born, p.tier, p.warm, p.key = px, py, now, tier, tier >= 3, key
 	p.model:PivotTo(ctx.dinoCFrame(px, py, 0.06, heading))
 	p.model.Parent = folder
 	table.insert(tr.prints, p)
@@ -94,7 +94,7 @@ local function stamp(key: string, tr: Trail, x: number, y: number, heading: numb
 	end
 end
 
-local function track(key: string, x: number, y: number, heading: number, warm: boolean, now: number)
+local function track(key: string, x: number, y: number, heading: number, tier: number, now: number)
 	local tr = trails[key]
 	if not tr then
 		tr = { lastAt = -100, lastX = x, lastY = y, side = 1, prints = {} }
@@ -105,7 +105,7 @@ local function track(key: string, x: number, y: number, heading: number, warm: b
 	if now - t.lastAt >= Config.Ghost.PrintInterval and moved > 1 then
 		t.lastAt = now
 		t.lastX, t.lastY = x, y
-		stamp(key, t, x, y, heading, warm, now)
+		stamp(key, t, x, y, heading, tier, now)
 	end
 end
 
@@ -113,17 +113,22 @@ function Prints.Step(_dt: number)
 	local now = os.clock()
 	local active: { [string]: boolean } = {}
 	for id, e in ctx.entities do
+		-- rev 4: the Rex is always visible and leaves no prints
+		if ctx.has(e, F.Rex) then
+			continue
+		end
 		local key = tostring(id)
 		active[key] = true
-		local warm = ctx.has(e, F.Warm) or ctx.has(e, F.Rex)
-		track(key, e.x, e.y, e.heading, warm, now)
+		-- rev 4 (gdd 26.7): the server sends the tier for Rare+ at any range, and for the rest inside the tint range
+		track(key, e.x, e.y, e.heading, if type(e.tier) == "number" then e.tier else 0, now)
 	end
 	for key, x in ctx.extras do
 		active[key] = true
-		track(key, x.x, x.y, x.heading, x.warm, now)
+		track(key, x.x, x.y, x.heading, 0, now)
 	end
 	-- Colour and fade every print by the own ball's distance.
-	local plain, warmC, farT, midT = colors()
+	local plain, _warmC, farT, midT = colors()
+	local tiers = ctx.Theme and ctx.Theme.TiersByIndex
 	local ball = ctx.ball()
 	local r = ctx.radius()
 	local fade = Config.Ghost.PrintFade
@@ -142,8 +147,9 @@ function Prints.Step(_dt: number)
 			if inTint then
 				nearNow = true
 			end
-			local base = if inTint then midT else farT
-			local color = if inTint and p.warm then warmC else plain
+			local base = if inTint or p.tier >= 3 then midT else farT
+			local look = if p.tier > 0 and tiers then tiers[p.tier] else nil
+			local color = if look then look.HighlightOutline else plain
 			local tr2 = base + (1 - base) * (age / fade)
 			for _, part in p.parts do
 				part.Color = color
@@ -161,7 +167,7 @@ function Prints.Step(_dt: number)
 				px, py = last.x, last.y
 			end
 			-- x, y: the newest print (table coordinates), for the 3D whisper.
-			ctx.fire("FootprintsNear", { id = id or key, warm = warm, x = px, y = py })
+			ctx.fire("FootprintsNear", { id = id or key, warm = warm, tier = if last then last.tier else 0, x = px, y = py })
 		end
 		if not active[key] and #tr.prints == 0 then
 			trails[key] = nil

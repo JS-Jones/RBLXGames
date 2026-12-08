@@ -445,7 +445,7 @@ function Hunt.GetVisible(): { { id: number, x: number, y: number, species: strin
 	for _, e in ctx.entities :: { [number]: Entity } do
 		local rex = ctx.has(e, HuntWire.Flag.Rex)
 		local revealed = ctx.has(e, HuntWire.Flag.Revealed) or (rex and ctx.has(e, HuntWire.Flag.RexVisible))
-		if revealed or (lantern and (e.tier > 0 or rex)) then
+		if revealed or (lantern and ((e.tier > 0 and e.species > 0) or rex)) then
 			table.insert(out, {
 				id = e.id,
 				x = e.x,
