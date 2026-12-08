@@ -130,7 +130,7 @@ local function finish(myToken: number)
 		end
 	end
 	if Camera.getMode() == "Intro" then
-		Camera.setMode(if Ctx.inGame then "Play" else "Hub")
+		Camera.setMode(if Ctx.inGame then "Play" else "Lobby")
 	end
 end
 

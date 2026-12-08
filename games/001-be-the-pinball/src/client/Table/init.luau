@@ -12,7 +12,7 @@
 	TableClient.SetTimeScale(scale, seconds?)                        -- slow motion; nil seconds = until reset
 	TableClient.GetViewTime(): number                                -- server time - Net.InterpDelay, slow-motion aware
 	TableClient.SetAttractor(x, y, range, accel) / ClearAttractor()
-	TableClient.SetCameraMode("Intro" | "Hub" | "Play" | "Nest" | "Ramp")
+	TableClient.SetCameraMode("Intro" | "Lobby" | "Hub" | "Play" | "Nest" | "Ramp")   -- Lobby: Custom on the Humanoid
 	TableClient.Shake(amplitude, seconds) / Punch(fovDeg, seconds) / SetRumble(c)
 	TableClient.IsTouch(): boolean
 	TableClient.SetInputEnabled(enabled)
@@ -136,7 +136,7 @@ local function connectServerEvents()
 		Ctx.overToken = token
 		task.delay(Config.Game.GameOverDelay + Config.Game.GameOverCardTime, function()
 			if Ctx.overToken == token and not Ctx.inGame then
-				Camera.setMode("Hub")
+				Camera.setMode("Lobby")
 			end
 		end)
 	end)
@@ -148,7 +148,7 @@ local function connectServerEvents()
 				Sim.reset(sim)
 			end
 			if not Intro.isPlaying() then
-				Camera.setMode("Hub")
+				Camera.setMode("Lobby")
 			end
 			return
 		end
@@ -364,31 +364,10 @@ local function frame(dt: number)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Join sequence (contract 8.1 / 8.2)
+-- Join sequence (GDD 26.3 / 26.11): every player, new or returning, joins on the Rim terrace. The 2.0 s Return swoop
+-- plays, then the Lobby camera follows the avatar. Round entry is server-driven (round start, the PLAY pad or the HUD
+-- PLAY button), so the client never asks to play here; GameStart / BallReady switch the camera to Play.
 ---------------------------------------------------------------------------------------------------------------------
-local function requestPlay()
-	for _ = 1, 15 do
-		if Ctx.inGame then
-			return
-		end
-		local hub = Ctx.remote("Hub", 10)
-		if hub and hub:IsA("RemoteFunction") then
-			local ok, res = pcall(function()
-				return (hub :: RemoteFunction):InvokeServer("Play")
-			end)
-			if ok and type(res) == "table" and (res.ok == true or res.reason == "InGame") then
-				return
-			end
-		end
-		task.wait(1)
-	end
-	Ctx.warnOnce("play", "Hub(Play) did not start a game; showing the hub")
-	if not Ctx.inGame then
-		Camera.setMode("Hub")
-		Bus.Fire("ShowHub", {})
-	end
-end
-
 local function joinSequence()
 	local player = Ctx.player
 	local deadline = os.clock() + 15
@@ -398,23 +377,11 @@ local function joinSequence()
 	if Ctx.inGame then
 		return
 	end
-	local gamesPlayed = player:GetAttribute("GamesPlayed")
-	local game1 = player:GetAttribute("Game1") == true or gamesPlayed == 0 or gamesPlayed == nil
-	if game1 then
-		Intro.play("First", function()
-			if not Ctx.inGame then
-				Camera.setMode("Play")
-				task.spawn(requestPlay)
-			end
-		end)
-	else
-		Intro.play("Return", function()
-			if not Ctx.inGame then
-				Camera.setMode("Hub")
-				Bus.Fire("ShowHub", {})
-			end
-		end)
-	end
+	Intro.play("Return", function()
+		if not Ctx.inGame then
+			Camera.setMode("Lobby")
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 --!strict
 --[[
 	Table/Camera: the scripted camera (GDD 7; design/contract.md 4.2 step 7). Owner: gameplay-engineer (WP-Table).
-	The camera is always Scriptable (set every frame, so the parked character is never seen and nothing else can take
-	the camera back).
+	The camera is Scriptable (set every frame, so the parked character is never seen and nothing else can take the
+	camera back), except in "Lobby", where the default Custom camera follows the walking avatar.
 
 	Modes:
 	  "Play"  CameraMath.target (Plunger mode while the ball is in the plunger, Auto otherwise), then critically damped
@@ -45,7 +45,7 @@ local C = Config.Camera
 local HUB_PERIOD = 30
 local BLEND_TIME = 0.7
 
-local mode = "Hub"
+local mode = "Lobby"
 local drivers: { [string]: () -> (CFrame?, number?) } = {}
 local lastCF: CFrame? = nil
 local lastFov = C.FovDesktop
