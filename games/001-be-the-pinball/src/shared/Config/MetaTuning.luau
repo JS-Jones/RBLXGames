@@ -314,6 +314,7 @@ M.Validation = {
 	StrikesToReset = 3,
 	StrikeWindow = 10,
 	BumperMaxPerSec = 12,
+	BumperCooldownSlack = 0.03, -- QA-16: the per-bumper cooldown (claim t) allows this much frame/jitter slack
 	TablePointsPerSecMax = 6000,
 	TrackWindow = 1.5, -- seconds of ball reports kept per player
 	EventTimeFuture = 0.25, -- an event's t may be at most this far ahead of the server clock

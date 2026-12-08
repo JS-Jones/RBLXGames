@@ -144,6 +144,7 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		reactionFossils = 0,
 		maxFriends = if Sys.Social then Sys.Social.friendCount(ps) else 0,
 		maxActive = Registry.nonAfkCount(),
+		bumperT = {},
 		giantBumpers = 0,
 		extrasPaid = {},
 		firstLaunchDone = false,
@@ -264,7 +265,7 @@ function TableRules.onFlipHit(ps: PState, side: string, perfect: boolean, x: num
 	return true, nil
 end
 
-function TableRules.onBumper(ps: PState, id: string, x: number, y: number, _t: number): (boolean, string?)
+function TableRules.onBumper(ps: PState, id: string, x: number, y: number, t: number): (boolean, string?)
 	local run = ps.run
 	if not run or run.state ~= "Play" then
 		return false, "State"
@@ -275,12 +276,17 @@ function TableRules.onBumper(ps: PState, id: string, x: number, y: number, _t: n
 	if math.sqrt(dx * dx + dy * dy) > b.r + r + V.ElementSlack then
 		return false, "Far"
 	end
-	if not RateLimit.window(ps, "Bumper" .. id, 1, Config.Bumper.Cooldown) then
+	-- QA-16: the per-bumper cooldown runs on the claim's own t (already inside the Track time window), like the sim,
+	-- with BumperCooldownSlack for frame quantisation. Claims per bumper must move forward in t, and the arrival-time
+	-- cap (BumperMaxPerSec) still bounds the total, so the slack can't be farmed.
+	local lastT = run.bumperT[id]
+	if lastT and t < lastT + Config.Bumper.Cooldown - V.BumperCooldownSlack then
 		return false, "Rate"
 	end
 	if not RateLimit.window(ps, "BumperAll", V.BumperMaxPerSec, 1) then
 		return false, "Rate"
 	end
+	run.bumperT[id] = t
 	touched(run)
 	local flag = if id == "L" then Track.OrbFlag.FlashBumperL elseif id == "R" then Track.OrbFlag.FlashBumperR else Track.OrbFlag.FlashNest
 	ps.orbFlags = bit32.bor(ps.orbFlags, flag)
