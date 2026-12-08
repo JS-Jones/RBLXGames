@@ -54,6 +54,8 @@ function Reporter.busFromEvent(ev: Sim.SimEvent): (string?, { [string]: any }?)
 		return "BumperHit", { bumperId = ev.id, giant = Sim.isGiant(sim), tiny = Sim.isTiny(sim) }
 	elseif kind == "PostHit" then
 		return "PostHit", { postId = ev.id, giant = Sim.isGiant(sim), tiny = Sim.isTiny(sim) }
+	elseif kind == "RivalBump" then
+		return "RivalBump", { slot = ev.slot, speed = ev.speed or 0, giant = Sim.isGiant(sim) }
 	elseif kind == "SlingHit" then
 		return "SlingHit", { side = ev.side }
 	elseif kind == "LaneRoll" then
@@ -123,6 +125,10 @@ function Reporter.process(events: { Sim.SimEvent }, frameServerNow: number)
 			end
 		end
 		local serverT = frameServerNow - math.max(0, simT - ev.t)
+		if ev.kind == "RivalBump" then
+			-- the rival was drawn (and collided) at view time: server time - InterpDelay - the slow-motion lag
+			ev.vt = serverT - Config.Net.InterpDelay - Ctx.viewLag
+		end
 		local kind, args = Wire.playFromEvent(ev :: any, serverT)
 		if kind then
 			Ctx.play(kind, table.unpack(args))

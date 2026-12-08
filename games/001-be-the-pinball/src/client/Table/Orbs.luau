@@ -19,8 +19,11 @@
 	Decor: companions (Table/Companions) on every orb; the crown (Models.Crown + a gold Beam pillar, Theme.Crown.Pillar)
 	on GameState.CrownHolder's orb (hidden for game-1 clients; Bus "CrownOrb" {holder} when it moves, for the UI);
 	the CrownShield ball until its untilT; the ball-save halo (Theme.Fx.BallSaveHalo) on your own orb.
-	GIANT contact claims: own ball GIANT and within 12 + rOther + 2 of a remote Play orb -> Play("GiantTouch", slot,
+	GIANT contact claims: own ball GIANT and within rOwn + rOther + 2 of a remote Play orb -> Play("GiantTouch", slot,
 	x, y, t), at most once per second per target.
+	Rival collisions (GDD 26.5): every frame the remote orbs in Play go to Sim.setRivals (not for SNAP_GRACE after a
+	snap, nor while extrapolated past Net.ExtrapolateMax); the Ability attribute "ab_ironshell" sets the sim's
+	knockMult to Abilities.IronShellKnockMult.
 
 	Orbs.init()
 	Orbs.updateOwn(dt) / Orbs.updateRemote(dt)
@@ -90,6 +93,9 @@ type Remote = {
 	tag: BillboardGui?,
 	tagLabel: TextLabel?,
 	giantAt: number,
+	prevX: number?, -- last frame's drawn position (snap detection for rival collisions)
+	prevY: number?,
+	solidAfter: number?, -- os.clock(): not collidable before this (just snapped)
 }
 
 local inited = false
@@ -695,8 +701,21 @@ local function ensureTag(r: Remote, v: Visual, p: Player)
 	r.tagLabel = l
 end
 
+-- GDD 26.5 rival collisions: rivals in Play are solid for our sim, except right after a snap (SNAP_GRACE) or while
+-- their stream is extrapolated past Net.ExtrapolateMax (we'd be colliding with a guess)
+local SNAP_GRACE = 0.2
+local rivals: { Sim.Rival } = {}
+local knockMult = 1
+
 function Orbs.updateRemote(dt: number)
 	local clock = os.clock()
+	table.clear(rivals)
+	local ability = Ctx.player and Ctx.player:GetAttribute("Ability")
+	local wantKnock = if ability == "ab_ironshell" then ((Config :: any).Abilities or {}).IronShellKnockMult or 0.7 else 1
+	if wantKnock ~= knockMult then
+		knockMult = wantKnock
+		Sim.setRules(Ctx.sim, { knockMult = wantKnock })
+	end
 	if clock - slotScanAt > 1 then
 		slotScanAt = clock
 		scanSlots()
@@ -789,7 +808,20 @@ function Orbs.updateRemote(dt: number)
 					r.tagLabel.Text = want
 				end
 			end
-			remoteBalls[p.UserId] = { x = x, y = y, radius = rad, state = stateName }
+			remoteBalls[p.UserId] = { x = x, y = y, vx = vx, vy = vy, radius = rad, state = stateName }
+			if r.prevX and ((x - r.prevX) ^ 2 + (y - (r.prevY :: number)) ^ 2) > NET.SnapDistance * NET.SnapDistance then
+				r.solidAfter = clock + SNAP_GRACE
+			end
+			r.prevX, r.prevY = x, y
+			local newest = r.samples[#r.samples]
+			if
+				stateName == "Play"
+				and clock >= (r.solidAfter or 0)
+				and newest
+				and vt - newest.t <= NET.ExtrapolateMax
+			then
+				table.insert(rivals, { slot = slot, x = x, y = y, vx = vx, vy = vy, r = rad })
+			end
 			-- GIANT contact claim
 			if
 				Ctx.inGame
@@ -799,7 +831,7 @@ function Orbs.updateRemote(dt: number)
 				and clock - r.giantAt >= 1
 			then
 				local dx, dy = sim.x - x, sim.y - y
-				local reach = 12 + rad + 2
+				local reach = sim.radius + rad + 2 -- GDD 26.8: the GIANT radius is now 7.2 (8.8 MegaGrow)
 				if dx * dx + dy * dy <= reach * reach then
 					r.giantAt = clock
 					Ctx.play("GiantTouch", slot, sim.x, sim.y, Ctx.serverNow())
@@ -807,6 +839,7 @@ function Orbs.updateRemote(dt: number)
 			end
 		end
 	end
+	Sim.setRivals(sim, rivals)
 	updateDecor()
 end
 

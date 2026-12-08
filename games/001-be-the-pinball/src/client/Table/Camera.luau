@@ -10,6 +10,9 @@
 	          view blends (RampBlendBack s) to a chase camera RampFollowBack behind and RampFollowUp above the orb.
 	  "Ramp"  the chase camera only.
 	  "Hub"   a 30 s ping-pong drift between Anchors.HubCameraA and HubCameraB.
+	  "Spectate" (contract 16.2, OUT and still on the table) the Play camera (same springs and framing) on the ball that
+	          Camera.setSpectateSource returns (Table/init: the round leader, tap to cycle); the Hub drift while there
+	          is none.
 	  "Lobby" (GDD 26.3, the Rim terrace) the default Custom camera on the local Humanoid, so the avatar walks and the
 	          player looks around normally. Used whenever the player is not in a round (RoundState Lobby or Results,
 	          or OUT and back on the terrace). While the character is missing, dead or parked (root anchored) it falls
@@ -24,6 +27,7 @@
 	Camera.update(dt)
 	Camera.setMode(mode) / Camera.getMode(): string
 	Camera.setDriver(mode, fn: (() -> (CFrame?, number?))?)   -- pose + vertical FOV for "Intro" / "Nest"
+	Camera.setSpectateSource(fn: (() -> (number?, number?, number?))?)  -- the followed ball (x, y, vy) or nil
 	Camera.playPose(): (CFrame, number)                       -- the live Play target pose (no springs; intro blend-in)
 	Camera.shake(amplitude, seconds) / Camera.punch(fovDeg, seconds) / Camera.setRumble(c)
 ]]
@@ -91,7 +95,27 @@ local function aspect(cam: Camera): number
 	return vp.X / vp.Y
 end
 
+local spectateSource: (() -> (number?, number?, number?))? = nil
+
+local function spectateBall(): (number?, number?, number?)
+	local fn = spectateSource
+	if not fn then
+		return nil, nil, nil
+	end
+	local ok, x, y, vy = pcall(fn)
+	if ok and type(x) == "number" and type(y) == "number" then
+		return x, y, if type(vy) == "number" then vy else 0
+	end
+	return nil, nil, nil
+end
+
 local function ballInput(): (number, number, number, string)
+	if mode == "Spectate" then
+		local x, y, vy = spectateBall()
+		if x then
+			return x :: number, y :: number, vy :: number, "Auto"
+		end
+	end
 	local sim = Ctx.sim
 	local st = sim.state
 	if st == "Off" or st == "Tunnel" or st == "Nest" then
@@ -279,7 +303,7 @@ function Camera.setMode(m: string)
 	if type(m) ~= "string" or m == mode then
 		return
 	end
-	if m ~= "Play" and m ~= "Hub" and m ~= "Lobby" and m ~= "Intro" and m ~= "Nest" and m ~= "Ramp" then
+	if m ~= "Play" and m ~= "Hub" and m ~= "Lobby" and m ~= "Spectate" and m ~= "Intro" and m ~= "Nest" and m ~= "Ramp" then
 		return
 	end
 	local prev = mode
@@ -293,13 +317,17 @@ function Camera.setMode(m: string)
 		blendT = 0
 		blendDur = BLEND_TIME
 	end
-	if m == "Play" and prev ~= "Ramp" then
+	if (m == "Play" and prev ~= "Ramp") or m == "Spectate" then
 		springInit = false
 		rampW = 0
 	end
 	if m ~= "Play" and m ~= "Ramp" then
 		restoreFades()
 	end
+end
+
+function Camera.setSpectateSource(fn: (() -> (number?, number?, number?))?)
+	spectateSource = fn
 end
 
 function Camera.setDriver(m: string, fn: (() -> (CFrame?, number?))?)
@@ -372,9 +400,9 @@ function Camera.update(dt: number)
 	end
 	local cf: CFrame? = nil
 	local fov: number? = nil
-	if mode == "Play" or mode == "Ramp" then
+	if mode == "Play" or mode == "Ramp" or (mode == "Spectate" and spectateBall() ~= nil) then
 		cf, fov = playCF(cam, dt)
-	elseif mode == "Hub" or mode == "Lobby" then
+	elseif mode == "Hub" or mode == "Lobby" or mode == "Spectate" then
 		cf, fov = hubCF()
 	else
 		local fn = drivers[mode]

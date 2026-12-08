@@ -12,7 +12,8 @@
 	TableClient.SetTimeScale(scale, seconds?)                        -- slow motion; nil seconds = until reset
 	TableClient.GetViewTime(): number                                -- server time - Net.InterpDelay, slow-motion aware
 	TableClient.SetAttractor(x, y, range, accel) / ClearAttractor()
-	TableClient.SetCameraMode("Intro" | "Lobby" | "Hub" | "Play" | "Nest" | "Ramp")   -- Lobby: Custom on the Humanoid
+	TableClient.SetCameraMode("Intro" | "Lobby" | "Spectate" | "Hub" | "Play" | "Nest" | "Ramp")
+		-- Lobby: Custom on the Humanoid; Spectate: OUT, following the round leader (tap to cycle, Bus "SpectateTarget")
 	TableClient.Shake(amplitude, seconds) / Punch(fovDeg, seconds) / SetRumble(c)
 	TableClient.IsTouch(): boolean
 	TableClient.SetInputEnabled(enabled)
@@ -221,6 +222,12 @@ local function connectServerEvents()
 			Sim.release(sim, num(p.x, sim.x), num(p.y, sim.y), num(p.vx, 0), num(p.vy, 0))
 		end
 	end
+	-- contract 16.5: the Rex kept our ball (no save): drop it; the server's BallReady or GameOver follows
+	Bus.On("RexLoss", function(p)
+		if isMe(p.victim) and (sim.state == "Held" or sim.state == "Play") then
+			Sim.reset(sim)
+		end
+	end)
 	Bus.On("GulpSpit", function(p)
 		if isMe(p.victim) then
 			releaseFrom(p)
@@ -373,6 +380,99 @@ local function frame(dt: number)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Spectate (contract 16.2): while OUT on the table the camera follows the round leader (the most CyclePoints among
+-- players still in the round with a ball on the table); a tap or click, FLIP on a gamepad, or Space cycles to the
+-- next. Bus "SpectateTarget" { userId, name } (userId 0 = none) when the followed ball changes, for the UI label.
+---------------------------------------------------------------------------------------------------------------------
+local spectateId = 0
+local spectateAnnounced = -1
+
+local function spectateList(): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= Ctx.player and p:GetAttribute("InRound") == true and p:GetAttribute("Out") ~= true then
+			local b = Orbs.getRemoteBall(p.UserId)
+			if b and b.state ~= "Off" then
+				table.insert(list, p)
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		local pa, pb = a:GetAttribute("CyclePoints"), b:GetAttribute("CyclePoints")
+		pa = if type(pa) == "number" then pa else 0
+		pb = if type(pb) == "number" then pb else 0
+		if pa ~= pb then
+			return pa > pb
+		end
+		return a.UserId < b.UserId
+	end)
+	return list
+end
+
+local function announceSpectate(p: Player?)
+	local id = if p then p.UserId else 0
+	if id ~= spectateAnnounced then
+		spectateAnnounced = id
+		Bus.Fire("SpectateTarget", { userId = id, name = if p then p.DisplayName else "" })
+	end
+end
+
+local function spectateSource(): (number?, number?, number?)
+	local list = spectateList()
+	local target: Player? = nil
+	for _, p in list do
+		if p.UserId == spectateId then
+			target = p
+			break
+		end
+	end
+	target = target or list[1]
+	spectateId = if target then target.UserId else 0
+	announceSpectate(target)
+	if not target then
+		return nil, nil, nil
+	end
+	local b = Orbs.getRemoteBall(target.UserId)
+	if not b then
+		return nil, nil, nil
+	end
+	return b.x, b.y, b.vy or 0
+end
+
+local function cycleSpectate()
+	local list = spectateList()
+	if #list == 0 then
+		return
+	end
+	local idx = 0
+	for i, p in list do
+		if p.UserId == spectateId then
+			idx = i
+			break
+		end
+	end
+	spectateId = list[idx % #list + 1].UserId
+end
+
+local function startSpectate()
+	Camera.setSpectateSource(spectateSource)
+	UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
+		if processed or Camera.getMode() ~= "Spectate" then
+			return
+		end
+		local t = io.UserInputType
+		if
+			t == Enum.UserInputType.MouseButton1
+			or t == Enum.UserInputType.Touch
+			or io.KeyCode == Enum.KeyCode.ButtonA
+			or io.KeyCode == Enum.KeyCode.Space
+		then
+			cycleSpectate()
+		end
+	end)
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Join sequence (GDD 26.3 / 26.11): every player, new or returning, joins on the Rim terrace. The 2.0 s Return swoop
 -- plays, then the Lobby camera follows the avatar. Round entry is server-driven (round start, the PLAY pad or the HUD
 -- PLAY button), so the client never asks to play here; GameStart / BallReady switch the camera to Play.
@@ -429,6 +529,7 @@ function TableClient.Start()
 	stage("init:Intro", Intro.init)
 	connectServerEvents()
 	RunService:BindToRenderStep("BTP_Table", Enum.RenderPriority.Camera.Value, frame)
+	startSpectate()
 	task.spawn(joinSequence)
 end
 

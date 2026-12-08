@@ -20,6 +20,8 @@
 		-- which k make the Spine Ramp (RampEnter within 2.5 s)? steps = the longest contiguous run of such k.
 	Checks.layout() -> { problems }
 	Checks.perf({ seconds }) -> { msPerSimSecond, msPerFrameAt60 }
+	Checks.rivalBump() -> { cases }   -- GDD 26.5 two-ball pushes: equal head-on, GIANT 3.24x, Iron Shell x0.7, the
+	                                    minimum separation, no pass-through at 600 studs/s, and the no-rival baseline
 	Checks.runAll({ quick }?) -> { [name] = result }
 	Checks.randomFreePoint(rng, radius, layout?) -> (x, y)   -- shared with Sim/Bot
 ]]
@@ -914,6 +916,93 @@ function Checks.layout(): Result
 	return {
 		ok = #problems == 0,
 		detail = if #problems == 0 then "layout clear" else table.concat(problems, "; "),
+		problems = problems,
+	}
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- GDD 26.5: rival pushes (two balls, no table: Layout.Empty)
+---------------------------------------------------------------------------------------------------------------------
+-- our ball (radius ownR) at (0, 150) moving ownVX; a rival (rivR) gap studs to its right moving rivVX; 0.1 s of sim.
+-- Returns our vx after, our x after, the rival's x at the end, and the RivalBump count.
+local function bumpCase(ownR: number, rivR: number, ownVX: number, rivVX: number, knock: number, gap: number)
+	local sim = Sim.new({ layout = Layout.Empty })
+	Sim.setRules(sim, { knockMult = knock })
+	Sim.release(sim, 0, 150, ownVX, 0)
+	sim.radius, sim.targetRadius = ownR, ownR
+	local rx = ownR + rivR + gap
+	local bumps = 0
+	for _ = 1, 24 do
+		-- the runtime re-sends rivals every frame; here every step, at the rival's true position
+		Sim.setRivals(sim, { { slot = 7, x = rx, y = 150, vx = rivVX, vy = 0, r = rivR } })
+		Sim.step(sim)
+		rx += rivVX * STEP
+		for _, ev in Sim.takeEvents(sim) do
+			if ev.kind == "RivalBump" then
+				bumps += 1
+			end
+		end
+	end
+	return sim.vx, sim.x, rx, bumps
+end
+
+function Checks.rivalBump(): Result
+	local cases = {}
+	local problems: { string } = {}
+	local function case(name: string, ok: boolean, detail: string)
+		table.insert(cases, { name = name, ok = ok, detail = detail })
+		if not ok then
+			table.insert(problems, name .. ": " .. detail)
+		end
+	end
+	local R, G = Config.Ball.Radius, Config.Ball.GiantRadius
+	local e = ((Config :: any).Pvp or {}).Restitution or 0.9
+	-- equal masses head-on at 100 each: our share of (1 + e) * 200 is half
+	local vx, _, _, bumps = bumpCase(R, R, 100, -100, 1, 1)
+	local want = 100 - (1 + e) * 100
+	case("equal head-on", math.abs(vx - want) < 3 and bumps == 1, string.format("vx %.1f (want %.1f), bumps %d", vx, want, bumps))
+	-- GIANT vs normal: a normal ball hit by a GIANT changes speed 3.24x more than the GIANT does
+	local vxN = bumpCase(R, G, 0, -100, 1, 1)
+	local vxG = bumpCase(G, R, 0, -100, 1, 1)
+	local ratio = math.abs(vxN) / math.max(1e-6, math.abs(vxG))
+	local wantRatio = (G / R) ^ 2
+	case("GIANT mass ratio", math.abs(ratio - wantRatio) < 0.1, string.format("normal hit by GIANT %.1f, GIANT hit by normal %.1f, ratio %.2f (want %.2f)", vxN, vxG, ratio, wantRatio))
+	-- Iron Shell
+	local knock = ((Config :: any).Abilities or {}).IronShellKnockMult or 0.7
+	local vxI = bumpCase(R, R, 0, -100, knock, 1)
+	local vxP = bumpCase(R, R, 0, -100, 1, 1)
+	case("Iron Shell", math.abs(vxI / vxP - knock) < 0.02, string.format("push %.1f vs %.1f (x%.2f, want x%.2f)", vxI, vxP, vxI / vxP, knock))
+	-- a slow touch still separates at the minimum speed (both clients together)
+	local minSep = ((Config :: any).Pvp or {}).MinSepSpeed or 40
+	local vxS = bumpCase(R, R, 0, -10, 1, 0.5)
+	local wantS = -(10 + minSep) / 2
+	case("minimum separation", math.abs(vxS - wantS) < 2, string.format("vx %.1f (want %.1f)", vxS, wantS))
+	-- 600 studs/s closing speed: our ball never ends up past the rival
+	local _, x, rx = bumpCase(R, R, 300, -300, 1, 1)
+	case("no pass-through", x < rx, string.format("own x %.1f, rival x %.1f", x, rx))
+	-- no rivals: bit-for-bit the solo sim (setRivals(nil) every step vs never)
+	local a, b = Sim.new({ seed = 11 }), Sim.new({ seed = 11 })
+	Sim.release(a, 0, 250, 40, -30)
+	Sim.release(b, 0, 250, 40, -30)
+	local same = true
+	for i = 1, 240 * 8 do
+		if i % 120 == 0 then
+			Sim.setFlip(a, i % 240 == 0)
+			Sim.setFlip(b, i % 240 == 0)
+		end
+		Sim.setRivals(b, nil)
+		Sim.step(a)
+		Sim.step(b)
+		if a.x ~= b.x or a.y ~= b.y or a.vx ~= b.vx or a.vy ~= b.vy or a.state ~= b.state then
+			same = false
+			break
+		end
+	end
+	case("no-rival baseline", same, if same then "identical for 8 s" else "diverged")
+	return {
+		ok = #problems == 0,
+		detail = if #problems == 0 then "rival pushes ok" else table.concat(problems, "; "),
+		cases = cases,
 		problems = problems,
 	}
 end

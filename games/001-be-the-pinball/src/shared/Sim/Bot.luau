@@ -50,7 +50,8 @@ export type BotReport = {
 	posts: number, -- PostHit events (GDD 26.10)
 	slings: number,
 	lanes: number,
-	ramps: number,
+	ramps: number, -- RampEnter events (a combo chain counts every ramp)
+	rampBalls: number, -- balls that made the ramp at least once (GDD 26.6: "ramp 8-25% of Competent balls")
 	stuckKicks: number,
 	rescues: number,
 	drainsCenter: number,
@@ -125,6 +126,7 @@ function Bot.play(opts: BotOptions): BotReport
 	local hitLag: { number } = table.create(21, 0)
 	local perfectByLag: { number } = table.create(21, 0)
 	local reached, sumMaxY, drainsCenter, drainsOutlane, skillShots = 0, 0, 0, 0, 0
+	local rampBalls = 0
 	local P = Config.Plunger
 
 	for ball = 1, balls do
@@ -246,6 +248,9 @@ function Bot.play(opts: BotOptions): BotReport
 			reached += 1
 		end
 		sumMaxY += maxY
+		if sim.stats.ramps > 0 then
+			rampBalls += 1
+		end
 		for k in totals do
 			(totals :: any)[k] += (sim.stats :: any)[k]
 		end
@@ -280,6 +285,7 @@ function Bot.play(opts: BotOptions): BotReport
 		slings = totals.slings,
 		lanes = totals.lanes,
 		ramps = totals.ramps,
+		rampBalls = rampBalls,
 		stuckKicks = totals.stuckKicks,
 		rescues = totals.rescues,
 		drainsCenter = drainsCenter,

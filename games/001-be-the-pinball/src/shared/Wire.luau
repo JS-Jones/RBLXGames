@@ -19,6 +19,8 @@
 		-- contract 16.4: BumperHit (id "L" | "R" | "C" | "Nest", x, y, t), "Nest" = the Nest Skull (250);
 		-- PostHit (postId, x, y, t) with postId a Layout Post circle id (letters and digits, at most 24 chars).
 		-- The server checks the id against Layout and the position against that post.
+		-- RivalBump -> Bump (otherSlot, x, y, t, vt): vt = the rival's view time (ev.vt, server time), clamped into
+		-- [t - 0.5, t] (contract 16.4).
 	Wire.reportFlags(flipHeld, nudging, touchingFlipper, charging): number   -- the BallReport flags
 
 	Frame (little-endian): f64 serverTime, u8 count, then per orb 12 bytes:
@@ -171,6 +173,13 @@ function Wire.playFromEvent(ev: { [string]: any }, serverT: number): (string?, {
 			return nil, {}
 		end
 		return "BumperHit", { id, x, y, t }
+	elseif kind == "RivalBump" then
+		local slot = finite(ev.slot, -1)
+		if slot < 0 or slot > 255 or slot ~= math.floor(slot) then
+			return nil, {}
+		end
+		local vt = math.clamp(finite(ev.vt, t), t - 0.5, t)
+		return "Bump", { slot, x, y, t, vt }
 	elseif kind == "PostHit" then
 		local id = ev.id
 		if type(id) ~= "string" or #id == 0 or #id > 24 or string.find(id, "[^%w]") then

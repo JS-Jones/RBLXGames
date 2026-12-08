@@ -183,7 +183,11 @@ local function box(x0: number, x1: number, y0: number, y1: number): Box
 end
 
 -- bottom of the ramp channel's right wall (the left wall starts at 140); the side opening is the ramp mouth
-local RAMP_SIDE_Y = 155
+-- Round 2 (Flipper.Length 25, RAMP_WALL_L_X -72.5): 168 and no RampPostR. The cradle shots for delays 36-37 cross
+-- x = -58 at y 160-165 and clipped the r 2 post; the bare wall end (r 1) lets them in. Sweep (left window steps,
+-- MakeY 176/180): side 155 with post 3/3; 160-166 4/4 (with or without post); 170 no post 6/3; 168 no post 6 at
+-- 174-178. Bot (3 x 200): 168/178 ramp 24.2%, Competent 50.7 s; 170/176 25.8%; funnel variants 6-8 steps but 37%.
+local RAMP_SIDE_Y = 168
 -- the channel's left wall (GDD 4.3 had -74). Round-2 ruling: the left orbit between RailL (-90) and this wall must pass
 -- a GIANT (r 7.2, 14.4 across): at -72.5 the orbit is 15.5 wide (14.5 at RampPostL), so it no longer wedges there
 local RAMP_WALL_L_X = -72.5
@@ -298,12 +302,11 @@ local function buildDefault(): LayoutData
 
 	-- Spine Ramp channel (left only)
 	addSeg(seg("RampWallL", RAMP_WALL_L_X, 140, RAMP_WALL_L_X, 206, RAIL_R, "Wall", WALL_E))
-	-- the right wall starts at RAMP_SIDE_Y: a shot from the left cradle enters the mouth from the right (see the header)
+	-- the right wall starts at RAMP_SIDE_Y with no post: a shot from the left cradle enters the mouth from the right
 	addSeg(seg("RampWallR", -58, RAMP_SIDE_Y, -58, 206, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampCapL", RAMP_WALL_L_X, 206, -66, 210, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampCapR", -66, 210, -58, 206, RAIL_R, "Wall", WALL_E))
 	addCircle(circle("RampPostL", RAMP_WALL_L_X, 140, 2, "Post", POST_E))
-	addCircle(circle("RampPostR", -58, RAMP_SIDE_Y, 2, "Post", POST_E))
 
 	-- R-O-A-R lane guides
 	local guides: { Seg } = {}

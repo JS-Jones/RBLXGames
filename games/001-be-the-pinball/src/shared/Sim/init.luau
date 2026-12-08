@@ -20,6 +20,8 @@
 	Sim.release(sim, x, y, vx, vy)          -- back to Play
 	Sim.impulse(sim, vx, vy, mode)          -- "add" | "set"; ignored unless Play
 	Sim.setAttractor(sim, x, y, range, accel) / Sim.clearAttractor(sim)
+	Sim.setRivals(sim, rivals: { Rival }?)  -- rival orbs in Play (GDD 26.5): elastic pushes on this ball only, emits
+	                                           RivalBump { slot, speed }; nil = none (the solo sim, bit for bit)
 	Sim.setVerdict(sim, verdict)            -- "Save" | "Next" | "Over" after a Drain (contract 3.3)
 	Sim.takeEvents(sim): { SimEvent }
 	Sim.flipperGeometry(sim, side): (px, py, tipX, tipY)
@@ -54,6 +56,7 @@ export type SimEventKind =
 	| "FlipHit"
 	| "BumperHit"
 	| "PostHit"
+	| "RivalBump"
 	| "SlingHit"
 	| "LaneRoll"
 	| "RampEnter"
@@ -81,7 +84,11 @@ export type SimEvent = {
 	param: number?,
 	speed: number?,
 	radius: number?,
+	slot: number?, -- RivalBump: the rival's orb slot
+	vt: number?, -- RivalBump: set by the runtime (the rival's view time in server time), not by the sim
 }
+-- A rival orb as this client sees it (contract 16.4, GDD 26.5): interpolated position and velocity at view time
+export type Rival = { slot: number, x: number, y: number, vx: number, vy: number, r: number }
 export type Rules = {
 	perfectWindow: number,
 	chargeTime: number,
@@ -92,6 +99,7 @@ export type Rules = {
 	kickbackR: boolean,
 	kickbackUnlimited: boolean,
 	nestOpen: boolean,
+	knockMult: number, -- GDD 26.4 Iron Shell: rival pushes on this ball x this (1 = normal)
 }
 export type SimStats = {
 	flips: number,
@@ -108,6 +116,9 @@ export type SimStats = {
 }
 type Attractor = { x: number, y: number, range: number, accel: number }
 export type Sim = {
+	rivals: { Rival }?, -- nil = no rivals: the sim is exactly the solo sim
+	rivalT: number, -- sim.t when rivals were set (they are extrapolated from then)
+	bumpT: { [number]: number }, -- per rival slot: sim.t of the last RivalBump event
 	t: number,
 	x: number,
 	y: number,
@@ -187,6 +198,7 @@ local function defaultRules(): Rules
 		kickbackR = false,
 		kickbackUnlimited = false,
 		nestOpen = true,
+		knockMult = 1,
 	}
 end
 
@@ -257,6 +269,9 @@ function Sim.new(opts: { layout: Layout.LayoutData?, seed: number?, rules: Rules
 		perfectPress = -1,
 		bumperT = { L = -math.huge, R = -math.huge, C = -math.huge, Nest = -math.huge },
 		postT = {},
+		rivals = nil,
+		rivalT = 0,
+		bumpT = {},
 		slingT = { L = -math.huge, R = -math.huge },
 		laneT = { -math.huge, -math.huge, -math.huge, -math.huge },
 		stuckT = 0,
@@ -487,6 +502,15 @@ function Sim.reset(sim: Sim)
 	sim.autoLaunchAt = math.huge
 	sim.stuckT = 0
 	sim.attractor = nil
+	sim.rivals = nil
+	table.clear(sim.bumpT)
+end
+
+-- Rival orbs for ball-to-ball pushes (GDD 26.5). Call once per frame with the rivals in state Play (never your own
+-- ball); nil or {} removes them. Between calls each rival moves on at its velocity for at most RIVAL_AHEAD_MAX.
+function Sim.setRivals(sim: Sim, rivals: { Rival }?)
+	sim.rivals = if rivals and #rivals > 0 then rivals else nil
+	sim.rivalT = sim.t
 end
 
 function Sim.clone(sim: Sim): Sim
@@ -500,6 +524,7 @@ function Sim.clone(sim: Sim): Sim
 	c.rng = sim.rng:Clone()
 	c.bumperT = table.clone(sim.bumperT)
 	c.postT = table.clone(sim.postT)
+	c.bumpT = table.clone(sim.bumpT)
 	c.slingT = table.clone(sim.slingT)
 	c.laneT = table.clone(sim.laneT)
 	if sim.attractor then
@@ -877,6 +902,58 @@ local function triggers(sim: Sim, prevY: number)
 	end
 end
 
+-- GDD 26.5: an elastic push on OUR ball only (the rival's client resolves its own side). Restitution Pvp.Restitution,
+-- masses radius^MassExponent (a GIANT 7.2 weighs 3.24 normal balls), at least Pvp.MinSepSpeed of separation, then x
+-- rules.knockMult (Iron Shell). After a push that rival is a ghost for RIVAL_GHOST: its replicated velocity still
+-- points at us until its own bounce arrives (Net.InterpDelay later), so it would keep ploughing into our ball. One push
+-- per contact, one RivalBump each (at most 4 per second per rival, the server's cap).
+local PVP = (Config :: any).Pvp or {}
+local RIVAL_E = PVP.Restitution or 0.9
+local RIVAL_MIN_SEP = PVP.MinSepSpeed or 40
+local RIVAL_EXPO = PVP.MassExponent or 2
+local RIVAL_AHEAD_MAX = 0.1
+local RIVAL_GHOST = 0.25
+
+local function rivalContacts(sim: Sim)
+	local rivals = sim.rivals :: { Rival }
+	local ahead = math.clamp(sim.t - sim.rivalT, 0, RIVAL_AHEAD_MAX)
+	for _, rv in rivals do
+		local last = sim.bumpT[rv.slot]
+		if last and sim.t - last < RIVAL_GHOST then
+			continue
+		end
+		local rx, ry = rv.x + rv.vx * ahead, rv.y + rv.vy * ahead
+		local dx, dy = sim.x - rx, sim.y - ry
+		local rr = sim.radius + rv.r
+		local d2 = dx * dx + dy * dy
+		if d2 < rr * rr then
+			local d = math.sqrt(d2)
+			local nx, ny = 0, 1
+			if d > 1e-6 then
+				nx, ny = dx / d, dy / d
+			end
+			sim.x += nx * (rr - d)
+			sim.y += ny * (rr - d)
+			local vn = (sim.vx - rv.vx) * nx + (sim.vy - rv.vy) * ny
+			if vn < 0 then
+				local m1, m2 = sim.radius ^ RIVAL_EXPO, rv.r ^ RIVAL_EXPO
+				local share = m2 / (m1 + m2) -- our share of the exchange (the rival's client applies the rest)
+				-- both sides together separate at RIVAL_E * |vn|, at least RIVAL_MIN_SEP
+				local sep = math.max(RIVAL_E * -vn, RIVAL_MIN_SEP)
+				local dv = (-vn + sep) * share
+				dv *= sim.rules.knockMult or 1
+				sim.vx += nx * dv
+				sim.vy += ny * dv
+				clampSpeed(sim)
+				sim.bumpT[rv.slot] = sim.t
+				local ev = emit(sim, "RivalBump")
+				ev.slot = rv.slot
+				ev.speed = dv
+			end
+		end
+	end
+end
+
 local function playStep(sim: Sim, prevDeg: number, newDeg: number)
 	local dt = STEP
 	-- forces
@@ -929,6 +1006,9 @@ local function playStep(sim: Sim, prevDeg: number, newDeg: number)
 	end
 	sim.flipperDeg = newDeg
 	sim.touchingFlipper = sim.touchL or sim.touchR
+	if sim.rivals then
+		rivalContacts(sim)
+	end
 
 	local x, y = sim.x, sim.y
 	local b = sim.layout.bounds

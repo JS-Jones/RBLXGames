@@ -184,7 +184,7 @@ end
 
 -- The camera mode while the local ball isn't in a game (contract 16.2): "Lobby" (Custom on the Humanoid) when the
 -- player isn't in a round, or is Out and pressed LOBBY; otherwise (Out, still watching the table) the "Hub" overview
--- of the table until the spectate camera lands (T2).
+-- of the table, following the round leader ("Spectate"; Table/init picks the ball).
 function Ctx.idleCameraMode(): string
 	local p = Ctx.player
 	if not p then
@@ -196,7 +196,7 @@ function Ctx.idleCameraMode(): string
 	if not inRound or (out and inLobby) then
 		return "Lobby"
 	end
-	return "Hub"
+	return "Spectate"
 end
 
 return Ctx
