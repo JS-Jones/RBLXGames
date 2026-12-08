@@ -24,6 +24,9 @@ function Hub.refreshAttrs(ps: PState)
 	Registry.setAttr(ps, "Fossils", d.fossils or 0)
 	Registry.setAttr(ps, "OrbSkin", d.equippedOrb)
 	Registry.setAttr(ps, "Trail", d.equippedTrail)
+	if not ps.run then
+		Registry.setAttr(ps, "Ability", if type(d.equippedAbility) == "string" then d.equippedAbility else "")
+	end
 	Registry.setAttr(ps, "Lanterns", d.lanterns or 0)
 	if Sys.Collection then
 		Sys.Collection.refreshAttrs(ps)

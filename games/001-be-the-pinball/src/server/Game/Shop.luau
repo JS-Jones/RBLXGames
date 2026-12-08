@@ -14,6 +14,10 @@ local ITEMS: { [string]: { id: string, kind: string, price: number } } = {}
 for _, it in Config.Shop.Items do
 	ITEMS[it.id] = { id = it.id, kind = it.kind, price = it.price }
 end
+-- rev 4 (gdd 26.4): abilities, bought once, one equipped, changed only in the lobby
+for _, it in (Config.Shop :: any).Abilities or {} do
+	ITEMS[it.id] = { id = it.id, kind = "ability", price = it.price }
+end
 
 local function kindOf(id: string): string?
 	local it = ITEMS[id]
@@ -62,6 +66,16 @@ function Shop.equip(ps: PState, itemId: any): (boolean, string?)
 	if not ps.data.owned[itemId] then
 		return false, "NotOwned"
 	end
+	if kind == "ability" then
+		if ps.run then
+			return false, "InRound"
+		end
+		-- equipping the equipped ability again takes it off
+		local nextId = if ps.data.equippedAbility == itemId then "" else itemId
+		ps.data.equippedAbility = nextId
+		Registry.setAttr(ps, "Ability", nextId)
+		return true, nil
+	end
 	if kind == "orb" then
 		ps.data.equippedOrb = itemId
 		Registry.setAttr(ps, "OrbSkin", itemId)
@@ -91,6 +105,9 @@ function Shop.buy(ps: PState, itemId: any): (boolean, string?)
 	end
 	Sys.Economy.credit(ps, -it.price, "Shop")
 	ps.data.owned[itemId] = true
+	if it.kind == "ability" and ps.run then
+		return true, nil -- owned now; equip it in the lobby
+	end
 	return Shop.equip(ps, itemId)
 end
 
