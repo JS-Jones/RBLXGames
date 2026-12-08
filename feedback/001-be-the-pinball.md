@@ -2,10 +2,9 @@
 
 Status: open. The Producer handles this before shipping 001 (Phase 10 → design loop → production → test → ship).
 
-## Autonomy
-- "Once you are done with this game, you can begin working on the next. No need for my approval on anything on the
-  2nd one also. You have full reign and you should make best decisions at all times."
-  → **Gates A and B are waived for game 002.** Start game 002 right after 001's report, with no approval stops.
+## Autonomy (updated 2026-12-08)
+- "Continue automatically, just work on project 1, don't do anything with project 2 yet."
+  → Finish 001 fully. **Do NOT start game 002** until the owner says so.
 
 ## The owner's points (verbatim, then what they mean for the build)
 
