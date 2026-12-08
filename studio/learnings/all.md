@@ -16,3 +16,11 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - [USER] The owner starts each cycle and approves the concept (Gate A) and pre-production (Gate B). Production onward is fully independent.
 - [USER] An advisor (Opus 5.5, high effort) is called only on events: plan checks before intensive tasks, problems, high-stakes reviews. Never running continuously. Use whatever reviewer saves tokens at the same quality.
 - [USER] When agents struggle, escalate effort or model (the specialist at high, then the advisor at xhigh; never Fable, Opus 5.5 only) for that fix only, or find a simpler alternative. Don't burn rounds.
+- [USER] Arcade/score games need a clear ROUND: a visible countdown (e.g. 5 min), a results screen and a winner. Endless play with no structure feels unfinished.
+- [USER] Every game needs a lobby with a shop (skins, trails, abilities) and a saved currency earned every round.
+- [USER] Lives/HP must be server-authoritative and visibly change; test that losing a life actually decrements it.
+- [USER] Shared-space games need player-vs-player interaction (collisions, knockouts) and a competition aspect.
+- [USER] Hidden information must stay readable: players should be able to aim intentionally (rarity visible from range, longer reveals). Random-feeling = bad.
+- [USER] Every hit should score and give feedback (pinball rule: every bumper/post/sling scores).
+- [USER] Power-ups should be rare enough to feel special; don't overtune their size or strength.
+- [USER] Danger must be real: the game shouldn't be too easy to survive. Main threats are visible and present.
