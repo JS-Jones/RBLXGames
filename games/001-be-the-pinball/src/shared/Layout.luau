@@ -37,8 +37,9 @@
 	  moving up-left; at 140 it hit RampPostR (delays 31-38). With the side opening and Ramp.MakeY 180 the cradle
 	  window is 8 steps (33 ms; 2 at v47), the Competent bot makes the ramp on about 21% of balls (600 balls), and
 	  the outlane share and ball life are unchanged within noise. RAMP_PATH starts at the make line (-66, 180).
-	- GDD 26.6 (owner redesign): flippers 2 studs shorter (Config), both one-way outlane gates removed, a 4th bumper
-	  BumperC (0, 165) r 8 (kind Bumper, bumpers.C). Waypoint 9 (0, 160) -> (0, 140) (it was inside BumperC); the
+	- GDD 26.6 (owner redesign): a 4th bumper BumperC (0, 165) r 8 (kind Bumper, bumpers.C). The shorter flippers and
+	  the gate removal are held back (TableTuning Flipper.Length / OutlaneGate: the bot sweep put that table at about
+	  27 s of ball life against a 55-70 s target; DESIGN ISSUE). Waypoint 9 (0, 160) -> (0, 140) (it was inside BumperC); the
 	  edge 9-11 is now blocked by BumperC and 2-9, 4-9, 7-9 are new. Pedestal RP1 (-20, 170) -> (-22, 176): BumperC
 	  left it 12.6 from geometry (>= 14 needed); it is now 16.1 from BumperC and BumperL.
 ]]
@@ -283,6 +284,13 @@ local function buildDefault(): LayoutData
 			kickNormal = Vector2.new(nx, ny),
 		}
 	end
+
+	-- One-way outlane gates (GDD 24.3 T2, QA-04): solid only for a ball coming down onto them (the LaneGate rule), so a
+	-- rail-hugging ball is turned into the inlane while kickback shots pass up through them. GDD 26.6 removes them; they
+	-- stay until the designer rules on the T1 sweep (Config.OutlaneGate notes)
+	local OG = Config.OutlaneGate
+	addSeg(seg("OutlaneGateL", -90, OG.TopY, -OG.TipX, OG.TipY, 1, "Gate", WALL_E))
+	addSeg(seg("OutlaneGateR", 90, OG.TopY, OG.TipX, OG.TipY, 1, "Gate", WALL_E))
 
 	-- Spine Ramp channel (left only)
 	addSeg(seg("RampWallL", -74, 140, -74, 206, RAIL_R, "Wall", WALL_E))

@@ -811,7 +811,9 @@ local function triggers(sim: Sim, prevY: number)
 	local L = sim.layout
 	local x, y = sim.x, sim.y
 	-- drain
-	if y < L.drainY and x < L.launchLane.x0 then
+	-- a big ball rests on the Bottom rail with its centre at 1 + radius (8.2 for a GIANT), so the drain line rises with
+	-- the radius; otherwise a GIANT that falls through the flippers would sit at the bottom for ever
+	if y < L.drainY + math.max(0, sim.radius - NORMAL_R) and x < L.launchLane.x0 then
 		drain(sim)
 		return
 	end
@@ -948,7 +950,8 @@ local function playStep(sim: Sim, prevDeg: number, newDeg: number)
 	local exempt = sim.touchingFlipper and (sim.flipHeld or Sim.isGiant(sim))
 	if speed < PH.StuckSpeed and not exempt then
 		sim.stuckT += dt
-		if sim.stuckT >= PH.StuckTime then
+		-- a GIANT wedges in the left orbit (13-14 studs wide), so its kick comes sooner: it only lasts 10 s
+		if sim.stuckT >= (if Sim.isGiant(sim) then PH.StuckTimeGiant else PH.StuckTime) then
 			sim.stuckT = 0
 			local tx, ty = PH.StuckTarget.X - sim.x, PH.StuckTarget.Y - sim.y
 			local base = math.atan2(ty, tx)

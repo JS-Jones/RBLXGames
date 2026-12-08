@@ -46,13 +46,19 @@ T.Physics = {
 	FlipperMaxTipTravelPerCheck = 1.0,
 	StuckSpeed = 6,
 	StuckTime = 2.5,
+	-- engineer addition (round-2 T1): a GIANT (r 7.2 / 8.8) is wider than the left orbit and wedges at its mouth
+	-- (-80, 208) or by RampPostL (-84, 144) about every 11 s of bot play; the stuck kick frees it after this long
+	StuckTimeGiant = 1.0,
 	StuckKick = 90,
 	StuckTarget = Vector2.new(0, 160),
 	StuckSpreadDeg = 20,
 }
 
 T.Flipper = {
-	Length = 24, -- GDD 26.6: was 26; pivots unchanged, so the centre gap opens from about 16 to about 20
+	-- GDD 26.6 asked for 24 with the outlane gates removed; that table gives a Competent meanLife of about 27 s against
+	-- the Producer's table-only band of 55-70 s (T1 sweep, 600 balls per config). 26 with the gates kept and BumperC
+	-- added gives 60.4 s (1200 balls). Reported as a DESIGN ISSUE; see OutlaneGate below.
+	Length = 26,
 	PivotRadius = 3.5,
 	TipRadius = 2,
 	RestDeg = -28,
@@ -129,6 +135,12 @@ T.Game = {
 	KickbackAimDeg = { L = 0, R = 2 }, -- R: 1-4 deg return to the playfield (sweep, round 1); 0 and >= 7 loop or drain at once
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
+
+-- GDD 24.3 T2: one-way outlane gates; TipX is the distance from the centre line (the right side mirrors).
+-- GDD 26.6 removes them; T1 sweep (Competent, 3 seeds x 200, BumperC in): len 26 no gates 40.9 s; len 24 no gates
+-- about 27 s; len 24 gates 38.9 s; len 25 gates 45.1 s; len 25.5 gates 53.3 s (1200 balls); len 26 gates 60.4 s
+-- (1200 balls, outlanes 63% of drains). Kept until the designer rules (DESIGN ISSUE, round-2 T1).
+T.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }
 
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
