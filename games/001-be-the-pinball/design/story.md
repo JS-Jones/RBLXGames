@@ -183,7 +183,7 @@ farther away.", Iron Shell "Rival bumps push you 30% less.", Long Save "Ball sav
 
 **Cliff boards:** `Boards.Live` "THIS ROUND" (Player / Round / Best), `Boards.Global` "ALL-TIME TOP 10" ("Be the first!" when
 empty), `Boards.Jackpot` "REX JACKPOT" with "Go GIANT and BONK the Rex!" (and "x2 DURING RAMPAGE!"), `Boards.Cycle` "HAUNT
-CYCLE", and the podium `Podium.Title` "ROUND CHAMPS". Leaderstats are "Best", "Round" and "Balls".
+CYCLE", and the podium `Podium.Title` "ROUND CHAMPS". Leaderstats are "Points", "Balls" and "Best" (fixed server names).
 
 ## Event → Content key map (GDD section 20)
 | Event | Key(s) |

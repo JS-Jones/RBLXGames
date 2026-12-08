@@ -600,10 +600,11 @@ Content.Boards = {
 }
 
 -- Roblox leaderstats names (player list).
+-- Must match the server's fixed names (Registry STAT_ORDER: Points, Balls, Best).
 Content.Leaderstats = {
-	Best = "Best",
-	Cycle = "Round", -- key kept; the value is this round's points
-	Balls = "Balls", -- rev 4: balls left this round
+	Points = "Points", -- this round's points
+	Balls = "Balls", -- balls left this round
+	Best = "Best", -- best round score
 }
 
 ---------------------------------------------------------------------------------------------------
