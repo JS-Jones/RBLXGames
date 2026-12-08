@@ -654,3 +654,44 @@ test("round 4: the warm flag is not sent out of tint range (ghosts and Rex), is 
 	expect(rf ~= nil and bit32.band(rf, W) ~= 0, "Rex warm flag missing inside tint range")
 	expectNoErrors()
 end)
+
+test("R4b: per-bumper cooldown on claim t: back-dated or inside cooldown - slack rejected; within slack accepted", function()
+	local ps = fresh(5)
+	local b = Sys.Geo.bumpers.L
+	local x, y = b.x, b.y - b.r - Config.Ball.Radius
+	local cd, slack = Config.Bumper.Cooldown, Config.Validation.BumperCooldownSlack
+	local now = Sys.Clock.now()
+	T.Report(ps, x, y, 0, -40, "Play")
+	local ok, why = T.Play(ps, "BumperHit", "L", x, y, now)
+	expect(ok, "first hit rejected: " .. tostring(why))
+	local t0 = now
+	-- back-dated
+	ok, why = T.Play(ps, "BumperHit", "L", x, y, t0 - 0.5)
+	expect(not ok and why == "Rate", "back-dated claim: " .. tostring(ok) .. " " .. tostring(why))
+	-- inside cooldown - slack
+	ok, why = T.Play(ps, "BumperHit", "L", x, y, t0 + cd - slack - 0.01)
+	expect(not ok and why == "Rate", "claim inside cooldown-slack: " .. tostring(ok) .. " " .. tostring(why))
+	-- within the slack (the frame-quantisation case): accepted
+	ok, why = T.Play(ps, "BumperHit", "L", x, y, t0 + cd - slack + 0.005)
+	expect(ok, "claim within slack rejected: " .. tostring(why))
+	-- the other bumper is independent
+	local r = Sys.Geo.bumpers.R
+	local rx, ry = r.x, r.y - r.r - Config.Ball.Radius
+	T.Report(ps, rx, ry, 0, -40, "Play")
+	ok, why = T.Play(ps, "BumperHit", "R", rx, ry, Sys.Clock.now())
+	expect(ok, "R rejected after an L hit: " .. tostring(why))
+	-- the arrival-time cap still holds: alternating claims spaced in t can't exceed BumperMaxPerSec in one second
+	local accepted = 0
+	local tL = t0 + 1
+	for i = 1, 30 do
+		local id = if i % 2 == 0 then "L" else "R"
+		local bb = Sys.Geo.bumpers[id]
+		local px, py = bb.x, bb.y - bb.r - Config.Ball.Radius
+		T.Report(ps, px, py, 0, -40, "Play")
+		if T.Play(ps, "BumperHit", id, px, py, math.min(Sys.Clock.now() + 0.25, tL + i * 0.2)) then
+			accepted += 1
+		end
+	end
+	expect(accepted <= Config.Validation.BumperMaxPerSec, "accepted " .. accepted .. " bumper hits in one tick")
+	expectNoErrors()
+end)

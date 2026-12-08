@@ -82,3 +82,27 @@ all green, and lastGoodVersion stays 47.
 - **`10_sim_checks`:** rampWindow L ≥ 6 is now asserted (R recorded only).
 - **`12_sim_bot`:** Competent ramps per ball 0.08–0.25; outlane share recorded (single run and 3 seeds).
 - **`20_server`:** OTHERS_GAME (solo, two players, leave), the retired-id re-roll, and the warm flag for ghosts and the Rex.
+
+---
+
+## R4b (QA-16 fix: the per-bumper cooldown runs on the claim's t, with 0.03 s slack, and claims must move forward in t)
+
+Build: commit 8e07a0f. `check.sh` reported 0 errors; `publish.py --saved` gave **version=53**. Since v52, `src` changed only in
+`TableRules.luau`, `Registry.luau` and `MetaTuning.luau` (the QA-16 fix), so I reran only the affected groups.
+
+| Group | Pass | Fail |
+|-------|------|------|
+| `20_server` | 24 | 0 |
+| `21_seam` | 9 | 0 |
+
+- **`20_server` (new test):**
+  - rejected as `Rate`: a back-dated claim (t − 0.5 s) and a claim inside cooldown − slack;
+  - accepted: a claim just inside the slack, and the other bumper on its own;
+  - the arrival-time cap holds: ≤ BumperMaxPerSec hits accepted in one tick, even with claims spaced out in t.
+- **`21_seam`:**
+  - all 7 games have 0 rejections and 0 strikes, and end with GameOver "Over" (the two QA-16 rejections are gone);
+  - game 1 switches to its last ball at 88 s with beats and at 240 s without;
+  - median game-1 duration 278 s.
+- **QA-16: fixed.** The other groups (`00`, `10`, `11`, `12`, `13`, `22`) were green on v52 and their code is unchanged.
+
+**All green: status.json lastGoodVersion = 53.**

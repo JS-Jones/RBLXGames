@@ -1,8 +1,8 @@
 {
  "phase": "review",
- "round": 1,
+ "round": 2,
  "conceptTries": 3,
- "updated": "2026-12-07T23:40:00Z",
- "notes": "Gates waived by owner. M1 gate PASS. 4B done. lastGoodVersion 47 (all tests green). Round 1: rubric 3.88, no BLOCKERs, 16-item Fix list in reviews/round-1.md (owners listed there; rulings at bottom of design/decisions.md). PAUSED by the weekly usage limit (resets 2026-12-11 11:00 UTC) right after dispatching the round-1 fixes; no fix work landed. To resume: start fresh agents per owner on their F-items in reviews/round-1.md; art-director F08 re-render after env/modeler; then QA round 4 on a fresh --saved build, update lastGoodVersion, creative-director round 2 rubric, game-rater if >=4.0, then Phases 7-9.",
- "lastGoodVersion": 47
+ "updated": "2026-12-08T01:00:00Z",
+ "notes": "Gates waived. lastGoodVersion 53 (all green). Round 1 fixes done (ramp fixed via escalation). Round 2: creative-director rubric next, then game-rater if >=4.0, then Phase 7.",
+ "lastGoodVersion": 53
 }
