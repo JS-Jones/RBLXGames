@@ -3,8 +3,7 @@
 Owner: game-designer. Phase 2, 2026-12-07. Built from `design/pitch.md` (Revisions 2 and 3, all Producer reviews),
 `design/decisions.md` and the try-3 section of `design/idea-rating.md`. **Rev 2 (Phase 4B design loop, 2026-12-07):**
 synced to the Producer's M1 decisions (`design/decisions.md`, `reviews/m1-gate.md`, `reviews/round-2-qa.md`) and added
-section 24.3, Tuning targets (4B). Rev-2 edits are marked `(rev 2)`. **Rev 4 (Phase 6 round 2):** section 26 adds Glowing ghosts, Hunter Level, game-1
-pacing and the outlane band; it wins over earlier sections. **Rev 3 (Phase 6 round 1):** synced to the build v47 and the Producer's 4B
+section 24.3, Tuning targets (4B). Rev-2 edits are marked `(rev 2)`. **Rev 3 (Phase 6 round 1):** synced to the build v47 and the Producer's 4B
 decisions (outlane gate 87/130, T1 values, the ramp as a hard shot, game 1 ending on its first lost ball after the Echo); marked `(rev 3)`. The pitch's hook is unchanged: **you ARE the
 pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Ghost Rex.**
 
@@ -762,7 +761,7 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 ## 13. Ghost Dino Index, companions and Mastery
 
 ### 13.1 Index
-- 14 entries; per-entry count = catches + assists. **(rev 4) Plus 14 Glowing entries (28 in all): section 26.1.**
+- 14 entries; per-entry count = catches + assists.
 - **Index panel** (from the hub): a 2 × 7 grid (Raptor row, Trike row; tiers left to right). Missing entries are silhouettes with
   their odds ("1 in 308"). Owned entries show their count and stars. There's a header "9/14" and "Squad bonus +N% Fossils".
 - **Index unlock skins** (free, auto-owned, with a toast): **Fern Orb** at 5 entries, **Wisp Orb** at 10, **Spectral Orb** at 14.
@@ -1482,7 +1481,7 @@ Config.Onboarding = { IntroTime = 4.0, IntroSkipAfter = 3.0, ReturnSwoopTime = 2
 	GrowAfterCatch = 2.0, GrowAhead = 30, GrowMagnetRange = 30, GrowMagnetAccel = 120, GrowRespawn = 10, TutorialGrowTime = 16,
 	EchoAfterGrow = 1.0, EchoRumbleRamp = 1.5, EchoMinDist = 50, EchoSpeed = 26, EchoBonkBody = 14,
 	EchoRescueGrowLeft = 3, EchoHomingSpeed = 60,
-	EchoFallbackAfter = 20, EchoFallbackGameCap = 150, Game1KickbackCap = 6, -- rev 2; cap 150 in rev 4 (26.3)
+	EchoFallbackAfter = 20, EchoFallbackGameCap = 240, Game1KickbackCap = 6, -- rev 2 (all CUT in rev 4, section 26)
 	ShopStage = 2, StreakStage = 2, InviteStage = 2, ChallengesStage = 3, LanternStage = 3, CycleBarGame = 2,
 	AutoReplayStage = 3, AutoReplayTime = 15 }
 
@@ -1593,144 +1592,3 @@ sim, the World builder and the server validator all read it, so geometry has one
   the AFK tag; "Progress can't be saved right now".
 - **Gameplay-engineer (contract):** sections 2, 4, 5, 19 and 24 are the contract inputs. M1 first.
 
----
-
-## 26. Round-2 additions (rev 4, Phase 6 round 2, 2026-12-08)
-
-From `reviews/round-2-rating.md` (7.0) and the Producer's 2026-12-08 rulings. If this section disagrees with an earlier one,
-this section wins. New Config tables go in `MetaTuning` (server-owned) unless marked.
-
-### 26.1 Glowing variant (rating gap 4)
-
-**Rule.** Every normal ghost has a **1 in 40** chance of being **Glowing** (`Glowing.Chance = 0.025`).
-- **When it's rolled:** by the server at spawn, together with species and tier. Since every ghost is equally likely to
-  be caught, that gives the same 1-in-40 rate per catch.
-- **Why at spawn:** the reveal can show it, friends race the same Glowing ghost, and it follows the try-2 ruling that
-  rarity is rolled at spawn.
-- **Which ghosts:** Surge ghosts and Lures roll normally. The game-1 tutorial ghost is never Glowing, and neither is the Rex.
-- **Before the reveal it's invisible:** the footprints and the tint are unchanged, so the gamble stays intact. The stream
-  sets a new flag `F.Glowing` only when the ghost is revealed, or known through LANTERN (the same rule as tier and species).
-
-**Look:** the same model and the same tier look, plus two things. There are no new models.
-- A second Highlight: OutlineColor 255,250,210, OutlineTransparency 0, FillTransparency 0.85, DepthMode Occluded.
-- A sparkle ParticleEmitter: Rate 14, Lifetime 0.6, Size 0.6, colour 255,250,210, LightEmission 1.
-- These live in `Theme.Glowing` (art-director/ui) and are applied after the tier look. Companions get the sparkles only.
-
-**Reveal:**
-- **Juice:** a Glowing ghost plays the **next tier's** row from 10.5 (`Glowing.RevealTierBoost = 1`). A Shadow stays on
-  the Shadow row, with the sparkle emitter doubled.
-- **Nameplate:** the tier word still leads. `Content.Reveal.GlowingNameplate = "%s! Glowing %s"`, for example
-  "LEGENDARY! Glowing Ember Raptor".
-
-**Catch and assist:**
-- Points don't change (score stays skill-based). Tier Fossils × **2** (`Glowing.FossilMult`).
-- **Credit:** a Glowing catch or assist credits **both** the base entry (count, Mastery and pity, exactly as now) and the
-  Glowing entry.
-- **Banner:** a Glowing ghost of Epic or better (`Glowing.BannerMinTier = 4`) sends a server banner to everyone except
-  game-1 clients: "NAME caught a GLOWING EPIC Moon Raptor!".
-- **Events:** `GhostCatch`, `Assist` and `GhostReveal` gain `glowing: boolean`.
-
-**Index:** **28 entries.**
-- The Glowing entry id is the base id plus `Glowing.Suffix = "_Glow"`, for example `Raptor_Ember_Glow`
-  (`Rarity.parseEntry` must accept the suffix).
-- **Panel:** 4 rows × 7 tiers (Raptor, Raptor Glowing, Trike, Trike Glowing), with the header "N/28".
-  - A missing Glowing card shows the base silhouette with sparkles and its odds (base odds × 40).
-  - An owned Glowing card shows its count and has no stars.
-- **Mastery stars:** Glowing entries have none. The 42 stars stay on the 14 base entries.
-- **Index unlock skins** (5 / 10 / 14) still count base entries only, so pacing doesn't change.
-- **Next Goal Index line:** "Index {n}/28: find {most likely missing}!". Missing Glowing entries add their odds
-  (base odds / 40) to the sum.
-- **Companions:** an owned Glowing entry can be equipped. It gives its tier % plus **2** (`Glowing.CompanionPctBonus`),
-  so the cap becomes 3 × 20 = 60%. It reacts as its base entry (species and tier) for sparkle, chirp and SQUAD MATCH,
-  and wears the sparkles.
-
-**Pity:** unchanged. A Glowing catch counts as its tier for `pityEpic` and `pityLegendary`, and there's no Glowing pity.
-With about 5 catches a game, a Glowing ghost comes about every 8 games, so the dry spells are short enough.
-
-**Saved data (additive, `Data.Version` stays 1):**
-- `index[<base>_Glow]` holds the count.
-- New `stats.glowing` (number, default 0) holds the lifetime Glowing credits.
-- `companions` may hold `_Glow` ids.
-
-**Config:** `M.Glowing = { Chance = 0.025, FossilMult = 2, CompanionPctBonus = 2, RevealTierBoost = 1, BannerMinTier = 4, Suffix = "_Glow" }`.
-
-### 26.2 Hunter Level (rating gap 5; a badge only)
-
-**Rule:** a visible level that only grows. **It gives no score, Fossil or gameplay bonus** (Producer ruling: the boards
-stay skill-based).
-
-**XP**
-- **It's derived, not stored:** `xp = stats.catches + stats.assists + 10 × (total Mastery stars)`. There are no new
-  saved fields, existing players get their level at once, and no migration is needed.
-- **Sources:** 1 per catch, 1 per assist (`Hunter.XpPerCatch = 1`, `XpPerAssist = 1`) and 10 per Mastery star
-  (`XpPerStar = 10`; 42 stars give 420 at most).
-
-**Curve**
-- Going from level L to L + 1 costs `BaseStep + StepGrowth × (L − 1)` = 10, 15, 20, … XP (`BaseStep = 10`, `StepGrowth = 5`).
-- Total XP needed to reach level L: `10(L−1) + 2.5(L−1)(L−2)`.
-- **Level cap:** `MaxLevel = 50`, shown as "MAX".
-
-| Level | Total XP | About when (solo, about 5 catches a game) |
-|-------|----------|--------------------------------------------|
-| 2 | 10 | game 1 (5 bronze stars give 50 XP) |
-| 5 | 55 | games 2-3 |
-| 10 | 180 | about 2 h |
-| 20 | 615 | about 7 h |
-| 30 | 1,305 | about 14 h |
-| 50 | 3,430 | about 40 h |
-
-**Where it shows**
-- **Orb nameplate:** "Lv 12" before the name (`Content.Hunter.Nameplate = "Lv %d"`, and "MAX" at 50). Everyone sees it.
-- **Badge colour by band:** 1-9 bone, 10-19 green, 20-29 blue, 30-39 purple, 40-49 orange, 50 gold (`Theme.HunterBands`).
-- **leaderstats:** a third column "Lv", after Best and Cycle.
-- **Live cliff board:** a small "Lv N" next to each name.
-- **Hub:** a level ring around the avatar icon, with "Lv 7: 3 catches to Lv 8" under it.
-
-**Level-up**
-- Event `HunterLevelUp(level)` goes to your own client only. It shows the toast "HUNTER LV 8!" (`Content.Hunter.LevelUp`)
-  with the MasteryStar sound.
-- In game 1 it's queued until the hub, like `IndexNew`.
-
-**Next Goal:** a new candidate, "Hunter Lv {L+1}: {k} catches to go" (`Content.NextGoal.Hunter`). Its estimated games
-are `k / (catches + assists per game, default 5)`. In a tie it goes last, after the medal line.
-
-**Config:** `M.Hunter = { XpPerCatch = 1, XpPerAssist = 1, XpPerStar = 10, BaseStep = 10, StepGrowth = 5, MaxLevel = 50 }`.
-
-### 26.3 Game-1 pacing (rating gap 3)
-
-- **`Onboarding.EchoFallbackGameCap` 240 → 150.** Game 1 reaches its last ball by 150 s at the latest. The 20-s-overdue
-  rule is unchanged.
-- **The last ball has no ball save.** At the Echo bonk or the fallback, game 1 drops to `ballsLeft = 1 + extraBalls`, as
-  now, and also sets `ballSaveUsed = true`.
-  - Every later ball in game 1 (an extra ball's relaunch included) gets no save either. The 20 s `BallSaveGame1` applies
-    only before the drop.
-- **Target:** game-1 median **≤ 200 s**. Measure it in `21_seam` over the beat and no-beat seeds, print the median, and
-  assert it's ≤ 200.
-  - The structural assert stays: the first drain after the drop is GameOver, unless an extra ball is left.
-  - If the median misses, lower `EchoFallbackGameCap` to 120 before changing anything else.
-- Kickbacks on the last ball follow the normal ROAR rule, as now.
-
-### 26.4 Outlane target (rating gap 2; supersedes T2's accepted 0.64)
-
-- **Target, all over 3 seeds × 200 balls in `12_sim_bot`, asserted:**
-  - outlane share of Competent drains **0.40–0.55**;
-  - Competent meanLife **40–110 s**;
-  - None meanLife **≤ 12.5 s**.
-- **Lever: the outlane gate only** (owner WP-Table). Move along the ladder one step at a time, stopping at the first
-  setting that meets all three targets:
-
-  | Step | `OutlaneGate.TipX` | `OutlaneGate.TopY` |
-  |------|--------------------|--------------------|
-  | now | 87 | 130 |
-  | 1 | 85 | 130 |
-  | 2 | 83 | 134 |
-  | 3 | 81 | 138 (the original T2 spec) |
-
-  - The tip-to-separator-post gap must stay ≥ 8, which holds down to TipX 80.
-  - **Don't move the separator post outward** (the rater's alternative). At (−77, 112) its edge clips the kickback path
-    (ball edge at x = −79).
-  - Re-run `13_sim_kickback` (≥ 9 of 10 returns per side, no stuck balls) at the chosen step.
-- If no step meets both the share and the life target, take the lowest share with life ≤ 110 and report the numbers to
-  the designer.
-- **New GDD metric, "uncontrollable loss share":** outlane drains plus gulp-spit drains with no flip, divided by all
-  drains. Print it in `12_sim_bot` and the seam; there's no assert yet.
