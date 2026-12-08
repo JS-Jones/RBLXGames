@@ -473,6 +473,15 @@ function Table.Build(world: Model): Model
 		Util.placeLocal(m, Layout.toWorldCFrame(b.x, b.y, 0, 0))
 		m.Parent = tbl
 	end
+	-- BumperC (GDD 26.6): the 4th, smaller skull bumper; Layout's bumpers.C when WP-Table adds it, else (0, 165)
+	do
+		local bc = (L.bumpers :: any).C
+		local bx, by = if bc then bc.x else 0, if bc then bc.y else 165
+		local m = get("SkullBumper", Fallback.SkullBumper, if bc and bc.r then bc.r else 8)
+		m.Name = "BumperC"
+		Util.placeLocal(m, Layout.toWorldCFrame(bx, by, 0, 0))
+		m.Parent = tbl
+	end
 	local nest = get("NestSkull", Fallback.NestSkull)
 	nest.Name = "NestSkull"
 	Util.placeLocal(nest, Layout.toWorldCFrame(L.bumpers.Nest.x, L.bumpers.Nest.y, 0, 0))

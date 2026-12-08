@@ -13,8 +13,9 @@
 	values; buttons <= 12; signs <= 3 short lines.
 	Ids match design/gdd.md: tiers 1-7 follow Config.Rarity order; species Raptor/Trike; shop item ids (16.2);
 	challenge ids (17.2); event names (section 20).
-	Game 1 shows ONLY: Intro, Onboarding.Game1, the reveal nameplate, score floats, and the banners listed in
-	story.md ("Game 1 text policy"). Everything in Toasts and Banners.Server is hidden for game-1 clients.
+	Rev 4 (GDD 26, owner redesign): play is in shared 5-minute ROUNDS with 3 balls each, PvP KNOCKOUTs and a lobby
+	terrace. The scripted game 1 is cut; the account's first round only adds the one-time prompts in Onboarding.Game1.
+	Keys whose comment says deprecated are still referenced by code: engineers remove the reference, then we delete the key.
 ]]
 
 local Content = {}
@@ -29,15 +30,15 @@ Content.Currency = {
 }
 
 ---------------------------------------------------------------------------------------------------
--- Intro (IntroSwoop): the title card during the 4 s swoop. Lines appear one by one, ~1 s apart.
+-- Intro: the title card on the first visit (rev 4: over the 2.0 s swoop to the terrace). Lines appear ~0.6 s apart.
 ---------------------------------------------------------------------------------------------------
 Content.Intro = {
 	Title = "BE THE PINBALL!",
 	Subtitle = "Ghost Rex",
 	Lines = {
 		"You ARE the pinball!",
-		"Catch the invisible ghost dinos.",
-		"Get the HIGHEST score!",
+		"Catch ghost dinos. Dodge the Rex!",
+		"Top score this round WINS!",
 	},
 	Skip = "Tap to skip",
 	-- Returning player swoop (gamesPlayed >= 1). %s = player display name (truncated to 12).
@@ -54,7 +55,8 @@ Content.Input = {
 }
 
 ---------------------------------------------------------------------------------------------------
--- Onboarding (GDD 18). Game 1 has EXACTLY these 5 prompts and no other toasts.
+-- Onboarding (rev 4, GDD 26.11). The account's FIRST ROUND only: 4 one-time prompts, each gone after its beat or 6 s.
+-- (The key names Game1/Game1Ids stay so code keeps working; they now mean "first round".)
 -- Prompts sit in the top third of the screen, never over the flippers or the FLIP button.
 ---------------------------------------------------------------------------------------------------
 Content.Onboarding = {
@@ -63,32 +65,25 @@ Content.Onboarding = {
 		"%s... let go in the GREEN!",
 		-- [2] Flip (ball first comes down near a flipper). %s = Input.Tap[device].
 		"%s to FLIP!",
-		-- [3] The twist (tutorial Bone Raptor footprints appear).
-		"Footprints = INVISIBLE ghost! Roll in!",
-		-- [4] GROW (the private GROW flask appears).
-		"Grab the GROW potion!",
-		-- [5] Rex Echo (the moment the ball turns GIANT; the Echo stomps in 1 s later).
-		"GIANT! Now BONK the Ghost Rex!",
+		-- [3] First time prints are within 60 (points at the first-round Rare Lure first).
+		"Footprints = a ghost! Roll into it!",
+		-- [4] The first GROW.
+		"GIANT! Bonk the Rex!",
 	},
-	-- TutorialPrompt ids for Game1[1..5], in order.
-	Game1Ids = { "Launch", "Flip", "Footprints", "Potion", "Giant" },
+	-- TutorialPrompt ids for Game1[1..4], in order. ("Potion" is cut: an unknown id shows nothing.)
+	Game1Ids = { "Launch", "Flip", "Footprints", "Giant" },
 
-	-- Game 2, first launch: introduces the cycle bar.
-	Game2Cycle = "Every 5 min: REX RAMPAGE! Earn medals!",
-	-- CrownAppear, the first time a game-2+ player sees the crown.
+	-- CrownAppear, the first time a player sees the crown (any round).
 	CrownIntro = "GIANTS can steal the leader's CROWN!",
 
-	-- Hub after game 1, on the glowing INDEX card. %d = entries owned, %d = 14, %s = entry name ("Bone Raptor").
-	Hub1Index = "%d/%d! Add %s to your squad!",
-	-- Inside the Index panel the first time it opens.
-	Hub1IndexTap = "Tap a ghost to add it to your squad!",
-	-- Hub after game 2 (ShopUnlocked).
-	Hub2Shop = "The FOSSIL SHOP is open!",
-	-- Hub after game 3.
-	Hub3Challenges = "Daily challenges unlocked!",
-	Hub3Lantern = "Free LANTERN! It shows hidden ghosts.",
-	-- %s = Input.Lantern[device].
-	Hub3LanternHow = "%s to see ghosts for 5 s!",
+	-- deprecated (rev 4: the hub stages 17.5 and the cycle bar are cut). Remove once no code reads them.
+	Game2Cycle = "Every 5 min: REX RAMPAGE! Earn medals!", -- deprecated
+	Hub1Index = "%d/%d! Add %s to your squad!", -- deprecated. %d = owned, %d = 14, %s = entry name
+	Hub1IndexTap = "Tap a ghost to add it to your squad!", -- deprecated
+	Hub2Shop = "The FOSSIL SHOP is open!", -- deprecated
+	Hub3Challenges = "Daily challenges unlocked!", -- deprecated
+	Hub3Lantern = "Free LANTERN! It shows hidden ghosts.", -- deprecated
+	Hub3LanternHow = "%s to see ghosts for 5 s!", -- deprecated. %s = Input.Lantern[device]
 
 	-- AFK hint: 8 s idle in the plunger (FLIP button pulses). %s = Input.Hold[device].
 	PlungerIdle = "%s, then let go!",
@@ -103,7 +98,11 @@ Content.Buttons = {
 	Launch = "LAUNCH",
 	Lantern = "LANTERN",
 	Play = "PLAY",
-	PlayAgain = "PLAY AGAIN",
+	PlayAgain = "PLAY AGAIN", -- deprecated (rev 4: no PLAY AGAIN; the next round drops players in)
+	Lobby = "LOBBY", -- OUT: back to the terrace with the personal results card
+	Squad = "SQUAD", -- HUD, kiosk and results card: opens the Index/Equip panel
+	Unequip = "UNEQUIP",
+	Abilities = "ABILITIES", -- Shop tab
 	Index = "INDEX",
 	Shop = "SHOP",
 	Invite = "INVITE",
@@ -130,7 +129,7 @@ Content.Buttons = {
 Content.Hud = {
 	Score = "%s", -- %s = score
 	Multiplier = "x%d", -- %d = ROAR multiplier (1-5)
-	Balls = "BALL %d/%d", -- %d = current ball, %d = balls in this game
+	Balls = "BALL %d/%d", -- %d = current ball, %d = balls in this game (rev 4: the HUD shows orb icons instead)
 	Best = "BEST %s", -- slide-in. %s = best score
 	Jackpot = "REX JACKPOT %s", -- slide-in. %s = jackpot value
 	CrownArrow = "CROWN", -- edge arrow label while GIANT
@@ -186,16 +185,17 @@ Content.Rex = {
 	Spit = { "PTOO!", "BLEH! Too bouncy!", "Ptooey!" }, -- GulpSpit
 	Bonk = { "OOF! My snoot!", "Ow ow ow!", "Not the face!" }, -- RexBonk, RexEchoBonk
 	Rampage = { "SNACK TIME!", "WHO'S HUNGRY? ME!", "RAAAWR!" }, -- RampageStart
-	Respawn = { "I'm baaack...", "Grumble grumble..." }, -- RexRespawn (only if visible)
+	Respawn = { "I'm baaack...", "Grumble grumble..." }, -- RexRespawn (rev 4: always visible, with a roar)
 }
 
 ---------------------------------------------------------------------------------------------------
 -- Reveal and catch (GhostReveal, GhostCatch, Assist, GhostFade, IndexNew).
 ---------------------------------------------------------------------------------------------------
 Content.Reveal = {
-	-- %s = Tiers[t].RarityCaps, %s = entry name. Example: "EPIC! Moon Trike".
+	-- Rev 4 (26.7): leads with the standard tier word. %s = Tiers[t].RarityCaps, %s = entry name.
+	-- Example: "LEGENDARY! Ember Raptor".
 	Nameplate = "%s! %s",
-	Rex = "GHOST REX!",
+	Rex = "GHOST REX!", -- deprecated (rev 4: the Rex is always visible; no reveal)
 	-- Golden / Shadow centre card under the nameplate, indexed by tier (only 6 and 7 exist).
 	Card = {
 		[6] = "1 in 200! SO SHINY!",
@@ -205,7 +205,7 @@ Content.Reveal = {
 	Caught = "CAUGHT!",
 	Assist = "ASSIST! %s", -- %s = entry name
 	Fade = "Poof! It got away.",
-	NewEntry = "NEW! %s (%d/%d)", -- %s = entry name, %d = owned, %d = 14 (from game 2; queued in game 1)
+	NewEntry = "NEW! %s (%d/%d)", -- %s = entry name, %d = owned, %d = 14
 }
 
 ---------------------------------------------------------------------------------------------------
@@ -214,14 +214,12 @@ Content.Reveal = {
 Content.Banners = {
 	BallNumber = "BALL %d OF %d", -- BallReady. %d = ball number, %d = balls in this game
 	LastBall = "LAST BALL!", -- small line under BallNumber on the final ball
-	-- Game 1 only: right after the Rex Echo bonk banner. From here the next drain ends game 1 (the server stops
-	-- saving drains and sets Balls to 1), so the player must be told before it happens.
-	Game1LastBall = "LAST BALL! Go for a HIGH score!",
+	Game1LastBall = "LAST BALL! Go for a HIGH score!", -- deprecated (rev 4: the Rex Echo and game 1 are cut)
 	BallSaved = "BALL SAVED!", -- BallSave
 	ExtraBall = "EXTRA BALL!", -- ExtraBall
 	GameOver = "GAME OVER", -- GameOver
 	FinalScore = "%s POINTS", -- %s = final score
-	NewBest = "NEW BEST!", -- NewBest (from game 2)
+	NewBest = "NEW BEST!", -- NewBest: the round score passes the best (from the first round)
 	SkillShot = "SKILL SHOT! +%s", -- %s = points
 	PerfectFlip = "PERFECT FLIP!",
 	Roar = "R-O-A-R! MULTIPLIER x%d", -- RoarComplete. %d = new multiplier
@@ -231,15 +229,16 @@ Content.Banners = {
 	Tiny = "TINY!", -- PotionShrink (own)
 	MegaGiant = "MEGA GIANT!", -- PotionMegaGrow (own)
 	Gulped = "GULPED!", -- Gulp (own ball)
-	GulpedSub = "Letters lost! FLIP to save it!",
-	Spit = "PTOO!", -- GulpSpit (own ball)
-	RexBonk = "BONK! REX JACKPOT +%s", -- RexBonk and RexEchoBonk. %s = jackpot paid
+	GulpedSub = "Only a GIANT can free you now!", -- rev 4: the 1.5 s hold; a GIANT's bonk = RexRescue
+	Spit = "PTOO!", -- GulpSpit (own ball; only while the ball save is active, rev 4)
+	RexLoss = "SPAT IN THE TAR PIT!", -- RexLoss (own ball): the gulp ended and a ball is lost
+	RexBonk = "BONK! REX JACKPOT +%s", -- RexBonk. %s = jackpot paid
 	RexBonkDouble = "BONK! DOUBLE JACKPOT +%s", -- RexBonk during Rampage. %s = jackpot paid
 	CrownSteal = "CROWN STEAL! +%s", -- thief. %s = game points (2,500 + stolen)
 	CrownGain = "YOU HAVE THE CROWN!",
 	Medal = "%s MEDAL! +%d Fossils", -- MedalEarned. %s = Medals[id].Caps, %d = Fossils
 
-	-- Server-wide (ServerBanner), all players except game-1 clients. Names truncated to 12.
+	-- Server-wide (ServerBanner), all players. Names truncated to 12.
 	Server = {
 		Golden = "%s caught a GOLDEN %s!", -- %s = player, %s = Species.Caps
 		Shadow = "%s caught a SHADOW %s!", -- %s = player, %s = Species.Caps
@@ -249,11 +248,11 @@ Content.Banners = {
 }
 
 ---------------------------------------------------------------------------------------------------
--- Toasts: small top-centre slide-ins (<= 40 characters). Hidden in game 1.
+-- Toasts: small top-centre slide-ins (<= 40 characters).
 ---------------------------------------------------------------------------------------------------
 Content.Toasts = {
 	KickbackReady = "Kickback ready!", -- RoarComplete arms the kickback
-	Kickback = "KICKBACK!", -- KickbackFire (silent in game 1)
+	Kickback = "KICKBACK!", -- KickbackFire
 	PotionDenied = "Too slow! Someone got it.", -- PotionDenied
 	SizeEnd = "Back to normal size.", -- SizeEnd
 	Shove = "SHOVE!", -- GiantShove (the giant)
@@ -277,7 +276,7 @@ Content.Toasts = {
 	Equipped = "%s equipped!", -- Equip. %s = item name
 	PodiumReward = "PODIUM #%d! +%d Fossils", -- Podium (own place). %d = place, %d = Fossils
 	AfkWarn = "Still there? Tap to keep playing!", -- AfkOn
-	AfkEnded = "Game ended: you were away.", -- 180 s AFK
+	AfkEnded = "You're OUT: you were away.", -- 180 s AFK in a round
 	-- LureSpawn(kind). Lures are private and leave warm (pale gold) prints.
 	Lure = {
 		Epic = "Psst... a special ghost is near!",
@@ -291,17 +290,16 @@ Content.Toasts = {
 ---------------------------------------------------------------------------------------------------
 Content.Nest = {
 	Enter = "SECRET EGG NEST!",
-	TapHint = "%s to crack faster!", -- %s = Input.Tap[device]. Not shown in game 1.
-	Crack = "CRACK! +%s", -- EggCrack points pop, shown in every game incl. game 1. %s = egg points (2,000)
-	-- Egg reward pops (GDD 11.3 rev 1). In game 1, Fossils and Lantern are granted SILENTLY (no pop);
-	-- MegaGrow and ExtraBall still pop.
+	TapHint = "%s to crack faster!", -- %s = Input.Tap[device]
+	Crack = "CRACK! +%s", -- EggCrack points pop. %s = egg points (2,000)
+	-- Egg reward pops (GDD 11.3 rev 1).
 	Rewards = {
-		Fossils = "+%d Fossils!", -- %d = 25. Hidden in game 1.
-		Lantern = "+1 LANTERN!", -- Hidden in game 1 (the charge is saved; the button appears from the hub after game 3).
-		MegaGrow = "MEGA GROW!", -- Shown in game 1.
-		ExtraBall = "+1 BALL!", -- Shown in game 1.
+		Fossils = "+%d Fossils!", -- %d = 25
+		Lantern = "+1 LANTERN!",
+		MegaGrow = "MEGA GROW!",
+		ExtraBall = "+1 BALL!", -- capped at 4 balls (rev 4); then ExtraBallOverflow
 	},
-	-- Overflow conversions. %d = Fossils. Both hidden in game 1.
+	-- Overflow conversions. %d = Fossils.
 	LanternOverflow = "Lanterns full: +%d Fossils!",
 	ExtraBallOverflow = "Ball limit: +%d Fossils!",
 }
@@ -311,14 +309,17 @@ Content.Nest = {
 ---------------------------------------------------------------------------------------------------
 Content.Cycle = {
 	Name = "HAUNT CYCLE",
+	-- Rev 4: the phase name under the big round countdown (GDD 26.1).
 	Phases = {
+		Intermission = "GET READY",
 		Calm = "CALM",
-		Surge = "GHOST SURGE",
+		Surge = "GHOST SURGE!",
 		Rising = "RISING",
-		Rampage = "REX RAMPAGE",
-		Podium = "MEDALS",
+		Rampage = "REX RAMPAGE!",
+		Results = "RESULTS",
+		Podium = "RESULTS", -- old phase id, kept for code that still sends it
 	},
-	-- The thin HUD cycle bar (from game 2). %s = countdown formatted with Countdown.
+	-- deprecated (rev 4: the cycle bar is replaced by the round countdown). %s = countdown.
 	Bar = {
 		Calm = "Ghost Surge in %s",
 		Surge = "GHOST SURGE x2! %s",
@@ -329,15 +330,15 @@ Content.Cycle = {
 	Countdown = "%d:%02d", -- %d = minutes, %02d = seconds
 	NextMedal = "%s in %s", -- %s = Medals[id].Name, %s = points still needed. "Silver in 6,200"
 	AllMedals = "All medals earned!",
-	-- Announcements (banners, <= 40). Rampage ones are hidden in game 1.
+	-- Announcements (banners, <= 40).
 	SurgeStart = "GHOST SURGE! POINTS x2!",
 	SurgeEnd = "The fog clears...",
 	RampageWarning = "The ground is shaking...",
 	RampageStart = "REX RAMPAGE! Go GIANT and BONK it!",
 	RampageEnd = "The Rex hides again...",
-	CycleEnd = "HAUNT CYCLE OVER!",
-	YourPoints = "Your cycle: %s", -- %s = your cycle points
-	SoloBest = "Cycle best: %s (yours)", -- solo player at 300 s. %s = cycle points
+	CycleEnd = "ROUND OVER!",
+	YourPoints = "Your round: %s", -- %s = your round points
+	SoloBest = "Round best: %s (yours)", -- solo player at 300 s. %s = round points
 }
 
 ---------------------------------------------------------------------------------------------------
@@ -347,20 +348,20 @@ Content.Medals = {
 	Bronze = { Name = "Bronze", Caps = "BRONZE" },
 	Silver = { Name = "Silver", Caps = "SILVER" },
 	Gold = { Name = "Gold", Caps = "GOLD" },
-	None = "No medal this time. Next cycle!",
+	None = "No medal this time. Next round!",
 }
 
 Content.Podium = {
-	Title = "HAUNT CYCLE CHAMPS",
-	Banner = "TOP 3 THIS CYCLE!",
+	Title = "ROUND CHAMPS",
+	Banner = "TOP 3 THIS ROUND!",
 	Places = { "1st", "2nd", "3rd" },
 	Points = "%s pts", -- %s = cycle points under each podium avatar
 	Reward = "PODIUM #%d! +%d Fossils", -- %d = place, %d = Fossils
-	Empty = "Next champs in 5 minutes!", -- cliff podium before the first Podium
+	Empty = "Champs crowned every round!", -- terrace podium before the first Results
 }
 
 Content.Crown = {
-	Intro = "GIANTS can steal the leader's CROWN!", -- CrownAppear (first time, game 2+)
+	Intro = "GIANTS can steal the leader's CROWN!", -- CrownAppear (first time, any round)
 	Gain = "YOU HAVE THE CROWN!", -- CrownGain (own)
 	Lost = "You lost the crown!", -- CrownLost (own, passed on normally)
 	Stolen = "%s stole your crown!", -- CrownSteal (victim). %s = thief
@@ -401,7 +402,8 @@ Content.Squad = {
 -- The results hub (GameOver -> Hub, FossilsEarned, NextGoal).
 ---------------------------------------------------------------------------------------------------
 Content.Hub = {
-	Title = "RESULTS",
+	Title = "ROUND RESULTS",
+	Place = "#%d of %d", -- rev 4 results card. %d = your place, %d = players in the round
 	WelcomeTitle = "Welcome back!",
 	Score = "SCORE %s", -- %s = this game's score
 	Best = "BEST %s", -- %s = best score
@@ -433,7 +435,7 @@ Content.Hub = {
 	NextGoalTitle = "NEXT GOAL",
 	-- INVITE card (hub after game 2; Friend Boost below +30%). %d = 10.
 	InviteLabel = "Invite a friend: +%d%% Fossils",
-	AutoPlay = "Next game in %d", -- %d = seconds left on the auto PLAY AGAIN ring
+	AutoPlay = "Next game in %d", -- deprecated (rev 4: no auto PLAY AGAIN). %d = seconds
 }
 
 -- Next Goal: exactly one line, never empty (GDD 17.3).
@@ -441,7 +443,7 @@ Content.NextGoal = {
 	Shop = "%s: %s Fossils to go", -- %s = item name, %s = Fossils short. "Pearl Orb: 40 Fossils to go"
 	Index = "Index %d/%d: find %s!", -- %d = owned, %d = 14, %s = most likely missing entry
 	Mastery = "%s %s: catch %d more", -- %s = entry name, %s = Index.Stars[n], %d = catches short
-	Medal = "%s medal: %s more this cycle", -- %s = Medals[id].Name, %s = points short
+	Medal = "%s medal: %s more this round", -- %s = Medals[id].Name, %s = points short
 	Best = "Beat your best: %s", -- fallback. %s = best score
 	Afford = "You can buy %s! Open SHOP", -- override. %s = item name ("You can afford" in the GDD)
 }
@@ -483,7 +485,7 @@ Content.Challenges = {
 	CATCH_RARE = { Name = "Catch a Rare+ ghost", Hint = "Follow the warm gold prints." },
 	PERFECT_3 = { Name = "3 Perfect Flips in a row", Hint = "Flip just as the ball lands." },
 	GIANT_BUMPERS_15 = { Name = "Hit 15 bumpers as a GIANT", Hint = "Giants score double on skulls!" },
-	MEDAL_SILVER = { Name = "Earn a Silver medal", Hint = "Score 40,000 in one Haunt Cycle." },
+	MEDAL_SILVER = { Name = "Earn a Silver medal", Hint = "Score 40,000 in one round." },
 	REX_BONK = { Name = "Bonk the Ghost Rex", Hint = "Go GIANT, then roll into it!" },
 	ROAR_2 = { Name = "R-O-A-R twice in one ball", Hint = "Roll over all 4 top lanes." },
 	EGGS_2 = { Name = "Crack 2 eggs", Hint = "Go TINY and find the secret door..." },
@@ -519,7 +521,15 @@ Content.Shop = {
 	NeedMore = "Need %s more", -- %s = Fossils short
 	Prestige = "PRESTIGE",
 	IndexUnlock = "Unlock: Index %d/%d", -- %d = entries needed, %d = 14
+	-- Abilities tab (rev 4, GDD 26.4): one equipped at a time, locked for the round; never a score boost.
+	AbilityHelp = "Equip one. Swap it in the lobby.",
+	AbilityLocked = "Locked in for this round!", -- tried to swap mid-round
 	Items = {
+		-- Abilities (Flavor = the one-line effect description).
+		ab_ghostsense = { Name = "Ghost Sense", Flavor = "See ghost colors from farther away." },
+		ab_ironshell = { Name = "Iron Shell", Flavor = "Rival bumps push you 30% less." },
+		ab_longsave = { Name = "Long Save", Flavor = "Ball save lasts 12 s instead of 8 s." },
+		-- Orbs and trails.
 		orb_classic = { Name = "Classic Orb", Flavor = "The glowing glass you started in." },
 		trail_none = { Name = "No Trail", Flavor = "Clean and simple." },
 		orb_ivory = { Name = "Pearl Orb", Flavor = "Smooth and shiny, like a river pebble." },
@@ -562,11 +572,27 @@ Content.Signs = {
 	PipPotions = { "GROW = GIANT", "SHRINK = TINY", "- Ranger Pip" }, -- cliff rim, near P1/P2 side
 	EggNest = { "SECRET EGG NEST", "Shh! Crack them all!" }, -- inside the Nest room
 	EggNestLore = { "Whose eggs are these?", "Not the Rex's. Probably.", "- Ranger Pip" }, -- Nest room wall
+	-- Rev 4: the Rim terrace lobby (GDD 26.3) and the table's neon signs (26.9).
+	KioskShop = { "FOSSIL SHOP", "Orbs, trails, abilities" }, -- over the SHOP kiosk
+	KioskSquad = { "GHOST SQUAD", "Pick your ghost pals" }, -- over the SQUAD kiosk
+	PlayPad = { "PLAY", "Step on to jump in!" }, -- on the PLAY pad's rim
+	RoundClock = { "ROUND CLOCK" }, -- title over the countdown sign; its live line is Round.NextRound / Round.Live
+	PipRounds = { "Most points wins the round.", "Mind the Rex. It's hungry.", "- Ranger Pip" }, -- terrace rail
+	RampArrow = "RAMP %s", -- the RAMP neon sign. %s = ramp points ("2,500")
+	RampCombo = "COMBO %s", -- while a ramp combo is lit. %s = combo points ("5,000")
+	JackpotSign = "REX JACKPOT", -- top line of the Skull Gate sign; the value line uses Format.commas(Jackpot)
+}
+
+-- Lobby kiosk ProximityPrompts (rev 4, GDD 26.3). ObjectText = what it is, ActionText = what pressing does.
+Content.Kiosk = {
+	Shop = { Object = "FOSSIL SHOP", Action = "Open" },
+	Squad = { Object = "GHOST SQUAD", Action = "Open" },
+	Play = { Object = "PLAY", Action = "Jump in!" }, -- only if the PLAY pad also gets a prompt
 }
 
 -- Cliff boards (SurfaceGui titles and column labels).
 Content.Boards = {
-	Live = { Title = "THIS CYCLE", Name = "Player", Cycle = "Cycle", Best = "Best" },
+	Live = { Title = "THIS ROUND", Name = "Player", Cycle = "Round", Best = "Best" },
 	Global = { Title = "ALL-TIME TOP 10", Empty = "Be the first!", Rank = "#%d" }, -- %d = rank
 	Jackpot = { Title = "REX JACKPOT", Hint = "Go GIANT and BONK the Rex!", Rampage = "x2 DURING RAMPAGE!" },
 	Cycle = { Title = "HAUNT CYCLE", NextMedal = "Next medal: %s" }, -- %s = Cycle.NextMedal text
@@ -576,7 +602,44 @@ Content.Boards = {
 -- Roblox leaderstats names (player list).
 Content.Leaderstats = {
 	Best = "Best",
-	Cycle = "Cycle",
+	Cycle = "Round", -- key kept; the value is this round's points
+	Balls = "Balls", -- rev 4: balls left this round
+}
+
+---------------------------------------------------------------------------------------------------
+-- Rounds (rev 4, GDD 26.1-26.2). Countdown values (%s) are formatted with Cycle.Countdown ("0:20").
+---------------------------------------------------------------------------------------------------
+Content.Round = {
+	Out = "OUT! Final: %s", -- 0 balls. %s = round score
+	Winner = "WINNER: %s!", -- round end, 2+ players, to everyone. %s = winner name (truncated to 12)
+	YouWin = "YOU WIN THE ROUND!", -- the winner's own banner (instead of Winner)
+	Complete = "ROUND COMPLETE!", -- round end, solo (medal and best under it)
+	NextRound = "NEXT ROUND %s", -- Intermission countdown (HUD and the terrace sign). %s = M:SS
+	Live = "ROUND LIVE %s", -- the terrace sign during a round. %s = M:SS left
+	WaitNext = "Next round in %s", -- late entry refused (< 90 s left). %s = M:SS
+	Joined = "YOU'RE IN! 3 BALLS!", -- dropped into the launch lane (round start or late entry)
+	BallLost = "BALL LOST! %d LEFT", -- a lost ball with balls to spare. %d = balls left
+	LastBall = "LAST BALL!", -- one ball left
+	Spectating = "Watching %s", -- OUT: the camera follows the leader. %s = leader name
+	Board = { Title = "ROUND", Out = "OUT", Balls = "x%d" }, -- the live round board. %d = balls left
+}
+
+---------------------------------------------------------------------------------------------------
+-- PvP (rev 4, GDD 26.5). Names truncated to 12.
+---------------------------------------------------------------------------------------------------
+Content.Pvp = {
+	KnockoutBy = "KNOCKOUT! You bonked %s", -- the bumper. %s = victim name
+	KnockedOut = "%s knocked you out!", -- the victim. %s = bumper name
+	KnockoutPoints = "+%s", -- under KnockoutBy. %s = points ("5,000")
+}
+
+---------------------------------------------------------------------------------------------------
+-- Spawn callouts (rev 4, GDD 26.7): a 2.5 s HUD callout when a tier 5+ ghost spawns.
+---------------------------------------------------------------------------------------------------
+Content.Callout = {
+	Legendary = "LEGENDARY nearby!",
+	Golden = "GOLDEN ghost!",
+	Mythic = "MYTHIC ghost!",
 }
 
 ---------------------------------------------------------------------------------------------------

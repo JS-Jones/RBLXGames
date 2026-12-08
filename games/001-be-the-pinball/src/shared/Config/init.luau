@@ -39,6 +39,7 @@ local Config = {
 	Rex = M.Rex,
 	Reveal = M.Reveal,
 	Cycle = M.Cycle,
+	Round = M.Round,
 	Crown = M.Crown,
 	Social = M.Social,
 	Economy = M.Economy,

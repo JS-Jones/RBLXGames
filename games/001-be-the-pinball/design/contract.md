@@ -1,5 +1,7 @@
 # Tech contract: Be the Pinball: Ghost Rex
 
+**Rev 4 (2026-12-08): section 16 (owner playtest redesign) is AUTHORITATIVE and wins over every earlier section.**
+
 Owner: gameplay-engineer (tech lead). Phase 3, 2026-12-07. Inputs: `design/pitch.md` (with every Producer note,
 including the M1 verification note), `design/decisions.md`, `design/gdd.md` (the mechanics truth), `design/audio.md`
 (code dependencies), and early drafts of `design/story.md` and `src/shared/Content.luau`.
@@ -1209,6 +1211,104 @@ Test.Snapshot(ps: PState): { [string]: any }   -- a deep copy of the saved data
 - Only `UI/Audio` plays sounds.
 - Only `Table/Camera` writes `workspace.CurrentCamera`.
 - Only `Table/Flippers` moves the flippers.
+
+---
+
+## 16. Rev 4: owner playtest redesign (AUTHORITATIVE, frozen 2026-12-08)
+
+Source: gdd.md 26 and `design/redesign-plan.md`. **This section wins over every earlier section.** Earlier text that
+mentions game 1 hiding the Rex, the Rex Echo, the tutorial ghost/flask, hub stages, `CycleEnd`, PLAY AGAIN or the
+Podium phase is superseded. Items marked **(S2)** are specified now and built after M1.
+
+### 16.1 The round (`Cycle`, on `lib/Rounds`)
+- `Rounds.new{ intermission = Cycle.Intermission (20), roundTime = Cycle.RoundLength (300), resultsTime =
+  Cycle.ResultsTime (12), minPlayers = 1 }`, stepped from `Game.Step`. `getCandidates` = loaded players with no run,
+  not Out-locked for this round, and input within `Round.IdleStayInLobby` (60 s). With no candidate the Intermission
+  re-checks every 1 s (an empty server never starts a round).
+- Phases run on **round time** r (0..300): Calm, Surge 120, Rising 140, Rampage warning 265, Rampage 270. Outside a
+  round the phase is `Intermission` or `Results`.
+- **Early end:** `onTick` returns `{}` (reason "finished") when no non-AFK entered player who is still present has a
+  run. Results then start at once.
+- **onEnd order:** `TableRules.endGame(ps, "RoundEnd")` for every run → snapshot → rank every entered player who is
+  still present (Out included) by round points → medals already paid → top-3 Fossils (2+ entered players,
+  `PodiumMinPoints`) → `RoundEnd` to all → `RoundResults` to each entered player → `FossilsEarned` per player.
+- **Entry** (`Cycle.enter(ps)`): `round.entered[UserId] = true` (survives leave/rejoin) → `TableRules.startGame(ps)`
+  (3 balls) → attributes `InRound = true`, `Out = false`. Allowed if the state is Playing, r ≤ 300 −
+  `Round.LateJoinMinRemaining` (90) for a late entry, the player has no run and isn't in `entered`.
+- **GameState attributes (new):** `RoundState` "Intermission" | "Playing" | "Results"; `RoundEndsAt` server time the
+  current state ends (Intermission: round start; Playing: start + 300, unchanged by an early end until it happens;
+  Results: results end); `RoundStartedAt` server time of r = 0 (also written to `CycleStart`); `RoundNumber`.
+  `CyclePhase` ∈ Intermission, Calm, Surge, Rising, Rampage, Results (`Podium` retired); `PhaseEndsAt` as before.
+- **Events (all):** `RoundStart {round, startedAt, endsAt}`; `RoundEnd {round, reason: "Time" | "AllOut" | "Error",
+  winner: {userId, name, points}?, solo: boolean}`. `CycleEnd` is retired. `CyclePhase`, `SurgeStart/End`,
+  `Rampage*`, `Podium` stay (the ¬g1 filter is gone: everyone gets them).
+- **Event (self):** `RoundResults {round, points, place, of, medal, best, isNewBest, out: boolean}`. A player who
+  presses LOBBY while Out gets it early (personal card, `place` = current rank), and again at round end.
+
+### 16.2 Balls, OUT and the lobby
+- `Registry.setBalls(ps, n)` is the **only** writer: player attribute `Balls` **and** leaderstat `Balls` (IntValue).
+  Leaderstats are created in this order: `Points` (round points), `Balls`, `Best`. (`Cycle` → `Points`.) Fakes keep the
+  mirror in `ps.stats` (`{ Points, Balls, Best }`).
+- `TableRules.loseBall(ps, cause: "Drain" | "Rex", t): (lost: boolean)` — idempotent per `run.ballNumber`.
+  - Saved (server-timed save from the validated launch: 15 s on the account's first ball ever, else 8, or 12 with
+    Long Save; one per ball) → relaunch as before (`BallSave`; Rex: `GulpSpit`, S2) and Balls unchanged.
+  - Else Balls − 1, multiplier and lanes reset, `BallLost {cause, ballsLeft}` (self). ballsLeft > 0 → `BallReady`;
+    0 → OUT.
+- **Rejections:** `Drain` while `heldUntil > now` ("State"); any `Drain` or score claim with `t > RoundEndsAt + 0.3`
+  while Playing ("Late").
+- **OUT:** `endGame(ps, "Out")` → attributes `Out = true`, `InGame = false`, `InRound` stays true until the round
+  ends; `GameOver {score, best, isNewBest, reason = "Out"}` (the WP-Table verdict) and `PlayerOut {final, round}`
+  (self). The orb leaves `OrbStream`. Out players spectate (client camera) until LOBBY or the round end.
+- Round end for a live run: `GameOver{reason = "RoundEnd"}`. `InRound = false` and `Out = false` for everyone at
+  Results start.
+- `Round = { Balls = 3, MaxBalls = 4, LateJoinMinRemaining = 90, IdleStayInLobby = 60 }` (MetaTuning). The Nest extra
+  ball is capped at `MaxBalls`; overflow pays 25 Fossils.
+- **Avatars (Registry):** while `InRound` and not Out → parked as in 7.2. Otherwise (Intermission, Results, Out after
+  LOBBY, not entered) → unanchored, `WalkSpeed 16`, `JumpPower 50`, pivoted once to `World.Anchors.LobbySpawn`
+  (a SpawnLocation the environment-artist adds on the terrace; fallback: the `Terrace` part + 4 studs up). The old
+  Overlook SpawnLocation is disabled (`Enabled = false`). The client camera switches to a Lobby mode (Custom on the
+  Humanoid) when `InRound` is false or `Out` is true and the player pressed LOBBY (attribute `InLobby = true`).
+- **Player attributes (new):** `Balls` (now server-truth, also a leaderstat), `Out`, `InRound`, `InLobby`, `Ability`
+  (equipped ability id or ""). `Game1` now only means "first round ever" (prompts, 15 s first-ball save, wide skill
+  window); it hides nothing. `Score` = this run's score; `CyclePoints` = round points.
+
+### 16.3 Hub actions (rev 4)
+| Action | Rule | Result |
+|--------|------|--------|
+| `Play` | late entry (16.1) | ok, or reason `Wait` (with `nextAt`: the next round start, server time), `Entered` (already entered this round), `InGame` |
+| `Lobby` | in a run → quit (`endGame(ps, "Quit")`, counts as Out); then `InLobby = true`, avatar to the terrace, `RoundResults` (personal) | ok |
+| `Equip` | also takes an ability id; refused while `InRound` and not Out (`InRound`) | as before |
+Reasons added to `Protocol.HubReasons`: `Wait`, `Entered`, `InRound`.
+
+### 16.4 Play kinds (rev 4)
+- Removed: `TutorialCatch`, `TutorialGrow`, `EchoBonk`.
+- `BumperHit` ids: `L`, `R`, `C` (BumperC), `Nest` (the Nest Skull: 250 points).
+- `PostHit (id: string, x, y, t)`: id is the `Layout` circle id of kind `Post`; centre within r + r_ball +
+  `ElementSlack`; per-post cooldown `Post.Cooldown` on the claim's t with `BumperCooldownSlack`; 25 points.
+- Every hit claim (bumper, post, sling, skull) counts toward `Validation.HitMaxPerSec = 15` (arrival time).
+- **(S2)** score claims also need the server track speed ≥ 25 at t.
+- **(S2)** `Bump (otherSlot: number, x, y, t, vt)`: vt = the rival's view time; checks `Track.consistent(reporter, t,
+  x, y)`, the victim's track at vt within rA + rB + `PosSlack`, vt ∈ [t − 0.5, t], both in Play, ≤ 4/s per pair; either
+  side may report; the contact is recorded on both runs.
+
+### 16.5 Events (S2)
+`RexLoss {victim, x, y}` (all), `Knockout {bumper, victim, points}` (both players), `GhostCallout {tier, private}`
+(all in-round players; a Lure's to its owner). The live board is computed by the client from the attributes
+`CyclePoints`, `Balls`, `Out`, `InRound` (2 Hz).
+
+### 16.6 Test hooks (rev 4, `Game.Test`)
+```lua
+Test.StartRound(): ()                          -- Intermission/Results → Playing now (everyone eligible enters)
+Test.EndRound(): ()                            -- Playing → Results now (reason "Time")
+Test.RoundState(): { state: string, round: number, r: number, endsAt: number, entered: { number } }
+Test.EnterRound(ps): (boolean, string?)        -- starts a round if none is Playing, then enters ps (no time check)
+Test.StartGame(ps)                             -- EnterRound + Launch + ball in Play at (0, 150) (as before)
+Test.Balls(ps): (number, number)               -- (attribute, leaderstat mirror)
+```
+**Required real-server scenario (QA):** EnterRound → Launch → after the save window, Drain ×3 (relaunching between)
+→ Balls attribute and leaderstat 3 → 2 → 1 → 0, `Out = true`, `PlayerOut` sent; a Drain inside the save leaves Balls
+unchanged; a second fake keeps 3; when every entered player is Out the round ends early → `RoundState` Results →
+after 12 s Intermission.
 
 ---
 

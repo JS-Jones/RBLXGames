@@ -315,8 +315,14 @@ function Ctx.isMe(id: any): boolean
 	return type(id) == "number" and id == Ctx.Player.UserId
 end
 
+-- GDD 26.11 (rev 4): the game-1 UI gating is cut. New players see the same UI as everyone (shop, Index, the
+-- countdown, the Rex). Kept as a function so the callers stay simple; the first-round prompts use gamesPlayed() == 0.
 function Ctx.isGame1(): boolean
-	return Ctx.Player:GetAttribute("Game1") == true
+	return false
+end
+
+function Ctx.isFirstRound(): boolean
+	return Ctx.gamesPlayed() == 0
 end
 
 function Ctx.gamesPlayed(): number
@@ -377,12 +383,9 @@ function Ctx.onProfile(fn: (ProfileView) -> ()): () -> ()
 	return Ctx.listen("Profile", fn)
 end
 
-function Ctx.unlocked(key: string): boolean
-	local p = Ctx.profile
-	if p and type(p.unlocked) == "table" then
-		return (p.unlocked :: any)[key] == true
-	end
-	return false
+-- GDD 26.3 (rev 4): every panel is available from the first visit; the staged unlocks are cut.
+function Ctx.unlocked(_key: string): boolean
+	return true
 end
 
 ---------------------------------------------------------------------------------------------------------------------

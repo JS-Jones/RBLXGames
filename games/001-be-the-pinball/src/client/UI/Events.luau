@@ -3,7 +3,8 @@
 	UI.Events: maps gameplay events to text and screen juice (story.md "Event -> Content key map", GDD 7 shake table).
 	Reveals and catches live in UI.Reveal; the HUD numbers in UI.Hud; sounds in UI.Audio.
 
-	Game 1 (the Player attribute Game1): only the 5 tutorial prompts plus the story.md "Game 1 text policy" feedback
+	GDD 26.11 (rev 4): the game-1 gating is cut (Ctx.isGame1() is always false); the one-time prompts stay for the
+	account's first round. Historical note on the old policy: only the 5 tutorial prompts plus the story.md feedback
 	(score floats, SKILL SHOT, PERFECT FLIP, CAUGHT!, GIANT!/TINY!/MEGA GIANT!, BALL SAVED!, the Echo BONK, the Egg Nest
 	lines without Fossil/LANTERN rewards, BALL N OF 3, GAME OVER). Feed.toast already drops every toast in game 1.
 
@@ -147,16 +148,16 @@ function Events.Start()
 		local last = num(p.ballsLeft, 2) <= 1 and total > 1
 		-- game 1 plays as one long ball (drains are saved until the Echo bonk): "BALL 1 OF 3" would promise balls
 		-- that never come, so the Launch prompt covers this moment instead (round-1 F01)
-		if not (p.game1 == true or g1()) then
+		if not g1() then
 			Feed.banner(Format.fill(Content.Banners.BallNumber, n, total), {
 				sub = if last then Content.Banners.LastBall else nil,
 				time = 1.0,
 			})
 		end
-		if (p.game1 == true or g1()) and n == 1 then
+		if Ctx.isFirstRound() and n == 1 then
 			-- Hunt/Tutorial fires TutorialPrompt "Launch"; this is the fallback if it never does
 			task.delay(1.3, function()
-				if not launched and g1() then
+				if not launched and Ctx.isFirstRound() then
 					showTutorialPrompt("Launch")
 				end
 			end)

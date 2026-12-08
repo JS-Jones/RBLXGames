@@ -38,7 +38,7 @@ All three dinos are non-solid ghost models made of blocks, balls and wedges (GDD
 tier colours, materials, Highlights and particles; the shapes below are the same for every tier. Eyes are always two
 Neon balls: that's what makes them cute.
 
-### The Ghost Rex (one per server, not collectible; also the private Rex Echo in game 1)
+### The Ghost Rex (one per server, not collectible, always visible from rev 4)
 - **Look (~22 long, ~18 tall):** a big box head that's a third of its body, with a **hinged wedge lower jaw** that drops
   open for the gulp; a row of short, **blunt, rounded white tooth wedges** (cartoon, not sharp); two big Neon eyes under a
   heavy brow block; a chunky leaning body block, two thick legs, and a long tail of 3 tapering wedges.
@@ -80,58 +80,77 @@ lore-curious: Pip seems to know an awful lot about ghosts (see Secret lore).
 ### You, the orb
 Your own avatar, upright inside a glowing glass orb (GDD 5.12). No extra character text.
 
-## Intro (`Content.Intro`, during the 4 s swoop)
-Title card **"BE THE PINBALL!"** with "Ghost Rex" under it, then three lines fading in about 1 s apart:
+## Rev 4 (GDD 26, owner redesign, 2026-12-08)
+Play now happens in **shared 5-minute rounds** with **3 balls** each, **PvP KNOCKOUTs**, an always-visible Ghost Rex and a
+lobby on the **Rim terrace**. The scripted game 1 (tutorial Raptor, private GROW flask, Rex Echo, saved drains), the hub
+stages, the cycle bar and PLAY AGAIN are cut. Their keys stay in `Content.luau` marked `-- deprecated` until no code reads
+them. The tone, characters and word list are unchanged. New words: **round**, **OUT**, **KNOCKOUT** (always "bonked",
+never "killed"), **lobby**.
+
+## Intro (`Content.Intro`, first visit, over the 2.0 s swoop to the terrace)
+Title card **"BE THE PINBALL!"** with "Ghost Rex" under it, then three lines about 0.6 s apart:
 1. "You ARE the pinball!"
-2. "Catch the invisible ghost dinos."
-3. "Get the HIGHEST score!"
+2. "Catch ghost dinos. Dodge the Rex!"
+3. "Top score this round WINS!"
 
-That's 12 words, readable in about 4 s, well inside 15 s. It says who you are, the twist and the goal. GROW and the Rex
-are left for the prompts, where they're shown rather than told. "Tap to skip" appears after 3.0 s. Returning players get
-the 2 s swoop with "Welcome back, NAME!".
+That's 14 words, readable in about 3 s, well inside 15 s. It says who you are, the hunt, the danger and the goal (win the
+round). Returning players get "Welcome back, NAME!".
 
-## Onboarding
+## Rounds and PvP text (`Content.Round`, `Content.Pvp`, `Content.Callout`)
+| Moment (GDD 26) | Key | Text |
+|-----------------|-----|------|
+| Intermission (HUD countdown and terrace sign) | `Round.NextRound` | "NEXT ROUND 0:20" |
+| Round running (terrace sign) | `Round.Live` | "ROUND LIVE 3:12" |
+| Countdown phase name | `Cycle.Phases[phase]` | GET READY / CALM / GHOST SURGE! / RISING / REX RAMPAGE! / RESULTS |
+| Dropped into the launch lane | `Round.Joined` | "YOU'RE IN! 3 BALLS!" |
+| Late entry refused (< 90 s left) | `Round.WaitNext` | "Next round in 1:05" |
+| A ball lost, balls to spare | `Round.BallLost` | "BALL LOST! 2 LEFT" |
+| One ball left | `Round.LastBall` | "LAST BALL!" |
+| 0 balls | `Round.Out` | "OUT! Final: 23,450" |
+| OUT, spectating the leader | `Round.Spectating` | "Watching NAME" |
+| Round end, 2+ players | `Round.Winner` / own `Round.YouWin` | "WINNER: NAME!" / "YOU WIN THE ROUND!" |
+| Round end, solo | `Round.Complete` | "ROUND COMPLETE!" (medal and best under it) |
+| Live round board | `Round.Board` | "ROUND", "x2" balls, "OUT" |
+| KNOCKOUT (the bumper) | `Pvp.KnockoutBy` + `Pvp.KnockoutPoints` | "KNOCKOUT! You bonked NAME" / "+5,000" |
+| KNOCKOUT (the victim) | `Pvp.KnockedOut` | "NAME knocked you out!" |
+| Tier 5+ ghost spawns | `Callout.Legendary/Golden/Mythic` | "LEGENDARY nearby!" / "GOLDEN ghost!" / "MYTHIC ghost!" |
+| Gulped (the 1.5 s hold) | `Banners.Gulped` + `GulpedSub` | "GULPED!" / "Only a GIANT can free you now!" |
+| Gulp ends, ball lost | `Banners.RexLoss` | "SPAT IN THE TAR PIT!" |
+| Gulped during the ball save | `Banners.Spit` | "PTOO!" |
+| Results card | `Hub.Title`, `Hub.Place`, `Buttons.Shop/Squad` | "ROUND RESULTS", "#2 of 5" (no PLAY AGAIN) |
+| OUT, back to the terrace | `Buttons.Lobby` | "LOBBY" |
 
-### Game 1: exactly 5 prompts (`Content.Onboarding.Game1[1..5]`)
-| # | Idea (GDD 18) | Trigger (GDD 18.2 beat) | Text | Id (`Game1Ids`) |
-|---|---------------|-------------------------|------|-----------------|
-| 1 | Launch + skill shot | ball in the plunger | "HOLD... let go in the GREEN!" (desktop "HOLD SPACE...", gamepad "HOLD A...") | `Launch` |
-| 2 | Flip | ball first comes down near a flipper | "TAP to FLIP!" (desktop "PRESS SPACE to FLIP!", gamepad "PRESS A to FLIP!") | `Flip` |
-| 3 | Footprints → reveal → catch | tutorial Bone Raptor's prints appear | "Footprints = INVISIBLE ghost! Roll in!" | `Footprints` |
-| 4 | GROW | the private GROW flask appears | "Grab the GROW potion!" | `Potion` (new id) |
-| 5 | Rex Echo bonk | the ball turns GIANT (the Echo arrives 1 s later) | "GIANT! Now BONK the Ghost Rex!" | `Giant` |
+**Reveal nameplate:** leads with the standard tier word, `Reveal.Nameplate` = "LEGENDARY! Ember Raptor" (`Tiers[t].RarityCaps`).
 
-The GDD's working text had four prompts and an id list without a potion step. Splitting "grab the potion" from "bonk the
-Rex" gives each of the five ideas exactly one prompt, as GDD 18.1 requires. Each prompt stays up until its beat completes
-(or 6 s), slides out, and never stacks with another.
+## Onboarding (GDD 26.11): the account's first round only
+Four one-time prompts (`Content.Onboarding.Game1[1..4]`, ids `Game1Ids`). Each shows once and is gone after its beat or 6 s.
+| # | Beat | Text | Id |
+|---|------|------|----|
+| 1 | ball in the plunger | "HOLD... let go in the GREEN!" (desktop "HOLD SPACE...", gamepad "HOLD A...") | `Launch` |
+| 2 | ball first comes down near a flipper | "TAP to FLIP!" (device word) | `Flip` |
+| 3 | prints first within 60 (the first-round Rare Lure first) | "Footprints = a ghost! Roll into it!" | `Footprints` |
+| 4 | the first GROW | "GIANT! Bonk the Rex!" | `Giant` |
 
-### Game 1 text policy (what may appear besides the 5 prompts)
-Allowed, because it's feedback rather than teaching: the intro card; score floats ("+100"); SKILL SHOT; PERFECT FLIP; the
-reveal nameplate ("RARE! Bone Raptor") and the shriek pop; CAUGHT!; GIANT! / TINY! / MEGA GIANT!; BALL SAVED!; "BONK! REX
-JACKPOT +25,000"; the Egg Nest's "SECRET EGG NEST!", the egg points pop `Nest.Crack` ("CRACK! +2,000") and only the MEGA GROW and +1 BALL reward pops (no TapHint); `Banners.Game1LastBall` ("LAST BALL! Go for a HIGH score!") right after the Echo bonk banner; GAME OVER.
-**Not in game 1 (round-1 review):** "BALL 1 OF 3". Game 1 is one long ball (every drain before the bonk is saved, and the
-bonk sets Balls to 1), so "OF 3" would promise balls that never come.
-**Hidden in game 1:** everything in `Content.Toasts`, all `Banners.Server`, `Cycle` announcements, Crown, Medals, Podium,
-`Reveal.NewEntry`, Fossil amounts, `NewBest`, the LANTERN, the streak and challenges (GDD 18.1). The Egg Nest's Fossils and LANTERN rewards are granted silently (GDD 11.3 rev 1): `Nest.Rewards.Fossils`, `Nest.Rewards.Lantern`, `Nest.LanternOverflow` and `Nest.ExtraBallOverflow` are hidden. LANTERN charges earned in games 1-3 are saved, but the button stays hidden until the hub after game 3. The game-1 kickback is silent.
+The old `Potion` prompt is cut. Everything else shows from the first round: toasts, server banners, medals, NEW BEST,
+crown, challenges, Fossil amounts. The first round has a 15 s ball save on the first ball, and the text just says
+"BALL SAVED!" as usual.
 
-### Game 1 rules the text must match (GDD rev 2, checked in review round 1)
-- **Every drain before the Echo bonk is saved** ("BALL SAVED!"), and both kickbacks fire without limit (silently).
-- **At the Echo bonk** (or the server's Echo fallback) the unlimited saves and kickbacks stop, Balls drops to 1 and the
-  **next drain ends game 1**. `Banners.Game1LastBall` warns the player once, after the bonk banner.
-- **Game 1 sets no best score:** no NEW BEST, no "BEST" slide-in, no "X from your best"; the hub's Next Goal is the Shop
-  line ("Pearl Orb: 40 Fossils to go"). The first best comes from game 2.
-- **A refused beat re-arms** (the server says no to a catch, GROW or bonk): the beat's prompt shows again and no reward
-  text (CAUGHT!, GIANT!, BONK! REX JACKPOT) is shown until the server accepts it.
+## Lobby (the Rim terrace, GDD 26.3)
+| Thing | Key | Text |
+|-------|-----|------|
+| SHOP kiosk sign / prompt | `Signs.KioskShop`, `Kiosk.Shop` | "FOSSIL SHOP / Orbs, trails, abilities"; prompt "FOSSIL SHOP: Open" |
+| SQUAD kiosk sign / prompt | `Signs.KioskSquad`, `Kiosk.Squad` | "GHOST SQUAD / Pick your ghost pals"; prompt "GHOST SQUAD: Open" |
+| PLAY pad | `Signs.PlayPad` (`Kiosk.Play` if it gets a prompt) | "PLAY / Step on to jump in!" |
+| Countdown sign | `Signs.RoundClock` + `Round.NextRound` / `Round.Live` | "ROUND CLOCK" over "NEXT ROUND 0:20" |
+| Ranger Pip on the terrace rail | `Signs.PipRounds` | "Most points wins the round. / Mind the Rex. It's hungry. / - Ranger Pip" |
+| HUD buttons | `Buttons.Shop`, `Buttons.Squad`, `Buttons.Play` | SHOP / SQUAD / PLAY |
 
-### Later stages (GDD 17.5, 18.1)
-| When | Key | Text |
-|------|-----|------|
-| Hub after game 1 (INDEX glows) | `Onboarding.Hub1Index` | "1/14! Add Bone Raptor to your squad!" |
-| First Index open | `Onboarding.Hub1IndexTap` | "Tap a ghost to add it to your squad!" |
-| Game 2, first launch | `Onboarding.Game2Cycle` | "Every 5 min: REX RAMPAGE! Earn medals!" |
-| First crown sighting (game 2+) | `Onboarding.CrownIntro` | "GIANTS can steal the leader's CROWN!" |
-| Hub after game 2 | `Onboarding.Hub2Shop` | "The FOSSIL SHOP is open!" (plus NextGoal "You can buy Pearl Orb! Open SHOP") |
-| Hub after game 3 | `Onboarding.Hub3Challenges`, `Hub3Lantern`, `Hub3LanternHow` | "Daily challenges unlocked!" / "Free LANTERN! It shows hidden ghosts." / "Tap LANTERN to see ghosts for 5 s!" |
+**Abilities (Shop tab `Buttons.Abilities`, names and effects in `Shop.Items`):** Ghost Sense "See ghost colors from
+farther away.", Iron Shell "Rival bumps push you 30% less.", Long Save "Ball save lasts 12 s instead of 8 s.". Help line
+`Shop.AbilityHelp` "Equip one. Swap it in the lobby."; a mid-round swap shows `Shop.AbilityLocked` "Locked in for this round!".
+
+**Neon table signs (GDD 26.9):** `Signs.RampArrow` "RAMP 2,500", `Signs.RampCombo` "COMBO 5,000", `Signs.JackpotSign`
+"REX JACKPOT" over the live value; the R-O-A-R sign uses `Signs.RoarLanes`.
 
 ## Text placement rules (for the ui-engineer)
 - **Never cover the flippers.** Prompts, toasts and banners live in the **top third** of the screen. Big banners sit at
@@ -162,22 +181,22 @@ bonk sets Balls to 1), so "OF 3" would promise balls that never come.
 | `EggNest` | SECRET EGG NEST / Shh! Crack them all! | inside the Nest room |
 | `EggNestLore` | Whose eggs are these? / Not the Rex's. Probably. / - Ranger Pip | a Nest room wall |
 
-**Cliff boards:** `Boards.Live` "THIS CYCLE" (Player / Cycle / Best), `Boards.Global` "ALL-TIME TOP 10" ("Be the first!" when
+**Cliff boards:** `Boards.Live` "THIS ROUND" (Player / Round / Best), `Boards.Global` "ALL-TIME TOP 10" ("Be the first!" when
 empty), `Boards.Jackpot` "REX JACKPOT" with "Go GIANT and BONK the Rex!" (and "x2 DURING RAMPAGE!"), `Boards.Cycle` "HAUNT
-CYCLE", and the podium `Podium.Title` "HAUNT CYCLE CHAMPS". Leaderstats are "Best" and "Cycle".
+CYCLE", and the podium `Podium.Title` "ROUND CHAMPS". Leaderstats are "Best", "Round" and "Balls".
 
 ## Event → Content key map (GDD section 20)
 | Event | Key(s) |
 |-------|--------|
 | `IntroSwoop` | `Intro.*` |
-| `BallReady` | `Banners.BallNumber` (+ `LastBall` on the final ball); game 1 first ball: `Onboarding.Game1[1]` |
+| `BallReady` | `Banners.BallNumber` (+ `LastBall` on the final ball); first round's first ball: `Onboarding.Game1[1]` |
 | `ChargeStart` | `Buttons.Hold` on the FLIP button; idle 8 s: `Onboarding.PlungerIdle` |
 | `SkillShot` | `Banners.SkillShot` |
 | `PerfectFlip` | `Banners.PerfectFlip` |
 | `LaneLit` | `Signs.RoarLanes` light up; score float only |
 | `RoarComplete` | `Banners.Roar`, `Toasts.KickbackReady` |
 | `RampRun` | `Banners.Ramp` / `Banners.RampCombo` |
-| `KickbackFire` | `Toasts.Kickback` (silent in game 1) |
+| `KickbackFire` | `Toasts.Kickback` |
 | `BallSave` | `Banners.BallSaved` |
 | `ExtraBall` | `Banners.ExtraBall` |
 | `BallRescue` | `Toasts.BallRescue` |
@@ -187,21 +206,25 @@ CYCLE", and the podium `Podium.Title` "HAUNT CYCLE CHAMPS". Leaderstats are "Bes
 | `GhostFade` | `Reveal.Fade` (revealers only) |
 | `GhostCatch` | `Reveal.CatchPoints`, `Reveal.Caught`, `Species.*.Caught` |
 | `Assist` | `Reveal.Assist` |
-| `IndexNew` | `Reveal.NewEntry` (queued to the hub in game 1) |
+| `IndexNew` | `Reveal.NewEntry` |
 | `CompanionChirp` / `SquadMatch` | `Squad.Chirp` / `Toasts.SquadMatch` |
 | `MasteryStar` | `Toasts.MasteryStar` with `Index.StarCaps[n]` |
 | `LureSpawn` | `Toasts.Lure[kind]` |
 | `ServerBanner` | `Banners.Server[kind]` |
-| `RexReveal`, `RexEchoAppear` | `Reveal.Rex`, `Rex.Roar` |
+| `RexRespawn` (visible roar) | `Rex.Roar` (rev 4: no Rex reveal; `Reveal.Rex` deprecated) |
+| `RexLoss` | `Banners.RexLoss` |
+| `Knockout` | `Pvp.KnockoutBy` + `KnockoutPoints` / `Pvp.KnockedOut` |
+| `GhostSpawn` (tier 5+) | `Callout.*` |
+| Round start / end / Out | `Round.*` |
 | `Gulp` / `GulpSpit` | `Banners.Gulped` + `GulpedSub`, `Rex.Gulp` / `Banners.Spit`, `Rex.Spit` |
-| `RexBonk` / `RexEchoBonk` | `Banners.RexBonk` (or `RexBonkDouble`), `Rex.Bonk` |
+| `RexBonk` | `Banners.RexBonk` (or `RexBonkDouble`), `Rex.Bonk` |
 | `RexRescue` | `Toasts.RexRescuer` / `Toasts.RexRescued` |
 | `RexRespawn` | `Rex.Respawn` (only if someone sees it) |
 | `PotionGrow` / `PotionShrink` / `PotionMegaGrow` | `Banners.Giant` / `Tiny` / `MegaGiant`; flask tags `Signs.PotionGrow/Shrink` |
 | `PotionDenied`, `SizeEnd` | `Toasts.PotionDenied`, `Toasts.SizeEnd` |
 | `GiantShove` / `Shoved` | `Toasts.Shove` / `Toasts.Shoved` |
 | `EyeEnter`, `EggCrack` | `Nest.Enter`, `Nest.TapHint`, `Nest.Crack`, `Nest.Rewards[reward]`, overflow lines |
-| `CyclePhase` | `Cycle.Phases`, `Cycle.Bar[phase]`, `Cycle.Countdown`, `Cycle.NextMedal` / `AllMedals` |
+| `CyclePhase` | `Cycle.Phases` under the round countdown (`Cycle.Countdown`; `Cycle.Bar` deprecated), `Cycle.NextMedal` / `AllMedals` |
 | `SurgeStart` / `SurgeEnd` | `Cycle.SurgeStart` / `Cycle.SurgeEnd` |
 | `RampageWarning` / `RampageStart` / `RampageEnd` | `Cycle.RampageWarning` / `RampageStart` (+ `Rex.Rampage`) / `RampageEnd` |
 | `MedalEarned` | `Banners.Medal` with `Medals[id].Caps` |
@@ -212,7 +235,7 @@ CYCLE", and the podium `Podium.Title` "HAUNT CYCLE CHAMPS". Leaderstats are "Bes
 | `FriendBoost` | `Toasts.FriendBoost` |
 | `JackpotUpdate` | `Hud.Jackpot`, `Boards.Jackpot` |
 | `FossilsEarned` | `Hub.Lines.*`, `Hub.Lines.Balance` |
-| `ShopUnlocked` / `ShopBuy` / `Equip` | `Onboarding.Hub2Shop` / `Toasts.Bought` / `Toasts.Equipped` |
+| `ShopBuy` / `Equip` | `Toasts.Bought` / `Toasts.Equipped` |
 | `CompanionEquip` | `Toasts.SquadJoined`; full: `Index.SquadFull` |
 | `IndexSkinUnlocked` | `Toasts.IndexSkin` |
 | `StreakClaim` | `Streak.*` |

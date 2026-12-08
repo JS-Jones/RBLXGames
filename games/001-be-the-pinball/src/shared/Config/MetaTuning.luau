@@ -126,13 +126,18 @@ M.Reveal = {
 }
 
 M.Cycle = {
-	Length = 308,
+	-- rev 4 (gdd 26.1): the cycle IS the round. Intermission 20 -> round 300 -> results 12. The phase times below
+	-- are ROUND time (0..300).
+	Intermission = 20,
+	RoundLength = 300,
+	ResultsTime = 12,
+	Length = 332,
 	SurgeStart = 120,
 	SurgeEnd = 140,
 	RampageWarning = 265,
 	RampageStart = 270,
 	SnapshotAt = 300,
-	PodiumEnd = 308,
+	PodiumEnd = 312, -- legacy (pre-rev-4 HUD): SnapshotAt + ResultsTime
 	SurgePointsMult = 2,
 	SurgeFogMult = 1.6,
 	Medals = {
@@ -142,13 +147,23 @@ M.Cycle = {
 	},
 	PodiumMinPlayers = 2,
 	PodiumMinPoints = 1000,
-	PodiumFossils = { 100, 60, 30 },
+	PodiumFossils = { 50, 30, 15 },
+}
+
+-- rev 4 (gdd 26.1-26.2): round entry and lives.
+M.Round = {
+	Balls = 3,
+	MaxBalls = 4,
+	LateJoinMinRemaining = 90,
+	IdleStayInLobby = 60,
+	LateClaimSlack = 0.3, -- Drain and score claims with t > round end + this are refused ("Late")
+	MaxBallOverflowFossils = 25,
 }
 
 M.Crown = {
 	MinPlayers = 2,
 	MinPoints = 2000,
-	MinGamesPlayed = 1,
+	MinGamesPlayed = 0,
 	EvalInterval = 0.5,
 	MinHold = 3,
 	StealPct = 0.10,
@@ -255,49 +270,22 @@ M.Challenges = {
 M.Lantern = { Radius = 60, Duration = 5, MaxCharges = 3, Cooldown = 10, OverflowFossils = 25 }
 
 M.Onboarding = {
+	-- rev 4 (gdd 26.11): game 1 is reduced to one-time prompts on the account's first round; the tutorial ghost, the
+	-- GROW flask, the Rex Echo, the saved drains and the hub stages are cut. Stage keys stay at 0 (everything open).
 	IntroTime = 4.0,
 	IntroSkipAfter = 3.0,
 	ReturnSwoopTime = 2.0,
-	FirstFlipSlowScale = 0.5,
-	FirstFlipSlowMax = 2.0,
 	FlipPromptY = 95,
 	FlipPromptDist = 30,
-	TwistAfterFlip = 1.5,
-	TwistFallbackTime = 18,
-	TutorialGhostReveal = 30,
-	TutorialGhostBody = 10,
-	TutorialGhostDrift = 8,
-	TutorialGhostRescueTime = 15,
-	TutorialGhostRescueWaypoint = 2,
-	TutorialGhostWaypoints = { 8, 9, 10 },
-	GrowAfterCatch = 2.0,
-	GrowAhead = 30,
-	GrowMagnetRange = 30,
-	GrowMagnetAccel = 120,
-	GrowRespawn = 10,
-	TutorialGrowTime = 16,
-	EchoAfterGrow = 1.0,
-	EchoRumbleRamp = 1.5,
-	EchoMinDist = 50,
-	EchoSpeed = 26,
-	EchoBonkBody = 14,
-	EchoRescueGrowLeft = 3,
-	EchoHomingSpeed = 60,
-	-- Server fallback (QA-05): if the Echo bonk hasn't arrived this long after GROW should have ended (growAt +
-	-- TutorialGrowTime), game 1 stops saving every drain and ends normally. EchoFallbackGameCap covers a client that
-	-- never reaches GROW at all (seconds from the game start).
-	EchoFallbackAfter = 20,
-	EchoFallbackGameCap = 240,
-	-- Game 1's always-on kickbacks fire at most this many times per launch (anti-loop backstop).
-	Game1KickbackCap = 6,
-	ValidationSlack = 10,
-	ShopStage = 2,
-	StreakStage = 2,
-	InviteStage = 2,
-	ChallengesStage = 3,
-	LanternStage = 3,
-	CycleBarGame = 2,
-	AutoReplayStage = 3,
+	FirstLureDelay = 5, -- the first round's Rare Lure spawns this long after the first launch (S2)
+	PromptTime = 6, -- a one-time prompt stays up until its beat or this long
+	ShopStage = 0,
+	StreakStage = 0,
+	InviteStage = 0,
+	ChallengesStage = 0,
+	LanternStage = 0,
+	CycleBarGame = 0,
+	AutoReplayStage = 99, -- no PLAY AGAIN: rounds drop the player in automatically
 	AutoReplayTime = 15,
 }
 
