@@ -1011,6 +1011,20 @@ function Checks.rivalBump(): Result
 			end
 		end
 		case("launch-lane rival", m == 0, string.format("%d bumps from a rival in the launch lane", m))
+		-- QA-21: our ball at the top of the lane by the gate, a rival just outside the lane: still no push
+		local sim3 = Sim.new({ layout = Layout.Empty })
+		Sim.release(sim3, 98, 274, 0, 0)
+		local k = 0
+		for _ = 1, 24 do
+			Sim.setRivals(sim3, { { slot = 7, x = 98 - 2 * R + 1, y = 280, vx = 0, vy = 0, r = R } })
+			Sim.step(sim3)
+			for _, ev in Sim.takeEvents(sim3) do
+				if ev.kind == "RivalBump" then
+					k += 1
+				end
+			end
+		end
+		case("lane top (QA-21)", k == 0, string.format("%d bumps with our ball at the lane top", k))
 	end
 	-- no rivals: bit-for-bit the solo sim (setRivals(nil) every step vs never)
 	local a, b = Sim.new({ seed = 11 }), Sim.new({ seed = 11 })

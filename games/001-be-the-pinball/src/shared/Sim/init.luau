@@ -920,6 +920,8 @@ local RIVAL_GHOST = 0.25
 -- QA round 5: at round start every ball shares the launch lane, so our ball ignores rivals for this long after its own
 -- launch, and ignores any rival whose centre is still in the launch lane
 local RIVAL_LAUNCH_GRACE = PVP.LaunchGrace or 2.0
+local LANE_PAD = 2 -- studs around the launch lane box (its rails, and the gate's low end at x 90)
+local LANE_TOP_PAD = 16 -- above the box top (280): the gate (106, 280)-(90, 272) and the start of the arc exit
 
 local function rivalContacts(sim: Sim)
 	if sim.t - sim.launchT < RIVAL_LAUNCH_GRACE then
@@ -927,6 +929,12 @@ local function rivalContacts(sim: Sim)
 	end
 	local rivals = sim.rivals :: { Rival }
 	local lane = sim.layout.launchLane
+	-- QA-21: the whole launch lane, its top and the gate (padded up into the arc exit): no pushes for a ball in there,
+	-- ours or a rival's, so a bump can never send our ball back to the plunger (a late GateReturn desyncs the server)
+	local lx0, lx1, ly0, ly1 = lane.x0 - LANE_PAD, lane.x1 + LANE_PAD, lane.y0, lane.y1 + LANE_TOP_PAD
+	if sim.x >= lx0 and sim.x <= lx1 and sim.y >= ly0 and sim.y <= ly1 then
+		return
+	end
 	local ahead = math.clamp(sim.t - sim.rivalT, 0, RIVAL_AHEAD_MAX)
 	for _, rv in rivals do
 		local last = sim.bumpT[rv.slot]
@@ -934,7 +942,7 @@ local function rivalContacts(sim: Sim)
 			continue
 		end
 		local rx, ry = rv.x + rv.vx * ahead, rv.y + rv.vy * ahead
-		if rx >= lane.x0 and rx <= lane.x1 and ry >= lane.y0 and ry <= lane.y1 then
+		if rx >= lx0 and rx <= lx1 and ry >= ly0 and ry <= ly1 then
 			continue
 		end
 		local dx, dy = sim.x - rx, sim.y - ry
