@@ -164,7 +164,8 @@ local function cycleText(): (string, number)
 end
 
 local function updateCycleBar()
-	local show = not Ctx.isGame1() and (Ctx.profile == nil or Ctx.unlocked("cycleBar") or Ctx.gamesPlayed() >= 1)
+	-- rev 4 (GDD 26.1): the round countdown (UI.Round) replaces the cycle bar
+	local show = false
 	cycleBar.Visible = show
 	if not show then
 		return
@@ -197,6 +198,9 @@ local function layout()
 	chip.Size = UDim2.fromOffset(math.floor(chipH * 1.7), chipH)
 	chip.Position = UDim2.new(0.5, math.floor(scoreH * 2.6) + 6, 0, math.floor((scoreH - chipH) / 2))
 	pipRow.Position = UDim2.new(0.5, 0, 0, scoreH + 4)
+	-- the score cluster stacks under the round countdown
+	local top = Ctx.countdownBottom
+	cluster.Position = UDim2.fromOffset(0, top)
 	local barTop = scoreH + 4 + S.BallPip + 6
 	cycleBar.Size = UDim2.new(S.CycleBarWidthScale, 0, 0, S.CycleBarHeight)
 	cycleBar.Position = UDim2.new(cycleBar.Position.X.Scale, 0, 0, 0)
@@ -210,7 +214,7 @@ local function layout()
 	if cycleBar.Visible then
 		bottom = barTop + S.CycleBarHeight
 	end
-	Ctx.hudBottom = bottom + 6
+	Ctx.hudBottom = top + bottom + 6
 	cluster.Visible = inGame
 	-- the LANTERN sits above FLIP, on FLIP's vertical axis
 	local d = math.clamp(size.Y * S.FlipOfHeight, S.FlipMin, S.FlipMax)
@@ -602,11 +606,7 @@ function Hud.Start()
 		end
 		setBalls(p.ballsLeft)
 	end)
-	Ctx.on("Drain", function(p)
-		if type(p.ballsLeft) == "number" then
-			setBalls(p.ballsLeft)
-		end
-	end)
+	-- rev 4: no pip change on the local Drain (a ball save keeps the ball); the server's Balls attribute is the truth
 	Ctx.on("ExtraBall", function()
 		totalBalls += 1
 		setBalls(nil)
@@ -682,8 +682,19 @@ function Hud.Start()
 			setMultiplier(v)
 		end
 	end)
+	-- GDD 26.2: a lost ball pops (x1.4) and greys out; the drain sound comes from the loss event itself
+	local prevBalls = plr:GetAttribute("Balls")
 	plr:GetAttributeChangedSignal("Balls"):Connect(function()
+		local v = plr:GetAttribute("Balls")
+		local was = prevBalls
+		prevBalls = v
 		setBalls(nil)
+		if type(v) == "number" and type(was) == "number" and v < was then
+			local pip = pips[math.clamp(v + 1, 1, #pips)]
+			if pip then
+				Juice.Pop(pip, 1.4)
+			end
+		end
 	end)
 	plr:GetAttributeChangedSignal("InGame"):Connect(function()
 		local v = plr:GetAttribute("InGame")

@@ -37,6 +37,10 @@
 	  moving up-left; at 140 it hit RampPostR (delays 31-38). With the side opening and Ramp.MakeY 180 the cradle
 	  window is 8 steps (33 ms; 2 at v47), the Competent bot makes the ramp on about 21% of balls (600 balls), and
 	  the outlane share and ball life are unchanged within noise. RAMP_PATH starts at the make line (-66, 180).
+	- GDD 26.6 (owner redesign): flippers 2 studs shorter (Config), both one-way outlane gates removed, a 4th bumper
+	  BumperC (0, 165) r 8 (kind Bumper, bumpers.C). Waypoint 9 (0, 160) -> (0, 140) (it was inside BumperC); the
+	  edge 9-11 is now blocked by BumperC and 2-9, 4-9, 7-9 are new. Pedestal RP1 (-20, 170) -> (-22, 176): BumperC
+	  left it 12.6 from geometry (>= 14 needed); it is now 16.1 from BumperC and BumperL.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -86,7 +90,7 @@ export type LayoutData = {
 	arcs: { Arc },
 	flippers: { L: FlipperDef, R: FlipperDef },
 	solidFlippers: boolean?, -- false only in Layout.Empty
-	bumpers: { L: Circle, R: Circle, Nest: Circle },
+	bumpers: { L: Circle, R: Circle, C: Circle, Nest: Circle },
 	slings: { L: SlingDef, R: SlingDef },
 	lanes: { Lane },
 	rolloverY: number,
@@ -201,7 +205,7 @@ local WAYPOINTS: { Vector2 } = {
 	Vector2.new(16, 124),
 	Vector2.new(48, 124),
 	Vector2.new(-36, 158),
-	Vector2.new(0, 160),
+	Vector2.new(0, 140),
 	Vector2.new(36, 158),
 	Vector2.new(0, 190),
 	Vector2.new(66, 186),
@@ -215,9 +219,10 @@ local WAYPOINTS: { Vector2 } = {
 
 local EXPECTED_EDGES: { { number } } = {
 	{ 1, 2 }, { 1, 3 }, { 1, 4 }, { 1, 5 }, { 1, 6 }, { 2, 3 }, { 2, 4 }, { 2, 5 }, { 2, 6 }, { 2, 7 },
-	{ 3, 5 }, { 3, 6 }, { 3, 7 }, { 4, 5 }, { 4, 8 }, { 5, 6 }, { 5, 8 }, { 5, 9 }, { 6, 7 }, { 6, 9 },
-	{ 6, 10 }, { 7, 10 }, { 8, 9 }, { 8, 11 }, { 9, 10 }, { 9, 11 }, { 10, 11 }, { 10, 12 }, { 11, 17 }, { 11, 18 },
-	{ 12, 16 }, { 12, 18 }, { 13, 14 }, { 13, 17 }, { 14, 15 }, { 14, 17 }, { 15, 16 }, { 15, 18 }, { 16, 18 },
+	{ 2, 9 }, { 3, 5 }, { 3, 6 }, { 3, 7 }, { 4, 5 }, { 4, 8 }, { 4, 9 }, { 5, 6 }, { 5, 8 }, { 5, 9 },
+	{ 6, 7 }, { 6, 9 }, { 6, 10 }, { 7, 9 }, { 7, 10 }, { 8, 9 }, { 8, 11 }, { 9, 10 }, { 10, 11 }, { 10, 12 },
+	{ 11, 17 }, { 11, 18 }, { 12, 16 }, { 12, 18 }, { 13, 14 }, { 13, 17 }, { 14, 15 }, { 14, 17 }, { 15, 16 }, { 15, 18 },
+	{ 16, 18 },
 }
 
 local function buildDefault(): LayoutData
@@ -279,12 +284,6 @@ local function buildDefault(): LayoutData
 		}
 	end
 
-	-- One-way outlane gates (GDD 24.3 T2, QA-04): solid only for a ball coming down onto them (the LaneGate rule), so a
-	-- rail-hugging ball is turned into the inlane while kickback shots pass up through them
-	local OG = Config.OutlaneGate
-	addSeg(seg("OutlaneGateL", -90, OG.TopY, -OG.TipX, OG.TipY, 1, "Gate", WALL_E))
-	addSeg(seg("OutlaneGateR", 90, OG.TopY, OG.TipX, OG.TipY, 1, "Gate", WALL_E))
-
 	-- Spine Ramp channel (left only)
 	addSeg(seg("RampWallL", -74, 140, -74, 206, RAIL_R, "Wall", WALL_E))
 	-- the right wall starts at RAMP_SIDE_Y: a shot from the left cradle enters the mouth from the right (see the header)
@@ -304,6 +303,8 @@ local function buildDefault(): LayoutData
 	local bumperE = Config.Bumper.SoftRestitution
 	local bumperL = addCircle(circle("BumperL", -34, 198, 9, "Bumper", bumperE))
 	local bumperR = addCircle(circle("BumperR", 34, 198, 9, "Bumper", bumperE))
+	-- GDD 26.6: the small fossil skull below the triangle; it sends balls back down the middle
+	local bumperC = addCircle(circle("BumperC", 0, 165, 8, "Bumper", bumperE))
 	local nest = addCircle(circle("NestSkull", 0, 228, 13, "NestSkull", bumperE))
 
 	local eyes: { Eye } = {}
@@ -354,7 +355,7 @@ local function buildDefault(): LayoutData
 		arcs = arcs,
 		flippers = flippers,
 		solidFlippers = true,
-		bumpers = { L = bumperL, R = bumperR, Nest = nest },
+		bumpers = { L = bumperL, R = bumperR, C = bumperC, Nest = nest },
 		slings = { L = slings.L, R = slings.R },
 		lanes = lanes,
 		rolloverY = 280,
@@ -378,7 +379,7 @@ local function buildDefault(): LayoutData
 			P1 = { id = "P1", x = -40, y = 130, when = "Always" },
 			P2 = { id = "P2", x = 44, y = 150, when = "Always" },
 			P3 = { id = "P3", x = 0, y = 120, when = "Crowd" },
-			RP1 = { id = "RP1", x = -20, y = 170, when = "Rampage" },
+			RP1 = { id = "RP1", x = -22, y = 176, when = "Rampage" },
 			RP2 = { id = "RP2", x = 60, y = 236, when = "Rampage" },
 			RP3 = { id = "RP3", x = -62, y = 240, when = "Rampage" },
 		},
@@ -438,7 +439,7 @@ function Layout.computeEdges(layout: LayoutData): { { number } }
 	local edges: { { number } } = {}
 	local wps = layout.waypoints
 	local linkDist = 56
-	local bumpers = { layout.bumpers.L, layout.bumpers.R, layout.bumpers.Nest }
+	local bumpers = { layout.bumpers.L, layout.bumpers.R, layout.bumpers.C, layout.bumpers.Nest }
 	for i = 1, #wps do
 		for j = i + 1, #wps do
 			local a, b = wps[i], wps[j]

@@ -10,7 +10,8 @@
 	- REX JACKPOT: Model "JackpotSign" (tagged "JackpotSign") on the rock the stone Rex skull gate juts from. Its board
 	  carries a SurfaceGui with TextLabel "JackpotText" (Front); its Neon frame Parts are named "Glow" (Crown gold).
 	- RAMP: Model "RampSign" (tagged "RampSign") across the ramp channel walls, with TextLabel "RampText" (Front) and
-	  a Neon "Arrow" (2 Parts named "Glow") pointing up into the channel.
+	  a Neon "Arrow" (2 Parts named "Glow") pointing up into the channel. Text keys: Content.Signs.RampArrow /
+	  RampCombo (the client formats them); the jackpot title is Content.Signs.JackpotSign.
 
 	All anchored, no collisions; posts stand on collider lines (lane guides, ramp walls), boards hang above h 26.
 
@@ -153,7 +154,7 @@ function NeonSigns.Build(tbl: Model): Model
 				Material = M.Stone,
 			})
 		end
-		local title = (Content.Boards and Content.Boards.Jackpot and Content.Boards.Jackpot.Title) or "REX JACKPOT"
+		local title = Content.Signs.JackpotSign
 		NeonSigns.label(board, "JackpotText", title, C.Crown)
 		m.PrimaryPart = board
 		CollectionService:AddTag(m, "JackpotSign")
@@ -177,7 +178,8 @@ function NeonSigns.Build(tbl: Model): Model
 			Color = C.Bark,
 			Material = M.Bone,
 		})
-		local text = (Content.Signs and Content.Signs.SpineRamp and Content.Signs.SpineRamp[1]) or "SPINE RAMP"
+		-- resting text "RAMP 2,500" (GDD 26.9); the client swaps in Content.Signs.RampCombo while a combo is lit
+		local text = string.format(Content.Signs.RampArrow, "2,500")
 		NeonSigns.label(board, "RampText", text, C.Glow)
 		-- the arrow: a Neon chevron standing on the board, pointing up
 		for _, s in { -1, 1 } do

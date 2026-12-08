@@ -41,7 +41,7 @@ export type Rec = {
 	isGate: boolean,
 	gnx: number, -- gate: the solid side's normal (up)
 	gny: number,
-	bid: string, -- bumper id "L" | "R" | "Nest", or sling side "L" | "R"
+	bid: string, -- bumper id "L" | "R" | "C" | "Nest", or sling side "L" | "R"
 	minx: number,
 	maxx: number,
 	miny: number,
@@ -124,7 +124,9 @@ function Collide.compile(layout: any): Broadphase
 		r.t = 2
 		r.cx, r.cy, r.r = c.x, c.y, c.r
 		if c.kind == "Bumper" then
-			r.bid = if c.x < 0 then "L" else "R"
+			-- "BumperL" -> "L", "BumperC" -> "C" (BumperC sits on x = 0, so the side of x can't name it)
+			local suffix = if string.sub(c.id, 1, 6) == "Bumper" then string.sub(c.id, 7) else ""
+			r.bid = if suffix ~= "" then suffix elseif c.x < 0 then "L" else "R"
 		elseif c.kind == "NestSkull" then
 			r.bid = "Nest"
 		end

@@ -20,7 +20,8 @@ T.Table = {
 
 T.Ball = {
 	Radius = 4,
-	GiantRadius = 12,
+	GiantRadius = 7.2, -- GDD 26.8: GROW is 1.8x (was 12, 3x)
+	MegaGiantRadius = 8.8, -- GDD 26.8: the egg's MegaGrow is 2.2x
 	ShrinkRadius = 1.6,
 	SizeTweenTime = 0.25,
 	AvatarHeightFrac = 0.7,
@@ -51,7 +52,7 @@ T.Physics = {
 }
 
 T.Flipper = {
-	Length = 26,
+	Length = 24, -- GDD 26.6: was 26; pivots unchanged, so the centre gap opens from about 16 to about 20
 	PivotRadius = 3.5,
 	TipRadius = 2,
 	RestDeg = -28,
@@ -80,6 +81,10 @@ T.Flipper = {
 T.Nudge = { Accel = 24, MaxAssistSpeed = 70, Deadzone = 0.15 }
 
 T.Bumper = { Kick = 170, KeepTangent = 0.9, Cooldown = 0.12, Points = 100, GiantMult = 2, SoftRestitution = 0.7 }
+-- GDD 26.10: every Post circle scores. MinApproach (engineer addition) keeps a ball rolling along a post from
+-- spamming PostHit; the server also caps hits at Validation.HitMaxPerSec.
+T.Post = { Points = 25, Cooldown = 0.12, MinApproach = 25 }
+T.NestSkull = { Points = 250 }
 T.Sling = { Kick = 150, KeepTangent = 0.9, MinApproach = 25, Points = 50 }
 T.ShrinkKickMult = 1.3
 
@@ -124,12 +129,6 @@ T.Game = {
 	KickbackAimDeg = { L = 0, R = 2 }, -- R: 1-4 deg return to the playfield (sweep, round 1); 0 and >= 7 loop or drain at once
 	VerdictTimeout = 3, -- client: no BallSave/BallReady/GameOver this long after a Drain -> Play("Resync")
 }
-
--- GDD 24.3 T2 (rev 2): one-way outlane gates; TipX is the distance from the centre line (the right side mirrors).
--- Sweep (Competent 120 balls / None 100): GDD 81/138 -> outlanes 1%, meanLife 156 s; 84/138 17% 123 s; 84/132 29% 111 s;
--- 86/132 45% 108 s; 87/130 62% 85 s (None 12.0); no gate 78% 45 s. Applied: the shortest gate (closest to both targets);
--- reported to the game-designer as a DESIGN ISSUE (no gate setting meets outlanes 40-60% AND meanLife <= 70 s).
-T.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }
 
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 

@@ -166,7 +166,7 @@ local function updatePanels()
 	if out then
 		outLabel.Text = Format.fill(Content.Round.Out, Format.commas(roundScore()))
 	end
-	local lobby = inLobby() and not Ctx.panelOpen
+	local lobby = inLobby() and not Ctx.panelOpen and not Ctx.hubVisible
 	lobbyCol.Visible = lobby
 	playBtn.Visible = lobby and roundState() == "Playing" and Ctx.attr("InRound") ~= true
 end

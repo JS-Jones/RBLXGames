@@ -9,7 +9,7 @@
 	Juice (shake/punch/slow-mo, flashes, pops), Feed (banners, toasts, prompts), Hud (score, balls, cycle bar,
 	LANTERN, crown arrow, potion ring), Reveal (nameplates by tier), Events (event -> text), Intro (title card),
 	Hub (results hub) with Index, Shop and Streak panels, Boards (cliff SurfaceGuis), LightingFx (cycle phases),
-	Ambient (the bobbing ambient ghosts, hidden in the Rampage).
+	Ambient (ambient ghosts, chase lamps, attract trail), Round (countdown, OUT card, lobby buttons).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -75,12 +75,11 @@ function UI.Start()
 	disableResetButton()
 
 	-- order matters: Audio before anything that plays cues; Juice and Feed before the layers that use them
-	for _, name in { "Audio", "Juice", "Feed", "Hud", "Reveal", "Events", "Intro", "Hub", "LightingFx", "Boards", "Ambient" } do
+	for _, name in { "Audio", "Juice", "Feed", "Hud", "Reveal", "Events", "Intro", "Hub", "LightingFx", "Boards", "Ambient", "Round" } do
 		startModule(name)
 	end
 
 	local Feed = require(script.Feed) :: any
-	local Hub = require(script.Hub) :: any
 
 	-- the profile: pushed by the server (Profile event) and pulled once at start
 	Ctx.on("Profile", function(p)
@@ -113,24 +112,8 @@ function UI.Start()
 	Ctx.Player:GetAttributeChangedSignal("DataReady"):Connect(checkData)
 	checkData()
 
-	-- late subscribers, and a fallback so a player is never stuck without a PLAY button
-	if Ctx.last("ShowHub") and Ctx.attr("InGame") ~= true then
-		Hub.show("Welcome")
-	end
-	task.spawn(function()
-		local deadline = os.clock() + 25
-		while os.clock() < deadline do
-			if Ctx.attr("DataReady") == true then
-				break
-			end
-			task.wait(0.5)
-		end
-		-- Table/Intro normally starts game 1 or fires ShowHub within a few seconds of DataReady
-		task.wait(12)
-		if Ctx.attr("InGame") ~= true and not Ctx.hubVisible and not Ctx.inGame then
-			Hub.show("Welcome")
-		end
-	end)
+	-- rev 4 (GDD 26.3): players start on the terrace; UI.Round's lobby column (PLAY, SHOP, SQUAD) replaces the old
+	-- Welcome hub, so there is no hub fallback here any more.
 end
 
 return UI

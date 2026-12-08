@@ -23,6 +23,7 @@ local Rim = {}
 Rim.TERRACE_Y = 104
 local TY = Rim.TERRACE_Y
 local X0, X1 = -178, 190
+Rim.X0, Rim.X1 = X0, X1
 
 -- World point on a level surface at world height wy above table (x, y).
 local function levelPoint(x: number, y: number, wy: number): Vector3
@@ -214,7 +215,7 @@ function Rim.Build(world: Model): { podiumSpots: { CFrame } }
 	end
 	for _ = 1, 8 do
 		local x = rng:NextNumber(-150, 160)
-		if math.abs(x) > 34 and math.abs(math.abs(x) - 70) > 24 then
+		if x > -60 and math.abs(x) > 34 and math.abs(math.abs(x) - 70) > 24 then -- x < -60 is the lobby
 			Valley.fern(rim, Rim.point(x, rng:NextNumber(326, 334)), rng:NextNumber(4, 8), rng:NextNumber(0, 360))
 		end
 	end
@@ -224,7 +225,7 @@ function Rim.Build(world: Model): { podiumSpots: { CFrame } }
 	local function faceTable(p: Vector3): CFrame
 		return CFrame.lookAt(p, Vector3.new(tableCentre.X, p.Y, tableCentre.Z))
 	end
-	local feed = Rim.point(-112, 333)
+	local feed = Rim.point(-40, 326) -- clear of the lobby cluster (World/Lobby)
 	Signs.make(rim, "PipFeedSign", "PipFeed", 18, 9, "Ranger", faceTable(feed), tableCentre)
 	local prints = Rim.point(122, 333)
 	Signs.make(rim, "PipPrintsSign", "PipPrints", 18, 9, "Ranger", faceTable(prints), tableCentre)

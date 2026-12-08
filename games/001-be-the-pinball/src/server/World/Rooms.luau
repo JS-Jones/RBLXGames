@@ -267,6 +267,10 @@ local function buildOverlook(world: Model): SpawnLocation
 		fb.Parent = ov
 	end
 	assert(spawn and spawn:IsA("SpawnLocation"), "spawn")
+	-- GDD 26.3: the terrace lobby owns the only enabled spawn; the Overlook pad stays as dressing
+	spawn.Name = "OverlookSpawn"
+	spawn.Enabled = false
+	spawn.Neutral = false
 
 	-- dressing: 2 dead trees, ferns, a fossil arch, rocks
 	Valley.tree(ov, top + Vector3.new(-28, 0, 18), 26, 501, 6)

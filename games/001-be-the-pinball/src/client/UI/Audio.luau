@@ -259,6 +259,9 @@ function Audio.Ui(cue: string, value: number?)
 		later(0.1, "Ding", 2.52, 0.35)
 	elseif cue == "IndexSkin" then
 		play("Sting", 1.26, 0.6)
+	elseif cue == "Tick" then
+		-- the round's last 10 s, once a second
+		play("Ding", 2.0, 0.35, { exempt = true })
 	elseif cue == "Error" then
 		play("Drain", 2.0, 0.3)
 	end

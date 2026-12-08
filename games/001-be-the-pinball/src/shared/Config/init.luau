@@ -19,6 +19,8 @@ local Config = {
 	Flipper = T.Flipper,
 	Nudge = T.Nudge,
 	Bumper = T.Bumper,
+	Post = T.Post,
+	NestSkull = T.NestSkull,
 	Sling = T.Sling,
 	ShrinkKickMult = T.ShrinkKickMult,
 	Plunger = T.Plunger,
@@ -28,7 +30,6 @@ local Config = {
 	Nest = T.Nest,
 	Camera = T.Camera,
 	Net = T.Net,
-	OutlaneGate = T.OutlaneGate,
 	-- WP-Server
 	Potion = M.Potion,
 	Eggs = M.Eggs,

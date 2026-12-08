@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Content = require(ReplicatedStorage.Shared.Content)
 local Registry = require(script.Parent.Registry)
 local Sys = require(script.Parent.Sys)
 
@@ -18,32 +17,11 @@ local names: { [number]: string } = {}
 local refreshing = false
 local nextRefresh = 0
 
+-- rev 4: leaderstats Points (round points), Balls, Best live in Registry (created in that order); Boards keeps
+-- Points and Best current. Balls is written only by Registry.setBalls.
 local function leaderstats(ps: PState)
-	local p = ps.player
-	if not p then
-		return
-	end
-	local ls = p:FindFirstChild("leaderstats")
-	if not ls then
-		ls = Instance.new("Folder")
-		ls.Name = "leaderstats"
-		local best = Instance.new("IntValue")
-		best.Name = Content.Leaderstats.Best
-		best.Parent = ls
-		local cyc = Instance.new("IntValue")
-		cyc.Name = Content.Leaderstats.Cycle
-		cyc.Parent = ls
-		ls.Parent = p
-	end
-	local folder = ls :: Instance
-	local best = folder:FindFirstChild(Content.Leaderstats.Best)
-	local cyc = folder:FindFirstChild(Content.Leaderstats.Cycle)
-	if best and best:IsA("IntValue") then
-		best.Value = math.floor(ps.data.bestScore or 0)
-	end
-	if cyc and cyc:IsA("IntValue") then
-		cyc.Value = math.floor(ps.cyclePoints)
-	end
+	Registry.setStat(ps, "Points", ps.cyclePoints)
+	Registry.setStat(ps, "Best", ps.data.bestScore or 0)
 end
 
 local function nameOf(userId: number): string

@@ -497,7 +497,7 @@ local function laneForSpeed(speed: number): number
 		Sim.step(sim)
 		for _, ev in Sim.takeEvents(sim) do
 			local k = ev.kind
-			if k == "BumperHit" or k == "SlingHit" or k == "FlipHit" or k == "GateReturn" or k == "Drain" then
+			if k == "BumperHit" or k == "SkullHit" or k == "PostHit" or k == "SlingHit" or k == "FlipHit" or k == "GateReturn" or k == "Drain" then
 				return 0
 			elseif k == "LaneRoll" then
 				return ev.lane or 0
@@ -594,7 +594,7 @@ function Checks.skillShot(lane: number): Result
 			if k == "LaneRoll" then
 				got = ev.lane or 0
 				stop = true
-			elseif k == "BumperHit" or k == "SlingHit" or k == "FlipHit" then
+			elseif k == "BumperHit" or k == "SkullHit" or k == "PostHit" or k == "SlingHit" or k == "FlipHit" then
 				stop = true
 			end
 		end

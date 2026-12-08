@@ -36,6 +36,7 @@ Ctx.Client = (script.Parent :: Instance).Parent :: Instance
 Ctx.Bus = nil :: any
 Ctx.profile = nil :: ProfileView?
 Ctx.device = "Keyboard"
+Ctx.countdownBottom = 0 -- px; the round countdown block height (UI.Round keeps it current)
 Ctx.hudBottom = 96 -- px below the top of the HUD screen where the HUD cluster ends (Hud keeps it current)
 Ctx.promptBottom = 0 -- px; 0 = no prompt
 Ctx.inGame = false

@@ -111,6 +111,10 @@ export type PState = {
 	thiefCooldown: { [number]: number },
 	cycleCarry: number,
 	tutorial: { catchDone: boolean, growDone: boolean, growAt: number, giantPausedFor: number },
+	-- rev 4: leaderstat mirror (the only copy for fakes), the lobby state and the avatar mode
+	stats: { Points: number, Balls: number, Best: number },
+	inLobby: boolean,
+	avatarMode: string, -- "Park" | "Lobby" | "" (not placed yet)
 	removed: boolean,
 }
 
@@ -174,6 +178,9 @@ local function newState(id: number, player: Player?, name: string, data: { [stri
 		thiefCooldown = {},
 		cycleCarry = 0,
 		tutorial = { catchDone = false, growDone = false, growAt = 0, giantPausedFor = 0 },
+		stats = { Points = 0, Balls = 0, Best = 0 },
+		inLobby = true,
+		avatarMode = "",
 		removed = false,
 	}
 	return ps
@@ -190,6 +197,48 @@ function Registry.setAttr(ps: PState, name: string, value: any)
 	end
 end
 
+-- rev 4 leaderstats (contract 16.2): created in the order Points, Balls, Best. Fakes keep only ps.stats.
+local STAT_ORDER = { "Points", "Balls", "Best" }
+
+local function statFolder(ps: PState): Instance?
+	local p = ps.player
+	if not p then
+		return nil
+	end
+	local ls = p:FindFirstChild("leaderstats")
+	if not ls then
+		local f = Instance.new("Folder")
+		f.Name = "leaderstats"
+		for _, n in STAT_ORDER do
+			local v = Instance.new("IntValue")
+			v.Name = n
+			v.Value = math.floor((ps.stats :: any)[n] or 0)
+			v.Parent = f
+		end
+		f.Parent = p
+		ls = f
+	end
+	return ls
+end
+
+-- Sets one leaderstat (Points, Balls or Best) and its mirror.
+function Registry.setStat(ps: PState, name: string, value: number)
+	local v = math.floor(value)
+	;(ps.stats :: any)[name] = v
+	local ls = statFolder(ps)
+	local iv = ls and ls:FindFirstChild(name)
+	if iv and iv:IsA("IntValue") and iv.Value ~= v then
+		iv.Value = v
+	end
+end
+
+-- The ONLY writer of the ball count (owner bug report): the Balls attribute and the Balls leaderstat together.
+function Registry.setBalls(ps: PState, n: number)
+	local v = math.max(0, math.floor(n))
+	Registry.setAttr(ps, "Balls", v)
+	Registry.setStat(ps, "Balls", v)
+end
+
 local function register(ps: PState)
 	table.insert(list, ps)
 	byIdMap[ps.id] = ps
@@ -204,10 +253,14 @@ local function register(ps: PState)
 	Registry.setAttr(ps, "CyclePoints", 0)
 	Registry.setAttr(ps, "Medal", 0)
 	Registry.setAttr(ps, "Score", 0)
-	Registry.setAttr(ps, "Balls", 0)
+	Registry.setBalls(ps, 0)
+	Registry.setAttr(ps, "Out", false)
+	Registry.setAttr(ps, "InRound", false)
+	Registry.setAttr(ps, "InLobby", true)
+	Registry.setAttr(ps, "Ability", "")
 	Registry.setAttr(ps, "Multiplier", 1)
 	Registry.setAttr(ps, "FriendBoost", 0)
-	-- Until the data loads, treat the player as game 1 (hides the server Rex and the not-game-1 events).
+	-- Until the data loads, treat the player as first-round (prompts only; rev 4 hides nothing).
 	Registry.setAttr(ps, "GamesPlayed", 0)
 	Registry.setAttr(ps, "Game1", true)
 	if ps.attrs.AvatarVersion == nil then
@@ -226,21 +279,85 @@ local function parkCFrame(): CFrame
 	return CFrame.new(0, -400, -600)
 end
 
+-- rev 4 lobby: the terrace spawn (contract 16.2), with fallbacks.
+local function lobbyCFrame(): CFrame
+	local world = workspace:FindFirstChild("World")
+	local anchors = world and world:FindFirstChild("Anchors")
+	local sp = anchors and anchors:FindFirstChild("LobbySpawn")
+	if sp and sp:IsA("BasePart") then
+		return sp.CFrame + Vector3.new(0, 4, 0)
+	end
+	local terrace = world and world:FindFirstChild("Terrace", true)
+	if terrace and terrace:IsA("BasePart") then
+		return CFrame.new(terrace.Position + Vector3.new(0, terrace.Size.Y / 2 + 4, 0))
+	end
+	local spawn = anchors and anchors:FindFirstChild("Spawn")
+	if spawn and spawn:IsA("BasePart") then
+		return spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+	return CFrame.new(0, 20, 0)
+end
+
+-- Where the avatar should be: parked while playing a round (alive), walking on the terrace otherwise.
+local function wantedMode(ps: PState): string
+	if ps.run ~= nil then
+		return "Park"
+	end
+	return "Lobby"
+end
+
+local function applyAvatar(ps: PState, character: Model, force: boolean)
+	local mode = wantedMode(ps)
+	if mode == ps.avatarMode and not force then
+		return
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not (hrp and hrp:IsA("BasePart")) then
+		return
+	end
+	ps.avatarMode = mode
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if mode == "Park" then
+		pcall(function()
+			character:PivotTo(parkCFrame())
+		end)
+		hrp.Anchored = true
+		if hum then
+			hum.WalkSpeed = 0
+			hum.UseJumpPower = true
+			hum.JumpPower = 0
+		end
+	else
+		hrp.Anchored = false
+		pcall(function()
+			character:PivotTo(lobbyCFrame())
+		end)
+		if hum then
+			hum.WalkSpeed = 16
+			hum.UseJumpPower = true
+			hum.JumpPower = 50
+		end
+	end
+end
+
+-- Called whenever the run/round state changes (and every second as a backstop) to park or unpark the avatar.
+function Registry.placeAvatar(ps: PState, force: boolean?)
+	local p = ps.player
+	local character = p and p.Character
+	if character and character.Parent ~= nil then
+		applyAvatar(ps, character, force == true)
+	end
+end
+
 local function onCharacter(ps: PState, player: Player, character: Model)
 	local hrp = character:WaitForChild("HumanoidRootPart", 10)
 	if not (hrp and hrp:IsA("BasePart")) or character.Parent == nil then
 		return
 	end
 	character.Archivable = true
-	pcall(function()
-		character:PivotTo(parkCFrame())
-	end)
-	hrp.Anchored = true
+	applyAvatar(ps, character, true)
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		hum.WalkSpeed = 0
-		hum.UseJumpPower = true
-		hum.JumpPower = 0
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	if not player:HasAppearanceLoaded() then

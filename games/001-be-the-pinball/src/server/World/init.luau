@@ -27,6 +27,8 @@ local Rooms = require(script.Rooms)
 local Landmark = require(script.Landmark)
 local Haunts = require(script.Haunts)
 local Lamps = require(script.Lamps)
+local NeonSigns = require(script.NeonSigns)
+local Lobby = require(script.Lobby)
 
 local Layout = Util.Layout
 
@@ -65,9 +67,12 @@ function World.Build(): Model
 
 	Valley.Build(world)
 	Landmark.Build(world)
-	Lamps.Build(TableBuilder.Build(world))
+	local tbl = TableBuilder.Build(world)
+	Lamps.Build(tbl)
+	NeonSigns.Build(tbl)
 	local rim = Rim.Build(world)
 	local rooms = Rooms.Build(world)
+	local lobby = Lobby.Build(world, world:FindFirstChild("Rim") :: Model)
 	Haunts.Build(world)
 
 	-- Anchors (contract 9)
@@ -77,7 +82,7 @@ function World.Build(): Model
 
 	anchorPart(anchors, "TableOrigin", Util.Config.Table.Origin)
 
-	local spawn = rooms.spawn
+	local spawn = lobby.spawn -- the terrace spawn (GDD 26.3); the Overlook one is disabled
 	spawn.Name = "Spawn"
 	spawn.Neutral = true
 	spawn.Duration = 0

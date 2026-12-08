@@ -32,6 +32,10 @@
 	(v = n*S + tangent*(v.tangent)*KeepTangent, n = the upper-face normal at contact). The flipper tip outruns the
 	ball (about 600 studs/s vs 220), so after a hit the rest of that swing only pushes the ball's position ("carries" it)
 	and keeps the hit velocity; timing still sets the aim, and nothing passes through the bone.
+
+	Scoring contacts (GDD 26.10): BumperHit { id = "L" | "R" | "C" }, SkullHit (the Nest Skull), SlingHit { side },
+	PostHit { id = the Layout Post circle id } when the approach speed is >= Post.MinApproach, once per Post.Cooldown
+	per post. RampEnter never fires for a GIANT ball (GDD 26.8).
 ]]
 
 local Config = require(script.Parent.Config)
@@ -49,6 +53,8 @@ export type SimEventKind =
 	| "FlipRelease"
 	| "FlipHit"
 	| "BumperHit"
+	| "SkullHit"
+	| "PostHit"
 	| "SlingHit"
 	| "LaneRoll"
 	| "RampEnter"
@@ -67,7 +73,7 @@ export type SimEvent = {
 	x: number,
 	y: number,
 	side: ("L" | "R")?,
-	id: ("L" | "R" | "Nest")?,
+	id: string?, -- BumperHit: "L" | "R" | "C"; PostHit: the Layout Post circle id (e.g. "SepPostL")
 	lane: number?,
 	eye: number?,
 	charge: number?,
@@ -93,6 +99,7 @@ export type SimStats = {
 	flipHits: number,
 	perfects: number,
 	bumpers: number,
+	posts: number,
 	slings: number,
 	lanes: number,
 	ramps: number,
@@ -138,6 +145,7 @@ export type Sim = {
 	hitPressR: number,
 	perfectPress: number,
 	bumperT: { [string]: number },
+	postT: { [string]: number },
 	slingT: { [string]: number },
 	laneT: { number },
 	stuckT: number,
@@ -164,6 +172,7 @@ local DOWN_SPEED = (UP_DEG - REST_DEG) / FL.DownTime
 local REST_THRESHOLD = 6 -- approach speeds below this settle with no bounce (resting contact)
 local FRICTION_MIN_APPROACH = 20 -- wall friction applies to real impacts only, not to rolling contact
 local SLING_COOLDOWN = 0.15
+local POST = Config.Post
 local LANE_COOLDOWN = 0.5
 local TOUCH_SLACK = 0.6
 local NORMAL_R = Config.Ball.Radius
@@ -188,6 +197,7 @@ local function newStats(): SimStats
 		flipHits = 0,
 		perfects = 0,
 		bumpers = 0,
+		posts = 0,
 		slings = 0,
 		lanes = 0,
 		ramps = 0,
@@ -246,7 +256,8 @@ function Sim.new(opts: { layout: Layout.LayoutData?, seed: number?, rules: Rules
 		hitPressL = -1,
 		hitPressR = -1,
 		perfectPress = -1,
-		bumperT = { L = -math.huge, R = -math.huge, Nest = -math.huge },
+		bumperT = { L = -math.huge, R = -math.huge, C = -math.huge, Nest = -math.huge },
+		postT = {},
 		slingT = { L = -math.huge, R = -math.huge },
 		laneT = { -math.huge, -math.huge, -math.huge, -math.huge },
 		stuckT = 0,
@@ -489,6 +500,7 @@ function Sim.clone(sim: Sim): Sim
 	c.outbox = table.clone(sim.outbox)
 	c.rng = sim.rng:Clone()
 	c.bumperT = table.clone(sim.bumperT)
+	c.postT = table.clone(sim.postT)
 	c.slingT = table.clone(sim.slingT)
 	c.laneT = table.clone(sim.laneT)
 	if sim.attractor then
@@ -550,8 +562,11 @@ local function respondStatic(sim: Sim, rec: Collide.Rec, nx: number, ny: number)
 			sim.bumperT[id] = sim.t
 			kick(sim, nx, ny, Config.Bumper.Kick, Config.Bumper.KeepTangent)
 			sim.stats.bumpers += 1
-			local ev = emit(sim, "BumperHit")
-			ev.id = id :: any
+			-- GDD 26.10: the Nest Skull scores its own 250, so it reports as SkullHit
+			local ev = emit(sim, if kind == "NestSkull" then "SkullHit" else "BumperHit")
+			if kind ~= "NestSkull" then
+				ev.id = id
+			end
 			ev.speed = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
 		elseif vn < 0 then
 			bounce(sim, nx, ny, vn, rec.e, false)
@@ -568,6 +583,16 @@ local function respondStatic(sim: Sim, rec: Collide.Rec, nx: number, ny: number)
 			local ev = emit(sim, "SlingHit")
 			ev.side = side :: any
 			return false
+		end
+	end
+	if kind == "Post" and -vn >= POST.MinApproach then
+		-- GDD 26.10: every post scores (per-post cooldown; the server checks it again on the claim's t)
+		local pid = rec.id
+		if sim.t - (sim.postT[pid] or -math.huge) >= POST.Cooldown then
+			sim.postT[pid] = sim.t
+			sim.stats.posts += 1
+			local ev = emit(sim, "PostHit")
+			ev.id = pid
 		end
 	end
 	if vn < 0 then
@@ -820,7 +845,8 @@ local function triggers(sim: Sim, prevY: number)
 	-- ramp
 	local my = L.rampMakeY
 	local ch = L.rampChannel
-	if prevY < my and y >= my and sim.vy > 0 and x >= ch.x0 and x <= ch.x1 then
+	-- GDD 26.8: a GIANT (14.4 studs at GiantRadius 7.2) must never ride the ramp, whether or not it fits the channel
+	if prevY < my and y >= my and sim.vy > 0 and x >= ch.x0 and x <= ch.x1 and not Sim.isGiant(sim) then
 		sim.stats.ramps += 1
 		emit(sim, "RampEnter")
 		setState(sim, "Ramp")

@@ -499,6 +499,15 @@ local function doPlay()
 			return
 		end
 		Audio.Ui("Error")
+		local r: any = res
+		if r.reason == "Wait" or r.reason == "Entered" then
+			local at = if type(r.nextAt) == "number" then r.nextAt else Ctx.gameState("RoundEndsAt")
+			local left = if type(at) == "number" then at - Ctx.serverNow() else 0
+			Feed.toast(Format.fill(Content.Round.WaitNext, Format.countdown(left, Content.Cycle.Countdown)), C.TextDim, {
+				force = true,
+			})
+			return
+		end
 		Feed.toast(Content.Errors.Generic, C.Danger, { force = true })
 	end)
 end
@@ -841,6 +850,11 @@ function Hub.Start()
 		Ctx.tableCall("SetInputEnabled", true)
 	end)
 	Ctx.on("GameOver", function(p)
+		-- rev 4: an OUT player spectates (UI.Round shows the OUT card with LOBBY); a quit goes to the lobby
+		if p.reason == "Out" or p.reason == "Quit" then
+			lastOver = p
+			return
+		end
 		lastOver = p
 		earned = nil
 		local myOver = p
@@ -858,14 +872,12 @@ function Hub.Start()
 			build(false)
 		end
 	end)
-	Ctx.on("ShowHub", function()
-		if not Ctx.inGame then
-			task.spawn(function()
-				if not Ctx.profile then
-					Ctx.hub("Profile")
-				end
-				Hub.show("Welcome")
-			end)
+	-- rev 4 (GDD 26.1/26.3): no Welcome card (the terrace and UI.Round's lobby buttons replace it). The results card
+	-- shows on RoundResults: at round end for everyone who entered, and early (personal) after OUT + LOBBY.
+	Ctx.on("RoundResults", function()
+		if Ctx.attr("InGame") ~= true then
+			Ctx.inGame = false
+			Hub.show("Results")
 		end
 	end)
 	Ctx.onProfile(function()
