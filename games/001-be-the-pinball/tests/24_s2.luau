@@ -325,6 +325,11 @@ test("scoring: per-element cooldown, Slow refused, 15/s cap over all hits", func
 			table.insert(elems, { "BumperHit", id, Sys.Geo.bumpers[id] })
 		end
 	end
+	for _, side in { "L", "R" } do
+		local sl = Sys.Geo.slings[side]
+		local m = (sl.a + sl.c) / 2
+		table.insert(elems, { "SlingHit", side, { x = m.X, y = m.Y, r = -Sys.Potions.radiusOf(ps) } })
+	end
 	expect(#elems >= V.HitMaxPerSec + 1, "only " .. #elems .. " elements to test the cap")
 	local accepted, reasons = 0, {}
 	for i = 1, V.HitMaxPerSec + 1 do
