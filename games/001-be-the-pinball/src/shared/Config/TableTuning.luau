@@ -55,10 +55,9 @@ T.Physics = {
 }
 
 T.Flipper = {
-	-- GDD 26.6 asked for 24 with the outlane gates removed; that table gives a Competent meanLife of about 27 s against
-	-- the Producer's table-only band of 55-70 s (T1 sweep, 600 balls per config). 26 with the gates kept and BumperC
-	-- added gives 60.4 s (1200 balls). Reported as a DESIGN ISSUE; see OutlaneGate below.
-	Length = 26,
+	-- GDD 26.6 asked for 24 with the outlane gates removed (about 27 s of Competent ball life in the T1 sweep).
+	-- Producer ruling (round 2): 25 with the gates kept (target 38-52 s; T1 sweep 45.1 s). The centre gap opens about 2.
+	Length = 25,
 	PivotRadius = 3.5,
 	TipRadius = 2,
 	RestDeg = -28,
@@ -139,7 +138,7 @@ T.Game = {
 -- GDD 24.3 T2: one-way outlane gates; TipX is the distance from the centre line (the right side mirrors).
 -- GDD 26.6 removes them; T1 sweep (Competent, 3 seeds x 200, BumperC in): len 26 no gates 40.9 s; len 24 no gates
 -- about 27 s; len 24 gates 38.9 s; len 25 gates 45.1 s; len 25.5 gates 53.3 s (1200 balls); len 26 gates 60.4 s
--- (1200 balls, outlanes 63% of drains). Kept until the designer rules (DESIGN ISSUE, round-2 T1).
+-- (1200 balls, outlanes 63% of drains). Kept by the Producer's round-2 ruling (with Flipper.Length 25).
 T.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }
 
 T.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }

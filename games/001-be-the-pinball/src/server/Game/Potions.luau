@@ -60,7 +60,9 @@ end
 
 function Potions.radiusOf(ps: PState): number
 	if ps.size == "Giant" then
-		return Config.Ball.GiantRadius
+		-- rev 4: the egg's MegaGrow is 2.2x (8.8), a GROW flask 1.8x
+		local mega = (Config.Ball :: any).MegaGiantRadius
+		return if ps.mega and mega then mega else Config.Ball.GiantRadius
 	elseif ps.size == "Shrink" then
 		return Config.Ball.ShrinkRadius
 	end
@@ -74,6 +76,7 @@ function Potions.applySize(ps: PState, kind: "Grow" | "Shrink" | "MegaGrow", dur
 	ps.prevRadius = Potions.radiusOf(ps)
 	ps.sizeChangedAt = now
 	ps.size = size
+	ps.mega = kind == "MegaGrow"
 	ps.sizeEndsAt = now + dur
 	ps.sizeWarned = false
 	Registry.setAttr(ps, "Size", size)
@@ -134,7 +137,7 @@ function Potions.tryGiantTouch(ps: PState, targetSlot: number, x: number, y: num
 	local rOther = Track.radius(target)
 	local dx, dy = ts.x - x, ts.y - y
 	local d = math.sqrt(dx * dx + dy * dy)
-	if d > Config.Ball.GiantRadius + rOther + 10 then
+	if d > Potions.radiusOf(ps) + rOther + 10 then
 		return false, "Far"
 	end
 	if not RateLimit.window(ps, "Giant" .. tostring(target.id), 1, PC.ShoveCooldown) then

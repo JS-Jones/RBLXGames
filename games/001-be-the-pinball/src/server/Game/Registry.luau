@@ -90,6 +90,7 @@ export type PState = {
 	size: SizeName,
 	sizeEndsAt: number,
 	sizePaused: boolean,
+	mega: boolean, -- rev 4: the Giant size came from an egg's MegaGrow (radius MegaGiantRadius)
 	heldUntil: number,
 	gulpImmuneUntil: number,
 	shieldUntil: number,
@@ -159,6 +160,7 @@ local function newState(id: number, player: Player?, name: string, data: { [stri
 		size = "Normal",
 		sizeEndsAt = 0,
 		sizePaused = false,
+		mega = false,
 		heldUntil = 0,
 		gulpImmuneUntil = 0,
 		shieldUntil = 0,

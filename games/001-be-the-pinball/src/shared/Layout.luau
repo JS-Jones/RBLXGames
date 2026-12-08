@@ -39,7 +39,8 @@
 	  the outlane share and ball life are unchanged within noise. RAMP_PATH starts at the make line (-66, 180).
 	- GDD 26.6 (owner redesign): a 4th bumper BumperC (0, 165) r 8 (kind Bumper, bumpers.C). The shorter flippers and
 	  the gate removal are held back (TableTuning Flipper.Length / OutlaneGate: the bot sweep put that table at about
-	  27 s of ball life against a 55-70 s target; DESIGN ISSUE). Waypoint 9 (0, 160) -> (0, 140) (it was inside BumperC); the
+	  27 s of ball life; DESIGN ISSUE). Producer ruling (round 2): Flipper.Length 25 with the gates kept, and the left
+	  ramp wall and RampPostL move from x -74 to -72.5 (RAMP_WALL_L_X) so the left orbit passes a GIANT. Waypoint 9 (0, 160) -> (0, 140) (it was inside BumperC); the
 	  edge 9-11 is now blocked by BumperC and 2-9, 4-9, 7-9 are new. Pedestal RP1 (-20, 170) -> (-22, 176): BumperC
 	  left it 12.6 from geometry (>= 14 needed); it is now 16.1 from BumperC and BumperL.
 ]]
@@ -183,6 +184,9 @@ end
 
 -- bottom of the ramp channel's right wall (the left wall starts at 140); the side opening is the ramp mouth
 local RAMP_SIDE_Y = 155
+-- the channel's left wall (GDD 4.3 had -74). Round-2 ruling: the left orbit between RailL (-90) and this wall must pass
+-- a GIANT (r 7.2, 14.4 across): at -72.5 the orbit is 15.5 wide (14.5 at RampPostL), so it no longer wedges there
+local RAMP_WALL_L_X = -72.5
 
 local RAMP_PATH: { Vector3 } = {
 	Vector3.new(-66, Config.Ramp.MakeY, 0), -- the make line, so the ride starts where the ball crossed it
@@ -293,12 +297,12 @@ local function buildDefault(): LayoutData
 	addSeg(seg("OutlaneGateR", 90, OG.TopY, OG.TipX, OG.TipY, 1, "Gate", WALL_E))
 
 	-- Spine Ramp channel (left only)
-	addSeg(seg("RampWallL", -74, 140, -74, 206, RAIL_R, "Wall", WALL_E))
+	addSeg(seg("RampWallL", RAMP_WALL_L_X, 140, RAMP_WALL_L_X, 206, RAIL_R, "Wall", WALL_E))
 	-- the right wall starts at RAMP_SIDE_Y: a shot from the left cradle enters the mouth from the right (see the header)
 	addSeg(seg("RampWallR", -58, RAMP_SIDE_Y, -58, 206, RAIL_R, "Wall", WALL_E))
-	addSeg(seg("RampCapL", -74, 206, -66, 210, RAIL_R, "Wall", WALL_E))
+	addSeg(seg("RampCapL", RAMP_WALL_L_X, 206, -66, 210, RAIL_R, "Wall", WALL_E))
 	addSeg(seg("RampCapR", -66, 210, -58, 206, RAIL_R, "Wall", WALL_E))
-	addCircle(circle("RampPostL", -74, 140, 2, "Post", POST_E))
+	addCircle(circle("RampPostL", RAMP_WALL_L_X, 140, 2, "Post", POST_E))
 	addCircle(circle("RampPostR", -58, RAMP_SIDE_Y, 2, "Post", POST_E))
 
 	-- R-O-A-R lane guides
@@ -368,7 +372,7 @@ local function buildDefault(): LayoutData
 		lanes = lanes,
 		rolloverY = 280,
 		guides = guides,
-		rampChannel = box(-74, -58, 140, 206),
+		rampChannel = box(RAMP_WALL_L_X, -58, 140, 206),
 		rampMakeY = Config.Ramp.MakeY,
 		rampExit = { pos = Config.Ramp.ExitPos, vel = Config.Ramp.ExitVel },
 		rampPath = RAMP_PATH,

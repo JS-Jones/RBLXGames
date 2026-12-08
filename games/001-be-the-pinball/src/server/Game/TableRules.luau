@@ -618,7 +618,7 @@ function TableRules.resync(ps: PState)
 		lit = if run then table.clone(run.lit) else { false, false, false, false },
 		litLane = if run then run.skillLane else 0,
 		kickback = if run then kickbackLive(run) else false,
-		size = ps.size,
+		size = if ps.size == "Giant" and ps.mega then "Mega" else ps.size,
 	})
 end
 

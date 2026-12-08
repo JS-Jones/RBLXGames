@@ -20,7 +20,6 @@ local Rex = {}
 
 local RC = Config.Rex
 local F = HuntWire.Flag
-local BONK_RANGE = Config.Ball.GiantRadius + RC.BodyRadius + RC.BonkSlack -- 24
 
 type Mode = "Wander" | "Stalk" | "Lunge" | "Hold" | "Rampage" | "Dead"
 
@@ -333,7 +332,7 @@ function Rex.tryBonk(ps: PState, x: number, y: number, _t: number): (boolean, st
 		return false, "Gone"
 	end
 	local d = math.sqrt((x - st.x) ^ 2 + (y - st.y) ^ 2)
-	if d > BONK_RANGE + Config.Validation.PosSlack then
+	if d > Track.radius(ps) + RC.BodyRadius + RC.BonkSlack + Config.Validation.PosSlack then
 		return false, "Far"
 	end
 	bonk(ps)
@@ -420,7 +419,7 @@ function Rex.step(dt: number)
 	for _, t in targets do
 		local r = Track.radius(t.ps)
 		if t.ps.size == "Giant" then
-			if t.d <= BONK_RANGE then
+			if t.d <= Track.radius(t.ps) + RC.BodyRadius + RC.BonkSlack then
 				bonk(t.ps)
 				return
 			end
