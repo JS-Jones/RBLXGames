@@ -44,3 +44,12 @@
 - Spine Ramp fixed (escalated, high effort): the right wall/post start at y 155 (side-open mouth), MakeY 180. Left window 8 steps (33 ms), Competent ramps ~21%. The advisor's energy diagnosis was wrong; the shots were blocked by RampPostR (aim).
 - Outlane share is about 0.64 across 3 seeds (the 61% was a lucky seed). Accepted, slightly above the 40–60% band; revisit with live data.
 - RAMP_1 stays Hard for launch (~0.7 ramps/game for the bot; humans who aim will do more). Re-tier with live data.
+
+## 2026-12-08: Producer rulings on the round-2 rating (7.0)
+- Gap 1 (bare world at rest): yes. Lit chevrons on the ramp and orbits, a bone-coloured Skull Gate, bigger ledge ghosts with soft light, and an attract-mode footprint trail on the client.
+- Gap 2 (outlanes 58–69%): re-open. Target outlane share 0.40–0.55 with Competent meanLife ≤ 110 s and None ≤ 12.5 s.
+- Gap 3 (first results screen too late): game 1 should reach its last ball by 150 s (EchoFallbackGameCap 240 → 150), with no ball save on the last ball. Target median ≤ 200 s.
+- Gap 4: add a Glowing variant (1 in 40 catches), which doubles the Index with no new models. The game-designer specs it.
+- Gap 5: Hunter Level as a badge only (nameplate, leaderboard). **No score bonus**: the leaderboards stay skill-based, per the try-2 ruling.
+- The rarity word leads in the reveal title.
+- A real multi-client session isn't possible with headless tests. It's listed as a known issue.
