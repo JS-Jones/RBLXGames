@@ -3,7 +3,8 @@
 Owner: game-designer. Phase 2, 2026-12-07. Built from `design/pitch.md` (Revisions 2 and 3, all Producer reviews),
 `design/decisions.md` and the try-3 section of `design/idea-rating.md`. **Rev 2 (Phase 4B design loop, 2026-12-07):**
 synced to the Producer's M1 decisions (`design/decisions.md`, `reviews/m1-gate.md`, `reviews/round-2-qa.md`) and added
-section 24.3, Tuning targets (4B). Rev-2 edits are marked `(rev 2)`. **Rev 3 (Phase 6 round 1):** synced to the build v47 and the Producer's 4B
+section 24.3, Tuning targets (4B). Rev-2 edits are marked `(rev 2)`. **Rev 4 (owner playtest redesign, 2026-12-08): section 26 is authoritative and
+wins over everything above it; superseded sections are marked `(rev 4: SUPERSEDED → 26.x)`.** **Rev 3 (Phase 6 round 1):** synced to the build v47 and the Producer's 4B
 decisions (outlane gate 87/130, T1 values, the ramp as a hard shot, game 1 ending on its first lost ball after the Echo); marked `(rev 3)`. The pitch's hook is unchanged: **you ARE the
 pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Ghost Rex.**
 
@@ -17,7 +18,7 @@ pinball, ghost dinos are invisible until you're close, GROW lets you bonk the Gh
 
 ---
 
-## 0. Changes from the pitch (each with its reason)
+## 0. Changes from the pitch (each with its reason) (rev 4: changes 3, 8, 17, 18 and 20–21 SUPERSEDED → 26.6, 26.11)
 
 | # | Change | Why |
 |---|--------|-----|
@@ -80,7 +81,7 @@ Could upward. A Must item may ship lean, but it may not be cut.
 
 ## 2. Core feel targets and Milestone M1 (table only)
 
-### 2.1 Feel targets (all in Config)
+### 2.1 Feel targets (all in Config) (rev 4: SUPERSEDED → 26.1/26.6 for game length, ball life and the Perfect game-1 window)
 
 | Target | Value | Config key |
 |--------|-------|------------|
@@ -143,13 +144,13 @@ read the hint (plain or warm, rumble or not) → nudge and flip toward them, or 
 things) or tiny (shoot for the skull's eyes) → repeat. **Why it's fun alone:** every flip is a timing test with a
 Perfect Flip reward, every pair of footprints is a graded gamble, and every drain is a near-miss that a flip could fix.
 
-### 5-minute arc: the Haunt Cycle (server-wide, 308 s)
+### 5-minute arc: the Haunt Cycle (server-wide, 308 s) (rev 4: SUPERSEDED → 26.1)
 Calm (2:00) → **Ghost Surge** (20 s: fog, +8 ghosts, x2 points) → Rising (the Rex gets faster, its rumble reaches
 farther, "REX RAMPAGE in 1:30") → **REX RAMPAGE** (30 s: the Rex is visible and hunting, 3 GROW potions, double
 jackpot) → **Medals + Podium** (8 s). A game (2.5–4 min) and a cycle overlap, so a game always contains at least one
 escalation.
 
-### One game's arc (per player)
+### One game's arc (per player) (rev 4: SUPERSEDED → 26.1, 26.2)
 Ball 1 (learning the lit lanes, x1) → the multiplier climbs as R-O-A-R completes (x2…x5) → ball 3 is high tension (no more
 lives, the multiplier at stake) → GAME OVER → the hub: Fossils count up, "X from your best", the Next Goal → PLAY AGAIN.
 
@@ -203,7 +204,7 @@ y 320 ┌──(arc)────────────── top rail ──�
 ```
 OL = outlane, IL = inlane, RC = Spine Ramp channel, W = ghost waypoint, P = potion pedestal.
 
-### 4.3 Static layout (left side given; the right side mirrors x → −x unless marked)
+### 4.3 Static layout (left side given; the right side mirrors x → −x unless marked) (rev 4: SUPERSEDED → 26.6 for the flippers, OutlaneGate and BumperC (partly))
 
 | Id | Element | Geometry (table coords) | Behaviour |
 |----|---------|-------------------------|-----------|
@@ -240,7 +241,7 @@ tell the designer):
   only intentional tiny-ball openings are the eye sectors.
 - A GIANT ball can't enter the outlanes, inlanes, ramp or launch lane; it can always roll out of any spot it can reach.
 
-### 4.4 Potion pedestals, ghost waypoints and the Rex area
+### 4.4 Potion pedestals, ghost waypoints and the Rex area (rev 4: SUPERSEDED → 26.6 for waypoint 9 (partly))
 
 **Potion pedestals** (triggers, not solid; flask touch radius 3):
 
@@ -306,7 +307,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
    - **Bumpers, the kicking face of a slingshot, flipping flippers:** scripted kicks (below). Restitution isn't used.
 4. Trigger checks: drain, lanes, ramp, kickback, eye sectors, potions, the one-way gate.
 
-### 5.3 Flippers
+### 5.3 Flippers (rev 4: SUPERSEDED → 26.6 Length 24, 26.11 no game-1 window (partly))
 - **Input:** FLIP pressed = both flippers swing up; released = both swing down. Up swing **0.045 s**, down swing **0.08 s**.
 - **Active window:** from the press until **0.10 s** after it (`Flipper.ActiveWindow`), any contact with the flipper's upper
   face is a **flip hit**:
@@ -331,7 +332,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 - Pushing straight up leaves an effective downhill pull of 56, so the ball can never hover or climb on nudge alone.
 - Off in these states: Plunger, Ramp, Tunnel, Nest, Held (gulped). The same strength at every ball size.
 
-### 5.5 Bumpers and slingshots
+### 5.5 Bumpers and slingshots (rev 4: SUPERSEDED → 26.10 for points (partly))
 - **Skull Bumper and Nest Skull kick:** the outgoing velocity = tangent component × 0.9 + normal × **170**. Per-bumper cooldown
   **0.12 s** (contacts inside the cooldown use restitution 0.7). +100 points (x2 while GIANT).
 - **Slingshot kick:** if the approach speed along the face normal is ≥ **25**: outgoing = tangent × 0.9 + normal × **150**.
@@ -359,7 +360,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
   It resets to x1 on a drain. A gulp wipes the lit letters but keeps the multiplier.
 - *Could:* **lane change**: each FLIP press rotates the lit pattern one lane to the right (R2 wraps to R1).
 
-### 5.8 Ball save, kickback and drain
+### 5.8 Ball save, kickback and drain (rev 4: SUPERSEDED → 26.2, 26.11 (game-1 rules cut))
 - **Ball save:** a drain within **8 s** of the launch (game 1: **20 s**) is saved once per ball. The ball returns to the plunger
   in 0.5 s and **auto-launches** at charge 0.75 at 0.8 s (no skill shot). Event `BallSave`.
 - **Game 1 extra rule:** every drain before the Rex Echo bonk is saved, with no limit, so game 1 can't end before the hook
@@ -397,7 +398,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
 - **Rescue:** if the ball is ever outside the bounds or inside a solid (which is a bug), it resets to the plunger without
   losing a ball. Event `BallRescue`.
 
-### 5.11 Size changes
+### 5.11 Size changes (rev 4: SUPERSEDED → 26.8 for the GIANT radius (partly))
 - Sizes: normal 4, GIANT 12 (GROW 10 s, MEGA GROW 15 s), SHRINK 1.6 (10 s). The size tweens over **0.25 s**.
 - **A pending grow is applied on the first step where the bigger circle doesn't overlap any static geometry**, and never in
   the plunger, the ramp channel, an inlane or outlane, a tunnel or the Nest. (Potions sit ≥ 14 studs from any geometry, so
@@ -473,7 +474,7 @@ M1 test 6 checks this numerically.
 
 ## 8. Per-player game flow
 
-### 8.1 States
+### 8.1 States (rev 4: SUPERSEDED → 26.1, 26.2)
 `Hub → Plunger → Play ⇄ (Ramp | Tunnel → Nest | Held) → Draining → Plunger … → GameOver → Hub`
 
 | Step | Timing | Notes |
@@ -503,7 +504,7 @@ A game is **3 balls** (`Game.BallsPerGame`), plus at most 1 extra ball per game 
 
 ---
 
-## 9. Scoring
+## 9. Scoring (rev 4: SUPERSEDED → 26.1 best score, 26.5 KNOCKOUT, 26.10 hits; the Rex Echo row is cut (partly))
 
 | Source | Points | Notes |
 |--------|--------|-------|
@@ -556,7 +557,7 @@ Index entry ids: `Raptor_Fog`, `Trike_Fog`, …, `Trike_Shadow` (14 in all).
 **The server only replicates a ghost's rarity when it's revealed.** Before that, clients get only its position and the
 `Warm` flag, so an exploit can't read rarities from far away.
 
-### 10.2 Population and movement
+### 10.2 Population and movement (rev 4: SUPERSEDED → 26.7 fade 16 s (partly))
 - **Ghosts alive:** `4 + floor(nonAfkPlayers / 2)`, max **10** (Calm, Rising, Rampage). The Surge adds **8** for its 20 s.
 - **Spawn:** at a random waypoint ≥ **60** studs from every ball (or the farthest one, if none qualifies). A caught or faded
   ghost is replaced **3 s** later.
@@ -567,7 +568,7 @@ Index entry ids: `Raptor_Fog`, `Trike_Fog`, …, `Trike_Shadow` (14 in all).
 - **Fade:** **8 s** after its first reveal, an uncaught ghost fades out over 0.6 s and is gone (`GhostFade`).
 - Ghosts are non-solid and never enter y < 88, so the flipper zone is always ghost-free.
 
-### 10.3 The hint ladder (per viewer, measured from your own ball's surface)
+### 10.3 The hint ladder (per viewer, measured from your own ball's surface) (rev 4: SUPERSEDED → 26.7)
 
 | Distance | What you get |
 |----------|--------------|
@@ -576,7 +577,7 @@ Index entry ids: `Raptor_Fog`, `Trike_Fog`, …, `Trike_Shadow` (14 in all).
 | ≤ 50 (Calm) / ≤ 65 (Rising), Rex only | **Rumble:** camera shake and the rumble sound, scaled by closeness. Warm with no rumble = a rare catch. Warm with a rumble = the Rex. |
 | ≤ 25 (any ball) | **Reveal** (section 10.5). |
 
-### 10.4 Catch, assist and fade
+### 10.4 Catch, assist and fade (rev 4: SUPERSEDED → 26.7 ranges (partly))
 - **Catch:** ball centre within `ballRadius + bodyRadius` of a revealed ghost (normal ball vs Raptor: 9; GIANT vs Trike: 19;
   tiny vs Raptor: 6.6). Any size can catch. You get the points, Fossils, Index count and the companion reactions.
   Event `GhostCatch`.
@@ -614,7 +615,7 @@ and sound only, at half volume, 3D) plays for balls within 60. Everyone else see
   "gold burst" for the tutorial Bone Raptor is replaced by the Rare colour), because the warm footprint tint is pale gold
   and Golden is gold. Blue-white is suggested; the art-director picks the hues.
 
-### 10.6 The Ghost Rex (one per server, not collectible)
+### 10.6 The Ghost Rex (one per server, not collectible) (rev 4: SUPERSEDED → 26.6)
 - **Hidden** like a ghost (25-stud reveal, warm prints, plus the rumble).
   - Wander speed: **12** (Calm), **16** (Rising).
   - Body radius **10**.
@@ -640,7 +641,7 @@ and sound only, at half volume, 3D) plays for balls within 60. Everyone else see
   (`Rex.GulpArmDelay`; Calm and Rising only, never in Rampage). **(rev 3)** Calm lunges last **1.0 s** (`Rex.LungeTimeCalm`;
   Rising keeps 2.5 s), so in Calm the lunge is a snap that warns rather than bites; Rising's lunge can bite. Target and ladder: section 24.3.
 
-### 10.7 How the twist interacts with every other mechanic
+### 10.7 How the twist interacts with every other mechanic (rev 4: SUPERSEDED → 26.6, 26.7, 26.8 where they conflict)
 
 | Mechanic | Interaction |
 |----------|-------------|
@@ -663,7 +664,7 @@ and sound only, at half volume, 3D) plays for balls within 60. Everyone else see
 
 ## 11. The bonus: size-changing potions and the Egg Nest
 
-### 11.1 Potions
+### 11.1 Potions (rev 4: SUPERSEDED → 26.8 (partly))
 - **Pedestals:** P1 and P2 always; P3 with ≥ 6 non-AFK players. Each holds one flask. **First touch wins** (the server
   decides). A new flask appears **12 s** after one is taken. The type is rolled per spawn: **GROW 55% / SHRINK 45%**.
   Shown to everyone. Touch = the ball centre within `ballRadius + 3` of the flask.
@@ -711,7 +712,7 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 
 ## 12. Haunt Cycle, medals, Podium and crown (Should)
 
-### 12.1 The cycle (server-wide, 308 s, `Cycle.*`)
+### 12.1 The cycle (server-wide, 308 s, `Cycle.*`) (rev 4: SUPERSEDED → 26.1)
 
 | t (s) | Phase | What happens |
 |-------|-------|--------------|
@@ -734,14 +735,14 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 - At 300 s a solo player sees their medal plus "Cycle best: 52,300 (yours)" instead of the Podium.
 - **Tuning target:** a median player reaches Bronze; Gold takes skill.
 
-### 12.3 Podium
+### 12.3 Podium (rev 4: SUPERSEDED → 26.5 (partly))
 - At 300 s, if ≥ 2 non-AFK players are in the server: the top 3 by cycle points (at least 1,000 each) get **+100 / +60 / +30
   Fossils**.
 - Their avatars (from `Players:CreateHumanoidModelFromUserId`, in a pcall; the fallback is a neutral bone-white figure
   with a name tag) stand on the cliff podium with crowns and a banner.
 - **They stay until the next Podium.** Event `Podium`.
 
-### 12.4 Crown and Crown Steal
+### 12.4 Crown and Crown Steal (rev 4: SUPERSEDED → 26.5 eligibility (partly))
 - **Exists only while ≥ 2 non-AFK players are in the server.**
 - **Holder:** the eligible player with the most cycle points (at least 2,000). **Eligible** = in game 2 or later, not AFK,
   with a ball in play (a leader in the hub temporarily passes the crown to the next eligible player).
@@ -760,7 +761,7 @@ component clamped to ≥ −0.2 so nobody is shoved straight into the drain. The
 
 ## 13. Ghost Dino Index, companions and Mastery
 
-### 13.1 Index
+### 13.1 Index (rev 4: SUPERSEDED → 26.3 for access (partly))
 - 14 entries; per-entry count = catches + assists.
 - **Index panel** (from the hub): a 2 × 7 grid (Raptor row, Trike row; tiers left to right). Missing entries are silhouettes with
   their odds ("1 in 308"). Owned entries show their count and stars. There's a header "9/14" and "Squad bonus +N% Fossils".
@@ -865,7 +866,7 @@ game 2:  gameFossils += max(0, 200 − (balance + gameFossils))  -- "Welcome bon
 
   Lines that are 0 are hidden.
 
-### 16.2 The Fossil Shop (rev 1) (15 items, `Shop.Items`; cosmetic only; no Robux)
+### 16.2 The Fossil Shop (rev 1) (15 items, `Shop.Items`; cosmetic only; no Robux) (rev 4: SUPERSEDED → 26.4 adds abilities (partly))
 
 | # | id | Working name | Type | Price |
 |---|----|--------------|------|-------|
@@ -1008,7 +1009,7 @@ During play a counter tick shows a slide-in ("Catch 5 ghosts: 3/5", `ChallengeTi
 - Once the challenges are unlocked: "New challenges in {h}h {m}m" on the challenges card. When all 3 are done, it moves to
   the hub line.
 
-### 17.5 The results hub, by onboarding stage
+### 17.5 The results hub, by onboarding stage (rev 4: SUPERSEDED → 26.1 results card, 26.3)
 
 | Stage (games finished) | Shows |
 |------------------------|-------|
@@ -1016,13 +1017,13 @@ During play a counter tick shows a slide-in ("Catch 5 ghosts: 3/5", `ChallengeTi
 | 2 | + "X points from your best" / NEW BEST; **FOSSIL SHOP** ("The FOSSIL SHOP is open!", Next Goal "You can buy Pearl Orb! Open SHOP") (rev 1); **streak chest** (day 1); **INVITE**; the "come back tomorrow" line |
 | ≥ 3 | + the **challenges card** (with the countdown); a **free LANTERN** with one line explaining it ("Tap the lantern to see nearby ghosts for 5 s") |
 
-### 17.6 Auto PLAY AGAIN (Could)
+### 17.6 Auto PLAY AGAIN (Could) (rev 4: SUPERSEDED → 26.1 (cut))
 From the hub after game 3 onward: PLAY AGAIN shows a 15 s ring and starts automatically, unless a panel is open or the player
 has had no input in the last 60 s.
 
 ---
 
-## 18. Onboarding and the scripted first game
+## 18. Onboarding and the scripted first game (rev 4: SUPERSEDED → 26.11 (entire section))
 
 ### 18.1 Stages
 - **Game 1:** teaches only launch + skill shot, FLIP, footprints → reveal → catch, GROW, and the Rex Echo bonk. That's one prompt
@@ -1221,7 +1222,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 
 ---
 
-## 21. Players
+## 21. Players (rev 4: SUPERSEDED → 26.12 (partly))
 
 - **Solo:** everything works. The ghosts, Rex, potions, Surge, Rampage, medals, the cycle best, the Index, the shop and the dailies
   are all there. There's no crown or Podium (they need 2+ players), and every daily, including OTHERS_GAME (join a busy server), is finishable solo in one session (rev 3).
@@ -1236,7 +1237,7 @@ client's sim (local feedback is instant), S = the server (broadcast to the liste
 
 ---
 
-## 22. Saved data (`Lib.Data`, store `BeThePinball_v1`)
+## 22. Saved data (`Lib.Data`, store `BeThePinball_v1`) (rev 4: SUPERSEDED → 26.4 equippedAbility, 26.11 lurePending (partly))
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
@@ -1269,7 +1270,7 @@ The OrderedDataStore `BeThePinball_Best_v1` holds `userId → bestScore`.
 
 ---
 
-## 23. Edge cases
+## 23. Edge cases (rev 4: SUPERSEDED → 26.12 where they conflict)
 
 | Case | Rule |
 |------|------|
@@ -1322,7 +1323,7 @@ The OrderedDataStore `BeThePinball_Best_v1` holds `userId → bestScore`.
 | Medals | 15k / 40k / 80k | Median gets Bronze; Gold takes skill |
 | Legendary pity | 150 | A safety net (fires for about 0.5% of runs) |
 
-### 24.2 Config.luau (the complete layout; the gameplay-engineer owns the file and may rename the keys in the contract)
+### 24.2 Config.luau (the complete layout; the gameplay-engineer owns the file and may rename the keys in the contract) (rev 4: SUPERSEDED → 26.x Config lines (partly))
 
 ```lua
 --!strict
@@ -1499,7 +1500,7 @@ Config.OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 } -- rev 3 (as built)
 return Config
 ```
 
-### 24.3 Tuning targets (4B) (rev 2)
+### 24.3 Tuning targets (4B) (rev 2) (rev 4: SUPERSEDED → 26.6 (T1, T2, T3 and T4 targets))
 
 Each target names the test that measures it, the Config values to change, and the order to try them. Change one step,
 re-measure, stop when the target holds. Report the final numbers to the designer.
@@ -1592,3 +1593,359 @@ sim, the World builder and the server validator all read it, so geometry has one
   the AFK tag; "Progress can't be saved right now".
 - **Gameplay-engineer (contract):** sections 2, 4, 5, 19 and 24 are the contract inputs. M1 first.
 
+
+---
+
+## 26. Owner playtest redesign (rev 4, 2026-12-08) — AUTHORITATIVE
+
+Source: `feedback/001-be-the-pinball.md` and the creative-director's "Owner playtest redesign" rulings in
+`design/decisions.md`. **This section wins over every earlier section.** Earlier text it replaces is marked
+`(rev 4: SUPERSEDED → 26.x)` at its heading and is kept only for history. The Glowing variant, the Hunter Level and
+the Phase-6 round-2 spec are **cut** (never built).
+
+**Superseded map:**
+
+| Earlier section | Now |
+|-----------------|-----|
+| 2.1 game length and ball life rows; 3 (5-minute arc, one game's arc); 8.1 states; 12.1 cycle; 17.5 hub stages; 17.6 auto PLAY AGAIN | 26.1 |
+| 5.8 ball save and drain; 8.1 "3 balls"; 9 "Rex Echo" row and the personal-best rule; 22 `bestScore` note | 26.2 |
+| 13.1 Index panel access; 14 boards (partly) | 26.3 |
+| 16.2 shop list (abilities added) | 26.4 |
+| 12.3 Podium; 12.4 crown eligibility from game 2 | 26.5 |
+| 4.3 flippers, `OutlaneGateL/R`; 4.4 waypoint 9; 5.3 length; 10.6 Rex; 10.7 Flippers row; 24.3 T1, T2 and T4 targets | 26.6 |
+| 10.2 fade; 10.3 hint ladder; 10.4 reveal range; change 5's 25-stud reveal | 26.7 |
+| 11.1 respawn; 5.11 GIANT radius; the 23 row "GIANT resting in the flipper V" | 26.8 |
+| 5.5 and 9 hit points | 26.10 |
+| 0 change 3; 0 change 8; 18 (entire); 17.3 "after game 1" overrides; 23 game-1 rows; 24.3 T3; 5.6 game-1 charge time | 26.11 |
+
+### 26.1 Rounds: the Haunt Cycle is the round
+
+**Timeline (one shared server clock, cycle time `c`):**
+
+| c (s) | Phase | Round time |
+|-------|-------|------------|
+| 0–20 | **Intermission** (lobby, countdown "NEXT ROUND 0:20") | – |
+| 20–140 | Calm | 0–120 |
+| 140–160 | Surge | 120–140 |
+| 160–290 | Rising (Rampage warning at round time 265) | 140–270 |
+| 290–320 | Rampage | 270–300 |
+| 320–332 | **Results** (12 s) | – |
+
+- **Config, `Cycle`:**
+  - New keys: `Intermission = 20`, `RoundLength = 300`, `ResultsTime = 12`.
+  - `Length` goes from 308 to **332**.
+  - `SurgeStart = 120`, `SurgeEnd = 140`, `RampageWarning = 265`, `RampageStart = 270` and `SnapshotAt = 300` are now
+    **round time** (c − Intermission).
+  - `PodiumEnd` is replaced by `ResultsTime`.
+- **Round end:** the round ends at round time 300, or **early** when every non-AFK player who entered it is Out or has
+  left. In that case Results starts at once and runs 12 s, and the next Intermission follows.
+  - AFK players are ignored for the early end; their own AFK rule still applies to them.
+- **Round entry:**
+  - **At round start:** every player on the terrace who has had input in the last 60 s (`Round.IdleStayInLobby = 60`) is
+    dropped into the launch lane: orb in the plunger, Balls = 3.
+  - **Late entry:** a player who joins mid-round, or presses the PLAY pad or the HUD PLAY button, enters at once if
+    ≥ **90 s** of round time remain (`Round.LateJoinMinRemaining = 90`). Otherwise they see "Next round in M:SS" and wait.
+- **Round score = the player's cycle points** for this round, every ball included. The R-O-A-R multiplier still resets
+  on each lost ball.
+  - **Best score** = best round score; the global top 10 and leaderstats "Best" both use it.
+  - "NEW BEST!" fires when the running round score passes the best, from the first round.
+  - Medals (12.2) are unchanged: 15k / 40k / 80k a round, paid at once. They're the solo goal.
+- **Countdown UI** (replaces the cycle bar):
+  - It sits top-centre and shows M:SS, at 2× the score's text size. The phase name goes under it: CALM, GHOST SURGE!,
+    RISING, REX RAMPAGE!
+  - In the last 10 s it pulses red at 1 Hz and plays a tick each second.
+  - During Intermission it shows "NEXT ROUND 0:20".
+- **The results card** (12 s, for everyone; an OUT player who presses LOBBY sees it early as a personal card):
+  - round score, place, medal, Fossils count-up, best and the Next Goal line;
+  - SHOP and SQUAD buttons;
+  - no PLAY AGAIN: the next round drops the player in automatically.
+  - Afterwards the avatar is back on the terrace.
+- **Fossils** are paid at the end of each round entry (Out, round end or leave) with the existing formula (16.1),
+  including `MinGameFossils = 20` per round, and saved.
+
+### 26.2 Balls (lives)
+
+- **The server owns it:**
+  - `Balls` is a leaderstat IntValue and a player attribute.
+  - It's set to **3** (`Round.Balls = 3`) at round entry and is never saved to the DataStore.
+- **Decrement:** −1 on every validated **drain** or **Rex loss** (26.6), **unless the server-timed ball save is active**.
+  - Ball save is server-timed from the validated launch: `Game.BallSave = 8`, or 12 with Long Save (26.4), or 15 on the
+    account's first ball ever (26.11).
+  - A saved loss relaunches as now (5.8). It's one save per ball.
+- **Extra ball:** the Egg Nest's extra ball still gives +1, capped at **4** (`Round.MaxBalls = 4`). This replaces
+  `Game.MaxExtraBalls`; overflow pays +25 Fossils.
+- **0 balls = OUT** until the round ends.
+  - A banner shows "OUT! Final: N" (`Content.Round.Out`).
+  - The camera stays on the table to spectate, follows the round leader, and shows the live board.
+  - A **LOBBY** button returns the avatar to the terrace with the personal results card.
+- **HUD:** 3 orb icons (4 with an extra ball). When a ball is lost, the icon pops (scale 1.4 for 0.15 s), greys out
+  and plays the existing drain sound.
+- **Kickback:** only the normal ROAR-armed rule (5.8) and the 60 s no-score unlight. Game-1 kickbacks are cut.
+- **Required tests (WP-Server/QA):**
+  - On a real headless server: drain 3 times → Balls 3 → 2 → 1 → 0, and the player is Out.
+  - A drain inside the ball save leaves Balls unchanged.
+  - A second player keeps 3.
+  - A Rex loss decrements.
+  - On the published server, verify that the HUD count visibly drops (the owner's bug report).
+
+### 26.3 Lobby: the Rim terrace
+
+- **Where:** the terrace already built behind the top rail (`Rim.TERRACE_Y = 104`). It holds the boards, the Podium
+  spots and the jackpot board, and it overlooks the table, so lobby players spectate for free.
+- **Add (environment-artist builds; WP-Server wires the prompts):**
+  - a `SpawnLocation` where avatars walk normally;
+  - a **SHOP kiosk** and a **SQUAD kiosk**: Neon-trimmed stalls with ProximityPrompts (`HoldDuration` 0,
+    `MaxActivationDistance` 10) that open the existing Shop and Index/Equip panels;
+  - a **countdown sign**, "NEXT ROUND 0:20" / "ROUND LIVE 3:12", driven by the server clock;
+  - a **PLAY pad**: a glowing pad that triggers late entry when you step on it (26.1).
+- **HUD in the lobby and on the results card:** SHOP, SQUAD and PLAY buttons (big touch targets on mobile).
+- **Flow:** terrace → (round start, or late entry) orb in the launch lane → (round end, or OUT + LOBBY) results card →
+  avatar back on the terrace.
+- **The Index/Equip panel (SQUAD):**
+  - the existing 2 × 7 grid; tap a card for its detail, its EQUIP/UNEQUIP and its stars;
+  - 3 squad slots across the top;
+  - reachable from the kiosk, the HUD button and the results card.
+  - Every panel is available from the first visit; the staged unlocks (17.5) are cut.
+
+### 26.4 Shop and abilities
+
+- The 15 orbs and trails stay (16.2). Fossils are earned every round (26.1).
+- **Abilities:**
+  - Bought once, they appear in a new "ABILITIES" tab. **One is equipped at a time**, locked at round entry for that
+    round, and changeable only in the lobby.
+  - **Never a score multiplier.**
+
+| id | Name | Price | Effect | Config |
+|----|------|-------|--------|--------|
+| `ab_ghostsense` | Ghost Sense | 1,500 | your print-tint range 60 → **85** (26.7) | `Abilities.GhostSenseTintRange = 85` |
+| `ab_ironshell` | Iron Shell | 2,000 | knockback you take from rival bumps × **0.7** | `Abilities.IronShellKnockMult = 0.7` |
+| `ab_longsave` | Long Save | 2,500 | your ball save 8 → **12 s** (not the 15 s first ball) | `Abilities.LongSaveBallSave = 12` |
+
+- **Config:** `Shop.Abilities = { { id = "ab_ghostsense", price = 1500 }, { id = "ab_ironshell", price = 2000 }, { id = "ab_longsave", price = 2500 } }`.
+- **Saved data (additive):**
+  - `owned[abilityId] = true` (the existing table);
+  - new `equippedAbility: string = ""`.
+- **Server:** read the equipped ability at round entry into the run, and apply it server-side (ball save) or send it to
+  the client sim (tint range, knock mult). Bump validation (26.5) accepts the reduced push.
+- **Round winners:** +**50 / 30 / 15** Fossils for 1st / 2nd / 3rd, with 2 or more players only
+  (`Cycle.PodiumFossils` 100/60/30 → **50/30/15**; `PodiumMinPlayers = 2` and `PodiumMinPoints = 1000` stay).
+
+### 26.5 PvP: collisions, KNOCKOUT and the round board
+
+- **Collisions (client sim, WP-Table):**
+  - Each client treats rival orbs as **moving circles** at their interpolated positions (`Net.InterpDelay`) and
+    velocities. Only balls in state Play count, never Plunger, Ramp, Tunnel, Nest or Held.
+  - On overlap it applies an elastic push **to its own ball only**: restitution **0.9**, masses ∝ radius², and a
+    minimum separation speed of **40**.
+  - So a GIANT (radius 7.2) weighs 3.24× a normal ball, and a SHRINK ball is knocked around.
+  - The rival's own client resolves its side of the same contact.
+  - With Iron Shell, the push on your ball is × 0.7.
+- **Report:** the client sends `Bump{otherId, t}`.
+- **Server validation:**
+  - Both are tracked balls in Play.
+  - The tracked distance at t is ≤ rA + rB + `Validation.PosSlack`.
+  - At most **4** per second per pair, and the event time rules from 19 apply.
+  - Accepted bumps call `Track.allowJump` for both balls (0.5 s), and the bump time is recorded on the victim.
+- **KNOCKOUT:** a lost ball (drain or Rex loss) **within 3 s of its last validated rival bump** credits that bumper with
+  **+5,000** round points.
+  - Not multiplied, and not doubled by the Surge.
+  - One credit per lost ball.
+  - **No credit** if the victim's ball launched less than 3 s before the bump, or if the ball save catches the loss.
+  - Both players get a banner: "KNOCKOUT! You bonked {name}" / "{name} knocked you out!" (`Content.Pvp.KnockoutBy` /
+    `KnockedOut`). Both also get a bonk sound and a camera shake of 0.3. Event `Knockout(bumper, victim)`.
+- **Config:** `Pvp = { Restitution = 0.9, MinSepSpeed = 40, MassExponent = 2, BumpMaxPerSecPair = 4, KnockoutWindow = 3, KnockoutLaunchGrace = 3, KnockoutPoints = 5000 }`.
+- **Live round board (HUD, always on, the 6th item):**
+  - top 3 plus you (if you're not in the top 3), with name, round points and Balls left (or OUT);
+  - a crown icon on #1;
+  - updates at 2 Hz from player attributes.
+  - The owner's competition ask overrides the 5-item HUD budget.
+- **The winner is celebrated:** at round end with 2 or more players:
+  - the existing Podium;
+  - "WINNER: {name}" to everyone (`Content.Round.Winner`);
+  - confetti;
+  - the crown Beam pillar on the winner's avatar on the terrace until the next round starts.
+  - Solo: "ROUND COMPLETE" with the medal and best (`Content.Round.Complete`).
+- **Crown and Crown Steal:** unchanged (12.4), except `Crown.MinGamesPlayed` 1 → **0**.
+
+### 26.6 The harder table and the always-visible Rex
+
+**Table (WP-Table; Layout plus TableTuning):**
+- **Flippers:**
+  - `Flipper.Length` 26 → **24**, pivots unchanged.
+  - Rest tips go from about (∓8.0, 33.8) to about (∓9.8, 34.7).
+  - The gap between the tip centres goes from about 16 to about 20 (about 16 clear with the tip radius 2).
+- **Outlanes:** remove `OutlaneGateL/R` and `Config.OutlaneGate` (T2 reverted). The outlane-share target is cut.
+- **New bumper `BumperC`:** a small fossil skull, circle (0, 165), r **8**, same kick and cooldown as the others.
+  - It sits below the bumper triangle and sends balls back down the middle.
+  - **Waypoint 9 moves from (0, 160) to (0, 140)** (it was inside the bumper). The edges are recomputed by the 4.4 rule.
+  - WP-Table checks:
+    - ≥ 10 clearance from waypoints;
+    - no 3.4–8 gaps;
+    - the flipper up-arcs are clear;
+    - the Nest exit (0, 210) falls onto it (intended).
+- **Targets (`12_sim_bot`, 3 seeds × 200 balls, asserted):**
+  - Competent meanLife **40–55 s** (was 73);
+  - None ≤ **10 s**;
+  - ramp 8–25% of Competent balls;
+  - 0 stuck.
+- **Ladder if Competent is above 55 s:**
+  1. `Sling.Kick` 150 → 170.
+  2. `Flipper.Length` 24 → 23.
+- **If below 40 s:** `Flipper.Length` back to 25.
+- Print the outlane share and the uncontrollable-loss share, without asserting them.
+
+**The Ghost Rex: always visible, always present (WP-Server, plus the client Hunt render):**
+- **No hiding, reveal or footprints:**
+  - it's streamed and drawn at all times, for every player;
+  - `RexFlagExtraRange`, `HideAfter`, Rex reveal, and Rex prints are cut;
+  - the **rumble stays as close-range audio** (`RumbleCalm = 50`, `RumbleRising = 65`).
+- **Movement (Calm and Rising):**
+  - **Stalk:** it heads for the nearest non-GIANT, non-immune ball in Play within **70** (`Rex.StalkRange = 70`) at the
+    wander speed: `WanderCalm` 12 → **18**, `WanderRising` 16 → **22**.
+  - With no target, it wanders the waypoints with y ≥ **90** (`MinWaypointY` 120 → 90).
+  - Its centre never goes below y = **70** (`CalmMinY` 88 → 70).
+  - **Lunge:** when the target's surface is within **25** (`Rex.LungeRange = 25`), the Rex lunges at `LungeSpeed = 28`
+    for **2.0 s** in Calm (`LungeTimeCalm` 1.0 → 2.0) or 2.5 s in Rising (`LungeTime`).
+  - **Then it stalks for 3 s before it can lunge again** (`Rex.LungeCooldown = 3`).
+  - **Rampage:** unchanged (it hunts the nearest at 30 within `Rex.Area`).
+- **Gulp:**
+  - Any contact by a non-GIANT ball (centre within r + `BodyRadius` 10) gulps it, whatever the Rex is doing
+    (`GulpArmDelay` 1.0 → **0**; the visible Rex is its own warning).
+  - It holds the ball **1.5 s**. During the hold, a GIANT bonk frees it with the existing `RexRescue`, and the ball
+    plays on.
+  - **Otherwise the ball is lost:** it's spat into the Tar Pit (event `RexLoss`), and Balls −1 through the same path as
+    a drain.
+  - **Exception:** if the victim's ball save is active, the old spit to the flipper applies (`GulpSpit`), and that
+    counts as the save.
+  - Lit letters are wiped as before.
+- **Immunity:** gulp immunity of **10 s after every launch or relaunch**, and after a rescue or a saved spit
+  (`GulpImmunity = 10`, now also started at launch).
+- **Bonk:** unchanged (GIANT, `GiantRadius + BodyRadius + BonkSlack`), the jackpot rules are unchanged, and RespawnTime
+  stays 20 s. The respawned Rex appears at once, visibly, with a roar.
+- **Target:** about **1 in 3** lost balls is the Rex (band 0.25–0.40), measured in the seam over 3 seeds. Ladder:
+  - above 0.40: first `WanderCalm` 18 → 15, then `StalkRange` 70 → 55;
+  - below 0.25: first `LungeSpeed` 28 → 32, then `CalmMinY` 70 → 64.
+- **Config, `Rex`:** `WanderCalm = 18, WanderRising = 22, LungeTimeCalm = 2.0, CalmMinY = 70, MinWaypointY = 90, GulpArmDelay = 0, StalkRange = 70, LungeRange = 25, LungeCooldown = 3, GulpImmunity = 10` (the rest unchanged).
+- **Where the twist lives now:** the ghost dinos stay invisible until close, but their prints are a map of value. Every
+  few seconds the choice is "go for the gold prints past the Rex, or play safe".
+
+### 26.7 Ghost readability
+
+- **Prints (per viewer; the server streams the tier only when the rule allows):**
+  - **Rare and above (tier ≥ 3):** prints in the tier colour at **any range**.
+  - **Common and Uncommon:** plain white prints beyond `Ghost.TintRange` (60, or 85 with Ghost Sense), and the tier
+    colour within it.
+  - Species is never shown before the reveal.
+  - **The stream rule:** a sample's `tier` is set if tier ≥ 3, if the ghost is revealed, if it's inside the viewer's
+    tint range (+ `Validation.PosSlack`), or by LANTERN. Otherwise it's 0. The `Warm` flag is cut.
+- **Beacon:** an unrevealed Legendary, Golden or Mythic ghost (tier ≥ 5, `Ghost.BeaconMinTier = 5`) carries a
+  tier-coloured **Beam pillar**:
+  - 40 studs tall, `Width0` 3 to `Width1` 0.5, LightEmission 1, Transparency 0.4;
+  - it follows the ghost and goes when the ghost is revealed or fades.
+- **Spawn callout:** when a ghost of tier ≥ 5 spawns, every in-round player sees a 2.5 s HUD callout and hears the tier
+  sting at 50% volume:
+  - `Content.Callout.Legendary` "LEGENDARY nearby!"
+  - `Content.Callout.Golden` "GOLDEN ghost!"
+  - `Content.Callout.Mythic` "MYTHIC ghost!"
+  - A Lure's callout and beacon go to its owner only.
+- **Ranges:** `Ghost.RevealRange` 25 → **32**; `Ghost.FadeAfterReveal` 8 → **16**; the ghost count is unchanged.
+  `AssistRange` follows the reveal range (25 → 32).
+- **Rarity word first:** the reveal nameplate leads with the standard tier word ("LEGENDARY! Ember Raptor").
+
+### 26.8 Potions and GROW
+
+- `Potion.RespawnTime` 12 → **40**.
+- At most **2** shared potions on the table at once (`Potion.MaxOnTable = 2`).
+  - A pedestal whose respawn is due waits while 2 are out.
+  - The Rampage pedestals (RP1–3) don't count toward the cap.
+- **GROW:**
+  - Orb scale 3× → **1.8×**: `Ball.GiantRadius` 12 → **7.2** (an 8 → 14.4-stud orb).
+  - **MegaGrow** (egg) is **2.2×**: new `Ball.MegaGiantRadius = 8.8`.
+  - Bonk, catch, reveal and crown touch all scale from the radius as before.
+- **Consequences, accepted:**
+  - A GIANT ball can now drain through the 16-stud flipper gap (the 23 row "GIANT resting in the V" is cut).
+  - **WP-Table checks the ramp channel** (16 wide, walls r 1): a 14.4-stud GIANT may fit. If it does, the make trigger
+    must reject a Giant ball, so "a GIANT can't ride the ramp" stays true.
+  - The outlanes (12.8) still reject a GIANT.
+
+### 26.9 Neon signs (environment-artist: Neon blocks plus SurfaceGui; WP-Server drives the state attributes)
+
+- **R-O-A-R sign:** above the top lanes, 4 letter panels, each about 8 × 8 studs.
+  - A lit lane's letter is full Neon.
+  - An unlit letter blinks slowly (0.5 Hz, Transparency 0.2 ↔ 0.7).
+  - When all 4 complete, the whole sign flashes at 6 Hz for 1.5 s.
+  - It reads the local player's lit lanes (client-side, per viewer).
+- **REX JACKPOT sign:** on the Skull Gate, showing the live jackpot value (the `Jackpot` attribute).
+  - It pulses gold at 1 Hz while any player in the round is GIANT.
+- **RAMP sign:** an arrow over the ramp mouth reading "RAMP 2,500".
+  - It flashes at 3 Hz while a ramp combo is lit (8 s after a ramp), then reads "COMBO 5,000".
+- These replace the deferred unbuilt round-2 visual items. The round-2 items already built stay.
+
+### 26.10 Every hit scores
+
+| Element (`Layout` kind) | Points | Notes |
+|-------------------------|--------|-------|
+| Post (every `Post` circle: sling posts, separator posts, ramp posts) | **25** | new |
+| Slingshot kick | 50 | as before |
+| Bumper (L, R and **BumperC**) | 100 | x2 while GIANT |
+| Nest Skull | **250** | was 100 |
+| Walls, gates, flippers, flipper guards | 0 | |
+
+- Everything is multiplied by R-O-A-R, and by the Surge x2.
+- **Config:** new `Post = { Points = 25, Cooldown = 0.12 }` and `NestSkull = { Points = 250 }` in TableTuning;
+  `Bumper.Points` and `Sling.Points` are unchanged.
+- **Feedback:**
+  - a ding pitched by kind: post 1.3, sling 1.1, bumper 1.0, Nest Skull 0.8;
+  - a `Juice.Float` "+25" in white (or in the multiplier colour when it's above x1).
+- **Server:** a per-element cooldown on the claim's `t` (with `Validation.EventTimePast` slack; the QA-16 pattern), and
+  a combined cap of **15 hits/s** per player (`Validation.HitMaxPerSec = 15`, replacing `BumperMaxPerSec`).
+
+### 26.11 Onboarding (reduced to prompts)
+
+- **Cut:**
+  - save-every-drain;
+  - game-1 unlimited kickbacks and the kickback cap;
+  - the tutorial ghost and the private GROW flask;
+  - the private Rex Echo and its 25,000 jackpot;
+  - hiding the server Rex from new players (change 3);
+  - the game-1 "no best" and "no recentGames" rules;
+  - the Echo fallback (`EchoFallbackAfter`, `EchoFallbackGameCap`, `Game1KickbackCap`);
+  - the first-flip slow motion;
+  - `PerfectWindowGame1`;
+  - the hub stages 1–3 and the 4-second intro swoop.
+  - New players join on the terrace like everyone else, with the 2.0 s swoop.
+- **Kept, on the account's first round only** (`gamesPlayed == 0`):
+  - **One-time contextual prompts**, each shown once and then gone after its beat or 6 s:
+    - `Launch` "HOLD... let go in the GREEN!"
+    - `Flip` "TAP to FLIP!" (device word)
+    - `Footprints` "Footprints = a ghost! Roll into it!" (first time prints are within 60)
+    - `Giant` "GIANT! Bonk the Rex!" (first GROW)
+  - **A 15 s ball save on the first ball only** (`Game.BallSaveFirstBall = 15`, replacing `BallSaveGame1`). Every later
+    ball, from ball 2 of the first round on, uses 8 s, or 12 with Long Save.
+  - **The wider skill-shot window** on the first launch: `SkillWindowGame1 = 0.45–0.85`, lit lane O, `ChargeTimeGame1 = 1.6`.
+  - **First catch Rare+:** new accounts start with `lurePending = "Rare"`. The existing Rare Lure spawns
+    `Onboarding.FirstLureDelay = 5` s after the first launch, at a waypoint 40–80 from the ball. It's private, never
+    expires, and has coloured prints.
+    - The `Footprints` prompt points at the Lure first, so the first catch is Rare or better unless the player catches
+      a shared ghost before it.
+- **Economy:** the first round's Fossils stay at 160–180 (`FirstGameMin/Max`), and the second round's welcome bonus
+  stays, so the 200 item is affordable after round 2.
+- **Config, `Onboarding`:** keep `ReturnSwoopTime = 2.0`, `IntroSkipAfter`, `FlipPromptY`, `FlipPromptDist` and
+  `AutoReplay*` (unused), and add `FirstLureDelay = 5` and `PromptTime = 6`. `Game.BallSaveFirstBall = 15` lives in Game.
+  Delete the tutorial-ghost, GROW, Echo, fallback, first-flip and stage keys.
+
+### 26.12 Edge cases (rev 4)
+
+| Case | Rule |
+|------|------|
+| Join mid-round with ≥ 90 s left | Enter at once with 3 balls. Otherwise wait on the terrace for "Next round in M:SS". |
+| Leave mid-round | Fossils paid as now; removed from the live board. If they were the last non-Out player, the round ends early. |
+| Everyone Out | Results at once (12 s), then Intermission. |
+| One player AFK in the round | AFK at 90 s (dimmed, not counted for the early end); Out at 180 s AFK (`Afk.EndGameAfter`). On the terrace, idle > 60 s means not dropped into the next round. |
+| Solo | Rounds, medals, best, Rex, Rampage and the shop all work. No Podium, crown or KNOCKOUT; "ROUND COMPLETE" at the end. |
+| A bump during a ball save, then a drain | The save catches it, so no KNOCKOUT and no ball lost. |
+| Two rivals bump the victim | The last validated bump inside 3 s gets the KNOCKOUT. |
+| Gulped while the ball save is active | The old spit to the flipper; counts as the save. |
+| GIANT bonks the Rex during a gulp hold | `RexRescue`; the held ball plays on and isn't lost. |
+| An extra ball at 4 | +25 Fossils instead. |
+| Round ends with a ball in the Nest, ramp or hold | Frozen and scored as is; the round score is final at 300 s. |

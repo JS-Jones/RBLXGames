@@ -136,3 +136,4 @@ Diagnosis accepted: most of what the owner missed exists, but game 1 hid it (eve
 - **Score-boosting abilities.** The leaderboards stay skill-based, per the try-2 ruling.
 - **Saving lives in the DataStore.** Lives are per round; a leaderstat covers the owner's intent.
 - **Ending the round when the leader goes out.** The round runs until the timer ends or everyone is out, so late comebacks stay possible.
+- Producer confirms the game-designer's gap fills in gdd.md 26 (Lure-based Rare+ first catch, GulpArmDelay 0, Rex Stalk/Lunge keys, PodiumFossils 50/30/15, Crown.MinGamesPlayed 0, AssistRange 32, NestSkull 250, the ramp rejects GIANT).
