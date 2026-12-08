@@ -107,7 +107,7 @@ round). Returning players get "Welcome back, NAME!".
 | A ball lost, balls to spare | `Round.BallLost` | "BALL LOST! 2 LEFT" |
 | One ball left | `Round.LastBall` | "LAST BALL!" |
 | 0 balls | `Round.Out` | "OUT! Final: 23,450" |
-| OUT, spectating the leader | `Round.Spectating` | "Watching NAME" |
+| OUT, spectating the leader | `Round.Spectating` + `Round.SpectateHint` | "Watching NAME" / "Tap to switch" |
 | Round end, 2+ players | `Round.Winner` / own `Round.YouWin` | "WINNER: NAME!" / "YOU WIN THE ROUND!" |
 | Round end, solo | `Round.Complete` | "ROUND COMPLETE!" (medal and best under it) |
 | Live round board | `Round.Board` | "ROUND", "x2" balls, "OUT" |

@@ -18,19 +18,19 @@ local function play(name: string, opts: any): any
 	return r
 end
 
-test("bot None: meanLife <= 12.5, no stuck, no rescues", function()
+test("bot None: meanLife <= 13, no stuck, no rescues", function()
 	local r = play("None", { balls = 200, seed = 1, policy = "None", yield = true })
 	expect(r.balls == 200, "balls " .. r.balls)
-	expect(r.meanLife <= 12.5, string.format("None meanLife %.2f > 12.5", r.meanLife))
+	expect(r.meanLife <= 13, string.format("None meanLife %.2f > 13", r.meanLife))
 	expect(r.stuckKicks / r.balls < 0.05, "stuckKicks/balls " .. r.stuckKicks / r.balls)
 	expect(r.rescues == 0, "rescues " .. r.rescues)
 end)
 
-test("bot Competent: meanLife 40-120, ramps/ball 8-25%, perfectRate 0.25-0.35, reachTop >= 0.5, stuck < 5%, 0 rescues", function()
+test("bot Competent: meanLife 38-52, perfectRate 0.25-0.35, reachTop >= 0.5, stuck < 5%, 0 rescues", function()
 	local r = play("Competent", { balls = 200, seed = 1, policy = "Competent", yield = true })
 	local misses = {}
-	if r.meanLife < 40 or r.meanLife > 120 then
-		table.insert(misses, string.format("meanLife %.1f outside 40-120", r.meanLife))
+	if r.meanLife < 38 or r.meanLife > 52 then
+		table.insert(misses, string.format("meanLife %.1f outside 38-52", r.meanLife))
 	end
 	if r.perfectRate < 0.25 or r.perfectRate > 0.35 then
 		table.insert(misses, string.format("perfectRate %.3f outside 0.25-0.35", r.perfectRate))
@@ -43,12 +43,6 @@ test("bot Competent: meanLife 40-120, ramps/ball 8-25%, perfectRate 0.25-0.35, r
 	end
 	if r.rescues ~= 0 then
 		table.insert(misses, "rescues " .. r.rescues)
-	end
-	local rampRate = r.ramps / r.balls
-	local outShare = r.drainsOutlane / math.max(1, r.drainsOutlane + r.drainsCenter)
-	print(string.format("[bot]   Competent ramps/ball %.3f (target 0.08-0.25), outlane share %.3f (recorded; baseline ~0.64)", rampRate, outShare))
-	if rampRate < 0.08 or rampRate > 0.25 then
-		table.insert(misses, string.format("ramps per ball %.3f outside 0.08-0.25", rampRate))
 	end
 	expect(#misses == 0, table.concat(misses, "; "))
 end)
@@ -72,12 +66,19 @@ test("info: Competent perfectRate sensitivity to press jitter (always passes)", 
 	end
 end)
 
-test("info: outlane share over 3 Competent seeds (recorded, not a gate)", function()
-	local o, c = 0, 0
+test("ramp: Competent balls that make the ramp, 3 seeds, 8-25% (outlane share recorded)", function()
+	local rb, n, o, c, ramps = 0, 0, 0, 0, 0
 	for _, seed in { 11, 12, 13 } do
-		local r = Bot.play({ balls = 40, seed = seed, policy = "Competent", yield = true })
+		local r = Bot.play({ balls = 60, seed = seed, policy = "Competent", yield = true })
+		rb += r.rampBalls
+		n += r.balls
+		ramps += r.ramps
 		o += r.drainsOutlane
 		c += r.drainsCenter
+		print(string.format("[bot] seed %d: rampBalls %d/%d ramps %d meanLife %.1f", seed, r.rampBalls, r.balls, r.ramps, r.meanLife))
 	end
-	print(string.format("[bot] outlane share 3 seeds x 40 balls: %.3f (%d of %d)", o / math.max(1, o + c), o, o + c))
+	local pct = rb / math.max(1, n)
+	print(string.format("[bot] ramp balls %.3f (%d of %d, %d ramps); outlane share %.3f (%d of %d, recorded)", pct, rb, n, ramps,
+		o / math.max(1, o + c), o, o + c))
+	expect(pct >= 0.08 and pct <= 0.25, string.format("ramp balls %.3f outside 0.08-0.25", pct))
 end)

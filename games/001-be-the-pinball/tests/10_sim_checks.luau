@@ -113,3 +113,12 @@ test("rampWindow: L >= 6 steps (R recorded only)", function()
 		end
 	end
 end)
+
+test("rivalBump: two-ball pushes (equal, GIANT, Iron Shell, min separation, no pass-through, no-rival baseline)", function()
+	local r = run("rivalBump", Checks.rivalBump)
+	for _, c in r.cases or {} do
+		print(string.format("[sim]   rivalBump %s: %s %s", tostring(c.name), if c.ok then "ok" else "FAIL", tostring(c.detail)))
+	end
+	expect(#(r.cases or {}) > 0, "no cases")
+	expect(r.ok, r.detail)
+end)

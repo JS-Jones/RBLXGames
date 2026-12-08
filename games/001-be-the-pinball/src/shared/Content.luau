@@ -622,6 +622,7 @@ Content.Round = {
 	BallLost = "BALL LOST! %d LEFT", -- a lost ball with balls to spare. %d = balls left
 	LastBall = "LAST BALL!", -- one ball left
 	Spectating = "Watching %s", -- OUT: the camera follows the leader. %s = leader name
+	SpectateHint = "Tap to switch", -- under Spectating: tap to watch another player
 	Board = { Title = "ROUND", Out = "OUT", Balls = "x%d" }, -- the live round board. %d = balls left
 }
 

@@ -44,6 +44,8 @@ local timeLabel: TextLabel
 local phaseLabel: TextLabel
 local outCard: Frame
 local outLabel: TextLabel
+local watchLabel: TextLabel
+local watching = ""
 local lobbyCol: Frame
 local playBtn: TextButton
 
@@ -166,6 +168,12 @@ local function updatePanels()
 	if out then
 		outLabel.Text = Format.fill(Content.Round.Out, Format.commas(roundScore()))
 	end
+	watchLabel.Visible = out and watching ~= ""
+	if watchLabel.Visible then
+		local hint = (Content.Round :: any).SpectateHint
+		local text = Format.fill(Content.Round.Spectating, watching)
+		watchLabel.Text = if type(hint) == "string" then text .. " " .. hint else text
+	end
 	local lobby = inLobby() and not Ctx.panelOpen and not Ctx.hubVisible
 	lobbyCol.Visible = lobby
 	playBtn.Visible = lobby and roundState() == "Playing" and Ctx.attr("InRound") ~= true
@@ -250,6 +258,15 @@ local function build()
 		Size = UDim2.fromOffset(200, S.HubButton),
 	})
 
+	-- spectating: who the camera follows (Table/Camera cycles on a tap; Bus SpectateTarget)
+	watchLabel = Kit.text(screen, "", {
+		Name = "Watching",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -(UI.Padding.Screen + 132 + 6)),
+		Size = UDim2.fromOffset(360, 26),
+		Visible = false,
+	}, { size = 20, body = true, color = C.TextDim })
+
 	-- the lobby column: right side, vertically centred (the jump button sits bottom right)
 	lobbyCol = Instance.new("Frame")
 	lobbyCol.Name = "Lobby"
@@ -277,6 +294,9 @@ function Round.Start()
 	build()
 	layout()
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	Ctx.on("SpectateTarget", function(p)
+		watching = if type(p.userId) == "number" and p.userId ~= 0 then Format.name(tostring(p.name or "?"), 12) else ""
+	end)
 	RunService.Heartbeat:Connect(function()
 		local ok, err = pcall(updateCountdown)
 		if not ok then

@@ -408,6 +408,16 @@ local function wire()
 			play("Ding", base, 0.55)
 		end
 	end)
+	-- a rival-orb bump: a bonk scaled by impact speed, deeper and louder while GIANT
+	Ctx.on("RivalBump", function(p)
+		local k = math.clamp(num(p.speed, 0) / 150, 0.2, 1)
+		if p.giant then
+			play("Ding", 0.5, 0.5 + 0.4 * k)
+			play("Flip", 0.6, 0.4)
+		else
+			play("Ding", 0.62, 0.3 + 0.35 * k)
+		end
+	end)
 	Ctx.on("PostHit", function(p)
 		local vol = if p.giant then 0.5 elseif p.tiny then 0.3 else 0.4
 		play("Ding", 1.3, vol)

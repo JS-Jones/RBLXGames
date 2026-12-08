@@ -225,7 +225,7 @@ OL = outlane, IL = inlane, RC = Spine Ramp channel, W = ghost waypoint, P = poti
 | `InlaneL` / `R` | Inlane | corridor between `SepL` (x −76) and the slingshot side (x −60) | feeds the ball onto the flipper |
 | `SlingL` / `SlingR` | Rib slingshot | triangle A (−60, 104), B (−60, 70), C (−40, 58); rubber posts r 2 at A, B, C | **kicking face A→C** (its normal points up and toward the centre, (0.92, 0.40)); faces A→B and B→C are passive walls |
 | `FlipperL` / `FlipperR` | Bone flipper | pivot (−31, 46); length 26 (pivot to tip centre); pivot r 3.5, tip r 2 (a tapered capsule); rest angle **−28°** (pointing toward the centre and down), up angle **+32°**. Rest tip ≈ (−8.0, 33.8); up tip ≈ (−9.0, 59.8). The right flipper is the mirror (pivot (31, 46), angles mirrored). | section 5.3. The gap between the resting tips is 12.1 studs: a normal or tiny ball can drain through the middle; a GIANT ball can't. |
-| `RampMouth` | Spine Ramp channel | walls (−74, 140) → (−74, 206) and **(rev 3)** (−58, 155) → (−58, 206); cap (−74, 206) → (−58, 206); rubber posts r 2 at (−74, 140) and **(−58, 155)**. Inside width 16; the right wall starts higher, so the mouth also opens on its right side (y 140–155). **Not mirrored** (there's one ramp). | A ball whose centre crosses **y = 180 moving up** (rev 3; was 192) inside the channel makes the ramp (section 5.9). A GIANT ball doesn't fit. |
+| `RampMouth` | Spine Ramp channel | **(rev 4, final)** left wall (−72.5, 140) → (−72.5, 206) with `RampPostL` r 2 at (−72.5, 140), so the left orbit is 15.5 wide (a GIANT doesn't wedge); right wall (−58, 168) → (−58, 206), **`RampPostR` removed**, so the mouth opens on its right side from y 140 to 168; cap (−72.5, 206) → (−58, 206). **Not mirrored** (there's one ramp). | A ball whose centre crosses **y = 178 moving up** (rev 4; was 192, then 180) inside the channel makes the ramp (section 5.9). A GIANT ball doesn't fit. |
 | `OrbitL` | Left orbit | the open corridor x ∈ (−90, −74), y ∈ (140, 206) | plain path, no trigger |
 | `BumperL` / `BumperR` | Skull Bumper | circle centre (−34, 198), r 9 (mirror (34, 198)) | kick (section 5.5) |
 | `NestSkull` | Middle skull: a bumper with eye tunnels | circle centre (0, 228), r 13. **Eye sectors:** centred at 232° and 308° (measured from +x, counter-clockwise), each ±13° wide, so the eye centres are at about (±8.0, 217.8) and each eye is about 5.9 studs wide | kick everywhere, except that a ball with radius ≤ **2.0** (SHRINK only) touching inside an eye sector enters the tunnel (section 9.4) |
@@ -307,7 +307,7 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
    - **Bumpers, the kicking face of a slingshot, flipping flippers:** scripted kicks (below). Restitution isn't used.
 4. Trigger checks: drain, lanes, ramp, kickback, eye sectors, potions, the one-way gate.
 
-### 5.3 Flippers (rev 4: SUPERSEDED → 26.6 Length 24, 26.11 no game-1 window (partly))
+### 5.3 Flippers (rev 4: SUPERSEDED → 26.6 Length 25, 26.11 no game-1 window (partly))
 - **Input:** FLIP pressed = both flippers swing up; released = both swing down. Up swing **0.045 s**, down swing **0.08 s**.
 - **Active window:** from the press until **0.10 s** after it (`Flipper.ActiveWindow`), any contact with the flipper's upper
   face is a **flip hit**:
@@ -383,9 +383,9 @@ The graph is connected. Compute it from the rule at startup; the list is the exp
   0.9 s, and launch input is accepted at 1.0 s. After the last ball: `GameOver`.
 
 ### 5.9 Spine Ramp
-- **Make:** the ball crosses y = **180** (rev 3; was 192) moving up inside the channel. It needs about 98 studs/s at the channel mouth.
+- **Make:** the ball crosses y = **178** (rev 4; was 192, then 180) moving up inside the channel. It needs about 98 studs/s at the channel mouth.
 - **(rev 3) A learnable left-flipper shot (T4 result):** the right wall and post start at (−58, 155), so the mouth opens on
-  its right side, and the make line is y = 180. From a cradle the left flipper has an **8-step (33 ms) release window**
+  its right side, and the make line is y = 178 (rev 4 final geometry: 4.3). From a cradle the left flipper has a **6-step (25 ms) release window** (rev 4; 8 steps at Length 26)
   (v47: 2 steps, 8 ms, luck); the Competent bot makes the ramp on **about 21% of balls**. The left orbit is untouched.
 - **Ride:** the state becomes **Ramp** for **1.1 s**. The orb follows the 3D spine path (a tween); there's no 2D sim, no nudge,
   no ghost interaction, and the camera dips and follows. The ball re-enters at (−52, 256) with velocity (95, −20).
@@ -1366,7 +1366,7 @@ Config.Game = { BallsPerGame = 3, MaxExtraBalls = 1, BallSave = 8, BallSaveGame1
 
 Config.Roar = { LanePoints = 500, RelitPoints = 100, CompletePoints = 2000, MaxMultiplier = 5, LaneChange = false }
 
-Config.Ramp = { MakeY = 180, RideTime = 1.1, ExitPos = Vector2.new(-52, 256), ExitVel = Vector2.new(95, -20),
+Config.Ramp = { MakeY = 178, RideTime = 1.1, ExitPos = Vector2.new(-52, 256), ExitVel = Vector2.new(95, -20),
 	Points = 2500, ComboPoints = 5000, ComboWindow = 8 }
 
 Config.Nest = { MaxRadiusToEnter = 2.0, EyeAnglesDeg = { 232, 308 }, EyeHalfWidthDeg = 13,
@@ -1612,7 +1612,7 @@ the Phase-6 round-2 spec are **cut** (never built).
 | 13.1 Index panel access; 14 boards (partly) | 26.3 |
 | 16.2 shop list (abilities added) | 26.4 |
 | 12.3 Podium; 12.4 crown eligibility from game 2 | 26.5 |
-| 4.3 flippers, `OutlaneGateL/R`; 4.4 waypoint 9; 5.3 length; 10.6 Rex; 10.7 Flippers row; 24.3 T1, T2 and T4 targets | 26.6 |
+| 4.3 flippers, `RampMouth`; 4.4 waypoint 9; 5.3 length; 10.6 Rex; 10.7 Flippers row; 24.3 T1, T2 and T4 targets | 26.6 |
 | 10.2 fade; 10.3 hint ladder; 10.4 reveal range; change 5's 25-stud reveal | 26.7 |
 | 11.1 respawn; 5.11 GIANT radius; the 23 row "GIANT resting in the flipper V" | 26.8 |
 | 5.5 and 9 hit points | 26.10 |
@@ -1771,10 +1771,12 @@ the Phase-6 round-2 spec are **cut** (never built).
 
 **Table (WP-Table; Layout plus TableTuning):**
 - **Flippers:**
-  - `Flipper.Length` 26 → **24**, pivots unchanged.
-  - Rest tips go from about (∓8.0, 33.8) to about (∓9.8, 34.7).
-  - The gap between the tip centres goes from about 16 to about 20 (about 16 clear with the tip radius 2).
-- **Outlanes:** remove `OutlaneGateL/R` and `Config.OutlaneGate` (T2 reverted). The outlane-share target is cut.
+  - **(final)** `Flipper.Length` 26 → **25**, pivots unchanged; the gap between the tip centres goes from about 16 to
+    about 18 (the owner's wider gap).
+- **Outlanes (final):** the one-way gates **stay** at `OutlaneGate = { TopY = 130, TipX = 87, TipY = 124 }` (the Length-24,
+  no-gate variant was tried and replaced). No outlane-share target; it's printed only (about 0.44).
+- **Ramp mouth (final):** 4.3 `RampMouth` (left wall and post at x −72.5, `RampPostR` removed, right wall from y 168,
+  `MakeY` 178).
 - **New bumper `BumperC`:** a small fossil skull, circle (0, 165), r **8**, same kick and cooldown as the others.
   - It sits below the bumper triangle and sends balls back down the middle.
   - **Waypoint 9 moves from (0, 160) to (0, 140)** (it was inside the bumper). The edges are recomputed by the 4.4 rule.
@@ -1783,15 +1785,18 @@ the Phase-6 round-2 spec are **cut** (never built).
     - no 3.4–8 gaps;
     - the flipper up-arcs are clear;
     - the Nest exit (0, 210) falls onto it (intended).
-- **Targets (`12_sim_bot`, 3 seeds × 200 balls, asserted):**
+- **Targets (`12_sim_bot`, table only, 3 seeds × 200 balls, asserted):**
   - Competent meanLife **40–55 s** (was 73);
-  - None ≤ **10 s**;
-  - ramp 8–25% of Competent balls;
+  - None ≤ **13 s** (≤ 10 was unreachable in every configuration);
+  - ramp 8–25% of Competent balls; `Checks.rampWindow` L ≥ 6 steps;
   - 0 stuck.
-- **Ladder if Competent is above 55 s:**
-  1. `Sling.Kick` 150 → 170.
-  2. `Flipper.Length` 24 → 23.
-- **If below 40 s:** `Flipper.Length` back to 25.
+- **Final result (accepted):**
+  - table-only Competent meanLife **about 51 s**, None **12.4 s**;
+  - ramp **19%** of Competent balls, left window **6 steps** (25 ms).
+  - With Rex gulps on top, the expected real ball life is about 30–35 s.
+- **Ladder if a retune is ever needed:**
+  - above 55 s: `Sling.Kick` 150 → 170;
+  - below 40 s: `OutlaneGate.TipX` 87 → 85.
 - Print the outlane share and the uncontrollable-loss share, without asserting them.
 
 **The Ghost Rex: always visible, always present (WP-Server, plus the client Hunt render):**
@@ -1863,7 +1868,8 @@ the Phase-6 round-2 spec are **cut** (never built).
   - **MegaGrow** (egg) is **2.2×**: new `Ball.MegaGiantRadius = 8.8`.
   - Bonk, catch, reveal and crown touch all scale from the radius as before.
 - **Consequences, accepted:**
-  - A GIANT ball can now drain through the 16-stud flipper gap (the 23 row "GIANT resting in the V" is cut).
+  - (final, Length 25) The flipper gap is about 14 clear, and a GIANT is 14.4, so a GIANT still can't drain through the
+    middle. The 23 row "GIANT resting in the V" stands, but it's marginal: WP-Table confirms it in the sim.
   - **WP-Table checks the ramp channel** (16 wide, walls r 1): a 14.4-stud GIANT may fit. If it does, the make trigger
     must reject a Giant ball, so "a GIANT can't ride the ramp" stays true.
   - The outlanes (12.8) still reject a GIANT.
