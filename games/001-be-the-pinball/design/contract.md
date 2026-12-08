@@ -1291,6 +1291,13 @@ Reasons added to `Protocol.HubReasons`: `Wait`, `Entered`, `InRound`.
   x, y)`, the victim's track at vt within rA + rB + `PosSlack`, vt ∈ [t − 0.5, t], both in Play, ≤ 4/s per pair; either
   side may report; the contact is recorded on both runs.
 
+### 16.4b Lobby props (wired by `Game/Lobby.luau`, live servers)
+- Models tagged `KioskShop` / `KioskSquad` with ProximityPrompt `KioskPrompt` → Event `OpenPanel {panel: "Shop" |
+  "Squad"}` (self). The UI opens the panel.
+- Part tagged `PlayPad` (touch) → the Hub `Play` path → Event `PlayPad {ok, reason?, nextAt?}` (self).
+- `Anchors.Spawn` is the terrace SpawnLocation (the avatar's lobby position; `Anchors.LobbySpawn` wins if present).
+- Event `BallLost {cause: "Drain" | "Rex", ballsLeft}` (self) on every real loss (16.2).
+
 ### 16.5 Events (S2)
 `RexLoss {victim, x, y}` (all), `Knockout {bumper, victim, points}` (both players), `GhostCallout {tier, private}`
 (all in-round players; a Lure's to its owner). The live board is computed by the client from the attributes

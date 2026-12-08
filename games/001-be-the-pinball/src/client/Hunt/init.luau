@@ -11,7 +11,7 @@
 	  Rex       the Rex model, rumble, jaw/stars, the GIANT bonk claim
 	  Flasks    flasks on the pedestals from the GameState attributes, labels, touch claims
 	  Lantern   the private 5 s look
-	  Tutorial  the game-1 beats (private Bone Raptor, GROW flask, Rex Echo)
+	  Tutorial  the first round's one-time prompts (rev 4)
 	Never errors: missing models, theme keys, Bus or TableClient fall back to plain parts or no-ops.
 ]]
 local Players = game:GetService("Players")

@@ -684,7 +684,7 @@ function Ghosts.lanternList(ps: PState): { { [string]: any } }
 			table.insert(out, { id = g.id, x = g.x, y = g.y, species = g.species, tier = g.tier, rex = false })
 		end
 	end
-	if Sys.Rex and ps.attrs.Game1 ~= true then
+	if Sys.Rex then
 		local rs = Sys.Rex.state()
 		if rs.alive and math.sqrt((s.x - rs.x) ^ 2 + (s.y - rs.y) ^ 2) <= Config.Lantern.Radius then
 			table.insert(out, { id = rs.id, x = rs.x, y = rs.y, rex = true })

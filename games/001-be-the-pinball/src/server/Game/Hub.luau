@@ -122,11 +122,19 @@ function Hub.handle(ps: PState, action: string, arg: any): Protocol.HubResult
 		return { ok = false, reason = "NotLoaded" }
 	end
 	if action == "Play" then
+		-- rev 4: a late entry into the running round (contract 16.1/16.3)
+		local ok, why, nextAt = Sys.Cycle.requestEntry(ps)
+		return { ok = ok, reason = why, nextAt = nextAt }
+	elseif action == "Lobby" then
+		-- quit while alive counts as Out; then the avatar goes to the terrace with the personal results card
 		if ps.run then
-			return { ok = false, reason = "InGame" }
+			Sys.TableRules.endGame(ps, "Quit")
 		end
-		local ok, why = Sys.TableRules.startGame(ps)
-		return { ok = ok, reason = why }
+		ps.inLobby = true
+		Registry.setAttr(ps, "InLobby", true)
+		Registry.placeAvatar(ps, true)
+		Sys.Cycle.sendPersonalResults(ps)
+		return { ok = true }
 	elseif action == "Buy" then
 		if type(arg) ~= "string" then
 			return { ok = false, reason = "BadArg" }

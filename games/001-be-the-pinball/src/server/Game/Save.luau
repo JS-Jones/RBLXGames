@@ -46,7 +46,8 @@ Save.Defaults = {
 	pityEpic = 0,
 	pityLegendary = 0,
 	everEpic = false,
-	lurePending = "",
+	lurePending = "Rare", -- rev 4: a new account's first catch is Rare+ (the private Rare Lure after its first launch)
+	equippedAbility = "", -- rev 4: one ability, locked in at round entry
 	stats = defaultStats(),
 	recentGames = {},
 } :: { [string]: any }
@@ -140,6 +141,9 @@ function Save.migrate(data: { [string]: any }): { [string]: any }
 	d.challenges = ch
 	if d.lurePending ~= "" and d.lurePending ~= "Rare" and d.lurePending ~= "Epic" and d.lurePending ~= "Legendary" then
 		d.lurePending = ""
+	end
+	if type(d.equippedAbility) ~= "string" or (d.equippedAbility ~= "" and not (d.owned and d.owned[d.equippedAbility])) then
+		d.equippedAbility = ""
 	end
 	-- stats: nested defaults
 	local st = d.stats

@@ -64,6 +64,8 @@ export type GameRun = {
 	tableLog: { { t: number, base: number } },
 	eggsCracked: number,
 	scoredSinceLaunch: boolean,
+	lostBall: number, -- the ballNumber already lost (loseBall is idempotent per ball)
+	ability: string, -- the ability locked in at round entry ("" = none)
 	lastScoreAt: number,
 	kickbacksThisLaunch: number,
 	kickbackCapped: boolean,

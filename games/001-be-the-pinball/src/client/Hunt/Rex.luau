@@ -117,7 +117,7 @@ function Rex.Step(_dt: number)
 		end
 	end
 	-- The GIANT bonk claim (the server also checks the tracks).
-	if e and ball and ctx.player:GetAttribute("Size") == "Giant" and not ctx.isGame1() then
+	if e and ball and ctx.player:GetAttribute("Size") == "Giant" then
 		local lb = ctx.liveBall()
 		if lb then
 			local d = math.sqrt((e.nx - lb.x) ^ 2 + (e.ny - lb.y) ^ 2)

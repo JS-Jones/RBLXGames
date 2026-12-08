@@ -29,15 +29,6 @@ local eventRemote: RemoteEvent? = nil
 -- "id" integer 0..65535; "slot" integer 1..255; "pedestal" a pedestal id; "x"/"y"/"t" the claim position and time.
 type Spec = { args: { string }, perSec: number?, burst: number?, reject: ((PState, { any }, string?) -> ())? }
 
--- Game-1 beats: a rejected claim (lag, a far position) tells the client so Hunt/Tutorial re-arms the beat instead of
--- moving on to a step the server will refuse. "Done" (already done, or not in the tutorial) needs no retry.
-local function tutorialReject(step: string): (PState, { any }, string?) -> ()
-	return function(ps: PState, _a: { any }, reason: string?)
-		if reason ~= "Done" then
-			Net.send(ps, "TutorialAck", { step = step, ok = false, reason = reason })
-		end
-	end
-end
 
 local SPECS: { [string]: Spec } = {
 	Launch = { args = { "num", "bool" }, perSec = 4 },
@@ -71,9 +62,6 @@ local SPECS: { [string]: Spec } = {
 	},
 	RexBonk = { args = { "x", "y", "t" }, perSec = 4 },
 	GiantTouch = { args = { "slot", "x", "y", "t" }, perSec = 10 },
-	TutorialCatch = { args = { "num", "num", "x", "y", "t" }, perSec = 4, reject = tutorialReject("Catch") },
-	TutorialGrow = { args = { "x", "y", "t" }, perSec = 4, reject = tutorialReject("Grow") },
-	EchoBonk = { args = { "num", "num", "x", "y", "t" }, perSec = 4, reject = tutorialReject("Echo") },
 	LanternUse = { args = {}, perSec = 0.1, burst = 1 },
 	Input = { args = {}, perSec = 2 },
 	Resync = { args = {}, perSec = 1 },
@@ -144,13 +132,9 @@ function Net.broadcast(name: string, payload: { [string]: any }?, filter: ((PSta
 	end
 end
 
-local function notGame1(ps: PState): boolean
-	return ps.attrs.Game1 ~= true
-end
-Net.notGame1 = notGame1
-
+-- rev 4: game 1 hides nothing any more; kept as an alias so older call sites send to everyone.
 function Net.broadcastNotGame1(name: string, payload: { [string]: any }?)
-	Net.broadcast(name, payload, notGame1)
+	Net.broadcast(name, payload)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -182,6 +166,10 @@ local function validate(ps: PState, kind: string, args: { any }): ({ any }?, str
 	if t ~= nil then
 		if t < now - V.EventTimePast or t > now + V.EventTimeFuture then
 			return nil, "BadTime"
+		end
+		-- rev 4: nothing timed after the round's end counts (contract 16.2)
+		if Sys.TableRules and Sys.TableRules.lateClaim(t) then
+			return nil, "Late"
 		end
 	end
 	if x ~= nil and y ~= nil then
@@ -237,12 +225,6 @@ local function dispatch(ps: PState, kind: string, a: { any }): (boolean, string?
 		return Sys.Rex.tryBonk(ps, a[1], a[2], a[3])
 	elseif kind == "GiantTouch" then
 		return Sys.Potions.tryGiantTouch(ps, a[1], a[2], a[3], a[4])
-	elseif kind == "TutorialCatch" then
-		return Sys.Onboarding.tryTutorialCatch(ps, a[1], a[2], a[3], a[4], a[5])
-	elseif kind == "TutorialGrow" then
-		return Sys.Onboarding.tryTutorialGrow(ps, a[1], a[2], a[3])
-	elseif kind == "EchoBonk" then
-		return Sys.Onboarding.tryEchoBonk(ps, a[1], a[2], a[3], a[4], a[5])
 	elseif kind == "LanternUse" then
 		Sys.TableRules.markInput(ps)
 		return Sys.Lantern.tryUse(ps)

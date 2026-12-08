@@ -25,7 +25,6 @@ local function eligible(ps: PState): boolean
 	return not ps.afk
 		and not ps.removed
 		and ps.run ~= nil
-		and not (ps.run :: Registry.GameRun).game1
 		and (ps.data.gamesPlayed or 0) >= CR.MinGamesPlayed
 		and ps.cyclePoints >= CR.MinPoints
 end
@@ -99,7 +98,7 @@ function Crown.trySteal(thief: PState, victim: PState): (boolean, number)
 	if victim ~= holderPs or thief == victim or thief.size ~= "Giant" then
 		return false, 0
 	end
-	if thief.attrs.Game1 == true or not thief.run then
+	if not thief.run then
 		return false, 0
 	end
 	if now < victim.shieldUntil then

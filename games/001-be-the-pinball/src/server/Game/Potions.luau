@@ -124,7 +124,7 @@ function Potions.tryGiantTouch(ps: PState, targetSlot: number, x: number, y: num
 		return false, "Size"
 	end
 	local target = Registry.bySlot(targetSlot)
-	if not target or target == ps or target.attrs.Game1 == true then
+	if not target or target == ps then
 		return false, "Target"
 	end
 	local ts = Track.inPlay(target)
@@ -199,15 +199,6 @@ function Potions.step(dt: number)
 			ps.sizePaused = paused(ps)
 			if ps.sizePaused then
 				ps.sizeEndsAt += dt
-			end
-			-- Tutorial: the GROW timer stops at 2 s until the Echo bonk (GDD 18.2 beat 5 fallback), with a safety cap.
-			local tut = ps.tutorial
-			if ps.attrs.Game1 == true and tut.growDone and not ps.data.tutorialEchoDone and tut.giantPausedFor < 30 then
-				local floor = now + PC.WarningTime
-				if ps.sizeEndsAt < floor then
-					tut.giantPausedFor += floor - ps.sizeEndsAt
-					ps.sizeEndsAt = floor
-				end
 			end
 			if wasPaused ~= ps.sizePaused or math.abs((ps.attrs.SizeEndsAt or 0) - ps.sizeEndsAt) > 0.5 then
 				Registry.setAttr(ps, "SizeEndsAt", ps.sizeEndsAt)

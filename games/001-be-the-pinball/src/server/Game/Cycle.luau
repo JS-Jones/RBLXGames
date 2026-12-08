@@ -211,11 +211,11 @@ function Cycle.canEnter(ps: PState, late: boolean): (boolean, string?)
 	if ps.run then
 		return false, "InGame"
 	end
-	if entered[ps.id] then
-		return false, "Entered"
-	end
 	if not (r and r.state == "Playing") then
 		return false, "Wait"
+	end
+	if entered[ps.id] then
+		return false, "Entered"
 	end
 	if late and CC.RoundLength - r.elapsed < RD.LateJoinMinRemaining then
 		return false, "Wait"

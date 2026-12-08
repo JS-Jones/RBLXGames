@@ -35,16 +35,13 @@ Protocol.PlayKinds = {
 	"PotionTouch",
 	"RexBonk",
 	"GiantTouch",
-	"TutorialCatch",
-	"TutorialGrow",
-	"EchoBonk",
 	"LanternUse",
 	"Input",
 	"Resync",
 }
 
 -- Section 6.3.
-Protocol.HubActions = { "Profile", "Play", "Buy", "Equip", "SetCompanions", "ClaimStreak", "Invite" }
+Protocol.HubActions = { "Profile", "Play", "Lobby", "Buy", "Equip", "SetCompanions", "ClaimStreak", "Invite" }
 
 -- HubResult.reason values.
 Protocol.HubReasons = {
@@ -58,6 +55,9 @@ Protocol.HubReasons = {
 	"Unknown",
 	"BadArg",
 	"NotClaimable",
+	"Wait", -- rev 4: no round to enter now (HubResult.nextAt = the next round start, server time)
+	"Entered", -- already entered this round (no fresh balls)
+	"InRound", -- only in the lobby (ability equip)
 }
 
 -- Section 6.4: every server -> client event name.
@@ -139,6 +139,14 @@ Protocol.Events = {
 	"AfkOn",
 	"AfkOff",
 	"TutorialAck",
+	-- rev 4 (contract 16)
+	"RoundStart",
+	"RoundEnd",
+	"RoundResults",
+	"BallLost",
+	"PlayerOut",
+	"OpenPanel",
+	"PlayPad",
 }
 
 -- Fossil line ids in hub order (= Content.Hub.Lines keys) and the "also earned" extras.
@@ -167,6 +175,9 @@ export type HubReason =
 	| "Unknown"
 	| "BadArg"
 	| "NotClaimable"
+	| "Wait"
+	| "Entered"
+	| "InRound"
 
 export type NextGoal = {
 	kind: "Shop" | "Afford" | "Index" | "Mastery" | "Medal" | "Best",
@@ -227,7 +238,7 @@ export type ProfileView = {
 	unlocked: UnlockedView,
 }
 
-export type HubResult = { ok: boolean, reason: string?, profile: ProfileView? }
+export type HubResult = { ok: boolean, reason: string?, profile: ProfileView?, nextAt: number? }
 
 export type FossilLine = { id: string, amount: number, count: number?, pct: number? }
 

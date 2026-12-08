@@ -52,7 +52,7 @@ local st = {
 }
 
 local function eligible(ps: PState): boolean
-	return ps.attrs.Game1 ~= true and ps.run ~= nil and not ps.run.game1
+	return ps.run ~= nil -- rev 4: first-round players meet the real Rex too
 end
 
 local function newLife(wp: number?)
@@ -311,7 +311,7 @@ end
 
 function Rex.tryBonk(ps: PState, x: number, y: number, _t: number): (boolean, string?)
 	if not eligible(ps) then
-		return false, "Game1"
+		return false, "State"
 	end
 	if ps.size ~= "Giant" then
 		return false, "Size"
@@ -473,9 +473,10 @@ function Rex.step(dt: number)
 	end
 end
 
--- The Rex entry in one viewer's ghost frame (never for game-1 viewers).
-function Rex.sampleFor(ps: PState): any
-	if not st.alive or ps.attrs.Game1 == true then
+-- The Rex entry in one viewer's ghost frame.
+function Rex.sampleFor(_ps: PState): any
+	local ps = _ps
+	if not st.alive then
 		return nil
 	end
 	local flags = 0

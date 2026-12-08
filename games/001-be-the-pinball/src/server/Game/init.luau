@@ -14,7 +14,8 @@
 		                                  strict = true also applies the movement check)
 		Test.Play(ps, kind, ...) -> (ok, reason)   the Play remote's path (a missing t defaults to now)
 		Test.Hub(ps, action, arg?) -> HubResult    Test.Outbox(ps, name?)   Test.ClearOutbox(ps)
-		Test.StartGame(ps)                Hub("Play"), Launch, ball in Play at (0, 150)
+		Test.StartGame(ps)                EnterRound, Launch, ball in Play at (0, 150)
+		Test.StartRound() Test.EndRound() Test.RoundState() Test.EnterRound(ps) Test.Balls(ps) -> (attr, stat)   (rev 4)
 		Test.SetSize(ps, size, seconds?)  Test.SetCycleTime(t)   Test.SpawnGhost(opts) -> id   Test.PlaceRex(x, y, revealed?)
 		Test.SetFriends(a, b, friends)    Test.Snapshot(ps)      Test.Frame(ps) -> { GhostSample }
 		Test.SimulateCycle({ players?, seconds?, game1Fakes?, script? }) -> CycleReport
@@ -55,6 +56,7 @@ local Podium = require(script.Podium)
 local Boards = require(script.Boards)
 local Hub = require(script.Hub)
 local Geo = require(script.Geo)
+local Lobby = require(script.Lobby)
 
 type PState = Registry.PState
 
@@ -134,9 +136,12 @@ end
 local function initGameState()
 	local gs = gameStateFolder()
 	Sys.gameState = gs
-	gs:SetAttribute("CyclePhase", "Calm")
-	gs:SetAttribute("CycleStart", Clock.now())
-	gs:SetAttribute("PhaseEndsAt", Clock.now() + Config.Cycle.SurgeStart)
+	gs:SetAttribute("CyclePhase", "Intermission")
+	gs:SetAttribute("CycleStart", 0)
+	gs:SetAttribute("PhaseEndsAt", Clock.now() + Config.Cycle.Intermission)
+	gs:SetAttribute("RoundState", "Intermission")
+	gs:SetAttribute("RoundEndsAt", Clock.now() + Config.Cycle.Intermission)
+	gs:SetAttribute("RoundStartedAt", 0)
 	gs:SetAttribute("RumbleRange", Config.Rex.RumbleCalm)
 	gs:SetAttribute("Jackpot", Config.Rex.JackpotBase)
 	gs:SetAttribute("CrownHolder", 0)
@@ -298,6 +303,7 @@ function Game.Start()
 	Registry.Start()
 	Save.Start()
 	Boards.Start()
+	Lobby.Start()
 	heartbeat = RunService.Heartbeat:Connect(function(dt)
 		Game.Step(dt)
 	end)
@@ -428,8 +434,45 @@ function Test.ClearOutbox(ps: PState)
 	end
 end
 
+-- rev 4 round hooks (contract 16.6)
+function Test.StartRound()
+	Cycle.forceStart()
+end
+
+function Test.EndRound()
+	Cycle.forceEnd()
+end
+
+function Test.RoundState(): { state: string, round: number, r: number, endsAt: number, entered: { number } }
+	local gs = Sys.gameState
+	return {
+		state = Cycle.state(),
+		round = Cycle.roundNumber(),
+		r = Cycle.time(),
+		endsAt = if gs then gs:GetAttribute("RoundEndsAt") or 0 else 0,
+		entered = Cycle.enteredIds(),
+	}
+end
+
+-- Starts a round if none is Playing, then enters ps (no late-join time check).
+function Test.EnterRound(ps: PState): (boolean, string?)
+	if Cycle.state() ~= "Playing" then
+		Cycle.forceStart()
+		if ps.run then
+			return true, nil
+		end
+	end
+	return Cycle.enter(ps, false)
+end
+
+function Test.Balls(ps: PState): (number, number)
+	return ps.attrs.Balls or 0, ps.stats.Balls
+end
+
 function Test.StartGame(ps: PState)
-	Net.handleHub(ps, "Play", nil)
+	if not ps.run then
+		Test.EnterRound(ps)
+	end
 	Net.handlePlay(ps, "Launch", 0.5, false)
 	table.clear(ps.track)
 	Track.allowJump(ps, 0.5)
@@ -523,7 +566,7 @@ function Test.SimulateCycle(opts: {
 	local err0 = #Sys.errors
 	Cycle.setPhaseListener(function(phase, t)
 		table.insert(report.phases, { phase = phase, t = t })
-		if phase == "Podium" then
+		if phase == "Results" then
 			for i, ps in fakes do
 				report.medals[i] = ps.medal
 			end

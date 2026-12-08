@@ -73,11 +73,12 @@ function Score.add(ps: PState, base: number, source: string, opts: Opts?): numbe
 	end
 	Registry.setAttr(ps, "Score", run.score)
 	Net.send(ps, "ScoreUpdate", { score = run.score, delta = points, source = source, mult = mult, x = o.x, y = o.y })
-	-- NEW BEST from game 2 (Echo points never count toward the best).
+	-- rev 4: NEW BEST from the first round (best = best round score).
 	local best = ps.data.bestScore or 0
-	if not run.newBestFired and not run.game1 and best > 0 and run.score - run.echoPoints > best then
+	if not run.newBestFired and best > 0 and run.score > best then
 		run.newBestFired = true
-		Net.send(ps, "NewBest", { score = run.score - run.echoPoints })
+		ps.roundNewBest = true
+		Net.send(ps, "NewBest", { score = run.score })
 	end
 	return points
 end

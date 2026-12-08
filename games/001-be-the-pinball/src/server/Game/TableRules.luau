@@ -65,11 +65,11 @@ local function setRunAttrs(ps: PState, run: GameRun?)
 	if run then
 		Registry.setAttr(ps, "InGame", true)
 		Registry.setAttr(ps, "Score", run.score)
-		Registry.setAttr(ps, "Balls", run.ballsLeft)
+		Registry.setBalls(ps, run.ballsLeft)
 		Registry.setAttr(ps, "Multiplier", run.multiplier)
 	else
 		Registry.setAttr(ps, "InGame", false)
-		Registry.setAttr(ps, "Balls", 0)
+		Registry.setBalls(ps, 0)
 		Registry.setAttr(ps, "Multiplier", 1)
 	end
 end
@@ -106,11 +106,11 @@ local function newBall(ps: PState, run: GameRun)
 	Net.send(ps, "BallReady", {
 		ballNumber = run.ballNumber,
 		ballsLeft = run.ballsLeft,
-		totalBalls = G.BallsPerGame + run.extraBalls,
+		totalBalls = RD.Balls + run.extraBalls,
 		litLane = run.skillLane,
 		skillWindow = if window then { window[1], window[2] } else nil,
 		chargeTime = if firstOfGame1 then P.ChargeTimeGame1 else P.ChargeTime,
-		perfectWindow = if run.game1 then Config.Flipper.PerfectWindowGame1 else Config.Flipper.PerfectWindow,
+		perfectWindow = Config.Flipper.PerfectWindow,
 		ballSave = ballSaveTime(run),
 		game1 = run.game1,
 	})
@@ -129,7 +129,7 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		score = 0,
 		echoPoints = 0,
 		ballNumber = 0,
-		ballsLeft = G.BallsPerGame,
+		ballsLeft = RD.Balls,
 		extraBalls = 0,
 		multiplier = 1,
 		lit = { false, false, false, false },
@@ -137,7 +137,7 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		roarThisBall = 0,
 		bestRoarInBall = 0,
 		kickbackArmed = false,
-		kickbackUnlimited = gp == 0,
+		kickbackUnlimited = false,
 		state = "Plunger",
 		launchAt = -100,
 		ballSaveUsed = false,
@@ -169,6 +169,8 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		kickbacksThisLaunch = 0,
 		kickbackCapped = false,
 		kickbackStale = false,
+		lostBall = 0,
+		ability = if type(ps.data.equippedAbility) == "string" then ps.data.equippedAbility else "",
 	}
 	ps.run = run
 	ps.nest = nil
@@ -180,10 +182,15 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		Sys.Daily.refreshIfNewDay(ps)
 	end
 	TableRules.markInput(ps)
-	Net.send(ps, "GameStart", { gameNumber = run.number, game1 = run.game1, balls = G.BallsPerGame })
-	if run.kickbackUnlimited then
-		sendKickback(ps, run)
-	end
+	Registry.setAttr(ps, "Ability", run.ability)
+	ps.roundNewBest = false
+	Net.send(ps, "GameStart", {
+		gameNumber = run.number,
+		game1 = run.game1,
+		balls = RD.Balls,
+		round = if Sys.Cycle then Sys.Cycle.roundNumber() else 0,
+	})
+	sendKickback(ps, run)
 	sendLanes(ps, run)
 	newBall(ps, run)
 	return true, nil
@@ -204,8 +211,7 @@ function TableRules.onLaunch(ps: PState, charge: number, inWindow: boolean): (bo
 	run.relaunchNoSkill = false
 	run.scoredSinceLaunch = false
 	run.kickbacksThisLaunch = 0
-	if run.kickbackCapped or run.kickbackStale then
-		run.kickbackCapped = false
+	if run.kickbackStale then
 		run.kickbackStale = false
 		sendKickback(ps, run)
 	end
@@ -419,11 +425,7 @@ function TableRules.onKickback(ps: PState, side: string, x: number, y: number, _
 	touched(run)
 	Track.allowJump(ps, 0.5)
 	run.kickbacksThisLaunch += 1
-	if not run.kickbackUnlimited then
-		run.kickbackArmed = false
-	elseif run.game1 and run.kickbacksThisLaunch >= Config.Onboarding.Game1KickbackCap then
-		run.kickbackCapped = true
-	end
+	run.kickbackArmed = false
 	-- The client was lit for this one; if the ball has gone too long without scoring, the next one is unlit.
 	if noScoreFor(run, Clock.now()) >= V.NoScoreDrainAfter then
 		run.kickbackStale = true
@@ -436,49 +438,65 @@ end
 
 function TableRules.addExtraBall(ps: PState): boolean
 	local run = ps.run
-	if not run or run.extraBalls >= G.MaxExtraBalls then
+	-- rev 4: Balls is capped at Round.MaxBalls (the caller pays the overflow).
+	if not run or run.ballsLeft >= RD.MaxBalls then
 		return false
 	end
 	run.extraBalls += 1
 	run.ballsLeft += 1
-	Registry.setAttr(ps, "Balls", run.ballsLeft)
+	Registry.setBalls(ps, run.ballsLeft)
 	Net.send(ps, "ExtraBall", {})
 	return true
 end
 
--- GDD rule 355: game 1 saves every drain until the Echo bonk. Server fallback (QA-05): once the bonk is overdue
--- (EchoFallbackAfter s past the end of GROW, or EchoFallbackGameCap s into a game 1 that never reached GROW), stop the
--- infinite save so game 1 always ends normally. A late, valid EchoBonk is still accepted while the run lasts.
-local function echoSavePending(ps: PState, run: GameRun): boolean
-	if not run.game1 or ps.data.tutorialEchoDone then
+-- rev 4 (contract 16.2): the ONE place a ball is lost. Idempotent per run.ballNumber (a gulp and a drain of the same
+-- ball cost one). cause "Drain" | "Rex". Returns true if Balls went down (false if saved, already lost, or no run).
+function TableRules.loseBall(ps: PState, cause: string, t: number): boolean
+	local run = ps.run
+	if not run or run.lostBall == run.ballNumber then
 		return false
 	end
-	local O = Config.Onboarding
-	local now = Clock.now()
-	local tut = ps.tutorial
-	if tut.growDone and now > tut.growAt + O.TutorialGrowTime + tut.giantPausedFor + O.EchoFallbackAfter then
+	local lossT = math.min(t, Clock.now())
+	local inSave = not run.ballSaveUsed and lossT - run.launchAt <= ballSaveTime(run)
+	if inSave then
+		run.ballSaveUsed = true
+		run.state = "Plunger"
+		run.relaunchNoSkill = true
+		if cause == "Drain" then
+			Net.send(ps, "BallSave", {})
+		end
 		return false
 	end
-	return now - run.startedAt <= O.EchoFallbackGameCap
+	run.lostBall = run.ballNumber
+	run.multiplier = 1
+	run.perfectStreak = 0
+	if run.kickbackArmed then
+		run.kickbackArmed = false
+		sendKickback(ps, run)
+	end
+	run.ballsLeft -= 1
+	Registry.setBalls(ps, run.ballsLeft)
+	Net.send(ps, "BallLost", { cause = cause, ballsLeft = run.ballsLeft })
+	if run.ballsLeft > 0 then
+		sendLanes(ps, run)
+		newBall(ps, run)
+	else
+		run.state = "Draining"
+		TableRules.endGame(ps, "Out")
+	end
+	return true
 end
 
--- Game 1's always-on kickbacks end at the Echo bonk (or when the Echo fallback expires); normal armed rules after.
-function TableRules.endGame1Kickbacks(ps: PState)
+-- Is the ball save active right now? (the Rex checks it at gulp time, S2)
+function TableRules.saveActive(ps: PState): boolean
 	local run = ps.run
-	if not run or not run.kickbackUnlimited then
-		return
-	end
-	run.kickbackUnlimited = false
-	run.kickbackArmed = false
-	run.kickbackCapped = false
-	sendKickback(ps, run)
-	-- QA-13 (game 1 <= ~5 min): once game 1 stops saving drains, the current ball is its last; the next lost ball
-	-- is GameOver. The HUD pips follow the Balls attribute.
-	-- F11: extra balls already won (Nest "+1 BALL!") are kept on top of the last ball.
-	if run.game1 and run.ballsLeft > 1 + run.extraBalls then
-		run.ballsLeft = 1 + run.extraBalls
-		Registry.setAttr(ps, "Balls", run.ballsLeft)
-	end
+	return run ~= nil and not run.ballSaveUsed and Clock.now() - run.launchAt <= ballSaveTime(run)
+end
+
+-- Claims timed after the round's end are refused (contract 16.2).
+function TableRules.lateClaim(t: number): boolean
+	local endsAt = if Sys.Cycle then Sys.Cycle.roundEndsAt() else math.huge
+	return t > endsAt + RD.LateClaimSlack
 end
 
 function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boolean, string?)
@@ -486,37 +504,14 @@ function TableRules.onDrain(ps: PState, _x: number, _y: number, t: number): (boo
 	if not run or run.state ~= "Play" then
 		return false, "State"
 	end
-	if ps.nest then
+	if ps.nest or Clock.now() < ps.heldUntil then
 		return false, "State"
 	end
+	if TableRules.lateClaim(t) then
+		return false, "Late"
+	end
 	Track.allowJump(ps, 2)
-	local drainT = math.min(t, Clock.now())
-	local echoPending = echoSavePending(ps, run)
-	local inSave = not run.ballSaveUsed and drainT - run.launchAt <= ballSaveTime(run)
-	if echoPending or inSave then
-		if not echoPending then
-			run.ballSaveUsed = true
-		end
-		run.state = "Plunger"
-		run.relaunchNoSkill = true
-		Net.send(ps, "BallSave", {})
-		return true, nil
-	end
-	-- A lost ball.
-	run.multiplier = 1
-	run.perfectStreak = 0
-	if not run.kickbackUnlimited and run.kickbackArmed then
-		run.kickbackArmed = false
-		sendKickback(ps, run)
-	end
-	run.ballsLeft -= 1
-	if run.ballsLeft > 0 then
-		sendLanes(ps, run)
-		newBall(ps, run)
-	else
-		run.state = "Draining"
-		TableRules.endGame(ps, "Over")
-	end
+	TableRules.loseBall(ps, "Drain", t)
 	return true, nil
 end
 
@@ -557,8 +552,11 @@ function TableRules.wipeLanes(ps: PState)
 	sendLanes(ps, run)
 end
 
--- Ends the running game and pays it. Returns the FossilsEarned (an empty one if there was no game).
-function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shutdown"): any
+-- Ends the running game (one round entry) and pays it. Returns the FossilsEarned (nil if there was no game).
+-- rev 4 reasons: "Out" (0 balls), "RoundEnd", "Quit" (LOBBY while alive), "Afk", "Leave", "Shutdown".
+-- Out, Quit and Afk leave the player Out for the rest of the round.
+export type EndReason = "Out" | "RoundEnd" | "Quit" | "Afk" | "Leave" | "Shutdown" | "Over"
+function TableRules.endGame(ps: PState, reason: EndReason): any
 	local run = ps.run
 	if not run then
 		return nil
@@ -566,29 +564,24 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 	ps.run = nil
 	run.state = "Over"
 	local data = ps.data
-	local gameScore = run.score - run.echoPoints
+	local gameScore = run.score
 	local prevBest = data.bestScore or 0
-	-- QA-11 (GDD change 8): game 1's saved-drain score never becomes the best score (it would be unbeatable).
-	local isNewBest = not run.game1 and gameScore > prevBest
+	local isNewBest = gameScore > prevBest
 	if isNewBest then
 		data.bestScore = gameScore
 		Registry.setAttr(ps, "Best", gameScore)
+		Registry.setStat(ps, "Best", gameScore)
+		ps.roundNewBest = true
 	end
-	-- Game 1 counts as played if it finished normally or the Echo was bonked (a leave before the hook replays it).
-	local counts = (not run.game1) or data.tutorialEchoDone or reason == "Over"
-	local earned = Sys.Economy.payGame(ps, run, reason)
+	local how = if reason == "Leave" or reason == "Shutdown" then reason elseif reason == "Afk" then "Afk" else "Over"
+	local earned = Sys.Economy.payGame(ps, run, how)
 	local prevStage = data.gamesPlayed or 0
-	if counts then
-		data.gamesPlayed = prevStage + 1
-	end
+	data.gamesPlayed = prevStage + 1
 	local stats = data.stats
 	stats.catches += run.catches
 	stats.assists += run.assists
 	stats.rexBonks += run.rexBonks
-	-- Game 1 (saved drains, tutorial rewards) would skew the hub averages: only games 2+ are recorded.
-	if not run.game1 then
-		table.insert(data.recentGames, { fossils = earned.total, score = gameScore, catches = run.catches + run.assists })
-	end
+	table.insert(data.recentGames, { fossils = earned.total, score = gameScore, catches = run.catches + run.assists })
 	while #data.recentGames > 5 do
 		table.remove(data.recentGames, 1)
 	end
@@ -610,22 +603,29 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 		Sys.Rex.onGameEnd(ps)
 	end
 	-- OTHERS_GAME (F12/D2): any finished game that had 2+ non-AFK players at some point (solo-finishable on a busy server).
-	if Sys.Daily and (reason == "Over" or reason == "Afk") and run.maxActive >= 2 then
+	if Sys.Daily and reason ~= "Leave" and reason ~= "Shutdown" and run.maxActive >= 2 then
 		Sys.Daily.count(ps, "OTHERS_GAME", 1)
 	end
 	setRunAttrs(ps, nil)
 	Registry.setAttr(ps, "Score", run.score)
+	local out = reason == "Out" or reason == "Quit" or reason == "Afk"
+	if out then
+		Registry.setAttr(ps, "Out", true)
+	end
 	if Sys.Hub then
 		Sys.Hub.refreshAttrs(ps)
 	end
-	if reason == "Over" or reason == "Afk" then
+	if reason ~= "Leave" and reason ~= "Shutdown" then
 		Net.send(ps, "GameOver", {
 			score = run.score,
 			best = data.bestScore,
 			isNewBest = isNewBest,
-			echoPoints = run.echoPoints,
+			echoPoints = 0,
 			reason = reason,
 		})
+		if out then
+			Net.send(ps, "PlayerOut", { final = run.score, round = if Sys.Cycle then Sys.Cycle.roundNumber() else 0 })
+		end
 		Net.send(ps, "FossilsEarned", earned)
 		if Sys.Onboarding then
 			Sys.Onboarding.afterGame(ps, run, prevStage)
@@ -634,6 +634,7 @@ function TableRules.endGame(ps: PState, reason: "Over" | "Afk" | "Leave" | "Shut
 			Sys.Hub.sendProfile(ps)
 		end
 	end
+	Registry.placeAvatar(ps)
 	if Sys.Save then
 		Sys.Save.submitBest(ps)
 	end
@@ -658,16 +659,15 @@ function TableRules.step(_dt: number)
 		if run then
 			run.maxActive = math.max(run.maxActive, Registry.nonAfkCount())
 		end
-		if run and run.kickbackUnlimited and run.game1 and not echoSavePending(ps, run) then
-			TableRules.endGame1Kickbacks(ps)
-		end
-		if run and run.state == "Play" and (run.kickbackArmed or run.kickbackUnlimited) then
+		if run and run.state == "Play" and run.kickbackArmed then
 			local stale = noScoreFor(run, now) >= V.NoScoreDrainAfter
 			if stale ~= run.kickbackStale then
 				run.kickbackStale = stale
 				sendKickback(ps, run)
 			end
 		end
+		-- backstop: the avatar follows the run state (parked while playing, on the terrace otherwise)
+		Registry.placeAvatar(ps)
 	end
 end
 
