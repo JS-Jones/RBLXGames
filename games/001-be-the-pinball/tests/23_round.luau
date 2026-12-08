@@ -8,6 +8,9 @@ local Config = require(RS.Shared.Config)
 local Game = require(SSS.Server.Game)
 local T = Game.Test
 local Sys = T.Sys
+-- The always-on Rex (S2) stalks and gulps; these tests cover other rules, so its step is off here (24_s2 covers it).
+local rexStep = Sys.Rex.step
+Sys.Rex.step = function(_dt: number) end
 
 local SAVE = Config.Game.BallSave
 
@@ -240,3 +243,5 @@ test("top-3 Fossils only with 2+ players", function()
 	print(string.format("[round] fossils gained: %d %d %d", (ps[1].data.fossils or 0) - f0[1], (ps[2].data.fossils or 0) - f0[2], (ps[3].data.fossils or 0) - f0[3]))
 	noErrors()
 end)
+
+Sys.Rex.step = rexStep

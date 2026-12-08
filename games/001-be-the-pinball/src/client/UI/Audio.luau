@@ -871,7 +871,7 @@ local function wire()
 
 	-- Cycle and social
 	Ctx.on("CyclePhase", function(p)
-		if p.phase == "Calm" then
+		if p.phase == "Calm" or p.phase == "Intermission" then
 			startCalm()
 		end
 	end)
@@ -908,6 +908,35 @@ local function wire()
 		else
 			Sfx.SetMusic({ speed = 1.189, fade = 0.3 })
 		end
+	end)
+	-- rev 4: the round end replaces CycleEnd (retired); the same music stop and fanfare
+	local function roundEndMusic()
+		Sfx.StopMusic(0.4)
+		if has("Podium") then
+			play("Podium", 1.0, 0.8)
+		else
+			play("Sting", 1.0, 0.7)
+			later(0.6, "Sting", 1.335, 0.7)
+		end
+	end
+	Ctx.on("RoundEnd", roundEndMusic)
+	Ctx.on("RexLoss", function(p)
+		if Ctx.isMe(p.victim) then
+			play("Drain", 1.0, 0.8)
+		end
+	end)
+	Ctx.on("Knockout", function(p)
+		if Ctx.isMe(p.bumper) then
+			play("Ding", 0.5, 0.9)
+			later(0.1, "Sting", 1.122, 0.8)
+			duck()
+		elseif Ctx.isMe(p.victim) then
+			play("Drain", 1.335, 0.5)
+		end
+	end)
+	Ctx.on("GhostCallout", function()
+		play("Anticipate", 1.26, 0.5)
+		later(0.15, "Ding", 2.52, 0.3)
 	end)
 	Ctx.on("CycleEnd", function()
 		if g1() then

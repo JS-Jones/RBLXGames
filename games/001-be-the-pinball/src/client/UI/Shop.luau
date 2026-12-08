@@ -37,6 +37,13 @@ type Item = { id: string, kind: string, price: number?, prestige: boolean?, inde
 
 local function items(kind: string): { Item }
 	local list: { Item } = {}
+	if kind == "ability" then
+		-- rev 4 (GDD 26.4): bought once, one equipped, locked for the round
+		for _, it in (Config.Shop :: any).Abilities or {} do
+			table.insert(list, { id = it.id, kind = "ability", price = it.price })
+		end
+		return list
+	end
 	table.insert(list, if kind == "orb" then { id = Config.Shop.DefaultOrb, kind = "orb" } else { id = Config.Shop.DefaultTrail, kind = "trail" })
 	for _, it in Config.Shop.Items do
 		if it.kind == kind then
@@ -92,6 +99,7 @@ local function act(action: string, id: string)
 		else
 			Audio.Ui("Error")
 			local msg = if res.reason == "TooPoor" then Content.Errors.NotEnough
+				elseif res.reason == "InRound" then Content.Shop.AbilityLocked
 				elseif action == "Buy" then Content.Errors.BuyFailed
 				else Content.Errors.Generic
 			Feed.toast(msg, C.Danger, { force = true })
@@ -103,6 +111,26 @@ local function act(action: string, id: string)
 end
 
 local function preview(parent: Instance, it: Item)
+	if it.kind == "ability" then
+		-- a plain glowing badge with the ability's initial (no 3D model for abilities)
+		local info = (Content.Shop.Items :: any)[it.id]
+		local disc = Instance.new("Frame")
+		disc.AnchorPoint = Vector2.new(0.5, 0.5)
+		disc.Position = UDim2.fromScale(0.5, 0.5)
+		disc.Size = UDim2.fromScale(0.5, 0.8)
+		disc.BackgroundColor3 = C.Lantern
+		disc.BorderSizePixel = 0
+		local ar = Instance.new("UIAspectRatioConstraint")
+		ar.Parent = disc
+		Kit.round(disc)
+		Kit.stroke(disc, C.TextStroke, 3, 0)
+		Kit.text(disc, string.sub(if info then info.Name else it.id, 1, 1), {
+			Size = UDim2.fromScale(0.7, 0.7),
+			Position = UDim2.fromScale(0.15, 0.15),
+		}, { size = 48, color = C.SecondaryText, stroke = 0 })
+		disc.Parent = parent
+		return
+	end
 	if it.kind == "trail" then
 		local look = (Theme.Trails :: any)[it.id]
 		local strip = Instance.new("Frame")
@@ -180,7 +208,10 @@ local function card(parent: Instance, it: Item, p: any, order: number)
 	if it.id == Config.Shop.DefaultOrb or it.id == Config.Shop.DefaultTrail then
 		owned = true
 	end
-	local equipped = (it.kind == "orb" and p.equippedOrb == it.id) or (it.kind == "trail" and p.equippedTrail == it.id)
+	local ability = if type(p.equippedAbility) == "string" then p.equippedAbility else Ctx.attr("Ability")
+	local equipped = (it.kind == "orb" and p.equippedOrb == it.id)
+		or (it.kind == "trail" and p.equippedTrail == it.id)
+		or (it.kind == "ability" and ability == it.id)
 	if p.equippedOrb == nil and it.id == Config.Shop.DefaultOrb then
 		equipped = true
 	end
@@ -242,7 +273,12 @@ local function card(parent: Instance, it: Item, p: any, order: number)
 		Position = UDim2.new(0.5, 0, 1, -6),
 		Size = UDim2.new(1, -12, 0, UI.Sizes.MinTouch),
 	}
-	if equipped then
+	if equipped and it.kind == "ability" then
+		-- Equip toggles an ability (server-side), so the equipped card offers UNEQUIP
+		Kit.button(f, Content.Buttons.Unequip, function()
+			act("Equip", it.id)
+		end, "Dark", btnProps)
+	elseif equipped then
 		Kit.text(f, Content.Buttons.Equipped, btnProps, { size = 20, color = C.Accent })
 	elseif owned then
 		Kit.button(f, Content.Buttons.Equip, function()
@@ -299,21 +335,31 @@ function Shop.render()
 	tabs.Position = UDim2.fromOffset(16, 56)
 	tabs.Size = UDim2.new(1, -32, 0, UI.Sizes.MinTouch)
 	tabs.Parent = r
-	for i, t in { { "orb", Content.Buttons.Orbs }, { "trail", Content.Buttons.Trails } } do
+	local tabList = { { "orb", Content.Buttons.Orbs }, { "trail", Content.Buttons.Trails }, { "ability", Content.Buttons.Abilities } }
+	local n = #tabList
+	for i, t in tabList do
 		Kit.button(tabs, t[2], function()
 			tab = t[1]
 			Shop.render()
 		end, if tab == t[1] then "Accent" else "Dark", {
-			Position = UDim2.new((i - 1) * 0.5, if i == 2 then 6 else 0, 0, 0),
-			Size = UDim2.new(0.5, -6, 1, 0),
+			Position = UDim2.new((i - 1) / n, if i > 1 then 6 else 0, 0, 0),
+			Size = UDim2.new(1 / n, -6, 1, 0),
 		})
 	end
 
+	local top = 56 + UI.Sizes.MinTouch + 10
+	if tab == "ability" then
+		Kit.text(r, Content.Shop.AbilityHelp, {
+			Position = UDim2.fromOffset(16, top),
+			Size = UDim2.new(1, -32, 0, 24),
+		}, { size = 18, body = true, color = C.TextDim })
+		top += 30
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Position = UDim2.fromOffset(12, 56 + UI.Sizes.MinTouch + 10)
-	scroll.Size = UDim2.new(1, -24, 1, -(56 + UI.Sizes.MinTouch + 22))
+	scroll.Position = UDim2.fromOffset(12, top)
+	scroll.Size = UDim2.new(1, -24, 1, -(top + 12))
 	scroll.CanvasSize = UDim2.new()
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y

@@ -6,6 +6,9 @@ local Config = require(RS.Shared.Config)
 local Game = require(SSS.Server.Game)
 local T = Game.Test
 local Sys = T.Sys
+-- The always-on Rex (S2) stalks and gulps; these tests cover other rules, so its step is off here (24_s2 covers it).
+local rexStep = Sys.Rex.step
+Sys.Rex.step = function(_dt: number) end
 
 local GX, GY = 40, 130
 
@@ -118,3 +121,5 @@ test("ambient ghosts: population fills and the ghost frame encodes for a viewer"
 	expect(type(frame) == "table", "frame not decoded")
 	expectNoErrors()
 end)
+
+Sys.Rex.step = rexStep

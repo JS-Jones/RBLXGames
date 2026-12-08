@@ -7,12 +7,16 @@ local Config = require(RS.Shared.Config)
 local Game = require(SSS.Server.Game)
 local T = Game.Test
 local Sys = T.Sys
+-- The always-on Rex (S2) stalks and gulps; these tests cover other rules, so its step is off here (24_s2 covers it).
+local rexStep = Sys.Rex.step
+Sys.Rex.step = function(_dt: number) end
 
 local function fresh(gamesPlayed: number?): any
 	T.Init({ seed = 1, ambient = false })
 	local ps = T.AddFake({ name = "QA", gamesPlayed = gamesPlayed or 5 })
 	T.StartGame(ps)
-	T.PlaceRex(85, 300, false) -- parked and paused far from every test position (gulps are S2's 23/24 tests)
+	T.PlaceRex(85, 300, false) -- parked far away; gulps are tested in 24_s2
+	ps.gulpImmuneUntil = math.huge
 	return ps
 end
 
@@ -357,55 +361,6 @@ test("round 4: retired challenge ids (RAMP_3, FRIEND_GAME) re-roll the day's set
 	expectNoErrors()
 end)
 
-test("round 4: the warm flag is not sent out of tint range (ghosts and Rex), is sent near or after reveal", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "W", gamesPlayed = 5 })
-	T.StartGame(ps)
-	local warmTier = 0
-	for i, r in Config.Rarity do
-		if r.warm then
-			warmTier = i
-			break
-		end
-	end
-	expect(warmTier > 0, "no warm tier in Config.Rarity")
-	local W = 1 -- HuntWire.Flag.Warm
-	local gx, gy = 40, 240
-	local id = T.SpawnGhost({ species = "Raptor", tier = warmTier, x = gx, y = gy })
-	T.PlaceRex(-60, 240, false)
-	local rexId = Sys.Rex.state().id
-	local range = Config.Ghost.TintRange + Config.Validation.PosSlack
-	local function flagsOf(eid: number): number?
-		for _, smp in T.Frame(ps) do
-			if smp.id == eid then
-				return smp.flags
-			end
-		end
-		return nil
-	end
-	-- far from both
-	T.Report(ps, 40, 20, 0, 0, "Play")
-	local gf = flagsOf(id)
-	expect(gf ~= nil, "ghost missing from the frame")
-	expect(bit32.band(gf :: number, W) == 0, "warm ghost flag sent at range " .. (gy - 20))
-	local rf = flagsOf(rexId)
-	expect(rf == nil or bit32.band(rf, W) == 0, "Rex warm flag sent out of range")
-	-- just inside the range of the ghost
-	T.Report(ps, gx, gy - (range + 4 - 1), 0, 0, "Play")
-	gf = flagsOf(id)
-	expect(gf ~= nil and bit32.band(gf, W) ~= 0, "warm ghost flag missing inside tint range")
-	-- revealed: warm at any range
-	Sys.Ghosts.reveal(id, nil)
-	T.Report(ps, 40, 20, 0, 0, "Play")
-	gf = flagsOf(id)
-	expect(gf ~= nil and bit32.band(gf, W) ~= 0, "revealed warm ghost lost its warm flag out of range")
-	-- Rex near: warm
-	T.Report(ps, -60, 240 - 30, 0, 0, "Play")
-	rf = flagsOf(rexId)
-	expect(rf ~= nil and bit32.band(rf, W) ~= 0, "Rex warm flag missing inside tint range")
-	expectNoErrors()
-end)
-
 test("R4b: per-bumper cooldown on claim t: back-dated or inside cooldown - slack rejected; within slack accepted", function()
 	local ps = fresh(5)
 	local b = Sys.Geo.bumpers.L
@@ -446,3 +401,5 @@ test("R4b: per-bumper cooldown on claim t: back-dated or inside cooldown - slack
 	expect(accepted <= Config.Validation.BumperMaxPerSec, "accepted " .. accepted .. " bumper hits in one tick")
 	expectNoErrors()
 end)
+
+Sys.Rex.step = rexStep

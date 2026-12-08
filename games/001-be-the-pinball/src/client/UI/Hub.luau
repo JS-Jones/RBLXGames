@@ -48,6 +48,9 @@ local buildToken = 0
 
 local lastOver: { [string]: any }? = nil -- the GameOver payload
 local earned: { [string]: any }? = nil -- the FossilsEarned payload
+local lastResults: { [string]: any }? = nil -- the RoundResults payload (rev 4 results card)
+local resultsToken = 0
+local MEDAL_IDS = { "Bronze", "Silver", "Gold" }
 local countedEarned: any = nil -- the earned table whose count-up already ran
 local lastInputAt = os.clock()
 local indexGlowSeen = false
@@ -543,33 +546,42 @@ local function build(animate: boolean)
 	local shopOn = Ctx.unlocked("shop")
 	local playH = math.max(UI.Sizes.MinTouch, px(UI.Sizes.PlayAgain))
 	local rowH = math.max(UI.Sizes.MinTouch, px(UI.Sizes.HubButton))
-	local autoOn = Ctx.unlocked("autoReplay") and mode == "Results"
-	local autoH = if autoOn then px(20) else 0
-	local bottomH = playH + rowH + autoH + px(12) * 3
+	-- rev 4 (GDD 26.1): no auto PLAY AGAIN and no PLAY AGAIN on the results card (the next round drops you in)
+	local autoOn = false
+	local autoH = 0
+	local results = mode == "Results"
+	if results then
+		playH = 0
+	end
+	local bottomH = playH + rowH + autoH + px(12) * (if results then 2 else 3)
 	local bottom = Instance.new("Frame")
 	bottom.BackgroundTransparency = 1
 	bottom.AnchorPoint = Vector2.new(0, 1)
 	bottom.Position = UDim2.new(0, px(12), 1, -px(12))
 	bottom.Size = UDim2.new(1, -px(24), 0, bottomH - px(12))
 	bottom.Parent = c
-	local playText = if mode == "Results" then Content.Buttons.PlayAgain else Content.Buttons.Play
-	local play = Kit.button(bottom, playText, doPlay, "Accent", {
-		Name = "Play",
-		Size = UDim2.new(1, 0, 0, playH),
-		Position = UDim2.fromOffset(0, autoH),
-	})
-	local ptc = play:FindFirstChildOfClass("UITextSizeConstraint")
-	if ptc then
-		ptc.MaxTextSize = 40
+	local play: TextButton? = nil
+	if not results then
+		local pb = Kit.button(bottom, Content.Buttons.Play, doPlay, "Accent", {
+			Name = "Play",
+			Size = UDim2.new(1, 0, 0, playH),
+			Position = UDim2.fromOffset(0, autoH),
+		})
+		local ptc = pb:FindFirstChildOfClass("UITextSizeConstraint")
+		if ptc then
+			ptc.MaxTextSize = 40
+		end
+		play = pb
 	end
 	playButton = play
-	local idx = Kit.button(bottom, Content.Buttons.Index, function()
+	local rowY = if results then 0 else autoH + playH + px(12)
+	local idx = Kit.button(bottom, Content.Buttons.Squad, function()
 		indexGlowSeen = true
 		Index.open()
 	end, "Secondary", {
 		Name = "Index",
 		Size = if shopOn then UDim2.new(0.5, -px(6), 0, rowH) else UDim2.new(1, 0, 0, rowH),
-		Position = UDim2.new(0, 0, 0, autoH + playH + px(12)),
+		Position = UDim2.new(0, 0, 0, rowY),
 	})
 	if Ctx.gamesPlayed() == 1 and not indexGlowSeen then
 		Kit.glow(idx)
@@ -581,7 +593,7 @@ local function build(animate: boolean)
 		end, "Secondary", {
 			Name = "Shop",
 			Size = UDim2.new(0.5, -px(6), 0, rowH),
-			Position = UDim2.new(0.5, px(6), 0, autoH + playH + px(12)),
+			Position = UDim2.new(0.5, px(6), 0, rowY),
 		})
 		if Ctx.gamesPlayed() == 2 and not shopGlowSeen then
 			Kit.glow(shop)
@@ -606,7 +618,29 @@ local function build(animate: boolean)
 	inner.PaddingRight = UDim.new(0, 8)
 	inner.Parent = scroll
 
-	if mode == "Results" then
+	local rr = lastResults
+	if mode == "Results" and rr then
+		-- rev 4 round results: place, medal, points, best / NEW BEST
+		line(scroll, Content.Hub.Title, 26, { size = px(24), color = C.TextDim })
+		if type(rr.place) == "number" and type(rr.of) == "number" and rr.of > 1 then
+			line(scroll, Format.fill(Content.Hub.Place, rr.place, rr.of), 40, { size = px(34), color = C.Gold })
+		end
+		local pts = if type(rr.points) == "number" then rr.points else 0
+		line(scroll, Format.fill(Content.Hub.Score, Format.commas(pts)), 60, { size = px(UI.TextSize.HubScore), stroke = 3 })
+		local mid = if type(rr.medal) == "number" then MEDAL_IDS[rr.medal] else rr.medal
+		local medal = if type(mid) == "string" then (Content.Medals :: any)[mid] else nil
+		if medal then
+			line(scroll, medal.Caps, 30, { size = px(26), color = (Theme.Medals :: any)[mid] or C.Gold })
+		else
+			line(scroll, Content.Medals.None, 24, { size = px(18), color = C.TextDim, body = true })
+		end
+		if rr.isNewBest then
+			local nb = line(scroll, Content.Hub.NewBest, 34, { size = px(30), color = C.Gold })
+			Juice.Pop(nb, 1.3)
+		elseif type(rr.best) == "number" and rr.best > 0 then
+			line(scroll, Format.fill(Content.Hub.Best, Format.commas(rr.best)), 24, { size = px(18), color = C.TextDim, body = true })
+		end
+	elseif mode == "Results" then
 		line(scroll, Content.Banners.GameOver, 26, { size = px(24), color = C.TextDim })
 		local score = if lastOver and type(lastOver.score) == "number" then lastOver.score else (Ctx.attr("Score") or 0)
 		line(scroll, Format.fill(Content.Hub.Score, Format.commas(score)), 60, { size = px(UI.TextSize.HubScore), stroke = 3 })
@@ -750,7 +784,7 @@ local function build(animate: boolean)
 	end
 
 	if Ctx.device == "Gamepad" then
-		GuiService.SelectedObject = play
+		GuiService.SelectedObject = play or idx
 	end
 
 	-- auto PLAY AGAIN (Could): a 15 s countdown, paused by open panels or no input for 60 s
@@ -843,6 +877,7 @@ function Hub.Start()
 
 	Ctx.on("GameStart", function()
 		earned = nil
+		lastResults = nil
 		lastOver = nil
 		Hub.hide()
 		Audio.SetHub(false)
@@ -851,8 +886,10 @@ function Hub.Start()
 	end)
 	Ctx.on("GameOver", function(p)
 		-- rev 4: an OUT player spectates (UI.Round shows the OUT card with LOBBY); a quit goes to the lobby
-		if p.reason == "Out" or p.reason == "Quit" then
+		-- and at a round end the RoundResults event opens the card (it follows GameOver)
+		if p.reason == "Out" or p.reason == "Quit" or p.reason == "RoundEnd" then
 			lastOver = p
+			earned = nil
 			return
 		end
 		lastOver = p
@@ -874,11 +911,24 @@ function Hub.Start()
 	end)
 	-- rev 4 (GDD 26.1/26.3): no Welcome card (the terrace and UI.Round's lobby buttons replace it). The results card
 	-- shows on RoundResults: at round end for everyone who entered, and early (personal) after OUT + LOBBY.
-	Ctx.on("RoundResults", function()
-		if Ctx.attr("InGame") ~= true then
-			Ctx.inGame = false
-			Hub.show("Results")
+	Ctx.on("RoundResults", function(p)
+		lastResults = p
+		if Ctx.attr("InGame") == true then
+			return
 		end
+		Ctx.inGame = false
+		Hub.show("Results")
+		-- the card stays for the Results time (12 s), then the player is back on the terrace
+		resultsToken += 1
+		local token = resultsToken
+		task.delay(Config.Cycle.ResultsTime or 12, function()
+			if token == resultsToken and visible and mode == "Results" then
+				if Ctx.panelOpen then
+					return
+				end
+				Hub.hide()
+			end
+		end)
 	end)
 	Ctx.onProfile(function()
 		Hub.refresh()

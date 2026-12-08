@@ -24,6 +24,8 @@ local Format = require(script.Parent.Format)
 local Hud = require(script.Parent.Hud)
 local Juice = require(script.Parent.Juice)
 local Reveal = require(script.Parent.Reveal)
+local Index = require(script.Parent.Index)
+local Shop = require(script.Parent.Shop)
 
 local UI = Theme.UI
 local C = UI.Colors
@@ -32,6 +34,9 @@ local TC = Theme.Colors
 local Events = {}
 
 local MEDAL_IDS = { "Bronze", "Silver", "Gold" }
+-- rev 4 (GDD 26.10): every hit floats its points at once from the local Bus event (below); the server's ScoreUpdate
+-- for these sources is not floated again
+local LOCAL_FLOAT_SOURCES = { Bumper = true, Post = true, Sling = true, NestSkull = true }
 local NO_FLOAT_SOURCES = {
 	Catch = true,
 	GhostCatch = true,
@@ -183,7 +188,7 @@ function Events.Start()
 	end)
 	Ctx.on("ScoreUpdate", function(p)
 		local delta = num(p.delta, 0)
-		if delta <= 0 or NO_FLOAT_SOURCES[p.source] then
+		if delta <= 0 or NO_FLOAT_SOURCES[p.source] or LOCAL_FLOAT_SOURCES[p.source] then
 			return
 		end
 		local surge = Ctx.gameState("CyclePhase") == "Surge"
@@ -250,7 +255,41 @@ function Events.Start()
 			time = 0.7,
 		})
 	end)
+	-- instant hit floats: base points x ROAR multiplier x Surge (x2 GIANT on bumpers), at the ball
+	local function hitFloat(base: number, giantX2: boolean)
+		if not Ctx.inGame then
+			return
+		end
+		local mult = num(Ctx.attr("Multiplier"), 1)
+		if giantX2 then
+			mult *= Config.Bumper.GiantMult
+		end
+		local surge = Ctx.gameState("CyclePhase") == "Surge"
+		if surge then
+			mult *= (Config.Cycle :: any).SurgePointsMult or 2
+		end
+		local pts = math.floor(base * mult + 0.5)
+		local b = Ctx.ballWorld()
+		local color = if surge then Theme.Fx.FloatText.Surge else Theme.Fx.FloatText.Points
+		Juice.Float(
+			if b then b + Vector3.new((math.random() - 0.5) * 4, 6, 0) else nil,
+			"+" .. Format.commas(pts),
+			color,
+			{ size = if pts >= 500 then 28 else 22, time = 0.7 }
+		)
+	end
+	Ctx.on("PostHit", function()
+		hitFloat(Config.Post.Points, false)
+	end)
+	Ctx.on("SlingHit", function()
+		hitFloat(Config.Sling.Points, false)
+	end)
 	Ctx.on("BumperHit", function(p)
+		if p.bumperId == "Nest" then
+			hitFloat(Config.NestSkull.Points, false)
+		else
+			hitFloat(Config.Bumper.Points, p.giant == true)
+		end
 		if p.giant then
 			Juice.Shake(0.3, 0.08)
 		else
@@ -715,6 +754,99 @@ function Events.Start()
 	end)
 	Ctx.on("ShopUnlocked", function()
 		Feed.toast(Content.Onboarding.Hub2Shop, C.Accent, { time = 4 })
+	end)
+
+	-------------------------------------------------------------------------------------------------- rounds (rev 4)
+	Ctx.on("Knockout", function(p)
+		if Ctx.isMe(p.bumper) then
+			Feed.banner(Format.fill(Content.Pvp.KnockoutBy, Format.name(tostring(p.victimName or nameOf(p.victim)))), {
+				sub = Format.fill(Content.Pvp.KnockoutPoints, Format.commas(num(p.points, 0))),
+				color = C.Crown,
+				line = C.Crown,
+				priority = true,
+				time = 1.6,
+			})
+			Juice.Shake(0.5, 0.25)
+			Juice.Punch(5, 0.2)
+			Juice.Confetti(24, { C.Crown, C.Text })
+			Hud.bump()
+		elseif Ctx.isMe(p.victim) then
+			Feed.banner(Format.fill(Content.Pvp.KnockedOut, Format.name(tostring(p.bumperName or nameOf(p.bumper)))), {
+				color = C.Danger,
+				line = C.Danger,
+				time = 1.6,
+			})
+		end
+	end)
+	Ctx.on("RexLoss", function(p)
+		if Ctx.isMe(p.victim) then
+			Feed.banner(Content.Banners.RexLoss, { color = C.Danger, line = C.Danger, priority = true, time = 1.4 })
+			Juice.Shake(0.5, 0.3)
+			Juice.EdgeGlow(C.Danger, 0.35, 0.6)
+		end
+	end)
+	Ctx.on("RoundEnd", function(p)
+		local w = p.winner
+		if p.solo == true or type(w) ~= "table" then
+			Feed.banner(Content.Round.Complete, { color = C.Gold, line = C.Gold, priority = true, time = 2.0 })
+			return
+		end
+		if Ctx.isMe(w.userId) then
+			Feed.banner(Content.Round.YouWin, {
+				sub = Format.commas(num(w.points, 0)),
+				color = C.Gold,
+				line = C.Gold,
+				priority = true,
+				time = 2.4,
+			})
+			Juice.Confetti(60, { C.Gold, C.Crown, C.Text })
+			Juice.Flash(C.Gold, 0.6, 0.3)
+		else
+			Feed.banner(Format.fill(Content.Round.Winner, Format.name(tostring(w.name or "?"))), {
+				sub = Format.commas(num(w.points, 0)),
+				color = C.Gold,
+				line = C.Gold,
+				priority = true,
+				time = 2.0,
+			})
+			Juice.Confetti(30, { C.Gold, C.Text })
+		end
+	end)
+	local CALLOUT = { [5] = "Legendary", [6] = "Golden", [7] = "Mythic" }
+	Ctx.on("GhostCallout", function(p)
+		local key = CALLOUT[math.floor(num(p.tier, 0))]
+		local text = key and (Content.Callout :: any)[key]
+		if text then
+			local look = Theme.TiersByIndex[math.clamp(math.floor(num(p.tier, 5)), 1, 7)]
+			Feed.banner(text, { color = look.Text, line = look.Text, time = 2.5 })
+		end
+	end)
+	Ctx.on("PlayPad", function(p)
+		if p.ok == true then
+			return -- the GameStart / Joined banner covers it
+		end
+		if p.reason == "Wait" or p.reason == "Entered" then
+			local at = if type(p.nextAt) == "number" then p.nextAt else Ctx.gameState("RoundEndsAt")
+			local left = if type(at) == "number" then at - Ctx.serverNow() else 0
+			Feed.toast(Format.fill(Content.Round.WaitNext, Format.countdown(left, Content.Cycle.Countdown)), C.TextDim, {
+				force = true,
+			})
+		elseif p.reason ~= "InGame" then
+			Feed.toast(Content.Errors.Generic, C.Danger, { force = true })
+		end
+	end)
+	Ctx.on("OpenPanel", function(p)
+		if Ctx.attr("InGame") == true then
+			return
+		end
+		if p.panel == "Shop" then
+			Shop.open()
+		elseif p.panel == "Squad" then
+			Index.open()
+		end
+	end)
+	Ctx.on("GameStart", function()
+		Feed.banner(Content.Round.Joined, { color = C.Accent, time = 1.4 })
 	end)
 end
 
