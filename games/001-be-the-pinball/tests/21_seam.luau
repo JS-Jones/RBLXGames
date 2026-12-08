@@ -282,6 +282,25 @@ for _, seed in { 4, 5 } do
 	end)
 end
 
+test("2-player sweep, seeds 6-15: every Bump accepted, no strikes; KOs counted (QA-17)", function()
+	local bumps, kos, rejected, strikes = 0, 0, 0, 0
+	for seed = 6, 15 do
+		local reps = playRound(seed, 2, Config.Cycle.RoundLength + 30)
+		for _, r in reps do
+			bumps += r.bumps
+			kos += r.knockouts
+			strikes += r.strikes
+			for _, line in r.rejected do
+				rejected += 1
+				print("[seam]   sweep seed " .. seed .. " rejected " .. line)
+			end
+		end
+	end
+	print(string.format("[seam] 2p sweep: bumps %d, knockouts %d, rejected %d, strikes %d", bumps, kos, rejected, strikes))
+	expect(rejected == 0 and strikes == 0, rejected .. " rejected, " .. strikes .. " strikes")
+	expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+end)
+
 test("Wire.playFromEvent: local-only events map to nil; junk is safe", function()
 	for _, k in { "ChargeStart", "ChargeInWindow", "PlungerReady", "RampExit", "StuckKick", "SizeApplied" } do
 		local kind = Wire.playFromEvent({ kind = k, t = 0, x = 0, y = 0 }, 0)

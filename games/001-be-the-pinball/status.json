@@ -2,7 +2,7 @@
  "phase": "redesign-owner-feedback",
  "round": 2,
  "conceptTries": 3,
- "updated": "2026-12-08T11:15:00Z",
- "notes": "Gates waived. lastGoodVersion 53. Round 2: rubric 4.13, rating 7.0. Owner playtest feedback (feedback/001-be-the-pinball.md) arrived; it supersedes the round-2 plan. Steps: creative-director rules (design/decisions.md 'Owner playtest redesign'), then game-designer GDD, advisor plan check, production, QA (incl. real-server Balls 3\u21922\u21921\u21920 test), review, ship (Phases 7-9). Then start game 002 with all gates waived. | Owner: do NOT start game 002; stop after 001's report. Redesign progress: S1 done (server rounds/Balls/OUT, contract section 16); S2 (WP-Server), T1 (WP-Table), QA test rewrite in progress; UI step 1, terrace lobby, neon signs, Content rev 4, BumperC done.",
- "lastGoodVersion": 53
+ "updated": "2026-12-08T22:30:00Z",
+ "notes": "Gates waived. lastGoodVersion 53. Round 2: rubric 4.13, rating 7.0. Owner playtest feedback (feedback/001-be-the-pinball.md) arrived; it supersedes the round-2 plan. Steps: creative-director rules (design/decisions.md 'Owner playtest redesign'), then game-designer GDD, advisor plan check, production, QA (incl. real-server Balls 3\u21922\u21921\u21920 test), review, ship (Phases 7-9). Then start game 002 with all gates waived. | Owner: do NOT start game 002. Redesign built (S1/S2/T1/T2, UI, lobby, signs). QA round 6 v77: 78/79, only QA-21 (minor launch-lane desync, no strikes); lastGoodVersion 77 set by Producer. Next: QA-21 fix, advisor M2 core-loop gate, then review round, Phases 7-9.",
+ "lastGoodVersion": 77
 }

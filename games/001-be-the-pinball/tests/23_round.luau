@@ -217,6 +217,8 @@ test("top-3 Fossils only with 2+ players", function()
 	expect(count(a, "Podium") == 0, "solo Podium event")
 	local re = T.Outbox(a, "RoundEnd")
 	expect(#re == 1 and re[1].payload.solo == true and re[1].payload.winner == nil, "solo RoundEnd")
+	local srr = T.Outbox(a, "RoundResults")
+	expect(#srr >= 1 and (srr[#srr].payload.podiumFossils or 0) == 0, "solo podiumFossils " .. tostring(srr[#srr] and srr[#srr].payload.podiumFossils))
 	-- three players: 1st/2nd above PodiumMinPoints, 3rd below
 	ps = fakes(3, 8)
 	for _, p in ps do
@@ -240,6 +242,14 @@ test("top-3 Fossils only with 2+ players", function()
 	local rr = T.Outbox(ps[2], "RoundResults")
 	expect(#rr >= 1 and rr[#rr].payload.place == 2 and rr[#rr].payload.of == 3, "RoundResults place/of for P2")
 	expect(#T.Outbox(ps[3], "Podium") == 1, "Podium event not broadcast")
+	-- QA-20: RoundResults carries podiumFossils (shown on the card)
+	local PF = Config.Cycle.PodiumFossils
+	for i, want in { PF[1], PF[2], 0 } do
+		local list = T.Outbox(ps[i], "RoundResults")
+		local got = list[#list] and list[#list].payload.podiumFossils
+		print(string.format("[round] P%d RoundResults.podiumFossils = %s (want %d)", i, tostring(got), want))
+		expect((got or 0) == want and (i == 3 or got ~= nil), "P" .. i .. " podiumFossils " .. tostring(got) .. " want " .. want)
+	end
 	print(string.format("[round] fossils gained: %d %d %d", (ps[1].data.fossils or 0) - f0[1], (ps[2].data.fossils or 0) - f0[2], (ps[3].data.fossils or 0) - f0[3]))
 	noErrors()
 end)
