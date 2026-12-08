@@ -26,6 +26,7 @@ local Rim = require(script.Rim)
 local Rooms = require(script.Rooms)
 local Landmark = require(script.Landmark)
 local Haunts = require(script.Haunts)
+local Lamps = require(script.Lamps)
 
 local Layout = Util.Layout
 
@@ -64,7 +65,7 @@ function World.Build(): Model
 
 	Valley.Build(world)
 	Landmark.Build(world)
-	TableBuilder.Build(world)
+	Lamps.Build(TableBuilder.Build(world))
 	local rim = Rim.Build(world)
 	local rooms = Rooms.Build(world)
 	Haunts.Build(world)

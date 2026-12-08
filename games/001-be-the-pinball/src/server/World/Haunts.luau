@@ -1,7 +1,7 @@
 --!strict
 --[[
 	World/Haunts: ambient ghosts lurking on the cliff ledges, watching the table (owner: environment-artist).
-	They say "ghost valley" at rest (round-1 F02). Low tiers only (Fog, Moss, Moon), body Transparency 0.7, Neon eyes,
+	They say "ghost valley" at rest (round-1 F02). Low tiers only (Fog, Moss, Moon) at 1.6x, body Transparency 0.7, Neon eyes, a soft tier-colour PointLight,
 	no Highlight, no collisions, all outside the playfield. Each Model is tagged "AmbientGhost" so the client can bob
 	them (±0.5 stud, 3 s) and hide them during the Rex Rampage.
 
@@ -15,15 +15,16 @@ local Valley = require(script.Parent.Valley)
 
 local Theme = Util.Theme
 local Layout = Util.Layout
+local C = Theme.Colors
 
 local Haunts = {}
 
 -- { builder, tier, side steps, step index, table y, along, scale }
 local SPOTS = {
 	{ "GhostRaptor", "Fog", "L", 2, 165, 0.5, 1.6 },
-	{ "GhostTrike", "Moss", "L", 3, 292, 0.45, 1.5 },
+	{ "GhostTrike", "Moss", "L", 3, 292, 0.45, 1.6 },
 	{ "GhostRaptor", "Moon", "R", 2, 205, 0.5, 1.6 },
-	{ "GhostTrike", "Fog", "R", 3, 140, 0.4, 1.5 },
+	{ "GhostTrike", "Fog", "R", 3, 140, 0.4, 1.6 },
 }
 
 local BODY_ROLES = { Body = true, Belly = true, Shade = true, Limb = true, Crest = true, Mouth = true, Lid = true, Teeth = true }
@@ -75,6 +76,17 @@ function Haunts.Build(world: Model): Model
 		-- the model pivot sits at the feet; face the table (models face -Z)
 		local cf = CFrame.lookAt(base, Vector3.new(look.X, base.Y, look.Z))
 		g:PivotTo(cf * CFrame.new(0, 0.2, 0))
+		-- a soft glow in the tier colour so each ghost reads as a lit presence on the dark ledge
+		local core = g.PrimaryPart or g:FindFirstChildWhichIsA("BasePart", true)
+		if core then
+			local light = Instance.new("PointLight")
+			light.Name = "GhostGlow"
+			light.Color = (tier :: any).Body or C.Moonlight
+			light.Brightness = 0.8
+			light.Range = 16
+			light.Shadows = false
+			light.Parent = core
+		end
 		CollectionService:AddTag(g, "AmbientGhost")
 		g:SetAttribute("BobAmplitude", 0.5)
 		g:SetAttribute("BobPeriod", 3)
