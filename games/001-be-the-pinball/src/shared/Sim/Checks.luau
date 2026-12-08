@@ -1002,7 +1002,7 @@ function Checks.rivalBump(): Result
 		Sim.release(sim2, lane.x0 - 3, 150, 0, 0)
 		local m = 0
 		for _ = 1, 24 do
-			Sim.setRivals(sim2, { { slot = 7, x = lane.x0 + 4, y = 150, vx = -60, vy = 0, r = R } })
+			Sim.setRivals(sim2, { { slot = 7, x = lane.x0 + 4, y = 150, vx = 0, vy = 0, r = R } }) -- overlapping us, in the lane
 			Sim.step(sim2)
 			for _, ev in Sim.takeEvents(sim2) do
 				if ev.kind == "RivalBump" then
