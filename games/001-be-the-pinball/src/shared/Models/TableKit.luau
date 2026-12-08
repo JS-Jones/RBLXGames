@@ -496,12 +496,13 @@ function TableKit.RexSkullGate(): Model
 	local m = Instance.new("Model")
 	m.Name = "RexSkullGate"
 	local zc = -256.5
-	local SL, ST, SD = C.StoneLight, P.Stone, C.StoneDark
-	local slate = M.Stone
+	-- fossil bone so it pops off the night cliffs: Bone faces, BoneShade steps, BoneDark recesses
+	local SL, ST, SD = P.Bone, C.BoneShade, C.BoneDark
+	local slate = M.Bone
 	local function blk(name: string, size: Vector3, x: number, h: number, dz: number, col: Color3, mat: Enum.Material?): BasePart
 		return add(m, name, "Block", size, CFrame.new(x, h, zc + dz), col, mat or slate)
 	end
-	-- skull mass: the back merges into the cliff; the cranium steps up 1.5 studs twice (Light on Dark so steps read)
+	-- skull mass: the back merges into the cliff; the cranium steps up 1.5 studs twice (light on dark so steps read)
 	blk("Back", v(12, 20, 20), -88, 41, 0, SD).CFrame = CFrame.new(-88, 41, zc) * CFrame.Angles(0, 0, rad(-6))
 	local cranium = blk("Cranium", v(22, 14, 18), -72, 45, 0, ST)
 	blk("CraniumStep", v(18, 1.5, 14), -73, 52.75, 0, SL)
@@ -516,9 +517,9 @@ function TableKit.RexSkullGate(): Model
 	for i, dz in { -2.5, 2.5 } do
 		blk("Nostril" .. i, v(0.4, 1.2, 1.6), -49.9, 44.4, dz, C.Tar, M.Bone)
 	end
-	-- eyes: a StoneDark rim, a Tar socket, the Glow eye in front; a stepped brow overhangs each
+	-- eyes: a Tar rim and Tar socket (doubly dark), the Glow eye in front; a stepped brow overhangs each
 	for i, dz in { -4.6, 4.6 } do
-		blk("SocketRim" .. i, v(0.3, 6, 6.2), -60.85, 49.4, dz, SD)
+		blk("SocketRim" .. i, v(0.3, 6, 6.2), -60.85, 49.4, dz, C.Tar, M.Bone)
 		blk("Socket" .. i, v(0.4, 4.6, 4.8), -60.6, 49.2, dz, C.Tar, M.Bone)
 		local eye = add(m, if i == 1 then "EyeR" else "EyeL", "Ball", v(2.5, 2.5, 2.5), CFrame.new(-60.1, 49.2, zc + dz), P.Glow, M.Glow)
 		eye.CastShadow = false
