@@ -3,6 +3,6 @@
  "round": 2,
  "conceptTries": 3,
  "updated": "2026-12-08T11:15:00Z",
- "notes": "Gates waived. lastGoodVersion 53. Round 2: rubric 4.13, rating 7.0. Owner playtest feedback (feedback/001-be-the-pinball.md) arrived; it supersedes the round-2 plan. Steps: creative-director rules (design/decisions.md 'Owner playtest redesign'), then game-designer GDD, advisor plan check, production, QA (incl. real-server Balls 3\u21922\u21921\u21920 test), review, ship (Phases 7-9). Then start game 002 with all gates waived.",
+ "notes": "Gates waived. lastGoodVersion 53. Round 2: rubric 4.13, rating 7.0. Owner playtest feedback (feedback/001-be-the-pinball.md) arrived; it supersedes the round-2 plan. Steps: creative-director rules (design/decisions.md 'Owner playtest redesign'), then game-designer GDD, advisor plan check, production, QA (incl. real-server Balls 3\u21922\u21921\u21920 test), review, ship (Phases 7-9). Then start game 002 with all gates waived. | Owner: do NOT start game 002; stop after 001's report. Redesign progress: S1 done (server rounds/Balls/OUT, contract section 16); S2 (WP-Server), T1 (WP-Table), QA test rewrite in progress; UI step 1, terrace lobby, neon signs, Content rev 4, BumperC done.",
  "lastGoodVersion": 53
 }
