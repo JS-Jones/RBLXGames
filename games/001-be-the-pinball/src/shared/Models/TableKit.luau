@@ -4,8 +4,9 @@
 	+Y = the table normal (up), +X = table +x, -Z = table +y (up-table). Place with Layout.toWorldCFrame(x, y, 0, yaw).
 
 	Origin per builder (the model pivot):
-	  Flipper(side)            the flipper axis on the surface; "L" runs along +X, "R" along -X           10 parts
-	  SkullBumper()            the bumper centre; faces +Z (down-table)                                     14
+	  Flipper(side, length?)   the flipper axis on the surface; "L" runs along +X, "R" along -X           10 parts
+	                           length defaults to Config.Flipper.Length (pivot centre to tip centre)
+	  SkullBumper(radius?)     the bumper centre; faces +Z (down-table); radius default 9 (BumperC: 8)      14
 	  NestSkull()              the skull centre (0, 228); faces +Z                                          18
 	  Post(radius)             the post centre                                                              2
 	  LaneGuide()              the guide's centre (x, 280); runs along Z (28 long)                          3
@@ -30,6 +31,7 @@
 
 local Theme = require(script.Parent.Parent.Theme)
 local Content = require(script.Parent.Parent.Content)
+local Config = require(script.Parent.Parent.Config) :: any
 local Util = require(script.Parent.Util)
 
 local P = Theme.Palette
@@ -64,31 +66,36 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Bone Flipper
 ---------------------------------------------------------------------------------------------------------------------
-local FLIP_LEN = 26
+local FLIP_LEN_DEFAULT = 24
 
-function TableKit.Flipper(side: string): Model
+-- length (pivot centre to tip centre) defaults to Config.Flipper.Length, so a tuning change re-cuts the model
+function TableKit.Flipper(side: string, length: number?): Model
+	local cfgLen = Config.Flipper and Config.Flipper.Length
+	local L: number = length or (if type(cfgLen) == "number" then cfgLen else FLIP_LEN_DEFAULT)
+	local mid = L / 2
 	local s = if side == "R" then -1 else 1
 	local m = Instance.new("Model")
 	m.Name = "Flipper" .. (if s == 1 then "L" else "R")
 	local pivot = add(m, "Pivot", "Ball", v(7, 7, 7), at(0, 2.5, 0), P.Bone)
-	add(m, "Tip", "Ball", v(4, 4, 4), at(FLIP_LEN * s, 2, 0), P.Bone)
+	add(m, "Tip", "Ball", v(4, 4, 4), at(L * s, 2, 0), P.Bone)
 	-- the top line falls from h 5.5 at the pivot to h 4 at the tip
-	local slope = math.atan2(1.5, FLIP_LEN)
+	local slope = math.atan2(1.5, L)
 	local function topH(x: number): number
-		return 5.5 - 1.5 * x / FLIP_LEN
+		return 5.5 - 1.5 * x / L
 	end
 	local roll = CFrame.Angles(0, 0, -slope * s)
-	add(m, "Shaft", "Block", v(FLIP_LEN, 6, 4), CFrame.new(13 * s, topH(13) - 3, 0) * roll, P.Bone)
+	add(m, "Shaft", "Block", v(L, 6, 4), CFrame.new(mid * s, topH(mid) - 3, 0) * roll, P.Bone)
 	for _, zs in { 1, -1 } do
 		-- outer face from z +-3.5 (pivot tangent) to +-2 (tip tangent)
-		local dir = Vector3.new(FLIP_LEN * s, -1.5, -1.5 * zs).Unit
+		local dir = Vector3.new(L * s, -1.5, -1.5 * zs).Unit
 		local up = (Vector3.yAxis - dir * Vector3.yAxis:Dot(dir)).Unit
-		local centre = v(13 * s, topH(13) - 3, (2.75 - 0.75) * zs)
-		add(m, if zs == 1 then "TaperB" else "TaperF", "Block", v(FLIP_LEN + 0.1, 6, 1.5), CFrame.fromMatrix(centre, dir, up), P.Bone)
+		local centre = v(mid * s, topH(mid) - 3, (2.75 - 0.75) * zs)
+		add(m, if zs == 1 then "TaperB" else "TaperF", "Block", v(L + 0.1, 6, 1.5), CFrame.fromMatrix(centre, dir, up), P.Bone)
 	end
-	local spine = add(m, "Spine", "Block", v(22, 0.4, 1.1), CFrame.new(13 * s, topH(13) + 0.15, 0) * roll, C.FlipGlow, M.Glow)
+	local spine = add(m, "Spine", "Block", v(L - 4, 0.4, 1.1), CFrame.new(mid * s, topH(mid) + 0.15, 0) * roll, C.FlipGlow, M.Glow)
 	spine.CastShadow = false
-	for i, x in { 5, 12, 19 } do
+	for i, f in { 5 / 26, 12 / 26, 19 / 26 } do
+		local x = L * f
 		local width = ({ 6.2, 5.4, 4.6 })[i]
 		add(m, "Ridge" .. i, "Block", v(1.2, 0.8, width), CFrame.new(x * s, topH(x) + 0.2, 0) * roll, C.BoneShade)
 	end
@@ -99,7 +106,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Skull Bumper (r 9 below h 24)
 ---------------------------------------------------------------------------------------------------------------------
-function TableKit.SkullBumper(): Model
+-- radius = the collision footprint (default 9); BumperC uses SkullBumper(8): the same skull, uniformly scaled
+function TableKit.SkullBumper(radius: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "SkullBumper"
 	add(m, "KickRing", "Cylinder", v(1.6, 18, 18), Util.vcyl(v(0, 0.8, 0)), P.Glow, M.Glow)
@@ -123,7 +131,11 @@ function TableKit.SkullBumper(): Model
 	for i, x in { -1.8, 0, 1.8 } do
 		add(m, "Tooth" .. i, "Wedge", v(1.3, 1.2, 1), at(x, 7.0, 8.3, 0, 0, 180), P.Bone)
 	end
-	return Util.finish(m, cranium)
+	Util.finish(m, cranium)
+	if radius and radius > 0 and radius ~= 9 then
+		m:ScaleTo(radius / 9)
+	end
+	return m
 end
 
 ---------------------------------------------------------------------------------------------------------------------

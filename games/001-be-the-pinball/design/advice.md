@@ -3,3 +3,4 @@
 - 2026-12-07 core-loop gate review: PASS with 2 must-fixes (mobile stuck flipper; game-1 recentGames) and 4B should-fixes (Rex lunge clamp, game-1 length, gulp rate, ramp window, outlanes). Saved as reviews/m1-gate.md.
 - 2026-12-08 ramp fix failed twice (tilted channel, T4): advisor FAIL-as-built; energy-limited (vy≈90 at mouth vs ≥91 to reach MakeY 192). Fix: sweep Ramp.MakeY {184,176,168,160} in one upload via layout overrides; fallback T4 + low MakeY; else accept and route DESIGN ISSUE. Escalation (owner-authorised ladder): WP-Table re-run at effort high.
 - Producer glue fix: Theme.Potions.PedestalEmpty used P.Tar (nil; Tar lives in Theme.Colors) → C.Tar. PotionPad failed to build on boot.
+- 2026-12-08 redesign plan check: GO WITH CHANGES (lobby avatars, entry rules by UserId, idempotent loseBall, bump view-time, onEnd order). Saved as design/redesign-plan.md.
