@@ -47,6 +47,7 @@ export type BotReport = {
 	perfects: number,
 	perfectRate: number,
 	bumpers: number,
+	posts: number, -- PostHit events (GDD 26.10)
 	slings: number,
 	lanes: number,
 	ramps: number,
@@ -113,6 +114,7 @@ function Bot.play(opts: BotOptions): BotReport
 		flipHits = 0,
 		perfects = 0,
 		bumpers = 0,
+		posts = 0,
 		slings = 0,
 		lanes = 0,
 		ramps = 0,
@@ -274,6 +276,7 @@ function Bot.play(opts: BotOptions): BotReport
 		perfects = totals.perfects,
 		perfectRate = if totals.flipHits > 0 then totals.perfects / totals.flipHits else 0,
 		bumpers = totals.bumpers,
+		posts = totals.posts,
 		slings = totals.slings,
 		lanes = totals.lanes,
 		ramps = totals.ramps,

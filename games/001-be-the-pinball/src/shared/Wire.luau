@@ -9,13 +9,16 @@
 	Wire.StateName: { [number]: string }          -- code -> Sim state name
 	Wire.ReportFlag = { FlipHeld = 1, Nudging = 2, TouchFlipper = 4, Charging = 8 }
 	Wire.OrbFlag = { FlashBumperL = 1, FlashBumperR = 2, FlashNest = 4, FlashSlingL = 8, FlashSlingR = 16,
-	                 FlipHit = 32, FlipHeld = 64 }
+	                 FlipHit = 32, FlipHeld = 64, FlashBumperC = 128 }
 	Wire.encodeOrbs(serverTime, orbs: { OrbSample }): buffer
 	Wire.decodeOrbs(b: buffer): (serverTime, { OrbSample })
 	Wire.hasFlag(flags, flag): boolean
 	Wire.playFromEvent(ev: SimEvent, serverT: number): (string?, { any })
 		-- the contract 4.3 table: a sim event -> the Play remote kind and its argument list (nil kind = not sent).
 		-- serverT is the event's time converted to server time. Pure, so QA can test the client->server seam.
+		-- GDD 26.10: BumperHit (id "L" | "R" | "C", x, y, t); SkullHit (x, y, t) for the Nest Skull;
+		-- PostHit (postId, x, y, t) with postId a Layout Post circle id (letters and digits, at most 24 chars).
+		-- The server checks the id against Layout and the position against that post.
 	Wire.reportFlags(flipHeld, nudging, touchingFlipper, charging): number   -- the BallReport flags
 
 	Frame (little-endian): f64 serverTime, u8 count, then per orb 12 bytes:
@@ -57,6 +60,7 @@ Wire.OrbFlag = {
 	FlashSlingR = 16,
 	FlipHit = 32,
 	FlipHeld = 64,
+	FlashBumperC = 128,
 }
 
 local HEADER = 9
@@ -163,10 +167,18 @@ function Wire.playFromEvent(ev: { [string]: any }, serverT: number): (string?, {
 		return "FlipHit", { side(ev.side), ev.perfect == true, x, y, t }
 	elseif kind == "BumperHit" then
 		local id = ev.id
-		if id ~= "L" and id ~= "R" and id ~= "Nest" then
+		if id ~= "L" and id ~= "R" and id ~= "C" then
 			return nil, {}
 		end
 		return "BumperHit", { id, x, y, t }
+	elseif kind == "SkullHit" then
+		return "SkullHit", { x, y, t }
+	elseif kind == "PostHit" then
+		local id = ev.id
+		if type(id) ~= "string" or #id == 0 or #id > 24 or string.find(id, "[^%w]") then
+			return nil, {}
+		end
+		return "PostHit", { id, x, y, t }
 	elseif kind == "SlingHit" then
 		return "SlingHit", { side(ev.side), x, y, t }
 	elseif kind == "LaneRoll" then
