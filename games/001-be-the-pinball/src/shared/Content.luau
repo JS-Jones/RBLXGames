@@ -476,8 +476,8 @@ Content.Challenges = {
 	CATCH_5 = { Name = "Catch 5 ghosts", Hint = "Assists count too!" },
 	SKILL_SHOT = { Name = "Hit a Skill Shot", Hint = "Let go in the GREEN at launch." },
 	POTIONS_4 = { Name = "Drink 4 potions", Hint = "GROW, SHRINK and MEGA GROW count." },
-	-- RAMP_1 (Hard, rev 3; was RAMP_3). If F03's ramp retune lands, the Hint becomes "Flip it up the bone spine!".
-	RAMP_1 = { Name = "Ride the Spine Ramp", Hint = "Late flip from the left!" },
+	-- RAMP_1 (Hard, rev 3; was RAMP_3). Hint updated after F03's ramp retune landed.
+	RAMP_1 = { Name = "Ride the Spine Ramp", Hint = "Flip it up the bone spine!" },
 	-- OTHERS_GAME (was FRIEND_GAME): any finished game with 2+ active players, so solo players can finish it too.
 	OTHERS_GAME = { Name = "Play a game with others", Hint = "Join a busy server, or bring a friend!" },
 	CATCH_RARE = { Name = "Catch a Rare+ ghost", Hint = "Follow the warm gold prints." },

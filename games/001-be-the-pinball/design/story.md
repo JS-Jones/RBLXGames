@@ -228,7 +228,7 @@ CYCLE", and the podium `Podium.Title` "HAUNT CYCLE CHAMPS". Leaderstats are "Bes
 ## Daily challenge text changes (round 1, F13)
 | Id | Name | Hint | Why |
 |----|------|------|-----|
-| `RAMP_1` (Hard; was `RAMP_3` Easy) | "Ride the Spine Ramp" | "Late flip from the left!" ("Flip it up the bone spine!" if F03's ramp retune lands) | One ramp run is already a Hard ask; 3 took about 15 games. |
+| `RAMP_1` (Hard; was `RAMP_3` Easy) | "Ride the Spine Ramp" | "Flip it up the bone spine!" (F03's ramp retune landed) | One ramp run is already a Hard ask; 3 took about 15 games. |
 | `OTHERS_GAME` (was `FRIEND_GAME`) | "Play a game with others" | "Join a busy server, or bring a friend!" | Any finished game with 2+ active players counts, so solo players can finish it too. |
 
 ## Renames (for the Producer to sync into the GDD and pitch; all ids unchanged)
