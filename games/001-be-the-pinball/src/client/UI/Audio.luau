@@ -408,6 +408,10 @@ local function wire()
 			play("Ding", base, 0.55)
 		end
 	end)
+	Ctx.on("PostHit", function(p)
+		local vol = if p.giant then 0.5 elseif p.tiny then 0.3 else 0.4
+		play("Ding", 1.3, vol)
+	end)
 	Ctx.on("SlingHit", function()
 		play("Flip", 1.3, 0.5)
 		play("Ding", 0.667, 0.35)
