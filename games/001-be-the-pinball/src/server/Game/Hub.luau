@@ -77,6 +77,7 @@ function Hub.profile(ps: PState): Protocol.ProfileView
 		owned = table.clone(d.owned),
 		equippedOrb = d.equippedOrb,
 		equippedTrail = d.equippedTrail,
+		equippedAbility = if type(d.equippedAbility) == "string" then d.equippedAbility else "",
 		lanterns = d.lanterns or 0,
 		streak = Sys.Daily.streakView(d),
 		challenges = Sys.Daily.views(d),

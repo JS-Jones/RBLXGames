@@ -235,6 +235,7 @@ export type ProfileView = {
 	owned: { [string]: boolean },
 	equippedOrb: string,
 	equippedTrail: string,
+	equippedAbility: string, -- rev 4: "" = none
 	lanterns: number,
 	streak: StreakView,
 	challenges: { ChallengeView },
