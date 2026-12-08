@@ -6,7 +6,8 @@
 local M = {}
 
 M.Potion = {
-	RespawnTime = 12,
+	RespawnTime = 40, -- rev 4 (was 12)
+	MaxOnTable = 2, -- rev 4: shared flasks out at once (the Rampage pedestals don't count)
 	FirstSpawnDelay = 2,
 	GrowWeight = 0.55,
 	ShrinkWeight = 0.45,
@@ -59,18 +60,20 @@ M.Ghost = {
 	RespawnDelay = 3,
 	PauseMin = 0.4,
 	PauseMax = 1.2,
-	RevealRange = 25,
+	RevealRange = 32, -- rev 4 (was 25)
 	TintRange = 60,
 	WitnessLiteRange = 60,
 	RevealFreeze = 0.5,
-	FadeAfterReveal = 8,
+	FadeAfterReveal = 16, -- rev 4 (was 8)
 	FadeTime = 0.6,
 	MinWaypointY = 88,
 	WaypointLinkDist = 56,
 	PrintInterval = 0.5,
 	PrintCount = 6,
 	PrintFade = 3,
-	AssistRange = 25,
+	AssistRange = 32, -- rev 4: follows the reveal range
+	TierAnyRangeMin = 3, -- rev 4: Rare+ prints show their tier at any range
+	BeaconMinTier = 5, -- rev 4: unrevealed Legendary+ carry a beacon and get a spawn callout
 	RevealAnticipation = 0.15,
 	AiHz = 10,
 	StreamHz = 10,
@@ -80,11 +83,14 @@ M.Ghost = {
 
 M.Rex = {
 	BodyRadius = 10,
-	WanderCalm = 12,
-	WanderRising = 16,
+	WanderCalm = 18, -- rev 4 (always visible, stalks)
+	WanderRising = 22,
 	LungeSpeed = 28,
 	LungeTime = 2.5,
-	LungeTimeCalm = 1.0, -- T1 step 5: Calm phase only (Rising keeps LungeTime)
+	LungeTimeCalm = 2.0, -- rev 4 (Calm lunges bite)
+	StalkRange = 70, -- rev 4: heads for the nearest non-GIANT, non-immune ball in Play within this
+	LungeRange = 25, -- rev 4: lunges when the target's surface is this close
+	LungeCooldown = 3, -- rev 4: stalks this long after a lunge before the next
 	HideAfter = 3,
 	RumbleCalm = 50,
 	RumbleRising = 65,
@@ -102,11 +108,11 @@ M.Rex = {
 	RampageRetarget = 2,
 	Area = { MinX = -70, MaxX = 70, MinY = 60, MaxY = 260 },
 	-- GDD 10.7: outside Rampage the Rex never goes below this y (the ghost floor, Ghost.MinWaypointY): flipper-zone safety.
-	CalmMinY = 88,
+	CalmMinY = 70, -- rev 4 (was 88)
 	-- GDD 24.3 T1 step 1: outside Rampage the Rex wanders and respawns only at waypoints with y >= this.
-	MinWaypointY = 120,
+	MinWaypointY = 90, -- rev 4 (was 120)
 	-- T1 step 2: no gulp for this long after a reveal (Calm/Rising; the RexReveal roar is the warning).
-	GulpArmDelay = 1.0,
+	GulpArmDelay = 0, -- rev 4: the visible Rex is its own warning
 	JackpotBase = 25000,
 	JackpotPerSec = 150,
 	JackpotMax = 250000,
@@ -230,6 +236,12 @@ M.Shop = {
 		{ id = "orb_nightglass", kind = "orb", price = 30000, prestige = true },
 	},
 	IndexItems = { "orb_fern", "orb_wisp", "orb_spectral" },
+	-- rev 4 (gdd 26.4): bought once, one equipped, locked in at round entry, never a score multiplier
+	Abilities = {
+		{ id = "ab_ghostsense", price = 1500 },
+		{ id = "ab_ironshell", price = 2000 },
+		{ id = "ab_longsave", price = 2500 },
+	},
 	DefaultOrb = "orb_classic",
 	DefaultTrail = "trail_none",
 }
@@ -267,6 +279,27 @@ M.Challenges = {
 	},
 }
 
+-- rev 4 (gdd 26.4 + Producer ruling): ability effects.
+M.Abilities = {
+	GhostSenseTintRange = 85,
+	GhostSenseRevealRange = 40,
+	IronShellKnockMult = 0.7,
+	LongSaveBallSave = 12,
+}
+
+-- rev 4 (gdd 26.5): rival collisions and KNOCKOUT.
+M.Pvp = {
+	Restitution = 0.9,
+	MinSepSpeed = 40,
+	MassExponent = 2,
+	BumpMaxPerSecPair = 4,
+	KnockoutWindow = 3,
+	KnockoutLaunchGrace = 3,
+	KnockoutPoints = 5000,
+	ViewTimeMaxLag = 0.5, -- a Bump's vt (the rival's view time) must lie in [t - this, t]
+	BoardHz = 2,
+}
+
 M.Lantern = { Radius = 60, Duration = 5, MaxCharges = 3, Cooldown = 10, OverflowFossils = 25 }
 
 M.Onboarding = {
@@ -302,6 +335,8 @@ M.Validation = {
 	StrikesToReset = 3,
 	StrikeWindow = 10,
 	BumperMaxPerSec = 12,
+	HitMaxPerSec = 15, -- rev 4: every scoring hit (bumper, post, sling) per player, arrival time
+	HitMinSpeed = 25, -- rev 4: a scoring hit needs the server track speed >= this near its t
 	BumperCooldownSlack = 0.03, -- QA-16: the per-bumper cooldown (claim t) allows this much frame/jitter slack
 	TablePointsPerSecMax = 6000,
 	TrackWindow = 1.5, -- seconds of ball reports kept per player

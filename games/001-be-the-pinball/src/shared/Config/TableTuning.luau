@@ -114,7 +114,7 @@ T.Game = {
 	BallsPerGame = 3,
 	MaxExtraBalls = 1,
 	BallSave = 8,
-	BallSaveGame1 = 20,
+	BallSaveFirstBall = 15, -- GDD 26.11: the account's first ball ever (replaces BallSaveGame1 = 20)
 	BallSaveRelaunchAt = 0.5,
 	BallSaveAutoLaunchAt = 0.8,
 	BallSaveCharge = 0.75,

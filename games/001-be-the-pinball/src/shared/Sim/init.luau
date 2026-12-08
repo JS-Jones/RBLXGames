@@ -33,7 +33,7 @@
 	ball (about 600 studs/s vs 220), so after a hit the rest of that swing only pushes the ball's position ("carries" it)
 	and keeps the hit velocity; timing still sets the aim, and nothing passes through the bone.
 
-	Scoring contacts (GDD 26.10): BumperHit { id = "L" | "R" | "C" }, SkullHit (the Nest Skull), SlingHit { side },
+	Scoring contacts (GDD 26.10, contract 16.4): BumperHit { id = "L" | "R" | "C" | "Nest" }, SlingHit { side },
 	PostHit { id = the Layout Post circle id } when the approach speed is >= Post.MinApproach, once per Post.Cooldown
 	per post. RampEnter never fires for a GIANT ball (GDD 26.8).
 ]]
@@ -53,7 +53,6 @@ export type SimEventKind =
 	| "FlipRelease"
 	| "FlipHit"
 	| "BumperHit"
-	| "SkullHit"
 	| "PostHit"
 	| "SlingHit"
 	| "LaneRoll"
@@ -73,7 +72,7 @@ export type SimEvent = {
 	x: number,
 	y: number,
 	side: ("L" | "R")?,
-	id: string?, -- BumperHit: "L" | "R" | "C"; PostHit: the Layout Post circle id (e.g. "SepPostL")
+	id: string?, -- BumperHit: "L" | "R" | "C" | "Nest" (the Nest Skull); PostHit: the Layout Post circle id (e.g. "SepPostL")
 	lane: number?,
 	eye: number?,
 	charge: number?,
@@ -562,11 +561,8 @@ local function respondStatic(sim: Sim, rec: Collide.Rec, nx: number, ny: number)
 			sim.bumperT[id] = sim.t
 			kick(sim, nx, ny, Config.Bumper.Kick, Config.Bumper.KeepTangent)
 			sim.stats.bumpers += 1
-			-- GDD 26.10: the Nest Skull scores its own 250, so it reports as SkullHit
-			local ev = emit(sim, if kind == "NestSkull" then "SkullHit" else "BumperHit")
-			if kind ~= "NestSkull" then
-				ev.id = id
-			end
+			local ev = emit(sim, "BumperHit")
+			ev.id = id
 			ev.speed = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
 		elseif vn < 0 then
 			bounce(sim, nx, ny, vn, rec.e, false)

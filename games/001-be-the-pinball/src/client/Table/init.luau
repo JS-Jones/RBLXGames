@@ -92,6 +92,15 @@ end
 
 local function connectServerEvents()
 	local sim = Ctx.sim
+	-- contract 16.2: re-pick the idle camera when the round attributes change (round end, OUT, LOBBY)
+	for _, name in { "InRound", "Out", "InLobby" } do
+		Ctx.player:GetAttributeChangedSignal(name):Connect(function()
+			local m = Camera.getMode()
+			if not Ctx.inGame and not Intro.isPlaying() and (m == "Lobby" or m == "Hub") then
+				Camera.setMode(Ctx.idleCameraMode())
+			end
+		end)
+	end
 	Bus.On("GameStart", function(p)
 		Ctx.inGame = true
 		Ctx.game1 = p.game1 == true
@@ -136,7 +145,7 @@ local function connectServerEvents()
 		Ctx.overToken = token
 		task.delay(Config.Game.GameOverDelay + Config.Game.GameOverCardTime, function()
 			if Ctx.overToken == token and not Ctx.inGame then
-				Camera.setMode("Lobby")
+				Camera.setMode(Ctx.idleCameraMode())
 			end
 		end)
 	end)
@@ -148,7 +157,7 @@ local function connectServerEvents()
 				Sim.reset(sim)
 			end
 			if not Intro.isPlaying() then
-				Camera.setMode("Lobby")
+				Camera.setMode(Ctx.idleCameraMode())
 			end
 			return
 		end
@@ -379,7 +388,7 @@ local function joinSequence()
 	end
 	Intro.play("Return", function()
 		if not Ctx.inGame then
-			Camera.setMode("Lobby")
+			Camera.setMode(Ctx.idleCameraMode())
 		end
 	end)
 end

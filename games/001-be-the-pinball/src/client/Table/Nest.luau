@@ -118,7 +118,7 @@ local function finish(released: boolean)
 	Ctx.ownOrbWorld = nil
 	Camera.setDriver("Nest", nil)
 	if Camera.getMode() == "Nest" then
-		Camera.setMode(if Ctx.inGame then "Play" else "Lobby")
+		Camera.setMode(if Ctx.inGame then "Play" else Ctx.idleCameraMode())
 	end
 	if not released then
 		restoreEggs()
@@ -136,7 +136,7 @@ local function exitNest()
 		local vx = rng:NextNumber(N.ExitVelX[1], N.ExitVelX[2])
 		Sim.release(sim, N.ExitPos.X, N.ExitPos.Y, vx, N.ExitVelY)
 	end
-	Camera.setMode(if Ctx.inGame then "Play" else "Lobby")
+	Camera.setMode(if Ctx.inGame then "Play" else Ctx.idleCameraMode())
 end
 
 local function kickOut()

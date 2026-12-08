@@ -16,7 +16,7 @@
 	Wire.playFromEvent(ev: SimEvent, serverT: number): (string?, { any })
 		-- the contract 4.3 table: a sim event -> the Play remote kind and its argument list (nil kind = not sent).
 		-- serverT is the event's time converted to server time. Pure, so QA can test the client->server seam.
-		-- GDD 26.10: BumperHit (id "L" | "R" | "C", x, y, t); SkullHit (x, y, t) for the Nest Skull;
+		-- contract 16.4: BumperHit (id "L" | "R" | "C" | "Nest", x, y, t), "Nest" = the Nest Skull (250);
 		-- PostHit (postId, x, y, t) with postId a Layout Post circle id (letters and digits, at most 24 chars).
 		-- The server checks the id against Layout and the position against that post.
 	Wire.reportFlags(flipHeld, nudging, touchingFlipper, charging): number   -- the BallReport flags
@@ -167,12 +167,10 @@ function Wire.playFromEvent(ev: { [string]: any }, serverT: number): (string?, {
 		return "FlipHit", { side(ev.side), ev.perfect == true, x, y, t }
 	elseif kind == "BumperHit" then
 		local id = ev.id
-		if id ~= "L" and id ~= "R" and id ~= "C" then
+		if id ~= "L" and id ~= "R" and id ~= "C" and id ~= "Nest" then
 			return nil, {}
 		end
 		return "BumperHit", { id, x, y, t }
-	elseif kind == "SkullHit" then
-		return "SkullHit", { x, y, t }
 	elseif kind == "PostHit" then
 		local id = ev.id
 		if type(id) ~= "string" or #id == 0 or #id > 24 or string.find(id, "[^%w]") then

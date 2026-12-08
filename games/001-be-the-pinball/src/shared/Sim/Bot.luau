@@ -212,7 +212,7 @@ function Bot.play(opts: BotOptions): BotReport
 					end
 					flippedOnce = true
 					skillPending = false
-				elseif k == "BumperHit" or k == "SkullHit" or k == "PostHit" or k == "SlingHit" then
+				elseif k == "BumperHit" or k == "PostHit" or k == "SlingHit" then
 					skillPending = false
 				elseif k == "LaneRoll" then
 					if skillPending and ev.lane == skillLane and sim.t - launchT <= P.SkillShotTime then

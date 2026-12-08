@@ -182,4 +182,21 @@ function Ctx.flash(key: string)
 	Ctx.flashAt[key] = os.clock()
 end
 
+-- The camera mode while the local ball isn't in a game (contract 16.2): "Lobby" (Custom on the Humanoid) when the
+-- player isn't in a round, or is Out and pressed LOBBY; otherwise (Out, still watching the table) the "Hub" overview
+-- of the table until the spectate camera lands (T2).
+function Ctx.idleCameraMode(): string
+	local p = Ctx.player
+	if not p then
+		return "Lobby"
+	end
+	local inRound = p:GetAttribute("InRound") == true
+	local out = p:GetAttribute("Out") == true
+	local inLobby = p:GetAttribute("InLobby") == true
+	if not inRound or (out and inLobby) then
+		return "Lobby"
+	end
+	return "Hub"
+end
+
 return Ctx
