@@ -980,6 +980,38 @@ function Checks.rivalBump(): Result
 	-- 600 studs/s closing speed: our ball never ends up past the rival
 	local _, x, rx = bumpCase(R, R, 300, -300, 1, 1)
 	case("no pass-through", x < rx, string.format("own x %.1f, rival x %.1f", x, rx))
+	-- launch grace (QA round 5): no push within Pvp.LaunchGrace of our own launch, none from a rival in the launch lane
+	do
+		local sim = Sim.new({ layout = Layout.Empty })
+		Sim.placeInPlunger(sim, 0)
+		Sim.launch(sim, 0.5, true)
+		Sim.release(sim, 0, 150, 0, 0)
+		local n = 0
+		for _ = 1, 24 do
+			Sim.setRivals(sim, { { slot = 7, x = 7, y = 150, vx = -100, vy = 0, r = R } })
+			Sim.step(sim)
+			for _, ev in Sim.takeEvents(sim) do
+				if ev.kind == "RivalBump" then
+					n += 1
+				end
+			end
+		end
+		case("launch grace", n == 0, string.format("%d bumps in the 0.1 s after a launch", n))
+		local lane = Layout.Default.launchLane
+		local sim2 = Sim.new({ layout = Layout.Empty })
+		Sim.release(sim2, lane.x0 - 3, 150, 0, 0)
+		local m = 0
+		for _ = 1, 24 do
+			Sim.setRivals(sim2, { { slot = 7, x = lane.x0 + 4, y = 150, vx = -60, vy = 0, r = R } })
+			Sim.step(sim2)
+			for _, ev in Sim.takeEvents(sim2) do
+				if ev.kind == "RivalBump" then
+					m += 1
+				end
+			end
+		end
+		case("launch-lane rival", m == 0, string.format("%d bumps from a rival in the launch lane", m))
+	end
 	-- no rivals: bit-for-bit the solo sim (setRivals(nil) every step vs never)
 	local a, b = Sim.new({ seed = 11 }), Sim.new({ seed = 11 })
 	Sim.release(a, 0, 250, 40, -30)

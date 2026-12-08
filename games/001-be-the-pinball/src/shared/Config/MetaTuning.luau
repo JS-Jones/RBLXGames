@@ -295,6 +295,7 @@ M.Pvp = {
 	BumpMaxPerSecPair = 4,
 	KnockoutWindow = 3,
 	KnockoutLaunchGrace = 3,
+	LaunchGrace = 2.0, -- QA round 5 (WP-Table sim): your ball ignores rivals this long after its launch, and rivals in the launch lane
 	KnockoutPoints = 5000,
 	ViewTimeMaxLag = 0.5, -- a Bump's vt (the rival's view time) must lie in [t - this, t]
 	BoardHz = 2,
