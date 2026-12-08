@@ -34,139 +34,192 @@ export type SeamReport = {
 	gulps: number,
 	reason: string?,
 	ballsLost: number,
+	bumps: number,
+	knockouts: number,
 }
 
-local function playOneGame(seed: number, gamesPlayed: number, capSeconds: number): SeamReport
-	T.Init({ seed = seed, ambient = false })
-	local ps = T.AddFake({ name = "Seam", gamesPlayed = gamesPlayed })
-	local rep: SeamReport = {
-		games = 0, score = 0, sent = 0, rejected = {}, strikes = 0, ballResets = 0, gameOver = false, ballReady = 0,
-		simTime = 0, kinds = {}, gulps = 0, ballsLost = 0,
-	}
-	local okEnter, whyEnter = T.EnterRound(ps)
-	expect(okEnter, "EnterRound: " .. tostring(whyEnter))
-	local sim = Sim.new({ seed = seed })
-	local rng = Random.new(seed)
-	local outIdx = 0
-	local releaseAt = math.huge
-	local launchAt = math.huge
-	local frame = 0
+type Player = { ps: any, sim: any, rng: Random, rep: SeamReport, outIdx: number, releaseAt: number, launchAt: number }
 
-	local function applyServerEvents()
-		local box = T.Outbox(ps)
-		while outIdx < #box do
-			outIdx += 1
-			local e = box[outIdx]
-			local p = e.payload
-			if e.name == "BallReady" then
-				rep.ballReady += 1
-				Sim.setRules(sim, {
-					skillLane = p.litLane or 0,
-					skillWindow = p.skillWindow,
-					chargeTime = p.chargeTime,
-					perfectWindow = p.perfectWindow,
-				})
-				if sim.state == "Draining" then
-					Sim.setVerdict(sim, "Next")
-				else
-					Sim.placeInPlunger(sim)
-				end
-			elseif e.name == "BallSave" then
-				Sim.setVerdict(sim, "Save")
-			elseif e.name == "GameOver" then
-				rep.gameOver = true
-				rep.score = p.score
-				rep.reason = p.reason
-				Sim.setVerdict(sim, "Over")
-			elseif e.name == "BallReset" then
-				rep.ballResets += 1
+local function newReport(): SeamReport
+	return {
+		games = 0, score = 0, sent = 0, rejected = {}, strikes = 0, ballResets = 0, gameOver = false, ballReady = 0,
+		simTime = 0, kinds = {}, gulps = 0, ballsLost = 0, bumps = 0, knockouts = 0,
+	}
+end
+
+local function applyServerEvents(pl: Player)
+	local ps, sim, rep = pl.ps, pl.sim, pl.rep
+	local box = T.Outbox(ps)
+	while pl.outIdx < #box do
+		pl.outIdx += 1
+		local e = box[pl.outIdx]
+		local p = e.payload
+		if e.name == "BallReady" then
+			rep.ballReady += 1
+			Sim.setRules(sim, {
+				skillLane = p.litLane or 0,
+				skillWindow = p.skillWindow,
+				chargeTime = p.chargeTime,
+				perfectWindow = p.perfectWindow,
+			})
+			if sim.state == "Draining" then
+				Sim.setVerdict(sim, "Next")
+			else
 				Sim.placeInPlunger(sim)
-			elseif e.name == "Gulp" and p.victim == ps.id then
-				rep.gulps += 1
-				Sim.hold(sim, "Held", p.x, p.y)
-			elseif e.name == "GulpSpit" and p.victim == ps.id then
-				Sim.release(sim, p.x, p.y, p.vx, p.vy)
-			elseif e.name == "RexRescue" and p.rescued == ps.id then
-				Sim.release(sim, p.x, p.y, p.vx, p.vy)
-			elseif (e.name == "PotionGrow" or e.name == "PotionMegaGrow") and p.player == ps.id then
-				Sim.setRadius(sim, Config.Ball.GiantRadius)
-			elseif e.name == "PotionShrink" and p.player == ps.id then
-				Sim.setRadius(sim, Config.Ball.ShrinkRadius)
-			elseif e.name == "SizeEnd" and p.player == ps.id then
-				Sim.setRadius(sim, Config.Ball.Radius)
-			elseif e.name == "BallLost" then
-				rep.ballsLost += 1
-			elseif e.name == "Impulse" then
-				Sim.impulse(sim, p.vx, p.vy, p.mode)
-			elseif e.name == "KickbackArmed" then
-				Sim.setRules(sim, { kickbackL = p.armed, kickbackR = p.armed, kickbackUnlimited = p.unlimited })
 			end
+		elseif e.name == "BallSave" then
+			Sim.setVerdict(sim, "Save")
+		elseif e.name == "GameOver" then
+			rep.gameOver = true
+			rep.score = p.score
+			rep.reason = p.reason
+			Sim.setVerdict(sim, "Over")
+		elseif e.name == "BallReset" then
+			rep.ballResets += 1
+			Sim.placeInPlunger(sim)
+		elseif e.name == "Gulp" and p.victim == ps.id then
+			rep.gulps += 1
+			Sim.hold(sim, "Held", p.x, p.y)
+		elseif e.name == "GulpSpit" and p.victim == ps.id then
+			Sim.release(sim, p.x, p.y, p.vx, p.vy)
+		elseif e.name == "RexRescue" and p.rescued == ps.id then
+			Sim.release(sim, p.x, p.y, p.vx, p.vy)
+		elseif (e.name == "PotionGrow" or e.name == "PotionMegaGrow") and p.player == ps.id then
+			Sim.setRadius(sim, if e.name == "PotionMegaGrow" then Config.Ball.MegaGiantRadius else Config.Ball.GiantRadius)
+		elseif e.name == "PotionShrink" and p.player == ps.id then
+			Sim.setRadius(sim, Config.Ball.ShrinkRadius)
+		elseif e.name == "SizeEnd" and p.player == ps.id then
+			Sim.setRadius(sim, Config.Ball.Radius)
+		elseif e.name == "BallLost" then
+			rep.ballsLost += 1
+		elseif e.name == "Knockout" and p.bumper == ps.id then
+			rep.knockouts += 1
+		elseif e.name == "Impulse" then
+			Sim.impulse(sim, p.vx, p.vy, p.mode)
+		elseif e.name == "KickbackArmed" then
+			Sim.setRules(sim, { kickbackL = p.armed, kickbackR = p.armed, kickbackUnlimited = p.unlimited })
 		end
 	end
+end
 
-	applyServerEvents()
-	while not rep.gameOver and sim.t < capSeconds do
+-- Plays one round with `n` fakes, each driving its own Sim; with n >= 2 every sim sees the others as rivals
+-- (exact positions at the same frame, view time = now) and RivalBump events go to the server as Bump claims.
+local function playRound(seed: number, n: number, capSeconds: number): { SeamReport }
+	T.Init({ seed = seed, ambient = false })
+	local players: { Player } = {}
+	for i = 1, n do
+		local ps = T.AddFake({ name = "Seam" .. i, gamesPlayed = 5 })
+		local okEnter, whyEnter = T.EnterRound(ps)
+		expect(okEnter, "EnterRound: " .. tostring(whyEnter))
+		players[i] = {
+			ps = ps, sim = Sim.new({ seed = seed * 10 + i }), rng = Random.new(seed * 10 + i), rep = newReport(),
+			outIdx = 0, releaseAt = math.huge, launchAt = math.huge,
+		}
+	end
+	for _, pl in players do
+		applyServerEvents(pl)
+	end
+	local frame = 0
+	local t = 0
+	local function allOver(): boolean
+		for _, pl in players do
+			if not pl.rep.gameOver then
+				return false
+			end
+		end
+		return true
+	end
+	while not allOver() and t < capSeconds do
 		frame += 1
-		-- a simple flip policy: press when the ball falls into the flipper zone, release after 0.2 s
-		if sim.state == "Play" then
-			if not sim.flipHeld and sim.y < 62 and sim.vy < 0 and math.abs(sim.x) < 48 and rng:NextNumber() < 0.5 then
-				Sim.setFlip(sim, true)
-				releaseAt = sim.t + 0.2
-			elseif sim.flipHeld and sim.t >= releaseAt then
-				Sim.setFlip(sim, false)
+		t += FRAME
+		for _, pl in players do
+			local sim = pl.sim
+			if pl.rep.gameOver then
+				continue
 			end
-		elseif sim.state == "Plunger" and not sim.charging then
-			if launchAt == math.huge then
-				launchAt = sim.t + 0.5
-			elseif sim.t >= launchAt then
-				launchAt = math.huge
-				Sim.launch(sim, rng:NextNumber(0.5, 1))
+			if sim.state == "Play" then
+				if not sim.flipHeld and sim.y < 62 and sim.vy < 0 and math.abs(sim.x) < 48 and pl.rng:NextNumber() < 0.5 then
+					Sim.setFlip(sim, true)
+					pl.releaseAt = sim.t + 0.2
+				elseif sim.flipHeld and sim.t >= pl.releaseAt then
+					Sim.setFlip(sim, false)
+				end
+			elseif sim.state == "Plunger" and not sim.charging then
+				if pl.launchAt == math.huge then
+					pl.launchAt = sim.t + 0.5 + pl.rng:NextNumber() * 0.5
+				elseif sim.t >= pl.launchAt then
+					pl.launchAt = math.huge
+					Sim.launch(sim, pl.rng:NextNumber(0.5, 1))
+				end
 			end
+			if frame % 600 == 0 then
+				T.Play(pl.ps, "Input") -- a real player touches the screen at least every 10 s
+			end
+			if n >= 2 then
+				local rivals = {}
+				for _, o in players do
+					if o ~= pl and not o.rep.gameOver and o.sim.state == "Play" then
+						table.insert(rivals, { slot = o.ps.slot, x = o.sim.x, y = o.sim.y, vx = o.sim.vx, vy = o.sim.vy, r = o.sim.radius })
+					end
+				end
+				Sim.setRivals(sim, rivals)
+			end
+			Sim.advance(sim, FRAME)
 		end
-		if frame % 600 == 0 then
-			T.Play(ps, "Input") -- a real player touches the screen at least every 10 s
-		end
-		Sim.advance(sim, FRAME)
 		T.Advance(FRAME, FRAME)
 		local now = Clock.now()
-		for _, ev in Sim.takeEvents(sim) do
-			local kind, args = mapEvent(ev, now - (sim.t - ev.t))
-			if kind then
-				rep.sent += 1
-				rep.kinds[kind] = (rep.kinds[kind] or 0) + 1
-				local ok, why = T.Play(ps, kind, table.unpack(args))
-				if not ok and kind ~= "Flip" then
-					table.insert(rep.rejected, string.format("%s(%s) %s at t=%.2f state=%s", kind, ev.id or ev.side or ev.lane or "",
-						tostring(why), sim.t, sim.state))
+		for _, pl in players do
+			local ps, sim, rep = pl.ps, pl.sim, pl.rep
+			if rep.gameOver then
+				continue
+			end
+			for _, ev in Sim.takeEvents(sim) do
+				if ev.kind == "RivalBump" then
+					ev.vt = now - (sim.t - ev.t)
+					rep.bumps += 1
+				end
+				local kind, args = mapEvent(ev, now - (sim.t - ev.t))
+				if kind then
+					rep.sent += 1
+					rep.kinds[kind] = (rep.kinds[kind] or 0) + 1
+					local ok, why = T.Play(ps, kind, table.unpack(args))
+					if not ok and kind ~= "Flip" then
+						table.insert(rep.rejected, string.format("%s(%s) %s at t=%.2f state=%s", kind,
+							tostring(ev.id or ev.side or ev.lane or ev.slot or ""), tostring(why), sim.t, sim.state))
+					end
+				end
+			end
+			if frame % 4 == 0 then
+				local strikes0 = #ps.strikes
+				T.Report(ps, sim.x, sim.y, sim.vx, sim.vy, sim.state, true)
+				if #ps.strikes > strikes0 then
+					rep.strikes += 1
+					if rep.strikes <= 4 then
+						local prev = ps.track[#ps.track]
+						print(string.format("[seam]   %s strike %d: state %s pos (%.1f, %.1f) v (%.0f, %.0f) prev %s heldUntil %.2f now %.2f",
+							ps.name, rep.strikes, sim.state, sim.x, sim.y, sim.vx, sim.vy,
+							if prev then string.format("(%.1f, %.1f) st %d", prev.x, prev.y, prev.state) else "nil", ps.heldUntil, now))
+					end
 				end
 			end
 		end
-		if frame % 4 == 0 then
-			local strikes0 = #ps.strikes
-			local pv = ps.track[#ps.track]
-			local pre = string.format("pre: prev %s lastSeq %s jumpUntil %.2f heldUntil %s", if pv then string.format("(%.1f,%.1f) st %s t %.3f recv %.3f", pv.x, pv.y, tostring(pv.state), pv.t, pv.recvAt) else "nil", tostring(ps.lastSeq), ps.jumpUntil, tostring(ps.heldUntil))
-			T.Report(ps, sim.x, sim.y, sim.vx, sim.vy, sim.state, true)
-			if #ps.strikes > strikes0 then
-				rep.strikes += 1
-				if rep.strikes <= 4 then
-					local prev = ps.track[#ps.track]
-					local speed = math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy)
-					print(string.format("[seam]   strike %d: state %s pos (%.1f, %.1f) speed %.0f inBounds4 %s prev %s jumpUntil %.2f now %.2f",
-						rep.strikes, sim.state, sim.x, sim.y, speed, tostring(Sys.Geo.inBounds(sim.x, sim.y, 4)),
-						if prev then string.format("(%.1f, %.1f) st %d t %.2f", prev.x, prev.y, prev.state, prev.t) else "nil",
-						ps.jumpUntil, now))
-					print("[seam]     " .. pre)
-					print(string.format("[seam]     heldUntil %s heldAt %s radius %s", tostring(ps.heldUntil), tostring(ps.heldAt), tostring(Sys.Potions.radiusOf(ps))))
-				end
-			end
+		for _, pl in players do
+			applyServerEvents(pl)
 		end
-		applyServerEvents()
 	end
-	rep.simTime = sim.t
-	if ps.run then
-		rep.score = ps.run.score
+	local out = {}
+	for i, pl in players do
+		pl.rep.simTime = pl.sim.t
+		if pl.ps.run then
+			pl.rep.score = pl.ps.run.score
+		end
+		out[i] = pl.rep
 	end
-	return rep
+	return out
+end
+
+local function playOneGame(seed: number, _gamesPlayed: number, capSeconds: number): SeamReport
+	return playRound(seed, 1, capSeconds)[1]
 end
 
 local function show(name: string, r: SeamReport)
@@ -175,9 +228,9 @@ local function show(name: string, r: SeamReport)
 		table.insert(kinds, k .. "=" .. v)
 	end
 	table.sort(kinds)
-	print(string.format("[seam] %s (%s): simTime %.1f score %d sent %d rejected %d strikes %d resets %d ballReady %d gulps %d gameOver %s (%s) | %s",
+	print(string.format("[seam] %s (%s): simTime %.1f score %d sent %d rejected %d strikes %d resets %d ballReady %d gulps %d bumps %d KO %d gameOver %s (%s) | %s",
 		name, "Wire.playFromEvent", r.simTime, r.score, r.sent,
-		#r.rejected, r.strikes, r.ballResets, r.ballReady, r.gulps, tostring(r.gameOver), tostring(r.reason), table.concat(kinds, " ")))
+		#r.rejected, r.strikes, r.ballResets, r.ballReady, r.gulps, r.bumps, r.knockouts, tostring(r.gameOver), tostring(r.reason), table.concat(kinds, " ")))
 	for i, s in r.rejected do
 		if i > 12 then
 			print("[seam]   ...")
@@ -204,6 +257,27 @@ for _, seed in { 1, 2, 3 } do
 		expect(r.score > 0, "score 0")
 		expect(r.strikes == 0 and r.ballResets == 0, "strikes " .. r.strikes .. " resets " .. r.ballResets)
 		expect(#r.rejected == 0, #r.rejected .. " rejected claims")
+		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
+	end)
+end
+
+for _, seed in { 4, 5 } do
+	test("seam round, 2 players with rival collisions (seed " .. seed .. "): 0 rejections, 0 strikes, both Out or RoundEnd, Results", function()
+		local reps = playRound(seed, 2, Config.Cycle.RoundLength + 30)
+		local bumps = 0
+		for i, r in reps do
+			show("2p seed" .. seed .. " P" .. i, r)
+			bumps += r.bumps
+		end
+		T.Advance(0.3, 0.1)
+		local rs = T.RoundState()
+		print(string.format("[seam]   2p: bumps %d, round state after: %s", bumps, rs.state))
+		for i, r in reps do
+			expect(r.gameOver and (r.reason == "Out" or r.reason == "RoundEnd"), "P" .. i .. " ended by " .. tostring(r.reason))
+			expect(r.strikes == 0 and r.ballResets == 0, "P" .. i .. " strikes " .. r.strikes .. " resets " .. r.ballResets)
+			expect(#r.rejected == 0, "P" .. i .. " " .. #r.rejected .. " rejected claims")
+		end
+		expect(rs.state == "Results", "round not in Results after both ended: " .. rs.state)
 		expect(#Sys.errors == 0, "Sys.errors: " .. table.concat(Sys.errors, " | "))
 	end)
 end

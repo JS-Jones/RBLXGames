@@ -330,10 +330,11 @@ test("scoring: per-element cooldown, Slow refused, 15/s cap over all hits", func
 		local m = (sl.a + sl.c) / 2
 		table.insert(elems, { "SlingHit", side, { x = m.X, y = m.Y, r = -Sys.Potions.radiusOf(ps) } })
 	end
-	expect(#elems >= V.HitMaxPerSec + 1, "only " .. #elems .. " elements to test the cap")
+	-- with fewer elements than the cap, the list wraps; a repeat comes >= 0.28 s later, past every element cooldown
+	expect(#elems >= 8, "only " .. #elems .. " elements")
 	local accepted, reasons = 0, {}
 	for i = 1, V.HitMaxPerSec + 1 do
-		local e = elems[i]
+		local e = elems[(i - 1) % #elems + 1]
 		local okc, w = claimAt(ps, e[1], e[2], e[3])
 		table.insert(reasons, if okc then "ok" else tostring(w))
 		if okc then
