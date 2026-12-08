@@ -66,6 +66,8 @@ export type GameRun = {
 	scoredSinceLaunch: boolean,
 	lostBall: number, -- the ballNumber already lost (loseBall is idempotent per ball)
 	ability: string, -- the ability locked in at round entry ("" = none)
+	lastBumpBy: number, -- rev 4: the rival (id) of the last validated bump (0 = none)
+	lastBumpAt: number, -- ...and its claim time
 	lastScoreAt: number,
 	kickbacksThisLaunch: number,
 	kickbackCapped: boolean,

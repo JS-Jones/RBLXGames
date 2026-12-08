@@ -21,6 +21,8 @@ Protocol.PlayKinds = {
 	"Flip",
 	"FlipHit",
 	"BumperHit",
+	"PostHit",
+	"Bump",
 	"SlingHit",
 	"LaneRoll",
 	"RampEnter",
@@ -147,6 +149,10 @@ Protocol.Events = {
 	"PlayerOut",
 	"OpenPanel",
 	"PlayPad",
+	"RexLoss",
+	"Knockout",
+	"GhostCallout",
+	"RoundBoard",
 }
 
 -- Fossil line ids in hub order (= Content.Hub.Lines keys) and the "also earned" extras.

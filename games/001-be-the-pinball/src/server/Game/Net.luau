@@ -25,7 +25,7 @@ local V = Config.Validation
 local remotes: Folder? = nil
 local eventRemote: RemoteEvent? = nil
 
--- Argument kinds: "num" finite number; "bool"; "side" L|R; "bumper" L|R|Nest; "lane" 1..4; "eye" 1..2; "egg" 1..3;
+-- Argument kinds: "num" finite number; "bool"; "side" L|R; "bumper" L|R|C|Nest; "post" a Layout Post id; "lane" 1..4; "eye" 1..2; "egg" 1..3;
 -- "id" integer 0..65535; "slot" integer 1..255; "pedestal" a pedestal id; "x"/"y"/"t" the claim position and time.
 type Spec = { args: { string }, perSec: number?, burst: number?, reject: ((PState, { any }, string?) -> ())? }
 
@@ -36,6 +36,8 @@ local SPECS: { [string]: Spec } = {
 	Flip = { args = { "bool" }, perSec = V.FlipMaxPerSec },
 	FlipHit = { args = { "side", "bool", "x", "y", "t" }, perSec = 10 },
 	BumperHit = { args = { "bumper", "x", "y", "t" } },
+	PostHit = { args = { "post", "x", "y", "t" } }, -- rev 4 (contract 16.4)
+	Bump = { args = { "slot", "x", "y", "t", "num" }, perSec = 8 }, -- rev 4: (otherSlot, x, y, t, vt)
 	SlingHit = { args = { "side", "x", "y", "t" } },
 	LaneRoll = { args = { "lane", "x", "y", "t" } },
 	RampEnter = { args = { "x", "y", "t" } },
@@ -87,7 +89,9 @@ local function checkArg(kind: string, v: any): boolean
 	elseif kind == "side" then
 		return v == "L" or v == "R"
 	elseif kind == "bumper" then
-		return v == "L" or v == "R" or v == "Nest"
+		return v == "L" or v == "R" or v == "C" or v == "Nest"
+	elseif kind == "post" then
+		return type(v) == "string" and #v <= 24 and Geo.posts[v] ~= nil
 	elseif kind == "lane" then
 		return isInt(v, 1, 4)
 	elseif kind == "eye" then
@@ -197,6 +201,10 @@ local function dispatch(ps: PState, kind: string, a: { any }): (boolean, string?
 		return TR.onFlipHit(ps, a[1], a[2], a[3], a[4], a[5])
 	elseif kind == "BumperHit" then
 		return TR.onBumper(ps, a[1], a[2], a[3], a[4])
+	elseif kind == "PostHit" then
+		return TR.onPost(ps, a[1], a[2], a[3], a[4])
+	elseif kind == "Bump" then
+		return Sys.Pvp.tryBump(ps, a[1], a[2], a[3], a[4], a[5])
 	elseif kind == "SlingHit" then
 		return TR.onSling(ps, a[1], a[2], a[3], a[4])
 	elseif kind == "LaneRoll" then

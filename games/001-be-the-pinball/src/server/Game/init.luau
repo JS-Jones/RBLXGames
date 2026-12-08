@@ -57,10 +57,12 @@ local Boards = require(script.Boards)
 local Hub = require(script.Hub)
 local Geo = require(script.Geo)
 local Lobby = require(script.Lobby)
+local Pvp = require(script.Pvp)
 
 type PState = Registry.PState
 
 Sys.Net = Net
+Sys.Pvp = Pvp
 Sys.Track = Track
 Sys.Save = Save
 Sys.Score = Score
@@ -169,6 +171,7 @@ local function resetSystems(seed: number?)
 	Save.reset()
 	Potions.reset()
 	Rex.reset()
+	Pvp.reset()
 	Cycle.build()
 end
 
@@ -262,6 +265,7 @@ function Game.Step(dt: number)
 	safe("Rex", Rex.step, d)
 	safe("Crown", Crown.step, d)
 	safe("Cycle", Cycle.step, d)
+	safe("Pvp", Pvp.step, d)
 	if live then
 		acc.orb += d
 		if acc.orb >= 1 / Config.Net.OrbStreamHz then

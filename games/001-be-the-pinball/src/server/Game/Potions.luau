@@ -181,11 +181,20 @@ end
 
 function Potions.step(dt: number)
 	local now = Clock.now()
+	-- rev 4: at most MaxOnTable shared flasks out at once (Rampage pads excluded); a due pad waits
+	local out = 0
+	for _, id in Geo.pedestalOrder do
+		local pad = pads[id]
+		if pad and pad.kind and Geo.pedestals[id].when ~= "Rampage" then
+			out += 1
+		end
+	end
 	for _, id in Geo.pedestalOrder do
 		local pad = pads[id]
 		if pad and Geo.pedestals[id].when ~= "Rampage" then
 			if active(id) then
-				if not pad.kind and now >= pad.respawnAt then
+				if not pad.kind and now >= pad.respawnAt and out < (PC.MaxOnTable or math.huge) then
+					out += 1
 					place(id, if Sys.rng:NextNumber() < PC.GrowWeight then "Grow" else "Shrink")
 				end
 			elseif pad.kind then

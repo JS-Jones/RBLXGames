@@ -22,7 +22,7 @@ local RC = Config.Rex
 local F = HuntWire.Flag
 local BONK_RANGE = Config.Ball.GiantRadius + RC.BodyRadius + RC.BonkSlack -- 24
 
-type Mode = "Wander" | "Lunge" | "Hold" | "Rampage" | "Dead"
+type Mode = "Wander" | "Stalk" | "Lunge" | "Hold" | "Rampage" | "Dead"
 
 local st = {
 	id = 0,
@@ -48,7 +48,10 @@ local st = {
 	jackpot = RC.JackpotBase,
 	heading = 0,
 	bonkedThisLife = false,
-	revealedAt = -math.huge, -- GDD 24.3 T1: no gulp for Rex.GulpArmDelay s after a reveal (Calm/Rising)
+	revealedAt = -math.huge,
+	holdSaved = false, -- rev 4: the held ball was inside its ball save at gulp time
+	lungeReadyAt = 0, -- rev 4: no new lunge before this (LungeCooldown)
+	pinned = false, -- tests: Rex.place pins it (no movement) until the next life
 }
 
 local function eligible(ps: PState): boolean
@@ -66,7 +69,9 @@ local function newLife(wp: number?)
 	st.x, st.y = p.X, p.Y
 	st.from, st.to, st.prev = w, w, 0
 	st.pauseUntil = Clock.now() + 1
-	st.revealed = false
+	st.revealed = true -- rev 4: always visible
+	st.holdSaved = false
+	st.pinned = false
 	st.mode = if st.rampage then "Rampage" else "Wander"
 	st.lungeTarget = nil
 	st.holding = nil
@@ -135,15 +140,13 @@ function Rex.place(x: number, y: number, revealed: boolean?)
 	local wp = Geo.nearestWaypoint(x, y)
 	st.from, st.to = wp, wp
 	st.pauseUntil = Clock.now() + 1000
+	st.pinned = true
 	if revealed then
 		st.revealed = true
 		st.lastNearAt = Clock.now()
 	end
 end
 
-local function rumbleRange(): number
-	return if Sys.Cycle then Sys.Cycle.rumbleRange() else RC.RumbleCalm
-end
 
 local function wanderSpeed(): number
 	if Sys.Cycle then
@@ -224,23 +227,13 @@ local function clampArea()
 	st.y = math.clamp(st.y, minY, a.y1)
 end
 
-local function reveal(by: PState?)
-	if st.revealed then
-		return
-	end
-	st.revealed = true
-	st.revealedAt = Clock.now()
-	st.lastNearAt = Clock.now()
-	Net.broadcastNotGame1("RexReveal", { x = st.x, y = st.y })
-	-- Lunge at the nearest non-GIANT revealing ball (not in Rampage, which hunts on its own).
-	if not st.rampage and by and by.size ~= "Giant" then
-		st.mode = "Lunge"
-		st.lungeTarget = by
-		-- T1 step 5: Calm lunges are short (LungeTimeCalm); Rising keeps LungeTime.
-		local calm = Sys.Cycle == nil or Sys.Cycle.phase() == "Calm"
-		st.lungeUntil = Clock.now() + (if calm then RC.LungeTimeCalm else RC.LungeTime)
-		Net.broadcastNotGame1("RexLunge", { x = st.x, y = st.y })
-	end
+-- rev 4 (gdd 26.6): the Rex is always visible; "reveal" only remains as the lunge trigger.
+local function lunge(target: PState)
+	st.mode = "Lunge"
+	st.lungeTarget = target
+	local calm = Sys.Cycle == nil or Sys.Cycle.phase() == "Calm"
+	st.lungeUntil = Clock.now() + (if calm then RC.LungeTimeCalm else RC.LungeTime)
+	Net.broadcast("RexLunge", { x = st.x, y = st.y })
 end
 
 local function gulp(ps: PState)
@@ -248,10 +241,16 @@ local function gulp(ps: PState)
 	st.holding = ps
 	st.mode = "Hold"
 	st.spitAt = now + RC.GulpHold
+	-- the ball save is checked at gulp time: a saved gulp spits to the flipper and uses up the save
+	local saved = Sys.TableRules.saveActive(ps)
+	st.holdSaved = saved
+	if saved and ps.run then
+		ps.run.ballSaveUsed = true
+	end
 	ps.heldUntil = now + RC.GulpHold + 0.5
 	ps.heldAt = now
 	Sys.TableRules.wipeLanes(ps)
-	Net.broadcastNotGame1("Gulp", { victim = ps.id, x = st.x, y = st.y })
+	Net.broadcast("Gulp", { victim = ps.id, x = st.x, y = st.y, saved = saved })
 end
 
 local function release(ps: PState, vx: number, vy: number, rescuer: PState?)
@@ -261,23 +260,37 @@ local function release(ps: PState, vx: number, vy: number, rescuer: PState?)
 	Track.allowJump(ps, 1.5)
 	table.clear(ps.track)
 	if rescuer then
-		Net.broadcastNotGame1("RexRescue", { rescuer = rescuer.id, rescued = ps.id, x = st.x, y = st.y, vx = vx, vy = vy })
+		Net.broadcast("RexRescue", { rescuer = rescuer.id, rescued = ps.id, x = st.x, y = st.y, vx = vx, vy = vy })
 	else
-		Net.broadcastNotGame1("GulpSpit", { victim = ps.id, x = st.x, y = st.y, vx = vx, vy = vy })
+		Net.broadcast("GulpSpit", { victim = ps.id, x = st.x, y = st.y, vx = vx, vy = vy })
 	end
 end
 
 local function spit()
 	local ps = st.holding
+	local saved = st.holdSaved
 	st.holding = nil
+	st.holdSaved = false
 	resumeWander()
-	if not ps or ps.removed then
+	st.lungeReadyAt = Clock.now() + RC.LungeCooldown
+	if not ps or ps.removed or not ps.run then
 		return
 	end
-	local tx = if st.x < 0 then -RC.SpitTargetX else RC.SpitTargetX
-	local dx, dy = tx - st.x, RC.SpitTargetY - st.y
-	local d = math.max(1e-3, math.sqrt(dx * dx + dy * dy))
-	release(ps, dx / d * RC.SpitSpeed, dy / d * RC.SpitSpeed, nil)
+	if saved then
+		local tx = if st.x < 0 then -RC.SpitTargetX else RC.SpitTargetX
+		local dx, dy = tx - st.x, RC.SpitTargetY - st.y
+		local d = math.max(1e-3, math.sqrt(dx * dx + dy * dy))
+		release(ps, dx / d * RC.SpitSpeed, dy / d * RC.SpitSpeed, nil)
+		return
+	end
+	-- not saved: the ball is lost into the Tar Pit (one loss per ball, through the same path as a drain)
+	local now = Clock.now()
+	ps.heldUntil = 0
+	Track.allowJump(ps, 2)
+	table.clear(ps.track)
+	Net.broadcast("RexLoss", { victim = ps.id, x = st.x, y = st.y })
+	Sys.TableRules.loseBall(ps, "Rex", now, true)
+	ps.gulpImmuneUntil = now + RC.GulpImmunity
 end
 
 local function bonk(ps: PState)
@@ -292,8 +305,8 @@ local function bonk(ps: PState)
 	if run then
 		run.rexBonks += 1
 	end
-	Net.broadcastNotGame1("RexBonk", { player = ps.id, jackpot = amount, rampage = st.rampage })
-	Net.broadcastNotGame1("ServerBanner", { kind = "RexBonk", playerName = ps.name, amount = amount })
+	Net.broadcast("RexBonk", { player = ps.id, jackpot = amount, rampage = st.rampage })
+	Net.broadcast("ServerBanner", { kind = "RexBonk", playerName = ps.name, amount = amount })
 	if Sys.Daily then
 		Sys.Daily.count(ps, "REX_BONK", 1)
 	end
@@ -339,7 +352,6 @@ function Rex.setRampage(on: boolean)
 	else
 		st.huntTarget = nil
 		if st.alive and st.mode == "Rampage" then
-			st.revealed = false
 			resumeWander()
 		end
 	end
@@ -348,6 +360,7 @@ end
 function Rex.onGameEnd(ps: PState)
 	if st.holding == ps then
 		st.holding = nil
+		st.holdSaved = false
 		resumeWander()
 	end
 	if st.lungeTarget == ps then
@@ -364,7 +377,7 @@ end
 
 function Rex.step(dt: number)
 	local now = Clock.now()
-	-- Jackpot growth: while at least one non-AFK, non-game-1 player has a ball in play.
+	-- Jackpot growth: while at least one non-AFK player has a ball in play.
 	local anyPlaying = false
 	for _, ps in Registry.all() do
 		if not ps.afk and eligible(ps) and ps.run and ps.run.state == "Play" then
@@ -378,21 +391,22 @@ function Rex.step(dt: number)
 	if not st.alive then
 		if now >= st.respawnAt then
 			newLife(respawnWaypoint())
-			Net.broadcastNotGame1("RexRespawn", { x = st.x, y = st.y })
+			Net.broadcast("RexRespawn", { x = st.x, y = st.y })
 		end
 		return
 	end
-	-- Holding a gulped ball: chew, then spit.
+	-- Holding a gulped ball: chew, then spit (saved) or lose it (RexLoss).
 	if st.mode == "Hold" then
 		local h = st.holding
 		if not h or h.removed or not h.run then
 			st.holding = nil
+			st.holdSaved = false
 			resumeWander()
 		elseif now >= st.spitAt then
 			spit()
 		end
 	end
-	-- The balls the Rex can interact with.
+	-- The balls the Rex can interact with (in Play).
 	local targets = {}
 	for _, ps in Registry.all() do
 		if eligible(ps) and st.holding ~= ps then
@@ -402,38 +416,25 @@ function Rex.step(dt: number)
 			end
 		end
 	end
-	-- Reveal, bonk, gulp.
+	-- Bonk and gulp: any contact by a non-GIANT, non-immune ball gulps it (gdd 26.6).
 	for _, t in targets do
 		local r = Track.radius(t.ps)
-		if t.d - r <= Config.Ghost.RevealRange then
-			st.lastNearAt = now
-			if not st.revealed then
-				reveal(t.ps)
-			end
-		end
 		if t.ps.size == "Giant" then
 			if t.d <= BONK_RANGE then
 				bonk(t.ps)
 				return
 			end
-		elseif
-			(st.revealed or st.rampage)
-			and st.holding == nil
-			and now >= t.ps.gulpImmuneUntil
-			and t.ps.nest == nil
-			and (st.rampage or now >= st.revealedAt + (RC.GulpArmDelay or 0))
-		then
+		elseif st.holding == nil and now >= t.ps.gulpImmuneUntil and t.ps.nest == nil and now >= t.ps.heldUntil then
 			if t.d <= r + RC.BodyRadius then
 				gulp(t.ps)
 			end
 		end
 	end
 	-- Movement.
-	if st.mode == "Hold" then
+	if st.mode == "Hold" or st.pinned then
 		return
 	elseif st.rampage then
 		st.mode = "Rampage"
-		st.revealed = true
 		if now >= st.retargetAt then
 			st.retargetAt = now + RC.RampageRetarget
 			local best, bestD = nil, math.huge
@@ -455,52 +456,52 @@ function Rex.step(dt: number)
 	elseif st.mode == "Lunge" then
 		local tgt = st.lungeTarget
 		local s = tgt and Track.inPlay(tgt)
-		if s and now < st.lungeUntil then
+		if s and now < st.lungeUntil and now >= tgt.gulpImmuneUntil then
 			moveToward(s.x, s.y, RC.LungeSpeed, dt)
 			clampArea()
 		else
 			st.mode = "Wander"
 			st.lungeTarget = nil
+			st.lungeReadyAt = now + RC.LungeCooldown
 			local wp = Geo.nearestWaypoint(st.x, st.y, minWaypointY())
 			st.from, st.to = wp, wp
-			st.pauseUntil = now + 0.5
+			st.pauseUntil = 0
 		end
 	else
-		if st.revealed and now - st.lastNearAt >= RC.HideAfter then
-			st.revealed = false
+		-- Stalk the nearest non-GIANT, non-immune ball in Play within StalkRange; lunge when close.
+		local best, bestD = nil, math.huge
+		for _, t in targets do
+			if t.ps.size ~= "Giant" and now >= t.ps.gulpImmuneUntil and t.d <= RC.StalkRange and t.d < bestD then
+				best, bestD = t, t.d
+			end
 		end
-		wander(dt, now)
+		if best then
+			st.mode = "Stalk"
+			local surface = best.d - Track.radius(best.ps)
+			if surface <= RC.LungeRange and now >= st.lungeReadyAt then
+				lunge(best.ps)
+			else
+				moveToward(best.s.x, best.s.y, wanderSpeed(), dt)
+				clampArea()
+			end
+		else
+			if st.mode == "Stalk" then
+				st.mode = "Wander"
+				local wp = Geo.nearestWaypoint(st.x, st.y, minWaypointY())
+				st.from, st.to, st.prev = wp, wp, 0
+				st.pauseUntil = 0
+			end
+			wander(dt, now)
+		end
 	end
 end
 
--- The Rex entry in one viewer's ghost frame.
+-- The Rex entry in one viewer's ghost frame: rev 4, always present and visible (no prints, no reveal).
 function Rex.sampleFor(_ps: PState): any
-	local ps = _ps
 	if not st.alive then
 		return nil
 	end
-	local flags = 0
-	local flagged = st.revealed or st.rampage
-	local warm = flagged
-	local s = Track.latest(ps)
-	if s then
-		local d = math.sqrt((s.x - st.x) ^ 2 + (s.y - st.y) ^ 2) - Track.radius(ps)
-		-- F12/D3: warm only within tint range of the viewer's ball (or revealed / Rampage).
-		warm = warm or d <= Config.Ghost.TintRange + Config.Validation.PosSlack
-		flagged = flagged or d <= rumbleRange() + Config.Ghost.RexFlagExtraRange
-	end
-	if warm then
-		flags += F.Warm
-	end
-	if flagged then
-		flags += F.Rex
-		if st.revealed then
-			flags += F.Revealed
-		end
-		if st.rampage then
-			flags += F.RexVisible
-		end
-	end
+	local flags = F.Rex + F.Revealed + F.RexVisible
 	return { id = st.id, x = st.x, y = st.y, flags = flags, tier = 0, species = 0 }
 end
 

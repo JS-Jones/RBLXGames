@@ -31,7 +31,7 @@ Track.StateName = {
 	[7] = "Draining",
 } :: { [number]: string }
 Track.ReportFlag = { FlipHeld = 1, Nudging = 2, TouchFlipper = 4, Charging = 8 }
-Track.OrbFlag = { FlashBumperL = 1, FlashBumperR = 2, FlashNest = 4, FlashSlingL = 8, FlashSlingR = 16, FlipHit = 32, FlipHeld = 64 }
+Track.OrbFlag = { FlashBumperL = 1, FlashBumperR = 2, FlashNest = 4, FlashSlingL = 8, FlashSlingR = 16, FlipHit = 32, FlipHeld = 64, FlashBumperC = 128 }
 
 local V = Config.Validation
 local MAX_SPEED = Config.Physics.MaxSpeed

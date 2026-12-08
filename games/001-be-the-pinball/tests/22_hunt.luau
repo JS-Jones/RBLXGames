@@ -1,5 +1,5 @@
 --!strict
--- 22_hunt: ghost reveal and catch scoring through Game.Test (contract 6.2 RevealRequest / GhostCatch).
+-- 22_hunt: ghost reveal and catch scoring through Game.Test (contract 6.2 RevealRequest / GhostCatch), in a rev-4 round.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Config = require(RS.Shared.Config)
@@ -13,6 +13,7 @@ local function setup(): (any, number)
 	T.Init({ seed = 3, ambient = false })
 	local ps = T.AddFake({ name = "Hunter", gamesPlayed = 5 })
 	T.StartGame(ps)
+	T.PlaceRex(85, 300, false) -- parked and paused away from the hunt
 	T.Report(ps, -40, 90, 0, 0, "Play") -- far from the ghost
 	local id = T.SpawnGhost({ species = "Raptor", tier = 2, x = GX, y = GY })
 	T.ClearOutbox(ps)
@@ -89,6 +90,7 @@ test("assist: a second fake near the catch gets Assist and no points", function(
 	local b = T.AddFake({ name = "B", gamesPlayed = 5 })
 	T.StartGame(a)
 	T.StartGame(b)
+	T.PlaceRex(85, 300, false)
 	local id = T.SpawnGhost({ species = "Trike", tier = 1, x = GX, y = GY, revealed = true })
 	T.Report(b, GX + 10, GY, 0, 0, "Play")
 	T.Report(a, GX - 6, GY, 0, 0, "Play")
@@ -107,6 +109,7 @@ test("ambient ghosts: population fills and the ghost frame encodes for a viewer"
 	T.Init({ seed = 5, ambient = true })
 	local ps = T.AddFake({ name = "Watcher", gamesPlayed = 5 })
 	T.StartGame(ps)
+	T.PlaceRex(85, 300, false)
 	T.Advance(3)
 	local n = #Sys.Ghosts.list()
 	print("[hunt] ambient ghosts after 3 s: " .. n .. " (target " .. Sys.Ghosts.targetCount() .. ")")

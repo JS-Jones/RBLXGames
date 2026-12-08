@@ -208,6 +208,16 @@ function Ghosts.spawn(opts: {
 	}
 	table.insert(ghosts, g)
 	byId[g.id] = g
+	-- rev 4: a Legendary+ spawn gets a HUD callout (the Lure's only to its owner; shared ones to in-round players)
+	if g.tier >= GC.BeaconMinTier then
+		if g.owner then
+			Net.send(g.owner, "GhostCallout", { tier = g.tier, private = true })
+		else
+			Net.broadcast("GhostCallout", { tier = g.tier, private = false }, function(p)
+				return p.attrs.InRound == true
+			end)
+		end
+	end
 	return g.id
 end
 
@@ -222,6 +232,20 @@ end
 function Ghosts.targetCount(): number
 	local n = Registry.nonAfkCount()
 	return math.min(GC.MaxCount, GC.BaseCount + math.floor(n / 2) * GC.PerTwoPlayers)
+end
+
+-- rev 4 (gdd 26.4/26.7 + Producer ruling): Ghost Sense widens this player's tint range (85) and reveal range (40).
+local function senses(ps: PState): boolean
+	local run = ps.run
+	return run ~= nil and run.ability == "ab_ghostsense"
+end
+
+function Ghosts.revealRangeOf(ps: PState): number
+	return if senses(ps) then Config.Abilities.GhostSenseRevealRange else GC.RevealRange
+end
+
+function Ghosts.tintRangeOf(ps: PState): number
+	return if senses(ps) then Config.Abilities.GhostSenseTintRange else GC.TintRange
 end
 
 local function visibleTo(g: Ghost, ps: PState): boolean
@@ -305,7 +329,7 @@ function Ghosts.tryRevealRequest(ps: PState, id: number, x: number, y: number, _
 		return true, nil
 	end
 	local d = math.sqrt((x - g.x) ^ 2 + (y - g.y) ^ 2) - Track.claimRadius(ps)
-	if d > GC.RevealRange + Config.Validation.PosSlack then
+	if d > Ghosts.revealRangeOf(ps) + Config.Validation.PosSlack then
 		return false, "Far"
 	end
 	ps.revealRequested[id] = true
@@ -420,7 +444,11 @@ end
 function Ghosts.onFirstLaunch(ps: PState)
 	local kind = ps.data.lurePending
 	if type(kind) == "string" and kind ~= "" and lureOf(ps) == nil then
-		local delay = if kind == "Rare" then Config.Pity.RareLureDelay else 3
+		-- rev 4: the first round's Rare Lure comes FirstLureDelay s after the first launch (gdd 26.11)
+		local first = ps.run ~= nil and ps.run.game1
+		local delay = if kind == "Rare" and first then Config.Onboarding.FirstLureDelay
+			elseif kind == "Rare" then Config.Pity.RareLureDelay
+			else 3
 		table.insert(lureSchedule, { ps = ps, kind = kind, at = Clock.now() + delay })
 	end
 end
@@ -594,7 +622,7 @@ function Ghosts.step(dt: number)
 			for _, b in list do
 				if visibleTo(g, b.ps) then
 					local d = math.sqrt((b.x - g.x) ^ 2 + (b.y - g.y) ^ 2) - b.r
-					if d <= GC.RevealRange then
+					if d <= Ghosts.revealRangeOf(b.ps) then
 						Ghosts.reveal(g.id, b.ps)
 						break
 					end
@@ -617,19 +645,13 @@ function Ghosts.samplesFor(ps: PState): { HuntWire.GhostSample }
 	local out: { HuntWire.GhostSample } = {}
 	local lantern = now < ps.lanternUntil
 	local own = Track.latest(ps)
-	-- F12/D3: the warm hint only goes out within tint range of the viewer's ball (or once revealed), so the frame
-	-- doesn't leak rarity at any range.
-	local warmRange = Config.Ghost.TintRange + Config.Validation.PosSlack
+	-- rev 4 (gdd 26.7) stream rule: tier is sent if tier >= 3 (any range), once revealed, inside this viewer's tint
+	-- range (+ PosSlack), or by LANTERN. Species only once revealed or by LANTERN. The Warm flag is cut.
+	local tintRange = Ghosts.tintRangeOf(ps) + Config.Validation.PosSlack
 	local ownR = if own then Track.radius(ps) else 0
 	for _, g in ghosts do
 		if visibleTo(g, ps) then
 			local flags = 0
-			if Config.Rarity[g.tier].warm then
-				local near = own ~= nil and math.sqrt((own.x - g.x) ^ 2 + (own.y - g.y) ^ 2) - ownR <= warmRange
-				if g.revealed or near then
-					flags += F.Warm
-				end
-			end
 			if g.revealed then
 				flags += F.Revealed
 			end
@@ -649,12 +671,16 @@ function Ghosts.samplesFor(ps: PState): { HuntWire.GhostSample }
 			if not known and lantern and own then
 				known = math.sqrt((own.x - g.x) ^ 2 + (own.y - g.y) ^ 2) <= Config.Lantern.Radius
 			end
+			local showTier = known or g.tier >= GC.TierAnyRangeMin
+			if not showTier and own then
+				showTier = math.sqrt((own.x - g.x) ^ 2 + (own.y - g.y) ^ 2) - ownR <= tintRange
+			end
 			table.insert(out, {
 				id = g.id,
 				x = g.x,
 				y = g.y,
 				flags = flags,
-				tier = if known then g.tier else 0,
+				tier = if showTier then g.tier else 0,
 				species = if known then SPECIES_CODE[g.species] or 0 else 0,
 			})
 		end

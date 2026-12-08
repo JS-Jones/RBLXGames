@@ -17,7 +17,7 @@ type PState = Registry.PState
 local Score = {}
 
 -- Table sources count toward Validation.TablePointsPerSecMax (pre-multiplier, averaged over 3 s).
-local TABLE_SOURCES = { Bumper = true, Sling = true, Lane = true, LaneRelit = true }
+local TABLE_SOURCES = { Bumper = true, Sling = true, Lane = true, LaneRelit = true, Post = true, NestSkull = true }
 local CAP_WINDOW = 3
 
 export type Opts = { giant: boolean?, noMult: boolean?, noSurge: boolean?, echo: boolean?, x: number?, y: number? }

@@ -170,6 +170,8 @@ function TableRules.startGame(ps: PState): (boolean, string?)
 		kickbackCapped = false,
 		kickbackStale = false,
 		lostBall = 0,
+		lastBumpBy = 0,
+		lastBumpAt = -100,
 		ability = if type(ps.data.equippedAbility) == "string" then ps.data.equippedAbility else "",
 	}
 	ps.run = run
@@ -207,6 +209,8 @@ function TableRules.onLaunch(ps: PState, charge: number, inWindow: boolean): (bo
 	local now = Clock.now()
 	run.state = "Play"
 	run.launchAt = now
+	-- rev 4: 10 s of gulp immunity after every launch or relaunch
+	ps.gulpImmuneUntil = math.max(ps.gulpImmuneUntil, now + Config.Rex.GulpImmunity)
 	run.skillEligible = inWindow and not run.relaunchNoSkill and run.skillLane > 0
 	run.relaunchNoSkill = false
 	run.scoredSinceLaunch = false
@@ -280,6 +284,58 @@ function TableRules.onFlipHit(ps: PState, side: string, perfect: boolean, x: num
 	return true, nil
 end
 
+-- rev 4 (gdd 26.10): every scoring hit shares the 15/s cap (arrival time) and needs a moving ball on the server's
+-- track near its t (no farming by resting on a post).
+local function hitAllowed(ps: PState, t: number): (boolean, string?)
+	local slow = true
+	local seen = false
+	for i = #ps.track, 1, -1 do
+		local s = ps.track[i]
+		if math.abs(s.t - t) <= 0.35 then
+			seen = true
+			if s.vx * s.vx + s.vy * s.vy >= V.HitMinSpeed * V.HitMinSpeed then
+				slow = false
+				break
+			end
+		end
+	end
+	if seen and slow then
+		return false, "Slow"
+	end
+	if not RateLimit.window(ps, "HitAll", V.HitMaxPerSec, 1) then
+		return false, "Rate"
+	end
+	return true, nil
+end
+
+function TableRules.onPost(ps: PState, id: string, x: number, y: number, t: number): (boolean, string?)
+	local run = ps.run
+	if not run or run.state ~= "Play" then
+		return false, "State"
+	end
+	local c = Geo.posts[id]
+	if not c then
+		return false, "BadArg"
+	end
+	local dx, dy = x - c.x, y - c.y
+	if math.sqrt(dx * dx + dy * dy) > c.r + Track.claimRadius(ps) + V.ElementSlack then
+		return false, "Far"
+	end
+	local PO = (Config :: any).Post or { Points = 25, Cooldown = 0.12 }
+	local key = "post:" .. id
+	local lastT = run.bumperT[key]
+	if lastT and t < lastT + PO.Cooldown - V.BumperCooldownSlack then
+		return false, "Rate"
+	end
+	local ok, why = hitAllowed(ps, t)
+	if not ok then
+		return false, why
+	end
+	run.bumperT[key] = t
+	Score.add(ps, PO.Points, "Post", { x = x, y = y })
+	return true, nil
+end
+
 function TableRules.onBumper(ps: PState, id: string, x: number, y: number, t: number): (boolean, string?)
 	local run = ps.run
 	if not run or run.state ~= "Play" then
@@ -301,12 +357,26 @@ function TableRules.onBumper(ps: PState, id: string, x: number, y: number, t: nu
 	if not RateLimit.window(ps, "BumperAll", V.BumperMaxPerSec, 1) then
 		return false, "Rate"
 	end
+	local okHit, whyHit = hitAllowed(ps, t)
+	if not okHit then
+		return false, whyHit
+	end
 	run.bumperT[id] = t
 	touched(run)
-	local flag = if id == "L" then Track.OrbFlag.FlashBumperL elseif id == "R" then Track.OrbFlag.FlashBumperR else Track.OrbFlag.FlashNest
+	local flag = if id == "L"
+		then Track.OrbFlag.FlashBumperL
+		elseif id == "R" then Track.OrbFlag.FlashBumperR
+		elseif id == "C" then Track.OrbFlag.FlashBumperC
+		else Track.OrbFlag.FlashNest
 	ps.orbFlags = bit32.bor(ps.orbFlags, flag)
 	local giant = ps.size == "Giant"
-	Score.add(ps, Config.Bumper.Points, "Bumper", { giant = giant, x = x, y = y })
+	if id == "Nest" then
+		-- rev 4: the Nest Skull pays 250 (gdd 26.10)
+		local NS = (Config :: any).NestSkull
+		Score.add(ps, if NS then NS.Points else 250, "NestSkull", { x = x, y = y })
+	else
+		Score.add(ps, Config.Bumper.Points, "Bumper", { giant = giant, x = x, y = y })
+	end
 	if giant then
 		run.giantBumpers += 1
 		if Sys.Daily then
@@ -316,7 +386,7 @@ function TableRules.onBumper(ps: PState, id: string, x: number, y: number, t: nu
 	return true, nil
 end
 
-function TableRules.onSling(ps: PState, side: string, x: number, y: number, _t: number): (boolean, string?)
+function TableRules.onSling(ps: PState, side: string, x: number, y: number, t: number): (boolean, string?)
 	local run = ps.run
 	if not run or run.state ~= "Play" then
 		return false, "State"
@@ -328,6 +398,10 @@ function TableRules.onSling(ps: PState, side: string, x: number, y: number, _t: 
 	end
 	if not RateLimit.window(ps, "Sling" .. side, 1, 0.15) then
 		return false, "Rate"
+	end
+	local okHit, whyHit = hitAllowed(ps, t)
+	if not okHit then
+		return false, whyHit
 	end
 	touched(run)
 	ps.orbFlags = bit32.bor(ps.orbFlags, if side == "L" then Track.OrbFlag.FlashSlingL else Track.OrbFlag.FlashSlingR)
@@ -451,14 +525,16 @@ end
 
 -- rev 4 (contract 16.2): the ONE place a ball is lost. Idempotent per run.ballNumber (a gulp and a drain of the same
 -- ball cost one). cause "Drain" | "Rex". Returns true if Balls went down (false if saved, already lost, or no run).
-function TableRules.loseBall(ps: PState, cause: string, t: number): boolean
+function TableRules.loseBall(ps: PState, cause: string, t: number, noSave: boolean?): boolean
 	local run = ps.run
 	if not run or run.lostBall == run.ballNumber then
 		return false
 	end
 	local lossT = math.min(t, Clock.now())
-	local inSave = not run.ballSaveUsed and lossT - run.launchAt <= ballSaveTime(run)
+	-- noSave: the Rex already checked the save at gulp time
+	local inSave = not noSave and not run.ballSaveUsed and lossT - run.launchAt <= ballSaveTime(run)
 	if inSave then
+		run.lastBumpBy = 0 -- a saved loss never pays a KNOCKOUT
 		run.ballSaveUsed = true
 		run.state = "Plunger"
 		run.relaunchNoSkill = true
@@ -468,6 +544,9 @@ function TableRules.loseBall(ps: PState, cause: string, t: number): boolean
 		return false
 	end
 	run.lostBall = run.ballNumber
+	if Sys.Pvp then
+		Sys.Pvp.onLoss(ps, run, lossT)
+	end
 	run.multiplier = 1
 	run.perfectStreak = 0
 	if run.kickbackArmed then

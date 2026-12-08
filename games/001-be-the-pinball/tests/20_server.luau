@@ -1,6 +1,6 @@
 --!strict
--- 20_server: server table rules through Game.Test (contract 12.4): bumper validation, ball flow, ball save, ROAR,
--- kickback, Play again, game-1 save rule. Fake clock, fake players, no Heartbeat.
+-- 20_server: server table rules through Game.Test (contract 12.4, rev 4 section 16): claim validation, scoring, ball
+-- save, ROAR, kickback, rate limits, challenges, the warm flag. Round flow and Balls/OUT live in 23_round.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Config = require(RS.Shared.Config)
@@ -12,6 +12,7 @@ local function fresh(gamesPlayed: number?): any
 	T.Init({ seed = 1, ambient = false })
 	local ps = T.AddFake({ name = "QA", gamesPlayed = gamesPlayed or 5 })
 	T.StartGame(ps)
+	T.PlaceRex(85, 300, false) -- parked and paused far from every test position (gulps are S2's 23/24 tests)
 	return ps
 end
 
@@ -48,12 +49,16 @@ local function relaunch(ps: any)
 	T.Report(ps, 0, 150, 0, 0, "Play")
 end
 
-test("StartGame: GameStart + BallReady 1, run in Play", function()
+test("StartGame: round entry, GameStart + BallReady 1, Balls 3/3, run in Play", function()
 	local ps = fresh()
 	expect(count(ps, "GameStart") == 1, "GameStart count " .. count(ps, "GameStart"))
 	local br = T.Outbox(ps, "BallReady")
 	expect(#br == 1 and br[1].payload.ballNumber == 1, "BallReady 1 missing")
-	expect(br[1].payload.totalBalls == 3, "totalBalls " .. tostring(br[1].payload.totalBalls))
+	expect(br[1].payload.totalBalls == Config.Round.Balls, "totalBalls " .. tostring(br[1].payload.totalBalls))
+	local at, st = T.Balls(ps)
+	expect(at == 3 and st == 3, "Balls " .. at .. "/" .. st)
+	expect(ps.attrs.InRound == true and ps.attrs.Out == false, "InRound/Out attributes")
+	expect(T.RoundState().state == "Playing", "round not Playing")
 	expect(ps.run and ps.run.state == "Play", "run state " .. tostring(ps.run and ps.run.state))
 	expectNoErrors()
 end)
@@ -115,40 +120,6 @@ test("the 13th bumper hit in one second is dropped", function()
 	end
 	expect(accepted == 12, "accepted " .. accepted .. " of 13: " .. table.concat(results, ","))
 	expect(results[13] ~= "ok", "13th accepted")
-	expectNoErrors()
-end)
-
-test("3 drains: BallReady 2 and 3, then GameOver + FossilsEarned", function()
-	local ps = fresh(5)
-	T.Advance(Config.Game.BallSave + 1) -- past ball save
-	T.ClearOutbox(ps)
-	local ok, why = drain(ps)
-	expect(ok, "drain 1: " .. tostring(why))
-	local br = T.Outbox(ps, "BallReady")
-	expect(#br == 1 and br[1].payload.ballNumber == 2 and br[1].payload.ballsLeft == 2, "BallReady 2 wrong")
-	expect(count(ps, "BallSave") == 0, "ball save outside the save window")
-	relaunch(ps)
-	T.Advance(Config.Game.BallSave + 1)
-	ok, why = drain(ps)
-	expect(ok, "drain 2: " .. tostring(why))
-	br = T.Outbox(ps, "BallReady")
-	expect(#br == 2 and br[2].payload.ballNumber == 3 and br[2].payload.ballsLeft == 1, "BallReady 3 wrong")
-	relaunch(ps)
-	hitBumper(ps, "L")
-	local score = ps.run.score
-	T.Advance(Config.Game.BallSave + 1)
-	ok, why = drain(ps)
-	expect(ok, "drain 3: " .. tostring(why))
-	expect(ps.run == nil, "run still exists after the last drain")
-	local go = T.Outbox(ps, "GameOver")
-	expect(#go == 1, "GameOver count " .. #go)
-	expect(go[1].payload.score == score, "GameOver score " .. tostring(go[1].payload.score) .. " want " .. score)
-	expect(count(ps, "FossilsEarned") == 1, "FossilsEarned missing")
-	expect(#T.Outbox(ps, "BallReady") == 2, "extra BallReady after the last ball")
-	expect(ps.data.gamesPlayed == 6, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
-	-- a drain claim after game over is rejected, not an error
-	local ok4 = T.Play(ps, "Drain", 0, 8)
-	expect(not ok4, "drain accepted with no game")
 	expectNoErrors()
 end)
 
@@ -222,85 +193,6 @@ test("kickback: rejected unarmed, fires once when armed", function()
 	expectNoErrors()
 end)
 
-test("Play again after GameOver starts a fresh game", function()
-	local ps = fresh(5)
-	ps.run.ballsLeft = 1
-	T.Advance(Config.Game.BallSave + 1)
-	drain(ps)
-	expect(ps.run == nil, "game did not end")
-	T.ClearOutbox(ps)
-	local res = T.Hub(ps, "Play")
-	expect(res.ok, "Hub Play rejected: " .. tostring(res.reason))
-	expect(ps.run ~= nil and ps.run.score == 0 and ps.run.ballsLeft == 3 and ps.run.multiplier == 1, "new run not fresh")
-	local br = T.Outbox(ps, "BallReady")
-	expect(#br == 1 and br[1].payload.ballNumber == 1, "BallReady 1 for the new game missing")
-	-- Play while in a game is refused
-	local res2 = T.Hub(ps, "Play")
-	expect(not res2.ok, "second Play accepted while in game")
-	-- launch and score in game 2
-	relaunch(ps)
-	local ok = hitBumper(ps, "L")
-	expect(ok, "bumper rejected in the second game")
-	expectNoErrors()
-end)
-
-test("game 1: drains are saved until the Echo bonk, then count", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
-	expect(ps.attrs.Game1 == true, "Game1 attribute not set for a new player")
-	T.StartGame(ps)
-	expect(ps.run and ps.run.game1, "run not game1")
-	for i = 1, 4 do
-		T.Advance(Config.Game.BallSaveGame1 + 1)
-		local ok, why = drain(ps)
-		expect(ok, "game1 drain " .. i .. ": " .. tostring(why))
-		expect(ps.run.ballsLeft == 3, "game1 lost a ball before the Echo (drain " .. i .. ")")
-		relaunch(ps)
-	end
-	-- the Echo bonk: needs Giant
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	local ok, why = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
-	expect(not ok and why == "Size", "EchoBonk accepted while Normal: " .. tostring(why))
-	T.SetSize(ps, "Giant", 10)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	ok, why = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
-	expect(ok, "EchoBonk rejected: " .. tostring(why))
-	expect(ps.run.echoPoints == Config.Rex.EchoPoints, "echoPoints " .. ps.run.echoPoints)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	ok = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
-	expect(not ok, "EchoBonk accepted twice")
-	for i = 1, 3 do
-		T.Advance(Config.Game.BallSaveGame1 + 1)
-		drain(ps)
-		if ps.run then
-			relaunch(ps)
-		end
-	end
-	expect(ps.run == nil, "game 1 did not end after 3 drains post-Echo")
-	local go = T.Outbox(ps, "GameOver")
-	expect(#go == 1, "GameOver count " .. #go)
-	expect(go[1].payload.isNewBest == false, "game 1 flagged NEW BEST")
-	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
-	expect((ps.data.bestScore or 0) == 0, "game 1 set bestScore " .. tostring(ps.data.bestScore))
-	expect((ps.attrs.Best or 0) == 0, "game 1 set the Best attribute " .. tostring(ps.attrs.Best))
-	expect(#ps.data.recentGames == 0, "game 1 recorded in recentGames")
-	expect(not ps.run, "run still open")
-	-- game 2: the first real best
-	local res = T.Hub(ps, "Play")
-	expect(res.ok and not ps.run.game1, "game 2 did not start as a normal game")
-	relaunch(ps)
-	hitBumper(ps, "L")
-	ps.run.ballsLeft = 1
-	T.Advance(Config.Game.BallSave + 1)
-	T.ClearOutbox(ps)
-	drain(ps)
-	local go2 = T.Outbox(ps, "GameOver")
-	expect(#go2 == 1 and go2[1].payload.isNewBest == true, "game 2 GameOver isNewBest ~= true")
-	expect(ps.data.bestScore > 0 and ps.attrs.Best == ps.data.bestScore, "game 2 best not stored")
-	expect(#ps.data.recentGames == 1, "game 2 not in recentGames")
-	expectNoErrors()
-end)
-
 test("spam: 200 Play calls in one tick are rate-limited, no errors", function()
 	local ps = fresh(5)
 	local accepted = 0
@@ -346,67 +238,6 @@ test("QA-01: a Spine Ramp ride (reports out on the ramp path) gives no strikes; 
 	expectNoErrors()
 end)
 
-local function keepActive(ps: any, seconds: number)
-	local t = 0
-	while t < seconds do
-		T.Play(ps, "Input")
-		T.Report(ps, 0, 150, 0, 0, "Play")
-		T.Advance(math.min(5, seconds - t))
-		t += 5
-	end
-end
-
-test("QA-05: game 1 without GROW ends normally after EchoFallbackGameCap", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
-	T.StartGame(ps)
-	local O = Config.Onboarding
-	keepActive(ps, 60)
-	drain(ps)
-	expect(ps.run and ps.run.ballsLeft == 3, "a game-1 drain before the cap lost a ball")
-	relaunch(ps)
-	keepActive(ps, O.EchoFallbackGameCap)
-	expect(ps.run ~= nil, "game 1 ended by AFK despite input")
-	for _ = 1, 3 do
-		T.Advance(Config.Game.BallSaveGame1 + 1)
-		T.Play(ps, "Input")
-		drain(ps)
-		if ps.run then
-			relaunch(ps)
-		end
-	end
-	expect(ps.run == nil, "game 1 did not end after 3 drains past the cap")
-	expect(#T.Outbox(ps, "GameOver") == 1, "GameOver missing")
-	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
-	expectNoErrors()
-end)
-
-test("QA-05: game 1 with GROW but no Echo bonk ends after EchoFallbackAfter", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New2", gamesPlayed = 0 })
-	T.StartGame(ps)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	local ok, why = T.Play(ps, "TutorialCatch", 0, 152, 0, 150)
-	expect(ok, "TutorialCatch: " .. tostring(why))
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	ok, why = T.Play(ps, "TutorialGrow", 0, 150)
-	expect(ok, "TutorialGrow: " .. tostring(why))
-	local O = Config.Onboarding
-	keepActive(ps, O.TutorialGrowTime + O.EchoFallbackAfter + 35)
-	expect(ps.run ~= nil, "run gone early")
-	for _ = 1, 3 do
-		T.Advance(Config.Game.BallSaveGame1 + 1)
-		T.Play(ps, "Input")
-		drain(ps)
-		if ps.run then
-			relaunch(ps)
-		end
-	end
-	expect(ps.run == nil, "game 1 did not end after GROW + fallback")
-	expect(ps.data.gamesPlayed == 1, "gamesPlayed " .. tostring(ps.data.gamesPlayed))
-	expectNoErrors()
-end)
-
 test("QA-06: a Play handler error lands in Sys.errors", function()
 	local ps = fresh(5)
 	local TR = Sys.TableRules
@@ -428,36 +259,6 @@ local function fireKickback(ps: any, side: string): (boolean, string?)
 	T.Report(ps, kx, ky, 0, -60, "Play")
 	return T.Play(ps, "KickbackFire", side, kx, ky)
 end
-
-test("round 2: game-1 kickback cap per launch, reset on the next launch", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
-	T.StartGame(ps)
-	expect(ps.run.kickbackUnlimited, "game 1 kickback not unlimited")
-	local cap = Config.Onboarding.Game1KickbackCap
-	T.ClearOutbox(ps)
-	for i = 1, cap do
-		T.Advance(0.6)
-		T.Play(ps, "Input")
-		local ok, why = fireKickback(ps, if i % 2 == 0 then "L" else "R")
-		expect(ok, "kickback " .. i .. " rejected: " .. tostring(why))
-	end
-	T.Advance(0.6)
-	local ok, why = fireKickback(ps, "L")
-	expect(not ok and why == "NotArmed", "kickback " .. (cap + 1) .. ": " .. tostring(ok) .. " " .. tostring(why))
-	local ev = T.Outbox(ps, "KickbackArmed")
-	expect(#ev >= 1 and ev[#ev].payload.armed == false, "KickbackArmed(false) not sent at the cap")
-	-- a game-1 drain is saved; the next launch relights
-	drain(ps)
-	expect(ps.run.state == "Plunger", "game-1 drain not saved")
-	T.ClearOutbox(ps)
-	relaunch(ps)
-	ev = T.Outbox(ps, "KickbackArmed")
-	expect(#ev >= 1 and ev[#ev].payload.armed == true, "kickback not relit after the launch")
-	ok, why = fireKickback(ps, "L")
-	expect(ok, "kickback after relaunch rejected: " .. tostring(why))
-	expectNoErrors()
-end)
 
 test("round 2: kickbacks unlight after NoScoreDrainAfter s without score, relight on the next score", function()
 	local ps = fresh(5)
@@ -493,56 +294,6 @@ test("round 2: kickbacks unlight after NoScoreDrainAfter s without score, religh
 	expect(#ev >= 1 and ev[#ev].payload.armed == true, "kickback not relit after a score")
 	ok, why = fireKickback(ps, "L")
 	expect(ok, "relit kickback rejected: " .. tostring(why))
-	expectNoErrors()
-end)
-
-test("round 3: game-1 unlimited kickbacks end at the Echo bonk", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
-	T.StartGame(ps)
-	expect(ps.run.kickbackUnlimited, "game 1 kickback not unlimited")
-	T.SetSize(ps, "Giant", 10)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	T.ClearOutbox(ps)
-	local ok, why = T.Play(ps, "EchoBonk", 0, 160, 0, 150)
-	expect(ok, "EchoBonk: " .. tostring(why))
-	expect(not ps.run.kickbackUnlimited, "still unlimited after the Echo")
-	local ev = T.Outbox(ps, "KickbackArmed")
-	expect(#ev >= 1 and ev[#ev].payload.armed == false, "KickbackArmed(false) not sent at the Echo")
-	T.Advance(0.6)
-	ok, why = fireKickback(ps, "L")
-	expect(not ok and why == "NotArmed", "kickback after the Echo: " .. tostring(why))
-	expectNoErrors()
-end)
-
-test("round 3: a refused tutorial beat sends TutorialAck{ok=false}", function()
-	T.Init({ seed = 1, ambient = false })
-	local ps = T.AddFake({ name = "New", gamesPlayed = 0 })
-	T.StartGame(ps)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	T.ClearOutbox(ps)
-	local ok = T.Play(ps, "TutorialCatch", 0, 200, 0, 150) -- 50 studs away: Far
-	expect(not ok, "far TutorialCatch accepted")
-	local ack = T.Outbox(ps, "TutorialAck")
-	expect(#ack == 1 and ack[1].payload.ok == false and ack[1].payload.step == "Catch", "no TutorialAck{ok=false, step=Catch}")
-	-- re-armed: a valid catch now succeeds
-	T.Advance(0.5)
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	ok = T.Play(ps, "TutorialCatch", 0, 154, 0, 150)
-	expect(ok, "valid TutorialCatch after a refusal rejected")
-	-- a Grow claim from outside the table is refused with an ack; a valid one then succeeds
-	T.ClearOutbox(ps)
-	ok = T.Play(ps, "TutorialGrow", 500, 150)
-	expect(not ok, "out-of-bounds TutorialGrow accepted")
-	ack = T.Outbox(ps, "TutorialAck")
-	expect(#ack == 1 and ack[1].payload.ok == false and ack[1].payload.step == "Grow", "no TutorialAck{ok=false, step=Grow}")
-	T.Report(ps, 0, 150, 0, 0, "Play")
-	ok = T.Play(ps, "TutorialGrow", 0, 150)
-	expect(ok, "valid TutorialGrow after a refusal rejected")
-	-- out-of-order / already-done beats answer "Done" with no ack (no retry needed)
-	T.ClearOutbox(ps)
-	ok = T.Play(ps, "TutorialCatch", 0, 154, 0, 150)
-	expect(not ok and #T.Outbox(ps, "TutorialAck") == 0, "a repeated Catch was acked or accepted")
 	expectNoErrors()
 end)
 

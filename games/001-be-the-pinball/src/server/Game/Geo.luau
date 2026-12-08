@@ -18,7 +18,10 @@ Geo.bumpers = {
 	L = { x = -34, y = 198, r = 9 },
 	R = { x = 34, y = 198, r = 9 },
 	Nest = { x = 0, y = 228, r = 13 },
+	C = { x = 0, y = 165, r = 8 }, -- rev 4 BumperC
 } :: { [string]: Circle }
+-- rev 4: every Layout circle of kind "Post" (sling posts, separators, ramp posts), by id; each scores (gdd 26.10)
+Geo.posts = {} :: { [string]: Circle }
 Geo.slings = {
 	L = { a = Vector2.new(-60, 104), b = Vector2.new(-60, 70), c = Vector2.new(-40, 58) },
 	R = { a = Vector2.new(60, 104), b = Vector2.new(60, 70), c = Vector2.new(40, 58) },
@@ -119,7 +122,7 @@ local function load()
 	local ok2, err = pcall(function()
 		Geo.bounds = readBox(L.bounds, Geo.bounds)
 		if type(L.bumpers) == "table" then
-			for _, k in { "L", "R", "Nest" } do
+			for _, k in { "L", "R", "Nest", "C" } do
 				Geo.bumpers[k] = readCircle(L.bumpers[k], Geo.bumpers[k])
 			end
 		end
@@ -182,6 +185,13 @@ local function load()
 			end
 		end
 		Geo.rexArea = readBox(L.rexArea, Geo.rexArea)
+		if type(L.circles) == "table" then
+			for _, c in L.circles do
+				if type(c) == "table" and c.kind == "Post" and type(c.id) == "string" then
+					Geo.posts[c.id] = readCircle(c, { x = 0, y = 0, r = 2 })
+				end
+			end
+		end
 		if typeof(L.plungerRest) == "Vector2" then
 			Geo.plungerRest = L.plungerRest
 		end
