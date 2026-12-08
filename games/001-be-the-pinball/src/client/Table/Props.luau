@@ -80,6 +80,7 @@ local function bind(world: Instance)
 	end
 	flashGroups.BumperL = collect(tbl:FindFirstChild("BumperL"), { "KickRing", "EyeL", "EyeR" })
 	flashGroups.BumperR = collect(tbl:FindFirstChild("BumperR"), { "KickRing", "EyeL", "EyeR" })
+	flashGroups.BumperC = collect(tbl:FindFirstChild("BumperC"), { "KickRing", "EyeL", "EyeR" })
 	local nest = tbl:FindFirstChild("NestSkull")
 	flashGroups.BumperNest = collect(nest, { "KickRing" })
 	nestEyes = collect(nest, { "EyeL", "EyeR" })

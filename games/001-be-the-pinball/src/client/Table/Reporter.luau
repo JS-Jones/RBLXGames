@@ -52,6 +52,11 @@ function Reporter.busFromEvent(ev: Sim.SimEvent): (string?, { [string]: any }?)
 		return "FlipHit", { side = ev.side, perfect = ev.perfect == true }
 	elseif kind == "BumperHit" then
 		return "BumperHit", { bumperId = ev.id, giant = Sim.isGiant(sim), tiny = Sim.isTiny(sim) }
+	elseif kind == "SkullHit" then
+		-- the Nest Skull keeps its Bus name (bumperId "Nest"), so the existing juice and ding still fire
+		return "BumperHit", { bumperId = "Nest", giant = Sim.isGiant(sim), tiny = Sim.isTiny(sim) }
+	elseif kind == "PostHit" then
+		return "PostHit", { postId = ev.id, giant = Sim.isGiant(sim), tiny = Sim.isTiny(sim) }
 	elseif kind == "SlingHit" then
 		return "SlingHit", { side = ev.side }
 	elseif kind == "LaneRoll" then
@@ -89,6 +94,8 @@ local function localEffects(ev: Sim.SimEvent)
 		Ctx.drainAt = os.clock()
 	elseif kind == "BumperHit" then
 		Ctx.flash("Bumper" .. tostring(ev.id))
+	elseif kind == "SkullHit" then
+		Ctx.flash("BumperNest")
 	elseif kind == "SlingHit" then
 		Ctx.flash("Sling" .. tostring(ev.side))
 	elseif kind == "FlipHit" then

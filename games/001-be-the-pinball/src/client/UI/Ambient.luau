@@ -10,7 +10,14 @@
 	(RampEnter / RampRun) it runs faster with a longer, brighter tail.
 	Attract trail: while your ball isn't in play (hub, intro, plunger), every ~8 s a faint line of 6 ghost footprints
 	walks across the ghost zone and fades (it shows the twist before the launch). Never during play.
-	One Heartbeat loop for everything; Transparency is written only when it changes.
+	Neon signs (World/NeonSigns, World/Lobby; GDD 26.9), per viewer:
+	  - RoarSign panels: lit lane = full Neon; unlit letters blink at 0.5 Hz (T 0.2 <-> 0.7); 6 Hz flash for 1.5 s on
+	    RoarComplete.
+	  - JackpotSign: JackpotText shows GameState.Jackpot; its "Glow" parts pulse gold at 1 Hz while any player is GIANT.
+	  - RampSign: RampText reads Signs.RampArrow; for Ramp.ComboWindow s after your RampRun it reads Signs.RampCombo and
+	    its "Glow" parts flash at 3 Hz.
+	  - CountdownSign: CountdownText mirrors the round clock (Round.NextRound / Round.Live / Cycle.Phases.Results).
+	One Heartbeat loop for everything; Transparency and Text are written only when they change.
 
 	Ambient.Start()
 ]]
@@ -21,8 +28,13 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Players = game:GetService("Players")
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Content = require(Shared:WaitForChild("Content"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local Format = require(script.Parent.Format)
 
 local Ctx = require(script.Parent.Ctx)
 
@@ -302,6 +314,163 @@ local function updateTrail(t: number)
 	end
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Neon signs
+---------------------------------------------------------------------------------------------------------------------
+type Neon = { part: BasePart, base: number, shown: number }
+local roarPanels: { { part: BasePart, index: number, base: number, shown: number } } = {}
+local jackpotGlows: { Neon } = {}
+local rampGlows: { Neon } = {}
+local jackpotText: TextLabel? = nil
+local rampText: TextLabel? = nil
+local countdownText: TextLabel? = nil
+local lit = { false, false, false, false }
+local roarFlashUntil = 0
+local comboUntil = 0
+local anyGiant = false
+local slowAt = 0
+
+local function setT(n: { part: BasePart, shown: number }, t: number)
+	t = math.floor(t * 20 + 0.5) / 20
+	if t ~= n.shown then
+		n.shown = t
+		n.part.Transparency = t
+	end
+end
+
+local function setText(label: TextLabel?, text: string)
+	if label and label.Text ~= text then
+		label.Text = text
+	end
+end
+
+local function findLabel(root: Instance, name: string): TextLabel?
+	local l = root:FindFirstChild(name, true)
+	return if l and l:IsA("TextLabel") then l else nil
+end
+
+local function glowsOf(root: Instance, into: { Neon })
+	for _, d in root:GetDescendants() do
+		if d.Name == "Glow" and d:IsA("BasePart") then
+			table.insert(into, { part = d, base = d.Transparency, shown = d.Transparency })
+		end
+	end
+end
+
+local function addRoar(inst: Instance)
+	if not inst:IsA("BasePart") then
+		return
+	end
+	local idx = inst:GetAttribute("Index")
+	if type(idx) ~= "number" then
+		return
+	end
+	table.insert(roarPanels, {
+		part = inst,
+		index = idx,
+		base = num(inst:GetAttribute("BaseTransparency"), 0.7),
+		shown = inst.Transparency,
+	})
+end
+
+local function bindSigns()
+	for _, inst in CollectionService:GetTagged("RoarSign") do
+		addRoar(inst)
+	end
+	CollectionService:GetInstanceAddedSignal("RoarSign"):Connect(addRoar)
+	local function bindJackpot(m: Instance)
+		jackpotText = findLabel(m, "JackpotText")
+		table.clear(jackpotGlows)
+		glowsOf(m, jackpotGlows)
+	end
+	local function bindRamp(m: Instance)
+		rampText = findLabel(m, "RampText")
+		table.clear(rampGlows)
+		glowsOf(m, rampGlows)
+	end
+	local function bindCountdown(m: Instance)
+		countdownText = findLabel(m, "CountdownText")
+	end
+	for tag, fn in { JackpotSign = bindJackpot, RampSign = bindRamp, CountdownSign = bindCountdown } do
+		for _, inst in CollectionService:GetTagged(tag) do
+			fn(inst)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(fn)
+	end
+end
+
+local function roundState(): string
+	local st = Ctx.gameState("RoundState")
+	if st == "Lobby" then
+		return "Intermission"
+	elseif st == "Play" then
+		return "Playing"
+	end
+	return if type(st) == "string" then st else ""
+end
+
+-- the slow parts (text, any-GIANT scan) at 4 Hz
+local function updateSlow()
+	anyGiant = false
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Size") == "Giant" then
+			anyGiant = true
+			break
+		end
+	end
+	local jp = Ctx.gameState("Jackpot")
+	setText(jackpotText, Format.commas(if type(jp) == "number" then jp else 0))
+	local combo = os.clock() < comboUntil
+	setText(
+		rampText,
+		if combo
+			then Format.fill(Content.Signs.RampCombo, Format.commas(Config.Ramp.ComboPoints))
+			else Format.fill(Content.Signs.RampArrow, Format.commas(Config.Ramp.Points))
+	)
+	local endsAt = Ctx.gameState("RoundEndsAt")
+	local st = roundState()
+	if countdownText and type(endsAt) == "number" and st ~= "" then
+		local mmss = Format.countdown(math.max(0, endsAt - Ctx.serverNow()), Content.Cycle.Countdown)
+		local text = if st == "Intermission"
+			then Format.fill(Content.Round.NextRound, mmss)
+			elseif st == "Results" then (Content.Cycle :: any).Phases.Results
+			else Format.fill(Content.Round.Live, mmss)
+		setText(countdownText, text)
+	end
+end
+
+local function updateSigns(t: number)
+	if t >= slowAt then
+		slowAt = t + 0.25
+		updateSlow()
+	end
+	-- R-O-A-R
+	local flash = t < roarFlashUntil
+	local flashOn = (t * 6) % 1 < 0.5
+	local blink = 0.45 + 0.25 * math.cos(t * math.pi) -- 0.5 Hz: 0.2 <-> 0.7
+	for _, p in roarPanels do
+		local want
+		if flash then
+			want = if flashOn then 0 else p.base
+		elseif lit[p.index] then
+			want = 0
+		else
+			want = blink
+		end
+		setT(p, want)
+	end
+	-- jackpot: 1 Hz gold pulse while anyone is GIANT
+	for _, g in jackpotGlows do
+		setT(g, if anyGiant then 0.35 + 0.35 * math.cos(t * math.pi * 2) else g.base)
+	end
+	-- ramp: 3 Hz flash while a combo is lit
+	local combo = t < comboUntil
+	local rampOn = (t * 3) % 1 < 0.5
+	for _, g in rampGlows do
+		setT(g, if combo then (if rampOn then 0 else 0.8) else g.base)
+	end
+end
+
 function Ambient.Start()
 	for _, inst in CollectionService:GetTagged(TAG) do
 		add(inst)
@@ -320,6 +489,32 @@ function Ambient.Start()
 	Ctx.on("RampEnter", boost)
 	Ctx.on("RampRun", boost)
 	nextTrailAt = os.clock() + 3
+	bindSigns()
+	Ctx.on("LaneState", function(p)
+		if type(p.lit) == "table" then
+			for i = 1, 4 do
+				lit[i] = p.lit[i] == true
+			end
+		end
+	end)
+	Ctx.on("LaneLit", function(p)
+		local i = p.letterIndex
+		if type(i) == "number" and i >= 1 and i <= 4 then
+			lit[i] = true
+		end
+	end)
+	Ctx.on("RoarComplete", function()
+		roarFlashUntil = os.clock() + 1.5
+		lit = { false, false, false, false }
+	end)
+	local function clearLanes()
+		lit = { false, false, false, false }
+	end
+	Ctx.on("GameStart", clearLanes)
+	Ctx.on("GameOver", clearLanes)
+	Ctx.on("RampRun", function()
+		comboUntil = os.clock() + Config.Ramp.ComboWindow
+	end)
 	local trailClock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local t = os.clock()
@@ -330,6 +525,10 @@ function Ambient.Start()
 		ok, err = pcall(updateLamps, t)
 		if not ok then
 			Ctx.warnOnce("lamps", "chase lamps: " .. tostring(err))
+		end
+		ok, err = pcall(updateSigns, t)
+		if not ok then
+			Ctx.warnOnce("signs", "neon signs: " .. tostring(err))
 		end
 		trailClock += dt
 		if trailClock >= 0.5 then

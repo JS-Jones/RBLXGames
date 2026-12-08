@@ -115,6 +115,7 @@ export type PState = {
 	stats: { Points: number, Balls: number, Best: number },
 	inLobby: boolean,
 	avatarMode: string, -- "Park" | "Lobby" | "" (not placed yet)
+	roundNewBest: boolean, -- this round's score beat the saved best
 	removed: boolean,
 }
 
@@ -181,6 +182,7 @@ local function newState(id: number, player: Player?, name: string, data: { [stri
 		stats = { Points = 0, Balls = 0, Best = 0 },
 		inLobby = true,
 		avatarMode = "",
+		roundNewBest = false,
 		removed = false,
 	}
 	return ps
@@ -287,13 +289,14 @@ local function lobbyCFrame(): CFrame
 	if sp and sp:IsA("BasePart") then
 		return sp.CFrame + Vector3.new(0, 4, 0)
 	end
-	local terrace = world and world:FindFirstChild("Terrace", true)
-	if terrace and terrace:IsA("BasePart") then
-		return CFrame.new(terrace.Position + Vector3.new(0, terrace.Size.Y / 2 + 4, 0))
-	end
+	-- Anchors.Spawn is the terrace SpawnLocation (environment-artist, rev 4)
 	local spawn = anchors and anchors:FindFirstChild("Spawn")
 	if spawn and spawn:IsA("BasePart") then
 		return spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+	local terrace = world and world:FindFirstChild("Terrace", true)
+	if terrace and terrace:IsA("BasePart") then
+		return CFrame.new(terrace.Position + Vector3.new(0, terrace.Size.Y / 2 + 4, 0))
 	end
 	return CFrame.new(0, 20, 0)
 end

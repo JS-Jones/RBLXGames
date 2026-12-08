@@ -540,6 +540,7 @@ end
 local FLASH_KEYS: { { number | string } } = {
 	{ Wire.OrbFlag.FlashBumperL, "BumperL" },
 	{ Wire.OrbFlag.FlashBumperR, "BumperR" },
+	{ Wire.OrbFlag.FlashBumperC, "BumperC" },
 	{ Wire.OrbFlag.FlashNest, "BumperNest" },
 	{ Wire.OrbFlag.FlashSlingL, "SlingL" },
 	{ Wire.OrbFlag.FlashSlingR, "SlingR" },

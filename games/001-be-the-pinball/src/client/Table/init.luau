@@ -165,8 +165,13 @@ local function connectServerEvents()
 		if type(p.kickback) == "boolean" then
 			Sim.setRules(sim, { kickbackL = p.kickback, kickbackR = p.kickback })
 		end
-		if p.size == "Giant" then
-			Sim.setRadius(sim, Config.Ball.GiantRadius)
+		if p.size == "Mega" then
+			Sim.setRadius(sim, Config.Ball.MegaGiantRadius)
+		elseif p.size == "Giant" then
+			-- a MegaGrow ball (8.8) reports "Giant" too until the server sends "Mega": never shrink it here
+			if not Sim.isGiant(sim) then
+				Sim.setRadius(sim, Config.Ball.GiantRadius)
+			end
 		elseif p.size == "Shrink" then
 			Sim.setRadius(sim, Config.Ball.ShrinkRadius)
 		elseif p.size == "Normal" then
@@ -229,7 +234,7 @@ local function connectServerEvents()
 	end)
 	Bus.On("PotionMegaGrow", function(p)
 		if isMe(p.player) then
-			Sim.setRadius(sim, B.GiantRadius)
+			Sim.setRadius(sim, B.MegaGiantRadius)
 		end
 	end)
 	Bus.On("PotionShrink", function(p)

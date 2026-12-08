@@ -10,6 +10,10 @@
 	          view blends (RampBlendBack s) to a chase camera RampFollowBack behind and RampFollowUp above the orb.
 	  "Ramp"  the chase camera only.
 	  "Hub"   a 30 s ping-pong drift between Anchors.HubCameraA and HubCameraB.
+	  "Lobby" (GDD 26.3, the Rim terrace) the default Custom camera on the local Humanoid, so the avatar walks and the
+	          player looks around normally. Used whenever the player is not in a round (RoundState Lobby or Results,
+	          or OUT and back on the terrace). While the character is missing, dead or parked (root anchored) it falls
+	          back to the Hub drift. Leaving it blends from the Custom camera's last pose.
 	  "Intro" / "Nest"  driven by Table/Intro and Table/Nest through Camera.setDriver.
 	A mode change blends from the last pose over 0.7 s (Intro and Nest cut).
 	On top: shake (amplitude decays over its time), rumble (0.05 + 0.45c, continuous), FOV punch (decays).
@@ -49,6 +53,8 @@ local blendFrom: CFrame? = nil
 local blendFromFov = C.FovDesktop
 local blendT = 0
 local blendDur = 0
+
+local LOBBY_FOV = 70 -- the Roblox default, so the terrace feels like a normal Roblox place
 
 -- Play springs
 local springInit = false
@@ -273,7 +279,7 @@ function Camera.setMode(m: string)
 	if type(m) ~= "string" or m == mode then
 		return
 	end
-	if m ~= "Play" and m ~= "Hub" and m ~= "Intro" and m ~= "Nest" and m ~= "Ramp" then
+	if m ~= "Play" and m ~= "Hub" and m ~= "Lobby" and m ~= "Intro" and m ~= "Nest" and m ~= "Ramp" then
 		return
 	end
 	local prev = mode
@@ -324,10 +330,42 @@ function Camera.setRumble(c: number)
 	rumble = math.clamp(c, 0, 1)
 end
 
+-- the local Humanoid the Lobby camera follows, or nil while there's no walkable character
+local function lobbyHumanoid(): Humanoid?
+	local player = Ctx.player
+	local ch = player and player.Character
+	if not ch then
+		return nil
+	end
+	local hum = ch:FindFirstChildOfClass("Humanoid")
+	local root = ch:FindFirstChild("HumanoidRootPart")
+	if not hum or hum.Health <= 0 or not root or not root:IsA("BasePart") or root.Anchored then
+		return nil
+	end
+	return hum
+end
+
 function Camera.update(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
+	end
+	if mode == "Lobby" then
+		local hum = lobbyHumanoid()
+		if hum then
+			if cam.CameraType ~= Enum.CameraType.Custom then
+				cam.CameraType = Enum.CameraType.Custom
+				cam.FieldOfView = LOBBY_FOV
+			end
+			if cam.CameraSubject ~= hum then
+				cam.CameraSubject = hum
+			end
+			-- the next mode change blends from wherever the player left the camera
+			lastCF, lastFov = cam.CFrame, cam.FieldOfView
+			blendFrom = nil
+			shakeLeft, punchLeft = 0, 0
+			return
+		end
 	end
 	if cam.CameraType ~= Enum.CameraType.Scriptable then
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -336,7 +374,7 @@ function Camera.update(dt: number)
 	local fov: number? = nil
 	if mode == "Play" or mode == "Ramp" then
 		cf, fov = playCF(cam, dt)
-	elseif mode == "Hub" then
+	elseif mode == "Hub" or mode == "Lobby" then
 		cf, fov = hubCF()
 	else
 		local fn = drivers[mode]

@@ -26,25 +26,34 @@ local V = Config.Validation
 local PERFECT_PRESS_WINDOW = 0.15 + 0.1
 local LANE_Y0, LANE_Y1 = 260, 300
 
+local RD = Config.Round
+
+-- rev 4 (gdd 26.2/26.11): server-timed ball save. 15 s on the account's first ball ever, else 8 (12 with Long Save).
 local function ballSaveTime(run: GameRun): number
-	return if run.game1 then G.BallSaveGame1 else G.BallSave
+	if run.game1 and run.ballNumber == 1 then
+		return (G :: any).BallSaveFirstBall or 15
+	end
+	if run.ability == "ab_longsave" then
+		return Config.Abilities and Config.Abilities.LongSaveBallSave or 12
+	end
+	return G.BallSave
 end
 
 local function sendLanes(ps: PState, run: GameRun)
 	Net.send(ps, "LaneState", { lit = table.clone(run.lit), multiplier = run.multiplier })
 end
 
--- Anti-loop backstop: a kickback is live only if armed (or game 1's unlimited) and neither capped this launch
--- (Onboarding.Game1KickbackCap) nor stale (Validation.NoScoreDrainAfter s of play without a scored event).
+-- A kickback is live only if ROAR-armed and not stale (Validation.NoScoreDrainAfter s of play without a score).
+-- rev 4: game 1's unlimited kickbacks are cut (kickbackUnlimited is always false).
 local function kickbackLive(run: GameRun): boolean
-	return (run.kickbackArmed or run.kickbackUnlimited) and not run.kickbackCapped and not run.kickbackStale
+	return run.kickbackArmed and not run.kickbackStale
 end
 
 local function sendKickback(ps: PState, run: GameRun)
 	Net.send(ps, "KickbackArmed", {
 		armed = kickbackLive(run),
-		unlimited = run.kickbackUnlimited and kickbackLive(run),
-		silent = run.game1,
+		unlimited = false,
+		silent = false,
 	})
 end
 
