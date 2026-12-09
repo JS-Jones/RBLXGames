@@ -8,7 +8,8 @@
 - **Round (from the kit):** none for play. Kit `Rounds` only runs **Golden Hour**: 240 s countdown → 60 s event → 5 s
   summary. No lives, no losing (owner note).
 - **Twist as a rule:** the Gold Ring (shared, new lane every 60 s) turns the **first** ball through it gold (×3, 1 per
-  drop). Only a gold ball can land in the drifting **Jackpot Bin** (BallValue × 1,000 × deck). Pour now, or ride the
+  drop). Only a gold ball can land in the drifting **Jackpot Bin** (BallValue × 1,000 × deck). A gold ball in the cup
+  rolls the deck's open chance (Low 0.22 / Mid 0.45 / Top 0.80; Golden Hour ×1.5; tutorial 1.0); fail = kicked out, "SO CLOSE!", lands ×3. Pour now, or ride the
   rail and wait for "LINED UP!" (cup under the ring). Target: 1 jackpot per 15-25 timed trips.
 - **Bonus:** the co-op **Hype Meter** (every drop fills it) → **FEVER** 30 s, ×2 Tickets for all. **Golden Hour** every
   5 min: ring 2× wide, cup half speed.

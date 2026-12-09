@@ -110,6 +110,7 @@ Content.Fall = {
 	Jackpot = "JACKPOT x1,000!",
 	JackpotPay = "+%s TICKETS!", -- %s = jackpot payout
 	SoClose = "SO CLOSE!",
+	KickedOut = "SO CLOSE! It bounced out!", -- gold ball failed the cup's open roll (GDD 8.1 rev 2)
 	Bin = "x%s", -- %s = bin multiplier ("0.5", "25")
 	Slam = "+%s", -- %s = drop total
 	NewBest = "NEW BEST DROP!",

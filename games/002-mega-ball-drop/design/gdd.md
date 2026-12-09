@@ -127,11 +127,19 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
 - **Jackpot payout:** `BallValue × 1,000 × deck × Supersize × FEVER × friends` (plus that ball's peg points).
   Bin Power doesn't apply. Big early (1,000 at Ball Value 1), about 10-20% of income late.
 - **Near miss:** a gold ball touching the cup rim but not landing in it → "SO CLOSE!" sting and slow camera.
+- **Cup roll (rev 2, measured fix):** when a gold ball enters the cup, the server rolls the deck's **open chance**:
+  **Low 0.22, Mid 0.45, Top 0.80** (Config `JackpotOpenChance`). Success = JACKPOT. Fail = the cup's rim flashes red,
+  the ball is **kicked out** (upward impulse 25 studs/s, random ±8 sideways), plays the near-miss beat
+  ("SO CLOSE! It bounced out!") and still lands in a normal bin as a gold ball (×3). The near miss is part of the chase.
+  - Golden Hour: open chance × 1.5 (cap 1.0). Tutorial steered balls (trips 2-4): chance **1.0**.
+  - Why: real-server tests showed aligned Low pours turning gold 86% of the time (1 jackpot per 4.6 timed trips) and
+    Mid untimed at 1/100; geometry knobs barely moved it. Start values: Low 4.6 × 1/0.22 ≈ 1/21 timed; Mid untimed
+    ≈ 1/220. QA tunes each deck's chance so timed = 1/15-25 and untimed ≤ 1/150 (Top usually needs the least cut).
 **8.2 Why it's a decision.** Pour now (fast trip, normal value), or **ride the rail and wait** until the cup drifts
 under the ring and pour so a ball reaches the ring. Waiting costs seconds; a lower deck is more accurate but worth
 less. Readable cues: a faint **gold dotted guide** hangs from the ring to the bottom; when the cup is within 6 studs
 of the ring lane, the ring and cup both pulse and the HUD shows **"LINED UP!"** (shared, everyone sees it).
-**8.3 Tuning knobs (QA, toward §2):** cup opening (7), cup speed (2.4), ring height (34), ring diameter (9),
+**8.3 Tuning knobs (QA, toward §2):** **the per-deck open chance first (rev 2)**, then cup opening (7), cup speed (2.4), ring height (34), ring diameter (9),
 lane change (60 s). Untimed jackpots must stay ≤ 1/150.
 **8.4 Golden Hour (M2, kit Rounds, every 5 min).** Lobby phase = "GOLDEN HOUR IN 3:42" on the HUD and the
 machine marquee. Playing (60 s): the ring is **2× wide** (18), the cup drifts at **half speed**, the sky turns
@@ -165,7 +173,7 @@ All client-side from server events (batched per 0.1 s: `{ballId, pegId, hits}`, 
 | Each bin landing | The bin flashes and pops its "×6"; ×25 fires a light beam up its column. | Chord by tier: ×0.5-1 a soft note; ×2-3 a two-note; ×6 a triad; ×25 a full triad + sparkle. |
 | **Total slam** (all landed, or 1.2 s after 90%) | The tally flies to centre, scale 1.6 → 1, 0.3 s shake, ticket burst flies into the HUD Tickets counter (which counts up). "NEW BEST DROP!" if it is. "MEGA DROP!" if ≥ 10× your last-10 average. | "Ka-CHUNK" + coin roll; a fanfare sting for NEW BEST. |
 | **Jackpot** | **0.6 s freeze**: camera holds, near-silence, white flash 0.15 s; then "JACKPOT ×1,000" banner, confetti and a **ticket fountain from the machine top that every player sees**, server banner "Sam hit the JACKPOT!". | Silence → bell hit → rising arpeggio → ticket-rain loop (3 s). |
-| Near miss | 0.4 s camera hold on the cup, "SO CLOSE!". | Descending slide-whistle. |
+| Near miss / cup kick-out | 0.4 s camera hold on the cup, red rim flash, "SO CLOSE!" (kick-out: "SO CLOSE! It bounced out!"). | Descending slide-whistle. |
 | Other players' balls | Peg flashes visible for everyone's balls (no popups unless the HUD is idle). | Quiet 3D plinks (volume 0.15, no chain), max 8/s per listener: the plaza always sounds alive. |
 Skip: none needed (the fall ends while you slide). Reduced-motion setting turns shake off.
 
@@ -191,7 +199,8 @@ Skip: none needed (the fall ends while you slide). Reduced-motion setting turns 
 | Deck multipliers | ×1 / ×2 / ×4 | Top beats Low per second once Speed ≈ 12 |
 | Gold | ×3, 1 per drop | Jackpot rare per trip (rating point 1) |
 | Jackpot | BallValue × 1,000 × deck | A real ×1,000; shrinks as a share of income later |
-| Ring / cup | Ø9 at y=34, lane change 60 s / 7-stud opening, 2.4 studs/s | 1 jackpot per 15-25 timed trips |
+| Ring / cup | Ø9 at y=34, lane change 60 s / 7-stud opening, 2.4 studs/s | Geometry for aiming |
+| Cup open chance (rev 2) | Low 0.22 / Mid 0.45 / Top 0.80; Golden Hour ×1.5 (cap 1); tutorial 1.0 | 1 jackpot per 15-25 timed trips per deck; untimed ≤ 1/150 |
 | XP need | 40 × L^1.25 | Strength 2 on trip 1; ~20 at 60 min |
 | WalkSpeed | 16 + 0.6 × (L-1), max 40 | Top-deck climb 13 s → 5 s |
 | PUMPED | ×2 XP, 2 trips, 5 s hold | Optional, always worth it |
