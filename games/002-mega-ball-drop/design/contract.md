@@ -2,8 +2,7 @@
 
 Inputs: `owner-notes.md` (Gate C + stairs note, binding), `gdd.md` rev 4, `sheet.md`, `style.md`, `advice.md` #2-#3.
 Numbers live in `src/shared/Config.luau`, geometry in `src/shared/Layout.luau` (pure data, nobody hard-codes them).
-Kept from the M1 contract and proven at Gate C: the server 2D sim + path replay (§1.1), the client-side carry pose,
-the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock, the 4 ms sim budget per frame.
+Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the server-time rail, Best via commitBest.
 
 ## 1. Key decisions
 ### 1.1 Ten floors in one sim (kept: server pre-computes 2D paths, every client replays them)
@@ -11,7 +10,9 @@ the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock,
   (floors 3-10, 24 studs each, 2 sparse rows). Every floor spawns its balls at `Y + 2.5`, in the channel.
 - **Terminal speed:** free flight now caps at `Sim.MaxFall = 60` (advisor MaxSpeed 60). When vy reaches −60 the sim emits
   a **Cruise** event (kind 12, replaces Kicked) and the ball moves linearly (no gravity) until its next contact.
-  `Motion.sample` treats kind 12 as `x + vx·dt, y + vy·dt`. Contacts still clamp speed at `MaxSpeed = 60`.
+  `Motion.sample` treats kind 12 as `x + vx·dt, y + vy·dt`. Contacts still clamp speed at `MaxSpeed = 60`. **Shaft pegs**
+  (above y 74) kick 4-8 studs/s sideways and keep 70% of the fall speed, then ignore that ball until it separates
+  (no chatter). Measured: floor 10 avg 7.7 s, p95 8.75 s, 0 settles, 1.85 ms/ball, 658 B/ball.
 - **Budgets:** `MaxEvents 120` (then Settle), `NudgeAt 4` s stuck, `SettleAt 14` s alive. Target: fall from At the Top
   p95 ≤ 10 s, top-floor sim ≤ 3 ms/ball on the server, `FrameBudgetMs 4` unchanged.
 - **Wire fix (real bug):** i16 positions at 1/200 stud overflow above y 163.8. New scales: **position 1/100 stud**
@@ -33,10 +34,12 @@ the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock,
   `Config.Rings[k].X0/Dir` (spread so they drift in and out of line). `Motion.ringX(k, τ)`. Ø 9 (radius 4.5).
 - **Pass test (sim):** the first time a ball's centre crosses ring k's y going down, it threads if
   `|x − ringX| ≤ 4.5 · golden(1.5) + reach`, where reach = the owner's Ring Reach `0.4 · (L − 1)`. Recorded as a
-  `RingPass` event (kind 5, id = k). A floor-k ball can thread rings k..1. `rings = n` → pay ×(1 + n); n ≥ 1 = **gold**.
+  `RingPass` **marker** (kind 5; id k = threaded, 100 + k = missed). Markers never start a replay segment, so
+  `Sim.rescore` can re-test them without changing the path. A floor-k ball can thread rings k..1. `rings = n` → pay ×(1 + n); n ≥ 1 = **gold**.
 
 ### 1.4 Unlimited balls: weighted representatives
-- `Carry` = N = `balls(Strength)` (× 2 with Ball Burst). Pouring releases **M = min(N, 24)** balls at 8/s (≤ 3 s).
+- `Carry` = N = `balls(Strength)` (× 2 with Ball Burst). Pouring releases **M = min(N, 24)** balls at **16/s** (≤ 1.5 s),
+  and **the rail pauses while DROP is held** (`Config.Pour.PauseRail`), so the whole pour falls from the lit line (§13.6).
   `Formula.weights(N, M)`: each ball gets `floor(N/M)`, the first `N mod M` get +1 (Σw = N exactly).
 - Every payout of a ball is × w. **Mega Split:** that drop's balls double w per scoring hit, at most 6 times (×64).
 - Caps: 24 live per player, 120 per server, shared round robin (unchanged). `Carry` decrements by each ball's w.
@@ -65,7 +68,8 @@ the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock,
 - **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor beyond your Speed →
   toast "SPEED 14" + PivotTo that side's landing `Bounce[side]`. Unlocked and `tripMaxY ≥ Y − DeckSlack` → on the rail:
   `Deck = k`, `RailX0 = ±50` (the entry end), `RailDir` toward the centre, `RailT0 = now`.
-- **Pour:** the server pours at its own `Motion.railX`. Leaving the rail mid-pour isn't allowed; the stack empties first.
+- **Pour:** the server pours at its own `Motion.railX`. While DROP is held the rail stops: on release the server rebases
+  `RailX0/RailDir/RailT0` (attributes change, so clients follow). Leaving the rail mid-pour isn't allowed.
 - **Home:** when the drop slams (or `Trip.HomeMax = 14` s after the last release), the server PivotTos the character to
   `Layout.Pile.Home` (facing the stairs) and sets `HomeAt`. The client fades out and in (0.15 s) and eases the camera back.
 
@@ -125,8 +129,7 @@ minimum 0, winBonus 0, no maxPerRound); `Score` (`leaderstats = {}`, `live = fal
 World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
 **Catalog** (`studio/catalog/001-be-the-pinball.md`): Sim + Collide (already adapted), `World/Sky` + `UI/LightingFx`
 (adapted into the height-band tweener), `Models/Scenery`.
-**New in 4B:** machine time and warp, the 10 rings, weights, the cup dash, Super Jump, stations, abilities, events and
-Supersize.
+**New in 4B:** machine time + warp, 10 rings, weights, the cup dash, Super Jump, stations, abilities, events, Supersize.
 
 ## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig`)
 | Name | Kind / dir | Args | Validation / limits |
@@ -169,7 +172,7 @@ Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction =
 Header 56 B: f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss,
 8 split), u8 bin, f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight.
 Event 15 B: u16 t (1/2000 s), i16 x, y (1/100), i16 vx, vy (1/200), i16 ax (1/100), u8 kind, u16 id.
-Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass(id = k), 6 CupRim, 7 Jackpot, 8 Land(bin), 9 Nudge,
+Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass (marker; id k or 100 + k missed), 6 CupRim, 7 Jackpot, 8 Land(bin), 9 Nudge,
 10 Settle, 11 Key, **12 Cruise**. `pay` is the final pay (weight, split and all multipliers included), and Σ pay = the credit.
 `pegPts` = one hit's points at weight 1; the tally adds `pegPts × wNow` per hit (wNow doubles per hit when split, ≤ ×64),
 `× (1 + rings so far)`, and on Land replaces the ball's share with `pay`. Bytes: about 56 + 15 × events.
@@ -229,7 +232,7 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
   x −45..45; Ø 9 (draw 9 W × ≤ 5 H, tube ≤ 0.6); Golden Hour ×1.5.
 - **Bins:** 11, x −50..50, mult 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5; land below y 6. **Cup:** opening 7, outer 9, walls y 7..11,
   x −48..48, 2.4 studs/s in τ, `DashSpeed 60`, hold until 0.5 s after the jackpot ball lands, back at 60.
-- **Rail** x −50..50 at 14 studs/s; Pour 8/s; AFK auto-pour after 20 s on the rail. **Sim:** Gravity 110, MaxSpeed 60,
+- **Rail** x −50..50 at 14 studs/s, paused while pouring; Pour 16/s; AFK auto-pour after 20 s on the rail. **Sim:** Gravity 110, MaxSpeed 60,
   MaxFall 60, Step 1/240, KeyHz 12, MaxEvents 120, NudgeAt 4, SettleAt 14 (the other M1 values kept; QA tunes).
 - **Training** (`Config.Training`): XP need `floor(20·L^1.15)`; `balls(L) = L + floor(L²/40)`; WalkSpeed
   `min(50, 20 + 0.5(L−1))`; Strength XP/stud `1 + 0.01(N−1)` (max ×3); Speed XP 1/stud walked; Jump XP 15/floor;
@@ -277,14 +280,14 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
 | `src/server/Game/Goals.luau` **new** | gameplay-engineer | NextGoal sources, Daily counters |
 | `src/server/Game/Upgrades.luau`, `Stats.luau`, `Tutorial.luau` | gameplay-engineer | BUY MAX / ringReach; Floor leaderstat; rev 4 tutorial |
 | `src/server/Game/Session.luau` **new** | gameplay-engineer | The headless pacing bot (tests only, §10) |
-| `src/shared/Config`, `Layout`, `Motion`, `Formula`, `Wire`, `Sim/*`, `CarryPose` | gameplay-engineer | §1, §4.3, §6, §10 |
+| `src/shared/Config`, `Layout`, `Motion`, `Formula`, `Wire`, `Sim/*` (incl. `Sim/Batch`), `CarryPose` | gameplay-engineer | §1, §4.3, §6, §10; `Batch` = pure drops/trips/arrive stats |
 | `src/shared/StationPose.luau` **new** | gameplay-engineer | Pure Motor6D poses for Run / Lift / Jacks |
 | `src/shared/Theme.luau` | art-director | Gems, height bands, tiers |
 | `src/shared/Content.luau` | game-designer | Every string (floors, gems, abilities, toasts, goals) |
 | `src/shared/AudioIds.luau`, `audio/*` | audio-composer | Gem chimes, split bloop, jump, stations, FEVER layer, music |
 | `src/shared/Models/*`, `src/server/World/*` | world-builder | §5; **delete** `Models/SlidePath.luau` and the slide build |
 | `src/client/*` | ui-engineer | §9.1 |
-| `tests/1x-4x_ge_*.luau` | gameplay-engineer | Engine tests (rewritten for rev 4) |
+| `tests/1x-4x_ge_*.luau` | gameplay-engineer | 10 shared layer, 11 twist, 12 arrive table (step 1); server tests from step 3 |
 | `tests/5x-9x_qa_*.luau` | qa-playtester | §11 |
 
 ### 9.1 Client (ui-engineer; module names are suggestions, the APIs they consume are fixed)
@@ -390,8 +393,8 @@ NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally c
 1. **Ring heights:** the GDD's `Y − 12` sits on peg rows. Resolved: mid-gap (34, 58, `Y − 11`).
 2. **Shaft rows:** GDD "2 rows" vs style "one kicker row". Resolved: 2 sparse rows (9 pegs) + 1 kicker pair per shaft.
    That keeps falls near-straight so the drop line predicts rings, and every hit scores.
-3. **Jackpot delivery** (accepted): a post-pour re-steer can't reach a cup up to 96 studs away after
-   the last ring without visibly fake curves. Proposed: the one roll fixed when the drop opens + the cup **dash** (§1.5).
-4. **Tutorial "no waits"** (accepted): Golden sits 8.5 studs below the Low spawn, and steering
-   reaches about ±10 studs there. Proposed: trips 1-2 hold the first ball until the line glows gold (≤ 10 s, usually ≤ 4 s).
+3. **Jackpot delivery** (accepted): a re-steer can't reach a cup 96 studs away; the drop-open roll + cup **dash** (§1.5).
+4. **Tutorial "no waits"** (accepted): steering reaches ±10 studs at Low; trips 1-2 hold the first ball ≤ 10 s (§8).
 5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. The int64 sinks are clamped (§1.12); Format goes to Qi.
+6. **Rail pause while pouring** (DESIGN ISSUE for game-designer, measured): on a moving rail (8/s) the pour sprays 42 studs
+   and timing never pays (line/now 0.9-1.3×). With the rail paused while DROP is held and 16/s: 1.38-1.82×, mean 1.56×.

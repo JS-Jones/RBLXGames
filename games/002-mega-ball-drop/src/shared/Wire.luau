@@ -1,19 +1,20 @@
 --!strict
 --[[
-	Wire: the `Balls` remote's buffer format (owner: gameplay-engineer; contract §4.2). Pure.
+	Wire rev 4: the `Balls` remote's buffer format (owner: gameplay-engineer; contract §4.3). Pure.
 
 	Wire.encode({ BallMsg }): buffer      Wire.decode(buffer): { BallMsg }      Wire.size(msgs): number (bytes)
-	BallMsg = { t0 (server time, f64), ballId, owner (UserId), dropId, deck, gold, jackpot, nearMiss, kicked, bin,
-	            landT (s after t0), pay, pegPts, events: { PathEvent } }
+	BallMsg = { t0 (server time, f64), ballId, owner (UserId), dropId, floor, gold, jackpot, nearMiss, split, bin,
+	            landT (s after t0), pay, pegPts, rings, ringMask, weight, events: { PathEvent } }
+	            (decode also sets `deck` = floor for older readers)
 	PathEvent = { t (s after t0), x, y, vx, vy, ax, kind, id }   (kinds: Shared/Sim Sim.Kinds)
 
-	Layout (little-endian): u16 count, then per ball
-		f64 t0, u32 ballId, f64 owner, u32 dropId, u8 deck, u8 flags (1 gold, 2 jackpot, 4 nearMiss, 8 kicked = the cup kicked a gold ball out: "SO CLOSE!"), u8 bin,
-		f32 landT, f64 pay, f32 pegPts, u8 nEvents   (45 bytes)
-		per event (15 bytes): u16 t (1/4 ms units, so up to 16.38 s), i16 x and y (1/200 stud), i16 vx and vy
-		(1/200 stud/s), i16 ax (1/100 stud/s^2), u8 kind, u16 id
-	Times are offsets from the ball's f64 t0 (an absolute time of ~1.8e9 has no sub-second precision in f32).
-	Quantisation: position 0.0025 studs, velocity 0.0025 studs/s, time 0.125 ms (well inside 1 ms).
+	Layout (little-endian): u16 count, then per ball a 56-byte header:
+		f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss, 8 split), u8 bin,
+		f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight, u8 reserved
+	then per event 15 bytes: u16 t (1/2000 s: up to 32.7 s), i16 x and y (1/100 stud: +-327), i16 vx and vy
+	(1/200 stud/s), i16 ax (1/100 stud/s^2), u8 kind, u16 id.
+	Times are offsets from the ball's f64 t0. Quantisation: position 0.005, velocity 0.0025, time 0.25 ms.
+	A replacement (Ring Slow re-score) is simply a BallMsg with the same ballId; the client replaces the old one.
 ]]
 
 local Wire = {}
@@ -24,24 +25,30 @@ export type BallMsg = {
 	ballId: number,
 	owner: number,
 	dropId: number,
-	deck: number,
+	floor: number,
+	deck: number?,
 	gold: boolean,
 	jackpot: boolean,
 	nearMiss: boolean,
-	kicked: boolean?,
+	split: boolean?,
 	bin: number,
 	landT: number,
 	pay: number,
 	pegPts: number,
+	rings: number,
+	ringMask: number,
+	weight: number,
 	events: { PathEvent },
 }
 
-local HEADER = 45
+local HEADER = 56
 local EVENT = 15
-local T_SCALE = 4000
-local P_SCALE = 200
+local T_SCALE = 2000
+local P_SCALE = 100
 local V_SCALE = 200
 local A_SCALE = 100
+Wire.Header = HEADER
+Wire.Event = EVENT
 
 local function q(v: number, scale: number): number
 	return math.clamp(math.floor(v * scale + 0.5), -32768, 32767)
@@ -68,14 +75,17 @@ function Wire.encode(msgs: { BallMsg }): buffer
 		buffer.writeu32(b, o + 8, m.ballId % 4294967296)
 		buffer.writef64(b, o + 12, m.owner)
 		buffer.writeu32(b, o + 20, m.dropId % 4294967296)
-		buffer.writeu8(b, o + 24, m.deck)
-		buffer.writeu8(b, o + 25, (if m.gold then 1 else 0) + (if m.jackpot then 2 else 0) + (if m.nearMiss then 4 else 0) + (if m.kicked then 8 else 0))
+		buffer.writeu8(b, o + 24, math.clamp(m.floor or m.deck or 1, 0, 255))
+		buffer.writeu8(b, o + 25, (if m.gold then 1 else 0) + (if m.jackpot then 2 else 0) + (if m.nearMiss then 4 else 0) + (if m.split then 8 else 0))
 		buffer.writeu8(b, o + 26, m.bin)
 		buffer.writef32(b, o + 27, m.landT)
 		buffer.writef64(b, o + 31, m.pay)
 		buffer.writef32(b, o + 39, m.pegPts)
 		buffer.writeu8(b, o + 43, ne)
-		-- byte 44 is padding (reserved)
+		buffer.writeu8(b, o + 44, math.clamp(m.rings or 0, 0, 255))
+		buffer.writeu16(b, o + 45, math.clamp(m.ringMask or 0, 0, 65535))
+		buffer.writef64(b, o + 47, m.weight or 1)
+		buffer.writeu8(b, o + 55, 0)
 		o += HEADER
 		for j = 1, ne do
 			local e = evs[j]
@@ -107,20 +117,25 @@ function Wire.decode(b: buffer): { BallMsg }
 		end
 		local flags = buffer.readu8(b, o + 25)
 		local ne = buffer.readu8(b, o + 43)
+		local floor = buffer.readu8(b, o + 24)
 		local m: BallMsg = {
 			t0 = buffer.readf64(b, o),
 			ballId = buffer.readu32(b, o + 8),
 			owner = buffer.readf64(b, o + 12),
 			dropId = buffer.readu32(b, o + 20),
-			deck = buffer.readu8(b, o + 24),
+			floor = floor,
+			deck = floor,
 			gold = bit32.band(flags, 1) ~= 0,
 			jackpot = bit32.band(flags, 2) ~= 0,
 			nearMiss = bit32.band(flags, 4) ~= 0,
-			kicked = bit32.band(flags, 8) ~= 0,
+			split = bit32.band(flags, 8) ~= 0,
 			bin = buffer.readu8(b, o + 26),
 			landT = buffer.readf32(b, o + 27),
 			pay = buffer.readf64(b, o + 31),
 			pegPts = buffer.readf32(b, o + 39),
+			rings = buffer.readu8(b, o + 44),
+			ringMask = buffer.readu16(b, o + 45),
+			weight = buffer.readf64(b, o + 47),
 			events = table.create(ne),
 		}
 		o += HEADER

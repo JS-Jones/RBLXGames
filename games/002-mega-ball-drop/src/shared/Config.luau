@@ -1,183 +1,244 @@
 --!strict
 --[[
-	Config: every tunable number in Mega Ball Drop (owner: gameplay-engineer). Pure data; every agent reads it.
-	Sources: design/gdd.md §5-§12 and design/contract.md §6. Geometry (positions) lives in Shared/Layout.
-	Nobody hard-codes a number that is here. QA tunes the Sim / Ring / Cup / Tutorial blocks.
+	Config: every tunable number in Mega Ball Drop, rev 4 (owner: gameplay-engineer). Pure data; every agent reads it.
+	Sources: design/gdd.md rev 4 and design/contract.md rev 4 (§1, §6). Geometry (positions) lives in Shared/Layout.
+	Nobody hard-codes a number that is here. QA tunes the Sim / Rings / Cup / Jackpot / Training blocks.
 ]]
 
 local Config = {}
 
 Config.Ball = {
 	Radius = 2.5, -- the Mega Ball is 5 studs across
-	MaxCarry = 40,
 }
 
--- Prize Bins, left -> right (index 1..11, centred at x = -50..50, each 10 wide). A ball lands when its centre is
--- below LandY.
+-- Prize Bins, left -> right (index 1..11, centred at x = -50..50, each 10 wide). A ball lands below LandY.
 Config.Bins = {
 	Mult = { 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5 },
 	Width = 10,
 	LandY = 6,
 }
 
--- Decks (index 1 Low, 2 Mid, 3 Top). Y = deck top; SpawnY = ball spawn centre; Speed = Speed level that unlocks it.
-Config.Decks = {
-	{ Name = "Low", Y = 40, SpawnY = 42.5, Mult = 1, Speed = 1, Rows = 4 },
-	{ Name = "Mid", Y = 71.5, SpawnY = 74, Mult = 2, Speed = 7, Rows = 8 },
-	{ Name = "Top", Y = 115, SpawnY = 117.5, Mult = 4, Speed = 20, Rows = 13 },
+-- The 10 floors (gdd §4). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
+-- Speed = Speed level that unlocks it; Gem = the ring hanging just below it.
+Config.Floors = {
+	{ Name = "Low", Y = 40, Mult = 1, Speed = 1, Gem = "Golden" },
+	{ Name = "Mid", Y = 71.5, Mult = 2, Speed = 6, Gem = "Emerald" },
+	{ Name = "High", Y = 95, Mult = 3, Speed = 9, Gem = "Ruby" },
+	{ Name = "Extra High", Y = 119, Mult = 5, Speed = 14, Gem = "Obsidian" },
+	{ Name = "Really High", Y = 143, Mult = 8, Speed = 20, Gem = "Diamond" },
+	{ Name = "Crazy High", Y = 167, Mult = 12, Speed = 27, Gem = "Sapphire" },
+	{ Name = "Sky High", Y = 191, Mult = 18, Speed = 35, Gem = "Amethyst" },
+	{ Name = "Over the Moon", Y = 215, Mult = 27, Speed = 44, Gem = "Moonstone" },
+	{ Name = "In Space", Y = 239, Mult = 40, Speed = 54, Gem = "Stardust" },
+	{ Name = "At the Top", Y = 263, Mult = 60, Speed = 65, Gem = "Rainbow" },
 }
+for _, f in Config.Floors :: { any } do
+	f.SpawnY = f.Y + 2.5
+end
+Config.FloorCount = #Config.Floors
+Config.FirstVisit = { Base = 500, Growth = 4 } -- floor k pays Base * Growth^(k - 2) on the first drop from it
+-- Older modules (world-builder Anchors) read Config.Decks: the same table.
+Config.Decks = Config.Floors
+
+-- Ring shafts above Mid: floor k (3..10) has a lower row at Y - Lower, an upper row at Y - Upper, and its ring at Y - Ring.
+Config.Shaft = { Lower = 17, Upper = 5, Ring = 11, Step = 20 }
 
 Config.Rail = {
 	Speed = 14, -- studs/s, ping-pong over XMin..XMax (a 7.1 s leg)
 	XMin = -50,
 	XMax = 50,
-	LeaveDistance = 25, -- a real player's HRP this far from the rail pose for LeaveTime s drops off the rail
+	LeaveDistance = 25,
 	LeaveTime = 1.5,
 }
 
 Config.Pour = {
-	Rate = 8, -- balls per second while DROP is held
-	PerPlayer = 40, -- live balls per player
-	PerServer = 120, -- live balls per server (pours share free slots round robin)
-	BusyAfter = 1, -- seconds blocked before the Busy flag shows
-	AfkAfter = 20, -- seconds on the rail before auto-pour
+	Rate = 16, -- balls per second while DROP is held (24 reps in 1.5 s; QA twist sweep: 8/s on a moving rail never pays for timing)
+	PauseRail = true, -- the rail stops while DROP is held, so the whole pour drops from the lit line (DESIGN ISSUE raised)
+	Reps = 24, -- M = min(N, Reps) representative balls per drop
+	PerPlayer = 24, -- live balls per player
+	PerServer = 120, -- live balls per server (round robin)
+	BusyAfter = 1,
+	AfkAfter = 20,
 }
 
 Config.Sim = {
 	Step = 1 / 240,
-	Gravity = 110, -- tuned (QA sweep): Low/Mid/Top falls ~2.3 / 4.3 / 6.7 s
+	Gravity = 110,
 	Restitution = { Peg = 0.3, Kicker = 0.6, Wall = 0.35, Divider = 0.3, Floor = 0.2, Cup = 0.3 },
-	PegKeep = 0.8, -- tangential speed kept on a peg bounce (peg friction)
-	Split = { MinNy = 0.45, VxMin = 8, VxMax = 14, TipCentre = 0.6 }, -- the Plinko split (see Sim)
-	PegJitter = 0.08, -- radians, random spin of the outgoing velocity on every peg bounce
-	MaxSpeed = 88, -- clamped at contacts only (free flight stays an exact parabola)
-	BounceMin = 4, -- approach speed (studs/s) that counts as a bounce event (below = rolling contact)
-	HitCooldown = 0.2, -- s, one scoring hit per peg per ball per window
-	SpawnJitter = 0.6, -- max |vx| at spawn (studs/s)
-	KeyHz = 12, -- keyframes per second during sustained contact
-	TipNormal = 0.97, -- a peg contact this close to straight up...
-	TipSpeed = 1.5, -- ...with |vx| below this tips the ball sideways (no balancing on peg tops)
-	SteerHz = 10, -- steering updates per second (tutorial only)
+	PegKeep = 0.8,
+	Split = { MinNy = 0.45, VxMin = 8, VxMax = 14, TipCentre = 0.6, ShaftAbove = 74, ShaftKeep = 0.7, ShaftGhost = 0.15, ShaftVxMin = 4, ShaftVxMax = 8 },
+	PegJitter = 0.08,
+	MaxSpeed = 60, -- clamped at contacts
+	MaxFall = 60, -- terminal speed in free flight (a Cruise event, kind 12)
+	BounceMin = 4,
+	HitCooldown = 0.2,
+	SpawnJitter = 0.6,
+	KeyHz = 12,
+	TipNormal = 0.97,
+	TipSpeed = 1.5,
+	SteerHz = 10,
 	StuckSpeed = 1.5,
-	NudgeAt = 6, -- s below StuckSpeed -> a Nudge
-	NoProgress = 2, -- s without a new low point (rocking between pegs) -> a Nudge
-	KeySlowAfter = 40, -- events after which contact keys come at half rate
+	NudgeAt = 4,
+	NoProgress = 2,
+	KeySlowAfter = 60,
 	NudgeSpeed = 12,
-	SettleAt = 15, -- s alive -> Settle into the nearest bin
-	MaxEvents = 80,
-	FrameBudgetMs = 4, -- server sim budget per frame
-	MaxJobsPerStep = 200, -- headless / safety cap per step
+	SettleAt = 14,
+	MaxEvents = 120,
+	FrameBudgetMs = 4,
+	MaxJobsPerStep = 200,
 }
 
-Config.Ring = {
-	Y = 34,
-	Width = 9,
-	-- Lanes sit in the GAPS of the row above the ring (x = -45..45): the row-38 pegs are at multiples of 10, so a
-	-- lane over a peg was unreachable (QA sweep: 0% ring hits). Lane x = X0 + Step * (lane - 1).
-	X0 = -45,
-	Step = 10,
-	Lanes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, -- the lane pool
-	MoveEvery = 60,
-	Blink = 3, -- s of blinking before a move (client)
-	SlideTime = 1.5, -- s the ring slides between lanes (no pass counts in this window)
-	DecideLead = 16, -- s before a move that the next lane is chosen (longer than a ball's life)
+-- Gem rings (gdd §7). Ring k ping-pongs over XMin..XMax at Speed (studs/s of machine time) from X0 heading Dir at tau 0.
+Config.Rings = {
+	Radius = 4.5, -- pass radius (O 9)
+	XMin = -45,
+	XMax = 45,
+	GoldenScale = 1.5, -- Golden Hour
+	ReachStep = 0.4, -- Ring Reach: +0.4 studs per level above 1
+	List = {} :: { { Name: string, Speed: number, X0: number, Dir: number } },
 }
+for k = 1, 10 do
+	table.insert(Config.Rings.List, {
+		Name = Config.Floors[k].Gem,
+		Speed = 4 + 0.6 * (k - 1),
+		X0 = -45 + (k * 37) % 90,
+		Dir = if k % 2 == 0 then -1 else 1,
+	})
+end
+
+-- The server-wide slow time warp (Ring Slow).
+Config.Warp = { Lead = 1.5, Factor = 0.4, Duration = 20 }
 
 Config.Cup = {
-	Y = 9, -- centre
+	Y = 9,
 	Opening = 7,
 	Outer = 9,
 	WallBottom = 7,
 	WallTop = 11,
 	WallRadius = 0.5,
-	JackpotY = 10.5, -- a gold ball's centre inside the opening and below this = JACKPOT
+	JackpotY = 10.5,
 	XMin = -48,
 	XMax = 48,
-	Speed = 6, -- rev 3
-	Park = 8, -- s parked under the ring each time it reaches the lane (= LINED UP)
-	ParkGolden = 12, -- Golden Hour park (M2)
-	ParkOffset = 5, -- the cup parks this far short of the ring lane (approach side): over a bin centre, where balls
-	-- that thread the ring land (a lane is a peg column of row 30, so a ball never ends exactly under the ring)
-	GoldGrace = 0.25,
-	TimedReact = 1.5, -- QA odds model: a timer pours within this many s of LINED UP appearing -- s after a window during which released balls can still turn gold
-	LinedUp = 6, -- |cupX - ringX| <= this = "LINED UP!"
-	-- gdd §8.1 rev 2: a gold ball in the cup opens it with this chance per deck (Low, Mid, Top); a failed roll kicks it
-	-- out. Tuned by QA odds (tests/30): timed 1/15-25, untimed <= 1/150 on every deck.
-	OpenChance = { 0.22, 0.52, 1.0 },
-	GoldenHourMult = 1.5, -- Golden Hour multiplies the chance (cap 1)
-	KickUp = 25,
-	KickSide = 8,
+	Speed = 2.4, -- base drift, machine time
+	DashSpeed = 60, -- the dash runs in WALL time
+	DashDelay = 0.3, -- CupDashT0 >= now + this
+	DashLead = 1.2, -- the cup must arrive this long before the ball crosses the rim
+	DashHold = 0.5, -- s after the ball lands
+	DashBack = 1.5, -- s of the timed blend back to the base path
+	NearMiss = 6, -- a gold ball landing this close to the cup = "SO CLOSE!"
+}
+
+Config.Jackpot = {
+	Per = 0.01, -- p = Per * rings
+	Cap = 0.10,
+	CapBoosted = 0.20, -- with Golden Hour and/or Lucky Cup
+	Golden = 2,
+	Lucky = 2,
+	SteerGains = { 14, 24, 36, 48, 60 },
+	SteerRows = 3, -- steering only in the bottom rows (below row SteerRows' y + 4)
+	MaxSearch = 8,
 }
 
 Config.Pay = {
-	Gold = 3,
 	Jackpot = 1000,
-	StackBonus = 0.15, -- jackpot x (1 + 0.15 * (balls in the drop - 1)) (rev 3)
-	BinPowerStep = 0.2,
-	Supersize = 0.5, -- +50% per Supersize level (M2)
+	BinPowerStep = 0.25,
+	Supersize = 0.5,
+	Fever = 2,
+	SplitMax = 6, -- Mega Split: at most 6 doublings (x64)
+	SinkMax = 2 ^ 53, -- int64 sinks (IntValues, ODS) clamp here; the balance never does
 }
 
--- Upgrade costs: Base * Growth^(L - 1) to go from L to L + 1; Max = max level. Off = rejected (M2).
+-- Upgrade costs: Base * Growth^(L - 1) to go from L to L + 1; Max = max level.
 Config.Upgrades = {
-	Order = { "ballValue", "pegBonus", "binPower", "goldRing" },
-	ballValue = { Base = 75, Growth = 2.0, Max = 60 },
-	pegBonus = { Base = 200, Growth = 2.1, Max = 60 },
-	binPower = { Base = 500, Growth = 2.2, Max = 60 },
-	goldRing = { Base = 2000, Growth = 3.0, Max = 11, Off = true, Step = 0.5 },
+	Order = { "ballValue", "pegBonus", "binPower", "ringReach" },
+	ballValue = { Base = 50, Growth = 2.0, Max = 100 },
+	pegBonus = { Base = 200, Growth = 2.1, Max = 100 },
+	binPower = { Base = 500, Growth = 2.2, Max = 100 },
+	ringReach = { Base = 5000, Growth = 3.0, Max = 11 },
 }
 
 Config.Training = {
-	XpBase = 20, -- rev 3
+	XpBase = 20,
 	XpExp = 1.15,
-	StrengthMax = 40,
-	SpeedMax = 41,
-	WalkBase = 20, -- rev 3
+	WalkBase = 20,
 	WalkPer = 0.5,
-	WalkMax = 40,
-	StrengthPerBall = 0.05, -- Strength XP per stud = 1 + this * (balls - 1)
-	SampleEvery = 0.1, -- s between HRP climb samples
-	SampleCapBase = 1, -- per-sample gain cap = SampleEvery * WalkSpeed + SampleCapBase
-	DeckSlack = 2, -- deck entry needs this trip's climb >= deck height - DeckSlack
-	PushEvery = 0.25, -- s between private State pushes while XP changes
+	WalkMax = 50,
+	StrengthPerBall = 0.01, -- Strength XP per stud = 1 + this * (N - 1), at most StrengthXpMax
+	StrengthXpMax = 3,
+	BallsDiv = 40, -- balls(L) = L + floor(L^2 / BallsDiv)
+	SampleEvery = 0.1,
+	SampleCapBase = 1,
+	DeckSlack = 2,
+	PushEvery = 0.25,
+}
+
+Config.Jump = {
+	UnlockSpeed = 6,
+	Per = 5, -- jumpFloors = 1 + floor(J / Per)
+	MaxFloors = 9,
+	Time = 1.0,
+	Arc = 8, -- extra arc height above the higher pad
+	Cooldown = 0.8,
+	XpPerFloor = 15,
+	PadReach = 4,
+}
+
+Config.Stations = {
+	XpMin = 2,
+	XpDiv = 40, -- XP/s = max(XpMin, topFloorY / XpDiv) * Supersize bonus
+	Reach = 3,
+}
+
+Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
+
+Config.Supersize = { Base = 50e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+
+-- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
+-- (Sim.measureArrive). The client's drop line predicts rings with these.
+Config.Fall = {
+	Arrive = {
+		{ 0.59 },
+		{ 1.06, 2.63 },
+		{ 0.53, 1.47, 3.02 },
+		{ 0.53, 0.96, 1.93, 3.44 },
+		{ 0.53, 0.96, 1.41, 2.4, 4 },
+		{ 0.53, 0.96, 1.4, 1.83, 2.83, 4.4 },
+		{ 0.53, 0.96, 1.4, 1.83, 2.27, 3.26, 4.8 },
+		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.74, 5.34 },
+		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.12, 4.09, 5.6 },
+		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.12, 3.55, 4.48, 6.06 },
+	} :: { { number } },
 }
 
 Config.Slam = {
-	Frac = 0.9, -- slam 1.2 s after 90% of a drop's balls landed
+	Frac = 0.9,
 	Grace = 1.2,
-	MegaMult = 10, -- MEGA DROP = total >= 10x the last-10 average
-	MegaMin = 3, -- needs at least this many earlier drops
+	MegaMult = 10,
+	MegaMin = 3,
 	Last = 10,
 }
 
-Config.Slide = {
-	Time = { 3.5, 5, 5 }, -- s per deck
-}
+Config.Trip = { HomeMax = 14 }
 
 Config.Pile = {
-	Reach = 10, -- horizontal distance from Layout.Pile.Center that picks up
-	MaxY = 14, -- HRP height below which the pick-up counts
+	Reach = 10,
+	MaxY = 14,
 }
 
 Config.Tutorial = {
-	Done = 4,
-	GateLane = 5, -- railX within this of the ring lane opens the gate
-	Reach = 12, -- trips 2-4: cupX(arrival) within this of the ring lane
-	Arrive = { 1.95, 4.0, 7.1 }, -- s from pour to the cup's height (y 10.5), per deck (measured)
-	WaitCap = 10, -- trips 2-3: after this, NOW! at the ring anyway
-	Trip4Cap = 24, -- trip 4: after this the gate opens over the lane alone and the steer gets full reach
-	FullGains = { 40, 60, 90, 130 }, -- full-reach steering accelerations
-	Trip1Cap = 10, -- trip 1: safety cap (one rail pass is <= 8 s)
-	Grace = 2.5, -- s the gate stays open after it opened
-	Trip1MinPay = 75,
+	Done = 2,
+	GateLane = 6, -- trips 1-2: the first ball waits until railX is this close to ringX(1) at arrival
+	GateCap = 10, -- then releases anyway
+	Trip1Pay = 60,
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
-	Gains = { 14, 24, 36, 50 }, -- steering accelerations tried (studs/s^2)
+	Gains = { 14, 24, 36, 50, 70, 90 },
 }
 
 Config.Net = {
 	RenderDelay = 0.12,
 	BatchEvery = 0.1,
-	JoinChunk = 40, -- balls per packet when catching up a joiner
+	JoinChunk = 40,
 }
 
 Config.Best = {
@@ -185,7 +246,7 @@ Config.Best = {
 }
 
 Config.Fx = {
-	LiveBallsEvery = 0.25, -- s between workspace LiveBalls updates
+	LiveBallsEvery = 0.25,
 }
 
 return Config

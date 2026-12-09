@@ -1,24 +1,32 @@
 --!strict
 --[[
-	Formula: pure payout, cost and training maths (owner: gameplay-engineer; gdd §5-§8, §12). Numbers from Config.
+	Formula rev 4: pure payout, cost and training maths (owner: gameplay-engineer; gdd §5-§13, contract §1, §10).
+	Numbers from Config. Every result that becomes Tickets is a whole number.
 
-	Formula.binMult(bin): number                      the Prize Bin multiplier (1..11)
-	Formula.binPower(level): number                   1 + 0.2 * (level - 1)
-	Formula.mult(c): number                           deck x Supersize x FEVER x friends (everything but bin/gold)
-	Formula.ballPay(c): number                        a whole number:
-		round((ballValue + hits * pegValue) * bin * binPower * deck * gold(x3) * supersize * fever * friends)
-		c = { ballValue, pegValue, hits, bin, binPower (LEVEL), deck (index 1..3), gold, supersize (level)?,
-		      fever (multiplier)?, friendPct? }
-	Formula.jackpotPay(c): number                     rev 3: round((ballValue + hits * pegValue) * binPower * 1000
-	                                                  * stackBonus(c.stack) * deck * supersize * fever * friends)
-	                                                  (instead of the bin; gold x3 doesn't apply)
-	Formula.stackBonus(stack): number                 1 + 0.15 * (balls in the drop - 1)
-	Formula.pegPts(c): number                         the tally step the client shows per peg hit (pegValue x mult x gold)
-	Formula.cost(id, level): number?                  cost to go level -> level + 1; nil at max (or unknown id)
-	Formula.xpNeed(level): number                     floor(40 * level^1.25)
-	Formula.walkSpeed(level): number                  16 + 0.6 * (level - 1), max 40
-	Formula.carryCap(strength): number                strength, max 40
-	Formula.strengthXp(studs, balls): number          studs * (1 + 0.05 * (balls - 1))
+	Formula.binMult(bin, binPowerLevel?): number      bin x BinPower (the label on each bin)
+	Formula.binPower(level): number                   1 + 0.25 (level - 1)
+	Formula.mult(c): number                           floor x (1 + rings) x weight x split x Supersize x FEVER x friends
+	Formula.ballPay(c): number                        floor((BallValue + hits PegValue) x bin x BinPower x mult(c))
+	  c = { ballValue, pegValue, hits, bin, binPower (LEVEL), floor, rings?, weight?, split?, supersize?, fever?, friendPct? }
+	Formula.jackpotPay(c): number                     as ballPay with Jackpot (1000) instead of the bin
+	Formula.pegPts(c): number                         one hit at weight 1 with no rings and no split (the tally step)
+	Formula.splitMult(hits): number                   2^min(SplitMax, hits)
+	Formula.jackpotP(n, mult?): number                min(cap, Per x n x mult); cap 0.10, or 0.20 when mult > 1
+	Formula.weights(N, M?): { number }                M = min(N, Reps) weights summing to N
+	Formula.balls(strength): number                   L + floor(L^2 / 40)
+	Formula.walkSpeed(speed): number                  min(50, 20 + 0.5 (L - 1))
+	Formula.jumpFloors(jump): number                  min(9, 1 + floor(J / 5))
+	Formula.xpNeed(level): number                     floor(20 L^1.15)
+	Formula.strengthXp(studs, N): number              studs x min(3, 1 + 0.01 (N - 1))
+	Formula.cost(id, level): number?                  level -> level + 1; nil at max or unknown
+	Formula.buyMax(id, level, balance, count?): (levels, cost)   up to `count` levels affordable in order
+	Formula.ringReach(level): number                  0.4 (level - 1) studs
+	Formula.afkXp(topY, S): number                    max(2, topY / 40) x bonus(S) per second
+	Formula.hypeGain(M): number                       min(5, 1 + floor(M / 6))
+	Formula.supersizeCost(S): number                  50M x 5^S        Formula.bonus(S): number   1 + 0.5 S
+	Formula.floorReward(k): number                    500 x 4^(k - 2) (0 for Low)
+	Formula.topFloor(speed): number                   highest floor unlocked at that Speed level
+	Formula.sink(v): number                           clamp for int64 sinks (IntValues, ODS); never for the balance
 ]]
 
 local Config = require(script.Parent.Config)
@@ -31,26 +39,44 @@ export type PayCtx = {
 	hits: number,
 	bin: number,
 	binPower: number,
-	deck: number,
-	gold: boolean?,
+	floor: number,
+	rings: number?,
+	weight: number?,
+	split: boolean?,
 	supersize: number?,
 	fever: number?,
 	friendPct: number?,
-	stack: number?,
 }
-
-function Formula.binMult(bin: number): number
-	return Config.Bins.Mult[bin] or 0
-end
 
 function Formula.binPower(level: number): number
 	return 1 + Config.Pay.BinPowerStep * (math.max(1, level) - 1)
 end
 
+function Formula.binMult(bin: number, binPowerLevel: number?): number
+	local b = Config.Bins.Mult[bin] or 0
+	if binPowerLevel then
+		b *= Formula.binPower(binPowerLevel)
+	end
+	return b
+end
+
+function Formula.splitMult(hits: number): number
+	return 2 ^ math.min(Config.Pay.SplitMax, math.max(0, hits))
+end
+
+function Formula.bonus(S: number?): number
+	return 1 + Config.Supersize.Bonus * (S or 0)
+end
+
 function Formula.mult(c: PayCtx): number
-	local deck = Config.Decks[c.deck]
-	local m = if deck then deck.Mult else 1
-	m *= 1 + Config.Pay.Supersize * (c.supersize or 0)
+	local f = Config.Floors[c.floor]
+	local m = if f then f.Mult else 1
+	m *= 1 + (c.rings or 0)
+	m *= c.weight or 1
+	if c.split then
+		m *= Formula.splitMult(c.hits)
+	end
+	m *= Formula.bonus(c.supersize)
 	m *= c.fever or 1
 	m *= 1 + (c.friendPct or 0) / 100
 	return m
@@ -58,29 +84,67 @@ end
 
 function Formula.ballPay(c: PayCtx): number
 	local base = c.ballValue + c.hits * c.pegValue
-	local v = base * Formula.binMult(c.bin) * Formula.binPower(c.binPower) * Formula.mult(c)
-	if c.gold then
-		v *= Config.Pay.Gold
-	end
-	return math.floor(v + 0.5)
-end
-
-function Formula.stackBonus(stack: number?): number
-	return 1 + Config.Pay.StackBonus * (math.max(1, stack or 1) - 1)
+	return math.floor(base * (Config.Bins.Mult[c.bin] or 0) * Formula.binPower(c.binPower) * Formula.mult(c))
 end
 
 function Formula.jackpotPay(c: PayCtx): number
 	local base = c.ballValue + c.hits * c.pegValue
-	local v = base * Formula.binPower(c.binPower) * Config.Pay.Jackpot * Formula.stackBonus(c.stack) * Formula.mult(c)
-	return math.floor(v + 0.5)
+	return math.floor(base * Config.Pay.Jackpot * Formula.binPower(c.binPower) * Formula.mult(c))
 end
 
 function Formula.pegPts(c: PayCtx): number
-	local v = c.pegValue * Formula.mult(c)
-	if c.gold then
-		v *= Config.Pay.Gold
+	local f = Config.Floors[c.floor]
+	local m = (if f then f.Mult else 1) * Formula.bonus(c.supersize) * (c.fever or 1) * (1 + (c.friendPct or 0) / 100)
+	return c.pegValue * m
+end
+
+function Formula.jackpotP(n: number, mult: number?): number
+	local J = Config.Jackpot
+	if n <= 0 then
+		return 0
 	end
-	return v
+	local mm = mult or 1
+	return math.min(if mm > 1 then J.CapBoosted else J.Cap, J.Per * n * mm)
+end
+
+function Formula.weights(N: number, M: number?): { number }
+	N = math.max(0, math.floor(N))
+	local m = math.min(N, M or Config.Pour.Reps)
+	local out = table.create(m)
+	if m <= 0 then
+		return out
+	end
+	local each = N // m
+	local extra = N - each * m
+	for i = 1, m do
+		out[i] = each + (if i <= extra then 1 else 0)
+	end
+	return out
+end
+
+function Formula.balls(strength: number): number
+	local L = math.max(1, math.floor(strength))
+	return L + (L * L) // Config.Training.BallsDiv
+end
+
+function Formula.walkSpeed(speed: number): number
+	local T = Config.Training
+	return math.min(T.WalkMax, T.WalkBase + T.WalkPer * (math.max(1, speed) - 1))
+end
+
+function Formula.jumpFloors(jump: number): number
+	local J = Config.Jump
+	return math.min(J.MaxFloors, 1 + math.max(0, math.floor(jump)) // J.Per)
+end
+
+function Formula.xpNeed(level: number): number
+	local T = Config.Training
+	return math.floor(T.XpBase * math.max(1, level) ^ T.XpExp)
+end
+
+function Formula.strengthXp(studs: number, N: number): number
+	local T = Config.Training
+	return studs * math.min(T.StrengthXpMax, 1 + T.StrengthPerBall * (math.max(1, N) - 1))
 end
 
 function Formula.cost(id: string, level: number): number?
@@ -94,22 +158,59 @@ function Formula.cost(id: string, level: number): number?
 	return math.floor(u.Base * u.Growth ^ (level - 1) + 0.5)
 end
 
-function Formula.xpNeed(level: number): number
-	local T = Config.Training
-	return math.floor(T.XpBase * level ^ T.XpExp)
+function Formula.buyMax(id: string, level: number, balance: number, count: number?): (number, number)
+	local levels, total = 0, 0
+	local lim = count or math.huge
+	while levels < lim do
+		local c = Formula.cost(id, level + levels)
+		if c == nil or total + c > balance then
+			break
+		end
+		total += c
+		levels += 1
+	end
+	return levels, total
 end
 
-function Formula.walkSpeed(level: number): number
-	local T = Config.Training
-	return math.min(T.WalkMax, T.WalkBase + T.WalkPer * (level - 1))
+function Formula.ringReach(level: number): number
+	return Config.Rings.ReachStep * (math.max(1, level) - 1)
 end
 
-function Formula.carryCap(strength: number): number
-	return math.clamp(math.floor(strength), 1, Config.Ball.MaxCarry)
+function Formula.afkXp(topY: number, S: number?): number
+	local St = Config.Stations
+	return math.max(St.XpMin, topY / St.XpDiv) * Formula.bonus(S)
 end
 
-function Formula.strengthXp(studs: number, balls: number): number
-	return studs * (1 + Config.Training.StrengthPerBall * (math.max(1, balls) - 1))
+function Formula.hypeGain(M: number): number
+	local H = Config.Hype
+	return math.min(H.MaxPerDrop, H.PerDrop + math.max(0, M) // H.PerReps)
+end
+
+function Formula.supersizeCost(S: number): number
+	local Su = Config.Supersize
+	return Su.Base * Su.Growth ^ math.max(0, S)
+end
+
+function Formula.floorReward(k: number): number
+	if k < 2 then
+		return 0
+	end
+	local F = Config.FirstVisit
+	return F.Base * F.Growth ^ (k - 2)
+end
+
+function Formula.topFloor(speed: number): number
+	local top = 1
+	for k, f in Config.Floors do
+		if speed >= f.Speed then
+			top = k
+		end
+	end
+	return top
+end
+
+function Formula.sink(v: number): number
+	return math.clamp(math.floor(v), 0, Config.Pay.SinkMax)
 end
 
 return Formula
