@@ -24,20 +24,21 @@ feedback (§11), peg scoring, the bins, Tickets, the Ball Value / Peg Bonus / Bi
 | Metric | Band |
 |---|---|
 | Walking climb to a floor at its Speed requirement | ≤ 11 s (every floor) |
-| Trip (pick-up → back at the Pile), walking, at the floor's requirement | Low 9-12 s, Mid 13-17, High-Extra 17-21, Really-Sky 20-25, Moon-Top 23-28 s |
+| Trip with the **slide** (default, rev 5), walking up, at the floor's requirement | Low 17-24 s, Mid 22-29, High-Extra 27-34, Really-Sky 30-38, Moon-Top 33-42 s |
+| Same trip with **SKIP** (teleport home) | Low 9-12 s, Mid 13-17, High-Extra 17-21, Really-Sky 20-25, Moon-Top 23-28 s |
 | Same with Jump skips (Jump ≥ floor index × 5) | 35-50% shorter climb |
 | Fresh account: 1st / 10th / 20th upgrade | trip 1 / ≤ 3 min / ≤ 8 min |
-| First run floor unlocks (walking, no AFK) | Mid 1.5-3 min, High 3-6, Extra 8-12, Really 15-22, Crazy 28-38, Sky 45-60 min |
+| First run floor unlocks (walking + slide, no AFK) | Mid 1.5-3 min, High 3-6, Extra 8-12, Really 15-22, Crazy 28-38, Sky 45-60 min |
 | Later floors (with Jump + AFK + Supersize) | Moon ~1.5 h, Space ~2 h, At the Top 2.5-4 h of play |
 | First Supersize | 35-50 min |
 | Jackpots per drop from your highest floor (balls ≥ 24) | 1 in 15-40 |
-| Something new (level, floor, upgrade, ability, FEVER) | at least once every 60 s in the first 30 min |
+| Something new (level, milestone, floor, upgrade, ability, FEVER) | longest gap ≤ 75 s, median ≤ 40 s, first 30 min (v40: 111 s) |
 | Live representative balls per server | ≤ 120 (§12) |
 
 ## 3. Loops
 - **Trip (10-28 s):** walk into the **Ball Pile** → your stack jumps onto your head → climb (or **Super Jump**) to a
   floor → the **Drop Rail** carries you along → **hold DROP** to pour → the **fall** threads moving gem rings
-  (camera on your swarm) → total slam → **teleport back to the Pile**.
+  (camera on your swarm) → total slam → **ride the slide down** (trains you) or **SKIP** to teleport to the Pile (rev 5).
 - **Session:** upgrades between trips, a level-up or floor unlock every few minutes, FEVER (co-op), Golden Hour
   every 5 min, abilities on cooldown, daily challenges, AFK training when stepping away.
 - **Long:** 10 floors (lifetime), unlimited Strength (balls), Supersize levels, all 5 abilities, Best Drop.
@@ -52,9 +53,9 @@ full-width intake. A higher floor = more pegs + more rings below it + a bigger f
 | 1 | Low | 40 | ×1 | - | Golden | - |
 | 2 | Mid | 71.5 | ×2 | 6 | Emerald | 500 |
 | 3 | High | 95 | ×3 | 9 | Ruby | 2K |
-| 4 | Extra High | 119 | ×5 | 14 | Obsidian | 8K |
-| 5 | Really High | 143 | ×8 | 20 | Diamond | 32K |
-| 6 | Crazy High | 167 | ×12 | 27 | Sapphire | 128K |
+| 4 | Extra High | 119 | ×5 | **12** (rev 5) | Obsidian | 8K |
+| 5 | Really High | 143 | ×8 | **17** (rev 5) | Diamond | 32K |
+| 6 | Crazy High | 167 | ×12 | **25** (rev 5) | Sapphire | 128K |
 | 7 | Sky High | 191 | ×18 | 35 | Amethyst | 512K |
 | 8 | Over the Moon | 215 | ×27 | 44 | Moonstone | 2M |
 | 9 | In Space | 239 | ×40 | 54 | Stardust | 8M |
@@ -63,7 +64,9 @@ full-width intake. A higher floor = more pegs + more rings below it + a bigger f
   starfield and planets for In Space and At the Top. Each floor has a big name sign at its landing.
 - **Stairs (owner):** two identical straight switchback staircases, **one on each side** of the machine, 35°,
   10 wide, a 10 × 10 landing at every floor. Walking-line length to floor Y ≤ **2.1 × Y** studs. No obstacles, no
-  player collision. **No slide.**
+  player collision.
+- **Slide (rev 5, owner request, decisions.md):** a spiral along the east tower with an entry at every deck, ending
+  ≤ 10 studs from the Pile. It's the default way down after the slam; a **SKIP** button teleports you home instead.
 - **Locked floor:** a neon bar across its deck entry, "SPEED 14"; the stairs continue past it. Stepping in = toast.
 - **Floor unlock (first time, lifetime):** a full-screen banner "SKY HIGH UNLOCKED!", confetti, the floor's ring
   flashes, the first-visit reward is paid **when you first drop from it**, and a server toast "Sam reached SKY HIGH!".
@@ -90,7 +93,9 @@ in the fall. Every payout of that ball × w. Pour time ≤ 3 s at any N. Ability
 **5.6 The fall and payout.** Server 2D sim per ball at release (contract §1.1). Per ball:
 `pay = (BallValue + hits × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`
 `rings` = number of gem rings this ball threaded (§7). Credited at the slam. Jackpot: §8.
-**5.7 Teleport back.** At the slam the server `PivotTo`s you to the Pile edge (a "whoosh" puff, the camera eases
+**5.7 Slide or SKIP (rev 5).** At the slam you ride the slide down from your deck (8-14 s). The ride **trains**:
+**+0.75 × deckY Strength XP and +0.5 × deckY Speed XP**, paid in "+XP" pops along the way (SKIP forfeits it:
+slide = training, SKIP = speed). **SKIP** (always shown): the server `PivotTo`s you to the Pile edge (a "whoosh" puff, the camera eases
 back from the fall cam in 0.4 s). Leaving the rail mid-pour is impossible; the stack empties first.
 **5.8 Bins show their value.** Each bin's face shows **your** multiplier, `bin × BinPower`, as "×7.5" (client text,
 per player). Buying Bin Power makes every bin pop and count up to its new value.
@@ -117,6 +122,9 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
   moving stops it. XP/s = `max(2, highestFloorY / 40)` × Supersize XP bonus (Low 2/s … At the Top 6.6/s): about
   half of active climbing, no Tickets. Server checks the player stays on the station (1 Hz). Roblox's own 20-min
   idle kick still applies; progress is saved every 60 s.
+- **Milestones (rev 5):** every **5th level** of any stat pays a bonus of **3 × your last-10 average drop** Tickets
+  (min 100) with a "MILESTONE!" banner and chest-pop sound. Slide XP rates differ per stat so Strength and Speed
+  level-ups interleave instead of landing together.
 - **Level up:** pop on the bar, chime, "STRENGTH 21! Carry 32 balls!" / "SPEED 14! EXTRA HIGH unlocked!" /
   "JUMP 10! Jump 3 floors!". The stack visibly grows on the next pick-up; the speed-lines puff on Speed.
 
@@ -169,7 +177,7 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
 Abilities are shop items: kept through Supersize. Using one: the button flashes, a sound, a short banner.
 
 ## 10. Hooks: Supersize, FEVER, goals, daily, skins
-- **Supersize (prestige):** cost **50M × 5^S** Tickets (50M, 250M, 1.25B …), at the Supersize Pad by the Booth.
+- **Supersize (prestige):** cost **250M × 5^S** Tickets (rev 5; 250M, 1.25B, 6.25B …), at the Supersize Pad by the Booth.
   **Resets:** Tickets, the 4 upgrades, Strength. **Keeps:** Speed, Jump, floors, first-visit flags, shop items,
   abilities, Best Drop, daily streak. **Bonus:** Tickets ×(1 + 0.5 × S) and training XP ×(1 + 0.5 × S), shown as
   "×2.5 TICKETS FOREVER" on the pad. Carried ball +10% size per level (max +60%) and a tier colour (Silver, Gold,
@@ -230,12 +238,16 @@ Abilities are shop items: kept through Supersize. Using one: the button flashes,
 | Jump | 1 + floor(J/5) floors per 1.0 s jump | Skips cut climbs 35-50% |
 | AFK XP/s | max(2, highestFloorY / 40) | ~half of active; no Tickets |
 | Upgrades | §5.9 | Ball Value 50 so trip 1 (60) buys the first |
-| Supersize | 50M × 5^S; ×(1 + 0.5S) Tickets and XP | First at ~40 min |
+| Supersize (rev 5) | 250M × 5^S; ×(1 + 0.5S) Tickets and XP | v40 hit 50M at 28 min; ×5 ≈ +10 min → ~38-42 min |
+| Slide XP (rev 5) | Strength 0.75 × deckY, Speed 0.5 × deckY; SKIP = none | Slide time trains; staggers level-ups |
+| Milestone (rev 5) | every 5th stat level: 3 × last-10 average drop (min 100) | Fills gaps between floors |
 | Abilities | 5K / 75K / 750K / 5M / 50M | One new ability per floor tier |
 | Hype / FEVER / Golden Hour | 1 + M/6 per drop, 12 × players / ×2 30 s / every 300 s for 60 s | Co-op peaks |
 | Floor first-visit | 500 × 4^(k−2) | Each unlock pays ~3-5 trips |
 Sim (scratch EV model, 24 reps, ring thread ≈ 12% per ring): first-run unlocks Mid 1.4 / High 4.2 / Extra 9.6 /
 Really 18.8 / Crazy 32.8 / Sky 52.8 min walking only; Mid req raised 5 → 6 after the sim.
+Rev 5 (live v40 with slide: Extra 12.8, Really 24.4, Crazy 37.3): Speed reqs 14/20/27 → 12/17/25 (cumulative XP
+−29/−30/−16%) plus slide Speed XP (~+10% rate) → estimates Extra ~8.5, Really ~16, Crazy ~29 min.
 
 ## 14. Saved data (beyond the kit)
 `upgrades = { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed`, `jump` = `{ level, xp }`,
@@ -247,7 +259,7 @@ Migration from rev 3 saves: `goldRing` → `ringReach` (same level); `deck` data
 ## 15. Onboarding (rev 4b: a short gate teaches the rings)
 - **Spawn:** facing the tower as storms rain through the rings; the ×1,000 cup blinks. Intro (3 lines, 6 s).
   Arrow to the Pile.
-- **Trips 1-2 gate (advisor #4):** on the rail, DROP shows **"WAIT…"** until the drop line is over the Golden Ring
+- **Trips 1-2 gate (advisor #4):** on the rail, DROP shows **"WAIT…"** with a countdown **"NOW in 3…"** (predicted seconds left, rev 5) until the drop line is over the Golden Ring
   (predicted at arrival), then **"NOW!"**. Capped at **10 s**: at the cap it shows "NOW!" anyway and the steer does the
   rest. Auto-pour is off during the gate. This teaches "pour when your line glows on a ring".
 - **Trip 1:** "Climb to LOW!" → gate → the ball is steered through the Golden Ring ("GOLDEN! ×2") into a ×6 bin:

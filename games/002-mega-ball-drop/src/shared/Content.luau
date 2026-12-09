@@ -123,7 +123,8 @@ Content.Onboarding = {
 	SpendJackpot = "Spend your jackpot!",
 	WaitLinedUp = "Pour while LINED UP to make gold!", -- rev 3
 	Stations = "Train here: PUMPED = 2x XP!",
-	Slide = "Wheee! Slide back down!", -- deprecated (no slide in rev 4)
+	Slide = "Wheee! Slide back down!", -- rev 5: the slide is back (default way down)
+	NowIn = "NOW in %d...", -- rev 5: trip 1-2 gate countdown, %d = whole seconds left
 	-- rev 4 onboarding (no waits)
 	ClimbLow = "Climb to LOW!",
 	PourOnRing = "Pour when your line glows on a ring!",
@@ -197,6 +198,10 @@ Content.Training = {
 	SpeedFloor = "SPEED %d! %s unlocked!", -- %d = level, %s = floor name
 	JumpLocked = "That floor is locked!",
 	StationBusy = "Someone's on it. Try the next one!",
+	-- rev 5
+	Milestone = "MILESTONE! +%s Tickets", -- %s = bonus, every 5th level of any stat
+	SlideXp = "+%s XP", -- %s = slide XP pop
+	SkipTip = "SKIP = fast, slide = training!",
 }
 
 -- rev 4: the 10 floors (index = floor number) and their rings (same index). Upper-case them for banners.
