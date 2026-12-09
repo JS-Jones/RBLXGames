@@ -1,4 +1,29 @@
-# Idea rating: Flipside Museum (Phase 1)
+# Idea rating: Flipside Museum
+
+## Try 2 (revised pick, final concept)
+| Axis | Score | Evidence |
+|------|-------|----------|
+| Popularity | 7/10 | Every one of the 7 flips per round is a shared moment where "the room flips and exhibits rain down", which clips well. Named exhibits and the "MIA STOLE SIR STEGOSNORE!" callouts give kids something to retell and are the proven pull of catch-and-steal games. The title still doesn't say the hook. |
+| Addictiveness | 7.5/10 | The flip is now the payoff. Ride-or-bank is a real gamble every 30 s, ×2 FLIP CATCHes reward positioning, steals go straight into your stack, and the catalogue gaps plus the T-Rex shout give a reason to come back. |
+| Originality | 8/10 | Unchanged. Nothing on the charts combines a room-tumble jackpot with catch-and-steal in a paper cut-out style. |
+| **Overall** | **7.5/10** | Up from 6.5. All 5 try-1 points were applied without adding systems. What still caps it is the hook's packaging and the round's climax, not the loop. |
+
+**Fixed since try 1:** flip as jackpot ✓, ride-or-bank tied to the flip ✓, named exhibits and server shout ✓, loud steals ✓, 2-screen hall with a shared camera ✓. The bonk-free desk ring also removes the camping risk.
+
+**Remaining risks:**
+- **The flip tech.** The whole concept rests on it. If the tumble stutters on mobile, every point above collapses.
+- **Unclear ride cost.** If players can't see which catch they'll lose, riding feels random.
+
+**Remaining make-it-a-10 points (ranked, no new systems):**
+1. **Put the hook in the name and the thumbnail.** "Flipside Museum" reads as a place, not a verb. Use a title like "Flip the Museum!" or "Upside-Down Museum", and a thumbnail of the hall mid-tumble with the Golden T-Rex falling, so it reads in 2 seconds.
+2. **Give every round a guaranteed climax.** Make the final flip at 3:30 always LEGEND LOOSE, with stacks still unbanked at 4:00 lost (or banked at half value). Every round then ends in a T-Rex dive and a last ride-or-bank call, which is where comebacks and the "one more round" pull come from. The 1:00/2:00/3:00 events stay random.
+3. **Make the ride cost readable before you commit.** During FLIP IN 5, the catch you'll lose (the most recent one in your stack) shakes and shows its value, and the HUD shows "RIDE: +X / BANK: +Y". Then the gamble feels chosen, not random (the [USER] hidden-info lesson).
+4. **Make the first 10 seconds sell it.** A new joiner should see a flip within 10 s: spawn mid-round, or start every round with a 10 s "FIRST FLIP" countdown instead of 30 s. The first-minute lesson says to show the twist at once.
+5. **Tune the gap between riding and banking** (the Producer's Phase 2 check). Aim for riding to pay off about 60% of the time for an average stack, so neither choice dominates.
+
+---
+
+## Try 1
 
 Rated on the core loop and hook only. The Kit supplies rounds, lobby, shop, currency, collection and leaderboards.
 
