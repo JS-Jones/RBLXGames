@@ -1,5 +1,22 @@
 # Idea rating: Egg vs Pinball (game 002)
 
+## Try 2 (revised pick)
+| | Score | Evidence |
+|---|---|---|
+| **Popularity** | **7.5** | Two changes sell the thumbnail: a torso-sized egg against balls 3x player height, and a loud black/white/red palette. The credited "SAM KICKED YOU!" callouts make it a troll-your-friends clip game, which is a top Roblox lane. |
+| **Addictiveness** | **7.5** | The run never stops: a re-launch in about 3 s replaces the bench. The near-miss combo (×1 to ×3) adds mastery, and the -25% break cost plus "unbroken ×2" keep the stakes real. A kick every 6-8 s makes a decision every few seconds. |
+| **Originality** | **7.5** | Fragility is now a movement rule (land soft or crack), and kicks that push the ink back give "you can't fight" a co-op/sabotage double edge. Nothing on the front page plays like this. |
+| **Overall** | **7.5** | All five try-1 points landed. What's left is fairness and readability, not missing fun. |
+
+**What's left to reach a 10 (ranked; these sharpen the core, they don't add systems):**
+1. **Every crack must feel like your fault.** The safe pads can't be red, because red is the danger colour. Make them cream/gold cushions. While you're airborne, show a landing ring under you (green over a soft pad, red over a hard floor). Bumper and flipper flings should aim toward soft pads more often than not. A crack you couldn't have avoided is the fastest way to lose a kid.
+2. **Make kicked balls dodgeable and confirmed.** Kicked balls use the same 1.5 s red-lane telegraph as the machine's balls, so the victim can dodge and earn CLOSE CALL. The kicker sees a hit confirm ("CRACKED MIA +50"). Skill on both ends makes it a duel, not a cheap shot.
+3. **Stop the leader snowballing.** The leader's egg is marked (a gold glow and a crown visible from the back of the pack). The machine's own launches favour the leader's lane, so first place is the hottest seat. The back of the pack has ink and kicks; the front needs comparable danger.
+4. **Make the combo loud.** Show a big centre-screen ×N that pulses and grows, and give ×3 its own sound and a trail flare. Mastery has to be seen and heard to be chased.
+5. **Housekeeping:** Producer watch-item 4 and the "instant OUT" check still describe try 1. Update them so pre-production doesn't build spectating.
+
+## Try 1
+
 Rated on the core loop and hook only. The Standard Game Kit is assumed to supply rounds, lobby, shop, currency, collection/equip and leaderboards.
 
 ## Scores

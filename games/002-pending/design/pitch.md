@@ -68,11 +68,11 @@
 ## Producer review
 - **Drops:** none. All 7 rolled answers are used, so there's nothing to challenge. "Story chapters" as distance zones with title cards is the right lean reading: it adds variety without saved story state.
 - **Generic?** No. "Carry an egg up a pinball machine while the balls roll down at you" is a fresh hook, and it's a clear break from 001 (you dodge the balls instead of being one).
-- **Checked against the [USER] lessons:** round + countdown ✓, lives that visibly change (cracks on the model and the HUD) ✓, PvP (KICKER, body bumps, lane fights) ✓, readable danger (red telegraph lanes, the ink gauge) ✓, every hit scores ✓, rare power-ups (about 1 of each per chapter) ✓, real danger (the ink is an instant OUT) ✓.
+- **Checked against the [USER] lessons:** round + countdown ✓, lives that visibly change (cracks on the model and the HUD) ✓, PvP (KICKER, body bumps, lane fights) ✓, readable danger (red telegraph lanes, the ink gauge) ✓, every hit scores ✓, rare power-ups (about 1 of each per chapter) ✓, real danger (try 1: the ink is an instant OUT; try 2: the ink breaks the egg for −25% score and the ×2 is lost) ✓.
 - **Watch in pre-production:**
   1. Uphill running must feel fast: use the speed bursts and a short slope.
   2. Players can be far apart, so the KICKER must only target the players behind you, with a cap so the leader can't chain-snipe.
   3. Keep segment streaming simple: authored chapter chunks, not procedural generation.
-  4. Spectating after OUT has to be short; the round ends early when everyone's out.
+  4. (Try 1 only, now replaced by the try-2 re-launch.) Spectating after OUT has to be short.
 - **Verdict:** approved for rating.
 - **Try 2 review:** approved for re-rating. One readability conflict to fix in pre-production: red marks both the *danger* (a lane glowing before a launch) and the *safe* soft-landing lanes. The safe pads need their own marking, for example a cushion shape or a gold/cream colour. The art-director and the game-designer settle it in Phase 2.
