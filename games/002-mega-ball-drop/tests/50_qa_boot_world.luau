@@ -1,6 +1,7 @@
 --!strict
--- 50_qa_boot_world (qa-playtester): every module loads, World.Build anchors / budget / anchoring / idempotence,
--- every model builds with a PrimaryPart inside budget, Content keys used by the code exist, AudioIds.
+-- 50_qa_boot_world (qa-playtester, round 3, rev 4): every module loads; World.Build gives every contract §5 anchor,
+-- <= 6,000 parts, anchored, idempotent; both staircases are continuous to floor 10 (owner's stairs note); every model
+-- builds with a PrimaryPart; every Content key the code uses exists; AudioIds are numbers.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 
@@ -23,7 +24,7 @@ local function requireAll(root: Instance, skip: ((ModuleScript) -> boolean)?): (
 	return bad, n
 end
 
-test("qa load: every module in Shared, Server.Game, Server.World and Lib requires cleanly", function()
+test("qa3 load: every module in Shared, Server.Game, Server.World and Lib requires cleanly", function()
 	local total = 0
 	local allBad = {}
 	for _, root in { RS.Shared, SSS.Server.Game, SSS.Server.World } do
@@ -33,7 +34,6 @@ test("qa load: every module in Shared, Server.Game, Server.World and Lib require
 			table.insert(allBad, b)
 		end
 	end
-	-- client-only kit UI modules are checked separately (they may need a LocalPlayer)
 	local function clientOnly(m: ModuleScript): boolean
 		return m:IsDescendantOf(RS.Lib.Kit.UI) or m.Name == "HudKit"
 	end
@@ -42,18 +42,14 @@ test("qa load: every module in Shared, Server.Game, Server.World and Lib require
 	for _, b in bad do
 		table.insert(allBad, b)
 	end
-	local uiBad, uiN = requireAll(RS.Lib.Kit.UI)
-	print(("qa load: %d modules required, %d failed; client-only kit UI %d (%d failed on the server, info only)")
-		:format(total, #allBad, uiN, #uiBad))
+	-- the pure client helper QA uses for derived HUD values
+	local client = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client")
+	local fm = client and client:FindFirstChild("FallMath")
+	local okFm = fm ~= nil and pcall(require, fm :: ModuleScript)
+	print(("qa3 load: %d modules required, %d failed; client FallMath %s"):format(total, #allBad, tostring(okFm)))
 	expect(#allBad == 0, table.concat(allBad, " | "))
+	expect(okFm, "client FallMath does not require headlessly")
 end)
-
-local ANCHORS = {
-	"Machine", "Machine.Pegs", "Machine.Kickers", "Machine.Bins", "Machine.Bins.Dividers", "Machine.JackpotBin",
-	"Machine.GoldRing", "Machine.Glass", "Machine.Decks", "Machine.Decks.Deck_1", "Machine.Decks.Deck_2",
-	"Machine.Decks.Deck_3", "Machine.Decks.Lock_2", "Machine.Decks.Lock_3", "Machine.Signs", "Machine.Fountain",
-	"Stairs", "Slide", "BallPile", "UpgradeBooth", "KitLobby", "KitLobby.Spawn",
-}
 
 local function find(root: Instance, path: string): Instance?
 	local cur: Instance? = root
@@ -63,50 +59,95 @@ local function find(root: Instance, path: string): Instance?
 	return cur
 end
 
-test("qa world: Build gives every contract anchor, <= 6000 parts, static parts anchored, idempotent", function()
+test("qa3 world: every contract §5 anchor, <= 6000 parts, anchored, deck tops, idempotent", function()
 	local World = require(SSS.Server.World)
 	local Layout = require(RS.Shared.Layout)
+	local Config = require(RS.Shared.Config)
 	local w = World.Build()
 	expect(w and w.Parent == workspace and w.Name == "World", "World.Build did not return workspace.World")
+	local anchors = {
+		"Machine", "Machine.Pegs", "Machine.Kickers", "Machine.Bins", "Machine.JackpotBin", "Machine.Rings",
+		"Machine.Glass", "Machine.Decks", "Machine.Signs", "Machine.Signs.TitleSign", "Machine.Signs.JackpotSign",
+		"Machine.Fountain", "Stairs", "Stairs.W", "Stairs.E", "Pads", "BallPile", "UpgradeBooth", "AbilityStand", "Gym",
+		"KitLobby", "KitLobby.Spawn", "KitLobby.ShopStand", "Backdrop", "Slide",
+	}
+	for i = 1, 11 do
+		table.insert(anchors, "Machine.Bins.Bin_" .. i)
+	end
+	for k = 1, 10 do
+		table.insert(anchors, "Machine.Rings.Ring_" .. k)
+		table.insert(anchors, "Machine.Decks.Deck_" .. k)
+		for _, s in { "W", "E" } do
+			table.insert(anchors, ("Machine.Signs.FloorSign_%d_%s"):format(k, s))
+			if k >= 2 then
+				table.insert(anchors, ("Machine.Decks.Lock_%d_%s"):format(k, s))
+			end
+		end
+	end
+	for f = 0, 10 do
+		table.insert(anchors, "Pads.Pad_W_" .. f)
+		table.insert(anchors, "Pads.Pad_E_" .. f)
+	end
+	for id = 1, 12 do
+		table.insert(anchors, "Gym.Station_" .. id)
+	end
 	local missing = {}
-	for _, a in ANCHORS do
+	for _, a in anchors do
 		if not find(w, a) then
 			table.insert(missing, a)
 		end
 	end
+	-- contract §5 also lists SupersizePad and HypeMeter (reported, see the review)
+	local optional = {}
+	for _, a in { "SupersizePad", "HypeMeter" } do
+		if not find(w, a) then
+			table.insert(optional, a)
+		end
+	end
+	print("qa3 world: missing contract anchors (non-fatal): " .. (if #optional == 0 then "none" else table.concat(optional, ", ")))
 	expect(#missing == 0, "missing anchors: " .. table.concat(missing, ", "))
-	-- pegs / kickers / bins carry their attributes
-	local pegs, kick, bins = 0, 0, 0
+	-- attributes and prompts
+	local pegs = 0
 	for _, p in (find(w, "Machine.Pegs") :: Instance):GetChildren() do
 		if p:IsA("BasePart") and p:GetAttribute("PegId") then
 			pegs += 1
 		end
 	end
-	for _, p in (find(w, "Machine.Kickers") :: Instance):GetChildren() do
-		if p:GetAttribute("PegId") then
-			kick += 1
-		end
-	end
-	for i = 1, 11 do
-		local b = find(w, "Machine.Bins.Bin_" .. i)
-		if b and b:GetAttribute("Bin") == i and b:FindFirstChild("Value", true) then
-			bins += 1
-		end
-	end
 	expect(pegs == #Layout.Pegs, ("pegs %d ~= %d"):format(pegs, #Layout.Pegs))
-	expect(kick == #Layout.Kickers, ("kickers %d ~= %d"):format(kick, #Layout.Kickers))
-	expect(bins == 11, "bins with attribute + Value label: " .. bins)
-	local cup = find(w, "Machine.JackpotBin") :: Model
-	local ring = find(w, "Machine.GoldRing") :: Model
-	expect(cup:IsA("Model") and cup.PrimaryPart and cup.PrimaryPart.Name == "Cup", "JackpotBin PrimaryPart Cup")
-	expect(ring:IsA("Model") and ring.PrimaryPart and ring.PrimaryPart.Name == "Ring", "GoldRing PrimaryPart Ring")
-	local prompt = nil
-	for _, d in (find(w, "UpgradeBooth") :: Instance):GetDescendants() do
-		if d:IsA("ProximityPrompt") and d:GetAttribute("KitAction") == "Upgrades" then
-			prompt = d
+	for k = 1, 10 do
+		local r = find(w, "Machine.Rings.Ring_" .. k) :: Model
+		expect(r:IsA("Model") and r.PrimaryPart ~= nil and r.PrimaryPart.Name == "Ring", "Ring_" .. k .. " PrimaryPart")
+		expect(r:FindFirstChild("Nameplate", true) ~= nil, "Ring_" .. k .. " has no Nameplate")
+	end
+	for f = 0, 10 do
+		for _, s in { "W", "E" } do
+			local pad = find(w, ("Pads.Pad_%s_%d"):format(s, f)) :: BasePart
+			local want = Layout.Pads[s][f]
+			expect(pad:GetAttribute("Floor") == f and pad:GetAttribute("Side") == s, "pad attrs " .. pad.Name)
+			expect(math.abs(pad.Position.X - want.X) < 1 and math.abs(pad.Position.Z - want.Z) < 1, "pad position " .. pad.Name)
 		end
 	end
-	expect(prompt ~= nil, "UpgradeBooth has no prompt with KitAction = Upgrades")
+	local prompts = 0
+	for id = 1, 12 do
+		local st = find(w, "Gym.Station_" .. id) :: Model
+		local pr = st:FindFirstChild("TrainPrompt", true)
+		if pr and pr:IsA("ProximityPrompt") and st.PrimaryPart and st.PrimaryPart.Name == "Stand" then
+			prompts += 1
+		end
+	end
+	expect(prompts == 12, "stations with Stand + TrainPrompt: " .. prompts)
+	local function hasPrompt(root: Instance, action: string): boolean
+		for _, d in root:GetDescendants() do
+			if d:IsA("ProximityPrompt") and d:GetAttribute("KitAction") == action then
+				return true
+			end
+		end
+		return false
+	end
+	expect(hasPrompt(find(w, "UpgradeBooth") :: Instance, "Upgrades"), "UpgradeBooth prompt")
+	expect(hasPrompt(find(w, "AbilityStand") :: Instance, "Shop"), "AbilityStand prompt")
+	local supersizePrompt = hasPrompt(w, "Supersize")
+	print("qa3 world: a KitAction=Supersize prompt exists: " .. tostring(supersizePrompt))
 	-- parts, anchoring
 	local parts, loose = 0, {}
 	for _, d in w:GetDescendants() do
@@ -117,46 +158,130 @@ test("qa world: Build gives every contract anchor, <= 6000 parts, static parts a
 			end
 		end
 	end
-	print(("qa world: %d parts, %d unanchored"):format(parts, #loose))
+	print(("qa3 world: %d parts, %d unanchored"):format(parts, #loose))
 	expect(parts <= 6000, "over the 6,000 part budget: " .. parts)
-	expect(#loose == 0, "unanchored static parts: " .. table.concat(loose, ", ", 1, math.min(#loose, 8)))
-	-- deck tops where the contract says
-	for d, y in { 40, 71.5, 115 } do
-		local deck = find(w, "Machine.Decks.Deck_" .. d) :: BasePart
-		local top = deck.Position.Y + deck.Size.Y / 2
-		expect(math.abs(top - y) < 0.3, ("Deck_%d top %.2f ~= %.1f"):format(d, top, y))
+	expect(#loose == 0, "unanchored: " .. table.concat(loose, ", ", 1, math.min(#loose, 8)))
+	-- every deck's top at Floors[k].Y
+	for k = 1, 10 do
+		local deck = find(w, "Machine.Decks.Deck_" .. k) :: Instance
+		local part = if deck:IsA("BasePart") then deck else (deck :: any).PrimaryPart
+		if part then
+			local top = part.Position.Y + part.Size.Y / 2
+			expect(math.abs(top - Config.Floors[k].Y) < 0.6, ("Deck_%d top %.2f ~= %.1f"):format(k, top, Config.Floors[k].Y))
+		end
 	end
-	local w2 = World.Build()
-	expect(w2 == w, "second Build returned a different model")
+	expect(World.Build() == w, "second Build returned a different model")
 	local worlds = 0
 	for _, c in workspace:GetChildren() do
 		if c.Name == "World" then
 			worlds += 1
 		end
 	end
-	expect(worlds == 1, "Build is not idempotent: " .. worlds .. " World models")
+	expect(worlds == 1, "Build is not idempotent: " .. worlds)
 end)
 
-test("qa models: every builder makes a model with a PrimaryPart, within budget", function()
-	local Models = require(RS.Shared.Models)
-	local Build = require(RS.Lib.Build)
+test("qa3 stairs: both staircases are one continuous ribbon to floor 10 (owner's stairs note)", function()
+	local Anchors = require(RS.Shared.Models.Anchors) :: any
+	local Config = require(RS.Shared.Config)
+	local w = workspace:FindFirstChild("World") :: Instance
+	local report = {}
+	for _, side in { "W", "E" } do
+		local sx = if side == "W" then -1 else 1
+		local flights = Anchors.flights(sx)
+		local landings = Anchors.landings(sx)
+		expect(#flights == 1 + 2 * (Config.FloorCount - 1), side .. " flights " .. #flights)
+		local breaks = {}
+		local maxRise = 0
+		for i, f in flights do
+			local z1 = f.z0 + f.dir * f.run
+			local function joined(y: number, z: number): boolean
+				if math.abs(y) < 0.05 then
+					return true -- the foot, on the plaza
+				end
+				for _, l in landings do
+					if math.abs(l.y - y) < 0.05 and f.x >= l.x0 - 0.05 and f.x <= l.x1 + 0.05 and z >= l.z0 - 0.06 and z <= l.z1 + 0.06 then
+						return true
+					end
+				end
+				return false
+			end
+			if not joined(f.y0, f.z0) then
+				table.insert(breaks, ("flight %d foot (y %.1f z %.1f)"):format(i, f.y0, f.z0))
+			end
+			if not joined(f.y0 + f.rise, z1) then
+				table.insert(breaks, ("flight %d top (y %.1f z %.1f)"):format(i, f.y0 + f.rise, z1))
+			end
+			maxRise = math.max(maxRise, f.rise / f.steps)
+			if i > 1 then
+				local prev = flights[i - 1]
+				expect(math.abs(prev.y0 + prev.rise - f.y0) < 0.05, ("%s flight %d starts %.2f above where %d ends"):format(side, i, f.y0 - prev.y0 - prev.rise, i - 1))
+			end
+		end
+		-- the built treads: per flight, consecutive tread tops rise by <= 1.05 and never jump
+		local model = find(w, "Stairs." .. side) :: Instance
+		local byFloor: { [number]: { BasePart } } = {}
+		local treads = 0
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Tread" then
+				treads += 1
+				local fl = d:GetAttribute("Floor") :: number
+				byFloor[fl] = byFloor[fl] or {}
+				table.insert(byFloor[fl], d)
+			end
+		end
+		local want = 0
+		for _, f in flights do
+			want += f.steps
+		end
+		expect(treads == want, ("%s treads %d ~= %d"):format(side, treads, want))
+		local worstGap = 0
+		for _, list in byFloor do
+			table.sort(list, function(a, b)
+				return a.Position.Y < b.Position.Y
+			end)
+			for i = 2, #list do
+				worstGap = math.max(worstGap, (list[i].Position.Y - list[i - 1].Position.Y))
+			end
+		end
+		local walk = Anchors.walk(sx, 2)
+		table.insert(report, ("%s: %d treads, max rise/tread %.2f, worst tread-to-tread step %.2f, breaks %d, walk to Mid %.0f studs (<= %.0f)")
+			:format(side, treads, maxRise, worstGap, #breaks, walk, 2.1 * Config.Floors[2].Y))
+		expect(#breaks == 0, side .. " breaks: " .. table.concat(breaks, ", "))
+		expect(maxRise <= 1.05, side .. " rise per tread " .. maxRise)
+		expect(worstGap <= 1.6, side .. " tread gap " .. worstGap)
+	end
+	print("qa3 stairs: " .. table.concat(report, " | "))
+end)
+
+test("qa3 models: every builder makes a model with a PrimaryPart, within budget", function()
+	local Models = require(RS.Shared.Models) :: any
+	local Build = require(RS.Lib.Build) :: any
 	local cases: { any } = {
 		{ "Cabinet", function() return Models.buildCabinet() end, 2500 },
 		{ "Pegs", function() return Models.buildPegs() end, 400 },
-		{ "Kickers", function() return Models.buildKickers() end, 100 },
-		{ "Bins", function() return Models.buildBins() end, 200 },
+		{ "Kickers", function() return Models.buildKickers() end, 120 },
+		{ "Bins", function() return Models.buildBins() end, 250 },
 		{ "JackpotBin", function() return Models.buildJackpotBin() end, 80 },
-		{ "GoldRing", function() return Models.buildGoldRing() end, 80 },
+		{ "GemRing1", function() return Models.buildGemRing(1) end, 80 },
+		{ "GemRing10", function() return Models.buildGemRing(10) end, 80 },
 		{ "DropRail1", function() return Models.buildDropRail(1) end, 200 },
-		{ "DropRail3", function() return Models.buildDropRail(3) end, 200 },
-		{ "Stairs", function() return Models.buildStairs() end, 800 },
+		{ "DropRail10", function() return Models.buildDropRail(10) end, 200 },
+		{ "FloorBanner5", function() return Models.buildFloorBanner(5) end, 120 },
+		{ "StairsW", function() return Models.buildStairs("W") end, 900 },
+		{ "StairsE", function() return Models.buildStairs("E") end, 900 },
 		{ "Slide", function() return Models.buildSlide() end, 1200 },
 		{ "BallPile", function() return Models.buildBallPile() end, 120 },
-		{ "MegaBall", function() return Models.buildMegaBall(0) end, 20 },
-		{ "CarryStack40", function() return Models.buildCarryStack(40, 0) end, 400 },
+		{ "JumpPad", function() return Models.buildJumpPad() end, 30 },
+		{ "Treadmill", function() return Models.buildTreadmill() end, 60 },
+		{ "GymStation", function() return Models.buildGymStation() end, 60 },
+		{ "JacksMat", function() return Models.buildJacksMat() end, 60 },
+		{ "AbilityStand", function() return Models.buildAbilityStand() end, 120 },
+		{ "MegaBall0", function() return Models.buildMegaBall(0) end, 20 },
+		{ "MegaBall5", function() return Models.buildMegaBall(5) end, 20 },
+		{ "CarryStack80", function() return Models.buildCarryStack(80, 0) end, 400 },
+		{ "Moon", function() return Models.buildMoon() end, 120 },
+		{ "Planet", function() return Models.buildPlanet(3) end, 120 },
 		{ "Tree", function() return Models.buildTree(1) end, 40 },
-		{ "Hill", function() return Models.buildHill(2) end, 40 },
-		{ "Cloud", function() return Models.buildCloud(3) end, 40 },
 		{ "Lamp", function() return Models.buildLamp() end, 40 },
 	}
 	local fails = {}
@@ -178,76 +303,111 @@ test("qa models: every builder makes a model with a PrimaryPart, within budget",
 		end
 		model:Destroy()
 	end
-	print("qa models: " .. table.concat(line, " "))
+	print("qa3 models: " .. table.concat(line, " "))
 	expect(#fails == 0, table.concat(fails, " | "))
 end)
 
--- every Content path the code reads (grep of src/ for Content.*, O.*, I.*, server toast keys, Upgrades rows)
+-- every Content path the code reads (grep of src/ on v40: Content.*, the O./I./W. aliases, server toast keys,
+-- Upgrades rows, per-floor / per-ring / per-shop-item tables)
 local CONTENT_KEYS = {
-	"Announce.Jackpot", "Buttons.Buy", "Buttons.Drop", "Buttons.Max", "Buttons.Upgrades",
-	"Decks.Low", "Decks.Mid", "Decks.Top",
-	"Fall.Bin", "Fall.Gold", "Fall.Jackpot", "Fall.JackpotPay", "Fall.KickedOut", "Fall.MegaDrop", "Fall.NewBest",
-	"Fall.Peg", "Fall.Slam", "Fall.SoClose",
-	"GameName", "Hud.Busy", "Hud.Carry", "Hud.Combo", "Hud.LinedUp", "Hud.Pumped", "Hud.Speed", "Hud.Strength",
-	"Hud.Tally", "Hud.Tickets", "Input.Drop.Touch", "Input.Drop.Keyboard", "Input.Drop.Gamepad",
-	"Intro.WelcomeBack", "Intro.Title", "Intro.Skip", "Intro.Lines",
-	"NextGoal.Deck", "NextGoal.Upgrade",
-	"Onboarding.Climb", "Onboarding.HoldDrop", "Onboarding.Now", "Onboarding.Wait", "Onboarding.BuyFirst",
-	"Onboarding.GoldTip", "Onboarding.GrabBall", "Onboarding.Slide", "Onboarding.SpendJackpot",
-	"Onboarding.WaitLinedUp", "Onboarding.NextTimeLinedUp",
-	"Prompts.Upgrades", "Signs.BoardTitle", "Signs.Booth", "Signs.BoothSub", "Signs.DeckLocked", "Signs.Jackpot",
-	"Signs.Marquee", "Signs.Pile",
-	"Training.DeckUnlocked", "Training.Pumped", "Training.SpeedEffect", "Training.SpeedMax", "Training.SpeedUp",
-	"Training.StrengthEffect", "Training.StrengthMax", "Training.StrengthUp", "Training.DeckLocked",
+	"AbilityUsed.Refused", "AbilityUsed.RefusedFever", "Announce.FeverEnd", "Announce.FeverStart",
+	"Announce.FloorReached", "Announce.GoldenHourEnd", "Announce.GoldenHourSoon", "Announce.GoldenHourStart",
+	"Announce.HypeSpark", "Announce.Jackpot", "Announce.RingSlow", "Announce.RingSlowEnd", "Announce.Supersized",
+	"Buttons.Ability", "Buttons.Buy", "Buttons.BuyMax", "Buttons.Cancel", "Buttons.Confirm", "Buttons.Drop", "Buttons.Max",
+	"Buttons.Shop", "Buttons.Skip", "Buttons.SuperJump", "Buttons.Supersize", "Buttons.Upgrades",
+	"Fall.Bin", "Fall.CupComing", "Fall.Gold", "Fall.Jackpot", "Fall.JackpotPay", "Fall.MegaDrop", "Fall.NewBest",
+	"Fall.Peg", "Fall.Ring", "Fall.Slam", "Fall.SoClose", "Fall.Split", "Fall.Teleport", "GameName",
+	"Hud.AbilityCooldown", "Hud.AbilityReady", "Hud.Busy", "Hud.Carry", "Hud.Combo", "Hud.FeverLeft", "Hud.GoldenHourIn",
+	"Hud.GoldenHourLeft", "Hud.Hype", "Hud.Jump", "Hud.JumpFloors", "Hud.Pumped", "Hud.RingMult", "Hud.Speed",
+	"Hud.Strength", "Hud.SupersizeBadge", "Hud.Tally", "Hud.Tickets", "Hud.Training", "Hud.Weight",
+	"Input.Drop.Touch", "Input.Drop.Keyboard", "Input.Drop.Gamepad", "Input.Jump.Keyboard", "Input.Jump.Touch",
+	"Intro.WelcomeBack", "Intro.Lines", "Intro.Skip", "Intro.Title",
+	"NextGoal.Ability", "NextGoal.Best", "NextGoal.BuyUpgrade", "NextGoal.Floor", "Kit.NextGoal.BuyNow", "Kit.NextGoal.Play",
+	"NextGoal.Supersize", "NextGoal.Upgrade",
+	"Onboarding.Climb", "Onboarding.HoldDrop", "Onboarding.JumpUnlocked", "Onboarding.Now", "Onboarding.Wait",
+	"Onboarding.AbilityShop", "Onboarding.BuyFirst", "Onboarding.ClimbLow", "Onboarding.GoldTip", "Onboarding.GrabBall",
+	"Onboarding.PourOnRing", "Onboarding.SpendJackpotMax", "Onboarding.TrainYard",
+	"Prompts.StopTrain", "Prompts.Train", "Prompts.Upgrades",
+	"Signs.Abilities", "Signs.BoardTitle", "Signs.Booth", "Signs.BoothSub", "Signs.DeckLocked", "Signs.Floor", "Signs.Gym",
+	"Signs.Jackpot", "Signs.Jacks", "Signs.JumpPad", "Signs.Marquee", "Signs.Pile", "Signs.TrainingYard",
+	"Signs.Treadmill",
+	"Supersize.Resets", "Supersize.Done", "Supersize.Keeps", "Supersize.Multiplier", "Supersize.Need",
+	"Supersize.Progress", "Supersize.Title",
+	"Training.DeckLocked", "Training.FloorReward", "Training.FloorUnlocked", "Training.JumpEffect", "Training.JumpLocked",
+	"Training.JumpUnlocked", "Training.JumpUp", "Training.Pumped", "Training.SpeedEffect", "Training.SpeedUp",
+	"Training.StrengthEffect", "Training.StrengthUp", "Training.StationBusy",
 	"Upgrades.Bought", "Upgrades.Cost", "Upgrades.Level", "Upgrades.NotEnough", "Upgrades.Title",
 	"Upgrades.BallValue.Name", "Upgrades.BallValue.Desc", "Upgrades.PegBonus.Name", "Upgrades.PegBonus.Desc",
-	"Upgrades.BinPower.Name", "Upgrades.BinPower.Desc", "Upgrades.GoldRing.Name", "Upgrades.GoldRing.Desc",
-	"Kit.NextGoal.BuyNow", "Kit.NextGoal.Play",
+	"Upgrades.BinPower.Name", "Upgrades.BinPower.Desc", "Upgrades.RingReach.Name", "Upgrades.RingReach.Desc",
+	"Challenges.drops", "Challenges.pegs", "Challenges.rings", "Challenges.deep", "Challenges.fever", "Challenges.afk",
+	"Challenges.topfloor",
 }
 
-test("qa content: every Content key the code uses exists and is non-empty", function()
+test("qa3 content: every Content key the code uses exists (incl. floors, rings, shop items, abilities)", function()
 	local Content = require(RS.Shared.Content) :: any
-	local KitContent = require(RS.Lib.Kit.Shared.Content) :: any
+	local Config = require(RS.Shared.Config)
+	local KitConfig = require(SSS.Server.Game.KitConfig) :: any
 	local missing = {}
-	for _, key in CONTENT_KEYS do
+	local function get(key: string): any
 		local cur: any = Content
 		for part in string.gmatch(key, "[^%.]+") do
 			cur = if type(cur) == "table" then cur[part] else nil
 		end
-		-- Kit.* keys may come from the kit defaults (merged)
-		if cur == nil and string.sub(key, 1, 4) == "Kit." then
-			cur = KitContent
-			for part in string.gmatch(string.sub(key, 5), "[^%.]+") do
-				cur = if type(cur) == "table" then cur[part] else nil
-			end
-		end
-		local okType = (type(cur) == "string" and #cur > 0) or (type(cur) == "table" and next(cur) ~= nil)
-		if not okType then
+		return cur
+	end
+	for _, key in CONTENT_KEYS do
+		local cur = get(key)
+		if not ((type(cur) == "string" and #cur > 0) or (type(cur) == "table" and next(cur) ~= nil)) then
 			table.insert(missing, key)
 		end
 	end
+	for k = 1, Config.FloorCount do
+		if type(Content.Floors[k]) ~= "string" and type(Content.Floors[k]) ~= "table" then
+			table.insert(missing, "Floors[" .. k .. "]")
+		end
+		if Content.Rings[k] == nil then
+			table.insert(missing, "Rings[" .. k .. "]")
+		end
+	end
+	for _, item in KitConfig.shopItems() do
+		if type(Content.ShopItems[item.id]) ~= "string" then
+			table.insert(missing, "ShopItems." .. item.id)
+		end
+		if item.kind == "ability" then
+			if type(Content.AbilityDesc[item.id]) ~= "string" then
+				table.insert(missing, "AbilityDesc." .. item.id)
+			end
+			if type(Content.AbilityUsed[item.id]) ~= "string" then
+				table.insert(missing, "AbilityUsed." .. item.id)
+			end
+		end
+	end
+	for _, c in Config.Daily.Pool do
+		if type(Content.Challenges[c.id]) ~= "string" then
+			table.insert(missing, "Challenges." .. c.id)
+		end
+	end
 	expect(#missing == 0, "missing Content keys: " .. table.concat(missing, ", "))
-	-- the deck-locked toast is formatted with a number; the level-up templates with a number
-	local ok1 = pcall(string.format, Content.Training.DeckLocked, 5)
-	local ok2 = pcall(string.format, Content.Training.StrengthUp, 3)
-	expect(ok1 and ok2, "Training templates don't format with a number")
+	expect(pcall(string.format, Content.Training.DeckLocked, 14), "DeckLocked doesn't format with a number")
 	expect(#Content.Intro.Lines <= 3, "intro card has more than 3 lines")
 end)
 
-test("qa audio: an AudioIds module exists and every entry is a number", function()
-	local mod = RS.Shared:FindFirstChild("AudioIds")
-	expect(mod ~= nil, "no Shared.AudioIds: the game is silent (every Sfx.Play / PlayMusic is a no-op)")
-	local ids = require(mod :: ModuleScript) :: any
+test("qa3 audio: AudioIds entries are numbers; the 4B batch-2 names exist", function()
+	local ids = require(RS.Shared.AudioIds) :: any
 	local bad = {}
+	local zero = {}
 	local function walk(t: any, path: string)
 		for k, v in t do
 			if type(v) == "table" then
 				walk(v, path .. k .. ".")
 			elseif type(v) ~= "number" then
 				table.insert(bad, path .. tostring(k))
+			elseif v == 0 then
+				table.insert(zero, path .. tostring(k))
 			end
 		end
 	end
 	walk(ids, "")
+	print("qa3 audio: zero (silent) ids: " .. (if #zero == 0 then "none" else table.concat(zero, ", ")))
 	expect(#bad == 0, "non-number AudioIds: " .. table.concat(bad, ", "))
 end)

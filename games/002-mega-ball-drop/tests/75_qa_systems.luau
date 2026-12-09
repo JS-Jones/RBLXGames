@@ -1,0 +1,398 @@
+--!strict
+-- 75_qa_systems (qa-playtester, round 3, rev 4): upgrades and abilities (buy, persist, reject when short), the
+-- server-wide Ring Slow and its broadcast, Jump Pads skipping floors, the AFK stations, the slide and SKIP, Golden
+-- Hour (no winner screen, no payout), Supersize resets/keeps, Daily, the Supersize entry point (NextGoal).
+local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+local Config = require(RS.Shared.Config)
+local Layout = require(RS.Shared.Layout)
+local Formula = require(RS.Shared.Formula)
+local Motion = require(RS.Shared.Motion)
+local Game = require(SSS.Server.Game)
+local T = Game.Test
+local Kit = T.Ctx.Kit
+local M = T.Machine
+
+local function noErrors()
+	expect(#T.Ctx.errors == 0, "server errors: " .. table.concat(T.Ctx.errors, " | "))
+end
+
+local function vet(name: string, speed: number?, strength: number?, id: number?): any
+	local h = T.addFake(name, id)
+	T.setTutorial(h, Config.Tutorial.Done)
+	if speed then
+		T.setLevel(h, "speed", speed)
+	end
+	if strength then
+		T.setLevel(h, "strength", strength)
+	end
+	return h
+end
+
+test("qa3 upgrades: buy one, BUY MAX, reject when short, costs rise, levels persist", function()
+	T.start()
+	local h = vet("Upg", 1, 1, -7101)
+	for _, id in Config.Upgrades.Order do
+		local r = T.upgrade(h, id)
+		expect(not r.ok and r.reason == "funds", id .. " bought with 0 Tickets")
+	end
+	T.grant(h, 50)
+	local r1 = T.upgrade(h, "ballValue")
+	expect(r1.ok and r1.level == 2 and Kit.Currency.balance(h) == 0, "Ball Value 2 for 50")
+	expect(Game.state(h).costs.ballValue == 100, "next cost 100")
+	T.grant(h, 100 + 200 + 400 + 399)
+	local r2 = T.upgrade(h, "ballValue", 1000)
+	expect(r2.ok and r2.bought == 3 and r2.level == 5 and Kit.Currency.balance(h) == 399, "BUY MAX 3 levels, 399 left")
+	local pv = Game.state(h).maxBuy.pegBonus
+	expect(pv.levels == 1 and pv.cost == 200, "BUY MAX preview for Peg Bonus")
+	T.leave(h)
+	local h2 = T.addFake("Upg", -7101)
+	expect(T.data(h2).upgrades.ballValue == 5 and Kit.Currency.balance(h2) == 399, "persisted")
+	noErrors()
+end)
+
+test("qa3 abilities: KitAction Buy charges the price, rejects when short, persists, equip + use, cooldown", function()
+	T.start()
+	local h = vet("Shopper", 9, 10, -7102)
+	local rShort = Kit.Test.action(h, "Buy", "ability_ringslow")
+	expect(not rShort.ok and rShort.reason == "funds", "bought with 0: " .. tostring(rShort.reason))
+	T.grant(h, 5000)
+	local rBuy = Kit.Test.action(h, "Buy", "ability_ringslow")
+	expect(rBuy.ok and Kit.Currency.balance(h) == 0, "Ring Slow costs 5K")
+	expect(not Kit.Test.action(h, "Buy", "ability_ringslow").ok, "can't buy twice")
+	expect(Kit.Test.action(h, "Equip", "ability_ringslow").ok, "equip")
+	local use1 = Kit.Test.action(h, "UseAbility")
+	expect(use1.ok, "use " .. tostring(use1.reason))
+	T.run(Config.Warp.Lead + Config.Warp.Duration + 1)
+	local use2 = Kit.Test.action(h, "UseAbility")
+	expect(not use2.ok and use2.reason == "cooldown", "cooldown 120 s: " .. tostring(use2.reason))
+	local prices = {}
+	for _, id in { "ability_hypespark", "ability_luckycup", "ability_ballburst", "ability_megasplit" } do
+		local item = Kit.Shop.item(id)
+		table.insert(prices, id .. "=" .. tostring(item and item.price))
+		local short = Kit.Test.action(h, "Buy", id)
+		expect(not short.ok, id .. " bought while short")
+	end
+	print("qa3 ability prices: " .. table.concat(prices, ", "))
+	T.leave(h)
+	local h2 = T.addFake("Shopper", -7102)
+	expect(Kit.Shop.owns(h2, "ability_ringslow"), "ownership persists")
+	local after = Kit.Test.action(h2, "UseAbility")
+	print("qa3 ability cooldown after rejoin: " .. tostring(after.ok) .. " " .. tostring(after.reason))
+	noErrors()
+end)
+
+test("qa3 ring slow: server-wide (rings + cup at 40% for everyone, 20 s), broadcast, in-flight balls re-scored", function()
+	T.start()
+	local a = vet("Slow", 9, 20)
+	local b = vet("Bystander", 9, 20)
+	T.pickUp(b)
+	T.climb(b, Config.Floors[3].Y + 1)
+	T.enterDeck(b, 3, -1)
+	Kit.Test.remote(b, "Pour", true)
+	T.run(0.5)
+	local ok = T.useAbility(a, "ability_ringslow")
+	expect(ok, "used")
+	local fxA, fxB = T.fx(a, "RingSlow"), T.fx(b, "RingSlow")
+	expect(#fxA == 1 and #fxB == 1 and fxB[1].name == "Slow", "broadcast to every player with the user's name")
+	local attrs = M.attrs
+	expect(workspace:GetAttribute("SlowFrom") == attrs.SlowFrom and workspace:GetAttribute("SlowFactor") == Config.Warp.Factor,
+		"replicated on workspace")
+	local t1 = attrs.SlowFrom + 2
+	local dTau = Motion.tau(attrs, t1 + 1) - Motion.tau(attrs, t1)
+	local dTauAfter = Motion.tau(attrs, attrs.SlowUntil + 2) - Motion.tau(attrs, attrs.SlowUntil + 1)
+	expect(math.abs(dTau - Config.Warp.Factor) < 1e-6 and math.abs(dTauAfter - 1) < 1e-6, ("tau rate %.2f then %.2f"):format(dTau, dTauAfter))
+	expect(math.abs((attrs.SlowUntil - attrs.SlowFrom) - Config.Warp.Duration) < 1e-6, "20 s")
+	local rx = Motion.ringX(3, Motion.tau(attrs, t1 + 1)) - Motion.ringX(3, Motion.tau(attrs, t1))
+	print(("qa3 ring slow: tau rate %.2f in the window, %.2f after; ring 3 moves %.2f studs/s (base %.2f); a second slow while active: %s")
+		:format(dTau, dTauAfter, math.abs(rx), Config.Rings.List[3].Speed, tostring(T.useAbility(b, "ability_ringslow"))))
+	expect(#T.outbox(b, "Ability") >= 1, "the refused user is told")
+	T.run(30)
+	expect(#T.outbox(b, "Slam") == 1, "the bystander's drop slams normally")
+	noErrors()
+end)
+
+test("qa3 jump pads: Jump 5 skips 2 floors, capped at the top unlocked floor, deck entry after landing, Jump XP", function()
+	T.start()
+	local h = vet("Hopper", 14, 5) -- top floor 4
+	T.setLevel(h, "jump", 5)
+	expect(Formula.jumpFloors(5) == 2, "Jump 5 = 2 floors")
+	T.pickUp(h)
+	local j1 = T.jump(h, 0, -1)
+	expect(j1.ok and j1.to == 2, "foot -> Mid: " .. tostring(j1.to))
+	T.run(Config.Jump.Cooldown + 0.1)
+	local j2 = T.jump(h, 2, -1)
+	expect(j2.ok and j2.to == 4, "Mid -> Extra High: " .. tostring(j2.reason))
+	T.run(Config.Jump.Cooldown + 0.1)
+	expect(T.jump(h, 4, -1).reason == "top", "nothing above the top unlocked floor")
+	local ok, why = T.enterDeck(h, 4, -1)
+	expect(ok, "deck 4 after two jumps: " .. tostring(why))
+	local d = T.data(h)
+	print(("qa3 jump: two jumps 0->2->4, climbed %.0f, Jump L%d %.0f XP, Strength L%d")
+		:format(T.P(h).climbed, d.jump.level, d.jump.xp, d.strength.level))
+	expect(d.jump.level > 1 or d.jump.xp >= 4 * Config.Jump.XpPerFloor - 1e-6, "Jump XP 15 per floor")
+	Kit.Test.remote(h, "Pour", true)
+	T.run(15)
+	expect(#T.outbox(h, "Slam") == 1, "a jumped trip pays")
+	-- E side, and empty-handed jumps (no stack) still train Jump but never enter a deck
+	local e = vet("HopperE", 14, 1)
+	T.setLevel(e, "jump", 10)
+	local je = T.jump(e, 0, 1)
+	expect(je.ok and je.to == 3, "E side 0 -> 3 with Jump 10 (3 floors): " .. tostring(je.to))
+	expect(not T.enterDeck(e, 4, 1), "no deck without a stack")
+	noErrors()
+end)
+
+test("qa3 stations: start/stop, XP/s per kind, occupied, carrying, Jacks locked, AFK Daily seconds, real-player move check", function()
+	T.start()
+	local h = vet("Afk", 9, 1)
+	local d = T.data(h)
+	local per = Formula.afkXp(Config.Floors[3].Y, 0)
+	local lines = {}
+	for _, kind in { "Run", "Lift", "Jacks" } do
+		local id = 0
+		for _, s in Layout.Stations do
+			if s.kind == kind and id == 0 then
+				id = s.id
+			end
+		end
+		local stat = if kind == "Run" then "speed" elseif kind == "Lift" then "strength" else "jump"
+		local lvl0 = d[stat].level
+		local r = T.train(h, id, 30)
+		expect(not r.stopped, kind .. " stopped")
+		expect(math.abs(r.xp - 30 * per) <= per + 1e-6, ("%s XP %.1f vs %.1f"):format(kind, r.xp, 30 * per))
+		table.insert(lines, ("%s +%.0f XP (L%d -> L%d)"):format(kind, r.xp, lvl0, d[stat].level))
+		expect(Kit.Handles.getAttr(h, "Station") == kind, "Station attribute")
+		Kit.Test.remote(h, "Train", 0)
+		expect(T.P(h).station == 0 and Kit.Handles.getAttr(h, "Station") == "", "Train(0) stops")
+	end
+	print(("qa3 stations (top floor High, %.2f XP/s): %s; afk seconds %d"):format(per, table.concat(lines, ", "), T.P(h).afkSeconds or 0))
+	-- the server's 1 Hz move check (real players): a stand-in character 5 studs off the Stand
+	local p = T.P(h)
+	Kit.Test.remote(h, "Train", 2)
+	local m = Instance.new("Model")
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Anchored = true
+	hrp.Position = Layout.Stations[2].pos + Vector3.new(5, 3, 0)
+	hrp.Parent = m
+	m.Parent = workspace
+	p.char = m
+	h.fake = false
+	local okStep = pcall(T.run, 1.2)
+	h.fake = true
+	p.char = nil
+	m:Destroy()
+	print("qa3 stations: walking 5 studs away stops training (1 Hz check): " .. tostring(p.station == 0) .. " (step ok " .. tostring(okStep) .. ")")
+	expect(p.station == 0, "moving away did not stop training")
+	noErrors()
+end)
+
+test("qa3 slide: ride from every deck ends by the Pile; SKIP mid-ride = Home; SKIP when not riding does nothing", function()
+	T.start()
+	local h = vet("Rider", 65, 3)
+	local times = {}
+	for f = 1, 10 do
+		local t = Motion.slideTime(f)
+		local pts = Layout.slide(f)
+		expect(t ~= nil and pts ~= nil, "no slide for floor " .. f)
+		local exit = (pts :: any)[#(pts :: any)]
+		expect((exit - Layout.Pile.Center).Magnitude <= 14, ("floor %d exit %.1f from the Pile"):format(f, (exit - Layout.Pile.Center).Magnitude))
+		expect(((pts :: any)[1] - Layout.railPos(f, 50)).Magnitude < 60, "floor " .. f .. " entry near its deck")
+		table.insert(times, ("F%d %.1fs"):format(f, t :: number))
+	end
+	print("qa3 slide times: " .. table.concat(times, ", "))
+	-- a full ride from floor 5
+	local r = T.runTrip(h, 5, { ride = true })
+	expect(r.error == nil, "ride " .. tostring(r.error))
+	local homes = T.outbox(h, "Home")
+	expect(#homes == 1 and homes[1].slide == true, "Home { slide = true } at the bottom")
+	expect((r.home.Position - Layout.Pile.Center).Magnitude <= 14, "landed by the Pile")
+	local n = T.pickUp(h)
+	expect(n > 0, "can pick up right after the slide")
+	T.Ctx.sys.Trips.returnStack(T.P(h), "test")
+	-- SKIP mid-ride from the top
+	T.pickUp(h)
+	T.climb(h, Config.Floors[10].Y + 1)
+	T.enterDeck(h, 10, 1)
+	Kit.Test.remote(h, "Pour", true)
+	local t = 0
+	while T.P(h).slideDeck == 0 and t < 30 do
+		T.step(0.1)
+		t += 0.1
+	end
+	expect(T.P(h).slideDeck == 10, "riding from the top")
+	T.run(2)
+	Kit.Test.remote(h, "SkipSlide")
+	expect(T.P(h).slideDeck == 0 and (T.P(h).lastPivot.Position - Layout.Pile.Home).Magnitude < 0.01, "SKIP = Home")
+	local before = T.P(h).lastPivot
+	Kit.Test.remote(h, "SkipSlide")
+	T.step(0.1)
+	expect(T.P(h).lastPivot == before, "SKIP on the ground does nothing")
+	noErrors()
+end)
+
+test("qa3 golden hour: every 305 s, rings x1.5 + jackpot x2, no winner screen data, no round payout", function()
+	T.start()
+	local h = vet("Gold", 9, 20)
+	local t0 = T.Ctx.now()
+	local starts = {}
+	local bal0 = Kit.Currency.balance(h)
+	Kit.Test.clearOutbox(h)
+	for _ = 1, 2 do
+		local t = 0
+		while workspace:GetAttribute("KitPhase") ~= "Playing" and t < 400 do
+			T.step(0.25)
+			t += 0.25
+		end
+		table.insert(starts, T.Ctx.now() - t0)
+		expect(workspace:GetAttribute("GoldenHour") == true, "golden on")
+		expect(math.abs(Motion.ringRadius(M.attrs, T.Ctx.now(), 0) - Config.Rings.Radius * Config.Rings.GoldenScale) < 1e-6, "x1.5")
+		while workspace:GetAttribute("KitPhase") == "Playing" do
+			T.step(0.25)
+		end
+	end
+	local kitEvents = {}
+	for _, m in h.outbox do
+		if m.name ~= "GameEvent" and m.name ~= "Fx" and m.name ~= "Balls" then
+			kitEvents[tostring(m.name)] = true
+		end
+	end
+	local names = {}
+	for k in kitEvents do
+		table.insert(names, k)
+	end
+	table.sort(names)
+	print(("qa3 golden hour starts at %.0f s and %.0f s (gap %.0f); balance change %d; kit events: %s")
+		:format(starts[1], starts[2], starts[2] - starts[1], Kit.Currency.balance(h) - bal0, table.concat(names, ", ")))
+	expect(math.abs((starts[2] - starts[1]) - (Config.Golden.Lobby + Config.Golden.Round + Config.Golden.Results)) <= 1, "305 s cycle")
+	expect(Kit.Currency.balance(h) == bal0, "a Golden Hour paid Tickets")
+	expect(#T.fx(h, "GoldenEnd") == 2, "GoldenEnd x2")
+	noErrors()
+end)
+
+test("qa3 supersize: refusals (funds, carrying, deck, station), resets exactly, keeps exactly, x1.5, state + panel data", function()
+	T.start()
+	local h = vet("Big", 30, 40, -7103)
+	T.setLevel(h, "jump", 8)
+	local d = T.data(h)
+	expect(T.supersize(h, true).reason == "funds", "funds")
+	T.run(2)
+	T.grant(h, Config.Supersize.Base + 777)
+	T.upgrade(h, "ballValue", 10)
+	T.upgrade(h, "ringReach", 2)
+	expect(T.useAbility(h, "ability_luckycup"), "lucky cup owned + charged")
+	T.runTrip(h, 5)
+	local claim = Kit.Test.action(h, "ClaimDaily")
+	expect(claim.ok, "daily claimed")
+	Kit.Test.remote(h, "Train", 1)
+	expect(T.supersize(h, true).reason == "busy", "on a station")
+	T.run(2)
+	Kit.Test.remote(h, "Train", 0)
+	T.pickUp(h)
+	expect(T.supersize(h, true).reason == "carrying", "carrying")
+	T.run(2)
+	T.climb(h, Config.Floors[2].Y + 1)
+	T.enterDeck(h, 2, -1)
+	local onDeck = T.supersize(h, true)
+	expect(not onDeck.ok and onDeck.reason ~= "limited", "on a deck: " .. tostring(onDeck.reason))
+	T.Ctx.sys.Trips.returnStack(T.P(h), "test")
+	T.run(2)
+	local keep = {
+		speed = d.speed.level, jump = d.jump.level, visited = d.visited, best = Kit.Score.best(h),
+		streak = Kit.Daily.view(h).streakDay, lucky = T.P(h).lucky, owns = Kit.Shop.owns(h, "ability_luckycup"),
+		top = Kit.Handles.getAttr(h, "TopFloor"), drops = d.stats.drops,
+	}
+	local pre = T.supersize(h, false)
+	T.run(2)
+	expect(pre.ok and pre.cost == Config.Supersize.Base and math.abs(pre.bonus - 1.5) < 1e-9, "preview")
+	local r = T.supersize(h, true)
+	expect(r.ok and r.level == 1, "supersized " .. tostring(r.reason))
+	expect(Kit.Currency.balance(h) == 0, "Tickets reset")
+	for _, id in Config.Upgrades.Order do
+		expect(d.upgrades[id] == 1, id .. " reset")
+	end
+	expect(d.strength.level == 1 and d.strength.xp == 0 and Game.state(h).balls == 1, "Strength reset")
+	expect(d.speed.level == keep.speed and d.jump.level == keep.jump and d.visited == keep.visited, "Speed/Jump/floors kept")
+	expect(Kit.Score.best(h) == keep.best and Kit.Daily.view(h).streakDay == keep.streak, "Best + streak kept")
+	expect(T.P(h).lucky == keep.lucky and Kit.Shop.owns(h, "ability_luckycup"), "abilities + charges kept")
+	expect(Kit.Handles.getAttr(h, "TopFloor") == keep.top and d.stats.drops == keep.drops, "top floor + stats kept")
+	local st = Game.state(h)
+	expect(st.supersize == 1 and st.bonus.tickets == 1.5 and st.supersizeCost == Config.Supersize.Base * 5, "GameState")
+	-- XP bonus applies to climbing and stations
+	local x0 = d.speed.xp + 0
+	local lvl0 = d.speed.level
+	T.runTrip(h, 1)
+	local gained = d.speed.xp - x0
+	print(("qa3 supersize: speed XP from a Low trip after S1: %.1f (level %d -> %d)"):format(gained, lvl0, d.speed.level))
+	T.leave(h)
+	local h2 = T.addFake("Big", -7103)
+	expect(T.data(h2).supersize == 1 and Kit.Handles.getAttr(h2, "Supersize") == 1 and Kit.Handles.getAttr(h2, "BallTier") == 1, "persists")
+	noErrors()
+end)
+
+test("qa3 supersize entry point: can a 50M player reach the Supersize panel? (NextGoal + world prompt)", function()
+	T.start()
+	local goals = {}
+	for _, sp in { 20, 35, 65 } do
+		local h = vet("Goal" .. sp, sp, 30)
+		T.grant(h, Config.Supersize.Base + 1)
+		local g = Game.state(h).goal
+		table.insert(goals, ("Speed %d -> %s %s"):format(sp, g.kind, tostring(g.id)))
+	end
+	local world = workspace:FindFirstChild("World")
+	local pad = false
+	if world then
+		for _, dsc in world:GetDescendants() do
+			if dsc:IsA("ProximityPrompt") and dsc:GetAttribute("KitAction") == "Supersize" then
+				pad = true
+			end
+		end
+	end
+	print("qa3 supersize entry: next goal with 50M Tickets: " .. table.concat(goals, " | ") .. " | world Supersize prompt: " .. tostring(pad))
+	-- informational: the client opens the panel only from that prompt or a "Supersize" next goal
+	noErrors()
+end)
+
+test("qa3 daily: streak claim once, challenges count from real play and pay their reward once", function()
+	T.start()
+	local h = vet("Daily", 30, 20)
+	local bal0 = Kit.Currency.balance(h)
+	local c = Kit.Test.action(h, "ClaimDaily")
+	expect(c.ok and Kit.Currency.balance(h) == bal0 + Config.Daily.Streak[1], "day-1 streak")
+	expect(not Kit.Test.action(h, "ClaimDaily").ok, "only once")
+	local view = Kit.Daily.view(h)
+	local ids = {}
+	for _, ch in view.challenges do
+		table.insert(ids, ch.id)
+	end
+	-- play: top-floor trips with line timing, a FEVER, and 130 s of AFK
+	T.setHype(Config.Hype.PerPlayer - 1)
+	local rewards = 0
+	local function countRewards()
+		for _, m in h.outbox do
+			if m.name == "Challenge" then
+				rewards += 1
+			end
+		end
+	end
+	for _ = 1, 22 do
+		T.runTrip(h, 5, { policy = "line" })
+		countRewards()
+	end
+	Kit.Test.clearOutbox(h)
+	T.train(h, 1, 130)
+	Kit.Test.remote(h, "Train", 0)
+	countRewards()
+	view = Kit.Daily.view(h)
+	local lines, done = {}, 0
+	for _, ch in view.challenges do
+		table.insert(lines, ("%s %d/%d%s"):format(ch.id, ch.progress, ch.target, if ch.done then " DONE" else ""))
+		if ch.done then
+			done += 1
+		end
+	end
+	print(("qa3 daily: picks %s -> %s; Challenge events %d"):format(table.concat(ids, ","), table.concat(lines, ", "), rewards))
+	expect(done >= 2, "fewer than 2 challenges completed by 22 trips + FEVER + 130 s AFK")
+	noErrors()
+end)
