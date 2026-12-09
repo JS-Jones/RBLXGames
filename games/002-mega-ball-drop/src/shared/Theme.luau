@@ -14,6 +14,9 @@
 	Theme.Fall           fall-stage visuals (vignette colour/transparency, shake, flash) keyed by stage name
 	Theme.Combo          { { at: number, color: Color3 } } combo ladder colours
 	Theme.Ball           Mega Ball sizes, stack rules and Supersize tier colours
+	Theme.Gems, Theme.GemAccent(k), Theme.Ring, Theme.DropLine   the 10 floor rings and the drop line
+	Theme.Floors, Theme.Bands, Theme.Backdrop   floor names/bands, height-band lighting, sky-to-space backdrop
+	Theme.Stairs, Theme.Stats, Theme.Abilities, Theme.FloorBanner, Theme.Teleport, Theme.BinLabel
 	Theme.UI             fonts, radius, stroke, padding, text sizes, button sizes
 	Theme.Font, Theme.FontBody, Theme.Radius   kit-compatible shortcuts
 ]]
@@ -42,6 +45,10 @@ Theme.Colors = {
 	Metal = rgb(190, 200, 220),
 	Flash = rgb(255, 255, 255),
 	Violet = rgb(170, 90, 255),
+	Mint = rgb(90, 230, 170),
+	StairsLanding = rgb(225, 120, 40),
+	Moon = rgb(225, 225, 240),
+	MoonShade = rgb(180, 180, 205),
 	-- Kit World aliases (Kit.World.Util tokens)
 	Floor = rgb(248, 234, 206),
 	FloorAlt = rgb(236, 214, 180),
@@ -113,11 +120,116 @@ Theme.Materials = {
 	Pot = Enum.Material.SmoothPlastic,
 }
 
--- Gold Ring look (advisor ruling): faces the camera, in the board plane at y 34. Width scales with the upgrade.
+-- Gem ring shape (advisor ruling): faces the camera, in the board plane. Width scales with the upgrade.
 Theme.Ring = { Width = 9, MaxHeight = 5, Tube = 0.6, Depth = 1, Segments = 12, MoveTime = 1.5, GuideTransparency = 0.8 }
 
--- Slide and run-out (style.md "Layout notes")
+-- DEPRECATED (Gate C: no slide). Kept only so Models/Climb builds until the world-builder deletes buildSlide.
 Theme.Slide = { Floor = rgb(255, 64, 160), Lip = rgb(255, 64, 160), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
+
+-- Gem rings, one per floor (style.md "The 10 gems"). Index = floor. Names are proposals; Content owns the shown names.
+-- Cycle = client hue tween: { a: Color3, b: Color3, period } or "Hue" (full rainbow, period). Inner = Obsidian's Neon rim.
+Theme.Gems = {
+	{ Name = "Golden", Color = rgb(255, 200, 40), Material = Enum.Material.Neon },
+	{ Name = "Emerald", Color = rgb(40, 220, 110), Material = Enum.Material.Neon },
+	{ Name = "Ruby", Color = rgb(240, 30, 70), Material = Enum.Material.Neon },
+	{ Name = "Obsidian", Color = rgb(30, 20, 45), Material = Enum.Material.SmoothPlastic, Inner = rgb(255, 70, 200) },
+	{ Name = "Diamond", Color = rgb(215, 250, 255), Material = Enum.Material.Neon, Sparkles = true },
+	{ Name = "Sapphire", Color = rgb(40, 110, 255), Material = Enum.Material.Neon },
+	{ Name = "Amethyst", Color = rgb(170, 80, 255), Material = Enum.Material.Neon },
+	{ Name = "Moonstone", Color = rgb(200, 210, 255), Material = Enum.Material.Neon, Pulse = { 0.1, 0.35, 2 } },
+	{ Name = "Opal", Color = rgb(255, 120, 200), Material = Enum.Material.Neon, Cycle = { a = rgb(255, 120, 200), b = rgb(90, 230, 255), period = 4 } },
+	{ Name = "Prism", Color = rgb(255, 80, 80), Material = Enum.Material.Neon, Cycle = { hue = true, period = 3 } },
+}
+-- The tag/accent colour for a gem (Obsidian uses its Neon inner rim so it reads on dark backgrounds).
+function Theme.GemAccent(k: number): Color3
+	local g = Theme.Gems[math.clamp(math.floor(k), 1, #Theme.Gems)]
+	return g.Inner or g.Color
+end
+Theme.RingRestTransparency = 0.25
+Theme.DropLine = { Width = 0.3, Above = rgb(255, 255, 255), Below = rgb(255, 200, 40), LitLight = 1.5, LitRange = 10 }
+
+-- Floors: Theme.Floors[k] = { Name, Band }. The client tweens Theme.Bands[band] for the local player's floor.
+Theme.Floors = {
+	{ Name = "LOW", Band = "Sky" },
+	{ Name = "MID", Band = "Sky" },
+	{ Name = "HIGH", Band = "Sky" },
+	{ Name = "EXTRA HIGH", Band = "Clouds" },
+	{ Name = "REALLY HIGH", Band = "Clouds" },
+	{ Name = "CRAZY HIGH", Band = "High" },
+	{ Name = "SKY HIGH", Band = "High" },
+	{ Name = "OVER THE MOON", Band = "Moon" },
+	{ Name = "IN SPACE", Band = "Space" },
+	{ Name = "AT THE TOP", Band = "Top" },
+}
+
+-- Height bands (style.md "Height bands"). Partial presets layered over Lighting.Base; Sky = Base. Tween 2 s.
+-- Events (GoldenHour, Fever) add only ColorCorrection tint/saturation on top; the band owns ClockTime.
+Theme.BandTween = 2
+Theme.Bands = {
+	Sky = {},
+	Clouds = {
+		Atmosphere = { Density = 0.1, Color = rgb(170, 210, 255) },
+	},
+	High = {
+		Lighting = { ClockTime = 16.5 },
+		Atmosphere = { Density = 0.05, Color = rgb(150, 170, 255) },
+		ColorCorrection = { Saturation = 0.25 },
+	},
+	Moon = {
+		Lighting = { ClockTime = 18.6, Brightness = 1.6 },
+		Atmosphere = { Density = 0.03, Color = rgb(140, 120, 220) },
+		ColorCorrection = { TintColor = rgb(230, 220, 255) },
+	},
+	Space = {
+		Lighting = { ClockTime = 0.5, Brightness = 0.8, Ambient = rgb(90, 90, 140), OutdoorAmbient = rgb(110, 110, 160) },
+		Atmosphere = { Density = 0, Haze = 0, Glare = 0 },
+		Sky = { StarCount = 5000 },
+	},
+	Top = {
+		Lighting = { ClockTime = 0.5, Brightness = 0.8, Ambient = rgb(110, 100, 140), OutdoorAmbient = rgb(120, 115, 160) },
+		Atmosphere = { Density = 0, Haze = 0, Glare = 0 },
+		Sky = { StarCount = 5000 },
+		Bloom = { Intensity = 0.9 },
+		ColorCorrection = { TintColor = rgb(255, 240, 220) },
+	},
+}
+
+-- Backdrop (world-builder): cloud deck, moon, planets, stars, crown halo.
+Theme.Backdrop = {
+	CloudDeckY = 140,
+	CloudDeckRadius = { 150, 400 },
+	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 60 },
+	Planets = { rgb(170, 90, 255), rgb(255, 64, 160) },
+	Stars = { rgb(255, 255, 255), rgb(120, 235, 255) },
+	StarRadius = { 300, 500 },
+	Halo = rgb(255, 200, 40),
+}
+
+-- Stairs (style.md "Stair form"): two 10-wide lanes, mirrored per side.
+Theme.Stairs = {
+	Tread = rgb(255, 150, 50),
+	Landing = rgb(225, 120, 40),
+	Rail = rgb(190, 200, 220),
+	Post = rgb(58, 40, 130),
+	Rise = 1.5,
+	Run = 3,
+	LaneWidth = 10,
+}
+
+-- Stats (training stations, HUD bars, level-up pops)
+Theme.Stats = {
+	Strength = rgb(255, 64, 160),
+	Speed = rgb(255, 150, 50),
+	Jump = rgb(90, 230, 170),
+}
+
+-- Shop sections
+Theme.Abilities = { Header = rgb(170, 90, 255), Card = rgb(40, 26, 80), UltimateStroke = "Hue" }
+
+-- Screen banners and transitions
+Theme.FloorBanner = { SlideIn = 0.15, Hold = 2.5, EdgeFlash = rgb(255, 255, 255) } -- colour = Theme.GemAccent(floor)
+Theme.Teleport = { Fade = 0.15, FadeColor = rgb(22, 20, 54), Burst = rgb(255, 255, 255) }
+Theme.BinLabel = { Pop = 1.4, FlashColor = rgb(255, 200, 40), FlashTime = 0.4 }
 
 Theme.GlassFront = { Transparency = 0.9, Color = rgb(120, 235, 255) }
 
