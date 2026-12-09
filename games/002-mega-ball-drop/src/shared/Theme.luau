@@ -127,7 +127,7 @@ Theme.Ring = { Width = 9, MaxHeight = 5, Tube = 0.6, Depth = 1, Segments = 12, M
 Theme.Slide = { Floor = rgb(255, 64, 160), Lip = rgb(255, 64, 160), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
 
 -- Gem rings, one per floor (style.md "The 10 gems"). Index = floor. Names are proposals; Content owns the shown names.
--- Cycle = client hue tween: { a: Color3, b: Color3, period } or "Hue" (full rainbow, period). Inner = Obsidian's Neon rim.
+-- Cycle = client hue tween: { a: Color3, b: Color3, period } or "Hue" (full rainbow, period). Inner = the Neon inner rim of a dark-bodied ring (Obsidian, Stardust).
 Theme.Gems = {
 	{ Name = "Golden", Color = rgb(255, 200, 40), Material = Enum.Material.Neon },
 	{ Name = "Emerald", Color = rgb(40, 220, 110), Material = Enum.Material.Neon },
@@ -137,10 +137,10 @@ Theme.Gems = {
 	{ Name = "Sapphire", Color = rgb(40, 110, 255), Material = Enum.Material.Neon },
 	{ Name = "Amethyst", Color = rgb(170, 80, 255), Material = Enum.Material.Neon },
 	{ Name = "Moonstone", Color = rgb(200, 210, 255), Material = Enum.Material.Neon, Pulse = { 0.1, 0.35, 2 } },
-	{ Name = "Opal", Color = rgb(255, 120, 200), Material = Enum.Material.Neon, Cycle = { a = rgb(255, 120, 200), b = rgb(90, 230, 255), period = 4 } },
-	{ Name = "Prism", Color = rgb(255, 80, 80), Material = Enum.Material.Neon, Cycle = { hue = true, period = 3 } },
+	{ Name = "Stardust", Color = rgb(25, 20, 50), Material = Enum.Material.SmoothPlastic, Inner = rgb(150, 240, 255), Sparkles = true, SparkleColors = { rgb(255, 255, 255), rgb(150, 240, 255) } },
+	{ Name = "Rainbow", Color = rgb(255, 80, 80), Material = Enum.Material.Neon, Cycle = { hue = true, period = 3, segmentOffset = true } },
 }
--- The tag/accent colour for a gem (Obsidian uses its Neon inner rim so it reads on dark backgrounds).
+-- The tag/accent colour for a gem (Obsidian and Stardust use their Neon inner rim so it reads on dark backgrounds).
 function Theme.GemAccent(k: number): Color3
 	local g = Theme.Gems[math.clamp(math.floor(k), 1, #Theme.Gems)]
 	return g.Inner or g.Color

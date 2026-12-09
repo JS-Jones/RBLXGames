@@ -65,7 +65,7 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
   for floors 3-10, each with **one sparse kicker row**. Exact y values come from `Layout` (advisor entry #3).
 - **Floor bands (how height reads from the plaza):** every floor has a 1-stud Neon stripe in **its gem colour** across
   both tower fronts at deck height, and a floor sign on each tower face ("4 · EXTRA HIGH", FredokaOne, white on
-  `Backboard`). From spawn the machine reads as a colour-coded tower: gold at the bottom, prism at the top.
+  `Backboard`). From spawn the machine reads as a colour-coded tower: gold at the bottom, rainbow at the top.
 - **Pegs:** Cylinders Ø1.6 × **6 long**, axis Z, `Peg` SmoothPlastic, 10 apart, rows 8 apart. Shaft kicker rows use the
   same peg look. Hit: Neon `Flash` white for 0.08 s, then tween back over 0.25 s. In a combo of 25+ the flash takes the
   ball's trail colour.
@@ -113,8 +113,8 @@ anchored, CanCollide/CanQuery off, and outside the playfield's camera line so it
 | 6 | Crazy High | Sapphire | 40, 110, 255 | Neon |
 | 7 | Sky High | Amethyst | 170, 80, 255 | Neon |
 | 8 | Over the Moon | Moonstone | 200, 210, 255 | Neon, slow pulse 0.1-0.35 transparency |
-| 9 | In Space | Opal | cycles 255, 120, 200 ↔ 90, 230, 255 (4 s) | Neon, client colour tween |
-| 10 | At the Top | Prism | full hue cycle (3 s) | Neon, client colour tween |
+| 9 | In Space | Stardust | 25, 20, 50 body + 150, 240, 255 inner edge | SmoothPlastic body, Neon cyan inner rim, white/cyan Sparkles twinkling on the rim |
+| 10 | At the Top | Rainbow | full hue cycle (3 s) | Neon, client colour tween; segments offset in hue so the ring shimmers |
 Each gem differs in hue *and* order of value, so the chain of tags on the drop line reads like a ladder.
 
 ## Fall visual effects (client only; stages follow the pitch's fall)
@@ -163,7 +163,7 @@ Other players' storms get the peg flash only (no screen effects, no sparks) so y
   "FLOOR 4 UNLOCKED" (Big) over "EXTRA HIGH" (Slam), a white edge flash, holds 2.5 s. The world sign lights at once.
 - **Abilities tab** in the shop: `Violet` header and cards; each card has a big glyph frame, the price in a Gold ticket
   pill, and an active-time ring that drains on the HUD ability button (56 px circles stacked above DROP). The final
-  ability card gets a Prism (hue-cycling) stroke so its "millions" price reads as the ultimate goal.
+  ability card gets a Rainbow (hue-cycling) stroke so its "millions" price reads as the ultimate goal.
 - **Teleport to the Pile:** a 0.15 s `Backboard` fade out/in and a white ring burst on arrival at the Pile.
 
 ## Thumbnail concept
@@ -179,7 +179,7 @@ emerald "×2", "×3" tags), and one Neon gold ball dropping into the glowing Jac
 | **core** Peg field | `buildPegs` | 110 × board + shafts | dense 8-row board + 8 sparse kicker rows (1 Cylinder each), from `Layout` | 140 |
 | **core** Prize Bins + live labels | `buildBins` | 11 × (10 × 6 × 6) | floor Block + Neon divider + `Value` SurfaceGui; plinth label strip (1 Block, 11 labels) | 40 |
 | **core** Jackpot Bin | `buildJackpotBin` | 9 outer (7 opening) × 4 × 6 | Gold cup + white Neon rim + light + billboard | 10 |
-| **core** Gem Ring ×10 | `buildGemRing(k)` (was `buildGoldRing`) | 9 W × 5 H, tube 0.6 | 12 Neon Blocks oval in `Theme.Gems[k]`; Obsidian adds a 12-Block inner Neon rim; nameplate billboard | 13 (Obsidian 25) → 142 |
+| **core** Gem Ring ×10 | `buildGemRing(k)` (was `buildGoldRing`) | 9 W × 5 H, tube 0.6 | 12 Neon Blocks oval in `Theme.Gems[k]`; Obsidian and Stardust add a 12-Block inner Neon rim; nameplate billboard | 13 (Obsidian, Stardust 25) → 154 |
 | **core** Decks + Drop Rails ×10 | `buildDropRail(deck)` | 110 × 2 × 8 each | violet slab, Metal track ×2, gem-colour Neon front edge, 2 Pink end stops | 6 each → 60 |
 | **core** Stairs ×2 (mirrored) | `buildStairs(side)` | 20 W (two 10-wide lanes), west x −87..−67 and east x 67..87, to ~263 | see "Stair form" below: the straight Low run, then one stacked two-flight module per floor; orange Block treads, `StairsLanding` landings, one Metal rail per flight | 240 each → 480 |
 | **core** Ball Pile | `buildBallPile` | 16 Ø × 6 | Orange Cylinder ring + Metal rim + 8 white Balls | 12 |
