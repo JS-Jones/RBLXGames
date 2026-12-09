@@ -8,18 +8,18 @@
 - **Round (from the kit):** none for play. Kit `Rounds` only runs **Golden Hour**: 240 s countdown → 60 s event → 5 s
   summary. No lives, no losing (owner note).
 - **Twist as a rule (rev 3):** the Jackpot Bin drifts (6 studs/s) and **parks under the shared Gold Ring for 8 s**
-  each pass = **LINED UP** (~every 24 s). **Only balls released while LINED UP can turn gold** (first one through the
-  ring, 1 per drop, ×3). A gold ball in the cup rolls the deck's open chance (0.22 / 0.52 / 0.90; Golden Hour ×1.5;
+  each pass = **LINED UP** (~every 24 s). **Only the first ball you release while LINED UP is your gold shot** (rev 4;
+  through the ring = gold ×3; miss = no gold this drop). A gold ball in the cup rolls the deck's open chance (0.22 / 0.52 / 1.0; Golden Hour ×1.5;
   tutorial 1.0): JACKPOT = that ball ×1,000 × Stack Bonus (1 + 0.15 × (balls − 1)); fail = kicked out, "SO CLOSE!".
   Pour now (fast, no gold) or wait ~7 s for LINED UP. Targets: timed ≥ 1.4× Tickets/min; 1 jackpot per 15-25 timed trips.
 - **Bonus:** the co-op **Hype Meter** (every drop fills it) → **FEVER** 30 s, ×2 Tickets for all. **Golden Hour** every
   5 min: ring 2× wide, cup half speed.
-- **Threats:** none by design. QA targets: untimed trip 11-16 s (Low) / 19-25 s (Top at unlock); LINED UP wait ≤ 8 s avg;
-  1st upgrade trip 1, 10th ≤ 4 min, 20th 5-8 min; Mid 2-5 min, Top 18-28 min; first Supersize 35-50 min.
+- **Threats:** none by design. QA targets: untimed trip 9-13 s (Low) / 18-24 s (Top at unlock); LINED UP wait ≤ 8 s avg;
+  1st upgrade trip 1, 10th ≤ 4 min, 20th 5-8 min; Mid 2-4 min, Top 18-25 min; first Supersize 35-50 min.
 - **Scoring:** per ball `(BallValue + pegHits × PegValue) × bin × BinPower × deck × gold × Supersize × FEVER × friends`.
   Bins 0.5/1/2/3/6/**25**/6/3/2/1/0.5. Deck ×1/×2/×4. Credited at the slam.
 - **Training:** climbing while carrying gives Strength XP (balls carried = Strength, max 40) and Speed XP (WalkSpeed
-  20 + 0.5/lvl → 40; Speed 5 / 17 unlock Mid / Top). Stairs 35°, walk ≤ 80 / 150 / 245 studs, Pile at the stair foot. XP need 20 × L^1.15 (level-ups trips 1, 2, 4, 6, then every 2-3). M1 shows it: XP pops, level-up popup, the stack grows, speed rises. M2: Lift Bench / Treadmill, 5 s hold → PUMPED ×2 XP for 2 trips.
+  20 + 0.5/lvl → 40; Speed 7 / 20 unlock Mid / Top). Stairs 35°, walk ≤ 80 / 150 / 245 studs, Pile at the stair foot. XP need 20 × L^1.15 (level-ups trips 1, 2, 4, 6, then every 2-3). M1 shows it: XP pops, level-up popup, the stack grows, speed rises. M2: Lift Bench / Treadmill, 5 s hold → PUMPED ×2 XP for 2 trips.
 - **Upgrades:** Ball Value 75×2.0^(L-1), Peg Bonus 200×2.1^(L-1), Bin Power (+20%/lvl) 500×2.2^(L-1), Gold Ring (M2) 2K×3^(L-1).
 - **Prestige: Supersize** 2.5M × 4^S: resets Tickets, upgrades, Strength, Speed; +50% Tickets and XP per level; bigger ball, new colour tier.
 - **PvP / social:** none. Co-op only: one shared machine, everyone's balls visible, shared Hype/FEVER, jackpot banners and

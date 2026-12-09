@@ -111,6 +111,7 @@ Content.Fall = {
 	Jackpot = "JACKPOT x1,000!",
 	JackpotPay = "+%s TICKETS!", -- %s = jackpot payout
 	StackBonus = "STACK BONUS x%s", -- %s = 1 + 0.15 x (balls - 1), one decimal ("2.4")
+	GoldShotMissed = "Gold shot missed the ring!", -- rev 4: the first LINED UP ball missed
 	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
 	KickedOut = "SO CLOSE! It bounced out!", -- gold ball failed the cup's open roll (GDD 8.1 rev 2)

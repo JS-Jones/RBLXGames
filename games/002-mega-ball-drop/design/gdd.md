@@ -22,7 +22,7 @@ Economy numbers come from an expected-value sim (sketched in §12); QA confirms 
 ## 2. Difficulty target (there's no fail state; QA measures pacing and odds)
 | Metric | Band |
 |---|---|
-| Untimed trip (pick-up to back at the Pile), Low at base Speed / Top at unlock (rev 3) | 11-16 s / 19-25 s |
+| Untimed trip (pick-up to back at the Pile), Low at base Speed / Top at unlock (rev 4: snappy) | 9-13 s / 18-24 s |
 | Wait for a usable LINED UP window on the rail (rev 3) | average ≤ 8 s, worst ≤ 24 s |
 | Timed vs untimed Tickets per minute, any deck, stacks 1-40 (rev 3) | timed ≥ 1.4× |
 | Jackpot rate on **timed** trips (released while LINED UP) | 1 per 15-25 trips |
@@ -30,7 +30,7 @@ Economy numbers come from an expected-value sim (sketched in §12); QA confirms 
 | Average bin multiplier, single ball poured at the centre of the Low deck | 8-14 |
 | Stuck balls (needing the 6 s nudge) | < 1 in 200 |
 | Fresh player: 1st / 5th / 10th / 20th upgrade | trip 1 / ≤ 2 min / ≤ 4 min / 5-8 min |
-| Mid deck / Top deck unlocked (rev 3) | 2-5 min / 18-28 min |
+| Mid deck / Top deck unlocked (rev 4) | 2-4 min / 18-25 min |
 | Level-ups per stat, fresh account | trips 1, 2, 4, 6, then every 2-3 trips |
 | First Supersize | 35-50 min |
 
@@ -57,8 +57,8 @@ a full-width intake slot in the glass. No chutes. A lower deck = fewer peg rows 
 | Deck | Height | Peg rows below | Deck multiplier | Unlock |
 |---|---|---|---|---|
 | **Low** | y = 40 | 4 | ×1 | always |
-| **Mid** | y = 71.5 | 8 | ×2 | Speed 5 |
-| **Top** | y = 115 | 13 | ×4 | Speed 17 (rev 3) |
+| **Mid** | y = 71.5 | 8 | ×2 | Speed 7 (rev 4) |
+| **Top** | y = 115 | 13 | ×4 | Speed 20 (rev 4) |
 A locked deck shows a neon bar across its entry with "SPEED 5" on it; the stairs keep going past it (no block).
 One **Slide** (a spiral tube on the left side) has an entrance at the left end of every deck and exits at the Pile.
 
@@ -102,14 +102,14 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
 - **XP to level up from L (rev 3, QA-06):** `floor(20 × L^1.15)`: 20, 44, 70, 98, 127... Both stats level on Low
   trips 1, 2, 4 and 6, then about every 2-3 trips; the stack on your head grows each Strength level.
 - **Strength = balls carried** (Strength 1 = 1 ball, max 40). This is the main income growth.
-- **Speed = WalkSpeed (rev 3)** `20 + 0.5 × (L − 1)`, max level 41 (WalkSpeed 40). Speed **unlocks decks** (Mid 5, Top 17).
+- **Speed = WalkSpeed (rev 3)** `20 + 0.5 × (L − 1)`, max level 41 (WalkSpeed 40). Speed **unlocks decks** (rev 4: Mid 7, Top 20).
 - **Training stations (M2, rev 1)** (bottom of the plaza, beside the Pile): the **Lift Bench** (Strength) and the **Treadmill**
   (Speed). Hold the prompt / tap **TRAIN** for **5 s** (an animated lift or run) → **PUMPED**: that stat's XP ×2
   for your next **2 trips** (a flame icon on the bar). Doesn't stack beyond 2 trips. Server checks proximity and
   the 5 s hold. They're optional, but always worth a 5 s detour.
 - **Level up:** a pop on the bar, "STRENGTH 3!", a chime, and the new effect ("Carry 3 balls!"). A deck unlock
   gets a banner and its neon bar shatters with a sparkle.
-- **Pacing (rev 3 estimate; QA re-measures):** Speed 5 by ~3 min, Speed 17 by ~22 min.
+- **Pacing (rev 4 estimate from v27):** Speed 7 by ~2.5 min, Speed 20 by ~20 min.
 
 ## 7. Supersize (prestige, M2)
 - **Unlocks** when you hold the cost. Cost: **2.5M × 4^S** Tickets (S = current Supersize level): 2.5M, 10M, 40M...
@@ -130,11 +130,13 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
   (a 16 s leg). **Each time it reaches the ring's lane it PARKS under the ring for 8 s.** Parked = **LINED UP**
   (shared; the ring and cup pulse gold, a countdown arc drains on the cup, the HUD shows "LINED UP! 5").
   If the ring moves while the cup is parked, the cup resumes drifting. Cycle ≈ 24 s, so LINED UP ≈ ⅓ of the time.
-- **THE RULE: only balls released while LINED UP can turn gold.** The first of those to pass through the ring turns
-  gold (1 gold ball per drop). Release time is checked on the server with a 0.25 s grace after the window ends.
+- **THE RULE: only balls released while LINED UP can turn gold.** (rev 4) **Only the FIRST ball you release while
+  LINED UP is your "gold shot"**: if it passes through the ring it turns gold; if it misses, no other ball of that
+  drop can (1 gold shot per drop). Your drop line turns gold over the ring lane so you can aim the shot. This stops
+  big, untimed sprays winning by volume (v27: Top untimed 1/86). Release time is checked on the server with a 0.25 s grace after the window ends.
   Outside LINED UP the ring glows dim and does nothing. Gold = ×3 in any bin.
 - Normal balls pass through the cup (no collision). **Gold balls collide with it**; a gold ball inside rolls the
-  deck's **open chance** (rev 2; Config `Cup.OpenChance`, start **0.22 / 0.52 / 0.90**, QA retunes to 1/15-25 per
+  deck's **open chance** (rev 2; Config `Cup.OpenChance`, start **0.22 / 0.52 / 1.0** (rev 4: Top raised to offset the one-shot rule), QA retunes to 1/15-25 per
   timed trip on every deck). Success = **JACKPOT**. Fail = red rim flash, kicked out (up 25, ±8 sideways),
   "SO CLOSE! It bounced out!", lands as a normal gold ball. Golden Hour: chance ×1.5 (cap 1). Tutorial: 1.0.
 - **Jackpot payout (rev 3):** the gold ball pays **×1,000 instead of its bin**, times a **Stack Bonus**:
@@ -165,7 +167,7 @@ No podium, no ranking.
   first-run economy), so they're mid-term goals; Supersize doesn't take them away.
 - **Daily challenges (M2, counted with `Daily.count`):** `drops` 15 → 1K; `pegs` 500 → 1K; `centre` (×25 bin)
   5 → 2.5K; `gold` 3 → 2.5K; `fever` 1 → 2.5K; `topdeck` 5 → 5K.
-- **NextGoal sources:** "X more Tickets for Ball Value 6" (cheapest upgrade) → "Speed 12 unlocks the Top Deck"
+- **NextGoal sources:** "X more Tickets for Ball Value 6" (cheapest upgrade) → "Speed 20 unlocks the Top Deck"
   → "Supersize: 41% there" (once Top deck is open).
 
 ## 10. The fall's feedback spec (the heart of the game; M1)
@@ -204,13 +206,13 @@ Skip: none needed (the fall ends while you slide). Reduced-motion setting turns 
 | Bins (left → right) | 0.5, 1, 2, 3, 6, **25**, 6, 3, 2, 1, 0.5 | Sharp centre: aiming matters; big stacks spray and average ~6 |
 | Ball size / peg spacing / row gap | 5 / 10 / 8 studs | Giant balls still bounce between pegs |
 | Rail speed / pour rate | 14 studs/s / 8 balls/s | 40 balls spray ~70 studs: a storm |
-| Stairs (rev 3) | 35°, walk ≤ 80 / 150 / 245 studs; WalkSpeed 20 + 0.5/lvl | Untimed trips 11-16 s (Low), 19-25 s (Top) |
-| Deck multipliers | ×1 / ×2 / ×4; unlock Speed 1 / 5 / 17 | Top beats Low per second |
+| Stairs (rev 3) | 35°, walk ≤ 80 / 150 / 245 studs; WalkSpeed 20 + 0.5/lvl | Untimed trips 9-13 s (Low), 18-24 s (Top) (rev 4 targets) |
+| Deck multipliers | ×1 / ×2 / ×4; unlock Speed 1 / 7 / 20 (rev 4) | Top beats Low per second |
 | Gold | ×3, 1 per drop | Jackpot rare per trip (rating point 1) |
 | Jackpot (rev 3) | gold ball's value × 1,000 × (1 + 0.15 × (balls − 1)) | A real ×1,000; timing ≥ 1.4× at every stack |
 | Ring / cup (rev 3) | Ø9 at y=34, lane change 60 s / 7-stud opening, 6 studs/s, park 8 s (GH 12 s) | Window every ~24 s, wait ≈ 7 s |
-| Gold eligibility (rev 3) | released while LINED UP (+0.25 s grace) | Timing is the only path to gold |
-| Cup open chance | Low 0.22 / Mid 0.52 / Top 0.90 (start); Golden Hour ×1.5 (cap 1); tutorial 1.0 | 1 jackpot per 15-25 timed trips per deck |
+| Gold eligibility (rev 4) | the first ball released while LINED UP (+0.25 s grace) is the only gold shot | Timing + aim, not volume |
+| Cup open chance | Low 0.22 / Mid 0.52 / Top 1.0 (rev 4); Golden Hour ×1.5 (cap 1); tutorial 1.0 | 1 jackpot per 15-25 timed trips per deck |
 | XP need (rev 3) | 20 × L^1.15 | Level-ups trips 1, 2, 4, 6, then every 2-3 |
 | PUMPED | ×2 XP, 2 trips, 5 s hold | Optional, always worth it |
 | Upgrades | §5.6 | Measured (v19, untimed): 1st trip 1, 10th 1.9 min, 20th 7.1, 30th 18.6 min; rev 3 should pull the 30th to 12-18 min |
@@ -255,7 +257,8 @@ sounds**, Tickets, Ball Value + Peg Bonus + Bin Power, the tutorial trips 1-4, t
 saving. **Training in M1 = climbing XP, and it must be visible:** Strength and Speed XP bars filling with "+1"
 pops per step, a level-up popup + chime ("STRENGTH 3! Carry 3 balls!"), **the stack on your head visibly grows on
 the next pick-up**, **WalkSpeed visibly rises** (a speed-lines puff and "You climb faster!"), and the Mid/Top deck
-locks opening at Speed 5/12. A fresh player levels both stats on trip 1 and about every 1-2 trips after.
+locks opening at Speed 7/20. A fresh player levels both stats on trips 1, 2, 4 and 6, then every 2-3 trips.
 **Rev 3 (QA round 1):** §8.1 parking cup + LINED-UP-only gold + Stack Bonus, §4 stairs, §6 XP/WalkSpeed, §14 trip 4.
+**Rev 4 (v27):** one gold shot per drop, Top open chance 1.0, unlocks Speed 7 / 20, snappy trip targets kept.
 **M2:** training stations (Lift Bench, Treadmill) + PUMPED, Gold Ring upgrade, Supersize, Hype Meter + FEVER,
 Golden Hour (Rounds), shop skins/trails, Biggest Drops board, Daily, Social, NextGoal, music, store page.
