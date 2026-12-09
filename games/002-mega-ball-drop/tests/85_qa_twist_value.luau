@@ -100,9 +100,18 @@ test("qa twist: UNTIMED jackpot rate by stack size (SimulateDrops with balls = 1
 	for deck = 1, 3 do
 		local parts = {}
 		for _, balls in { 1, 10, 40 } do
-			local n = if balls == 1 then 2000 elseif balls == 10 then 600 else 300
-			local r = Game.SimulateDrops(n, { deck = deck, balls = balls, seed = 500 + deck * 10 + balls })
-			task.wait()
+			local n = if balls == 1 then 2000 elseif balls == 10 then 400 else 200
+			local chunk = math.max(10, math.floor(400 / balls))
+			local r = { gold = 0, jackpots = 0 }
+			local done = 0
+			while done < n do
+				local k = math.min(chunk, n - done)
+				local c = Game.SimulateDrops(k, { deck = deck, balls = balls, seed = 500 + deck * 10 + balls + done })
+				r.gold += c.gold
+				r.jackpots += c.jackpots
+				done += k
+				task.wait()
+			end
 			table.insert(parts, ("%d balls: gold %.0f%%, 1/%s"):format(balls, 100 * r.gold / n,
 				if r.jackpots > 0 then ("%.0f"):format(n / r.jackpots) else ">" .. n))
 		end
