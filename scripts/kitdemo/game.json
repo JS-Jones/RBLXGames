@@ -1,0 +1,7 @@
+{
+  "name": "Kit Demo: Target Rush",
+  "tagline": "A sample game built only from the Standard Game Kit",
+  "features": ["Rounds and lives", "Shop and collection", "Leaderboards and podium"],
+  "description": "Internal test place for the RBLXGames Standard Game Kit: tap your targets before they fade. Not a game.",
+  "accent": "#ffc42e"
+}

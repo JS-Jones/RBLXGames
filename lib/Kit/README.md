@@ -1,6 +1,6 @@
 # Standard Game Kit (`ReplicatedStorage.Lib.Kit`)
 
-**Status: SPEC. Being built from game 001's code.** The modules below are the target API. Until this line says
+**Status: Server and Shared BUILT** (`Lib.Kit.Server`, `Lib.Kit.Shared`; wire format in `Shared/Protocol.luau`). UI and World: SPEC, in progress. Until a part says
 BUILT, design against this spec but don't `require` the modules.
 
 Every game gets these for free: configure them, don't rebuild them. Every piece is optional. The look comes from

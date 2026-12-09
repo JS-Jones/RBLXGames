@@ -1,0 +1,111 @@
+--!strict
+--[[
+	Kit.Server.Currency: the saved soft currency (Store blob key `coins`). No Robux anywhere.
+	Currency.Start({ name = "Coins", perPoint = 0.1, minimum = 10, winBonus = 20, maxPerRound = 2000 })
+	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct? }
+		lines (in order, zero lines skipped except Score): { { key = "Score" | "Minimum" | "Winner" | "Friends",
+		amount } }. Score = floor(score * perPoint); Minimum tops it up to `minimum`; Winner = winBonus when
+		rank 1 with score > 0; Friends = floor(subtotal * friendPct / 100). total is capped at maxPerRound.
+	Currency.credit(h, amount, reason): number   adds (floored, >= 0), sends KitEvent Coins { amount, reason, balance }
+	Currency.spend(h, amount): boolean           only if the balance covers it
+	Currency.balance(h): number    Currency.publish(h) (attribute KitCoins + leaderstat "Coins" if listed)
+	Currency.name(): string
+]]
+local Handles = require(script.Parent.Handles)
+local Store = require(script.Parent.Store)
+local Hooks = require(script.Parent.Hooks)
+local Net = require(script.Parent.Net)
+local Protocol = require(script.Parent.Parent.Shared.Protocol)
+
+type Handle = Handles.Handle
+export type Line = { key: string, amount: number }
+
+local Currency = {}
+
+local S = { name = "Coins", perPoint = 0.1, minimum = 10, winBonus = 20, maxPerRound = 2000 }
+
+function Currency.Start(settings: { [string]: any }?)
+	if settings then
+		for k, v in settings do
+			(S :: any)[k] = v
+		end
+	end
+end
+
+function Currency.name(): string
+	return S.name
+end
+
+function Currency.payout(ctx: { score: number, rank: number?, players: number?, friendPct: number? }): ({ Line }, number)
+	local lines: { Line } = {}
+	local score = math.max(0, ctx.score or 0)
+	local base = math.floor(score * S.perPoint)
+	table.insert(lines, { key = "Score", amount = base })
+	local sub = base
+	if sub < S.minimum then
+		table.insert(lines, { key = "Minimum", amount = S.minimum - sub })
+		sub = S.minimum
+	end
+	if ctx.rank == 1 and score > 0 and S.winBonus > 0 then
+		table.insert(lines, { key = "Winner", amount = S.winBonus })
+		sub += S.winBonus
+	end
+	local pct = ctx.friendPct or 0
+	if pct > 0 then
+		local bonus = math.floor(sub * pct / 100)
+		if bonus > 0 then
+			table.insert(lines, { key = "Friends", amount = bonus })
+			sub += bonus
+		end
+	end
+	return lines, math.min(sub, S.maxPerRound)
+end
+
+function Currency.balance(h: Handle): number
+	local d = Store.get(h)
+	return if d then d.coins or 0 else 0
+end
+
+function Currency.publish(h: Handle)
+	local b = Currency.balance(h)
+	Handles.setAttr(h, Protocol.Attr.Coins, b)
+	Handles.setStat(h, "Coins", b)
+end
+
+function Currency.credit(h: Handle, amount: number, reason: string): number
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
+		return Currency.balance(h)
+	end
+	local a = math.floor(amount)
+	local ok = Store.update(h, function(d)
+		d.coins = (d.coins or 0) + a
+	end)
+	if not ok then
+		return 0
+	end
+	Currency.publish(h)
+	local b = Currency.balance(h)
+	Net.send(h, Protocol.Events.Coins, { amount = a, reason = reason, balance = b })
+	Hooks.fire("Dirty", h)
+	return b
+end
+
+function Currency.spend(h: Handle, amount: number): boolean
+	if type(amount) ~= "number" or amount ~= amount or amount < 0 then
+		return false
+	end
+	local ok = false
+	Store.update(h, function(d)
+		if (d.coins or 0) >= amount then
+			d.coins -= amount
+			ok = true
+		end
+	end)
+	if ok then
+		Currency.publish(h)
+		Hooks.fire("Dirty", h)
+	end
+	return ok
+end
+
+return Currency

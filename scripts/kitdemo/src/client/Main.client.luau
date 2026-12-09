@@ -1,0 +1,2 @@
+--!strict
+-- Kit demo client bootstrap. Owner: ui-engineer (builds it on Lib.Kit.UI). Intentionally empty for now.
