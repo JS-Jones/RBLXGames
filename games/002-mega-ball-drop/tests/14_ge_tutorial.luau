@@ -7,6 +7,7 @@ local SSS = game:GetService("ServerScriptService")
 local Config = require(RS.Shared.Config)
 local Game = require(SSS.Server.Game)
 local T = Game.Test
+local Balls = require(SSS.Server.Game.Balls)
 
 local function noErrors()
 	expect(#T.Ctx.errors == 0, "server errors: " .. table.concat(T.Ctx.errors, " | "))
@@ -50,25 +51,42 @@ test("tutorial trip 1: gate <= 10 s, Golden threaded into a x6 bin, pays >= 60, 
 end)
 
 test("tutorial trip 2: JACKPOT by the dash across ring phases and cup starts; tutorial -> 2", function()
-	local worst, sum, n = 0, 0, 0
-	for i = 1, 8 do
+	local worst, sum, n, onTwo, cases = 0, 0, 0, 0, 12
+	for i = 1, cases do
 		T.start()
 		T.shiftMachine(i * 5.3)
-		T.setCup(-48 + (i - 1) * 13.7, if i % 2 == 0 then -1 else 1)
+		T.setCup(-48 + ((i - 1) * 13.7) % 96, if i % 2 == 0 then -1 else 1)
 		local h = T.addFake("Two" .. i)
 		T.setTutorial(h, 1)
 		T.setLevel(h, "strength", 3)
-		local r = T.runTrip(h, 1)
-		expect(r.error == nil, "trip 2 " .. tostring(r.error))
-		expect(r.jackpot, ("case %d: no jackpot (pending %d)"):format(i, r.pending or -1))
-		expect(r.total >= 2000, "jackpot pay " .. r.total)
-		expect(T.data(h).tutorial == 2 and r.pending == 0, "tutorial/pending after trip 2")
-		worst = math.max(worst, r.waited or 99)
-		sum += r.waited or 0
-		n += 1
+		local got, trips = false, 0
+		for trip = 1, Config.Tutorial.Trip2Tries do
+			local r = T.runTrip(h, 1)
+			expect(r.error == nil, "trip 2 " .. tostring(r.error))
+			trips = trip
+			worst = math.max(worst, r.waited or 99)
+			sum += r.waited or 0
+			n += 1
+			if r.jackpot then
+				expect(r.total >= 2000, "jackpot pay " .. r.total)
+				got = true
+				break
+			end
+			local st = Balls.stats
+			local b = T.balls(h)[1]
+			print(("case %d trip %d miss: fails %d held %d | rings %d bin %d landT %.2f waited %.2f")
+				:format(i, trip, st.dashFails, st.held, b and b.rings or -1, b and b.bin or -1, b and b.landT or -1, r.waited or -1))
+			T.run(4)
+		end
+		if got and trips == 1 then
+			onTwo += 1
+		end
+		expect(got, ("case %d: no tutorial jackpot in %d trips"):format(i, trips))
+		expect(T.data(h).tutorial == 2 and T.P(h).pendingJackpot == 0, "tutorial/pending after the jackpot")
 		noErrors()
 	end
-	print(("trip 2 gate: avg %.1f s, worst %.1f s"):format(sum / n, worst))
+	print(("trip 2 jackpot on the first try %d/%d; gate avg %.1f s, worst %.1f s"):format(onTwo, cases, sum / n, worst))
+	expect(onTwo >= cases - 2, "trip 2 jackpot too unreliable")
 	expect(worst <= Config.Tutorial.GateCap + 0.15, "gate over the cap")
 end)
 

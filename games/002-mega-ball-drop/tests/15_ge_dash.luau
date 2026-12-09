@@ -31,6 +31,7 @@ test("dash: held jackpots are delivered by the cup, timing per spec, one per dro
 	local h = veteran("Dash", 10, 20)
 	local p = T.P(h)
 	local attempts, fails = {}, {}
+	local jpBalls, seenBall = {}, {}
 	for _, floor in { 1, 3, 6, 10 } do
 		local before = #Balls.dashLog
 		local f0 = Balls.stats.dashFails
@@ -39,6 +40,12 @@ test("dash: held jackpots are delivered by the cup, timing per spec, one per dro
 			local r = T.runTrip(h, floor, { policy = "line" })
 			expect(r.error == nil, "trip " .. tostring(r.error))
 			T.run(3)
+			for _, b in T.balls(h) do
+				if b.jackpot and not seenBall[b.ballId] then
+					seenBall[b.ballId] = true
+					table.insert(jpBalls, b)
+				end
+			end
 		end
 		attempts[floor] = #Balls.dashLog - before
 		fails[floor] = Balls.stats.dashFails - f0
@@ -48,15 +55,15 @@ test("dash: held jackpots are delivered by the cup, timing per spec, one per dro
 	for _, e in Balls.dashLog do
 		local pl = e.plan
 		expect(pl.CupDashT0 >= e.at + C.DashDelay - 1e-6, "T0 too soon")
-		expect(pl.CupDashT1 <= e.t0 + e.rimT - C.DashLead + 0.35, ("arrives %.2f s before the rim"):format(e.t0 + e.rimT - pl.CupDashT1))
+		expect(pl.CupDashT1 <= e.t0 + e.rimT - C.DashLeadMin + 0.35, ("arrives %.2f s before the rim"):format(e.t0 + e.rimT - pl.CupDashT1))
 		expect(pl.CupDashHold >= e.t0 + e.landT + C.DashHold - 1e-6 and pl.CupDashBack > pl.CupDashHold, "hold/back")
 		expect(e.rings >= e.n and e.n >= 1, "rings kept")
 	end
 	-- the jackpot balls: one per drop, caught in the cup
 	local perDrop: { [number]: number } = {}
 	local jp = 0
-	for _, b in T.balls(h) do
-		if b.jackpot then
+	for _, b in jpBalls do
+		do
 			perDrop[b.dropId] = (perDrop[b.dropId] or 0) + 1
 			jp += 1
 			expect(b.pay >= 1000, "jackpot pay")

@@ -473,10 +473,23 @@ local function runJob(job: any)
 			table.insert(variants, params(job, machine, st, false, job.seed + (round // 2)))
 		end
 		local want = if job.tutorial == 0 then T.Trip1Bins else nil
+		-- trip 2: the cup must be able to dash under it (Motion.planDash), so the catch can't miss on time
+		local function dashable(r: any): boolean
+			return Motion.planDash(machine, Ctx.now() + Config.Jackpot.SearchLead, r.landX, job.t0 + r.rimT, job.t0 + r.landT) ~= nil
+		end
 		addSearch(job, variants, function(r: any): boolean
-			return r.rings >= 1 and (want == nil or table.find(want, r.bin) ~= nil)
+			if r.rings < 1 then
+				return false
+			end
+			if want then
+				return table.find(want, r.bin) ~= nil
+			end
+			return dashable(r)
 		end, function(r: any): number
-			return r.rings * 10 + Config.Bins.Mult[r.bin]
+			if want then
+				return r.rings * 10 + Config.Bins.Mult[r.bin]
+			end
+			return (if r.rings >= 1 then 100 else 0) - math.abs(r.landX - Motion.cupBase(machine, job.t0 + r.landT))
 		end, function(found: any?, best: any?)
 			local path = found or best
 			if path then

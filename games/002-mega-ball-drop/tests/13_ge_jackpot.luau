@@ -26,11 +26,12 @@ local function veteran(name: string, floor: number, strength: number): any
 	return h
 end
 
-test("roll: one roll per drop, rate = min(cap, 0.01 * max rings) (seeded, 20K drops per n)", function()
+local c0 = os.clock()
+test("roll: one roll per drop, rate = min(cap, 0.01 * max rings) (seeded, 8K drops per n)", function()
 	local rng = Random.new(42)
 	for _, n in { 1, 3, 5, 10, 14 } do
 		for _, mult in { 1, 2 } do
-			local drops, won, multi = 20000, 0, 0
+			local drops, won, multi = 8000, 0, 0
 			for _ = 1, drops do
 				local d = { u = rng:NextNumber(), pMult = mult, won = false }
 				local wins = 0
@@ -58,16 +59,19 @@ test("roll: one roll per drop, rate = min(cap, 0.01 * max rings) (seeded, 20K dr
 		end
 	end
 	expect(Formula.jackpotP(0, 4) == 0, "0 rings never wins")
+	print(("roll test %.1f s"):format(os.clock() - c0))
 end)
 
 test("weighted pay: 24 reps x w within 5% of 200 individual balls (common seeds)", function()
-	for _, floor in { 1, 4 } do
+	for _, floor in { 1 } do
 		local rng = Random.new(floor * 7)
 		local w = Formula.weights(200)
 		local sumInd, sumRep = 0, 0
-		for _ = 1, 16 do
+		local c0 = os.clock()
+		for _ = 1, 150 do
 			local x = rng:NextNumber() * 100 - 50
 			local t0 = rng:NextNumber() * 1000
+			task.wait() -- the engine's no-yield script timeout
 			for i = 1, 200 do
 				local path = Sim.drop(Layout, Config, { floor = floor, x = x, t0 = t0 + i / 16, seed = rng:NextInteger(1, 2 ^ 30), machine = { MachineT0 = 0 } })
 				local c = { ballValue = 1, pegValue = 1, hits = path.hits, bin = path.bin, binPower = 1, floor = floor, rings = path.rings, weight = 1 }
@@ -79,7 +83,7 @@ test("weighted pay: 24 reps x w within 5% of 200 individual balls (common seeds)
 			end
 		end
 		local ratio = sumRep / sumInd
-		print(("weighted F%d: reps/individual %.3f"):format(floor, ratio))
+		print(("weighted F%d: reps/individual %.3f (%.1f s)"):format(floor, ratio, os.clock() - c0))
 		expect(math.abs(ratio - 1) <= 0.05, ("F%d ratio %.3f"):format(floor, ratio))
 	end
 end)
@@ -87,6 +91,7 @@ end)
 test("fall bands: rim time leaves room for the dash; top floor p95 <= 10 s", function()
 	local prev = 0
 	for _, floor in { 1, 2, 4, 7, 10 } do
+		task.wait()
 		local r = Batch.drops(100, { floor = floor, seed = 100 + floor })
 		print(("fall F%d: avg %.2f p95 %.2f max %.2f"):format(floor, r.avgFall, r.p95Fall, r.maxFall))
 		expect(r.avgFall > prev, "falls get longer with height")

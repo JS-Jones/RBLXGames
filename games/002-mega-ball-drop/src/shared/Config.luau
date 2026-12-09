@@ -122,7 +122,9 @@ Config.Cup = {
 	Speed = 2.4, -- base drift, machine time
 	DashSpeed = 60, -- the dash runs in WALL time
 	DashDelay = 0.3, -- CupDashT0 >= now + this
-	DashLead = 1.2, -- the cup must arrive this long before the ball crosses the rim
+	DashLead = 1.2, -- the cup must arrive this long before the ball crosses the rim ...
+	DashLeadFrac = 0.5, -- ... or, on short falls (Low ~2 s), this share of the time left before the rim ...
+	DashLeadMin = 0.6, -- ... but never less than this (DESIGN ISSUE: 1.2 s can't fit a 2 s Low fall)
 	DashHold = 0.5, -- s after the ball lands
 	DashBack = 1.5, -- s of the timed blend back to the base path
 	NearMiss = 6, -- a gold ball landing this close to the cup = "SO CLOSE!"
@@ -137,7 +139,7 @@ Config.Jackpot = {
 	SteerGains = { 14, 24, 36, 48, 60 },
 	SteerRows = 3, -- steering only in the bottom rows (below row SteerRows' y + 4)
 	MaxSearch = 8,
-	SearchLead = 0.25, -- the dash is planned this long ahead of DashDelay, so the search (spread over frames) fits
+	SearchLead = 0.12, -- the dash is planned this long ahead of DashDelay, so the search (spread over frames) fits
 	PendingMax = 3, -- held jackpots per player (not saved)
 }
 
@@ -235,6 +237,7 @@ Config.Tutorial = {
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
 	Gains = { 14, 24, 36, 50, 70, 90 },
+	CupReach = 36, -- trip 2's gate also waits until the cup is within this of Golden (a Low fall leaves ~50 studs of dash)
 	Trip2Tries = 3, -- trip-2 jackpot not delivered (busy cup): the trip-2 flow repeats, at most this many trips
 }
 

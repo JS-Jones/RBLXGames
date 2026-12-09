@@ -16,7 +16,7 @@
 	Motion.cupX(a, t): number         the cup including a dash (wall time; attrs CupDashT0/T1/X/Hold/Back)
 	Motion.cupBusy(a, t): boolean     a dash is planned or running at t
 	Motion.planDash(a, now, x, rimT, landT): { [string]: number }?   dash attributes that put the cup at x by
-	                                  rimT - DashLead (nil if it can't), hold until landT + DashHold, then blend back
+	                                  rimT - lead (lead = clamp(DashLeadFrac x (rimT - T0), DashLeadMin, DashLead); nil if it can't), hold until landT + DashHold, then blend back
 	Motion.jumpPos(side, from, to, dt): (Vector3, boolean)   the Super Jump arc between pads (done = dt >= Jump.Time)
 	Motion.lineRings(floor, x, t, a, reach?): { number }     rings (k, top first) the drop line at x is over now
 	Motion.attrs(): { [string]: any } workspace:GetAttributes()
@@ -145,7 +145,8 @@ function Motion.planDash(a: { [string]: any }, now: number, x: number, rimT: num
 	local t0 = now + C.DashDelay
 	local dist = math.abs(x - Motion.cupBase(a, t0))
 	local t1 = t0 + math.max(0.25, dist / C.DashSpeed)
-	if t1 > rimT - C.DashLead then
+	local lead = math.clamp((rimT - t0) * C.DashLeadFrac, C.DashLeadMin, C.DashLead)
+	if t1 > rimT - lead then
 		return nil
 	end
 	local hold = landT + C.DashHold

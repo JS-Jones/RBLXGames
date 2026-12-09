@@ -51,7 +51,7 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
   (0.20 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
 - **Delivery (accepted, advice #4):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out). The server
   schedules a **dash in wall time** (not τ): `CupDashT0 ≥ now + 0.3`, the cup moves at `DashSpeed 60` to the ball's
-  natural landing x and must arrive `DashLead ≈ 1.2` s before the ball crosses the rim (y 11); if it can't, the jackpot
+  natural landing x, arriving `clamp(0.5·(rim − T0), 0.6, 1.2)` s before the rim (y 11; Low falls are ~2 s); if it can't, the jackpot
   carries over. It holds until 0.5 s after the landing, then a **timed blend** (`DashBack` s) returns it to base(τ).
   Every client sees "THE CUP IS COMING!". The ball is re-simulated with the open cup (same seed: identical above the
   bin row) plus a small steer search (gains 14-60, bottom 3 rows only, ≤ 8 sims spread over frames), accepted when it
@@ -182,7 +182,7 @@ Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass (marker; id k or 100 + k mis
 **GameEvent:** `State`; `LevelUp { stat: "strength"|"speed"|"jump", level, effect }`; `FloorUnlocked { floor }`;
 `JumpUnlocked`; `Slam { dropId, total, balls (N), reps (M), hits, rings, gold, jackpot, newBest, mega, balance,
 lines = { { key, amount } } }` (keys: Drop, FirstVisit, Tutorial); `Upgraded { id, level, bought }`; `Toast { key, params? }`;
-`Tutorial { step }`; `Busy { on }`; `Home { at }`; `Jumped { from, to }`; `Station { id, on }`;
+`Tutorial { step, gate?, wait?, left? }` (trips 1-2 gate: wait = WAIT…, left = s to the cap); `Busy { on }`; `Home { at }`; `Jumped { from, to }`; `Station { id, on }`;
 `Ability { id, state: "used"|"refused"|"ended", reason? }`.
 **Fx (all):** `Jackpot { userId, name, amount, floor }`, `FloorReached { userId, name, floor }`, `RingSlow { userId,
 name, from, until }`, `HypeSpark { userId, name }`, `Fever { endsAt }`, `GoldenEnd { jackpots }`, `Supersize { userId, name, level }`.
@@ -256,9 +256,9 @@ the (no-op) migration once. Saved on leave and every 60 s (Store autosave).
   `GateLane 6` of `ringX(1)` at its arrival (the DROP button shows "NOW!" when the line glows gold). The cap is 10 s,
   then release anyway. Steering threads Golden and lands in a ×6 bin (search ≤ 32 sims, spread over frames). If it pays
   under 60, a `Tutorial` slam line tops it up to 60. Then "Buy Ball Value!".
-- **Trip 2 (tutorial 1):** the same gate, which also waits until the cup is free (no dash running; same 10 s cap). The
+- **Trip 2 (tutorial 1):** the same gate, which also waits until the cup is free and within `CupReach 36` of Golden (same 10 s cap). The
   first ball is steered through Golden, its roll is forced (`u = 0`), and the dash delivers it (§1.5): JACKPOT (≈ 12K) →
-  "Spend your jackpot!" (BUY MAX highlighted). If the cup is still busy at the cap, the jackpot is held for trip 3.
+  "Spend your jackpot!" (BUY MAX highlighted). Not delivered (busy/far cup): held, and the trip-2 flow repeats (≤ 3 trips).
 - **Trip 3+:** client hints only, keyed on `stats.drops` (3: "Pour when your line glows!"; 5: "Train here while you rest!").
   Speed 6 → `JumpUnlocked`. The first affordable ability → "Abilities in the SHOP!".
 - **Deleted:** the WAIT/NOW gates on trips 2-4, the trip-4 guarantee, `Reach`, `WaitCap`, `Trip4Cap`, `FullGains`.
@@ -323,7 +323,7 @@ Test.jump(h, fromFloor, side?): { ok, reason?, to? }          Test.train(h, stat
 Test.useAbility(h, id): (boolean, string?)                    Test.supersize(h, confirm): { ok, reason?, level? }
 Test.upgrade(h, id, count?)  Test.grant(h, n)  Test.setLevel(h, "strength"|"speed"|"jump", level)  Test.setTutorial(h, n)
 Test.setRing(k, x, dir)  Test.setCup(x, dir)  Test.warp(lead, duration, factor)  Test.golden(on)  Test.setHype(n)
-Test.leave(h)  Test.liveBalls()  Test.outbox(h, name?)  Test.ballBytes(h)  Test.P(h)
+Test.leave(h)  Test.liveBalls()  Test.outbox(h, name?)  Test.ballBytes(h)  Test.P(h)  Test.busyCup(s)  Test.shiftMachine(dt)
 Test.session(o: { minutes, seed?, walk: "anchors"|number?, jump: boolean?, afkShare: number?, policy: "now"|"line"? }):
 	{ unlockAt: { number }, upgradeAt: { number }, supersizeAt: number?, jumpAt: number?, trips: { [floor]: number },
 	  tripSec: { [floor]: number }, jackpots: number, levelUps: { number }, newEvery: number (max gap in s) }

@@ -2,7 +2,8 @@
 --[[
 	Game/Tutorial rev 4 (owner: gameplay-engineer; contract §8, gdd §15). Trips 1-2 (saved `tutorial` 0 and 1) hold the
 	trip's FIRST ball until the drop line will meet the Golden Ring (|railX - ringX(1) at arrival| <= GateLane); trip 2
-	also waits for a free cup (no dash planned, running or being searched). GateCap s after the first DROP press it
+	also waits for a free cup (no dash planned, running or being searched) within Tutorial.CupReach of Golden, so the
+	dash fits a short Low fall. GateCap s after the first DROP press it
 	opens anyway. Auto-pour is off until the first ball is out. The steering (Golden into a x6 bin on trip 1; Golden
 	near the cup + the forced roll on trip 2) and the tutorial advance live in Balls (search + slam).
 
@@ -51,8 +52,10 @@ function Tutorial.gateOpen(p: any): boolean
 	local tut = if d then d.tutorial or 0 else 0
 	local M = Ctx.sys.Machine
 	local x = Ctx.sys.Trips.railX(p, now)
-	local ringX = Motion.ringX(1, Motion.tau(M.attrs, now + Motion.arrive(p.deck, 1)))
-	local open = math.abs(x - ringX) <= T.GateLane and (tut == 0 or M.cupFree(now))
+	local arrive = now + Motion.arrive(p.deck, 1)
+	local ringX = Motion.ringX(1, Motion.tau(M.attrs, arrive))
+	local open = math.abs(x - ringX) <= T.GateLane
+		and (tut == 0 or (M.cupFree(now) and math.abs(M.cupX(arrive) - ringX) <= T.CupReach))
 	local left = math.max(0, T.GateCap - (now - p.gateT0))
 	if open or left <= 0 then
 		p.gateIsOpen = true
