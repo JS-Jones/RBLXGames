@@ -23,8 +23,8 @@ Config.Bins = {
 -- Decks (index 1 Low, 2 Mid, 3 Top). Y = deck top; SpawnY = ball spawn centre; Speed = Speed level that unlocks it.
 Config.Decks = {
 	{ Name = "Low", Y = 40, SpawnY = 42.5, Mult = 1, Speed = 1, Rows = 4 },
-	{ Name = "Mid", Y = 71.5, SpawnY = 74, Mult = 2, Speed = 5, Rows = 8 },
-	{ Name = "Top", Y = 115, SpawnY = 117.5, Mult = 4, Speed = 17, Rows = 13 },
+	{ Name = "Mid", Y = 71.5, SpawnY = 74, Mult = 2, Speed = 7, Rows = 8 },
+	{ Name = "Top", Y = 115, SpawnY = 117.5, Mult = 4, Speed = 20, Rows = 13 },
 }
 
 Config.Rail = {
@@ -103,7 +103,7 @@ Config.Cup = {
 	LinedUp = 6, -- |cupX - ringX| <= this = "LINED UP!"
 	-- gdd §8.1 rev 2: a gold ball in the cup opens it with this chance per deck (Low, Mid, Top); a failed roll kicks it
 	-- out. Tuned by QA odds (tests/30): timed 1/15-25, untimed <= 1/150 on every deck.
-	OpenChance = { 0.22, 0.52, 0.9 },
+	OpenChance = { 0.22, 0.52, 1.0 },
 	GoldenHourMult = 1.5, -- Golden Hour multiplies the chance (cap 1)
 	KickUp = 25,
 	KickSide = 8,

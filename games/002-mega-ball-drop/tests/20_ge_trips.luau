@@ -127,7 +127,7 @@ test("validation: Pour off-deck / empty / sliding, Upgrade ids, funds, rate limi
 	noErrors()
 end)
 
-test("training: 40 studs -> Strength 2 + Speed 2, farming gives nothing, Speed 5 opens Mid", function()
+test("training: 40 studs -> Strength 2 + Speed 2, farming gives nothing, Speed (Mid unlock) opens Mid", function()
 	T.start()
 	local h = T.addFake("Climber")
 	expect(T.pickUp(h) == 1, "first pick-up carries 1")
@@ -153,7 +153,7 @@ test("training: 40 studs -> Strength 2 + Speed 2, farming gives nothing, Speed 5
 	expect(T.pickUp(h) == 2, "Strength 2 carries 2")
 	local st = Game.state(h)
 	expect(st.walkSpeed > Config.Training.WalkBase, "walk speed didn't rise")
-	T.setLevel(h, "speed", 5)
+	T.setLevel(h, "speed", Config.Decks[2].Speed)
 	expect(#T.outbox(h, "DeckUnlocked") == 1, "DeckUnlocked event")
 	T.climb(h, 80)
 	ok, why = T.enterDeck(h, 2)

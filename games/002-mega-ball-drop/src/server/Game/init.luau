@@ -222,14 +222,21 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 			x = o.x or (rng:NextNumber() * 2 - 1) * Config.Rail.XMax
 		end
 		local dropGold, dropJackpot, dropNear = false, false, false
+		local shotUsed = false
 		for k = 0, balls - 1 do
 			local t = k / Config.Pour.Rate
+			-- one gold shot per drop: the first ball released while LINED UP (+ grace)
+			local shotNow = false
+			if not shotUsed and (o.anyGold == true or Motion.goldWindow(t, attrs)) then
+				shotUsed = true
+				shotNow = true
+			end
 			local msg = Balls.simulate({
 				deck = deck,
 				x = Motion.railX(x, railDir, t),
 				t0 = t,
 				seed = rng:NextInteger(1, 1073741823),
-				goldEligible = not dropGold and (o.anyGold == true or Motion.goldWindow(t, attrs)),
+				goldEligible = shotNow,
 				ring = attrs,
 				cup = attrs,
 				upgrades = up,

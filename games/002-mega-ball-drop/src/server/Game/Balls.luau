@@ -175,6 +175,7 @@ local function newDrop(p: any): any
 		t90 = nil,
 		tutorialStep = if p.tut then p.tut.step else nil,
 		stack = math.max(1, p.carry), -- balls in this drop (the jackpot Stack Bonus)
+		shot = false, -- the drop's one gold shot has been used
 		slammed = false,
 	}
 	table.insert(p.drops, d)
@@ -206,11 +207,16 @@ local function release(p: any, now: number)
 		t0 = now,
 		seed = rng:NextInteger(1, 1073741823),
 		stack = d.stack,
-		gold = Ctx.sys.Machine.goldWindow(now), -- rev 3: only balls released while LINED UP can turn gold
+		gold = false,
 		first = p.sendNow,
 		search = nil,
 	}
 	p.sendNow = false
+	-- one gold shot per drop: only the FIRST ball released while LINED UP (+ grace) may turn gold
+	if not d.shot and Ctx.sys.Machine.goldWindow(now) then
+		d.shot = true
+		job.gold = true
+	end
 	d.released += 1
 	d.pending += 1
 	p.live += 1
