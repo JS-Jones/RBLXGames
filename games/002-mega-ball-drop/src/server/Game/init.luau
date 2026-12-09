@@ -193,18 +193,26 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 		local lane = o.lane or Config.Ring.Lanes[rng:NextInteger(1, #Config.Ring.Lanes)]
 		local laneX = Layout.laneX(lane)
 		local x, cupX
+		local railDir = if rng:NextNumber() < 0.5 then -1 else 1
+		local cupDir = if rng:NextNumber() < 0.5 then -1 else 1
 		if o.timed then
+			-- live behaviour: pour as LINED UP + "over the lane" turns true, i.e. at the window edge on the rail's
+			-- approach side, plus a reaction of 0..0.25 s of rail travel
 			cupX = laneX + (rng:NextNumber() * 2 - 1) * Config.Cup.LinedUp
-			x = o.x or (laneX + (rng:NextNumber() * 2 - 1) * Config.Tutorial.GateLane)
+			local off = Config.Tutorial.GateLane - Config.Rail.Speed * 0.25 * rng:NextNumber()
+			x = o.x or (laneX - railDir * off)
 		else
 			cupX = (rng:NextNumber() * 2 - 1) * Config.Cup.XMax
 			x = o.x or (rng:NextNumber() * 2 - 1) * Config.Rail.XMax
 		end
 		cupX = math.clamp(cupX, Config.Cup.XMin, Config.Cup.XMax)
-		-- timed = poured on the predictive LINED UP cue: the cup is within LinedUp of the lane when the ball arrives
-		local cupT0 = if o.timed then Config.Tutorial.Arrive[deck] or 0 else 0
-		local cupDir = if rng:NextNumber() < 0.5 then -1 else 1
-		local railDir = if rng:NextNumber() < 0.5 then -1 else 1
+		-- timed = poured on the predictive LINED UP cue: the cup is within LinedUp of the lane when the ball ARRIVES.
+		-- Run the cup backwards from there so it is MOVING during the fall (never frozen).
+		if o.timed then
+			local lead = Config.Tutorial.Arrive[deck] or 0
+			local bx, bdir = Motion.pingPong(cupX, -cupDir, o.cupSpeed or Config.Cup.Speed, lead, Config.Cup.XMin, Config.Cup.XMax)
+			cupX, cupDir = bx, -bdir
+		end
 		local dropGold, dropJackpot, dropNear = false, false, false
 		for k = 0, balls - 1 do
 			local t = k / Config.Pour.Rate
@@ -215,7 +223,7 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 				seed = rng:NextInteger(1, 1073741823),
 				goldEligible = not dropGold,
 				ring = { laneX = laneX, width = o.ringWidth or Config.Ring.Width },
-				cup = { x0 = cupX, dir = cupDir, speed = o.cupSpeed or Config.Cup.Speed, t0 = cupT0 },
+				cup = { x0 = cupX, dir = cupDir, speed = o.cupSpeed or Config.Cup.Speed, t0 = 0 },
 				upgrades = up,
 				jackpotChance = o.jackpotChance,
 			}, 0, up)

@@ -155,7 +155,7 @@ Config.Tutorial = {
 	Done = 4,
 	GateLane = 5, -- railX within this of the ring lane opens the gate
 	Reach = 12, -- trips 2-4: cupX(arrival) within this of the ring lane
-	Arrive = { 2.0, 3.8, 6.0 }, -- s from pour to the cup's height, per deck (QA measures)
+	Arrive = { 1.95, 4.0, 7.1 }, -- s from pour to the cup's height (y 10.5), per deck (measured)
 	WaitCap = 10, -- trips 2-3: after this, NOW! at the ring anyway
 	Trip1Cap = 10, -- trip 1: safety cap (one rail pass is <= 8 s)
 	Grace = 2.5, -- s the gate stays open after it opened

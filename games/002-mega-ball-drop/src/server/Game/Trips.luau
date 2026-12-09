@@ -233,6 +233,10 @@ local function poll(p: any, now: number)
 				local ok, reason = Trips.enterDeck(p, d, pos.X)
 				if not ok and reason == "locked" then
 					bounceBack(p, d)
+				elseif not ok and reason == "climb" and now - (p.climbToastAt or -math.huge) >= 5 then
+					-- QA-09: the climb wasn't credited (e.g. a teleport): say why instead of failing silently
+					p.climbToastAt = now
+					Ctx.toast(p.h, "Onboarding.Climb")
 				end
 				break
 			end

@@ -80,6 +80,7 @@ Content.Hud = {
 	Tally = "+%s", -- %s = drop tally so far
 	Combo = "x%d HITS", -- %d = combo ladder rung (10, 25, 50...)
 	LinedUp = "LINED UP!",
+	LinedUpLeft = "LINED UP! %d", -- %d = whole seconds left in the window (rev 3)
 	Busy = "Machine busy!",
 	GoldenHourIn = "GOLDEN HOUR IN %s", -- %s = "m:ss"
 	GoldenHourLeft = "GOLDEN HOUR %s", -- %s = "m:ss"
@@ -96,7 +97,7 @@ Content.Onboarding = {
 	GoldTip = "Gold balls can win x1,000!",
 	BuyFirst = "Buy Ball Value!",
 	SpendJackpot = "Spend your jackpot!",
-	WaitLinedUp = "Wait for LINED UP, then pour!",
+	WaitLinedUp = "Pour while LINED UP to make gold!", -- rev 3
 	Stations = "Train here: PUMPED = 2x XP!",
 	Slide = "Wheee! Slide back down!",
 	Wait = "WAIT...", -- the DROP button label until the tutorial window opens
@@ -109,6 +110,8 @@ Content.Fall = {
 	Gold = "GOLD!",
 	Jackpot = "JACKPOT x1,000!",
 	JackpotPay = "+%s TICKETS!", -- %s = jackpot payout
+	StackBonus = "STACK BONUS x%s", -- %s = 1 + 0.15 x (balls - 1), one decimal ("2.4")
+	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
 	KickedOut = "SO CLOSE! It bounced out!", -- gold ball failed the cup's open roll (GDD 8.1 rev 2)
 	Bin = "x%s", -- %s = bin multiplier ("0.5", "25")

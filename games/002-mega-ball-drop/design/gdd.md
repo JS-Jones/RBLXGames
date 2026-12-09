@@ -22,13 +22,16 @@ Economy numbers come from an expected-value sim (sketched in §12); QA confirms 
 ## 2. Difficulty target (there's no fail state; QA measures pacing and odds)
 | Metric | Band |
 |---|---|
-| Trip time (pick-up to landing at the Pile), Low / Top deck at base Speed | 14-18 s / 22-28 s |
-| Jackpot rate on **timed** trips (cup under the ring when you pour) | 1 per 15-25 trips |
-| Jackpot rate on **untimed** trips | ≤ 1 per 150 trips |
+| Untimed trip (pick-up to back at the Pile), Low at base Speed / Top at unlock (rev 3) | 11-16 s / 19-25 s |
+| Wait for a usable LINED UP window on the rail (rev 3) | average ≤ 8 s, worst ≤ 24 s |
+| Timed vs untimed Tickets per minute, any deck, stacks 1-40 (rev 3) | timed ≥ 1.4× |
+| Jackpot rate on **timed** trips (released while LINED UP) | 1 per 15-25 trips |
+| Jackpot rate on pours released outside LINED UP | 0 (by rule) |
 | Average bin multiplier, single ball poured at the centre of the Low deck | 8-14 |
 | Stuck balls (needing the 6 s nudge) | < 1 in 200 |
 | Fresh player: 1st / 5th / 10th / 20th upgrade | trip 1 / ≤ 2 min / ≤ 4 min / 5-8 min |
-| Mid deck / Top deck unlocked | 3-6 min / 20-30 min |
+| Mid deck / Top deck unlocked (rev 3) | 2-5 min / 18-28 min |
+| Level-ups per stat, fresh account | trips 1, 2, 4, 6, then every 2-3 trips |
 | First Supersize | 35-50 min |
 
 ## 3. Loops
@@ -44,14 +47,18 @@ Economy numbers come from an expected-value sim (sketched in §12); QA confirms 
 A 120-stud arcade cabinet in a sunny plaza, its board facing the plaza. Board: 110 wide × 110 tall, a back wall,
 a front glass pane, **13 peg rows** every 8 studs (y = 110 down to y = 14), pegs every 10 studs, alternate rows
 offset 5. **11 Prize Bins** along the bottom (each 10 wide, y = 0-6).
-**Stairs:** one wide (10-stud) zig-zag staircase up the right side, no obstacles, players don't collide with players.
+**Stairs (rev 3, QA-03):** one wide (10-stud) switchback staircase up the right side, no obstacles, players don't
+collide with players. **Geometry targets for the world-builder:** slope 35° (steps 1 rise × 1.4 run), straight
+flights of up to 40 studs of run (28 rise), 10 × 10 landings, the first step ≤ 8 studs from the Ball Pile's edge,
+the Slide exit ≤ 10 studs from the Pile. Walking-line length from the Pile edge to each deck: **Low ≤ 80, Mid ≤ 150,
+Top ≤ 245 studs** (was 226 / 346 / 466).
 It passes three **decks** (ledges). **RULE: each deck drops straight into the board at its own height** through
 a full-width intake slot in the glass. No chutes. A lower deck = fewer peg rows = less value, but more accuracy:
 | Deck | Height | Peg rows below | Deck multiplier | Unlock |
 |---|---|---|---|---|
 | **Low** | y = 40 | 4 | ×1 | always |
-| **Mid** | y = 75 | 8 | ×2 | Speed 5 |
-| **Top** | y = 115 | 13 | ×4 | Speed 12 |
+| **Mid** | y = 71.5 | 8 | ×2 | Speed 5 |
+| **Top** | y = 115 | 13 | ×4 | Speed 17 (rev 3) |
 A locked deck shows a neon bar across its entry with "SPEED 5" on it; the stairs keep going past it (no block).
 One **Slide** (a spiral tube on the left side) has an entrance at the left end of every deck and exits at the Pile.
 
@@ -92,16 +99,17 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
 - **Both stats have a level and an XP bar** on the HUD (left side, icons: a flexing arm, a sneaker).
 - **Climbing trains both:** each stud of height you climb **while carrying** gives **1 Speed XP** and
   **1 + 0.05 × (balls − 1) Strength XP** (heavier loads train faster). Low deck = 40 XP, Mid 75, Top 115.
-- **XP to level up from L:** `floor(40 × L^1.25)`. Strength 2 arrives at the top of trip 1 (40 XP).
+- **XP to level up from L (rev 3, QA-06):** `floor(20 × L^1.15)`: 20, 44, 70, 98, 127... Both stats level on Low
+  trips 1, 2, 4 and 6, then about every 2-3 trips; the stack on your head grows each Strength level.
 - **Strength = balls carried** (Strength 1 = 1 ball, max 40). This is the main income growth.
-- **Speed = WalkSpeed** `16 + 0.6 × (L − 1)`, max level 41 (WalkSpeed 40). Speed **unlocks decks** (Mid 5, Top 12).
+- **Speed = WalkSpeed (rev 3)** `20 + 0.5 × (L − 1)`, max level 41 (WalkSpeed 40). Speed **unlocks decks** (Mid 5, Top 17).
 - **Training stations (M2, rev 1)** (bottom of the plaza, beside the Pile): the **Lift Bench** (Strength) and the **Treadmill**
   (Speed). Hold the prompt / tap **TRAIN** for **5 s** (an animated lift or run) → **PUMPED**: that stat's XP ×2
   for your next **2 trips** (a flame icon on the bar). Doesn't stack beyond 2 trips. Server checks proximity and
   the 5 s hold. They're optional, but always worth a 5 s detour.
 - **Level up:** a pop on the bar, "STRENGTH 3!", a chime, and the new effect ("Carry 3 balls!"). A deck unlock
   gets a banner and its neon bar shatters with a sparkle.
-- **Pacing (sim, timed play):** Strength/Speed ≈ 4 by 3 min, 6 by 6 min, 9 by 13 min, 13 by 28 min, 20 by 60 min.
+- **Pacing (rev 3 estimate; QA re-measures):** Speed 5 by ~3 min, Speed 17 by ~22 min.
 
 ## 7. Supersize (prestige, M2)
 - **Unlocks** when you hold the cost. Cost: **2.5M × 4^S** Tickets (S = current Supersize level): 2.5M, 10M, 40M...
@@ -115,34 +123,34 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
   gain. Then a growth animation (ball swells, burst, fanfare) and a server toast "Sam SUPERSIZED to S2!".
 
 ## 8. The twist: Gold Ring timing + the drifting ×1,000 Jackpot Bin (M1)
-**8.1 Rules.**
-- The **Gold Ring** (neon gold torus, diameter 9) sits in the board at **y = 34** (below the Low deck intake, so
-  every deck can use it), in one of 11 lanes (x = -50 ... 50, step 10). Every **60 s** it moves to a new random lane
-  (not the same one, a 3 s blink first). Shared by everyone.
-- **The first of your balls through the ring this drop turns gold** (1 gold ball per drop, forever). Gold = ×3 in
-  any bin.
-- The **Jackpot Bin** is a neon cup (7-stud opening) floating at **y = 10** above the bins. It drifts ping-pong
-  along x = -48 ... 48 at **2.4 studs/s** (an 80 s round trip). Normal balls pass through it (no collision) and land
-  in the bin below. **Gold balls collide with it**: a gold ball inside = **JACKPOT**.
-- **Jackpot payout:** `BallValue × 1,000 × deck × Supersize × FEVER × friends` (plus that ball's peg points).
-  Bin Power doesn't apply. Big early (1,000 at Ball Value 1), about 10-20% of income late.
-- **Near miss:** a gold ball touching the cup rim but not landing in it → "SO CLOSE!" sting and slow camera.
-- **Cup roll (rev 2, measured fix):** when a gold ball enters the cup, the server rolls the deck's **open chance**:
-  **Low 0.22, Mid 0.45, Top 0.80** (Config `JackpotOpenChance`). Success = JACKPOT. Fail = the cup's rim flashes red,
-  the ball is **kicked out** (upward impulse 25 studs/s, random ±8 sideways), plays the near-miss beat
-  ("SO CLOSE! It bounced out!") and still lands in a normal bin as a gold ball (×3). The near miss is part of the chase.
-  - Golden Hour: open chance × 1.5 (cap 1.0). Tutorial steered balls (trips 2-4): chance **1.0**.
-  - Why: real-server tests showed aligned Low pours turning gold 86% of the time (1 jackpot per 4.6 timed trips) and
-    Mid untimed at 1/100; geometry knobs barely moved it. Start values: Low 4.6 × 1/0.22 ≈ 1/21 timed; Mid untimed
-    ≈ 1/220. QA tunes each deck's chance so timed = 1/15-25 and untimed ≤ 1/150 (Top usually needs the least cut).
-**8.2 Why it's a decision.** Pour now (fast trip, normal value), or **ride the rail and wait** until the cup drifts
-under the ring and pour so a ball reaches the ring. Waiting costs seconds; a lower deck is more accurate but worth
-less. Readable cues: a faint **gold dotted guide** hangs from the ring to the bottom; when the cup is within 6 studs
-of the ring lane, the ring and cup both pulse and the HUD shows **"LINED UP!"** (shared, everyone sees it).
-**8.3 Tuning knobs (QA, toward §2):** **the per-deck open chance first (rev 2)**, then cup opening (7), cup speed (2.4), ring height (34), ring diameter (9),
-lane change (60 s). Untimed jackpots must stay ≤ 1/150.
+**8.1 Rules (rev 3, QA-02: the twist must pay; one readable rule).**
+- The **Gold Ring** (neon gold torus, Ø9) sits at **y = 34** (below the Low intake) in one of 10 lanes
+  (x = -45 ... 45, in the gaps of the row above). Every **60 s** it moves to a new random lane (3 s blink first).
+- The **Jackpot Bin** (neon cup, 7-stud opening, y = 10) drifts ping-pong along x = -48 ... 48 at **6 studs/s**
+  (a 16 s leg). **Each time it reaches the ring's lane it PARKS under the ring for 8 s.** Parked = **LINED UP**
+  (shared; the ring and cup pulse gold, a countdown arc drains on the cup, the HUD shows "LINED UP! 5").
+  If the ring moves while the cup is parked, the cup resumes drifting. Cycle ≈ 24 s, so LINED UP ≈ ⅓ of the time.
+- **THE RULE: only balls released while LINED UP can turn gold.** The first of those to pass through the ring turns
+  gold (1 gold ball per drop). Release time is checked on the server with a 0.25 s grace after the window ends.
+  Outside LINED UP the ring glows dim and does nothing. Gold = ×3 in any bin.
+- Normal balls pass through the cup (no collision). **Gold balls collide with it**; a gold ball inside rolls the
+  deck's **open chance** (rev 2; Config `Cup.OpenChance`, start **0.22 / 0.52 / 0.90**, QA retunes to 1/15-25 per
+  timed trip on every deck). Success = **JACKPOT**. Fail = red rim flash, kicked out (up 25, ±8 sideways),
+  "SO CLOSE! It bounced out!", lands as a normal gold ball. Golden Hour: chance ×1.5 (cap 1). Tutorial: 1.0.
+- **Jackpot payout (rev 3):** the gold ball pays **×1,000 instead of its bin**, times a **Stack Bonus**:
+  `(BallValue + hits × PegValue) × BinPower × deck × 1,000 × (1 + 0.15 × (balls in the drop − 1)) × Supersize × FEVER × friends`.
+  Stack Bonus: 1 ball ×1, 10 balls ×2.35, 40 balls ×6.85. This keeps timing worth it at every stack size.
+- **Near miss:** a gold ball touching the cup rim without entering → "SO CLOSE!" sting and slow camera.
+- **Expected value (sim, trip ≈ 18 s, wait ≈ 7 s, timed jackpot 1/20, bin EV ≈ 8):** timed / untimed Tickets per
+  minute ≈ 5× at 1 ball, 1.8× at 10, 1.5× at 40. Jackpots are about half of a timer's income: a real chase.
+**8.2 Why it's a decision.** Pour now (fast trip, no gold, no jackpot), or **ride the rail and wait** for LINED UP
+(average ≈ 7 s: up to one cup cycle, and the 8 s window is longer than one 7.1 s rail leg, so the rail always
+crosses the ring lane inside it). Big stacks must also choose when to start the 8 balls/s pour so the spray
+crosses the ring inside the window. Readable cues: the gold dotted guide from the ring down, the parked cup, the
+countdown arc, the "LINED UP!" HUD tag, and your drop line turning gold when it passes over the ring.
+**8.3 Tuning knobs (QA, toward §2):** open chance per deck first; then park time (8), cup speed (6), ring Ø (9).
 **8.4 Golden Hour (M2, kit Rounds, every 5 min).** Lobby phase = "GOLDEN HOUR IN 3:42" on the HUD and the
-machine marquee. Playing (60 s): the ring is **2× wide** (18), the cup drifts at **half speed**, the sky turns
+machine marquee. Playing (60 s): the ring is **2× wide** (18), the cup **parks for 12 s** (rev 3), open chance ×1.5, the sky turns
 sunset-gold, and the music switches to a faster loop. Results (5 s): banner "Server jackpots this Golden Hour: N".
 No podium, no ranking.
 
@@ -196,15 +204,16 @@ Skip: none needed (the fall ends while you slide). Reduced-motion setting turns 
 | Bins (left → right) | 0.5, 1, 2, 3, 6, **25**, 6, 3, 2, 1, 0.5 | Sharp centre: aiming matters; big stacks spray and average ~6 |
 | Ball size / peg spacing / row gap | 5 / 10 / 8 studs | Giant balls still bounce between pegs |
 | Rail speed / pour rate | 14 studs/s / 8 balls/s | 40 balls spray ~70 studs: a storm |
-| Deck multipliers | ×1 / ×2 / ×4 | Top beats Low per second once Speed ≈ 12 |
+| Stairs (rev 3) | 35°, walk ≤ 80 / 150 / 245 studs; WalkSpeed 20 + 0.5/lvl | Untimed trips 11-16 s (Low), 19-25 s (Top) |
+| Deck multipliers | ×1 / ×2 / ×4; unlock Speed 1 / 5 / 17 | Top beats Low per second |
 | Gold | ×3, 1 per drop | Jackpot rare per trip (rating point 1) |
-| Jackpot | BallValue × 1,000 × deck | A real ×1,000; shrinks as a share of income later |
-| Ring / cup | Ø9 at y=34, lane change 60 s / 7-stud opening, 2.4 studs/s | Geometry for aiming |
-| Cup open chance (rev 2) | Low 0.22 / Mid 0.45 / Top 0.80; Golden Hour ×1.5 (cap 1); tutorial 1.0 | 1 jackpot per 15-25 timed trips per deck; untimed ≤ 1/150 |
-| XP need | 40 × L^1.25 | Strength 2 on trip 1; ~20 at 60 min |
-| WalkSpeed | 16 + 0.6 × (L-1), max 40 | Top-deck climb 13 s → 5 s |
+| Jackpot (rev 3) | gold ball's value × 1,000 × (1 + 0.15 × (balls − 1)) | A real ×1,000; timing ≥ 1.4× at every stack |
+| Ring / cup (rev 3) | Ø9 at y=34, lane change 60 s / 7-stud opening, 6 studs/s, park 8 s (GH 12 s) | Window every ~24 s, wait ≈ 7 s |
+| Gold eligibility (rev 3) | released while LINED UP (+0.25 s grace) | Timing is the only path to gold |
+| Cup open chance | Low 0.22 / Mid 0.52 / Top 0.90 (start); Golden Hour ×1.5 (cap 1); tutorial 1.0 | 1 jackpot per 15-25 timed trips per deck |
+| XP need (rev 3) | 20 × L^1.15 | Level-ups trips 1, 2, 4, 6, then every 2-3 |
 | PUMPED | ×2 XP, 2 trips, 5 s hold | Optional, always worth it |
-| Upgrades | §5.6 | Sim: 1st trip 1, 5th ~0.5 min (trip-2 jackpot spree), 10th ~2-3 min, 20th ~6 min, 30th ~13 min |
+| Upgrades | §5.6 | Measured (v19, untimed): 1st trip 1, 10th 1.9 min, 20th 7.1, 30th 18.6 min; rev 3 should pull the 30th to 12-18 min |
 | Supersize | 2.5M × 4^S; +50% Tickets and XP | First at ~40 min |
 | Hype | 1 + balls/10 per drop; 12 × players | FEVER every 3-4 min |
 | FEVER / Golden Hour | ×2 Tickets 30 s / every 300 s for 60 s | Shared high points |
@@ -224,18 +233,18 @@ The ring and cup are shared, so the tutorial never moves them early; it waits fo
   until your rail position is within 5 studs of the ring lane (≤ 8 s, one rail pass), then **"NOW!"**. The server
   **steers** this ball (a gentle horizontal force, sparkle trail) through the ring (it turns gold: "GOLD BALL! Gold
   can win ×1,000!") and into a ×6 bin: (1 + 4) × 6 × 3 = **90 Tickets**. On landing: "Buy Ball Value!" (75).
-- **Trip 2 (tutorial 1), the jackpot try:** DROP shows "WAIT…" until a **reachable window**: you're over the ring
-  lane AND the cup will be within **R** studs of the ring lane when the ball arrives (~1.5 s from Low; R is
-  sim-measured by QA as the steering reach, start R = 12). Then "NOW!" plus the shared "LINED UP!" cue, which
+- **Trip 2 (tutorial 1), the jackpot try:** DROP shows "WAIT…" until a **reachable window** (rev 3: LINED UP, i.e.
+  the cup parked, AND your rail within reach of the ring lane). Then "NOW!" plus the shared "LINED UP!" cue, which
   teaches the real rule. The 20 s auto-pour is **off** while waiting; the wait is **capped at 10 s**. In the window,
   the gold ball is steered into the cup: **JACKPOT ≈ 1,000 + pegs**, then "Spend your jackpot!" (~4 upgrades).
   No window within 10 s: "NOW!" at the ring anyway; the ball still turns gold (×3), "Next time: wait for LINED UP!".
 - **Trip 3 (if no jackpot yet):** same as trip 2 (10 s cap).
-- **Trip 4 (if still none): guaranteed.** No cap and no auto-pour: "WAIT…" with the cup's distance shown as a
-  shrinking arrow until the window opens. Guarantee: whenever the ring makes its **normal 60 s move** while any
-  player is in a pending guaranteed jackpot trip, it picks the lane the cup is heading toward (where the cup will
-  be in ~10 s), never moving early. That bounds the wait to about one ring cycle.
-- After the jackpot: "Wait for LINED UP to win it yourself!" (next trip). Steering is per ball; nobody else's balls
+- **Trip 4 (if still none): guaranteed (rev 3, QA-05).** No auto-pour; "WAIT…" with the cup's distance shown as a
+  shrinking arrow. The cup parks under the ring every ~24 s, so a window comes within one cup cycle (average ~10 s).
+  **Cap 24 s:** then the gate opens over the ring lane alone and the steer has full reach (it guides the gold ball
+  to the cup wherever it is; open chance 1.0). The rev 1 ring-lane bias is **dropped** (not needed with parking).
+- Tutorial steered balls (trips 1-4) turn gold even outside LINED UP (the only exception to the §8.1 rule).
+- After the jackpot: "Pour while LINED UP to make gold!" (next trip). Steering is per ball; nobody else's balls
   or the shared ring/cup are affected beyond the lane choice above.
 
 ## 15. Milestones (rev 1)
@@ -247,5 +256,6 @@ saving. **Training in M1 = climbing XP, and it must be visible:** Strength and S
 pops per step, a level-up popup + chime ("STRENGTH 3! Carry 3 balls!"), **the stack on your head visibly grows on
 the next pick-up**, **WalkSpeed visibly rises** (a speed-lines puff and "You climb faster!"), and the Mid/Top deck
 locks opening at Speed 5/12. A fresh player levels both stats on trip 1 and about every 1-2 trips after.
+**Rev 3 (QA round 1):** §8.1 parking cup + LINED-UP-only gold + Stack Bonus, §4 stairs, §6 XP/WalkSpeed, §14 trip 4.
 **M2:** training stations (Lift Bench, Treadmill) + PUMPED, Gold Ring upgrade, Supersize, Hype Meter + FEVER,
 Golden Hour (Rounds), shop skins/trails, Biggest Drops board, Daily, Social, NextGoal, music, store page.

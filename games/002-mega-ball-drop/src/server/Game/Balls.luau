@@ -31,6 +31,7 @@ local Balls = {}
 type Live = { msg: any, drop: any, p: any, endAt: number }
 
 local queue: { any } = {}
+local searchQueue: { any } = {} -- tutorial steering searches (QA-08: never block other players' balls)
 local live: { Live } = {}
 local batch: { any } = {}
 local batchAcc = 0
@@ -139,13 +140,15 @@ function Balls.sendLive(p: any)
 end
 
 function Balls.liveCount(): number
-	return #live + #queue
+	return #live + #queue + #searchQueue
 end
 
 function Balls.hasPending(p: any): boolean
-	for _, j in queue do
-		if j.p == p then
-			return true
+	for _, list in { queue, searchQueue } do
+		for _, j in list do
+			if j.p == p then
+				return true
+			end
 		end
 	end
 	return false
@@ -208,7 +211,7 @@ local function release(p: any, now: number)
 	d.pending += 1
 	p.live += 1
 	Ctx.sys.Tutorial.onRelease(p, job)
-	table.insert(queue, job)
+	table.insert(if job.search then searchQueue else queue, job)
 	if p.carry <= 0 then
 		Balls.closeDrop(p)
 	end
@@ -328,26 +331,37 @@ local function runJob(job: any): boolean
 	return true
 end
 
+-- Runs one job from `list` (the head); true if something ran.
+local function runHead(list: { any }): boolean
+	local job = list[1]
+	if not job then
+		return false
+	end
+	local t = os.clock()
+	local finished = runJob(job)
+	Balls.stats.simMs += (os.clock() - t) * 1000
+	Balls.stats.sims += 1
+	if finished then
+		table.remove(list, 1)
+	end
+	return true
+end
+
 local function simStep()
+	-- round robin: one normal ball, then one search attempt, until the frame budget runs out
 	local budget = Config.Sim.FrameBudgetMs / 1000
 	local start = os.clock()
-	local done = 0
-	while #queue > 0 do
+	local runs = 0
+	while #queue > 0 or #searchQueue > 0 do
 		if not Ctx.manual and os.clock() - start >= budget then
 			break
 		end
-		if done >= Config.Sim.MaxJobsPerStep then
+		if runs >= Config.Sim.MaxJobsPerStep * 2 then
 			break
 		end
-		local job = queue[1]
-		local t = os.clock()
-		local finished = runJob(job)
-		Balls.stats.simMs += (os.clock() - t) * 1000
-		Balls.stats.sims += 1
-		if finished then
-			table.remove(queue, 1)
-			done += 1
-		end
+		runHead(queue)
+		runHead(searchQueue)
+		runs += 1
 	end
 end
 
@@ -456,12 +470,14 @@ end
 function Balls.onLeave(p: any)
 	local now = Ctx.now()
 	-- queued jobs and in-flight balls are dropped; balls that already landed are credited
-	local i = 1
-	while i <= #queue do
-		if queue[i].p == p then
-			table.remove(queue, i)
-		else
-			i += 1
+	for _, list in { queue, searchQueue } do
+		local i = 1
+		while i <= #list do
+			if list[i].p == p then
+				table.remove(list, i)
+			else
+				i += 1
+			end
 		end
 	end
 	local j = 1
@@ -516,6 +532,7 @@ end
 
 function Balls.reset()
 	table.clear(queue)
+	table.clear(searchQueue)
 	table.clear(live)
 	table.clear(batch)
 	batchAcc = 0
