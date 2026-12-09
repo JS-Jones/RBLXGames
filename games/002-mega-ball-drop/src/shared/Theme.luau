@@ -113,6 +113,12 @@ Theme.Materials = {
 	Pot = Enum.Material.SmoothPlastic,
 }
 
+-- Gold Ring look (advisor ruling): faces the camera, in the board plane at y 34. Width scales with the upgrade.
+Theme.Ring = { Width = 9, MaxHeight = 5, Tube = 0.6, Depth = 1, Segments = 12, MoveTime = 1.5, GuideTransparency = 0.8 }
+
+-- Slide and run-out (style.md "Layout notes")
+Theme.Slide = { Floor = rgb(255, 64, 160), Lip = rgb(255, 64, 160), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
+
 Theme.GlassFront = { Transparency = 0.9, Color = rgb(120, 235, 255) }
 
 Theme.Lighting = {
