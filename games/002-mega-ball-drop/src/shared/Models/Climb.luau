@@ -2,10 +2,10 @@
 --[[
 	Models/Climb: the trip loop pieces (owner: world-builder). Built IN PLACE in world space from Models/Geo.
 
-	buildStairs(opts?): Model "Stairs"       west switchbacks (two 10-wide lanes, x -87..-67) whose north landings
-	                                         hit every deck top exactly; an orange bridge from each deck landing to
-	                                         the deck's west end (x -55). No obstacles; invisible side barriers.
-	                                         Pivot: the stair foot (lane A start) on the ground.
+	buildStairs(opts?): Model "Stairs"       the west "grand stair" from Models/Anchors (35 deg, 1 x 1.4 steps): a
+	                                         straight run north from the Pile to the Low platform, then 2 flights + a
+	                                         U-turn per deck gap; deck platforms Bridge_<d> (x -77..-55). No obstacles;
+	                                         solid guards between lanes, invisible edge barriers. Pivot: the foot.
 	buildSlide(opts?): Model "Slide"         east: a pink entry bridge per deck (x 55..63), ONE shared round helix
 	                                         (Models/SlidePath) round a violet column, then the low ground run-out west
 	                                         to the catch pad. The floor's top face follows Geo.slide(d) (the rider path
@@ -39,109 +39,73 @@ end
 
 -- Stairs -----------------------------------------------------------------------------------------------------------
 
--- Flights per deck gap: an odd count for the first gap (ground south -> north landing), then even counts, so every
--- deck top is a north landing. Each flight's rise stays <= MAX_RISE.
-local MAX_RISE = 11
-local STEP_RISE = 1.4
-
-local function flightPlan(): { { h0: number, f: number } }
-	local plan = {}
-	local h = 0
-	for d = 1, 3 do
-		local top = Geo.deckY(d)
-		local gap = top - h
-		local n = if d == 1 then 1 else 2
-		while gap / n > MAX_RISE do
-			n += 2
-		end
-		for _ = 1, n do
-			table.insert(plan, { h0 = h, f = gap / n })
-			h += gap / n
-		end
-		h = top
-	end
-	return plan
-end
-
 function Climb.buildStairs(opts: Opts?): Model
-	local S = Geo.Stairs
+	local A = Geo.Anchors
+	local S = A.Stairs
 	local m = model("Stairs")
-	local laneA = (S.x0 + S.laneSplit) / 2 -- west lane, goes north
-	local laneB = (S.laneSplit + S.x1) / 2 -- east lane, goes south
-	local laneW = S.laneSplit - S.x0
-	local zS, zN = S.southZ0, S.northZ1 -- flights run between these
-	local run = zS - zN
-	local plan = flightPlan()
-	local deckAt: { [number]: boolean } = {}
-	for d = 1, 3 do
-		deckAt[math.floor(Geo.deckY(d) * 10 + 0.5)] = true
-	end
+	local laneX = { E = (S.LaneE.x0 + S.LaneE.x1) / 2, W = (S.LaneW.x0 + S.LaneW.x1) / 2 }
+	local W = S.Width
 	local foot: BasePart? = nil
 	local topY = 0
-	for k, fl in plan do
-		local north = k % 2 == 1
-		local x = if north then laneA else laneB
-		local rises = math.max(2, math.ceil(fl.f / STEP_RISE))
-		local treads = rises - 1
-		local tr = run / treads
-		for i = 1, treads do
-			local top = fl.h0 + i * fl.f / rises
-			-- distance along the flight from its start to the tread centre
-			local s = (i - 0.5) * tr
-			local z = if north then zS - s else zN + s
-			local p = Mk.block(m, "Tread", Vector3.new(laneW, 2, tr + 0.05), CFrame.new(x, top - 1, z), C.Stairs)
+	for k, f in A.flights() do
+		local x = laneX[f.lane]
+		local tr = f.run / f.steps
+		for i = 1, f.steps do
+			local top = f.y0 + i * f.rise / f.steps
+			local z = f.z0 + f.dir * (i - 0.5) * tr
+			local p = Mk.block(m, "Tread", Vector3.new(W, 1.6, tr + 0.05), CFrame.new(x, top - 0.8, z), C.Stairs)
 			if k == 1 and i == 1 then
 				foot = p
 			end
+			topY = math.max(topY, top)
 		end
-		-- hand rail along the lane's outer edge
-		local xr = if north then S.x0 + 0.4 else S.x1 - 0.4
-		local za, zb = if north then zS else zN, if north then zN else zS
-		Mk.beam(m, "HandRail", Vector3.new(xr, fl.h0 + 3.4, za), Vector3.new(xr, fl.h0 + fl.f + 3.4, zb), 0.5, 0.5, C.Metal, M.Metal, false)
-		-- the landing this flight arrives at
-		local y = fl.h0 + fl.f
-		topY = y
-		if north then
-			local depth = S.northZ1 - S.northZ0
-			Mk.block(m, "Landing", Vector3.new(S.x1 - S.x0, 1.5, depth), CFrame.new((S.x0 + S.x1) / 2, y - 0.75, (S.northZ0 + S.northZ1) / 2), C.Stairs)
-			-- an east-side rail where there is no deck bridge
-			local isDeck = deckAt[math.floor(y * 10 + 0.5)] == true
-			local zr0 = if isDeck then Geo.DeckZ1 else Geo.DeckZ0
-			local rail = Mk.block(m, "EdgeRail", Vector3.new(0.6, 3, S.northZ1 - zr0), CFrame.new(S.x1 - 0.3, y + 1.5, (zr0 + S.northZ1) / 2), C.Metal, M.Metal)
+		-- a metal hand rail on each side of the flight; the one between the lanes is solid (no falling across)
+		local za, zb = f.z0, f.z0 + f.dir * f.run
+		for _, s in { -1, 1 } do
+			local xr = x + s * (W / 2 - 0.3)
+			local inner = (f.lane == "E" and s == -1) or (f.lane == "W" and s == 1)
+			local rail = Mk.beam(m, "HandRail", Vector3.new(xr, f.y0 + 3.4, za), Vector3.new(xr, f.y0 + f.rise + 3.4, zb), 0.5, 0.5, C.Metal, M.Metal, false)
 			rail.CastShadow = false
-		else
-			local depth = S.southZ1 - S.southZ0
-			Mk.block(m, "Landing", Vector3.new(S.x1 - S.x0, 1.5, depth), CFrame.new((S.x0 + S.x1) / 2, y - 0.75, (S.southZ0 + S.southZ1) / 2), C.Stairs)
+			if inner then
+				-- the solid guard under the inner rail
+				local g = Mk.beam(m, "Guard", Vector3.new(xr, f.y0 + 3, za), Vector3.new(xr, f.y0 + f.rise + 3, zb), 0.4, 3, C.Metal, M.Metal, true)
+				g.Transparency = 1
+				g.CastShadow = false
+			end
 		end
 	end
-	-- the spine between the lanes and the corner columns
-	local h = topY + 1
-	Mk.block(m, "Spine", Vector3.new(1.2, h, run), CFrame.new(S.laneSplit, h / 2, (zS + zN) / 2), C.Cabinet)
-	for _, c in { Vector2.new(S.x0, S.northZ0), Vector2.new(S.x0, S.southZ1), Vector2.new(S.x1, S.southZ1) } do
-		Mk.block(m, "Column", Vector3.new(1.6, h, 1.6), CFrame.new(c.X, h / 2, c.Y), C.Cabinet)
+	for _, l in A.landings() do
+		local isDeck = string.sub(l.kind, 1, 4) == "Deck"
+		local p = Mk.block(m, if isDeck then "Platform" else "Landing", Vector3.new(l.x1 - l.x0, 1.5, l.z1 - l.z0), CFrame.new((l.x0 + l.x1) / 2, l.y - 0.75, (l.z0 + l.z1) / 2), C.Stairs)
+		if isDeck then
+			p.Name = "Bridge_" .. string.sub(l.kind, 5)
+			-- the back rail where the tower doesn't close the platform (x -77..-67 at z -57)
+			Mk.block(m, "BackRail", Vector3.new(S.LaneW.x1 - S.LaneW.x0, 3, 0.5), CFrame.new(laneX.W, l.y + 1.5, l.z0 - 0.25), C.Metal, M.Metal)
+			-- the platform's front corner by the deck (x -57..-55)
+			Mk.block(m, "FrontRail", Vector3.new(S.PlatformX1 - S.XMax, 3, 0.5), CFrame.new((S.XMax + S.PlatformX1) / 2, l.y + 1.5, l.z1 + 0.25), C.Metal, M.Metal)
+		elseif l.kind == "Turn" then
+			Mk.block(m, "EndRail", Vector3.new(l.x1 - l.x0, 3, 0.5), CFrame.new((l.x0 + l.x1) / 2, l.y + 1.5, l.z1 + 0.25), C.Metal, M.Metal)
+		end
 	end
-	Mk.neon(m, "SpineCap", Vector3.new(1.4, 0.6, run), CFrame.new(S.laneSplit, h + 0.3, (zS + zN) / 2), C.Stairs)
-	-- invisible barriers: west, north, east (flights + south landings), south above the ground entry
+	-- violet columns along the west edge hold the upper flights; one neon cap marks the top
+	local h = topY + 2
+	local zs = { S.PlatformZ0, -33, A.flights()[#A.flights()].z0 + 10 }
+	for _, z in zs do
+		Mk.block(m, "Column", Vector3.new(1.6, h, 1.6), CFrame.new(S.XMin - 0.8, h / 2, z), C.Cabinet)
+		Mk.neon(m, "ColumnCap", Vector3.new(2, 0.6, 2), CFrame.new(S.XMin - 0.8, h + 0.3, z), C.Stairs)
+	end
+	-- invisible barriers: the west edge of the upper flights and lane E's east edge above head height
+	local zMax = A.FootZ
+	local zMin = S.PlatformZ0
 	local bh = h + 12
-	local depthAll = S.southZ1 - S.northZ0
-	invisible(Mk.block(m, "Barrier", Vector3.new(0.6, bh, depthAll), CFrame.new(S.x0 - 0.3, bh / 2, (S.northZ0 + S.southZ1) / 2), C.Metal))
-	invisible(Mk.block(m, "Barrier", Vector3.new(S.x1 - S.x0, bh, 0.6), CFrame.new((S.x0 + S.x1) / 2, bh / 2, S.northZ0 - 0.3), C.Metal))
-	invisible(Mk.block(m, "Barrier", Vector3.new(0.6, bh, S.southZ1 - zN), CFrame.new(S.x1 + 0.3, bh / 2, (zN + S.southZ1) / 2), C.Metal))
-	invisible(Mk.block(m, "Barrier", Vector3.new(S.x1 - S.laneSplit, bh, 0.6), CFrame.new((S.laneSplit + S.x1) / 2, bh / 2, S.southZ1 + 0.3), C.Metal))
-	local entryH = 8
-	invisible(Mk.block(m, "Barrier", Vector3.new(S.laneSplit - S.x0, bh - entryH, 0.6), CFrame.new((S.x0 + S.laneSplit) / 2, entryH + (bh - entryH) / 2, S.southZ1 + 0.3), C.Metal))
-	-- bridges to each deck's west end
-	for d = 1, 3 do
-		local y = Geo.deckY(d)
-		local x0, x1 = S.x1, -Geo.HalfW
-		local cx = (x0 + x1) / 2
-		Mk.block(m, "Bridge_" .. d, Vector3.new(x1 - x0, 1.5, Geo.DeckZ1 - Geo.DeckZ0), CFrame.new(cx, y - 0.75, Geo.DeckZ), C.Stairs)
-		Mk.block(m, "BridgeRail", Vector3.new(x1 - x0, 0.5, 0.5), CFrame.new(cx, y + 3.2, Geo.DeckZ1 - 0.25), C.Metal, M.Metal, false)
-		invisible(Mk.block(m, "Barrier", Vector3.new(x1 - x0, 8, 0.5), CFrame.new(cx, y + 4, Geo.DeckZ1 + 0.25), C.Metal))
-	end
+	local wz1 = A.landings()[#A.landings() - 3].z1 -- the highest U-turn landing's south edge
+	local wy0 = Geo.deckY(1) - 6
+	invisible(Mk.block(m, "Barrier", Vector3.new(0.6, bh - wy0, wz1 - zMin), CFrame.new(S.XMin - 0.3, wy0 + (bh - wy0) / 2, (zMin + wz1) / 2), C.Metal))
+	local ez0 = S.PlatformZ1
+	invisible(Mk.block(m, "Barrier", Vector3.new(0.6, bh - 8, zMax - ez0), CFrame.new(S.XMax + 0.3, 8 + (bh - 8) / 2, (ez0 + zMax) / 2), C.Metal))
 	assert(foot, "no stairs")
 	local f = foot :: BasePart
-	f.PivotOffset = f.CFrame:ToObjectSpace(CFrame.new(laneA, 0, zS))
+	f.PivotOffset = f.CFrame:ToObjectSpace(CFrame.new(A.FootX, 0, A.FootZ))
 	return Mk.finish(m, f, opts)
 end
 

@@ -24,7 +24,7 @@ Config.Bins = {
 Config.Decks = {
 	{ Name = "Low", Y = 40, SpawnY = 42.5, Mult = 1, Speed = 1, Rows = 4 },
 	{ Name = "Mid", Y = 71.5, SpawnY = 74, Mult = 2, Speed = 5, Rows = 8 },
-	{ Name = "Top", Y = 115, SpawnY = 117.5, Mult = 4, Speed = 12, Rows = 13 },
+	{ Name = "Top", Y = 115, SpawnY = 117.5, Mult = 4, Speed = 17, Rows = 13 },
 }
 
 Config.Rail = {
@@ -93,7 +93,10 @@ Config.Cup = {
 	JackpotY = 10.5, -- a gold ball's centre inside the opening and below this = JACKPOT
 	XMin = -48,
 	XMax = 48,
-	Speed = 2.4,
+	Speed = 6, -- rev 3
+	Park = 8, -- s parked under the ring each time it reaches the lane (= LINED UP)
+	ParkGolden = 12, -- Golden Hour park (M2)
+	GoldGrace = 0.25, -- s after a window during which released balls can still turn gold
 	LinedUp = 6, -- |cupX - ringX| <= this = "LINED UP!"
 	-- gdd §8.1 rev 2: a gold ball in the cup opens it with this chance per deck (Low, Mid, Top); a failed roll kicks it
 	-- out. Tuned by QA odds (tests/30): timed 1/15-25, untimed <= 1/150 on every deck.
@@ -106,6 +109,7 @@ Config.Cup = {
 Config.Pay = {
 	Gold = 3,
 	Jackpot = 1000,
+	StackBonus = 0.15, -- jackpot x (1 + 0.15 * (balls in the drop - 1)) (rev 3)
 	BinPowerStep = 0.2,
 	Supersize = 0.5, -- +50% per Supersize level (M2)
 }
@@ -120,12 +124,12 @@ Config.Upgrades = {
 }
 
 Config.Training = {
-	XpBase = 40,
-	XpExp = 1.25,
+	XpBase = 20, -- rev 3
+	XpExp = 1.15,
 	StrengthMax = 40,
 	SpeedMax = 41,
-	WalkBase = 16,
-	WalkPer = 0.6,
+	WalkBase = 20, -- rev 3
+	WalkPer = 0.5,
 	WalkMax = 40,
 	StrengthPerBall = 0.05, -- Strength XP per stud = 1 + this * (balls - 1)
 	SampleEvery = 0.1, -- s between HRP climb samples
@@ -157,13 +161,14 @@ Config.Tutorial = {
 	Reach = 12, -- trips 2-4: cupX(arrival) within this of the ring lane
 	Arrive = { 1.95, 4.0, 7.1 }, -- s from pour to the cup's height (y 10.5), per deck (measured)
 	WaitCap = 10, -- trips 2-3: after this, NOW! at the ring anyway
+	Trip4Cap = 24, -- trip 4: after this the gate opens over the lane alone and the steer gets full reach
+	FullGains = { 40, 60, 90, 130 }, -- full-reach steering accelerations
 	Trip1Cap = 10, -- trip 1: safety cap (one rail pass is <= 8 s)
 	Grace = 2.5, -- s the gate stays open after it opened
 	Trip1MinPay = 75,
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
 	Gains = { 14, 24, 36, 50 }, -- steering accelerations tried (studs/s^2)
-	GuaranteeLead = 10, -- trip 4: the ring's normal move picks the lane nearest cupX(moveAt + this)
 }
 
 Config.Net = {

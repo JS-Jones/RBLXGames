@@ -6,8 +6,8 @@
 	On deck entry with tutorial < 4 a tutorial trip starts: the pour GATE is closed ("WAIT...") and Pour(true) is held
 	as intent. The gate opens ("NOW!") for Config.Tutorial.Grace s when:
 	  step 0: railX within GateLane of the ring lane (or after Trip1Cap s)
-	  steps 1-2: over the lane AND |cupX(now + Arrive[deck]) - laneX| <= Reach; after WaitCap s, over the lane anyway
-	  step 3: over the lane AND reachable (no cap; the ring's normal move follows the cup, see Machine)
+	  steps 1-2: over the lane AND LINED UP (rev 3); after WaitCap s, over the lane anyway
+	  step 3: over the lane AND LINED UP; after Trip4Cap (24 s) over the lane alone, steering with full reach
 	The first ball of the trip is STEERED (a seed / gain search of at most MaxSearch sims, spread over frames):
 	  step 0 -> gold and a x6 bin (pays >= 75, a "Tutorial bonus" tops it up); reachable -> gold into the cup.
 	GameEvent Tutorial { step, gate, wait = not gate ("WAIT..." vs "NOW!"), left (s before the cap, or nil) }; toasts after the slam.
@@ -72,11 +72,6 @@ function Tutorial.allowAfk(p: any): boolean
 	return tut == nil or tut.released or tut.step == 0
 end
 
-local function reachable(p: any, now: number, laneX: number): boolean
-	local arrive = T.Arrive[p.deck] or T.Arrive[1]
-	return math.abs(Ctx.sys.Machine.cupX(now + arrive) - laneX) <= T.Reach
-end
-
 function Tutorial.step(_dt: number)
 	local now = Ctx.now()
 	for _, p in Ctx.order do
@@ -86,7 +81,8 @@ function Tutorial.step(_dt: number)
 		end
 		local laneX = Ctx.sys.Machine.laneX(now)
 		local near = laneX ~= nil and math.abs(Ctx.sys.Trips.railX(p, now) - laneX) <= T.GateLane
-		local reach = near and reachable(p, now, laneX :: number)
+		-- rev 3: the reachable window = LINED UP (the cup parked under the ring) and over the lane
+		local reach = near and Ctx.sys.Machine.linedUp(now)
 		local waited = now - tut.enteredAt
 		local s = tut.step
 		local cond
@@ -95,7 +91,9 @@ function Tutorial.step(_dt: number)
 		elseif s < T.Done - 1 then
 			cond = reach or (near and waited >= T.WaitCap) or waited >= T.WaitCap + 20
 		else
-			cond = reach or waited >= 300
+			-- trip 4 (rev 3): after Trip4Cap s, over the lane alone; the steer then gets full reach
+			tut.full = waited >= T.Trip4Cap
+			cond = reach or (near and tut.full) or waited >= T.Trip4Cap + 20
 		end
 		local was = tut.gate
 		if cond then
@@ -123,7 +121,7 @@ function Tutorial.onRelease(p: any, job: any)
 	elseif tut.reach or tut.step == T.Done - 1 then
 		goal = "jackpot"
 	end
-	job.search = { i = 0, goal = goal, best = nil, bestScore = -math.huge }
+	job.search = { i = 0, goal = goal, best = nil, bestScore = -math.huge, full = tut.full == true and not tut.reach }
 end
 
 local function ringXFor(job: any): number
@@ -158,7 +156,8 @@ function Tutorial.searchStep(job: any): any?
 	local i = st.i
 	local ringX = ringXFor(job)
 	local targetBin = if ringX <= 0 then T.Trip1Bins[1] else T.Trip1Bins[2]
-	local gain = T.Gains[((i - 1) % #T.Gains) + 1]
+	local gains = if st.full then T.FullGains else T.Gains
+	local gain = gains[((i - 1) % #gains) + 1]
 	local steer = { ringX = ringX, accel = gain, targetX = nil :: number?, targetCup = false }
 	if st.goal == "bin" then
 		steer.targetX = Layout.Bins[targetBin].x

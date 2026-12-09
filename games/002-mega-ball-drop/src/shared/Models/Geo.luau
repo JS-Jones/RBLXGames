@@ -19,7 +19,7 @@
 	Geo.SlideExit: Vector3               the run-out end
 	Geo.PileCenter, Geo.PileRadius
 	Geo.Booth: Vector3                   the Upgrade booth position
-	Geo.Stairs                           { x0, x1, zNorth, zSouth, ... } stair footprint (west side)
+	Geo.Stairs, Geo.Anchors              the stair plan and climb anchors (Models/Anchors)
 ]]
 
 local Shared = script.Parent.Parent
@@ -190,21 +190,15 @@ Geo.DeckZ0 = Geo.BoardZ + 3 -- -57
 Geo.DeckZ1 = Geo.BoardZ + 11 -- -49
 Geo.DeckZ = (Geo.DeckZ0 + Geo.DeckZ1) / 2 -- -53
 
-Geo.PileCenter = Geo.lay("Pile.Center", Vector3.new(-40, 0, -35)) :: Vector3
-Geo.PileRadius = Geo.lay("Pile.Radius", 8) :: number
-Geo.SlideExit = Geo.lay("SlideExit", Vector3.new(-28, 0, -30)) :: Vector3
-Geo.Booth = Geo.lay("UpgradeBooth", Vector3.new(-18, 0, -22)) :: Vector3
+-- climb-loop anchors come from Models/Anchors (Layout mirrors them)
+local Anchors = require(script.Parent.Anchors)
+Geo.Anchors = Anchors
+Geo.PileCenter = Anchors.Pile.Center
+Geo.PileRadius = Anchors.Pile.Radius
+Geo.SlideExit = Anchors.SlideExit
+Geo.Booth = Anchors.UpgradeBooth
 
--- Stairs (west): two 10-wide lanes, flights run along Z between the north landing (by the decks) and the south one.
-Geo.Stairs = {
-	x0 = -87,
-	x1 = -67,
-	laneSplit = -77,
-	northZ0 = -61, -- north landing z range (holds the deck bridges at z -57..-49)
-	northZ1 = -46,
-	southZ0 = -26, -- south landing z range
-	southZ1 = -20,
-}
+Geo.Stairs = Anchors.Stairs
 
 -- The slide (east): ONE shared helix (Models/SlidePath). Geo.slide(d) = the trough FLOOR points (rider path minus the
 -- rider height). Layout.Slides should equal SlidePath.build(Layout.RiderHeight) (see Geo.slideDeviation).

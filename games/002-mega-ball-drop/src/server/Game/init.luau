@@ -6,7 +6,7 @@
 	Game.Step(dt)                one tick of every system (ring, tutorial gate, trips/rail/slide, pour/sims/slams, best)
 	Game.state(h): GameState     (GameSync remote and the GameEvent "State" push; contract §4.3)
 	Game.SimulateDrop(p: DropParams): BallMsg       pure (Sim.drop + Formula), no players
-	Game.SimulateDrops(n, o): stats                 o = { deck, x?, timed?, seed?, balls?, lane?, upgrades? }
+	Game.SimulateDrops(n, o): stats                 o = { deck, x?, timed?, seed?, balls?, lane?, upgrades?, park?, cupSpeed?, ringWidth?, jackpotChance?, anyGold? }
 		-> { avgBin (mean multiplier), binHist, avgHits, avgFall, jackpots, gold, nudges, settles, avgPay, outs,
 		     maxEvents, avgEvents, msPerBall, n }
 	Game.Test                    headless hooks (below), on the Kit's fake Clock; no task.wait anywhere
@@ -192,26 +192,34 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 	for _ = 1, n do
 		local lane = o.lane or Config.Ring.Lanes[rng:NextInteger(1, #Config.Ring.Lanes)]
 		local laneX = Layout.laneX(lane)
-		local x, cupX
 		local railDir = if rng:NextNumber() < 0.5 then -1 else 1
 		local cupDir = if rng:NextNumber() < 0.5 then -1 else 1
+		local park = o.park or Config.Cup.Park
+		local attrs: { [string]: any } = {
+			RingLane = lane,
+			RingNextLane = lane,
+			RingMoveAt = 1e9,
+			RingWidth = o.ringWidth or Config.Ring.Width,
+			CupSpeed = o.cupSpeed or Config.Cup.Speed,
+			CupPark = park,
+			CupDir = cupDir,
+		}
+		local x
 		if o.timed then
-			-- live behaviour: pour as LINED UP + "over the lane" turns true, i.e. at the window edge on the rail's
-			-- approach side, plus a reaction of 0..0.25 s of rail travel
-			cupX = laneX + (rng:NextNumber() * 2 - 1) * Config.Cup.LinedUp
+			-- live timing: the pour starts while LINED UP (the cup parked, a random part of the window left), as
+			-- the rail enters the GateLane window on its approach side, plus a reaction of 0..0.25 s of rail travel
+			local left = rng:NextNumber() * park
+			attrs.CupT0 = left - park
+			attrs.CupX0 = laneX
+			attrs.CupParkUntil = left
 			local off = Config.Tutorial.GateLane - Config.Rail.Speed * 0.25 * rng:NextNumber()
 			x = o.x or (laneX - railDir * off)
 		else
-			cupX = (rng:NextNumber() * 2 - 1) * Config.Cup.XMax
+			-- untimed: any moment (the cup's history, parks included, from a random start 0-60 s ago)
+			attrs.CupT0 = -60 * rng:NextNumber()
+			attrs.CupX0 = Config.Cup.XMin + rng:NextNumber() * (Config.Cup.XMax - Config.Cup.XMin)
+			attrs.CupParkUntil = 0
 			x = o.x or (rng:NextNumber() * 2 - 1) * Config.Rail.XMax
-		end
-		cupX = math.clamp(cupX, Config.Cup.XMin, Config.Cup.XMax)
-		-- timed = poured on the predictive LINED UP cue: the cup is within LinedUp of the lane when the ball ARRIVES.
-		-- Run the cup backwards from there so it is MOVING during the fall (never frozen).
-		if o.timed then
-			local lead = Config.Tutorial.Arrive[deck] or 0
-			local bx, bdir = Motion.pingPong(cupX, -cupDir, o.cupSpeed or Config.Cup.Speed, lead, Config.Cup.XMin, Config.Cup.XMax)
-			cupX, cupDir = bx, -bdir
 		end
 		local dropGold, dropJackpot, dropNear = false, false, false
 		for k = 0, balls - 1 do
@@ -221,10 +229,11 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 				x = Motion.railX(x, railDir, t),
 				t0 = t,
 				seed = rng:NextInteger(1, 1073741823),
-				goldEligible = not dropGold,
-				ring = { laneX = laneX, width = o.ringWidth or Config.Ring.Width },
-				cup = { x0 = cupX, dir = cupDir, speed = o.cupSpeed or Config.Cup.Speed, t0 = 0 },
+				goldEligible = not dropGold and (o.anyGold == true or Motion.goldWindow(t, attrs)),
+				ring = attrs,
+				cup = attrs,
 				upgrades = up,
+				stack = balls,
 				jackpotChance = o.jackpotChance,
 			}, 0, up)
 			count += 1

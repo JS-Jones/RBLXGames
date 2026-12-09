@@ -63,10 +63,17 @@ test("odds: untimed <= 1/150 and timed 1 per 15-25 on every deck; ring hit per l
 				tm.kicked, 100 * tm.nearMiss / tm.n))
 		expect(un.jackpots * 150 <= un.n, "untimed jackpots too common on deck " .. deck)
 		expect(tmRate >= 15 and tmRate <= 25, ("timed 1/%.1f outside 1/15-1/25 on deck %d"):format(tmRate, deck))
+		-- 40-ball stacks (rev 3: only balls released while LINED UP can turn gold; report, gdd §2 asks timed >= 1.4x)
+		local un40 = Game.SimulateDrops(150, { deck = deck, balls = 40, seed = 61 + deck })
+		task.wait()
+		local tm40 = Game.SimulateDrops(150, { deck = deck, balls = 40, timed = true, seed = 71 + deck })
+		task.wait()
+		print(("  deck %d 40 balls: untimed 1/%.1f (gold %.0f%%), timed 1/%.1f (gold %.0f%%)"):format(deck,
+			un40.n / math.max(1, un40.jackpots), 100 * un40.gold / un40.n, tm40.n / math.max(1, tm40.jackpots), 100 * tm40.gold / tm40.n))
 		local line = {}
 		for lane = 1, #Config.Ring.Lanes do
 			task.wait()
-			local r = Game.SimulateDrops(120, { deck = deck, lane = lane, x = Layout.laneX(lane), seed = lane * 7 + deck })
+			local r = Game.SimulateDrops(120, { deck = deck, lane = lane, x = Layout.laneX(lane), seed = lane * 7 + deck, anyGold = true })
 			table.insert(line, ("%d"):format(math.floor(100 * r.gold / r.n + 0.5)))
 		end
 		print(("  deck %d ring hit %% by lane: %s"):format(deck, table.concat(line, " ")))

@@ -6,7 +6,7 @@
 		workspace.World
 		  Machine        the cabinet + board (World/Machine)
 		  Stairs         west switchbacks + deck bridges        Slide      east helix + run-out + catch pad
-		  BallPile       at Layout.Pile.Center, with the pile sign and orange floor arrows to the stairs
+		  BallPile       at Models.Anchors.Pile.Center (= Layout.Pile), with its sign and the CLIMB arch over the stair foot
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
 		  KitLobby       the kit plaza: Spawn, ShopStand (M2 skins), BoardWall.BoardFace
 		  Scenery        lawn, edge barriers, trees, lamps, hills, clouds
@@ -41,7 +41,7 @@ local function buildPile(world: Model)
 	local pile = Models.buildBallPile(ANCHORED)
 	pile:PivotTo(CFrame.new(Geo.PileCenter))
 	-- the pile sign on posts at the pile's west side (out of the spawn's sightline to the bins), facing the plaza
-	local signPos = Geo.PileCenter + Vector3.new(-Geo.PileRadius - 3, 11, 2)
+	local signPos = Geo.PileCenter + Vector3.new(-Geo.PileRadius - 3, 11, 0)
 	NeonSign.new(pile, CFrame.lookAt(signPos, Vector3.new(0, signPos.Y, 60)), Content.Signs.Pile, {
 		name = "PileSign",
 		width = 12,
@@ -50,32 +50,15 @@ local function buildPile(world: Model)
 		postHeight = 8.8,
 		lit = true,
 	}, KT)
-	-- orange floor chevrons leading from the pile to the stair foot ("go up this way")
-	local foot = Vector3.new((Geo.Stairs.x0 + Geo.Stairs.laneSplit) / 2, 0, Geo.Stairs.southZ1 + 2)
-	local from = Geo.PileCenter + Vector3.new(-Geo.PileRadius - 3, 0, 2)
-	local dir = Vector3.new(foot.X - from.X, 0, foot.Z - from.Z)
-	local len = dir.Magnitude
-	for i = 1, 3 do
-		local p = from + dir.Unit * (len * (i - 0.5) / 3)
-		local cf = CFrame.lookAt(Vector3.new(p.X, 0.12, p.Z), Vector3.new(foot.X, 0.12, foot.Z))
-		for _, s in { -1, 1 } do
-			Util.deco(pile, {
-				Name = "Arrow",
-				Size = Vector3.new(1.2, 0.2, 5),
-				CFrame = cf * CFrame.new(s * 1.6, 0, 1) * CFrame.Angles(0, math.rad(s * 35), 0),
-				Color = C.Stairs,
-				Material = Theme.Materials.Default,
-			})
-		end
-	end
-	-- a "climb" sign hanging under the first south landing, over the stair foot
-	local climbPos = Vector3.new(foot.X, 12.2, Geo.Stairs.southZ1 + 0.6)
+	-- a "climb" arch over the stair foot, facing the Pile
+	local A = Geo.Anchors
+	local climbPos = Vector3.new(A.FootX, 9.5, A.FootZ + 0.5)
 	NeonSign.new(pile, CFrame.lookAt(climbPos, climbPos + Vector3.new(0, 0, 1)), Content.Onboarding.Climb, {
 		name = "ClimbSign",
-		width = 9.5,
-		height = 2.6,
+		width = 10.4,
+		height = 2.8,
 		color = C.Stairs,
-		arrow = "Down",
+		postHeight = 8.1,
 		lit = true,
 	}, KT)
 	pile.Parent = world

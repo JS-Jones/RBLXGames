@@ -9,8 +9,10 @@
 		round((ballValue + hits * pegValue) * bin * binPower * deck * gold(x3) * supersize * fever * friends)
 		c = { ballValue, pegValue, hits, bin, binPower (LEVEL), deck (index 1..3), gold, supersize (level)?,
 		      fever (multiplier)?, friendPct? }
-	Formula.jackpotPay(c): number                     round((ballValue * 1000 + hits * pegValue) * deck * supersize
-	                                                  * fever * friends)   (Bin Power and gold x3 don't apply)
+	Formula.jackpotPay(c): number                     rev 3: round((ballValue + hits * pegValue) * binPower * 1000
+	                                                  * stackBonus(c.stack) * deck * supersize * fever * friends)
+	                                                  (instead of the bin; gold x3 doesn't apply)
+	Formula.stackBonus(stack): number                 1 + 0.15 * (balls in the drop - 1)
 	Formula.pegPts(c): number                         the tally step the client shows per peg hit (pegValue x mult x gold)
 	Formula.cost(id, level): number?                  cost to go level -> level + 1; nil at max (or unknown id)
 	Formula.xpNeed(level): number                     floor(40 * level^1.25)
@@ -34,6 +36,7 @@ export type PayCtx = {
 	supersize: number?,
 	fever: number?,
 	friendPct: number?,
+	stack: number?,
 }
 
 function Formula.binMult(bin: number): number
@@ -62,8 +65,13 @@ function Formula.ballPay(c: PayCtx): number
 	return math.floor(v + 0.5)
 end
 
+function Formula.stackBonus(stack: number?): number
+	return 1 + Config.Pay.StackBonus * (math.max(1, stack or 1) - 1)
+end
+
 function Formula.jackpotPay(c: PayCtx): number
-	local v = (c.ballValue * Config.Pay.Jackpot + c.hits * c.pegValue) * Formula.mult(c)
+	local base = c.ballValue + c.hits * c.pegValue
+	local v = base * Formula.binPower(c.binPower) * Config.Pay.Jackpot * Formula.stackBonus(c.stack) * Formula.mult(c)
 	return math.floor(v + 0.5)
 end
 

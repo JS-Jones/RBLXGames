@@ -10,11 +10,12 @@
 	same spiral at its WEST point (x 68, z -50), because each deck gap is a whole number of turns:
 	  Top -> Mid 2 turns, Mid -> Low 2 turns, Low -> ground 1.75 turns (ending at the SOUTH point heading west, straight
 	  into the run-out). The angle INCREASES (counter-clockwise seen from above): west -> north -> east -> south.
-	Points every pi/8 (16 per turn). Then the run-out west along z -43 to Layout.SlideExit (-28, 0, -30).
+	Points every pi/8 (16 per turn). Then the run-out west along z -43 and south along x = SlideExit.X to Anchors.SlideExit (beside the Pile).
 ]]
 
 local Shared = script.Parent.Parent
 local Config: any = require(Shared:WaitForChild("Config") :: ModuleScript)
+local Anchors = require(script.Parent.Anchors)
 
 local SlidePath = {}
 
@@ -22,7 +23,7 @@ SlidePath.Center = Vector3.new(76, 0, -50)
 SlidePath.Radius = 8
 SlidePath.Turns = { 1.75, 2, 2 } -- [k] = turns from deck k's level down to the level below (k = 1: to the ground)
 SlidePath.EndY = 3.5 -- HRP height at the helix end
-SlidePath.Exit = Vector3.new(-28, 0, -30)
+SlidePath.Exit = Anchors.SlideExit
 
 local STEP = math.pi / 8
 
@@ -60,9 +61,8 @@ function SlidePath.build(riderHeight: number?): { { Vector3 } }
 		-- the helix ends at the south point (76, 3.5, -42) heading west: the run-out
 		local e = SlidePath.Exit
 		table.insert(pts, Vector3.new(66, rh + 0.4, -43))
-		table.insert(pts, Vector3.new(-14, rh + 0.2, -43))
-		table.insert(pts, Vector3.new(-22, rh + 0.1, -40))
-		table.insert(pts, Vector3.new(-27, rh, -34))
+		table.insert(pts, Vector3.new(e.X + 8, rh + 0.2, -43))
+		table.insert(pts, Vector3.new(e.X, rh + 0.1, -35))
 		table.insert(pts, e + Vector3.new(0, rh, 0))
 		out[d] = pts
 	end

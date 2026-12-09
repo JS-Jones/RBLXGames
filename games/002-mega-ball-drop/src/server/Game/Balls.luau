@@ -60,7 +60,7 @@ local function upgradesOf(h: any): { [string]: number }
 	return { ballValue = 1, pegBonus = 1, binPower = 1, goldRing = 1 }
 end
 
-local function payCtx(path: any, deck: number, up: { [string]: number }, supersize: number): Formula.PayCtx
+local function payCtx(path: any, deck: number, up: { [string]: number }, supersize: number, stack: number?): Formula.PayCtx
 	return {
 		ballValue = up.ballValue,
 		pegValue = up.pegBonus,
@@ -72,11 +72,12 @@ local function payCtx(path: any, deck: number, up: { [string]: number }, supersi
 		supersize = supersize,
 		fever = 1,
 		friendPct = 0,
+		stack = stack,
 	}
 end
 
 function Balls.toMsg(path: any, p: any, owner: number, dropId: number, ballId: number, up: { [string]: number }, supersize: number): any
-	local c = payCtx(path, p.deck, up, supersize)
+	local c = payCtx(path, p.deck, up, supersize, p.stack)
 	local pay = if path.jackpot then Formula.jackpotPay(c) else Formula.ballPay(c)
 	return {
 		t0 = p.t0,
@@ -173,6 +174,7 @@ local function newDrop(p: any): any
 		closed = false,
 		t90 = nil,
 		tutorialStep = if p.tut then p.tut.step else nil,
+		stack = math.max(1, p.carry), -- balls in this drop (the jackpot Stack Bonus)
 		slammed = false,
 	}
 	table.insert(p.drops, d)
@@ -203,6 +205,8 @@ local function release(p: any, now: number)
 		x = Ctx.sys.Trips.railX(p, now),
 		t0 = now,
 		seed = rng:NextInteger(1, 1073741823),
+		stack = d.stack,
+		gold = Ctx.sys.Machine.goldWindow(now), -- rev 3: only balls released while LINED UP can turn gold
 		first = p.sendNow,
 		search = nil,
 	}
@@ -314,7 +318,7 @@ local function runJob(job: any): boolean
 			x = job.x,
 			t0 = job.t0,
 			seed = job.seed,
-			goldEligible = not job.drop.gold,
+			goldEligible = job.gold and not job.drop.gold,
 			ring = Ctx.sys.Machine.attrs,
 			cup = Ctx.sys.Machine.attrs,
 			jackpotChance = Balls.openChance(job.deck),
