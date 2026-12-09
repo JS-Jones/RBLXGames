@@ -17,9 +17,9 @@ Content.GameName = "Mega Ball Drop"
 Content.Intro = {
 	Title = "MEGA BALL DROP",
 	Lines = {
-		"Carry GIANT balls up the machine!",
-		"Pour them in. Every bounce pays!",
-		"Gold balls can win x1,000!",
+		"Carry GIANT balls up the tower!",
+		"Pour them through the moving rings!",
+		"More rings = more Tickets. x1,000!",
 	},
 	Skip = "Tap to skip",
 	WelcomeBack = "Welcome back, %s!", -- %s = display name
@@ -28,6 +28,8 @@ Content.Intro = {
 -- Input labels, picked from the last input type.
 Content.Input = {
 	Drop = { Touch = "HOLD", Keyboard = "HOLD E", Gamepad = "HOLD R2" },
+	Jump = { Touch = "TAP", Keyboard = "SPACE", Gamepad = "A" }, -- rev 4 Super Jump on a pad
+	Ability = { Touch = "TAP", Keyboard = "Q", Gamepad = "Y" }, -- rev 4
 }
 
 Content.Buttons = {
@@ -37,6 +39,9 @@ Content.Buttons = {
 	Train = "TRAIN",
 	Buy = "BUY",
 	Max = "MAX",
+	BuyMax = "BUY MAX", -- rev 4
+	SuperJump = "SUPER JUMP", -- rev 4
+	Ability = "ABILITY", -- rev 4 (shows the equipped ability's name when one is equipped)
 	Close = "Close",
 	Supersize = "SUPERSIZE",
 	Confirm = "Do it!",
@@ -58,12 +63,21 @@ Content.Signs = {
 	Treadmill = "TREADMILL\nTrain Speed",
 	SupersizePad = "SUPERSIZE\nBigger ball, more Tickets",
 	BoardTitle = "BIGGEST DROPS",
+	-- rev 4: floors (name signs at both landings), stations, pads. Deck* / LiftBench above are deprecated.
+	Floor = "%s\nx%s", -- %s = floor name (upper case), %s = floor multiplier ("60")
+	FloorLocked = "%s\nSPEED %d", -- %s = floor name, %d = Speed needed
+	Gym = "WEIGHT BENCH\nTrain Strength",
+	Jacks = "JUMPING JACKS\nTrain Jump",
+	TrainingYard = "TRAINING YARD\nTrain while you rest",
+	JumpPad = "SUPER JUMP",
 	Hype = "HYPE",
 }
 
 -- ProximityPrompt texts.
 Content.Prompts = {
 	Upgrades = "Upgrades",
+	Train = "Train", -- rev 4 AFK stations
+	StopTrain = "Stop",
 	LiftBench = "Lift!",
 	Treadmill = "Run!",
 	Supersize = "Supersize",
@@ -86,6 +100,14 @@ Content.Hud = {
 	GoldenHourLeft = "GOLDEN HOUR %s", -- %s = "m:ss"
 	FeverLeft = "FEVER %s", -- %s = "m:ss"
 	Hype = "HYPE %d%%", -- %d = percent full
+	Jump = "Jump %d", -- rev 4, %d = level
+	JumpFloors = "Jump %d floors", -- rev 4, %d = floors per Super Jump
+	Weight = "x%s", -- rev 4, %s = ball weight badge ("1.2K")
+	RingMult = "x%d", -- rev 4, %d = 1 + rings threaded (gold ball badge)
+	AbilityReady = "READY",
+	AbilityCooldown = "%ds", -- %d = seconds left
+	Training = "Training %s +%s XP/s", -- rev 4, %s = stat name, %s = rate
+	NextGoalTap = "Tap to go!",
 	SupersizeBadge = "S%d", -- %d = Supersize level
 }
 
@@ -99,7 +121,14 @@ Content.Onboarding = {
 	SpendJackpot = "Spend your jackpot!",
 	WaitLinedUp = "Pour while LINED UP to make gold!", -- rev 3
 	Stations = "Train here: PUMPED = 2x XP!",
-	Slide = "Wheee! Slide back down!",
+	Slide = "Wheee! Slide back down!", -- deprecated (no slide in rev 4)
+	-- rev 4 onboarding (no waits)
+	ClimbLow = "Climb to LOW!",
+	PourOnRing = "Pour when your line glows on a ring!",
+	SpendJackpotMax = "Spend your jackpot! Try BUY MAX!",
+	TrainYard = "Train here while you rest!",
+	JumpUnlocked = "JUMP UNLOCKED! Stand on a pad!",
+	AbilityShop = "Abilities are in the SHOP!",
 	Wait = "WAIT...", -- the DROP button label until the tutorial window opens
 	Now = "NOW!", -- the DROP button label when it opens
 	NextTimeLinedUp = "Next time: wait for LINED UP!",
@@ -114,6 +143,9 @@ Content.Fall = {
 	GoldShotMissed = "Gold shot missed the ring!", -- rev 4: the first LINED UP ball missed
 	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
+	Ring = "%s! x%d", -- rev 4, %s = ring name upper case ("EMERALD"), %d = 1 + rings threaded
+	Split = "SPLIT! x%s", -- rev 4 Mega Split, %s = new weight
+	Teleport = "Back to the Pile!", -- rev 4
 	KickedOut = "SO CLOSE! It bounced out!", -- gold ball failed the cup's open roll (GDD 8.1 rev 2)
 	Bin = "x%s", -- %s = bin multiplier ("0.5", "25")
 	Slam = "+%s", -- %s = drop total
@@ -130,9 +162,15 @@ Content.Announce = {
 	FeverYou = "You started FEVER!",
 	FeverEnd = "FEVER over. Fill it again!",
 	GoldenHourSoon = "Golden Hour in 10 seconds!",
-	GoldenHourStart = "GOLDEN HOUR! Ring 2x wide!",
+	GoldenHourStart = "GOLDEN HOUR! Big rings, 2x jackpots!",
 	GoldenHourEnd = "Server jackpots: %d", -- %d = jackpots this Golden Hour
-	RingMoved = "The Gold Ring moved!",
+	RingMoved = "The Gold Ring moved!", -- deprecated
+	-- rev 4
+	FloorReached = "%s reached %s!", -- %s = name, %s = floor name (upper case)
+	RingSlow = "%s slowed all the rings!", -- <= 40 chars with a 12-char name
+	RingSlowEnd = "Rings back to speed!",
+	HypeSpark = "%s sparked the Hype!",
+	GoldenHourRings = "GOLDEN HOUR! Big rings, 2x jackpots!",
 }
 
 -- Training level-ups and deck unlocks.
@@ -141,14 +179,34 @@ Content.Training = {
 	StrengthEffect = "Carry %d balls!", -- %d = balls
 	SpeedUp = "SPEED %d!",
 	SpeedEffect = "You climb faster!",
-	StrengthMax = "Max Strength! 40 balls!",
+	StrengthMax = "Max Strength!", -- deprecated (unlimited in rev 4)
 	SpeedMax = "Max Speed!",
 	Pumped = "PUMPED! 2x XP for 2 trips!",
 	HoldToTrain = "Keep training...",
 	DeckUnlocked = "%s UNLOCKED!", -- %s = deck name
 	DeckLocked = "Reach Speed %d to unlock!", -- %d = level
+	-- rev 4
+	JumpUp = "JUMP %d!", -- %d = new level
+	JumpEffect = "Jump %d floors!", -- %d = floors per Super Jump
+	JumpUnlocked = "JUMP UNLOCKED!",
+	FloorUnlocked = "%s UNLOCKED!", -- %s = floor name (upper case)
+	FloorReward = "First visit: +%s Tickets!", -- %s = reward
+	SpeedFloor = "SPEED %d! %s unlocked!", -- %d = level, %s = floor name
+	JumpLocked = "That floor is locked!",
+	StationBusy = "Someone's on it. Try the next one!",
 }
 
+-- rev 4: the 10 floors (index = floor number) and their rings (same index). Upper-case them for banners.
+Content.Floors = {
+	"Low", "Mid", "High", "Extra High", "Really High",
+	"Crazy High", "Sky High", "Over the Moon", "In Space", "At the Top",
+}
+Content.Rings = {
+	"Golden", "Emerald", "Ruby", "Obsidian", "Diamond",
+	"Sapphire", "Amethyst", "Moonstone", "Stardust", "Rainbow",
+}
+
+-- deprecated (rev 1-3 decks); use Content.Floors.
 Content.Decks = {
 	Low = "Low Deck",
 	Mid = "Mid Deck",
@@ -165,7 +223,8 @@ Content.Upgrades = {
 	BallValue = { Name = "Ball Value", Desc = "Each ball is worth more: %s -> %s" },
 	PegBonus = { Name = "Peg Bonus", Desc = "Every peg pays more: %s -> %s" },
 	BinPower = { Name = "Bin Power", Desc = "All Prize Bins: x%s -> x%s" },
-	GoldRing = { Name = "Gold Ring", Desc = "Bigger Gold Ring: %s -> %s studs" },
+	GoldRing = { Name = "Gold Ring", Desc = "Bigger Gold Ring: %s -> %s studs" }, -- deprecated
+	RingReach = { Name = "Ring Reach", Desc = "Your balls catch rings from farther: +%s -> +%s studs" }, -- rev 4
 }
 
 -- Supersize (prestige).
@@ -173,9 +232,10 @@ Content.Supersize = {
 	Title = "SUPERSIZE",
 	Need = "Need %s Tickets", -- %s = cost
 	Progress = "Supersize: %d%% there", -- %d = percent
-	Gain = "+50% Tickets and +50% XP, forever",
-	Resets = "Resets: Tickets, upgrades, Strength, Speed",
-	Keeps = "Keeps: skins, trails, Best Drop",
+	Gain = "+50% Tickets and +50% XP, forever", -- plain text, never passed to string.format
+	Multiplier = "x%s TICKETS FOREVER", -- rev 4, %s = 1 + 0.5 x next level ("2.5")
+	Resets = "Resets: Tickets, upgrades, Strength", -- rev 4
+	Keeps = "Keeps: Speed, Jump, floors, shop, abilities", -- rev 4
 	Done = "SUPERSIZED! S%d", -- %d = new level
 	Tiers = { "Silver", "Gold", "Ruby", "Emerald", "Diamond", "Rainbow" },
 }
@@ -193,6 +253,32 @@ Content.ShopItems = {
 	trail_comet = "Comet Trail",
 	trail_rainbow = "Rainbow Trail",
 	trail_lightning = "Lightning Trail",
+	-- rev 4
+	skin_prism = "Neon Prism",
+	trail_starfall = "Starfall Trail",
+	ability_ringslow = "Ring Slow",
+	ability_hypespark = "Hype Spark",
+	ability_luckycup = "Lucky Cup",
+	ability_ballburst = "Ball Burst",
+	ability_megasplit = "Mega Split",
+}
+
+-- rev 4: ability descriptions for the shop (ids match the Shop config).
+Content.AbilityDesc = {
+	ability_ringslow = "Slows ALL rings and the cup for everyone (20 s)",
+	ability_hypespark = "Adds 25% to the server Hype Meter",
+	ability_luckycup = "2x jackpot chance for your next 3 drops",
+	ability_ballburst = "Your next pick-up carries 2x balls",
+	ability_megasplit = "Every peg hit DOUBLES your balls (up to x64)",
+}
+Content.AbilityUsed = {
+	ability_ringslow = "RINGS SLOWED!",
+	ability_hypespark = "HYPE SPARKED!",
+	ability_luckycup = "LUCKY CUP x3!",
+	ability_ballburst = "BALL BURST! 2x balls!",
+	ability_megasplit = "MEGA SPLIT READY!",
+	Refused = "Rings already slowed!", -- Ring Slow while one is active
+	RefusedFever = "FEVER is already on!", -- Hype Spark during FEVER
 }
 
 -- Daily challenges (ids match the Daily pool). {target} filled by the kit UI.
@@ -202,7 +288,12 @@ Content.Challenges = {
 	centre = "Land {target} balls in x25",
 	gold = "Make {target} gold balls",
 	fever = "Start or join {target} FEVER",
-	topdeck = "Drop {target} times from the Top Deck",
+	topdeck = "Drop {target} times from the Top Deck", -- deprecated
+	-- rev 4
+	rings = "Thread {target} rings",
+	deep = "Thread {target} rings with one ball",
+	afk = "Train {target} seconds at a station",
+	topfloor = "Drop {target} times from your highest floor",
 }
 
 -- Overrides merged into the kit's default Content.
@@ -236,19 +327,25 @@ Content.Kit = {
 -- Game NextGoal sources (string.format).
 Content.NextGoal = {
 	Upgrade = "%s more Tickets for %s", -- %s = shortfall, %s = upgrade name + level
-	Deck = "Speed %d unlocks the %s", -- %d = level, %s = deck name
+	Deck = "Speed %d unlocks the %s", -- deprecated
 	Supersize = "Supersize: %d%% there", -- %d = percent
+	-- rev 4 (HUD next-goal line, in priority order)
+	BuyUpgrade = "BUY %s %d!", -- %s = upgrade name, %d = next level
+	Floor = "Speed %d unlocks %s: %d%%", -- %d = level, %s = floor name upper case, %d = percent of XP
+	Ability = "%s: %d%%", -- %s = ability name, %d = percent of price
+	Best = "Beat your best drop: %s", -- %s = best
 }
 
 -- Store page (Roblox description, <= 1,000 chars).
 Content.Store = {
 	Name = "Mega Ball Drop",
-	Description = "Lift a GIANT ball over your head, climb the biggest ball-drop machine ever built, and pour your balls in! "
-		.. "Every peg you hit pays Tickets, your combo climbs with every bounce, and the Prize Bins multiply it all. "
-		.. "Ride the Drop Rail and time your drop through the Gold Ring: a gold ball can land in the drifting x1,000 JACKPOT BIN! "
-		.. "Train Strength to stack more giant balls and Speed to climb higher, then take the slide back down. "
-		.. "Fill the Hype Meter with everyone on the server for FEVER, catch Golden Hour every 5 minutes, upgrade your bins, "
-		.. "and Supersize for permanent boosts and a bigger ball. How big can your drop get?",
+	Description = "Lift a GIANT stack of balls over your head and climb a 10-floor ball-drop tower, from Low all the way to "
+		.. "In Space and At the Top! Pour your balls in: every peg pays Tickets and the Prize Bins multiply it all. "
+		.. "Time your drop through moving gem rings (Golden, Emerald, Ruby, Diamond and more). Every ring stacks a bigger "
+		.. "multiplier and a chance at the x1,000 JACKPOT! Train Strength for unlimited balls, Speed to unlock higher floors, "
+		.. "and Jump to Super Jump past floors, even while you rest at the training yard. Buy abilities like Ring Slow "
+		.. "and Mega Split, fill the Hype Meter together for FEVER, catch Golden Hour every 5 minutes, and Supersize "
+		.. "for permanent boosts. How big can your drop get?",
 }
 
 return Content
