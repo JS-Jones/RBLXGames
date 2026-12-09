@@ -1,12 +1,14 @@
 {
   "rolled": "2026-12-09",
   "roll": {
-    "goal": "Catch them all",
-    "setting": "A museum at night",
-    "genre": "Platformer",
-    "art_style": "Paper cut-out (flat, layered)",
-    "twist": "Gravity flips every 30 seconds",
-    "bonus": "A random event every minute",
-    "mode": "Spectators bet fake coins"
-  }
+    "goal": "Keep everyone happy",
+    "setting": "Under the ocean",
+    "genre": "Obby",
+    "art_style": "Chalkboard",
+    "twist": "You can't stop moving",
+    "bonus": "A museum of your achievements",
+    "mode": "King of the hill"
+  },
+  "queued": "Here is an idea that i want you to expand on. there is a giant Plinko machine. players pick up a ball and carry the ball up stair to the top of the machine, then they drop it. the ball falls down the pinball (where the camera spans to watch it fall). it should land on some sort of value multiplier as seen on a plinko machine and those times the value of the ball are the points that the player gets. the player can use the points to upgrade either the multiplier at the bottom of the machine or the value of the ball that falls down. Player can also train stenght to carry more balls at a time, or speed to see how fast they can climb up. there can be other upgrades. There should be a prestige as well.",
+  "inspiration": []
 }

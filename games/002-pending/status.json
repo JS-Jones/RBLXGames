@@ -1,8 +1,8 @@
 {
- "phase": "awaiting-approval-concept",
+ "phase": "concept",
  "round": 0,
- "conceptTries": 2,
- "updated": "2026-12-09T14:00:00Z",
- "notes": "Slot 2 (universe 10782016481, place 135138318039747). Kit assumed. Roll 1 ('Egg vs Pinball', idea 7.5) was rejected by the owner at Gate A ('another idea' -> fresh roll); it's archived in design/rejected/. Roll 2 is active. Roll 2 concept: 'Flipside Museum'. Idea rating: try 1 6.5, try 2 7.5. Both tries are used, so the best concept goes to Gate A. Carry these into Phase 2: the name with the hook ('Flip the Museum!'), the 3:30 flip always LEGEND LOOSE, unbanked stacks lost at round end, the shaking catch at risk, and the RIDE/BANK HUD preview.",
+ "conceptTries": 0,
+ "updated": "2026-12-09T15:00:00Z",
+ "notes": "Slot 2 (universe 10782016481, place 135138318039747). Kit assumed. Rolls 1 (Egg vs Pinball) and 2 (Flipside Museum) were replaced at Gate A: the owner asked for another idea, then gave their own idea (now the core, in ideas/queue.md). Roll 3 is optional spice. Older concepts are archived in design/rejected/.",
  "lastGoodVersion": null
 }
