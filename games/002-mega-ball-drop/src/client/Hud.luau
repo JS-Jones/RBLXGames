@@ -1,0 +1,612 @@
+--!strict
+--[[
+	Hud: the always-on HUD (mobile first; built on Kit Widgets/Feedback and lib/HudKit).
+	- Tickets (top centre, a gold ticket that counts up when the slam's ticket burst arrives)
+	- the objective line under it (Hud.setObjective) and the shared LINED UP! badge
+	- Strength / Speed levels with XP bars, "+N" pops, level-up popups and the speed-lines puff (top left)
+	- UPGRADES (top right, pulses when something is affordable)
+	- the DROP button: a 132 px circle on the right, above the mobile jump button; hold = Pour(true), release =
+	  Pour(false). Desktop: hold E or the button; gamepad: R2. Label: HOLD E / HOLD / HOLD R2, or the tutorial's
+	  WAIT... / NOW!
+	- "Hold DROP to pour!" deck hint, "Machine busy!", server toasts (GameEvent Toast) and Upgraded / DeckUnlocked
+	Hud.Start()    Hud.setObjective(text?, color?)    Hud.setDropMode("wait" | "now" | nil)    Hud.dropButton
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Ctx = require(script.Parent.Ctx)
+local FallMath = require(script.Parent.FallMath)
+local Audio = require(script.Parent.Fall.Audio)
+local Fx = require(script.Parent.Fall.Fx)
+local Carry = require(script.Parent.Carry)
+local Upgrades = require(script.Parent.Upgrades)
+local Kit = Ctx.Lib:WaitForChild("Kit")
+local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
+local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
+local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+
+local Theme = Ctx.Theme
+local Content = Ctx.Content
+local Format = Ctx.Format
+local UI = Theme.UI
+local LocalPlayer = Players.LocalPlayer
+
+local Hud = {}
+Hud.dropButton = nil :: TextButton?
+
+local busyEvent = false
+local ticketLabel: TextLabel? = nil
+local shownTickets = 0
+local fallActive = false
+local objective: TextLabel? = nil
+local objectiveFrame: Frame? = nil
+local lined: TextLabel? = nil
+local statRows: { [string]: { label: TextLabel, setBar: (number) -> (), bar: Frame, extra: TextLabel } } = {}
+local lastXp: { [string]: number } = {}
+local lastLevel: { [string]: number } = {}
+local upgradesBtn: TextButton? = nil
+local stopUpgPulse: (() -> ())? = nil
+local dropBtn: TextButton? = nil
+local dropSub: TextLabel? = nil
+local dropRing: UIStroke? = nil
+local dropHint: TextLabel? = nil
+local busyLabel: TextLabel? = nil
+local holding = 0
+local holdStart = 0
+local dropMode: string? = nil
+local pressedThisTrip = false
+local pourRemote: RemoteEvent? = nil
+local lastInput = "Keyboard"
+
+local function coins(): number
+	local c = LocalPlayer:GetAttribute("KitCoins")
+	return if type(c) == "number" then c else 0
+end
+
+local function setTickets(n: number, animate: boolean)
+	local l = ticketLabel
+	if not l then
+		return
+	end
+	if animate and n > shownTickets then
+		HudKit.countUp(l, shownTickets, n, 0.6, function(v: number): string
+			return Format.short(math.floor(v + 0.5))
+		end)
+		Feedback.pop(l, UI.PopScale)
+	else
+		l.Text = Format.short(n)
+	end
+	shownTickets = n
+end
+
+function Hud.setObjective(text: string?, color: Color3?)
+	local o = objective
+	local f = objectiveFrame
+	if not o or not f then
+		return
+	end
+	if not text or text == "" then
+		f.Visible = false
+		return
+	end
+	if o.Text ~= text then
+		o.Text = text
+		f.Visible = true
+		Feedback.pop(f, 1.1)
+	end
+	o.TextColor3 = color or Theme.Colors.Flash
+end
+
+local function inputLabel(): string
+	local words = Content.Input.Drop
+	return words[lastInput] or words.Keyboard
+end
+
+local function refreshDropLabel()
+	local s = dropSub
+	if not s then
+		return
+	end
+	if dropMode == "wait" then
+		s.Text = Content.Onboarding.Wait
+		s.TextColor3 = Theme.Colors.Flash
+	elseif dropMode == "now" then
+		s.Text = Content.Onboarding.Now
+		s.TextColor3 = Theme.Colors.Gold
+	else
+		s.Text = inputLabel()
+		s.TextColor3 = Theme.Colors.Flash
+	end
+end
+
+function Hud.setDropMode(mode: string?)
+	if mode == dropMode then
+		return
+	end
+	local was = dropMode
+	dropMode = mode
+	refreshDropLabel()
+	local b = dropBtn
+	if b and mode == "now" and was == "wait" then
+		Feedback.pop(b, 1.35)
+		Audio.play("Now", 1, 0.8)
+	end
+end
+
+-- DROP --------------------------------------------------------------------------------------------------------------
+local function sendPour(on: boolean)
+	local r = pourRemote
+	if r then
+		r:FireServer(on)
+	end
+end
+
+local function press()
+	holding += 1
+	if holding > 1 then
+		return
+	end
+	holdStart = os.clock()
+	pressedThisTrip = true
+	if dropMode ~= "wait" then
+		Carry.predictPop()
+	end
+	sendPour(true)
+	Ctx.emit("DropHeld", true)
+	local b = dropBtn
+	if b then
+		Feedback.pop(b, 0.9)
+	end
+end
+
+local function release()
+	if holding <= 0 then
+		return
+	end
+	holding = 0
+	sendPour(false)
+	Ctx.emit("DropHeld", false)
+end
+
+local function canDrop(): boolean
+	local d = LocalPlayer:GetAttribute("Deck")
+	local c = LocalPlayer:GetAttribute("Carry")
+	return type(d) == "number" and d > 0 and type(c) == "number" and c > 0 and (LocalPlayer:GetAttribute("SlideDeck") or 0) == 0
+end
+
+local function buildDrop(gui: ScreenGui)
+	local size = UI.DropButton
+	local b = Instance.new("TextButton")
+	b.Name = "Drop"
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Size = UDim2.fromOffset(size, size)
+	-- Above the mobile jump button (bottom-right corner); lower on desktop.
+	b.Position = if UserInputService.TouchEnabled then UDim2.new(1, -24, 1, -170) else UDim2.new(1, -40, 1, -60)
+	b.BackgroundColor3 = UI.Primary
+	b.Visible = false
+	HudKit.corner(b, size)
+	local ring = HudKit.stroke(b, Theme.Colors.Gold, 4, 0.5)
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	dropRing = ring
+	local main = Widgets.text(b, Content.Buttons.Drop, {
+		Position = UDim2.fromScale(0.1, 0.2),
+		Size = UDim2.fromScale(0.8, 0.4),
+		TextColor3 = Theme.Colors.Flash,
+	}, { max = UI.TextSizes.Big })
+	main.Font = UI.Font
+	local sub = Widgets.text(b, inputLabel(), {
+		Position = UDim2.fromScale(0.15, 0.6),
+		Size = UDim2.fromScale(0.7, 0.2),
+		TextColor3 = Theme.Colors.Flash,
+	}, { max = UI.TextSizes.Small })
+	dropSub = sub
+	b.InputBegan:Connect(function(input: InputObject)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			press()
+		end
+	end)
+	b.InputEnded:Connect(function(input: InputObject)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			release()
+		end
+	end)
+	b.Parent = gui
+	dropBtn = b
+	Hud.dropButton = b
+
+	local hint = Widgets.text(gui, Content.Onboarding.HoldDrop, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, if UserInputService.TouchEnabled then -170 - size - 8 else -60 - size - 8),
+		Size = UDim2.fromOffset(260, 36),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Theme.Colors.Gold,
+		Visible = false,
+	}, { max = UI.TextSizes.Body })
+	dropHint = hint
+	local busy = Widgets.text(gui, Content.Hud.Busy, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, if UserInputService.TouchEnabled then -170 - size - 46 else -60 - size - 46),
+		Size = UDim2.fromOffset(260, 32),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Theme.Colors.Bad,
+		Visible = false,
+	}, { max = UI.TextSizes.Body })
+	busyLabel = busy
+
+	ContextActionService:BindAction("MBDDrop", function(_name, state, _input)
+		if not canDrop() then
+			if state == Enum.UserInputState.End then
+				release()
+			end
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
+			press()
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			release()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonR2)
+end
+
+-- Stats -----------------------------------------------------------------------------------------------------------
+local function buildStats(gui: ScreenGui)
+	local panel = Widgets.panel(gui, {
+		Name = "Stats",
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.fromOffset(210, 112),
+	})
+	panel.BackgroundColor3 = UI.PanelColor
+	panel.BackgroundTransparency = UI.PanelTransparency
+	for i, stat in { "strength", "speed" } do
+		local y = 8 + (i - 1) * 52
+		local label = Widgets.text(panel, "", {
+			Position = UDim2.fromOffset(10, y),
+			Size = UDim2.new(0.62, -10, 0, 24),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = if stat == "strength" then Theme.Colors.Pink else Theme.Colors.Peg,
+		}, { max = 22 })
+		label.Font = UI.Font
+		local extra = Widgets.text(panel, "", {
+			Position = UDim2.new(0.62, 0, 0, y),
+			Size = UDim2.new(0.38, -10, 0, 24),
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, { body = true, max = 16, color = Theme.Colors.TextDim })
+		local bar, setBar = HudKit.bar(panel, {
+			Position = UDim2.fromOffset(10, y + 28),
+			Size = UDim2.new(1, -20, 0, 12),
+		}, if stat == "strength" then Theme.Colors.Pink else Theme.Colors.Peg)
+		statRows[stat] = { label = label, setBar = setBar, bar = bar, extra = extra }
+	end
+end
+
+local function feetPos(): Vector3?
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:IsA("BasePart") then
+		return hrp.Position - Vector3.new(0, 2.5, 0)
+	end
+	return nil
+end
+
+local function applyStats(s: any)
+	for _, stat in { "strength", "speed" } do
+		local row = statRows[stat]
+		local v = s[stat]
+		if not row or type(v) ~= "table" then
+			continue
+		end
+		local level = tonumber(v.level) or 1
+		local xp = tonumber(v.xp) or 0
+		local need = math.max(tonumber(v.need) or 1, 1)
+		row.label.Text = FallMath.fill(if stat == "strength" then Content.Hud.Strength else Content.Hud.Speed, level)
+		row.setBar(xp / need)
+		local pumped = s.pumped and tonumber(s.pumped[stat]) or 0
+		if pumped > 0 then
+			row.extra.Text = FallMath.fill(Content.Hud.Pumped, pumped)
+			row.extra.TextColor3 = Theme.Colors.Stairs
+		elseif stat == "strength" then
+			row.extra.Text = FallMath.fill(Content.Hud.Carry, tonumber(s.carryCap) or level)
+			row.extra.TextColor3 = Theme.Colors.TextDim
+		else
+			row.extra.Text = ""
+		end
+		-- "+N" pops on the bar and at your feet while you climb.
+		local prevXp = lastXp[stat]
+		local prevLevel = lastLevel[stat]
+		if prevXp and prevLevel == level and xp > prevXp then
+			local gain = math.floor(xp - prevXp + 0.5)
+			if gain > 0 then
+				local txt = FallMath.fill(Content.Fall.Peg, tostring(gain))
+				local color = if stat == "strength" then Theme.Colors.Pink else Theme.Colors.Peg
+				Feedback.floatAt(row.bar, txt, color, 22)
+				local fp = feetPos()
+				if fp and stat == "speed" then
+					Feedback.float(fp, txt, color)
+				end
+			end
+		end
+		lastXp[stat] = xp
+		lastLevel[stat] = level
+	end
+end
+
+local function updateUpgradePulse()
+	local b = upgradesBtn
+	if not b then
+		return
+	end
+	local can = Upgrades.affordable(Ctx.state, coins())
+	if can and not stopUpgPulse then
+		stopUpgPulse = HudKit.pulse(b, Theme.Colors.Flash)
+	elseif not can and stopUpgPulse then
+		stopUpgPulse()
+		stopUpgPulse = nil
+	end
+end
+
+-- Toasts from the server ------------------------------------------------------------------------------------------
+local function resolve(key: string): string?
+	local cur: any = Content
+	if string.find(key, ".", 1, true) then
+		for part in string.gmatch(key, "[^%.]+") do
+			if type(cur) ~= "table" then
+				return nil
+			end
+			cur = cur[part]
+		end
+		return if type(cur) == "string" then cur else nil
+	end
+	for _, section in Content do
+		if type(section) == "table" and type(section[key]) == "string" then
+			return section[key]
+		end
+	end
+	return nil
+end
+
+local function onToast(p: any)
+	if type(p) ~= "table" or type(p.key) ~= "string" then
+		return
+	end
+	local template = resolve(p.key)
+	if not template then
+		return
+	end
+	local params = p.params
+	if type(params) == "table" then
+		local out = {}
+		for i, v in params do
+			out[i] = if type(v) == "number" and math.abs(v) >= 1000 then Format.short(v) else v
+		end
+		params = out
+	end
+	Feedback.toast(FallMath.fill(template, params), "info")
+end
+
+local function deckName(d: number): string
+	return if d == 3 then Content.Decks.Top elseif d == 2 then Content.Decks.Mid else Content.Decks.Low
+end
+
+-- Build -----------------------------------------------------------------------------------------------------------
+function Hud.Start()
+	local gui = Widgets.screen("MBDHud", 6, false)
+
+	-- Tickets: a gold ticket with notched ends
+	local ticket = Instance.new("Frame")
+	ticket.Name = "Tickets"
+	ticket.AnchorPoint = Vector2.new(0.5, 0)
+	ticket.Position = UDim2.new(0.5, 0, 0, 6)
+	ticket.Size = UDim2.fromOffset(200, 54)
+	ticket.BackgroundColor3 = Theme.Colors.Gold
+	HudKit.corner(ticket, 10)
+	HudKit.stroke(ticket, Theme.Colors.Flash, 3, 0.4)
+	for _, x in { 0, 1 } do
+		local notch = Instance.new("Frame")
+		notch.AnchorPoint = Vector2.new(0.5, 0.5)
+		notch.Position = UDim2.fromScale(x, 0.5)
+		notch.Size = UDim2.fromOffset(18, 18)
+		notch.BackgroundColor3 = UI.PanelColor
+		HudKit.corner(notch, 9)
+		notch.Parent = ticket
+	end
+	local cap = Widgets.text(ticket, Content.Hud.Tickets, {
+		Position = UDim2.new(0, 16, 0, 2),
+		Size = UDim2.new(1, -32, 0, 16),
+		TextColor3 = UI.TextStroke,
+	}, { body = true, max = 14, stroke = 0 })
+	cap.TextStrokeTransparency = 1
+	local num = Widgets.text(ticket, "0", {
+		Position = UDim2.new(0, 16, 0, 16),
+		Size = UDim2.new(1, -32, 1, -18),
+		TextColor3 = Theme.Colors.Flash,
+	}, { max = 34 })
+	num.Font = UI.Font
+	ticket.Parent = gui
+	ticketLabel = num
+	Ctx.ticketsGui = ticket
+
+	-- Objective line
+	local of = Instance.new("Frame")
+	of.Name = "Objective"
+	of.AnchorPoint = Vector2.new(0.5, 0)
+	of.Position = UDim2.new(0.5, 0, 0, 66)
+	of.Size = UDim2.new(0.5, 0, 0, 34)
+	of.BackgroundColor3 = UI.PanelColor
+	of.BackgroundTransparency = 0.25
+	of.Visible = false
+	HudKit.corner(of, 10)
+	local ofc = Instance.new("UISizeConstraint")
+	ofc.MinSize = Vector2.new(240, 30)
+	ofc.MaxSize = Vector2.new(520, 40)
+	ofc.Parent = of
+	objective = Widgets.text(of, "", {
+		Position = UDim2.fromOffset(10, 3),
+		Size = UDim2.new(1, -20, 1, -6),
+	}, { max = 22 })
+	of.Parent = gui
+	objectiveFrame = of
+
+	-- LINED UP! (shared)
+	local lu = Widgets.text(gui, Content.Hud.LinedUp, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 104),
+		Size = UDim2.fromOffset(280, 44),
+		TextColor3 = Theme.Colors.Gold,
+		Visible = false,
+	}, { max = UI.TextSizes.Big })
+	lu.Font = UI.Font
+	lined = lu
+
+	buildStats(gui)
+
+	local ub = Widgets.button(gui, Content.Buttons.Upgrades, function()
+		Ctx.emit("OpenUpgrades")
+	end, "Gold", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 8),
+		Size = UDim2.fromOffset(160, UI.ButtonHeight),
+	})
+	upgradesBtn = ub
+
+	buildDrop(gui)
+
+	-- Wiring ------------------------------------------------------------------------------------------------------
+	task.spawn(function()
+		local r = Ctx.remote("Pour")
+		if r and r:IsA("RemoteEvent") then
+			pourRemote = r
+		end
+	end)
+	setTickets(coins(), false)
+	LocalPlayer:GetAttributeChangedSignal("KitCoins"):Connect(function()
+		if not fallActive then
+			setTickets(coins(), true)
+		end
+		updateUpgradePulse()
+	end)
+	Ctx.on("TicketsArrive", function(balance: any)
+		setTickets(if type(balance) == "number" then math.max(balance, coins()) else coins(), true)
+		Audio.play("CoinRoll", 1.2, 0.5)
+	end)
+	Ctx.on("FallActive", function(on: boolean)
+		fallActive = on
+		if not on then
+			task.delay(0.5, function()
+				if not fallActive and shownTickets ~= coins() then
+					setTickets(coins(), true)
+				end
+			end)
+		end
+	end)
+	Ctx.on("LinedUp", function(on: boolean)
+		local l = lined
+		if l then
+			l.Visible = on
+			if on then
+				Feedback.pop(l, 1.3)
+			end
+		end
+	end)
+	Ctx.on("State", function(s: any)
+		if type(s) == "table" then
+			applyStats(s)
+			updateUpgradePulse()
+		end
+	end)
+	Ctx.on("GE:LevelUp", function(p: any)
+		if type(p) ~= "table" then
+			return
+		end
+		local level = tonumber(p.level) or 0
+		local row = statRows[p.stat]
+		if p.stat == "strength" then
+			local sub = if level >= 40 then Content.Training.StrengthMax else FallMath.fill(Content.Training.StrengthEffect, tonumber(p.effect) or level)
+			Feedback.banner(FallMath.fill(Content.Training.StrengthUp, level), Theme.Colors.Pink, 2, sub)
+		else
+			local sub = if level >= 41 then Content.Training.SpeedMax else Content.Training.SpeedEffect
+			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2, sub)
+			Fx.speedLines()
+		end
+		if row then
+			Feedback.pop(row.bar, 1.3)
+			Feedback.pop(row.label, 1.4)
+		end
+		Audio.play("LevelUp", if p.stat == "speed" then 1.12 else 1, 0.8)
+	end)
+	Ctx.on("GE:DeckUnlocked", function(p: any)
+		if type(p) == "table" and type(p.deck) == "number" then
+			Feedback.banner(FallMath.fill(Content.Training.DeckUnlocked, string.upper(deckName(p.deck))), Theme.Colors.Gold, 2.4)
+			Audio.play("Unlock", 1, 0.8)
+		end
+	end)
+	Ctx.on("GE:Toast", onToast)
+	Ctx.on("GE:Busy", function(p: any)
+		busyEvent = type(p) == "table" and p.on == true
+	end)
+	Ctx.on("GE:Pumped", function(p: any)
+		if type(p) == "table" and (tonumber(p.trips) or 0) > 0 then
+			Feedback.toast(Content.Training.Pumped, "gold")
+		end
+	end)
+
+	UserInputService.LastInputTypeChanged:Connect(function(t: Enum.UserInputType)
+		if t == Enum.UserInputType.Touch then
+			lastInput = "Touch"
+		elseif t == Enum.UserInputType.Gamepad1 then
+			lastInput = "Gamepad"
+		elseif t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.MouseMovement then
+			lastInput = "Keyboard"
+		end
+		refreshDropLabel()
+	end)
+	lastInput = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Touch" else "Keyboard"
+	refreshDropLabel()
+
+	RunService.RenderStepped:Connect(function()
+		local can = canDrop()
+		local b = dropBtn
+		if b then
+			if b.Visible ~= can then
+				b.Visible = can
+				if can then
+					pressedThisTrip = false
+					Feedback.pop(b, 1.2)
+				else
+					release()
+				end
+			end
+			local ring = dropRing
+			if ring then
+				if holding > 0 then
+					local k = math.clamp((os.clock() - holdStart) / 1, 0, 1)
+					ring.Transparency = 0.5 - 0.5 * k
+					ring.Thickness = 4 + 6 * k
+				elseif dropMode == "now" then
+					ring.Transparency = 0
+					ring.Thickness = 5 + 3 * math.abs(math.sin(os.clock() * 8))
+				else
+					ring.Transparency = 0.5
+					ring.Thickness = 4
+				end
+			end
+		end
+		local h = dropHint
+		if h then
+			h.Visible = can and not pressedThisTrip and dropMode ~= "wait"
+		end
+		local bl = busyLabel
+		if bl then
+			bl.Visible = can and (busyEvent or LocalPlayer:GetAttribute("Busy") == true)
+		end
+	end)
+end
+
+return Hud
