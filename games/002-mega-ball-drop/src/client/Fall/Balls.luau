@@ -153,10 +153,10 @@ local function makePart(i: number): BasePart
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.Padding = UDim.new(0.04, 0)
 	list.Parent = bb
-	for i, name in { "Weight", "Ring" } do
+	for order, name in { "Weight", "Ring" } do
 		local l = Instance.new("TextLabel")
 		l.Name = name
-		l.LayoutOrder = i
+		l.LayoutOrder = order
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.fromScale(0.48, 1)
 		l.Font = Theme.UI.Font

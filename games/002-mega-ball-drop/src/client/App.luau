@@ -13,6 +13,8 @@ local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 
 local Machine = require(script.Parent.Machine)
+local Rings = require(script.Parent.Rings)
+local Home = require(script.Parent.Home)
 local Balls = require(script.Parent.Fall.Balls)
 local Fx = require(script.Parent.Fall.Fx)
 local Tally = require(script.Parent.Fall.Tally)
@@ -103,6 +105,9 @@ function App.Start()
 	listen()
 	Machine.Start()
 	Balls.Start()
+	Rings.setClock(Balls.renderTime)
+	Rings.Start()
+	Home.Start()
 	Fx.Start()
 	Tally.Start()
 	Camera.Start()

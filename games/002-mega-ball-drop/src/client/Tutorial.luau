@@ -1,9 +1,9 @@
 --!strict
 --[[
-	Tutorial: the intro card, the always-visible objective line, floating world arrows, the DROP button's
-	"WAIT..." / "NOW!" label (GameEvent Tutorial { step, gate, wait }) and, on the guaranteed trip, the cup's
-	distance from the ring lane. After the tutorial the objective becomes the next goal (cheapest upgrade, the
-	next deck unlock).
+	Tutorial: the intro card, the always-visible objective line, floating world arrows and the DROP button's
+	"WAIT..." / "NOW!" label for the trip 1-2 gate (GameEvent Tutorial { step, gate, wait }; rev 4, contract §8).
+	tutorial 0 = trip 1 next, 1 = trip 2 next, 2 = done. After it the objective becomes the next goal (an affordable
+	upgrade, the next floor's Speed, then the cheapest upgrade).
 
 	Tutorial.Start()
 	Gate semantics used: wait == true -> "WAIT..."; wait == false and gate == true -> "NOW!"; otherwise the normal
@@ -16,7 +16,6 @@ local RunService = game:GetService("RunService")
 local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Hud = require(script.Parent.Hud)
-local Machine = require(script.Parent.Machine)
 local Balls = require(script.Parent.Fall.Balls)
 local Audio = require(script.Parent.Fall.Audio)
 local Kit = Ctx.Lib:WaitForChild("Kit")
@@ -35,11 +34,11 @@ local Tutorial = {}
 
 local gate = { step = -1, gate = false, wait = false }
 local arrows: { [string]: { part: BasePart, gui: BillboardGui, label: TextLabel } } = {}
-local cupGui: TextLabel? = nil
 local tipsShown: { [string]: boolean } = {}
 local introOpen = false
 
-local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", goldRing = "GoldRing" }
+local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
+local DONE = 2
 
 local function num(name: string): number
 	local v = LocalPlayer:GetAttribute(name)
@@ -134,10 +133,14 @@ local function nextGoal(s: any): string?
 		return KitContent.format(KitContent.NextGoal.BuyNow, { name = name })
 	end
 	local speed = s.speed and tonumber(s.speed.level) or 1
-	if speed < 5 then
-		return FallMath.fill(Content.NextGoal.Deck, { 5, Content.Decks.Mid })
-	elseif speed < 12 then
-		return FallMath.fill(Content.NextGoal.Deck, { 12, Content.Decks.Top })
+	local top = tonumber(s.topFloor) or 1
+	local floors = Ctx.Config.Floors
+	local nextF = type(floors) == "table" and floors[top + 1]
+	if nextF and speed < nextF.Speed then
+		local xp = s.speed and tonumber(s.speed.xp) or 0
+		local need = math.max(1, s.speed and tonumber(s.speed.need) or 1)
+		local pct = if speed + 1 >= nextF.Speed then math.floor(100 * xp / need) else math.floor(100 * (speed - 1) / math.max(1, nextF.Speed - 1))
+		return FallMath.fill(Content.NextGoal.Floor, { nextF.Speed, string.upper(Ctx.floorName(top + 1)), math.clamp(pct, 0, 99) })
 	end
 	if best then
 		local level = (s.upgrades and s.upgrades[best]) or 1
@@ -160,10 +163,6 @@ local function upgradable(s: any): boolean
 	return false
 end
 
-local function waiting(): boolean
-	return gate.wait == true
-end
-
 local function update()
 	local s = Ctx.state
 	if type(s) ~= "table" then
@@ -172,7 +171,6 @@ local function update()
 	local tut = tonumber(s.tutorial) or 0
 	local carry = num("Carry")
 	local deck = num("Deck")
-	local sliding = num("SlideDeck") > 0
 	-- DROP label
 	if deck > 0 and carry > 0 then
 		if gate.wait then
@@ -198,19 +196,12 @@ local function update()
 	local text: string? = nil
 	local color = Theme.Colors.Flash
 	local arrow: string? = nil
-	if sliding then
-		text = if tut < 4 then O.Slide else nil
-	elseif tut < 4 then
+	if tut < DONE then
 		if deck > 0 then
-			if waiting() then
-				text = if tut >= 1 then O.WaitLinedUp else O.Wait
-				color = Theme.Colors.Gold
-			else
-				text = O.HoldDrop
-				color = Theme.Colors.Gold
-			end
+			text = if gate.wait then O.PourOnRing else O.HoldDrop
+			color = Theme.Colors.Gold
 		elseif carry > 0 then
-			text = O.Climb
+			text = O.ClimbLow
 			arrow = "Deck"
 		elseif tut >= 1 and s.upgrades and s.upgrades.ballValue == 1 and type(s.costs) == "table" and type(s.costs.ballValue) == "number" and num("KitCoins") >= s.costs.ballValue then
 			text = O.BuyFirst
@@ -223,10 +214,10 @@ local function update()
 	else
 		local jackpots = s.stats and tonumber(s.stats.jackpots) or 0
 		if jackpots >= 1 and not tipsShown.spent and upgradable(s) then
-			text = O.SpendJackpot
+			text = O.SpendJackpotMax
 			color = Theme.Colors.Gold
-		elseif deck > 0 and not tipsShown.waitLined then
-			text = O.WaitLinedUp
+		elseif deck > 0 and not tipsShown.pourOnRing then
+			text = O.PourOnRing
 		else
 			text = nextGoal(s)
 		end
@@ -236,20 +227,6 @@ local function update()
 	end
 	Hud.setObjective(text, color)
 	showArrow(arrow)
-	-- The guaranteed trip: the cup's distance from the ring lane.
-	local cg = cupGui
-	if cg then
-		local laneX = Machine.ringLaneX()
-		if tut == 3 and deck > 0 and waiting() and laneX then
-			local cx = Machine.cupX()
-			local d = laneX - cx
-			cg.Visible = true
-			cg.Text = (if d < 0 then "◀ " else "") .. Format.short(math.floor(math.abs(d) + 0.5)) .. (if d >= 0 then " ▶" else "")
-			cg.TextColor3 = if math.abs(d) < 6 then Theme.Colors.Gold else Theme.Colors.Flash
-		else
-			cg.Visible = false
-		end
-	end
 end
 
 -- Intro card ------------------------------------------------------------------------------------------------------
@@ -325,15 +302,6 @@ local function intro()
 end
 
 function Tutorial.Start()
-	local cg = Widgets.text(Hud.dropButton and Hud.dropButton.Parent or LocalPlayer:WaitForChild("PlayerGui"), "", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 150),
-		Size = UDim2.fromOffset(220, 40),
-		Visible = false,
-	}, { max = Theme.UI.TextSizes.Big - 4 })
-	cg.Font = Theme.UI.Font
-	cupGui = cg
-
 	local pile = makeArrow("Pile", O.GrabBall, Theme.Colors.Stairs)
 	pile.part.Position = pilePos() + Vector3.new(0, 16, 0)
 	local deckArrow = makeArrow("Deck", O.Climb, Theme.Colors.Stairs)
@@ -360,15 +328,9 @@ function Tutorial.Start()
 	Ctx.on("State", function()
 		update()
 	end)
-	Ctx.on("Sliding", function(on: boolean)
-		local s = Ctx.state
-		if on and type(s) == "table" and (tonumber(s.tutorial) or 0) < 2 then
-			Feedback.toast(O.Slide, "info")
-		end
-	end)
 	Balls.on("Gold", function(_b: any, _ev: any, own: boolean)
 		local s = Ctx.state
-		if own and not tipsShown.gold and type(s) == "table" and (tonumber(s.tutorial) or 0) < 4 then
+		if own and not tipsShown.gold and type(s) == "table" and (tonumber(s.tutorial) or 0) < DONE then
 			tipsShown.gold = true
 			task.delay(1.2, function()
 				Feedback.toast(O.GoldTip, "gold", 3)
@@ -381,8 +343,8 @@ function Tutorial.Start()
 	LocalPlayer:GetAttributeChangedSignal("Deck"):Connect(function()
 		if num("Deck") == 0 then
 			local s = Ctx.state
-			if type(s) == "table" and (tonumber(s.tutorial) or 0) >= 4 and gate.step >= 0 then
-				tipsShown.waitLined = true
+			if type(s) == "table" and (tonumber(s.tutorial) or 0) >= DONE then
+				tipsShown.pourOnRing = true
 			end
 		end
 	end)

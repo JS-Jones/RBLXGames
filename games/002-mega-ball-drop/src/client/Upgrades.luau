@@ -1,7 +1,6 @@
 --!strict
 --[[
-	Upgrades: the M1 upgrade panel (Ball Value, Peg Bonus, Bin Power; Gold Ring appears once the server prices
-	it, in M2). Opens from the HUD UPGRADES button or the Upgrade Booth prompt (KitAction = "Upgrades").
+	Upgrades: the upgrade panel (Ball Value, Peg Bonus, Bin Power, Ring Reach). Opens from the HUD UPGRADES button or the Upgrade Booth prompt (KitAction = "Upgrades").
 	Sends only the intent (Upgrade remote, id); the server checks funds and max level.
 
 	Upgrades.Start()        Upgrades.open()        Upgrades.affordable(state?, balance?): boolean
@@ -26,8 +25,8 @@ local LocalPlayer = Players.LocalPlayer
 
 local Upgrades = {}
 
-local IDS = { "ballValue", "pegBonus", "binPower", "goldRing" }
-local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", goldRing = "GoldRing" }
+local IDS = { "ballValue", "pegBonus", "binPower", "ringReach" }
+local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
 
 type Row = { frame: Frame, level: TextLabel, desc: TextLabel, cost: TextLabel, buy: TextButton, stopPulse: (() -> ())? }
 
@@ -67,8 +66,6 @@ local function refresh()
 		end
 		local level = (s.upgrades and s.upgrades[id]) or 1
 		local cost = s.costs and s.costs[id]
-		-- Gold Ring is M2: hidden until the server prices it.
-		r.frame.Visible = id ~= "goldRing" or type(cost) == "number"
 		local words = Content.Upgrades[NAMES[id]]
 		r.level.Text = FallMath.fill(Content.Upgrades.Level, level)
 		local now, nxt = FallMath.upgradeValues(id, level)

@@ -2,19 +2,21 @@
 --[[
 	Hud: the always-on HUD (mobile first; built on Kit Widgets/Feedback and lib/HudKit).
 	- Tickets (top centre, a gold ticket that counts up when the slam's ticket burst arrives)
-	- the objective line under it (Hud.setObjective) and the shared LINED UP! badge
+	- the objective line under it (Hud.setObjective)
 	- Strength / Speed levels with XP bars, "+N" pops, level-up popups and the speed-lines puff (top left)
 	- UPGRADES (top right, pulses when something is affordable)
 	- the DROP button: a 132 px circle on the right, above the mobile jump button; hold = Pour(true), release =
 	  Pour(false). Desktop: hold E or the button; gamepad: R2. Label: HOLD E / HOLD / HOLD R2, or the tutorial's
 	  WAIT... / NOW!
-	- "Hold DROP to pour!" deck hint, "Machine busy!", server toasts (GameEvent Toast) and Upgraded / DeckUnlocked
+	- "Hold DROP to pour!" deck hint, "Machine busy!", server toasts (GameEvent Toast), level-ups, the floor-unlock
+	  ribbon (GameEvent FloorUnlocked: gem-coloured, slides in 0.15 s, holds 2.5 s) and others' Fx FloorReached toasts
 	Hud.Start()    Hud.setObjective(text?, color?)    Hud.setDropMode("wait" | "now" | nil)    Hud.dropButton
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Ctx = require(script.Parent.Ctx)
@@ -43,7 +45,6 @@ local shownTickets = 0
 local fallActive = false
 local objective: TextLabel? = nil
 local objectiveFrame: Frame? = nil
-local lined: TextLabel? = nil
 local statRows: { [string]: { label: TextLabel, setBar: (number) -> (), bar: Frame, extra: TextLabel } } = {}
 local lastXp: { [string]: number } = {}
 local lastLevel: { [string]: number } = {}
@@ -174,7 +175,7 @@ end
 local function canDrop(): boolean
 	local d = LocalPlayer:GetAttribute("Deck")
 	local c = LocalPlayer:GetAttribute("Carry")
-	return type(d) == "number" and d > 0 and type(c) == "number" and c > 0 and (LocalPlayer:GetAttribute("SlideDeck") or 0) == 0
+	return type(d) == "number" and d > 0 and type(c) == "number" and c > 0
 end
 
 local function buildDrop(gui: ScreenGui)
@@ -313,7 +314,7 @@ local function applyStats(s: any)
 			row.extra.Text = FallMath.fill(Content.Hud.Pumped, pumped)
 			row.extra.TextColor3 = Theme.Colors.Stairs
 		elseif stat == "strength" then
-			row.extra.Text = FallMath.fill(Content.Hud.Carry, tonumber(s.carryCap) or level)
+			row.extra.Text = FallMath.fill(Content.Hud.Carry, tonumber(s.balls) or level)
 			row.extra.TextColor3 = Theme.Colors.TextDim
 		else
 			row.extra.Text = ""
@@ -391,8 +392,61 @@ local function onToast(p: any)
 	Feedback.toast(FallMath.fill(template, params), "info")
 end
 
-local function deckName(d: number): string
-	return if d == 3 then Content.Decks.Top elseif d == 2 then Content.Decks.Mid else Content.Decks.Low
+-- The floor-unlock ribbon (style "Floor-unlock banner"): full width, top third, the floor's gem colour.
+local ribbonToken = 0
+local function floorRibbon(gui: ScreenGui, floor: number)
+	ribbonToken += 1
+	local token = ribbonToken
+	local old = gui:FindFirstChild("FloorRibbon")
+	if old then
+		old:Destroy()
+	end
+	local B = Theme.FloorBanner or { SlideIn = 0.15, Hold = 2.5, EdgeFlash = Theme.Colors.Flash }
+	local color = Ctx.gem(floor)
+	local f = Instance.new("Frame")
+	f.Name = "FloorRibbon"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(-0.6, 0.3)
+	f.Size = UDim2.new(1, 0, 0, 120)
+	f.BackgroundColor3 = UI.PanelColor
+	f.BackgroundTransparency = 0.1
+	f.BorderSizePixel = 0
+	f.ZIndex = 20
+	local stroke = HudKit.stroke(f, color, 4, 0)
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local name = string.upper(Ctx.floorName(floor))
+	local top = Widgets.text(f, FallMath.fill(Content.Training.FloorUnlocked, name), {
+		Position = UDim2.new(0.05, 0, 0, 6),
+		Size = UDim2.new(0.9, 0, 0, 62),
+		TextColor3 = color,
+		ZIndex = 21,
+	}, { max = UI.TextSizes.Big + 16 })
+	top.Font = UI.Font
+	local mult = Ctx.Config.Floors and Ctx.Config.Floors[floor] and Ctx.Config.Floors[floor].Mult or floor
+	local sub = Widgets.text(f, FallMath.fill(Content.Fall.Bin, FallMath.mult(mult)), {
+		Position = UDim2.new(0.05, 0, 0, 70),
+		Size = UDim2.new(0.9, 0, 0, 42),
+		TextColor3 = Theme.Colors.Flash,
+		ZIndex = 21,
+	}, { max = UI.TextSizes.Big })
+	sub.Font = UI.Font
+	f.Parent = gui
+	TweenService:Create(f, TweenInfo.new(B.SlideIn, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
+	Fx.edgeFlash(B.EdgeFlash or Theme.Colors.Flash, 0.4, 0.25)
+	local fxGui = Fx.screen
+	if fxGui then
+		HudKit.confetti(fxGui, 50, { color, Theme.Colors.Gold, Theme.Colors.Flash })
+	end
+	task.delay(B.SlideIn + B.Hold, function()
+		if token ~= ribbonToken or not f.Parent then
+			return
+		end
+		local out = TweenService:Create(f, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(1.6, 0.3) })
+		out.Completed:Once(function()
+			f:Destroy()
+		end)
+		out:Play()
+	end)
 end
 
 -- Build -----------------------------------------------------------------------------------------------------------
@@ -454,17 +508,6 @@ function Hud.Start()
 	of.Parent = gui
 	objectiveFrame = of
 
-	-- LINED UP! (shared)
-	local lu = Widgets.text(gui, Content.Hud.LinedUp, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 104),
-		Size = UDim2.fromOffset(280, 44),
-		TextColor3 = Theme.Colors.Gold,
-		Visible = false,
-	}, { max = UI.TextSizes.Big })
-	lu.Font = UI.Font
-	lined = lu
-
 	buildStats(gui)
 
 	local ub = Widgets.button(gui, Content.Buttons.Upgrades, function()
@@ -506,15 +549,6 @@ function Hud.Start()
 			end)
 		end
 	end)
-	Ctx.on("LinedUp", function(on: boolean)
-		local l = lined
-		if l then
-			l.Visible = on
-			if on then
-				Feedback.pop(l, 1.3)
-			end
-		end
-	end)
 	Ctx.on("State", function(s: any)
 		if type(s) == "table" then
 			applyStats(s)
@@ -528,11 +562,13 @@ function Hud.Start()
 		local level = tonumber(p.level) or 0
 		local row = statRows[p.stat]
 		if p.stat == "strength" then
-			local sub = if level >= 40 then Content.Training.StrengthMax else FallMath.fill(Content.Training.StrengthEffect, tonumber(p.effect) or level)
+			local sub = FallMath.fill(Content.Training.StrengthEffect, tonumber(p.effect) or level)
 			Feedback.banner(FallMath.fill(Content.Training.StrengthUp, level), Theme.Colors.Pink, 2, sub)
+		elseif p.stat == "jump" then
+			local sub = FallMath.fill(Content.Training.JumpEffect, tonumber(p.effect) or 1)
+			Feedback.banner(FallMath.fill(Content.Training.JumpUp, level), Theme.Stats and Theme.Stats.Jump or Theme.Colors.Mint, 2, sub)
 		else
-			local sub = if level >= 41 then Content.Training.SpeedMax else Content.Training.SpeedEffect
-			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2, sub)
+			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2, Content.Training.SpeedEffect)
 			Fx.speedLines()
 		end
 		if row then
@@ -541,11 +577,23 @@ function Hud.Start()
 		end
 		Audio.play("LevelUp", if p.stat == "speed" then 1.12 else 1, 0.8)
 	end)
-	Ctx.on("GE:DeckUnlocked", function(p: any)
-		if type(p) == "table" and type(p.deck) == "number" then
-			Feedback.banner(FallMath.fill(Content.Training.DeckUnlocked, string.upper(deckName(p.deck))), Theme.Colors.Gold, 2.4)
+	Ctx.on("GE:FloorUnlocked", function(p: any)
+		if type(p) == "table" and type(p.floor) == "number" then
+			floorRibbon(gui, p.floor)
 			Audio.play("Unlock", 1, 0.8)
+			Audio.play("Fanfare", 1, 0.6)
 		end
+	end)
+	Ctx.on("GE:JumpUnlocked", function()
+		Feedback.banner(Content.Training.JumpUnlocked, Theme.Stats and Theme.Stats.Jump or Theme.Colors.Mint, 2.2, Content.Onboarding.JumpUnlocked)
+		Audio.play("Unlock", 1.1, 0.8)
+	end)
+	Ctx.on("Fx:FloorReached", function(p: any)
+		if type(p) ~= "table" or p.userId == LocalPlayer.UserId or type(p.floor) ~= "number" then
+			return
+		end
+		local who = Format.name(tostring(p.name or ""), 12)
+		Feedback.toast(FallMath.fill(Content.Announce.FloorReached, { who, string.upper(Ctx.floorName(p.floor)) }), "gold", 3)
 	end)
 	Ctx.on("GE:Toast", onToast)
 	Ctx.on("GE:Busy", function(p: any)
