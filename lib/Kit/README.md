@@ -1,7 +1,19 @@
 # Standard Game Kit (`ReplicatedStorage.Lib.Kit`)
 
-**Status: Server and Shared BUILT** (`Lib.Kit.Server`, `Lib.Kit.Shared`; wire format in `Shared/Protocol.luau`). UI and World: SPEC, in progress. Until a part says
-BUILT, design against this spec but don't `require` the modules.
+**Status: BUILT** (2026-12-09). 65/65 real-server tests pass (`scripts/kitdemo/tests`, slot 5, version 13).
+- `Lib.Kit.Server`: `init` (Start, Test, bindEntryPad), Rounds, Lives, Score, Currency, Shop, Collection, Rarity, Podium,
+  Daily, Social, NextGoal, Net, RateLimit, Store, Handles, Clock, Hooks
+- `Lib.Kit.Shared`: Protocol (the wire format and the Test API, in its header), Theme, Content
+- `Lib.Kit.UI`: Client, RoundHud, Results, Shop, Collection, Leaderboard, Feedback, Daily, Widgets, Format (pure);
+  `lib/HudKit` gained the feedback helpers
+- `Lib.Kit.World`: Lobby (anchors Spawn, ShopStand, CollectionStand, EntryPad, BoardWall.BoardFace, PodiumAnchor), NeonSign, Util
+
+**Known gaps:**
+- The UI has no `Kit.UI.Start` wiring module yet, and the kitdemo client is still an empty bootstrap. Each game wires
+  the UI modules itself for now.
+- Only `UI.Format` is tested headlessly. The UI panels have never run on a real client.
+
+Require the parts directly: there is no `Lib.Kit` init.
 
 Every game gets these for free: configure them, don't rebuild them. Every piece is optional. The look comes from
 the game's `Theme`, and the text from its `Content`.

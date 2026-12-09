@@ -5,3 +5,8 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Characters can take a moment to load after PlayerAdded: use CharacterAdded and WaitForChild("Humanoid") rather than assuming player.Character exists.
 - RemoteEvent arguments can be anything an exploiter sends: type-check, range-check and rate-limit them on the server.
 - Never yield inside a round loop without a timeout; a stuck round is a BLOCKER.
+- Per-player state (owned items, collection, daily) goes only to its owner (an event push plus a Sync pull on load), never into replicated values or attributes everyone can see.
+- Fake test players (UserId < 0) must never reach a real DataStore or OrderedDataStore; give the store an injectable memory backend.
+- lib/Data puts the defaults in its cache before the load finishes: reject every player action until the game's own onLoaded setup is done, or early purchases are lost.
+- Run every timer (rounds, rate limits, cooldowns, daily) through one Clock, so headless tests can step whole rounds in seconds without task.wait.
+- Validate an argument before recording a dedup/event id, or a rejected call uses the id up. When a payout is capped, cap the itemised lines too (add a negative line), not just the total.

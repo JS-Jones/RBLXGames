@@ -18,8 +18,8 @@
 	Format.UIWords                           the extra default words the UI uses (Shop, Hud, Board, Menu, ...)
 
 	Format.payoutLines(coins?, content): { { key, label, amount, text } }
-		Results.coins.lines in a fixed order (Score, Minimum, Winner, Friends, then the rest as sent), zero lines
-		dropped; text = "+N".
+		Results.coins.lines in a fixed order (Score, Minimum, Winner, Friends, then the rest as sent, e.g. a
+		negative "Cap"), zero lines dropped; text = "+N" or "-N".
 	Format.sortBoard(rows): { row }          a sorted copy (rank asc, then score desc, then name)
 	Format.boardView(rows, myId?, max = 5): { row }   the top `max` rows, plus the player's own row (flag you = true)
 	                                         appended if they're outside it. Rows keep their fields; own row has you.
@@ -102,6 +102,7 @@ Format.UIWords = {
 		Duplicate = "Duplicate bonus",
 	},
 	Found = { New = "NEW! {name}", Again = "{name} again" },
+	CoinLines = { Cap = "Round limit" },
 	Ok = { Equip = "Equipped {name}", Unequip = "Unequipped", Claim = "+{reward} {currency}!" },
 }
 
@@ -165,7 +166,7 @@ function Format.short(n: number?): string
 		return one(a / 1e9, "B")
 	elseif a >= 1e6 then
 		return one(a / 1e6, "M")
-	elseif a >= 1e4 then
+	elseif a >= 1e3 then
 		return one(a / 1e3, "K")
 	end
 	return Format.commas(v)

@@ -3,7 +3,7 @@
 Roll: Get the highest score / A dinosaur valley / Pinball / Haunted grey-green / Enemies are invisible until they're close / Size-changing potions
 
 Reuse tags: **Kit** (already in lib/Kit), **Adaptable** (copy and adjust), **Game-specific**.
-Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extracted into `lib/Kit`; once it's done, use the kit version, not this file.
+Paths are relative to `games/001-be-the-pinball/`. "Kit" rows now live in `lib/Kit` (module named in the row): use the kit version, not this file.
 
 **Highlights worth reusing:** a 2D pinball physics sim with a bot player and checks (`shared/Sim`), ball-to-ball PvP and knockouts (`server/Game/Pvp`), a hidden-enemy reveal system with rarity tiers (`server/Game/Ghosts`, `client/Hunt/*`), size potions (`server/Game/Potions`), a crown-steal mechanic (`server/Game/Crown`), neon "aim here" signs (`server/World/NeonSigns`), a full 20-track original audio set (IDs below), and creature models built from primitives (Raptor, Trike, Rex in `shared/Models/Ghosts`).
 
@@ -11,33 +11,33 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/server/Game/Boards.luau` | 100 | Boards: leaderstats (Best, Cycle), the global top 10 and the cycle best (GDD 14; design/contract.md 5.3, 7.5). | Kit (planned) |
-| `src/server/Game/Clock.luau` | 34 | Clock: the only server time source (design/contract.md 5.3). Real = workspace:GetServerTimeNow(); tests use a fake. | Kit (planned) |
-| `src/server/Game/Collection.luau` | 185 | Collection: the Ghost Dino Index, Mastery stars, companions (squad), reactions and the bad-luck counters | Kit (planned) |
+| `src/server/Game/Boards.luau` | 100 | Boards: leaderstats (Best, Cycle), the global top 10 and the cycle best (GDD 14; design/contract.md 5.3, 7.5). | Kit (`Kit.Server.Score`) |
+| `src/server/Game/Clock.luau` | 34 | Clock: the only server time source (design/contract.md 5.3). Real = workspace:GetServerTimeNow(); tests use a fake. | Kit (`Kit.Server.Clock`) |
+| `src/server/Game/Collection.luau` | 185 | Collection: the Ghost Dino Index, Mastery stars, companions (squad), reactions and the bad-luck counters | Kit (`Kit.Server.Collection`) |
 | `src/server/Game/Crown.luau` | 155 | Crown: the cycle leader's crown and the Crown Steal (GDD 12.4; design/contract.md 5.3). | Adaptable |
-| `src/server/Game/Cycle.luau` | 605 | Cycle: the round (rev 4, gdd 26.1; design/contract.md 16.1), built on lib/Rounds: | Kit (planned) |
-| `src/server/Game/Daily.luau` | 189 | Daily: the 7-day login streak and the 3 daily challenges (GDD 17.1-17.2; design/contract.md 5.3). | Kit (planned) |
-| `src/server/Game/Economy.luau` | 160 | Economy: Fossils (GDD 16.1; design/contract.md 5.3). | Kit (planned) |
+| `src/server/Game/Cycle.luau` | 605 | Cycle: the round (rev 4, gdd 26.1; design/contract.md 16.1), built on lib/Rounds: | Kit (`Kit.Server.Rounds`) |
+| `src/server/Game/Daily.luau` | 189 | Daily: the 7-day login streak and the 3 daily challenges (GDD 17.1-17.2; design/contract.md 5.3). | Kit (`Kit.Server.Daily`) |
+| `src/server/Game/Economy.luau` | 160 | Economy: Fossils (GDD 16.1; design/contract.md 5.3). | Kit (`Kit.Server.Currency`) |
 | `src/server/Game/Geo.luau` | 307 | Geo (private to Game): the table geometry the server validators need, read from Shared.Layout (WP-Table, the single | Game-specific |
 | `src/server/Game/Ghosts.luau` | 731 | Ghosts: invisible ghost dinos (GDD 10, 13.5; design/contract.md 5.3, 7.3). Server truth in table coordinates. | Game-specific |
 | `src/server/Game/Hub.luau` | 166 | Hub (private to Game): the Hub remote's actions (design/contract.md 6.3), the ProfileView and the player | Adaptable |
 | `src/server/Game/Lantern.luau` | 56 | Lantern: the private 5 s x-ray look (GDD 15; design/contract.md 5.3). It doesn't reveal anything for others. | Adaptable |
-| `src/server/Game/Lobby.luau` | 80 | Lobby (rev 4, contract 16.2-16.3): wires the terrace props the environment-artist builds. | Kit (planned) |
+| `src/server/Game/Lobby.luau` | 80 | Lobby (rev 4, contract 16.2-16.3): wires the terrace props the environment-artist builds. | Kit (`Kit.World.Lobby + Kit.Server (prompt and entry pad wiring)`) |
 | `src/server/Game/Nest.luau` | 157 | Nest: the eye tunnels and the Egg Nest (GDD 11.3; design/contract.md 5.3, 8.6). The client runs the 3.3 s | Game-specific |
-| `src/server/Game/Net.luau` | 404 | Net: the remotes (design/contract.md 6), sends, and the generic validation every inbound message goes through. | Kit (planned) |
-| `src/server/Game/NextGoal.luau` | 116 | NextGoal (pure): always exactly one goal, never empty (GDD 17.3 with its overrides; design/contract.md 5.3). | Kit (planned) |
+| `src/server/Game/Net.luau` | 404 | Net: the remotes (design/contract.md 6), sends, and the generic validation every inbound message goes through. | Kit (`Kit.Server.Net`) |
+| `src/server/Game/NextGoal.luau` | 116 | NextGoal (pure): always exactly one goal, never empty (GDD 17.3 with its overrides; design/contract.md 5.3). | Kit (`Kit.Server.NextGoal`) |
 | `src/server/Game/Onboarding.luau` | 40 | Onboarding (rev 4, gdd 26.11): game 1 is reduced to one-time client prompts on the account's first round, a 15 s | Adaptable |
-| `src/server/Game/Podium.luau` | 161 | Podium: the top-3 avatars on the cliff podium (GDD 12.3; design/contract.md 5.3). They stay until the next Podium. | Kit (planned) |
+| `src/server/Game/Podium.luau` | 161 | Podium: the top-3 avatars on the cliff podium (GDD 12.3; design/contract.md 5.3). They stay until the next Podium. | Kit (`Kit.Server.Podium`) |
 | `src/server/Game/Potions.luau` | 243 | Potions: flasks on the pedestals, sizes and their timers, GIANT shoves (GDD 11.1-11.2; design/contract.md 5.3). | Adaptable |
 | `src/server/Game/Pvp.luau` | 180 | Pvp (rev 4, gdd 26.5; contract 16.4-16.5): rival bumps, KNOCKOUT and the live round board. | Adaptable |
-| `src/server/Game/Rarity.luau` | 123 | Rarity (pure): rarity and species rolls, Index entry ids and the bad-luck counters (GDD 10.1, 13.5). | Kit (planned) |
-| `src/server/Game/RateLimit.luau` | 67 | RateLimit: per-player token buckets and sliding windows (design/contract.md 5.3, 6.1). | Kit (planned) |
+| `src/server/Game/Rarity.luau` | 123 | Rarity (pure): rarity and species rolls, Index entry ids and the bad-luck counters (GDD 10.1, 13.5). | Kit (`Kit.Server.Rarity`) |
+| `src/server/Game/RateLimit.luau` | 67 | RateLimit: per-player token buckets and sliding windows (design/contract.md 5.3, 6.1). | Kit (`Kit.Server.RateLimit`) |
 | `src/server/Game/Registry.luau` | 534 | Registry: per-player server state (design/contract.md 5.2). Real players and headless fakes (id < 0, player = nil) | Adaptable |
 | `src/server/Game/Rex.luau` | 523 | Rex: the one shared Ghost Rex (GDD 10.6, 12.1; design/contract.md 5.3, 7.3). | Game-specific |
-| `src/server/Game/Save.luau` | 309 | Save: the saved data (GDD 22 + version), migration and the global best board (design/contract.md 5.3). | Kit (planned) |
+| `src/server/Game/Save.luau` | 309 | Save: the saved data (GDD 22 + version), migration and the global best board (design/contract.md 5.3). | Kit (`Kit.Server.Store`) |
 | `src/server/Game/Score.luau` | 118 | Score: every point goes through here (GDD 9, design/contract.md 5.3). The client never sends a point value. | Adaptable |
-| `src/server/Game/Shop.luau` | 114 | Shop: the Fossil Shop (GDD 16.2; design/contract.md 5.3, 6.3). Cosmetic only; every rule checked on the server. | Kit (planned) |
-| `src/server/Game/Social.luau` | 116 | Social: Friend Boost (GDD 14; design/contract.md 5.3). Friendships are checked once per pair in a pcall and cached. | Kit (planned) |
+| `src/server/Game/Shop.luau` | 114 | Shop: the Fossil Shop (GDD 16.2; design/contract.md 5.3, 6.3). Cosmetic only; every rule checked on the server. | Kit (`Kit.Server.Shop`) |
+| `src/server/Game/Social.luau` | 116 | Social: Friend Boost (GDD 14; design/contract.md 5.3). Friendships are checked once per pair in a pcall and cached. | Kit (`Kit.Server.Social`) |
 | `src/server/Game/Sys.luau` | 11 | Sys (private to Game): late-bound references to the peer systems, filled by Game/init before anything runs. | Game-specific |
 | `src/server/Game/TableRules.luau` | 761 | TableRules: one player's game on the server (GDD 5.6-5.10, 8, 9, 19; design/contract.md 5.3). | Game-specific |
 | `src/server/Game/Track.luau` | 181 | Track: validates ball reports and keeps a short history per player (GDD 19, design/contract.md 5.3). | Adaptable |
@@ -50,14 +50,14 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 | `src/server/World/Haunts.luau` | 98 | World/Haunts: ambient ghosts lurking on the cliff ledges, watching the table (owner: environment-artist). | Adaptable |
 | `src/server/World/Lamps.luau` | 138 | World/Lamps: lit table detail so the playfield never looks like flat green at rest (owner: environment-artist). | Adaptable |
 | `src/server/World/Landmark.luau` | 181 | World/Landmark: "the Old Bones", a colossal fossil Rex skeleton sprawled over the north ridge of the far valley | Adaptable |
-| `src/server/World/Lobby.luau` | 267 | World/Lobby: the Rim terrace lobby (GDD 26.3; owner: environment-artist). Avatars walk here, overlooking the table, | Kit (planned) |
-| `src/server/World/NeonSigns.luau` | 204 | World/NeonSigns: the table's live Neon signs (GDD 26.9; owner: environment-artist). Built at their UNLIT resting | Kit (planned) |
+| `src/server/World/Lobby.luau` | 267 | World/Lobby: the Rim terrace lobby (GDD 26.3; owner: environment-artist). Avatars walk here, overlooking the table, | Kit (`Kit.World.Lobby`) |
+| `src/server/World/NeonSigns.luau` | 204 | World/NeonSigns: the table's live Neon signs (GDD 26.9; owner: environment-artist). Built at their UNLIT resting | Kit (`Kit.World.NeonSign`) |
 | `src/server/World/Rim.luau` | 250 | World/Rim: the back cliff behind the top rail (owner: environment-artist). | Adaptable |
 | `src/server/World/Rooms.luau` | 297 | World/Rooms: the places no play camera sees (owner: environment-artist). | Adaptable |
-| `src/server/World/Signs.luau` | 130 | World/Signs: world signs with Content.Signs text (owner: environment-artist). | Kit (planned) |
+| `src/server/World/Signs.luau` | 130 | World/Signs: world signs with Content.Signs text (owner: environment-artist). | Kit (`Kit.World.NeonSign`) |
 | `src/server/World/Sky.luau` | 76 | World/Sky: applies Theme.Lighting.Base to Lighting (owner: environment-artist). | Adaptable |
 | `src/server/World/Table.luau` | 628 | World/Table: the tilted pinball table on the GDD 4.3 geometry (owner: environment-artist). | Game-specific |
-| `src/server/World/Util.luau` | 325 | World/Util: shared helpers for the World builders (owner: environment-artist). | Kit (planned) |
+| `src/server/World/Util.luau` | 325 | World/Util: shared helpers for the World builders (owner: environment-artist). | Kit (`Kit.World.Util`) |
 | `src/server/World/Valley.luau` | 544 | World/Valley: the canyon around the table (owner: environment-artist). | Game-specific |
 | `src/server/World/init.luau` | 147 | World: builds Rumbletooth Valley and the Ghost Rex pinball table (owner: environment-artist). | Game-specific |
 
@@ -73,7 +73,7 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 | `src/shared/Models/Rim.luau` | 161 | Models/Rim: the Podium, the cliff boards and signs. WORLD-UPRIGHT, pivot at the base centre (y = 0), | Adaptable |
 | `src/shared/Models/Scenery.luau` | 194 | Models/Scenery: the valley kit. WORLD-UPRIGHT, pivot at the base centre (y = 0), deterministic per seed. | Adaptable |
 | `src/shared/Models/TableKit.luau` | 564 | Models/TableKit: the pinball table pieces, built in TABLE-LOCAL space: | Adaptable |
-| `src/shared/Models/Util.luau` | 203 | Models/Util: shared helpers for the model builders (internal; other modules use Models/init). | Kit (planned) |
+| `src/shared/Models/Util.luau` | 203 | Models/Util: shared helpers for the model builders (internal; other modules use Models/init). | Kit (`Kit.World.Util`) |
 | `src/shared/Models/init.luau` | 92 | Models: every builder for Be the Pinball: Ghost Rex (owner: modeler). Contract section 10, style.md "Model list". | Game-specific |
 
 ## Shared logic, config and content
@@ -88,7 +88,7 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 | `src/shared/Content.luau` | 659 | Content: every player-facing string in "Be the Pinball: Ghost Rex" (owner: narrative-designer). | Game-specific |
 | `src/shared/HuntWire.luau` | 87 | HuntWire: the per-viewer ghost frame (design/contract.md 3.8). Owner: gameplay-engineer WP-Server. | Game-specific |
 | `src/shared/Layout.luau` | 525 | Layout: all table geometry as data (GDD 4.3 and 4.4; design/contract.md 3.2 and 9). One source of truth for the | Adaptable |
-| `src/shared/Protocol.luau` | 260 | Protocol: remote names, Play kinds, Hub actions, server event names and the shared payload types | Kit (planned) |
+| `src/shared/Protocol.luau` | 260 | Protocol: remote names, Play kinds, Hub actions, server event names and the shared payload types | Kit (`Kit.Shared.Protocol`) |
 | `src/shared/Sim/Bot.luau` | 301 | Sim/Bot: the bot-play harness (design/contract.md 12.2; the Producer's M1 "feels good" proxy). | Adaptable |
 | `src/shared/Sim/Checks.luau` | 1131 | Sim/Checks: the M1 table acceptance checks as functions (GDD 2.2; design/contract.md 12.1). | Adaptable |
 | `src/shared/Sim/Collide.luau` | 274 | Sim/Collide: collision primitives and the broadphase for the 2D table sim (internal to Sim, also used by | Adaptable |
@@ -100,7 +100,7 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/client/Bus.luau` | 112 | Bus: the one client event bus (design/contract.md 4.1). Owner: gameplay-engineer (WP-Table). | Kit (planned) |
+| `src/client/Bus.luau` | 112 | Bus: the one client event bus (design/contract.md 4.1). Owner: gameplay-engineer (WP-Table). | Kit (`Kit.UI.Client`) |
 | `src/client/Hunt/Flasks.luau` | 193 | Hunt/Flasks: the flasks on the potion pedestals (GDD 11.1; design/contract.md 4.4), built from the GameState | Game-specific |
 | `src/client/Hunt/Ghosts.luau` | 397 | Hunt/Ghosts: revealed (and lantern-lit) ghost models, the world reveal burst, and the own ball's reveal and catch | Game-specific |
 | `src/client/Hunt/Lantern.luau` | 35 | Hunt/Lantern: the private 5 s look (GDD 15; design/contract.md 4.4). On the own `LanternUse` the server includes | Game-specific |
@@ -123,23 +123,23 @@ Paths are relative to `games/001-be-the-pinball/`. "Kit (planned)" = being extra
 | `src/client/Table/init.luau` | 627 | TableClient: the table runtime on each client (design/contract.md 4.2). Owner: gameplay-engineer (WP-Table). | Game-specific |
 | `src/client/UI/Ambient.luau` | 544 | UI.Ambient: the client loop for the ambient ghosts on the cliff ledges (environment-artist, round-1 F02). | Adaptable |
 | `src/client/UI/Audio.luau` | 1084 | UI.Audio: the ONLY module that plays sound (contract 2.1, 4.5; design/audio.md). | Adaptable |
-| `src/client/UI/Board.luau` | 155 | UI.Board: the live round mini-board (GDD 26.5; contract 16.5), the 6th always-on HUD item. | Kit (planned) |
-| `src/client/UI/Boards.luau` | 314 | UI.Boards: the cliff board displays (contract 4.5 and 9; story.md "Cliff boards"). One SurfaceGui per board in | Kit (planned) |
+| `src/client/UI/Board.luau` | 155 | UI.Board: the live round mini-board (GDD 26.5; contract 16.5), the 6th always-on HUD item. | Kit (`Kit.UI.Leaderboard`) |
+| `src/client/UI/Boards.luau` | 314 | UI.Boards: the cliff board displays (contract 4.5 and 9; story.md "Cliff boards"). One SurfaceGui per board in | Kit (`Kit.UI.Leaderboard`) |
 | `src/client/UI/Ctx.luau` | 519 | UI.Ctx: shared state and plumbing for every UI module (client only). | Adaptable |
 | `src/client/UI/Events.luau` | 857 | UI.Events: maps gameplay events to text and screen juice (story.md "Event -> Content key map", GDD 7 shake table). | Adaptable |
-| `src/client/UI/Feed.luau` | 492 | UI.Feed: every transient text layer (style.md "Banners", story.md "Text placement rules"). | Kit (planned) |
-| `src/client/UI/Format.luau` | 86 | UI.Format: pure text helpers for the UI (no services, no LocalPlayer; safe on a headless server). | Kit (planned) |
-| `src/client/UI/Hub.luau` | 972 | UI.Hub: the results hub card (GDD 17.5, style.md "Results hub card"), by onboarding stage: | Kit (planned) |
+| `src/client/UI/Feed.luau` | 492 | UI.Feed: every transient text layer (style.md "Banners", story.md "Text placement rules"). | Kit (`Kit.UI.Feedback`) |
+| `src/client/UI/Format.luau` | 86 | UI.Format: pure text helpers for the UI (no services, no LocalPlayer; safe on a headless server). | Kit (`Kit.UI.Format`) |
+| `src/client/UI/Hub.luau` | 972 | UI.Hub: the results hub card (GDD 17.5, style.md "Results hub card"), by onboarding stage: | Kit (`Kit.UI.Results`) |
 | `src/client/UI/Hud.luau` | 758 | UI.Hud: the always-on HUD (style.md "The mobile HUD: exactly 5 always-on items"). This module owns 3 of the 5: | Adaptable |
-| `src/client/UI/Index.luau` | 434 | UI.Index: the Ghost Index panel (GDD 13.1-13.4, style.md "Index panel"): a modal 88% x 86%, 2 rows x 7 cards | Kit (planned) |
+| `src/client/UI/Index.luau` | 434 | UI.Index: the Ghost Index panel (GDD 13.1-13.4, style.md "Index panel"): a modal 88% x 86%, 2 rows x 7 cards | Kit (`Kit.UI.Collection`) |
 | `src/client/UI/Intro.luau` | 212 | UI.Intro: the title card over the intro swoop (story.md "Intro", GDD 18.2). Table/Intro owns the camera swoop and | Adaptable |
-| `src/client/UI/Juice.luau` | 312 | UI.Juice: screen juice (contract 4.5). Camera effects go through TableClient (only Table/Camera writes the camera). | Kit (planned) |
-| `src/client/UI/Kit.luau` | 362 | UI.Kit: themed building blocks on top of Lib.HudKit, using only Theme.UI tokens (style.md "UI look"). | Kit (planned) |
+| `src/client/UI/Juice.luau` | 312 | UI.Juice: screen juice (contract 4.5). Camera effects go through TableClient (only Table/Camera writes the camera). | Kit (`Kit.UI.Feedback`) |
+| `src/client/UI/Kit.luau` | 362 | UI.Kit: themed building blocks on top of Lib.HudKit, using only Theme.UI tokens (style.md "UI look"). | Kit (`Kit.UI.Widgets`) |
 | `src/client/UI/LightingFx.luau` | 136 | UI.LightingFx: tweens Theme.Lighting.Phases on CyclePhase (style.md "Atmosphere, ColorCorrection, Bloom per phase"). | Adaptable |
 | `src/client/UI/Reveal.luau` | 520 | UI.Reveal: the reveal escalation's screen side (GDD 10.5, style.md "Rarity nameplates" and "Reveal escalation | Adaptable |
-| `src/client/UI/Round.luau` | 317 | UI.Round: the round UI (GDD 26.1-26.3, contract 16). Plain step 1; the results card polish comes later. | Kit (planned) |
-| `src/client/UI/Shop.luau` | 445 | UI.Shop: the Fossil Shop panel (GDD 16.2, style.md "Fossil Shop panel"). ORBS and TRAILS tabs; each card has a 3D | Kit (planned) |
-| `src/client/UI/Streak.luau` | 223 | UI.Streak: the daily chest popup (GDD 17.1). Shown on the hub (from stage 2) when ProfileView.streak.claimable. | Kit (planned) |
+| `src/client/UI/Round.luau` | 317 | UI.Round: the round UI (GDD 26.1-26.3, contract 16). Plain step 1; the results card polish comes later. | Kit (`Kit.UI.RoundHud`) |
+| `src/client/UI/Shop.luau` | 445 | UI.Shop: the Fossil Shop panel (GDD 16.2, style.md "Fossil Shop panel"). ORBS and TRAILS tabs; each card has a 3D | Kit (`Kit.Server.Shop`) |
+| `src/client/UI/Streak.luau` | 223 | UI.Streak: the daily chest popup (GDD 17.1). Shown on the hub (from stage 2) when ProfileView.streak.claimable. | Kit (`Kit.UI.Daily`) |
 | `src/client/UI/init.luau` | 120 | UI: every screen-space UI, the cliff boards, screen juice, lighting phases and all sound (contract 4.5). | Adaptable |
 
 ## Server bootstrap

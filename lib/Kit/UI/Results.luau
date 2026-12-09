@@ -254,10 +254,10 @@ function Results.show(res: Map)
 			if my ~= token or not m.isOpen() then
 				return
 			end
-			local row, amt = lineRow(i, line.label, C.Coin)
+			local row, amt = lineRow(i, line.label, if line.amount < 0 then C.Bad else C.Coin)
 			HudKit.pop(row, 1.15)
 			HudKit.countUp(amt, 0, line.amount, 0.35, function(n: number): string
-				return "+" .. Format.commas(n)
+				return (if n >= 0 then "+" else "") .. Format.commas(n)
 			end)
 			ctx.sound("Coin")
 			task.wait(settings.lineDelay or 0.45)

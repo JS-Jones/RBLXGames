@@ -14,3 +14,15 @@ The Producer writes each game's file in Phase 8: run `python3 scripts/catalog.py
 | Game | Genre | Notable reusable elements |
 |---|---|---|
 | [001 Be the Pinball](001-be-the-pinball.md) | Pinball + collection | 2D pinball sim and bot, ball PvP and knockouts, hidden-enemy reveal with rarity tiers, size potions, crown steal, neon signs, 20 original audio tracks, primitive dinosaur models |
+
+## The Standard Game Kit (`lib/Kit`, BUILT)
+
+Check the kit first; it replaces the "Kit" rows in each game's file. The full API is in each module's header, and the
+wire format and Test API are in `lib/Kit/Shared/Protocol.luau`. A working example is `scripts/kitdemo` (65 real-server tests).
+
+| Part | Modules | Use it for |
+|---|---|---|
+| `Lib.Kit.Server` | Rounds, Lives, Score, Currency, Shop, Collection, Rarity, Podium, Daily, Social, NextGoal, Net, RateLimit, Store, Handles, Clock | Lobby → countdown → round → results loop; lives and OUT; leaderstats, round board, top 10; coins with a minimum payout and cap; skins, trails and abilities; rarity collection with equip slots; podium; daily streak; friend bonus; validated, rate-limited remotes (add the game's own with `Net.define`); fake handles and a stepped clock for headless tests |
+| `Lib.Kit.Shared` | Protocol, Theme, Content | Remote, action, event and attribute names; default look and text to override |
+| `Lib.Kit.UI` | Client, RoundHud, Results, Shop, Collection, Leaderboard, Feedback, Daily, Widgets, Format | Client state cache and actions; HUD, results card, shop and collection panels, live board (HUD and lobby SurfaceGui), juice. No `Start` wiring module yet |
+| `Lib.Kit.World` | Lobby, NeonSign, Util | Lobby with named anchors (Spawn, ShopStand, CollectionStand, EntryPad, BoardWall.BoardFace, PodiumAnchor, podium steps); "aim here" neon signs |
