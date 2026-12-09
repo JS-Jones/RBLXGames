@@ -119,7 +119,8 @@ Bonus `1 + 0.5·S` on Tickets and on all training XP. Public `Supersize` (name-t
 
 ### 1.12 Leaderstats and boards
 `Game/Stats` owns the IntValues **Tickets**, **Best Drop** and **Floor** (the highest unlocked floor number); kit
-leaderstats stay `{}`. Best Drop via `Score.commitBest` (M1 rule kept). The Top-10 **Biggest Drops** wall reads KitState `Top`.
+leaderstats stay `{}`. Best Drop via `Score.commitBest` (M1 rule kept). The Top-10 **Biggest Drops** wall reads KitState `Top`;
+`Game/Boards` adds **Highest Floor** and **Supersize** (ODS, memory for fakes): JSON in `RS.GameBoards.Floor` / `.Supersize`.
 The balance is never clamped; only the **int64 sinks** are: leaderstat IntValues and the ODS write clamp to `2^53`.
 
 ## 2. Reuse
@@ -169,7 +170,8 @@ Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction =
   binMult = { number } --[[11 = bin × BinPower, the bin labels]], topFloor: number, visited: number, -- bitset
   tutorial: number, supersize: number, supersizeCost: number, bonus = { tickets: number, xp: number },
   charges = { lucky: number, burst: boolean, split: boolean }, stats = { drops, balls, jackpots, rings },
-  best: number, goal = { kind: string, id: string?, progress: number, target: number } }
+  best: number, afk: number, pendingJackpot: number,
+  goal = { kind: "Upgrade"|"Floor"|"Ability"|"Supersize"|"Best", id: string?, progress: number, target: number } }
 ```
 
 ### 4.3 `Balls` wire (`Shared/Wire`, little-endian; times are offsets from the ball's f64 t0)
@@ -386,7 +388,7 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
 5. Tutorial rev 4.
 **Deleted:** LINED UP, OpenChance/kick-out, Pay.Gold, StackBonus, trip 2-4 gates, the carry/stat caps, their M1 tests.
 **4B-2 (server built, GE 16):** Super Jump + pads, 12 stations + `Train`, Kit Shop skins/trails + 5 abilities, Hype/FEVER, the slide.
-**4B-3 Events, prestige, polish:** Golden Hour (Rounds), Supersize, Daily, Social,
+**4B-3 (server built, GE 17):** Golden Hour (Rounds), Supersize, Daily, Social,
 NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally colours, music, store art.
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
