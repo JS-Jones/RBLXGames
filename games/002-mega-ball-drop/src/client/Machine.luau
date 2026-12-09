@@ -33,6 +33,7 @@ local cup: Model? = nil
 local cupBase: CFrame? = nil
 local ring: Model? = nil
 local ringBase: CFrame? = nil
+local ringParts: { BasePart } = {}
 local lastLaneX: number? = nil
 local lined = false
 local cupHighlight: Highlight? = nil
@@ -303,14 +304,13 @@ local function step(dt: number)
 		r:PivotTo(CFrame.new(x, rb.Position.Y, rb.Position.Z) * rb.Rotation)
 		-- Blink during the 3 s warning before a move.
 		local moveAt = a.RingMoveAt
-		local primary = r.PrimaryPart
-		if primary then
-			if type(moveAt) == "number" and now > moveAt - 3 and now < moveAt then
-				blinkT += dt
-				primary.LocalTransparencyModifier = if (blinkT * 6) % 2 < 1 then 0.7 else 0
-			else
-				primary.LocalTransparencyModifier = 0
-			end
+		local blinking = type(moveAt) == "number" and now > moveAt - 3 and now < moveAt
+		if blinking then
+			blinkT += dt
+		end
+		local mod = if blinking and (blinkT * 6) % 2 < 1 then 0.7 else 0
+		for _, part in ringParts do
+			part.LocalTransparencyModifier = mod
 		end
 	end
 	-- LINED UP (shared)
@@ -370,6 +370,12 @@ local function index(m: Instance)
 	if gr and gr:IsA("Model") then
 		ring = gr
 		ringBase = gr:GetPivot()
+		table.clear(ringParts)
+		for _, d in gr:GetDescendants() do
+			if d:IsA("BasePart") and (d == gr.PrimaryPart or string.find(d.Name, "Segment", 1, true)) then
+				table.insert(ringParts, d)
+			end
+		end
 		ringHighlight = highlight(gr, Theme.Colors.Flash)
 	end
 end
