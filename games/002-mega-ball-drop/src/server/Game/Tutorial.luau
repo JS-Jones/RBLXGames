@@ -174,6 +174,7 @@ function Tutorial.searchStep(job: any): any?
 		ring = Ctx.sys.Machine.attrs,
 		cup = Ctx.sys.Machine.attrs,
 		steer = steer,
+		jackpotChance = 1, -- tutorial balls always open the cup
 	})
 	local sc, ok = score(st.goal, path, targetBin)
 	if sc > st.bestScore then

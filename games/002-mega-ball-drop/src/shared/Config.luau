@@ -95,6 +95,12 @@ Config.Cup = {
 	XMax = 48,
 	Speed = 2.4,
 	LinedUp = 6, -- |cupX - ringX| <= this = "LINED UP!"
+	-- gdd §8.1 rev 2: a gold ball in the cup opens it with this chance per deck (Low, Mid, Top); a failed roll kicks it
+	-- out. Tuned by QA odds (tests/30): timed 1/15-25, untimed <= 1/150 on every deck.
+	OpenChance = { 0.22, 0.52, 0.9 },
+	GoldenHourMult = 1.5, -- Golden Hour multiplies the chance (cap 1)
+	KickUp = 25,
+	KickSide = 8,
 }
 
 Config.Pay = {

@@ -3,12 +3,12 @@
 	Wire: the `Balls` remote's buffer format (owner: gameplay-engineer; contract §4.2). Pure.
 
 	Wire.encode({ BallMsg }): buffer      Wire.decode(buffer): { BallMsg }      Wire.size(msgs): number (bytes)
-	BallMsg = { t0 (server time, f64), ballId, owner (UserId), dropId, deck, gold, jackpot, nearMiss, bin,
+	BallMsg = { t0 (server time, f64), ballId, owner (UserId), dropId, deck, gold, jackpot, nearMiss, kicked, bin,
 	            landT (s after t0), pay, pegPts, events: { PathEvent } }
 	PathEvent = { t (s after t0), x, y, vx, vy, ax, kind, id }   (kinds: Shared/Sim Sim.Kinds)
 
 	Layout (little-endian): u16 count, then per ball
-		f64 t0, u32 ballId, f64 owner, u32 dropId, u8 deck, u8 flags (1 gold, 2 jackpot, 4 nearMiss), u8 bin,
+		f64 t0, u32 ballId, f64 owner, u32 dropId, u8 deck, u8 flags (1 gold, 2 jackpot, 4 nearMiss, 8 kicked = the cup kicked a gold ball out: "SO CLOSE!"), u8 bin,
 		f32 landT, f64 pay, f32 pegPts, u8 nEvents   (45 bytes)
 		per event (15 bytes): u16 t (1/4 ms units, so up to 16.38 s), i16 x and y (1/200 stud), i16 vx and vy
 		(1/200 stud/s), i16 ax (1/100 stud/s^2), u8 kind, u16 id
@@ -28,6 +28,7 @@ export type BallMsg = {
 	gold: boolean,
 	jackpot: boolean,
 	nearMiss: boolean,
+	kicked: boolean?,
 	bin: number,
 	landT: number,
 	pay: number,
@@ -68,7 +69,7 @@ function Wire.encode(msgs: { BallMsg }): buffer
 		buffer.writef64(b, o + 12, m.owner)
 		buffer.writeu32(b, o + 20, m.dropId % 4294967296)
 		buffer.writeu8(b, o + 24, m.deck)
-		buffer.writeu8(b, o + 25, (if m.gold then 1 else 0) + (if m.jackpot then 2 else 0) + (if m.nearMiss then 4 else 0))
+		buffer.writeu8(b, o + 25, (if m.gold then 1 else 0) + (if m.jackpot then 2 else 0) + (if m.nearMiss then 4 else 0) + (if m.kicked then 8 else 0))
 		buffer.writeu8(b, o + 26, m.bin)
 		buffer.writef32(b, o + 27, m.landT)
 		buffer.writef64(b, o + 31, m.pay)
@@ -115,6 +116,7 @@ function Wire.decode(b: buffer): { BallMsg }
 			gold = bit32.band(flags, 1) ~= 0,
 			jackpot = bit32.band(flags, 2) ~= 0,
 			nearMiss = bit32.band(flags, 4) ~= 0,
+			kicked = bit32.band(flags, 8) ~= 0,
 			bin = buffer.readu8(b, o + 26),
 			landT = buffer.readf32(b, o + 27),
 			pay = buffer.readf64(b, o + 31),

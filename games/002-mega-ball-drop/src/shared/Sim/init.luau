@@ -12,16 +12,17 @@
 		(kind 11, id 0) at cfg.Sim.KeyHz; the first free step after contact records an anchor Key (kind 11, id 1).
 		Steering (tutorial) changes ax only at SteerHz ticks, each recorded as an anchor Key, so paths stay exact.
 	Sim.compiled(layout, cfg): Collide.Broadphase   cached per layout table
-	Sim.Kinds   { Spawn 1, Peg 2, Wall 3, Kicker 4, RingPass 5, CupRim 6, Jackpot 7, Land 8, Nudge 9, Settle 10, Key 11 }
+	Sim.Kinds   { Spawn 1, Peg 2, Wall 3, Kicker 4, RingPass 5, CupRim 6, Jackpot 7, Land 8, Nudge 9, Settle 10, Key 11, Kicked 12 }
 
 	DropParams = { deck, x, t0, seed, goldEligible,
 		ring: { laneX, width } | workspace-style attrs { RingLane, RingNextLane, RingMoveAt, RingWidth } | nil,
 		cup: { x0, dir, speed, t0 } | attrs { CupT0, CupX0, CupDir, CupSpeed, CupNextAt?, CupNextSpeed? } | nil,
-		upgrades?, steer: Steer? }
+		upgrades?, steer: Steer?, jackpotChance: number? (default Config.Cup.OpenChance[deck]) }
 	Steer = { ringX: number?, targetX: number?, targetCup: boolean?, accel: number }
 	BallPath = { events, bin, landT, hits, gold, jackpot, nearMiss, nudges, settled, out, ringT? }
 	Rules: only gold balls collide with the cup; a gold ball whose centre is inside the opening below
-	cfg.Cup.JackpotY is a JACKPOT; a rim touch without a jackpot is a near miss. Stuck (speed < StuckSpeed) for
+	cfg.Cup.JackpotY rolls the cup's open chance: success = JACKPOT, failure = a Kicked event (kind 12: up KickUp,
+	+-KickSide sideways, the cup no longer collides) and the ball lands normally (gold x3, kicked = true); a rim touch without a jackpot is a near miss. Stuck (speed < StuckSpeed) for
 	NudgeAt s -> a Nudge; alive at SettleAt s (or at the MaxEvents cap) -> Settle into the nearest bin.
 ]]
 
@@ -30,7 +31,7 @@ local Motion = require(script.Parent.Motion)
 
 local Sim = {}
 
-Sim.Kinds = { Spawn = 1, Peg = 2, Wall = 3, Kicker = 4, RingPass = 5, CupRim = 6, Jackpot = 7, Land = 8, Nudge = 9, Settle = 10, Key = 11 }
+Sim.Kinds = { Spawn = 1, Peg = 2, Wall = 3, Kicker = 4, RingPass = 5, CupRim = 6, Jackpot = 7, Land = 8, Nudge = 9, Settle = 10, Key = 11, Kicked = 12 }
 local K = Sim.Kinds
 
 export type PathEvent = Motion.PathEvent
@@ -45,6 +46,7 @@ export type DropParams = {
 	cup: { [string]: any }?,
 	upgrades: { [string]: number }?,
 	steer: Steer?,
+	jackpotChance: number?,
 }
 export type BallPath = {
 	events: { PathEvent },
@@ -56,6 +58,7 @@ export type BallPath = {
 	nearMiss: boolean,
 	nudges: number,
 	settled: boolean,
+	kicked: boolean,
 	out: boolean,
 	ringT: number?,
 }
@@ -146,6 +149,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		nearMiss = false,
 		nudges = 0,
 		settled = false,
+		kicked = false,
 		out = false,
 		ringT = nil,
 	}
@@ -157,6 +161,8 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local goldEligible = p.goldEligible
 	local ringPassed = false
 	local minY = y
+	local cupLive = true
+	local jackpotChance = p.jackpotChance or (C.OpenChance[p.deck] or 1)
 	local freeSteps = 0
 	local progressT = 0
 
@@ -280,7 +286,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					end
 				end
 			end
-			if path.gold and cup then
+			if path.gold and cup and cupLive then
 				local cx = cup(t0 + t)
 				for side = -1, 1, 2 do
 					local wx = cx + side * (C.Opening / 2 + C.WallRadius)
@@ -306,14 +312,23 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		end
 
 		-- jackpot: a gold ball's centre inside the cup opening, below JackpotY
-		if path.gold and cup then
+		if path.gold and cup and cupLive then
 			local cx = cup(t0 + t)
 			if math.abs(x - cx) < C.Opening / 2 and y < C.JackpotY and y > C.WallBottom - R then
-				path.jackpot = true
-				path.nearMiss = false
-				emit(K.Jackpot, layout.binAt(x))
-				finish(K.Land)
-				break
+				if rng:NextNumber() < jackpotChance then
+					path.jackpot = true
+					path.nearMiss = false
+					emit(K.Jackpot, layout.binAt(x))
+					finish(K.Land)
+					break
+				end
+				-- the open roll failed: the cup kicks the ball out (it still lands gold, x3) - "SO CLOSE!"
+				cupLive = false
+				path.kicked = true
+				path.nearMiss = true
+				vx = (rng:NextNumber() * 2 - 1) * C.KickSide
+				vy = C.KickUp
+				emit(K.Kicked, 0)
 			end
 		end
 

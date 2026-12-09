@@ -12,7 +12,8 @@
 	                                                  honouring a scheduled CupNextAt / CupNextSpeed change
 	Motion.ringAt(attrs, t): (laneX: number?, width)  laneX nil inside the move window (MoveAt .. MoveAt + SlideTime)
 	Motion.ringDrawX(attrs, t): number                where to DRAW the ring (slides between lanes in the window)
-	Motion.linedUp(t, attrs?): boolean                |cupX - ringX| <= Config.Cup.LinedUp (attrs default: workspace)
+	Motion.linedUp(t, attrs?, deck?): boolean         |cupX - ringX| <= Config.Cup.LinedUp (attrs default: workspace);
+	                                                  pass the player's deck for the PREDICTIVE cue (cup at t + Arrive[deck])
 	Motion.attrs(): { [string]: any }                 workspace:GetAttributes()
 	Motion.slidePos(deck, dt): (Vector3, boolean)     the rider's HRP along Layout.Slides[deck] (done = true at the end)
 	Motion.sample(msg, t): (x, y, landed)             a Wire BallMsg at server time t (see the rules below)
@@ -112,13 +113,15 @@ function Motion.attrs(): { [string]: any }
 	return workspace:GetAttributes()
 end
 
-function Motion.linedUp(t: number, attrs: { [string]: any }?): boolean
+function Motion.linedUp(t: number, attrs: { [string]: any }?, deck: number?): boolean
 	local a = attrs or Motion.attrs()
 	local lx = Motion.ringAt(a, t)
 	if lx == nil then
 		return false
 	end
-	return math.abs(Motion.cupAt(a, t) - lx) <= Config.Cup.LinedUp
+	-- with a deck: PREDICTIVE (the cup where it will be when a ball poured now reaches it)
+	local lead = if deck then Config.Tutorial.Arrive[deck] or 0 else 0
+	return math.abs(Motion.cupAt(a, t + lead) - lx) <= Config.Cup.LinedUp
 end
 
 -- Slide paths: cumulative lengths cached per deck.

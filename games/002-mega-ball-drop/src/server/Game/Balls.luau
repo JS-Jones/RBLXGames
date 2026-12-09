@@ -42,6 +42,15 @@ local rng = Random.new()
 
 Balls.stats = { sent = 0, bytes = 0, packets = 0, simMs = 0, sims = 0 }
 
+-- the cup's open chance for a deck (Golden Hour x1.5, cap 1; tutorial balls pass 1 themselves)
+function Balls.openChance(deck: number): number
+	local c = Config.Cup.OpenChance[deck] or 1
+	if workspace:GetAttribute("GoldenHour") == true then
+		c *= Config.Cup.GoldenHourMult
+	end
+	return math.min(1, c)
+end
+
 local function upgradesOf(h: any): { [string]: number }
 	local d = Ctx.data(h)
 	if d then
@@ -77,6 +86,7 @@ function Balls.toMsg(path: any, p: any, owner: number, dropId: number, ballId: n
 		gold = path.gold,
 		jackpot = path.jackpot,
 		nearMiss = path.nearMiss,
+		kicked = path.kicked,
 		bin = path.bin,
 		landT = path.landT,
 		pay = pay,
@@ -304,6 +314,7 @@ local function runJob(job: any): boolean
 			goldEligible = not job.drop.gold,
 			ring = Ctx.sys.Machine.attrs,
 			cup = Ctx.sys.Machine.attrs,
+			jackpotChance = Balls.openChance(job.deck),
 		})
 	end)
 	if not ok then

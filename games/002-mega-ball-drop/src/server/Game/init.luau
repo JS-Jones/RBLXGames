@@ -185,6 +185,7 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 		avgEvents = 0,
 		msPerBall = 0,
 		nearMiss = 0,
+		kicked = 0,
 	}
 	local count = 0
 	local t0c = os.clock()
@@ -200,6 +201,8 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 			x = o.x or (rng:NextNumber() * 2 - 1) * Config.Rail.XMax
 		end
 		cupX = math.clamp(cupX, Config.Cup.XMin, Config.Cup.XMax)
+		-- timed = poured on the predictive LINED UP cue: the cup is within LinedUp of the lane when the ball arrives
+		local cupT0 = if o.timed then Config.Tutorial.Arrive[deck] or 0 else 0
 		local cupDir = if rng:NextNumber() < 0.5 then -1 else 1
 		local railDir = if rng:NextNumber() < 0.5 then -1 else 1
 		local dropGold, dropJackpot, dropNear = false, false, false
@@ -212,13 +215,15 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 				seed = rng:NextInteger(1, 1073741823),
 				goldEligible = not dropGold,
 				ring = { laneX = laneX, width = o.ringWidth or Config.Ring.Width },
-				cup = { x0 = cupX, dir = cupDir, speed = o.cupSpeed or Config.Cup.Speed, t0 = 0 },
+				cup = { x0 = cupX, dir = cupDir, speed = o.cupSpeed or Config.Cup.Speed, t0 = cupT0 },
 				upgrades = up,
+				jackpotChance = o.jackpotChance,
 			}, 0, up)
 			count += 1
 			dropGold = dropGold or msg.gold
 			dropJackpot = dropJackpot or msg.jackpot
 			dropNear = dropNear or msg.nearMiss
+			res.kicked += if msg.kicked then 1 else 0
 			res.avgBin += Config.Bins.Mult[msg.bin]
 			res.binHist[msg.bin] += 1
 			res.avgHits += msg.hits
@@ -415,7 +420,7 @@ function Test.runTrip(h: any, deck: number, o: { [string]: any }?): any
 		while t < 180 do
 			local now = Ctx.now()
 			local lx = Machine.laneX(now)
-			if lx and Machine.linedUp(now) and math.abs(Trips.railX(p, now) - lx) <= Config.Tutorial.GateLane then
+			if lx and Motion.linedUp(now, Machine.attrs, deck) and math.abs(Trips.railX(p, now) - lx) <= Config.Tutorial.GateLane then
 				break
 			end
 			Test.step(0.05)

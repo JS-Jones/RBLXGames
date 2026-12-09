@@ -51,28 +51,46 @@ test("caps: 4 fakes x 40 balls stay <= 120 live, every pour finishes, bytes/s pe
 	expect(#T.Ctx.errors == 0, "errors: " .. table.concat(T.Ctx.errors, " | "))
 end)
 
-test("odds: untimed <= 1/100 (target 1/150), timed 1 per 15-25 (report), ring hit per lane", function()
+test("odds: untimed <= 1/150 and timed 1 per 15-25 on every deck; ring hit per lane", function()
 	for deck = 1, 3 do
-		local un = Game.SimulateDrops(2000, { deck = deck, seed = 21 + deck })
-		local tm = Game.SimulateDrops(1500, { deck = deck, timed = true, seed = 31 + deck })
+		local un = Game.SimulateDrops(3000, { deck = deck, seed = 21 + deck })
 		task.wait()
-		local tm5 = Game.SimulateDrops(400, { deck = deck, timed = true, balls = 5, seed = 41 + deck })
+		local tm = Game.SimulateDrops(2000, { deck = deck, timed = true, seed = 31 + deck })
 		task.wait()
-		print(("deck %d: untimed jackpot 1/%.0f (gold %.1f%%), timed 1/%.1f (gold %.1f%%, near %.1f%%), timed x5 balls 1/%.1f")
-			:format(deck, un.n / math.max(1, un.jackpots), 100 * un.gold / un.n, tm.n / math.max(1, tm.jackpots),
-				100 * tm.gold / tm.n, 100 * tm.nearMiss / tm.n, tm5.n / math.max(1, tm5.jackpots)))
-		-- target <= 1/150 (gdd §2); Mid measures ~1/115-1/135 (DESIGN ISSUE reported); hard floor 1/100 here
-		if un.jackpots * 150 > un.n then
-			print(("  NOTE deck %d untimed above the 1/150 target"):format(deck))
-		end
-		expect(un.jackpots * 100 <= un.n, "untimed jackpots far too common on deck " .. deck)
+		local tmRate = tm.n / math.max(1, tm.jackpots)
+		print(("deck %d (open %.2f): untimed 1/%.0f, timed 1/%.1f (gold %.1f%%, kicked out %d, near %.1f%%)")
+			:format(deck, Config.Cup.OpenChance[deck], un.n / math.max(1, un.jackpots), tmRate, 100 * tm.gold / tm.n,
+				tm.kicked, 100 * tm.nearMiss / tm.n))
+		expect(un.jackpots * 150 <= un.n, "untimed jackpots too common on deck " .. deck)
+		expect(tmRate >= 15 and tmRate <= 25, ("timed 1/%.1f outside 1/15-1/25 on deck %d"):format(tmRate, deck))
 		local line = {}
 		for lane = 1, #Config.Ring.Lanes do
 			task.wait()
 			local r = Game.SimulateDrops(120, { deck = deck, lane = lane, x = Layout.laneX(lane), seed = lane * 7 + deck })
 			table.insert(line, ("%d"):format(math.floor(100 * r.gold / r.n + 0.5)))
 		end
-		task.wait()
 		print(("  deck %d ring hit %% by lane: %s"):format(deck, table.concat(line, " ")))
 	end
+end)
+
+test("cup roll: a kicked gold ball lands x3 and round-trips the wire flag", function()
+	local Wire = require(RS.Shared.Wire)
+	local found = nil
+	for seed = 1, 4000 do
+		local m = Game.SimulateDrop({ deck = 1, x = 5, t0 = 0, seed = seed, goldEligible = true, jackpotChance = 0,
+			ring = { laneX = 5, width = 9 }, cup = { x0 = 5, dir = 1, speed = 2.4, t0 = 0 } })
+		expect(not m.jackpot, "jackpot with chance 0")
+		if m.kicked then
+			found = m
+			break
+		end
+	end
+	expect(found ~= nil, "no kicked ball found")
+	local m = found :: any
+	expect(m.gold and m.nearMiss and m.events[#m.events].kind == 8, "kicked ball must be gold, near miss, then Land")
+	local back = Wire.decode(Wire.encode({ m }))[1]
+	expect(back.kicked == true and back.gold == true, "kicked flag lost on the wire")
+	local hit = Game.SimulateDrop({ deck = 1, x = 5, t0 = 0, seed = 1, goldEligible = true, jackpotChance = 1,
+		ring = { laneX = 5, width = 9 }, cup = { x0 = 5, dir = 1, speed = 2.4, t0 = 0 } })
+	expect(not hit.kicked, "chance 1 must never kick")
 end)
