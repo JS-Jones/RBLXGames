@@ -333,6 +333,25 @@ local function highlight(target: Instance?, color: Color3): Highlight?
 	return h
 end
 
+-- The siren cue: "Siren" pulses, a step higher each time, until the catch (hold). Sfx is silent for a missing ID,
+-- so until the audio batch lands the existing Riser stands in.
+local function siren(t0: number, hold: number)
+	local ids = Ctx.AudioIds
+	local has = type(ids) == "table" and type(ids.Sfx) == "table" and type(ids.Sfx.Siren) == "number" and ids.Sfx.Siren > 0
+	if not has then
+		Audio.play("Riser", 1.15, 0.7)
+		return
+	end
+	task.spawn(function()
+		local i = 0
+		while Ctx.now() < hold - 0.5 and dashSeen == t0 and i < 12 do
+			Audio.play("Siren", 1 + 0.06 * i, 0.6)
+			i += 1
+			task.wait(0.7)
+		end
+	end)
+end
+
 -- The cup dash ("THE CUP IS COMING!"): planned by the server as workspace attributes; everyone sees it.
 local function checkDash(a: { [string]: any }, now: number)
 	local t0, back = a.CupDashT0, a.CupDashBack
@@ -343,7 +362,7 @@ local function checkDash(a: { [string]: any }, now: number)
 	dashUntil = back
 	local hold = if type(a.CupDashHold) == "number" then a.CupDashHold else back
 	Feedback.banner(Content.Fall.CupComing, Theme.Colors.Gold, math.clamp(hold - now, 1.2, 3))
-	Audio.play("Riser", 1.15, 0.7)
+	siren(t0, hold)
 	Ctx.emit("CupDash", { t0 = t0, t1 = a.CupDashT1, x = a.CupDashX, hold = hold, back = back })
 end
 

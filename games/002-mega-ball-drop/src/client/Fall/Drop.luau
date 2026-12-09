@@ -417,6 +417,26 @@ function Drop.Start()
 			Feedback.banner(FallMath.fill(Content.Fall.Slam, Format.short(tonumber(p.total) or 0)), Theme.Colors.Gold, 1.4)
 		end
 	end)
+	-- The cup dash: widen the Fall Cam to the cup + your balls, speed lines, and the jackpot ball pulses (Balls).
+	Ctx.on("CupDash", function(d: any)
+		local s = session
+		if not s or type(d) ~= "table" or type(d.hold) ~= "number" then
+			return
+		end
+		local mine = false
+		for _, b in Balls.own() do
+			if b.msg.jackpot then
+				mine = true
+			end
+		end
+		if not mine then
+			return
+		end
+		Camera.include(Machine.cupPos, math.clamp(d.hold - Ctx.now() + 0.3, 0.5, 8))
+		Fx.speedLines()
+		Fx.edgeFlash(Theme.Colors.Gold, 0.5, 0.3)
+		Fx.setStage("Blazing")
+	end)
 	Ctx.on("Fx:Jackpot", function(p: any)
 		if type(p) ~= "table" or p.userId == LocalPlayer.UserId then
 			return

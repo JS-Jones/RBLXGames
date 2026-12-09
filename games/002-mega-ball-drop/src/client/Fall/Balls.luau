@@ -189,9 +189,10 @@ local function releasePart(b: Ball)
 	if tr then
 		tr.Enabled = false
 	end
-	local h = p:FindFirstChildOfClass("Highlight")
-	if h then
-		h:Destroy()
+	for _, h in p:GetChildren() do
+		if h:IsA("Highlight") then
+			h:Destroy()
+		end
 	end
 	local bb = p:FindFirstChild("Badge")
 	if bb and bb:IsA("BillboardGui") then
@@ -259,6 +260,23 @@ function Balls.partOf(b: Ball): BasePart?
 	return b.part
 end
 
+-- The jackpot ball pulses gold for everyone while the cup races to it (the message may become a jackpot on a re-send).
+local function jackpotGlow(b: Ball)
+	local part = b.part
+	if not part or not b.msg.jackpot or part:FindFirstChild("JackpotGlow") then
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.Name = "JackpotGlow"
+	h.FillColor = Theme.Colors.Gold
+	h.FillTransparency = 0.5
+	h.OutlineColor = Theme.Colors.Flash
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.Adornee = part
+	h.Parent = part
+	game:GetService("TweenService"):Create(h, TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.95 }):Play()
+end
+
 local function renderNow(): number
 	return Ctx.now() - Ctx.cfg("Net.RenderDelay", 0.12) - freezeLag
 end
@@ -305,6 +323,7 @@ local function add(msg: any)
 			old.golden = rings > 0
 			styleBall(old)
 			setBadge(old)
+			jackpotGlow(old)
 		end
 		return
 	end
@@ -471,6 +490,7 @@ local function step(dt: number)
 			end
 			styleBall(b)
 			setBadge(b)
+			jackpotGlow(b)
 			fire("Spawn", b, b.own)
 		end
 		runEvents(b, t)

@@ -28,9 +28,10 @@ local Upgrades = {}
 local IDS = { "ballValue", "pegBonus", "binPower", "ringReach" }
 local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
 
-type Row = { frame: Frame, level: TextLabel, desc: TextLabel, cost: TextLabel, buy: TextButton, stopPulse: (() -> ())? }
+type Row = { frame: Frame, level: TextLabel, desc: TextLabel, cost: TextLabel, buy: TextButton, max: TextButton, stopPulse: (() -> ())?, stopMax: (() -> ())? }
 
 local modal: any = nil
+local highlightMax = false -- trip 2's jackpot: "Spend your jackpot! Try BUY MAX!"
 local rows: { [string]: Row } = {}
 
 local function balance(): number
@@ -74,6 +75,19 @@ local function refresh()
 			r.stopPulse()
 			r.stopPulse = nil
 		end
+		if r.stopMax then
+			r.stopMax()
+			r.stopMax = nil
+		end
+		local mb = s.maxBuy and s.maxBuy[id]
+		local maxLevels = if type(mb) == "table" then tonumber(mb.levels) or 0 else 0
+		r.max.Visible = maxLevels >= 2
+		if maxLevels >= 2 then
+			r.max.Text = Content.Buttons.BuyMax .. " +" .. maxLevels
+			if highlightMax then
+				r.stopMax = HudKit.pulse(r.max, Theme.Colors.Flash)
+			end
+		end
 		if type(cost) ~= "number" then
 			r.cost.Text = ""
 			r.buy.Text = Content.Buttons.Max
@@ -105,7 +119,7 @@ local function reasonText(reason: any, cost: number?): string
 end
 
 local busy = false
-local function buy(id: string)
+local function buy(id: string, count: number?)
 	if busy then
 		return
 	end
@@ -120,11 +134,14 @@ local function buy(id: string)
 		local ok, res = false, nil
 		if remote and remote:IsA("RemoteFunction") then
 			ok, res = pcall(function()
-				return (remote :: RemoteFunction):InvokeServer(id)
+				return (remote :: RemoteFunction):InvokeServer(id, count or 1)
 			end)
 		end
 		busy = false
 		if ok and type(res) == "table" and res.ok then
+			if (count or 1) > 1 then
+				highlightMax = false
+			end
 			local words = Content.Upgrades[NAMES[id]]
 			Feedback.toast(FallMath.fill(Content.Upgrades.Bought, words.Name), "good")
 			Audio.play("Buy", 1, 0.7)
@@ -132,6 +149,10 @@ local function buy(id: string)
 			if r then
 				Feedback.pop(r.frame, 1.08)
 				Feedback.floatAt(r.level, FallMath.fill(Content.Upgrades.Level, res.level or 0), Theme.Colors.Gold, 34)
+				if type(res.bought) == "number" and res.bought > 1 then
+					Feedback.floatAt(r.buy, "+" .. res.bought, Theme.Colors.Gold, 40)
+					HudKit.pop(r.frame, 1.15)
+				end
 			end
 			if type(Ctx.state) == "table" and Ctx.state.upgrades and type(res.level) == "number" then
 				Ctx.state.upgrades[id] = res.level
@@ -167,12 +188,12 @@ local function build()
 		}, { max = Theme.UI.TextSizes.Body })
 		local desc = Widgets.text(f, "", {
 			Position = UDim2.new(0, 14, 0.42, 0),
-			Size = UDim2.new(0.7, -14, 0.28, 0),
+			Size = UDim2.new(0.52, -14, 0.28, 0),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, { body = true, max = Theme.UI.TextSizes.Small + 2, color = Theme.Colors.TextDim })
 		local cost = Widgets.text(f, "", {
 			Position = UDim2.new(0, 14, 0.7, 0),
-			Size = UDim2.new(0.7, -14, 0.26, 0),
+			Size = UDim2.new(0.52, -14, 0.26, 0),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, { body = true, max = Theme.UI.TextSizes.Small + 2 })
 		local b = Widgets.button(f, Content.Buttons.Buy, function()
@@ -180,9 +201,17 @@ local function build()
 		end, "Gold", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.new(0.24, 0, 0, math.max(Theme.UI.ButtonHeight, 56)),
+			Size = UDim2.new(0.22, 0, 0, math.max(Theme.UI.ButtonHeight, 56)),
 		})
-		rows[id] = { frame = f, level = level, desc = desc, cost = cost, buy = b, stopPulse = nil }
+		local mx = Widgets.button(f, Content.Buttons.BuyMax, function()
+			buy(id, 1000)
+		end, "Gold", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(0.78, -20, 0.5, 0),
+			Size = UDim2.new(0.2, 0, 0, math.max(Theme.UI.MinTouch, 48)),
+			Visible = false,
+		})
+		rows[id] = { frame = f, level = level, desc = desc, cost = cost, buy = b, max = mx, stopPulse = nil, stopMax = nil }
 	end
 	modal.onOpen(refresh)
 end
@@ -197,6 +226,9 @@ end
 
 function Upgrades.Start()
 	Ctx.on("OpenUpgrades", Upgrades.open)
+	Ctx.on("HighlightBuyMax", function(on: boolean)
+		highlightMax = on
+	end)
 	Ctx.on("State", function()
 		if modal and modal.isOpen() then
 			refresh()

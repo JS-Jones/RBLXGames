@@ -1,7 +1,11 @@
 --!strict
 --[[
 	Tutorial: the intro card, the always-visible objective line, floating world arrows and the DROP button's
-	"WAIT..." / "NOW!" label for the trip 1-2 gate (GameEvent Tutorial { step, gate, wait }; rev 4, contract §8).
+	"WAIT..." / "NOW!" label for the trip 1-2 gate (rev 4, contract §8). The gate is predicted locally with the server's
+	rule: NOW when your line is within Tutorial.GateLane of Golden's arrival x (and, on trip 2, the cup isn't dashing),
+	or GateCap s after you first press DROP; it ends when your first ball appears. A GameEvent Tutorial { step, gate?,
+	wait? } overrides it if the server sends those fields. Trip 3+: one-time hints by stats.drops (3: pour on a ring,
+	5: train while you rest) and "Abilities are in the SHOP!" the first time you can afford Ring Slow.
 	tutorial 0 = trip 1 next, 1 = trip 2 next, 2 = done. After it the objective becomes the next goal (an affordable
 	upgrade, the next floor's Speed, then the cheapest upgrade).
 
@@ -16,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Hud = require(script.Parent.Hud)
+local Rail = require(script.Parent.Rail)
 local Balls = require(script.Parent.Fall.Balls)
 local Audio = require(script.Parent.Fall.Audio)
 local Kit = Ctx.Lib:WaitForChild("Kit")
@@ -32,13 +37,16 @@ local O = Content.Onboarding
 
 local Tutorial = {}
 
-local gate = { step = -1, gate = false, wait = false }
+local gate = { step = -1, gate = false, wait = false, server = false }
+local pressAt: number? = nil -- first DROP press this trip (the GateCap clock)
+local firstBall = false -- your first ball of this trip appeared: the gate is over
 local arrows: { [string]: { part: BasePart, gui: BillboardGui, label: TextLabel } } = {}
 local tipsShown: { [string]: boolean } = {}
 local introOpen = false
 
 local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
 local DONE = 2
+local ABILITY_FIRST = 5000 -- the cheapest ability's price (ab_ringslow, contract §1.9)
 
 local function num(name: string): number
 	local v = LocalPlayer:GetAttribute(name)
@@ -163,6 +171,38 @@ local function upgradable(s: any): boolean
 	return false
 end
 
+-- The server's gate rule, predicted: the rail within GateLane of Golden's x when a ball poured now arrives there;
+-- trip 2 also waits for a free cup; GateCap s after the first press it opens anyway.
+local function gateOpen(tut: number): boolean
+	local cap = Ctx.cfg("Tutorial.GateCap", 10)
+	if pressAt and os.clock() - pressAt >= cap then
+		return true
+	end
+	local Motion = Ctx.Motion
+	local x = Rail.x()
+	if not Motion or not x then
+		return true
+	end
+	local a = workspace:GetAttributes()
+	local now = Ctx.now()
+	local deck = num("Deck")
+	local ok, res = pcall(function()
+		local ringX = Motion.ringX(1, Motion.tau(a, now + Motion.arrive(deck, 1)))
+		local laneOk = math.abs(x - ringX) <= Ctx.cfg("Tutorial.GateLane", 6)
+		local cupFree = tut == 0 or not Motion.cupBusy(a, now)
+		return laneOk and cupFree
+	end)
+	return ok and res == true
+end
+
+local function hint(key: string, text: string, kind: string?)
+	if tipsShown[key] then
+		return
+	end
+	tipsShown[key] = true
+	Feedback.toast(text, kind or "gold", 3.5)
+end
+
 local function update()
 	local s = Ctx.state
 	if type(s) ~= "table" then
@@ -171,20 +211,24 @@ local function update()
 	local tut = tonumber(s.tutorial) or 0
 	local carry = num("Carry")
 	local deck = num("Deck")
-	-- DROP label
-	if deck > 0 and carry > 0 then
-		if gate.wait then
-			Hud.setDropMode("wait")
-		elseif gate.gate then
-			Hud.setDropMode("now")
+	-- DROP label (trips 1-2 only)
+	if deck > 0 and carry > 0 and tut < DONE and not firstBall then
+		local open: boolean
+		if gate.server then
+			open = not gate.wait
 		else
-			Hud.setDropMode(nil)
+			open = gateOpen(tut)
 		end
+		gate.wait = not open
+		Hud.setDropMode(if open then "now" else "wait")
 	else
 		Hud.setDropMode(nil)
+		gate.wait = false
 		if carry == 0 then
 			gate.gate = false
-			gate.wait = false
+			gate.server = false
+			pressAt = nil
+			firstBall = false
 		end
 	end
 	if introOpen then
@@ -197,7 +241,7 @@ local function update()
 	local color = Theme.Colors.Flash
 	local arrow: string? = nil
 	if tut < DONE then
-		if deck > 0 then
+		if deck > 0 and carry > 0 then
 			text = if gate.wait then O.PourOnRing else O.HoldDrop
 			color = Theme.Colors.Gold
 		elseif carry > 0 then
@@ -220,6 +264,15 @@ local function update()
 			text = O.PourOnRing
 		else
 			text = nextGoal(s)
+		end
+		local drops = s.stats and tonumber(s.stats.drops) or 0
+		if drops >= 3 and drops < 5 and deck > 0 then
+			hint("drops3", O.PourOnRing)
+		elseif drops >= 5 and deck == 0 and carry == 0 then
+			hint("drops5", O.TrainYard, "info")
+		end
+		if num("KitCoins") >= ABILITY_FIRST and deck == 0 then
+			hint("ability", O.AbilityShop)
 		end
 		if carry == 0 and deck == 0 and (s.stats and tonumber(s.stats.drops) or 0) < 1 then
 			arrow = "Pile"
@@ -321,8 +374,11 @@ function Tutorial.Start()
 			return
 		end
 		gate.step = tonumber(p.step) or gate.step
-		gate.gate = p.gate == true
-		gate.wait = p.wait == true
+		if p.wait ~= nil or p.gate ~= nil then
+			gate.server = true
+			gate.gate = p.gate == true
+			gate.wait = p.wait == true
+		end
 		update()
 	end)
 	Ctx.on("State", function()
@@ -334,6 +390,27 @@ function Tutorial.Start()
 			tipsShown.gold = true
 			task.delay(1.2, function()
 				Feedback.toast(O.GoldTip, "gold", 3)
+			end)
+		end
+	end)
+	Ctx.on("DropHeld", function(on: boolean)
+		if on and not pressAt then
+			pressAt = os.clock()
+		end
+	end)
+	Balls.on("Spawn", function(_b: any, own: boolean)
+		if own then
+			firstBall = true
+		end
+	end)
+	-- Trip 2's jackpot: open the upgrades with BUY MAX highlighted the first time you visit the booth.
+	Ctx.on("GE:Slam", function(p: any)
+		local s = Ctx.state
+		if type(p) == "table" and p.jackpot and type(s) == "table" and (s.stats and tonumber(s.stats.jackpots) or 0) <= 1 then
+			tipsShown.spent = false
+			Ctx.emit("HighlightBuyMax", true)
+			task.delay(2.5, function()
+				Feedback.toast(O.SpendJackpotMax, "gold", 4)
 			end)
 		end
 	end)

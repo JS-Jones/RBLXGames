@@ -9,6 +9,7 @@
 	Camera.hold(focus: Vector3?, seconds)   hold still (jackpot freeze) or look at a point (near miss on the cup)
 	Camera.setPouring(on)           pour FOV (78) vs fall FOV (70)
 	Camera.active(): boolean
+	Camera.include(point: () -> Vector3?, seconds)   widen the framing to also hold a moving point (the cup dash)
 
 	Framing: your live balls' bounding box + 12 studs, the camera weighted 50% toward a gold ball,
 	FOV 70 -> 55 as the median ball nears the bins, and a 4-stud dolly when the lead ball is below y 20.
@@ -43,6 +44,13 @@ local railX = 0
 local releasing = false
 
 local PAD = 12
+local extraPoint: (() -> Vector3?)? = nil
+local extraUntil = 0
+
+function Camera.include(point: () -> Vector3?, seconds: number)
+	extraPoint = point
+	extraUntil = os.clock() + seconds
+end
 
 function Camera.active(): boolean
 	return active
@@ -143,6 +151,21 @@ local function step(dt: number)
 		if gold then
 			tx = FallMath.lerp(tx, gold.x, 0.5)
 			ty = FallMath.lerp(ty, gold.y, 0.5)
+		end
+		-- The cup dash: keep the racing cup and the ball in one shot.
+		local ep = extraPoint
+		if ep and os.clock() < extraUntil then
+			local okP, p = pcall(ep)
+			if okP and typeof(p) == "Vector3" then
+				minX = math.min(minX, p.X)
+				maxX = math.max(maxX, p.X)
+				minY = math.min(minY, p.Y)
+				maxY = math.max(maxY, p.Y)
+				tx = (minX + maxX) / 2
+				ty = (minY + maxY) / 2
+				halfW = (maxX - minX) / 2 + PAD
+				halfH = (maxY - minY) / 2 + PAD
+			end
 		end
 		table.sort(ys)
 		local median = ys[(#ys + 1) // 2]
