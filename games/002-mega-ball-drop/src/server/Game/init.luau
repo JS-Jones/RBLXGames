@@ -1,8 +1,9 @@
 --!strict
 --[[
 	Game rev 4: the Mega Ball Drop server (owner: gameplay-engineer; contract §10). Built on Lib.Kit.Server.
-	4B-1 step 3: trips from both stairs, weighted balls, the slam, teleport home, floor unlocks, save migration;
-	the jackpot is off (p = 0) until step 4, the tutorial is a stub until step 5.
+	4B-1 steps 3-5: trips from both stairs, weighted balls, the slam, teleport home, floor unlocks, save migration,
+	the drop-open jackpot roll + the cup dash (Balls), Ring Slow re-scoring, tutorial rev 4 (Tutorial + Balls).
+	Game.warp(lead?, duration?, factor?): (ok, reason?)   Ring Slow: Machine.warp, then Balls.rescoreLive
 
 	Game.Start()                 Kit.Start(KitConfig) + every system; Heartbeat -> Game.Step (idempotent)
 	Game.Step(dt)                one tick of every system (machine, trips/rail, pour/sims/slams, best, state pushes)
@@ -14,11 +15,14 @@
 
 	Test.start() Test.reset() Test.step(dt?) Test.run(seconds, dt?) Test.addFake(name?, id?) Test.P(h)
 	Test.pickUp(h) Test.sample(h, y) Test.climb(h, studs) Test.enterDeck(h, floor, side?) Test.pour(h, seconds)
-	Test.runTrip(h, floor, { side?, maxSeconds? }?) -> TripResult
+	Test.runTrip(h, floor, { side?, maxSeconds?, policy? ("line": ride until the drop line is over a ring) }?) -> TripResult
 		TripResult = { balls, reps, total, hits, rings, gold, jackpot, lines, slamAt, homeAt, home (CFrame?),
 		               xp = { strength, speed, jump }, tickets, error? }
 	Test.upgrade(h, id, count?) Test.grant(h, n) Test.setLevel(h, stat, level) Test.setTutorial(h, n)
 	Test.leave(h) Test.liveBalls() Test.outbox(h, name?) Test.fx(h, name?) Test.balls(h) Test.ballBytes(h)
+	Test.setCup(x, dir) (base drift; clears a dash)  Test.busyCup(seconds) (a dummy dash holds the cup)
+	Test.warp(lead, duration, factor): (ok, reason?, rescored)   Test.golden(on)   Test.shiftMachine(dt) (ring phases)
+	TripResult also has `waited` (tutorial gate s) and `pending` (held jackpots)
 	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,6 +44,7 @@ local Config = require(Shared.Config)
 local Formula = require(Shared.Formula)
 local Wire = require(Shared.Wire)
 local Batch = require(Shared.Sim.Batch)
+local Motion = require(Shared.Motion)
 
 local Kit = Ctx.Kit
 
@@ -96,7 +101,7 @@ local function stateOf(h: any): { [string]: any }
 		supersize = S,
 		supersizeCost = Formula.supersizeCost(S),
 		bonus = { tickets = Formula.bonus(S), xp = Formula.bonus(S) },
-		charges = { lucky = 0, burst = false, split = false },
+		charges = { lucky = if Ctx.players[h] then Ctx.players[h].lucky or 0 else 0, burst = false, split = false },
 		stats = table.clone(d.stats),
 		best = Kit.Score.best(h),
 		goal = goalOf(h, d, speed.level),
@@ -190,6 +195,14 @@ function Game.Start()
 	bindRemotes()
 	Machine.start(Ctx.now())
 	RunService.Heartbeat:Connect(Game.Step)
+end
+
+function Game.warp(lead: number?, duration: number?, factor: number?): (boolean, string?)
+	local ok, reason = Machine.warp(Ctx.now(), lead, duration, factor)
+	if ok then
+		Balls.rescoreLive()
+	end
+	return ok, reason
 end
 
 -- Pure simulation -------------------------------------------------------------------------------------------------
@@ -385,6 +398,20 @@ function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 		Trips.returnStack(p, "test")
 		return { error = reason }
 	end
+	if opts.policy == "line" then
+		-- ride the rail (at most one leg) until the drop line is over a ring
+		local R = Config.Rail
+		local reach = Formula.ringReach((Ctx.data(h) or { upgrades = {} }).upgrades.ringReach or 1)
+		local ride = 0
+		while ride < (R.XMax - R.XMin) / R.Speed do
+			local now = Ctx.now()
+			if #Motion.lineRings(floor, Trips.railX(p, now), now, Machine.attrs, reach) > 0 then
+				break
+			end
+			Test.step(0.1)
+			ride += 0.1
+		end
+	end
 	Kit.Test.remote(h, "Pour", true)
 	local slam = nil
 	local t = 0
@@ -423,7 +450,52 @@ function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 		home = p.lastPivot,
 		xp = { strength = strength, speed = speed, jump = jump },
 		tickets = Kit.Currency.balance(h),
+		waited = p.gateWaited,
+		pending = p.pendingJackpot,
 	}
+end
+
+local DASH_KEYS = { "CupDashT0", "CupDashT1", "CupDashX", "CupDashHold", "CupDashBack" }
+
+function Test.setCup(x: number, dir: number)
+	-- the base path passes x (heading dir) right now
+	local now = Ctx.now()
+	local tau = Motion.tau(Machine.attrs, now)
+	local C = Config.Cup
+	local u = math.clamp(x, C.XMin, C.XMax) - C.XMin
+	local len = C.XMax - C.XMin
+	local phase = if dir < 0 then 2 * len - u else u
+	local p0 = (phase - C.Speed * tau) % (2 * len)
+	Machine.set("CupX0", if p0 <= len then C.XMin + p0 else C.XMin + 2 * len - p0)
+	Machine.set("CupDir", if p0 <= len then 1 else -1)
+	for _, k in DASH_KEYS do
+		Machine.set(k, nil)
+	end
+end
+
+function Test.busyCup(seconds: number)
+	local now = Ctx.now()
+	local x = Machine.cupX(now)
+	Machine.commitDash({ CupDashT0 = now, CupDashT1 = now + 0.01, CupDashX = x, CupDashHold = now + seconds, CupDashBack = now + seconds + 0.01 })
+end
+
+function Test.warp(lead: number?, duration: number?, factor: number?): (boolean, string?, number)
+	local ok, reason = Machine.warp(Ctx.now(), lead, duration, factor)
+	local n = 0
+	if ok then
+		n = Balls.rescoreLive()
+	end
+	return ok, reason, n
+end
+
+function Test.golden(on: boolean)
+	local now = Ctx.now()
+	Machine.set("GoldenFrom", if on then now - 1 else nil)
+	Machine.set("GoldenUntil", if on then now + 1e6 else nil)
+end
+
+function Test.shiftMachine(dt: number)
+	Machine.set("MachineT0", (Machine.attrs.MachineT0 or 0) - dt)
 end
 
 function Test.upgrade(h: any, id: any, count: number?): { [string]: any }

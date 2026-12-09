@@ -12,8 +12,20 @@
 	Balls.hasPending(P): boolean   queued sim jobs of that player
 	Balls.onLeave(P)            credits the landed balls of open drops, removes the rest
 	Balls.sendLive(P)           every live BallMsg to one player (joiners)
-	Balls.liveCount(): number   Balls.reset()   Balls.seed(s)   Balls.stats: { sent, bytes, packets, simMs, sims }
-	Balls.jackpotOn             false in 4B-1 step 3 (p = 0); the roll + dash arrive in step 4
+	Balls.liveCount(): number   Balls.reset()   Balls.seed(s)   Balls.stats: { sent, bytes, packets, simMs, sims, dashes,
+	                            dashFails, held }
+	Balls.dashLog               the last 64 committed dashes (tests)
+	Balls.rescoreLive(): number Ring Slow: re-tests RingPass on live balls crossing after SlowFrom, re-sends the changed
+	                            ones by ballId (the jackpot ball keeps its result); returns how many changed
+	Balls.rollWins(d, rings)    the drop's ONE roll: u < Formula.jackpotP(rings, pMult) and the drop hasn't won yet
+	Jackpot (step 4, contract §1.5): each drop draws u at open (tutorial trip 2: u = 0); a won roll adds a held jackpot
+	(P.pendingJackpot, not saved, <= PendingMax). A gold ball with a held jackpot (one per drop) plans a cup dash
+	(Motion.planDash, wall time, T0 >= now + SearchLead + DashDelay, arriving DashLead before the rim) and searches
+	<= Jackpot.MaxSearch re-sims with the cup (unsteered first, then SteerGains in the bottom SteerRows) for a catch
+	with rings >= n. Success commits the dash; a busy cup, a late plan or a failed search keeps the jackpot held.
+	Tutorial (step 5, contract §8): the trip's first ball on trip 1 is searched (<= Tutorial.MaxSearch) to thread Golden
+	into a x6 bin; on trip 2 to thread Golden near the cup, with the roll forced. Searches run over frames within
+	FrameBudgetMs (all at once in tests).
 	A drop opens at its first ball with weights = Formula.weights(Carry): M = min(N, 24) balls, each Carry -= w.
 	Slam: when the drop is closed, nothing is queued and every ball has landed (or Slam.Grace s after 90% have):
 	credit floor(sum of pay) + a FirstVisit line (first drop from that floor, lifetime), Best, stats, then
@@ -29,10 +41,11 @@ local Layout = require(Shared.Layout)
 local Formula = require(Shared.Formula)
 local Sim = require(Shared.Sim)
 local Wire = require(Shared.Wire)
+local Motion = require(Shared.Motion)
 
 local Balls = {}
 
-Balls.jackpotOn = false
+Balls.jackpotOn = true
 
 type Live = { msg: any, drop: any, p: any, endAt: number }
 
@@ -45,8 +58,13 @@ local rr = 0
 local nextBallId = 0
 local nextDropId = 0
 local rng = Random.new()
+local searches: { any } = {}
 
-Balls.stats = { sent = 0, bytes = 0, packets = 0, simMs = 0, sims = 0 }
+local function newStats()
+	return { sent = 0, bytes = 0, packets = 0, simMs = 0, sims = 0, dashes = 0, dashFails = 0, held = 0, rolls = 0 }
+end
+Balls.stats = newStats()
+Balls.dashLog = {} :: { any } -- committed dashes (tests): { at, plan, t0, rimT, landT, rings, n, floor, user }
 
 local DEFAULT_UP = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 }
 
@@ -91,6 +109,10 @@ function Balls.toMsg(path: any, job: any, owner: number, dropId: number, ballId:
 		events = path.events,
 		-- server-only extras (not on the wire)
 		hits = path.hits,
+		ctx = c,
+		landX = path.landX,
+		rimT = path.rimT,
+		reach = job.reach,
 		nudges = path.nudges,
 		settled = path.settled,
 		out = path.out,
@@ -147,7 +169,7 @@ function Balls.sendLive(p: any)
 end
 
 function Balls.liveCount(): number
-	return #live + #queue
+	return #live + #queue + #searches
 end
 
 function Balls.hasPending(p: any): boolean
@@ -156,12 +178,40 @@ function Balls.hasPending(p: any): boolean
 			return true
 		end
 	end
+	for _, sr in searches do
+		if sr.job.p == p then
+			return true
+		end
+	end
 	return false
 end
 
 local function newDrop(p: any): any
 	nextDropId += 1
+	local now = Ctx.now()
+	local gd = Ctx.data(p.h)
+	local tut = if gd and p.tutTrip and (gd.tutorial or 0) < Config.Tutorial.Done then gd.tutorial or 0 else nil
+	p.tutTrip = false
+	local pMult = 1
+	if Motion.golden(Ctx.sys.Machine.attrs, now) then
+		pMult *= Config.Jackpot.Golden
+	end
+	if (p.lucky or 0) > 0 then
+		p.lucky -= 1
+		pMult *= Config.Jackpot.Lucky
+	end
+	local u = rng:NextNumber()
+	if tut == 1 then
+		-- tutorial trip 2: the roll is forced (unless a jackpot is already held: that one gets delivered)
+		u = if (p.pendingJackpot or 0) > 0 then 1 else 0
+	end
+	Balls.stats.rolls += 1
 	local d = {
+		u = u,
+		pMult = pMult,
+		won = false,
+		dashing = false,
+		tutorial = tut,
 		id = nextDropId,
 		p = p,
 		h = p.h,
@@ -217,6 +267,7 @@ local function release(p: any, now: number)
 		reach = Formula.ringReach(upgradesOf(p.h).ringReach or 1),
 		supersize = if gd then gd.supersize or 0 else 0,
 		first = p.sendNow,
+		tutorial = if d.tutorial ~= nil and i == 1 then d.tutorial else nil,
 	}
 	p.sendNow = false
 	d.released += 1
@@ -280,13 +331,9 @@ local function finishJob(job: any, path: any)
 	local msg = Balls.toMsg(path, job, p.h.id, d.id, nextBallId, upgradesOf(p.h), job.supersize)
 	d.pending -= 1
 	table.insert(d.msgs, msg)
-	d.hits += msg.hits
-	d.rings += msg.rings
-	d.gold = d.gold or msg.gold
 	d.jackpot = d.jackpot or msg.jackpot
-	d.nearMiss = d.nearMiss or msg.nearMiss
 	table.insert(live, { msg = msg, drop = d, p = p, endAt = msg.t0 + msg.landT })
-	if job.first then
+	if job.first or msg.jackpot then
 		send({ msg })
 	else
 		table.insert(batch, msg)
@@ -312,35 +359,203 @@ local function failJob(job: any, err: string)
 	end
 end
 
-local function runJob(job: any)
-	local ok, res = pcall(Sim.drop, Layout, Config, {
+local function params(job: any, machine: any, steer: any?, jackpot: boolean?, seed: number?): any
+	return {
 		floor = job.floor,
 		x = job.x,
 		t0 = job.t0,
-		seed = job.seed,
+		seed = seed or job.seed,
 		reach = job.reach,
-		machine = Ctx.sys.Machine.attrs,
-		jackpot = false,
-	})
+		machine = machine,
+		jackpot = jackpot == true,
+		steer = steer,
+	}
+end
+
+-- A search: sims `variants` in order (over frames) until `accept`; then done(found?, best?)
+local function addSearch(job: any, variants: { any }, accept: (any) -> boolean, score: (any) -> number, done: (any?, any?) -> ())
+	table.insert(searches, { job = job, variants = variants, i = 0, accept = accept, score = score, done = done, best = nil, bestScore = -math.huge })
+end
+
+function Balls.rollWins(d: any, rings: number): boolean
+	return not d.won and rings > 0 and d.u < Formula.jackpotP(rings, d.pMult)
+end
+
+local function deliver(job: any, path: any)
+	local p = job.p
+	local d = job.drop
+	if path.rings > 0 and Balls.rollWins(d, path.rings) then
+		d.won = true
+		p.pendingJackpot = math.min(Config.Jackpot.PendingMax, (p.pendingJackpot or 0) + 1)
+		Balls.stats.held += 1
+	end
+	if path.rings <= 0 or (p.pendingJackpot or 0) <= 0 or d.jackpot or d.dashing then
+		finishJob(job, path)
+		return
+	end
+	local M = Ctx.sys.Machine
+	local J = Config.Jackpot
+	local now = Ctx.now()
+	if not M.cupFree(now) then
+		finishJob(job, path) -- busy cup: the jackpot stays held for the next gold ball
+		return
+	end
+	local plan = Motion.planDash(M.attrs, now + J.SearchLead, path.landX, job.t0 + path.rimT, job.t0 + path.landT)
+	if not plan then
+		Balls.stats.dashFails += 1
+		finishJob(job, path) -- the cup can't get there DashLead before the rim: held
+		return
+	end
+	local dashPlan = plan :: { [string]: number }
+	M.reserve(true)
+	d.dashing = true
+	local m = table.clone(M.attrs)
+	for k, v in dashPlan do
+		m[k] = v
+	end
+	local n = path.rings
+	local base = job.steer
+	local below = Layout.RowY[J.SteerRows] + 4
+	local variants = { params(job, m, base, true) }
+	for _, g in J.SteerGains do
+		if #variants >= J.MaxSearch then
+			break
+		end
+		local st = { ring = if base then base.ring else nil, targetCup = true, below = if base and base.ring then nil else below, accel = g }
+		table.insert(variants, params(job, m, st, true))
+	end
+	addSearch(job, variants, function(r: any): boolean
+		return r.jackpot and r.rings >= n
+	end, function(r: any): number
+		return if r.jackpot then r.rings else -1
+	end, function(found: any?)
+		M.reserve(false)
+		d.dashing = false
+		local t = Ctx.now()
+		if found and t <= dashPlan.CupDashT0 - Config.Cup.DashDelay + 1e-6 and Ctx.players[p.h] == p then
+			local hold = job.t0 + found.landT + Config.Cup.DashHold
+			dashPlan.CupDashHold = hold
+			dashPlan.CupDashBack = hold + Config.Cup.DashBack
+			M.commitDash(dashPlan)
+			table.insert(Balls.dashLog, { at = t, plan = table.clone(dashPlan), t0 = job.t0, rimT = found.rimT,
+				landT = found.landT, rings = found.rings, n = n, floor = job.floor, user = p.h.id })
+			if #Balls.dashLog > 64 then
+				table.remove(Balls.dashLog, 1)
+			end
+			p.pendingJackpot = math.max(0, (p.pendingJackpot or 0) - 1)
+			Balls.stats.dashes += 1
+			finishJob(job, found)
+		else
+			Balls.stats.dashFails += 1
+			finishJob(job, path)
+		end
+	end)
+end
+
+local function runJob(job: any)
+	local machine = Ctx.sys.Machine.attrs
+	if job.tutorial == 0 or job.tutorial == 1 then
+		-- the tutorial ball: thread Golden (trip 1: into a x6 bin; trip 2: land near the cup)
+		local T = Config.Tutorial
+		local variants = {}
+		local i = 0
+		while #variants < T.MaxSearch do
+			i += 1
+			local g = T.Gains[((i - 1) % #T.Gains) + 1]
+			local round = (i - 1) // #T.Gains
+			local st: any
+			if job.tutorial == 0 then
+				local bin = T.Trip1Bins[(round % #T.Trip1Bins) + 1]
+				st = { ring = 1, targetX = Layout.Bins[bin].x, accel = g }
+			else
+				st = { ring = 1, targetCup = true, accel = g }
+			end
+			table.insert(variants, params(job, machine, st, false, job.seed + (round // 2)))
+		end
+		local want = if job.tutorial == 0 then T.Trip1Bins else nil
+		addSearch(job, variants, function(r: any): boolean
+			return r.rings >= 1 and (want == nil or table.find(want, r.bin) ~= nil)
+		end, function(r: any): number
+			return r.rings * 10 + Config.Bins.Mult[r.bin]
+		end, function(found: any?, best: any?)
+			local path = found or best
+			if path then
+				job.steer = path.steer
+				job.seed = path.seed
+			end
+			if path then
+				deliver(job, path)
+			else
+				failJob(job, "tutorial search")
+			end
+		end)
+		return
+	end
+	local ok, res = pcall(Sim.drop, Layout, Config, params(job, machine, nil, false))
 	if not ok then
 		failJob(job, tostring(res))
 		return
 	end
-	local ok2, err = pcall(finishJob, job, res)
+	local ok2, err = pcall(deliver, job, res)
 	if not ok2 then
 		failJob(job, tostring(err))
 	end
+end
+
+-- one sim of the oldest search; true when that search finished
+local function searchOne(): boolean
+	local sr = searches[1]
+	sr.i += 1
+	local v = sr.variants[sr.i]
+	local found = nil
+	if v then
+		local t = os.clock()
+		local ok, res = pcall(Sim.drop, Layout, Config, v)
+		Balls.stats.simMs += (os.clock() - t) * 1000
+		Balls.stats.sims += 1
+		if ok then
+			res.steer = v.steer
+			res.seed = v.seed
+			if sr.accept(res) then
+				found = res
+			else
+				local sc = sr.score(res)
+				if sc > sr.bestScore then
+					sr.best, sr.bestScore = res, sc
+				end
+			end
+		end
+	end
+	if found or sr.i >= #sr.variants then
+		table.remove(searches, 1)
+		local ok, err = pcall(sr.done, found, sr.best)
+		if not ok then
+			Ctx.sys.Machine.reserve(false)
+			sr.job.drop.dashing = false
+			failJob(sr.job, "search: " .. tostring(err))
+		end
+		return true
+	end
+	return false
 end
 
 local function simStep()
 	local budget = Config.Sim.FrameBudgetMs / 1000
 	local start = os.clock()
 	local runs = 0
+	-- searches first (a dash deadline is waiting on them); at least one sim per frame
+	while #searches > 0 do
+		if not Ctx.manual and runs > 0 and os.clock() - start >= budget then
+			break
+		end
+		searchOne()
+		runs += 1
+	end
 	while #queue > 0 do
 		if not Ctx.manual and os.clock() - start >= budget then
 			break
 		end
-		if runs >= Config.Sim.MaxJobsPerStep then
+		if not Ctx.manual and runs >= Config.Sim.MaxJobsPerStep then
 			break
 		end
 		local job = table.remove(queue, 1)
@@ -349,6 +564,10 @@ local function simStep()
 		Balls.stats.simMs += (os.clock() - t) * 1000
 		Balls.stats.sims += 1
 		runs += 1
+	end
+	-- tests: every queue is drained by one step (the searches a job just opened included)
+	while Ctx.manual and #searches > 0 do
+		searchOne()
 	end
 end
 
@@ -364,13 +583,38 @@ local function slam(d: any, now: number)
 		return
 	end
 	local total = 0
+	d.hits, d.rings, d.gold, d.nearMiss = 0, 0, false, false
 	for _, m in d.msgs do
 		total += m.pay
+		d.hits += m.hits
+		d.rings += m.rings
+		d.gold = d.gold or m.gold
+		d.nearMiss = d.nearMiss or m.nearMiss
 	end
 	total = math.floor(total)
 	local lines = { { key = "Drop", amount = total } }
 	local gd = Ctx.data(h)
 	local credit = total
+	if gd and d.tutorial == 0 then
+		-- tutorial trip 1: the steered Golden thread pays at least Trip1Pay
+		local T = Config.Tutorial
+		if total < T.Trip1Pay then
+			table.insert(lines, { key = "Tutorial", amount = T.Trip1Pay - total })
+			credit += T.Trip1Pay - total
+		end
+		gd.tutorial = 1
+		Ctx.event(h, "Tutorial", { step = 1 })
+	elseif gd and d.tutorial == 1 then
+		-- tutorial trip 2: done once its jackpot landed; a busy cup repeats the trip-2 flow (<= Trip2Tries trips)
+		p.trip2Tries = (p.trip2Tries or 0) + 1
+		if not d.jackpot and (p.pendingJackpot or 0) <= 0 then
+			p.pendingJackpot = 1
+		end
+		if d.jackpot or p.trip2Tries >= Config.Tutorial.Trip2Tries then
+			gd.tutorial = Config.Tutorial.Done
+			Ctx.event(h, "Tutorial", { step = Config.Tutorial.Done })
+		end
+	end
 	if gd then
 		local bit = bit32.lshift(1, d.floor - 1)
 		if not bit32.btest(gd.visited, bit) then
@@ -476,6 +720,19 @@ function Balls.onLeave(p: any)
 			i += 1
 		end
 	end
+	local s = 1
+	while s <= #searches do
+		local sr = searches[s]
+		if sr.job.p == p then
+			if sr.job.drop.dashing then
+				sr.job.drop.dashing = false
+				Ctx.sys.Machine.reserve(false)
+			end
+			table.remove(searches, s)
+		else
+			s += 1
+		end
+	end
 	local j = 1
 	while j <= #live do
 		if live[j].p == p then
@@ -526,14 +783,61 @@ function Balls.step(dt: number)
 	end
 end
 
+-- Ring Slow (contract §1.2): live balls whose ring crossings fall after SlowFrom are re-tested against the warped
+-- rings; their pay is recomputed in place (the slam sums msg.pay) and the changed ones are re-sent by ballId.
+function Balls.rescoreLive(): number
+	local now = Ctx.now()
+	local m = Ctx.sys.Machine.attrs
+	local from = m.SlowFrom
+	if type(from) ~= "number" then
+		return 0
+	end
+	local changed = {}
+	for _, l in live do
+		local msg = l.msg
+		if l.endAt <= now or msg.jackpot then
+			continue
+		end
+		local after = false
+		for _, e in msg.events do
+			if e.kind == Sim.Kinds.RingPass and msg.t0 + e.t >= from then
+				after = true
+				break
+			end
+		end
+		if not after then
+			continue
+		end
+		local r = Sim.rescore(msg, msg.t0, m, msg.reach)
+		if r.ringMask ~= msg.ringMask then
+			msg.events = r.events
+			msg.rings = r.rings
+			msg.ringMask = r.ringMask
+			msg.gold = r.gold
+			msg.ctx.rings = r.rings
+			msg.pay = Formula.ballPay(msg.ctx)
+			msg.nearMiss = msg.gold and math.abs(msg.landX - Motion.cupX(m, msg.t0 + msg.landT)) <= Config.Cup.NearMiss
+			table.insert(changed, msg)
+		end
+	end
+	if #changed > 0 then
+		for i = 1, #changed, Config.Net.JoinChunk do
+			send(table.move(changed, i, math.min(#changed, i + Config.Net.JoinChunk - 1), 1, {}))
+		end
+	end
+	return #changed
+end
+
 function Balls.reset()
+	table.clear(searches)
 	table.clear(queue)
 	table.clear(live)
 	table.clear(batch)
 	batchAcc = 0
 	liveAttrAcc = 0
 	rr = 0
-	Balls.stats = { sent = 0, bytes = 0, packets = 0, simMs = 0, sims = 0 }
+	Balls.stats = newStats()
+	table.clear(Balls.dashLog)
 end
 
 function Balls.seed(s: number)

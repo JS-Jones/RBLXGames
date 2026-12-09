@@ -109,6 +109,9 @@ function Trips.pickUp(p: any, y: number?): number
 	setCarry(p, Formula.balls(strength))
 	p.tripMaxY = y or 3
 	p.climbed = 0
+	local gd = Ctx.data(p.h)
+	p.tutTrip = gd ~= nil and (gd.tutorial or 0) < Config.Tutorial.Done
+	Ctx.sys.Tutorial.reset(p)
 	Ctx.dirty(p)
 	return p.carry
 end

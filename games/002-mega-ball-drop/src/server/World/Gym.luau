@@ -1,0 +1,151 @@
+--!strict
+--[[
+	World/Gym: the training yard, the Abilities stand and the Super Jump pad signs (owner: world-builder).
+	Positions come from Models/Anchors (mirrored into Layout.Stations), so the server and the world agree.
+
+	Gym.Build(world)
+	  World.Gym                Model: Station_<1..12> + Signs (YardSign, RowSign_Run / _Lift / _Jacks)
+	    Station_<id>           Model (attributes StationId, Kind = "Run" | "Lift" | "Jacks"), PrimaryPart "Stand"
+	                           (attribute StationId). Stand holds ProximityPrompt "TrainPrompt" (attribute StationId,
+	                           HoldDuration 0.5, RequiresLineOfSight false); the server connects Triggered.
+	                           Stand top centre = Layout.Stations[id].pos; Stand.CFrame.LookVector = the facing (north).
+	                           Jacks stations also carry a "Lock" part (client: hide once Jump unlocks).
+	  World.AbilityStand       Model (attributes KitAction = "Shop", Tab = "abilities"); its Counter holds
+	                           ProximityPrompt "KitPrompt" (same attributes). NeonSign "AbilitySign" on top.
+	  World.JumpSign_<W|E>     Kit NeonSign over each ground Jump Pad (Pad_<side>_0), UNLIT: a client may light it
+	                           once Jump unlocks.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
+local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
+local Layout: any = require(Shared:WaitForChild("Layout") :: ModuleScript)
+local KitWorld = ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Kit"):WaitForChild("World")
+local Util: any = require(KitWorld:WaitForChild("Util") :: ModuleScript)
+local NeonSign: any = require(KitWorld:WaitForChild("NeonSign") :: ModuleScript)
+
+local C = Theme.Colors
+local KT = Util.theme(Theme)
+local A = Models.Geo.Anchors
+
+local Gym = {}
+
+local ANCHORED = { anchored = true }
+
+local KINDS = {
+	Run = { build = "buildTreadmill", sign = Content.Signs.Treadmill, color = Theme.Stats.Speed },
+	Lift = { build = "buildGymStation", sign = Content.Signs.Gym, color = Theme.Stats.Strength },
+	Jacks = { build = "buildJacksMat", sign = Content.Signs.Jacks, color = Theme.Stats.Jump },
+}
+
+local function firstLine(s: string): string
+	return string.split(s, "\n")[1]
+end
+
+local function station(parent: Instance, id: number, kind: string, pos: Vector3)
+	local k = KINDS[kind]
+	local m: Model = Models[k.build](ANCHORED)
+	local stand = m.PrimaryPart :: BasePart
+	-- pos is the Stand's top centre; every station stands on the plaza (its pivot = its base centre at y 0)
+	m:PivotTo(CFrame.new(pos.X, 0, pos.Z))
+	m.Name = "Station_" .. id
+	m:SetAttribute("StationId", id)
+	m:SetAttribute("Kind", kind)
+	stand:SetAttribute("StationId", id)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "TrainPrompt"
+	prompt.ActionText = Content.Prompts.Train
+	prompt.ObjectText = firstLine(k.sign)
+	prompt.HoldDuration = 0.5
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("StationId", id)
+	prompt.Parent = stand
+	m.Parent = parent
+end
+
+local function buildYard(world: Model)
+	local gym = Instance.new("Model")
+	gym.Name = "Gym"
+	for id, s in Layout.Stations do
+		station(gym, id, s.kind, s.pos)
+	end
+
+	local signs = Instance.new("Model")
+	signs.Name = "Signs"
+	signs.Parent = gym
+	local spawnAt = Vector3.new(0, 0, 75)
+	-- one plaque at each row's east end, angled at the spawn
+	local east = A.GymX[#A.GymX] + 8
+	for _, row in A.GymRows do
+		local pos = Vector3.new(east, 3.6, row.z)
+		NeonSign.new(signs, CFrame.lookAt(pos, Vector3.new(spawnAt.X, pos.Y, spawnAt.Z)), KINDS[row.kind].sign, {
+			name = "RowSign_" .. row.kind,
+			width = 8,
+			height = 2.8,
+			color = KINDS[row.kind].color,
+			postHeight = 2.2,
+			lit = true,
+		}, KT)
+	end
+	-- the yard title, high over the yard's north edge (walk under it), facing the plaza
+	local x0, x1 = A.GymX[1], A.GymX[#A.GymX]
+	local north = A.GymRows[1].z - 7.5
+	local pos = Vector3.new((x0 + x1) / 2, 12.5, north)
+	NeonSign.new(signs, CFrame.lookAt(pos, Vector3.new(pos.X + 20, pos.Y, spawnAt.Z)), Content.Signs.TrainingYard, {
+		name = "YardSign",
+		width = 18,
+		height = 4.4,
+		color = C.Peg,
+		postHeight = 10.3,
+		lit = true,
+	}, KT)
+	gym.Parent = world
+end
+
+local function buildAbilityStand(world: Model)
+	local m: Model = Models.buildAbilityStand(ANCHORED)
+	m:PivotTo(A.AbilityStand)
+	local title = Content.Signs.Abilities or (Content.Buttons.Ability .. "\n" .. Content.Buttons.Shop)
+	local counter = m.PrimaryPart :: BasePart
+	local prompt = Util.prompt(counter, Content.Prompts.Abilities or Content.Buttons.Shop, firstLine(title), "Shop", 10)
+	prompt:SetAttribute("Tab", "abilities")
+	m:SetAttribute("KitAction", "Shop")
+	m:SetAttribute("Tab", "abilities")
+	NeonSign.new(m, A.AbilityStand * CFrame.new(0, 15.6, -1), title, {
+		name = "AbilitySign",
+		width = 14,
+		height = 3.6,
+		color = C.Violet,
+		lit = true,
+	}, KT)
+	m.Name = "AbilityStand"
+	m.Parent = world
+end
+
+local function buildJumpSigns(world: Model)
+	for _, side in { "W", "E" } do
+		local pad: Vector3 = Layout.Pads[side][0]
+		local pos = pad + Vector3.new(0, 8.4, 0)
+		NeonSign.new(world, CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), Content.Signs.JumpPad, {
+			name = "JumpSign_" .. side,
+			width = 9.4,
+			height = 2.4,
+			color = Theme.Stats.Jump,
+			postHeight = 7.2, -- the posts straddle the pad
+			arrow = "Down",
+			lit = false,
+		}, KT)
+	end
+end
+
+function Gym.Build(world: Model)
+	buildYard(world)
+	buildAbilityStand(world)
+	buildJumpSigns(world)
+end
+
+return Gym

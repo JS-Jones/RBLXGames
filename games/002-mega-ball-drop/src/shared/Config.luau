@@ -137,6 +137,8 @@ Config.Jackpot = {
 	SteerGains = { 14, 24, 36, 48, 60 },
 	SteerRows = 3, -- steering only in the bottom rows (below row SteerRows' y + 4)
 	MaxSearch = 8,
+	SearchLead = 0.25, -- the dash is planned this long ahead of DashDelay, so the search (spread over frames) fits
+	PendingMax = 3, -- held jackpots per player (not saved)
 }
 
 Config.Pay = {
@@ -233,6 +235,7 @@ Config.Tutorial = {
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
 	Gains = { 14, 24, 36, 50, 70, 90 },
+	Trip2Tries = 3, -- trip-2 jackpot not delivered (busy cup): the trip-2 flow repeats, at most this many trips
 }
 
 Config.Net = {

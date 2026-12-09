@@ -16,7 +16,10 @@
 	Trip loop (built in place):
 		buildStairs(side, opts?)         side "W" | "E" (or -1 | 1): mirrored straight switchbacks to floor 10
 		buildBallPile(opts?)             at the origin; PivotTo(CFrame.new(Geo.PileCenter))
-		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc
+		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc (alias buildJumpPad, the contract name)
+	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
+		buildTreadmill(opts?)  buildGymStation(opts?)  buildJacksMat(opts?)   PrimaryPart "Stand" (the user's feet)
+		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
 	Carry (client):
 		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
 		Pivot = the ball's bottom. Animation: none built in; the client sways the stack (Theme.Ball.Wobble*).
@@ -35,6 +38,7 @@ local Climb = require(script.Climb)
 local Ball = require(script.Ball)
 local Scenery = require(script.Scenery)
 local Backdrop = require(script.Backdrop)
+local Gym = require(script.Gym)
 local Geo = require(script.Geo)
 local Anchors = require(script.Anchors)
 
@@ -53,6 +57,11 @@ return {
 	buildStairs = Climb.buildStairs,
 	buildBallPile = Climb.buildBallPile,
 	buildSuperJumpPad = Climb.buildSuperJumpPad,
+	buildJumpPad = Climb.buildSuperJumpPad,
+	buildTreadmill = Gym.buildTreadmill,
+	buildGymStation = Gym.buildGymStation,
+	buildJacksMat = Gym.buildJacksMat,
+	buildAbilityStand = Gym.buildAbilityStand,
 	buildMegaBall = Ball.buildMegaBall,
 	buildCarryStack = Ball.buildCarryStack,
 	ballSize = Ball.size,

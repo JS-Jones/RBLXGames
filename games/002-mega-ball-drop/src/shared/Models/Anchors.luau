@@ -25,6 +25,9 @@
 	Anchors.walk(side, floor) / walk(floor): number   its horizontal length (contract: <= 2.1 * Y)
 	Anchors.Pile { Center, Radius }  Anchors.UpgradeBooth  Anchors.Pads { W/E = { [0..10]: Vector3 } }
 	Anchors.FootX, Anchors.FootZ           the west foot (Layout's pad fallback)
+	Anchors.Stations { { kind = "Run" | "Lift" | "Jacks", pos } } x 12, ids = index (1-4 Run, 5-8 Lift, 9-12 Jacks);
+	                                       pos = the Stand's top centre; every station faces north (-Z)
+	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
 ]]
 
 local Shared = script.Parent.Parent
@@ -161,6 +164,30 @@ for _, s in { "W", "E" } do
 	end
 end
 Anchors.Pads = pads
+
+-- Training yard (front-west plaza, south of the Pile and clear of the spawn-to-Pile walk): three rows of 4 stations,
+-- 10 apart in x, every station facing north (the machine). Row order from the north: Run, Lift, Jacks.
+-- pos = the top centre of the station's Stand (where the feet go); the Stand's LookVector is the facing.
+local GYM_X = { -84, -74, -64, -54 }
+local GYM_ROWS = {
+	{ kind = "Run", z = 51, top = 1.0 },
+	{ kind = "Lift", z = 61, top = 0.4 },
+	{ kind = "Jacks", z = 70, top = 0.4 },
+}
+local stations: { { kind: string, pos: Vector3 } } = {}
+for _, row in GYM_ROWS do
+	for _, x in GYM_X do
+		table.insert(stations, { kind = row.kind, pos = Vector3.new(x, row.top, row.z) })
+	end
+end
+Anchors.Stations = stations
+Anchors.GymRows = GYM_ROWS
+Anchors.GymX = GYM_X
+
+-- Abilities stand: just south of the Pile, facing it and the Pile Home (beside the Upgrade booth, which faces it from
+-- the east). Base centre on the ground; the stand's front (customers' side) is its LookVector.
+local ABILITY_POS = Vector3.new(-71, 0, 37)
+Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-72, 0, 17))
 
 local function args(a: any, b: any): (number, number)
 	if b == nil then

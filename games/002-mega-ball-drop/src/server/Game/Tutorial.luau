@@ -1,20 +1,75 @@
 --!strict
 --[[
-	Game/Tutorial (owner: gameplay-engineer; contract §8). 4B-1 STEP 3 STUB: rev 4's tutorial (the trip 1-2 gate,
-	the steered Golden thread and the forced jackpot) is built in step 5. Until then no trip is gated and no ball is
-	steered; the saved `tutorial` value is kept untouched.
+	Game/Tutorial rev 4 (owner: gameplay-engineer; contract §8, gdd §15). Trips 1-2 (saved `tutorial` 0 and 1) hold the
+	trip's FIRST ball until the drop line will meet the Golden Ring (|railX - ringX(1) at arrival| <= GateLane); trip 2
+	also waits for a free cup (no dash planned, running or being searched). GateCap s after the first DROP press it
+	opens anyway. Auto-pour is off until the first ball is out. The steering (Golden into a x6 bin on trip 1; Golden
+	near the cup + the forced roll on trip 2) and the tutorial advance live in Balls (search + slam).
 
-	Tutorial.gateOpen(P): boolean     Tutorial.allowAfk(P): boolean     Tutorial.step(dt)
+	Tutorial.active(P): boolean    the trip's first ball is still a tutorial ball (P.tutTrip, set by Trips.pickUp)
+	Tutorial.gateOpen(P): boolean  Trips asks this each step while the player wants to pour
+	Tutorial.allowAfk(P): boolean  Tutorial.reset(P) (a new trip)   Tutorial.step(dt)
+	GameEvent Tutorial { step, gate = true, wait, left } while gating (wait = true, left = s to the cap), then
+	{ step, gate = true, wait = false, left = 0 } when it opens.
 ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Ctx = require(script.Parent.Ctx)
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Motion = require(Shared.Motion)
 
 local Tutorial = {}
 
-function Tutorial.gateOpen(_p: any): boolean
-	return true
+function Tutorial.active(p: any): boolean
+	local d = Ctx.data(p.h)
+	return d ~= nil and p.tutTrip == true and (d.tutorial or 0) < Config.Tutorial.Done
 end
 
-function Tutorial.allowAfk(_p: any): boolean
-	return true
+function Tutorial.reset(p: any)
+	p.gateT0 = nil
+	p.gateIsOpen = false
+	p.gateLeft = -1
+	p.gateWaited = nil
+end
+
+local function send(p: any, wait: boolean, left: number)
+	local d = Ctx.data(p.h)
+	Ctx.event(p.h, "Tutorial", { step = if d then d.tutorial or 0 else 0, gate = true, wait = wait, left = left })
+end
+
+function Tutorial.gateOpen(p: any): boolean
+	if p.gateIsOpen or not Tutorial.active(p) or p.deck <= 0 then
+		return true
+	end
+	local T = Config.Tutorial
+	local now = Ctx.now()
+	if p.gateT0 == nil then
+		p.gateT0 = now
+	end
+	local d = Ctx.data(p.h)
+	local tut = if d then d.tutorial or 0 else 0
+	local M = Ctx.sys.Machine
+	local x = Ctx.sys.Trips.railX(p, now)
+	local ringX = Motion.ringX(1, Motion.tau(M.attrs, now + Motion.arrive(p.deck, 1)))
+	local open = math.abs(x - ringX) <= T.GateLane and (tut == 0 or M.cupFree(now))
+	local left = math.max(0, T.GateCap - (now - p.gateT0))
+	if open or left <= 0 then
+		p.gateIsOpen = true
+		p.gateWaited = now - p.gateT0
+		send(p, false, 0)
+		return true
+	end
+	local whole = math.ceil(left)
+	if whole ~= p.gateLeft then
+		p.gateLeft = whole
+		send(p, true, whole)
+	end
+	return false
+end
+
+function Tutorial.allowAfk(p: any): boolean
+	return not Tutorial.active(p)
 end
 
 function Tutorial.step(_dt: number) end

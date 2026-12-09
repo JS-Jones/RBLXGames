@@ -14,7 +14,8 @@
 
 	P = { h, ready, char, carry, deck, side, railT0, railX0, railDir, stopped, railEnterT, intent, pouring, pourAcc,
 	      sendNow, drop, drops, lastRelease, tripMaxY, climbed, blockedSince, busy, stateDirty, pushAt, offRailT, live,
-	      bestUnwritten, lastBestWrite, lastPivot, climbToastAt }
+	      bestUnwritten, lastBestWrite, lastPivot, climbToastAt, pendingJackpot, lucky, tutTrip, trip2Tries,
+	      gateT0, gateIsOpen, gateLeft, gateWaited }
 ]]
 local PhysicsService = game:GetService("PhysicsService")
 
@@ -141,6 +142,14 @@ local function newRecord(h: any): any
 		lastBestWrite = -math.huge,
 		lastPivot = nil,
 		climbToastAt = -math.huge,
+		pendingJackpot = 0, -- held jackpots (not saved; contract §1.5)
+		lucky = 0, -- Lucky Cup drops left (4B-2)
+		tutTrip = false, -- this trip's first ball is a tutorial ball
+		trip2Tries = 0,
+		gateT0 = nil,
+		gateIsOpen = false,
+		gateLeft = -1,
+		gateWaited = nil,
 	}
 end
 

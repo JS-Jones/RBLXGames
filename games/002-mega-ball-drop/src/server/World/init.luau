@@ -9,6 +9,9 @@
 		  Pads           Pad_<W|E>_<0..10>: Super Jump pads (Part, attributes Floor, Side) at Layout.Pads
 		  BallPile       at Layout.Pile.Center, with its sign; ClimbSign_<W|E> over both stair feet
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
+		  Gym            Station_<1..12> (Stand + TrainPrompt) and the yard signs (World/Gym)
+		  AbilityStand   Violet Kit-style stand beside the booth (KitPrompt KitAction = "Shop", Tab = "abilities")
+		  JumpSign_<W|E> unlit "SUPER JUMP" signs over the ground pads
 		  KitLobby       the kit plaza: Spawn, ShopStand, BoardWall.BoardFace
 		  Scenery        lawn, edge barriers, trees, lamps, hills, low clouds
 		  Backdrop       Clouds, Moon, Planets, Stars, Halo (World/Backdrop)
@@ -32,6 +35,7 @@ local MachineWorld = require(script.Machine)
 local Plaza = require(script.Plaza)
 local Scenery = require(script.Scenery)
 local Backdrop = require(script.Backdrop)
+local Gym = require(script.Gym)
 
 local Geo = Models.Geo
 local C = Theme.Colors
@@ -121,6 +125,7 @@ function World.Build(): Model
 	stairs.Parent = world
 	buildPads(world)
 	buildPile(world)
+	Gym.Build(world)
 	Backdrop.Build(world)
 
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
