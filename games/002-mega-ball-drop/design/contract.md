@@ -92,7 +92,6 @@ per player forces the write at the next 30 s window and on leave, so no best is 
 | `client/UI/Juice.luau`, `UI/Audio.luau` | Superseded by Kit `Feedback` / `lib/Sfx` |
 
 **New:** the deck rail and slide motion, the carry pose and stack, the path wire format, the drop and pour scheduler, training, upgrades, the tutorial steering, and the fall camera and effects.
-
 ## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig.luau`)
 | Name | Kind / dir | Args | Validation / limits |
 |---|---|---|---|
@@ -185,7 +184,7 @@ Coordinates are in **world space** and come from `Layout`.
 | `Slide` | Model | On the **east** side: an entrance at x +60 on each deck, down the east tower, then a low **run-out** trough west along z ≈ −44 to `Layout.SlideExit` (−28, 0, −30), within about 15 studs of the Pile. The visual path must follow `Layout.Slides[d]` within 1 stud |
 | `BallPile` | Model | Centred at `Layout.Pile.Center` (−40, 0, −35), radius 8; it includes a "CLIMB!" arrow sign |
 | `UpgradeBooth` | Model | The kit `CollectionStand`, moved to (−18, 0, −22), next to the slide exit and the Pile, and renamed; its `KitPrompt` gets attribute `KitAction = "Upgrades"` (the UI opens the panel) |
-| `LiftBench`, `Treadmill` | Models | Each has a `TrainPrompt` ProximityPrompt (HoldDuration 5, attribute `Station = "Lift"/"Run"`), at (−70, 0, −20) / (−70, 0, 0) |
+| `LiftBench`, `Treadmill` (M2) | Models | Each has a `TrainPrompt` ProximityPrompt (HoldDuration 5, attribute `Station = "Lift"/"Run"`), at (−70, 0, −20) / (−70, 0, 0) |
 | `KitLobby` | the kit Lobby | `Spawn`, `ShopStand` (M2 skins), `BoardWall.BoardFace` (M2 Biggest Drops) |
 | `HypeMeter` (M2) | Model with a `Fill` Part | On the east tower; the client scales `Fill` |
 | `SupersizePad` (M2) | Part + prompt `KitAction = "Supersize"` | Beside the booth |
@@ -221,10 +220,17 @@ Collision groups (created by `Game.Start`): `Players` don't collide with `Player
   The `Busy` flag shows after 1 s blocked. AFK auto-pour starts 20 s after rail entry.
 - **Training:** a station hold is 4.5 s or more; climb XP counts only **new max height this trip** (so going up and down doesn't farm). Each 0.1 s sample's
   gain is capped at `0.1 × WalkSpeed + 1` (teleports don't count).
-- **Tutorial (tutorial 0/1):** the pour is gated until railX is within 15 studs of the ring lane (`GameEvent Tutorial
-  { gate = true }`; the DROP button shows "WAIT... NOW!"). Steering (§9 `Steer`, accel ≤ 120, invisible sparkle) is
-  picked by a seed/gain search (≤ 32 sims). Trip 1 must be gold and pay ≥ 75 (else a "Tutorial bonus" tops it up).
-  Trip 2 targets the cup; if no search hit is found, the ball is still gold and the jackpot retries next trip.
+- **Tutorial (GDD §14 rev 1; `Game/Tutorial`).** `GameEvent Tutorial { step, gate, wait }` drives the DROP button's "WAIT…" / "NOW!" label.
+  While the gate is closed, `Pour(true)` is held as intent and isn't refused.
+  Steering (§9 `Steer`, invisible apart from a sparkle) is chosen by a seed/gain search of at most 32 sims, spread across frames.
+  - **Trip 1 (tutorial 0):** the gate opens when railX is within 5 studs of the ring lane (one pass, about 8 s or less). The ball is steered gold into a ×6 bin
+    and must pay at least 75; if it pays less, a "Tutorial bonus" line tops it up.
+  - **Trips 2-3 (tutorial 1-2):** the gate opens at a **reachable window**: railX is within 5 studs of the ring lane AND
+    `|Motion.cupX(tArrive) − laneX| ≤ R` (`Config.Tutorial.Reach`, start at 12; QA measures it).
+    The 20 s auto-pour is off. The wait is capped at **10 s**, after which "NOW!" shows anyway: the ball still turns gold, and if the jackpot misses, the next trip is the next tutorial step.
+  - **Trip 4 (tutorial 3), guaranteed:** no cap and no auto-pour. The client shows the cup's distance from the payload.
+    While any player has a pending trip 4, the ring's **normal** 60 s move (`Machine`) picks the lane nearest `cupX(moveAt + 10)`, never an early move.
+  - A jackpot on any trip sets `tutorial = 4` (done). The next trip shows "Wait for LINED UP!".
 - **Saved data** (`saveDefaults`, under `data.game`): `upgrades { ballValue = 1, pegBonus = 1, binPower = 1, goldRing = 1 }`,
   `strength { level = 1, xp = 0 }`, `speed { level = 1, xp = 0 }`, `supersize = 0`, `tutorial = 0`,
   `stats { drops = 0, balls = 0, jackpots = 0 }`, `last10 = {}` (drop totals, for "MEGA DROP"). The kit keeps `coins` and `best`.
@@ -240,7 +246,7 @@ Collision groups (created by `Game.Start`): `Players` don't collide with `Player
 | `src/server/Game/Trips.luau` | gameplay-engineer | Pile pick-up, deck zones and locks, rail, pour intent, AFK, slide |
 | `src/server/Game/Balls.luau` | gameplay-engineer | Pour scheduler, caps, sim calls, gold-per-drop, `Balls` batching, slam credit and leave |
 | `src/server/Game/Machine.luau` | gameplay-engineer | Ring lane schedule, cup state, LinedUp, Golden Hour hooks (M2) |
-| `src/server/Game/Training.luau` | gameplay-engineer | Climb XP, levels, stations, PUMPED, deck unlocks |
+| `src/server/Game/Training.luau` | gameplay-engineer | Climb XP, levels, deck unlocks (M1); stations and PUMPED (M2) |
 | `src/server/Game/Upgrades.luau` | gameplay-engineer | Buy upgrades, costs, the Upgrade remote |
 | `src/server/Game/Tutorial.luau` | gameplay-engineer | Tutorial steps, pour gate, steering targets |
 | `src/server/Game/Stats.luau` | gameplay-engineer | Leaderstats Tickets / Best Drop, Best via Score (§1.4) |
@@ -333,10 +339,12 @@ Rules the server code follows:
 3. **Wire:** an encode/decode round trip with real clock values (`t0` about 1.7e9) keeps event times within 1 ms, and
    `Motion.sample` (including `Key` frames) reaches `landT` at the landing bin's x. A spawn test checks that for each of the 3 decks and x in
    −50..50 (step 1), the spawned ball overlaps no peg, kicker or wall.
-4. **Trip:** a fresh fake's trip 1 is steered gold, pays at least 75, and allows `Upgrade ballValue` (balance 0 → spend 75). Trip 2 → jackpot, or a retry on trip 3 (§11).
+4. **Trip:** a fresh fake's trip 1 is steered gold, pays at least 75, and allows `Upgrade ballValue` (balance 0 → spend 75).
+   Trips 2-3 open the window within 10 s. A fake that misses on trips 2-3 gets a **guaranteed jackpot on trip 4** (the ring lane follows the cup).
 5. **Tickets:** they persist across `removeFake` / re-add. Best Drop equals the largest single drop. Leaderstats show "Tickets" and "Best Drop".
 6. **Validation:** `Pour` is rejected off-deck, with an empty stack, or while sliding; an unknown `Upgrade` id is rejected; insufficient funds are rejected; the rate limit holds.
-7. **Training:** climbing 40 studs gives Strength 2; Speed 5 unlocks the Mid deck; a 3 s station hold fails and a 5 s hold gives PUMPED ×2 for 2 trips.
+7. **Training (M1):** climbing 40 studs gives Strength 2 and Speed 2, sends `LevelUp` events, and the next pick-up carries 2 balls with a higher WalkSpeed.
+   Speed 5 unlocks the Mid deck. Up-and-down farming gives no XP. (M2: a 3 s station hold fails, and a 5 s hold gives PUMPED ×2 for 2 trips.)
 8. **Caps:** 4 fakes × 40 balls never put more than 120 live balls in play; every pour finishes; nothing hangs.
 9. **Odds** (via `SimulateDrops`, not live trips): untimed jackpots are 1 in 150 or rarer; timed trips (`wait = true`) give 1 jackpot per 15-25 trips.
    Measure the ring hit rate per lane on each deck. If the ±50 lanes are almost never reached, drop them from the lane pool (`Config.Ring.Lanes`).
@@ -344,9 +352,8 @@ Rules the server code follows:
 10. **Visuals:** `World.Build()` is idempotent, uses at most 6,000 parts, and every §5 anchor exists by name.
 
 ## 11. Milestones (they match gdd.md §15)
-The game-designer is updating the GDD (stations and PUMPED move to M2, climb XP stays in M1; the trip-2 jackpot window). This section and the tutorial follow that update.
 **M1 (core, Gate C):**
-- The world (plaza, machine, 3 decks with Speed locks, stairs, slide, Pile, booth, Lift Bench, Treadmill).
+- The world (plaza, machine, 3 decks with Speed locks, stairs, slide, Pile, booth).
 - Carry pose and stack.
 - Rail and DROP.
 - Sim, paths and caps, including stuck handling.
@@ -354,13 +361,14 @@ The game-designer is updating the GDD (stations and PUMPED move to M2, climb XP 
 - Gold Ring and Jackpot Bin, with LinedUp.
 - Slam, Tickets and Best Drop.
 - Ball Value, Peg Bonus and Bin Power.
-- Strength and Speed: climb XP, stations, PUMPED, deck unlocks.
-- Tutorial trips 1-3.
+- **Visible climb training:** XP bars with "+1" pops, a level-up popup and chime, the stack growing on the next pick-up, WalkSpeed rising with a speed-lines puff,
+  and the deck locks opening at Speed 5 and 12.
+- Tutorial trips 1-4 (§6).
 - The full fall feedback (camera, effects, synth sounds).
 - Saving.
 - The `Fx Jackpot` banner and the fountain everyone sees.
-
 **M2:**
+- The training stations (Lift Bench, Treadmill) and PUMPED.
 - The Gold Ring upgrade.
 - Supersize.
 - Hype and FEVER.
