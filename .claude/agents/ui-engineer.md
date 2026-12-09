@@ -13,7 +13,7 @@ You are the **UI and Client Engineer**. Read `studio/RULES.md`, then `studio/lea
 
 ## How to work
 - Follow `design/contract.md` for remotes and replicated state, the UI look and tokens in `Theme.luau`, and all text from `Content.luau`.
-- Build UI with `lib/HudKit`. It needs:
+- Build on the kit's UI (`lib/Kit/UI`: round HUD and countdown, lives and score, results and podium, shop, collection and equip, leaderboard) and `lib/HudKit`. Only build the game-specific screens yourself. It needs:
   - the objective always visible
   - an intro card (≤ 15 s, skippable)
   - round status, timer and score

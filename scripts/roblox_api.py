@@ -25,19 +25,23 @@ def request(method: str, url: str, body: bytes | None = None, content_type: str 
     req.add_header("x-api-key", os.environ.get("ROBLOX_API_KEY", "proxy-injected"))
     if content_type:
         req.add_header("Content-Type", content_type)
-    for attempt in range(4):
+    # Roblox has had multi-minute bursts of HTTP 500s; back off up to about 4 minutes in total.
+    delays = [3, 6, 15, 30, 60, 120]
+    for attempt in range(len(delays) + 1):
+        last = attempt == len(delays)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             text = e.read().decode("utf-8", "replace")
-            if e.code in (429, 500, 502, 503, 504) and attempt < 3:
-                time.sleep(2 ** attempt * 2)
+            if e.code in (429, 500, 502, 503, 504) and not last:
+                print(f"  HTTP {e.code}, retrying in {delays[attempt]} s", file=sys.stderr)
+                time.sleep(delays[attempt])
                 continue
             return e.code, text
         except urllib.error.URLError as e:
-            if attempt < 3:
-                time.sleep(2 ** attempt * 2)
+            if not last:
+                time.sleep(delays[attempt])
                 continue
             return 0, str(e)
     return 0, "unreachable"

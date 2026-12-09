@@ -1,4 +1,8 @@
-# Learnings: environment-artist
+# World builder lessons (modeler + environment artist, merged)
+
+
+Short lessons from past games. Newest at the bottom. Entries marked [USER] come from the user and are never removed.
+
 
 Short lessons from past games. Newest at the bottom. Entries marked [USER] come from the user and are never removed.
 

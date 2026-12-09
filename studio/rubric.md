@@ -1,6 +1,6 @@
 # Ship rubric
 
-The creative-director scores each line 1–5 in `reviews/round-N.md` and justifies each score in one sentence.
+The creative-director scores each line 1–5 in `reviews/round-N.md`, as part of the one combined review (`studio/review-checklist.md`), and justifies each score in one sentence.
 **Ship when:** no open BLOCKERs, rubric average ≥ 4.0, and the game-rater's build rating ≥ 8.5. See `studio/PIPELINE.md` Phase 6 for round limits.
 Aims for 5s; a 5 should still be rare and earned.
 

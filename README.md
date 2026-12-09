@@ -1,8 +1,7 @@
 # Roblox games
 
-An AI game studio that ships a complete, original Roblox game every cycle. You start each cycle and approve the concept and pre-production; production and publishing are automatic.
-A Producer session leads 11 specialist agents (creative director, game rater, game designer, narrative, art director,
-modeler, environment artist, gameplay engineer, UI engineer, audio composer and QA). It takes each idea, either a
+An AI game studio that ships a complete, original Roblox game every cycle. You start each cycle, approve the concept and pre-production, and playtest the core game; everything else, including publishing, is automatic.
+A Producer session leads 9 specialist agents plus an advisor (creative director, game rater, game designer, art director, world builder, gameplay engineer, UI engineer, audio composer, QA). It takes each idea, either a
 random roll or one from `ideas/queue.md`, through concept and rating loops, pre-production, production, real-server
 tests, review rounds and a full store page, aiming for 10/10.
 

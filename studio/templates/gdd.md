@@ -1,4 +1,10 @@
-# Game design: <Name>
+# Game design: <Name> (at most 400 lines; keep design/sheet.md in sync)
+
+## Kit configuration
+Round length, lives, payout, shop items, collectibles and rarity, equip slots, leaderboards.
+
+## Difficulty target
+The number QA measures (for example the average life or survival rate) and its band.
 
 ## Loops
 - **30-second loop:** the action you repeat.
@@ -21,5 +27,8 @@ Solo behaviour, multiplayer behaviour, joining mid-round, leaving mid-round.
 | Value | Number | Why |
 |-------|--------|-----|
 ## Saved data
-The fields saved in the DataStore.
+The kit saves currency, owned items, equipped items and bests. List only the game's extra fields.
+
+## Story and onboarding
+The intro (≤ 15 s), characters (buildable from primitives), sign and announcement text (all of it in Content.luau).
 ## Edge cases

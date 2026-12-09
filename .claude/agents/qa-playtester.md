@@ -23,11 +23,21 @@ They run on a real Roblox server with the place loaded and **no players**. Cover
    loss, the numbers come out sane, and nothing errors. Try edge cases: 0 players, everyone leaves, maximum score.
 5. `Content` keys used by the code exist (grep the code for `Content.` and check the keys).
 6. `AudioIds` entries are numbers.
+7. **Player-visible state.** Everything the HUD shows (lives, score, timer, currency, equipped items) is read from
+   server state that **actually changes**. Test the transitions, for example lives 3 → 2 → 1 → 0 then OUT, the round
+   timer counting down to the results, and currency rising after a round. Where the client UI derives a value, test
+   the pure function that derives it.
+8. **Difficulty.** Run the bot or sim for the GDD's **difficulty target** (for example the average life or the survival
+   rate) and report the measured number against the target band. Outside the band is a MAJOR issue for the game-designer.
+9. **Kit flows** the game uses: join and leave mid-round, a purchase that persists, equip, and the leaderboard updating.
 
 ## Play-through review
 After the tests, read the code as if you were a player:
 - join, then intro, then first action, then round, then win or lose, then the next round
 - join mid-round, die, reset, leave, spam remotes, use mobile only
+
+Also run the **audio section** of `studio/review-checklist.md`: is every planned sound triggered, does the music follow
+the game state, and are the volumes sane?
 
 Look for:
 - softlocks

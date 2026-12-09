@@ -40,6 +40,11 @@ Every decision you make should serve that.
 - If the Producer asks for a **plan first**, reply with only the plan: numbered steps, the files you'll touch, the
   APIs you'll use, the testable checkpoints and the risks. Keep it short (about 200 words). Then wait for the go-ahead.
 
+## Reuse and size
+- **Check `lib/Kit` and `studio/catalog/` before building anything new.** Reuse or adapt earlier work, and say what you reused in your finish message.
+- Design documents have hard caps: the GDD and the contract are **at most 400 lines** each. Most agents read `design/sheet.md`, not the full GDD.
+- A side feature that fails 2 fixes gets simplified or cut (the creative-director rules). Don't sink rounds into it.
+
 ## Assets
 - **No third-party assets.** No marketplace meshes, decals, images, animations or sounds, and no IDs copied from elsewhere.
 - **Anything we create ourselves may be uploaded and used:** audio (synth), images (PIL: UI art, logos, decals,

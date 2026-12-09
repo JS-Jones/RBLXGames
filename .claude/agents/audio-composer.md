@@ -37,8 +37,5 @@ Upload freely: everything you compose is original. Record every upload in the `d
 ## Design loop
 If an audio idea doesn't work in practice (too long, wrong mood once the game exists), refine `design/audio.md` and recompose.
 
-## Phase 6: Audio integration review (`reviews/round-R-audio.md`)
-- Check that every planned sound is triggered at the right moment in the code (grep for `Sfx.Play` and `Sfx.PlayMusic`).
-- Check that the music changes with the game state where planned, and that volumes are balanced.
-
-List what's missing or wrong, with an owner and a fix.
+Your wiring checks are now in the QA checklist (`studio/review-checklist.md`, the audio section). Before composing, check
+`studio/catalog/` for sounds from earlier games you can reuse by asset ID.
