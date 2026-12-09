@@ -42,3 +42,7 @@ I want to make the more addictive- do what you need to do to achieve this."
 ## Owner note on the stairs, 2026-12-09 (verbatim)
 "i like the redesign of the yellow stairs, i think its good how its easier to climb especially for the first floor. The stairs look like they get broken up as they approach the second, so just keep an eye on it"
 → Keep the straight, easy stair style (and mirror it on both sides). **4B must-fix for the world-builder:** the stairs look broken or discontinuous between floor 1 and floor 2. Every flight and landing must read as one continuous staircase up to the top floor. QA and the review check this with a stairs render.
+
+## Owner note on the slide, 2026-12-09 (verbatim). It reverses part of the Gate C note.
+"I actually do like the slide, it makes sense, so lets bring it back in and just expand it as you expand the whole plinko machine"
+→ **The slide comes back.** It runs down from the top deck along the machine, with an entry at every floor, scaled to the 10-floor tower, and ends by the Ball Pile. Keep the stairs on both sides. The slide is the way down; whether the post-drop teleport stays as an option or the slide replaces it is the Producer's call (decisions.md).
