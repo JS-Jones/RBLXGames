@@ -12,4 +12,4 @@
 - **Removed:** Sea Buddies. All PvP competition.
 - **Shared machine:** everyone drops into the same machine, and you see other players' balls falling while you climb or shop at the bottom.
 - **For this game,** the owner's words override the general [USER] PvP, lives and danger lessons.
-- **Autonomy:** if usage runs out, resume when the limit resets (11pm-9am owner time). During that window Gates B and C are waived, and the Producer decides. A scheduled resume is set for 2026-12-10 07:00 UTC.
+- **Autonomy:** if usage runs out, resume when the limit resets (11pm-9am owner time). During that window Gates B and C are waived, and the Producer decides. An overnight check runs every 2 h (11:07pm-7:07am ET, the owner is in US Eastern time).
