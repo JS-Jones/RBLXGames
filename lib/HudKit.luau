@@ -14,11 +14,22 @@
 	HudKit.flash(screen, color, seconds?)                -- a full-screen colour flash
 	HudKit.floatText(screen, worldPos, text, color?)     -- a number or text pop-up that rises from a world position
 
+	Additions (Standard Game Kit feedback; all optional, client only):
+	HudKit.corner(inst, radius?) / HudKit.stroke(inst, color?, thickness?, transparency?)   -- themed decorations
+	HudKit.floatScreen(screen, pos: Vector2, text, color?, size?)   -- floatText from a screen point (px)
+	HudKit.banner(screen, text, color?, seconds?, sub?)  -- a big centre banner that pops in and fades out
+	HudKit.countUp(label, from, to, seconds?, fmt?)      -- animates label.Text from one number to another
+	HudKit.shake(amplitude?, seconds?)                   -- camera shake (studs, decays); stacks by max amplitude
+	HudKit.confetti(screen, count?, colors?)             -- falling confetti squares
+	HudKit.bar(parent, props?, fillColor?): (Frame, (fraction: number) -> ())   -- a rounded progress bar + setter
+	HudKit.pulse(obj, color?): () -> ()                  -- a pulsing UIStroke glow; returns stop()
+
 	props tables set any properties on the created instance (Position, Size, AnchorPoint...).
 ]]
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local HudKit = {}
 
@@ -195,6 +206,218 @@ function HudKit.floatText(screen: ScreenGui, worldPos: Vector3, text: string, co
 		l:Destroy()
 	end)
 	t:Play()
+end
+
+function HudKit.corner(inst: Instance, radius: number?): UICorner
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or theme.radius)
+	c.Parent = inst
+	return c
+end
+
+function HudKit.stroke(inst: Instance, color: Color3?, thickness: number?, transparency: number?): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Color = color or theme.stroke or Color3.new(0, 0, 0)
+	s.Thickness = thickness or 2
+	s.Transparency = transparency or 0.2
+	s.ApplyStrokeMode = if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox")
+		then Enum.ApplyStrokeMode.Border
+		else Enum.ApplyStrokeMode.Contextual
+	s.Parent = inst
+	return s
+end
+
+function HudKit.floatScreen(screen: ScreenGui, pos: Vector2, text: string, color: Color3?, size: number?)
+	local h = size or 40
+	local l = HudKit.label(screen, text, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(pos.X, pos.Y),
+		Size = UDim2.fromOffset(h * 4, h),
+		TextColor3 = color or theme.accent,
+		ZIndex = 40,
+	})
+	HudKit.pop(l, 1.4)
+	local t = TweenService:Create(l, TweenInfo.new(0.9, Enum.EasingStyle.Quad), {
+		Position = UDim2.fromOffset(pos.X, pos.Y - h * 1.8),
+		TextTransparency = 1,
+	})
+	t.Completed:Once(function()
+		l:Destroy()
+	end)
+	t:Play()
+end
+
+function HudKit.banner(screen: ScreenGui, text: string, color: Color3?, seconds: number?, sub: string?)
+	local holder = Instance.new("Frame")
+	holder.Name = "Banner"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.36)
+	holder.Size = UDim2.fromScale(0.8, 0.16)
+	holder.ZIndex = 30
+	local c = Instance.new("UISizeConstraint")
+	c.MaxSize = Vector2.new(900, 150)
+	c.Parent = holder
+	local main = HudKit.label(holder, text, {
+		Size = UDim2.fromScale(1, if sub then 0.68 else 1),
+		TextColor3 = color or theme.accent,
+		ZIndex = 31,
+	})
+	local stroke = main:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 3
+		stroke.Transparency = 0
+	end
+	local subLabel: TextLabel? = nil
+	if sub then
+		subLabel = HudKit.label(holder, sub, {
+			Position = UDim2.fromScale(0.1, 0.7),
+			Size = UDim2.fromScale(0.8, 0.3),
+			ZIndex = 31,
+		})
+	end
+	holder.Parent = screen
+	HudKit.pop(holder, 1.6)
+	task.delay(seconds or 1.4, function()
+		if not holder.Parent then
+			return
+		end
+		local info = TweenInfo.new(0.35)
+		TweenService:Create(main, info, { TextTransparency = 1 }):Play()
+		if stroke then
+			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		end
+		local sl = subLabel
+		if sl then
+			TweenService:Create(sl, info, { TextTransparency = 1 }):Play()
+		end
+		task.wait(0.4)
+		holder:Destroy()
+	end)
+end
+
+function HudKit.countUp(label: TextLabel, from: number, to: number, seconds: number?, fmt: ((number) -> string)?)
+	local f = fmt or function(n: number): string
+		return tostring(math.floor(n + 0.5))
+	end
+	local dur = math.max(seconds or 0.6, 0.01)
+	local t0 = os.clock()
+	label.Text = f(from)
+	task.spawn(function()
+		while label.Parent do
+			local a = math.clamp((os.clock() - t0) / dur, 0, 1)
+			local e = 1 - (1 - a) * (1 - a)
+			label.Text = f(from + (to - from) * e)
+			if a >= 1 then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+local shakeAmp = 0
+local shakeUntil = 0
+local shakeLen = 0.3
+local shakeBound = false
+
+function HudKit.shake(amplitude: number?, seconds: number?)
+	local amp = amplitude or 0.6
+	local len = seconds or 0.3
+	local now = os.clock()
+	local remaining = if now < shakeUntil then shakeAmp * (shakeUntil - now) / shakeLen else 0
+	if amp >= remaining then
+		shakeAmp = amp
+		shakeLen = len
+		shakeUntil = now + len
+	end
+	if shakeBound then
+		return
+	end
+	shakeBound = true
+	RunService:BindToRenderStep("HudKitShake", Enum.RenderPriority.Camera.Value + 1, function()
+		local t = os.clock()
+		local camera = workspace.CurrentCamera
+		if t >= shakeUntil or not camera then
+			RunService:UnbindFromRenderStep("HudKitShake")
+			shakeBound = false
+			return
+		end
+		local a = shakeAmp * (shakeUntil - t) / shakeLen
+		local rx = (math.noise(t * 25, 0.3) * 2) * a
+		local ry = (math.noise(0.7, t * 25) * 2) * a
+		camera.CFrame = camera.CFrame * CFrame.new(rx * 0.5, ry * 0.5, 0) * CFrame.Angles(ry * 0.02, rx * 0.02, 0)
+	end)
+end
+
+function HudKit.confetti(screen: ScreenGui, count: number?, colors: { Color3 }?)
+	local palette = colors or { theme.accent, Color3.fromRGB(64, 200, 255), Color3.fromRGB(255, 84, 140), Color3.fromRGB(88, 226, 120) }
+	local rng = Random.new()
+	for i = 1, count or 40 do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = palette[(i % #palette) + 1]
+		local s = rng:NextInteger(8, 16)
+		f.Size = UDim2.fromOffset(s, s * rng:NextNumber(0.5, 1.2))
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		local x = rng:NextNumber(0.05, 0.95)
+		f.Position = UDim2.new(x, 0, -0.05, 0)
+		f.Rotation = rng:NextNumber(0, 360)
+		f.ZIndex = 60
+		f.Parent = screen
+		local dur = rng:NextNumber(1.4, 2.4)
+		local t = TweenService:Create(f, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(x + rng:NextNumber(-0.12, 0.12), 0, 1.05, 0),
+			Rotation = f.Rotation + rng:NextNumber(-540, 540),
+		})
+		t.Completed:Once(function()
+			f:Destroy()
+		end)
+		task.delay(rng:NextNumber(0, 0.4), function()
+			t:Play()
+		end)
+	end
+end
+
+function HudKit.bar(parent: Instance, props: { [string]: any }?, fillColor: Color3?): (Frame, (number) -> ())
+	local back = Instance.new("Frame")
+	back.BackgroundColor3 = Color3.new(0, 0, 0)
+	back.BackgroundTransparency = 0.55
+	back.BorderSizePixel = 0
+	back.Size = UDim2.new(1, 0, 0, 12)
+	HudKit.corner(back, 999)
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = fillColor or theme.accent
+	fill.BorderSizePixel = 0
+	fill.Size = UDim2.fromScale(0, 1)
+	HudKit.corner(fill, 999)
+	fill.Parent = back
+	apply(back, props)
+	back.Parent = parent
+	local function set(fraction: number)
+		local f = math.clamp(if fraction ~= fraction then 0 else fraction, 0, 1)
+		TweenService:Create(fill, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(f, 1) }):Play()
+	end
+	return back, set
+end
+
+function HudKit.pulse(obj: GuiObject, color: Color3?): () -> ()
+	local s = Instance.new("UIStroke")
+	s.Name = "Pulse"
+	s.Color = color or theme.accent
+	s.Thickness = 3
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = obj
+	local t = TweenService:Create(s, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Transparency = 0.85,
+		Thickness = 5,
+	})
+	t:Play()
+	return function()
+		t:Cancel()
+		s:Destroy()
+	end
 end
 
 return HudKit
