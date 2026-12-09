@@ -16,31 +16,22 @@ local function data(h: any): any
 	return Kit.Store.get(h).game
 end
 
--- flights per deck from the stair builder's plan (MAX_RISE 11: odd count for the first gap, then even counts)
-local function flights(): { number }
-	local out = {}
-	local h, total = 0, 0
-	for d = 1, 3 do
-		local gap = Config.Decks[d].Y - h
-		local n = if d == 1 then 1 else 2
-		while gap / n > 11 do
-			n += 2
-		end
-		total += n
-		out[d] = total
-		h = Config.Decks[d].Y
-	end
-	return out
+-- rev 3 stairs: the world-builder's route (Models/Anchors.route: Pile north edge -> deck zone, horizontal) PLUS the
+-- part it leaves out: slide exit -> the Pile's pick-up reach, then straight to the stair foot (instead of from the
+-- Pile's north edge). Humanoid speed on the 35 deg stairs is taken as horizontal WalkSpeed.
+local Anchors = require(RS.Shared.Models.Anchors)
+local function extraStuds(): number
+	local c = Anchors.Pile.Center
+	local ex = Anchors.SlideExit
+	local toC = Vector2.new(c.X - ex.X, c.Z - ex.Z)
+	local reachPt = Vector2.new(ex.X, ex.Z) + toC.Unit * math.max(0, toC.Magnitude - Config.Pile.Reach)
+	local foot = Vector2.new(Anchors.FootX, Anchors.FootZ)
+	local edge = Vector2.new(c.X, c.Z - Anchors.Pile.Radius)
+	return math.max(0, toC.Magnitude - Config.Pile.Reach) + (foot - reachPt).Magnitude - (foot - edge).Magnitude
 end
-local FLIGHTS = flights()
-local APPROACH = 3 + 57 -- slide exit -> Pile pick-up, then round the stair's south-east corner to the lane-A foot
-local FLIGHT_RUN = 20 -- Geo.Stairs southZ0 - northZ1
-local TURN = 10 -- lane A <-> lane B across a landing
-local BRIDGE = 26 -- top north landing -> the deck's west end (inside the deck zone)
-
+local EXTRA = extraStuds()
 local function walkStuds(deck: number): number
-	local f = FLIGHTS[deck]
-	return APPROACH + f * FLIGHT_RUN + (f - 1) * TURN + BRIDGE
+	return Anchors.walk(deck) + EXTRA
 end
 
 local function runFor(seconds: number)
@@ -170,21 +161,21 @@ test("qa pacing: fresh bot, optimal untimed trips + greedy upgrades vs gdd §2 t
 	end
 	local d = data(h)
 	print("qa pacing trips: " .. table.concat(tripLog, " | "))
-	print(("qa pacing: walk model Low %d / Mid %d / Top %d studs (flights %d/%d/%d)")
-		:format(walkStuds(1), walkStuds(2), walkStuds(3), FLIGHTS[1], FLIGHTS[2], FLIGHTS[3]))
+	print(("qa pacing: walk Low %.0f / Mid %.0f / Top %.0f studs (Anchors.walk %.0f/%.0f/%.0f + slide-exit-to-foot %.0f)")
+		:format(walkStuds(1), walkStuds(2), walkStuds(3), Anchors.walk(1), Anchors.walk(2), Anchors.walk(3), EXTRA))
 	print(("qa pacing: upgrade #1 %s (target trip 1), #5 %s (<= 2), #10 %s (<= 4), #20 %s (5-8), #30 %s")
 		:format(at(1), at(5), at(10), at(20), at(30)))
-	print(("qa pacing: Mid unlocked %s (target 3-6 min), Top %s (target 20-30 min)")
+	print(("qa pacing: Mid unlocked %s (target 2-4 min), Top %s (target 18-25 min)")
 		:format(if midAt then ("%.2f min"):format(midAt) else "no", if topAt then ("%.2f min"):format(topAt) else "no"))
 	print(("qa pacing: average post-tutorial trip Low %.1f s (%d trips), Mid %.1f s (%d trips)"):format(lowSum / math.max(1, lowN), lowN,
 		midSum / math.max(1, midN), midN))
-	print(("qa pacing: first normal Low trip %.1f s (target 14-18), first Top trip %s (target 22-28)")
+	print(("qa pacing: first normal Low trip %.1f s (target 9-13), first Top trip %s (target 18-24)")
 		:format(lowTrip or -1, if topTrip then ("%.1f s"):format(topTrip) else "n/a"))
 	local cps = {}
 	for _, c in checkpoints do
 		table.insert(cps, ("%d min %s"):format(c, levelAt[c] or "-"))
 	end
-	print(("qa pacing: levels %s (gdd §6: ~4 by 3, 6 by 6, 9 by 13, 13 by 28)"):format(table.concat(cps, ", ")))
+	print(("qa pacing: levels %s (gdd §6 rev 4: Speed 7 by ~2.5 min, Speed 20 by ~20 min)"):format(table.concat(cps, ", ")))
 	print(("qa pacing: %d trips in %.1f game min (%.1f s wall), %d jackpots, %d upgrades, balance %d, S%d V%d, up %d/%d/%d")
 		:format(trips, gameMin(), os.clock() - wall0, jackpots, #upgradesAt, balance0, d.strength.level, d.speed.level,
 			d.upgrades.ballValue, d.upgrades.pegBonus, d.upgrades.binPower))

@@ -84,6 +84,10 @@ test("qa training: real trips level Strength and Speed; stack, WalkSpeed and dec
 		if deck == 3 and not topAt then
 			topAt = trip
 		end
+		if trip == 1 or trip == 2 or trip == 4 or trip == 6 then
+			local want = ({ [1] = 2, [2] = 3, [4] = 4, [6] = 5 })[trip]
+			expect(r.xp.strength == want and r.xp.speed == want, ("after trip %d levels S%d/V%d, gdd says %d"):format(trip, r.xp.strength, r.xp.speed, want))
+		end
 		if trip <= 6 or trip % 10 == 0 then
 			table.insert(log, ("t%d d%d S%d/V%d c%d"):format(trip, deck, r.xp.strength, r.xp.speed, r.balls))
 		end
@@ -93,7 +97,7 @@ test("qa training: real trips level Strength and Speed; stack, WalkSpeed and dec
 	local st = Game.state(h)
 	expect(st.strength.level >= 5 and st.speed.level >= 5, "levels after 40 trips: " .. st.strength.level .. "/" .. st.speed.level)
 	expect(st.walkSpeed == Formula.walkSpeed(st.speed.level) and st.walkSpeed > 16, "walkSpeed")
-	expect(st.decks[2] == (st.speed.level >= 5) and st.decks[3] == (st.speed.level >= 12), "deck lock booleans")
+	expect(st.decks[2] == (st.speed.level >= Config.Decks[2].Speed) and st.decks[3] == (st.speed.level >= Config.Decks[3].Speed), "deck lock booleans")
 	expect(midAt ~= nil, "Mid deck never unlocked in 40 trips")
 	noErrors()
 end)
@@ -110,8 +114,8 @@ test("qa training: LevelUp effects, DeckUnlocked once per deck, locked decks bou
 		seen[u.stat] = u
 	end
 	expect(seen.strength and seen.strength.level == 2 and seen.strength.effect == 2, "strength LevelUp effect = balls")
-	expect(seen.speed and seen.speed.level == 2 and math.abs(seen.speed.effect - 16.6) < 1e-6, "speed LevelUp effect = WalkSpeed")
-	T.setLevel(h, "speed", 12)
+	expect(seen.speed and seen.speed.level == 2 and math.abs(seen.speed.effect - Formula.walkSpeed(2)) < 1e-6, "speed LevelUp effect = WalkSpeed")
+	T.setLevel(h, "speed", Config.Decks[3].Speed)
 	local unl = T.outbox(h, "DeckUnlocked")
 	expect(#unl == 2 and unl[1].deck == 2 and unl[2].deck == 3, "DeckUnlocked events: " .. #unl)
 	T.setLevel(h, "speed", 99)
@@ -143,12 +147,33 @@ test("qa tutorial: one account, trips 1-4 in order (misses forced on 2-3), the t
 	local u = T.upgrade(h, "ballValue")
 	expect(u.ok, "Ball Value not affordable after trip 1")
 	-- trips 2-3: cup far from the ring and heading away, so no reachable window inside the 10 s cap
+	-- trips 2-3: no LINED UP window at all (the cup is pushed away from the ring lane every step), so the gate
+	-- opens on the 10 s cap over the lane: gold, no jackpot, NextTimeLinedUp
+	local P = T.P(h)
 	for trip = 2, 3 do
 		T.setRing(1) -- x -45
-		T.setCup(45, 1)
+		T.setCup(40, 1)
 		local before = data(h).tutorial
-		local r = T.runTrip(h, 1)
-		expect(r and r.error == nil, "trip " .. trip .. " failed")
+		Kit.Test.clearOutbox(h)
+		T.pickUp(h)
+		T.climb(h, Config.Decks[1].Y + 1)
+		expect(T.enterDeck(h, 1, Config.Rail.XMin), "enter")
+		Kit.Test.remote(h, "Pour", true)
+		local slam, t, waited = nil, 0, nil
+		while t < 120 and (slam == nil or P.slideDeck > 0 or P.deck > 0) do
+			if math.abs(T.Ctx.sys.Machine.cupX(T.Ctx.now()) - (-45)) < 40 then
+				T.setRing(1)
+				T.setCup(40, 1)
+			end
+			T.step(0.125)
+			t += 0.125
+			if waited == nil and P.carry == 0 then
+				waited = t
+			end
+			slam = slam or T.outbox(h, "Slam")[1]
+		end
+		Kit.Test.remote(h, "Pour", false)
+		expect(slam ~= nil, "no slam on trip " .. trip)
 		local gates = 0
 		for _, e in T.outbox(h, "Tutorial") do
 			if e.gate then
@@ -156,15 +181,15 @@ test("qa tutorial: one account, trips 1-4 in order (misses forced on 2-3), the t
 			end
 		end
 		expect(gates >= 1, "gate never opened on trip " .. trip)
-		expect(r.gold and not r.jackpot, ("trip %d gold %s jackpot %s"):format(trip, tostring(r.gold), tostring(r.jackpot)))
+		expect(slam.gold and not slam.jackpot, ("trip %d gold %s jackpot %s"):format(trip, tostring(slam.gold), tostring(slam.jackpot)))
 		expect(data(h).tutorial == before + 1, ("tutorial %d -> %d"):format(before, data(h).tutorial))
 		local nt = false
-		for _, t in T.outbox(h, "Toast") do
-			nt = nt or t.key == "Onboarding.NextTimeLinedUp"
+		for _, e in T.outbox(h, "Toast") do
+			nt = nt or e.key == "Onboarding.NextTimeLinedUp"
 		end
 		expect(nt, "no NextTimeLinedUp toast on trip " .. trip)
-		expect(r.waited <= Config.Tutorial.WaitCap + 8.5, ("trip %d waited %.1f s"):format(trip, r.waited))
-		table.insert(tripLog, ("%d: %d waited %.1f"):format(trip, r.total, r.waited))
+		expect((waited or 99) <= Config.Tutorial.WaitCap + 8.5, ("trip %d waited %.1f s"):format(trip, waited or -1))
+		table.insert(tripLog, ("%d: %d waited %.1f"):format(trip, slam.total, waited or -1))
 	end
 	expect(data(h).tutorial == 3, "not on the guaranteed trip")
 	-- trip 4: worst case, the cup is far and heading away from the ring
@@ -215,7 +240,7 @@ test("qa tutorial: the trip-4 jackpot from every cup start (worst-case wait meas
 		T.leave(f)
 	end
 	print(("qa tutorial: trip-4 wait avg %.1f s, worst %.1f s (8 starts)"):format(sum / n, worst))
-	expect(worst <= 90, "trip-4 wait over 90 s")
+	expect(worst <= Config.Tutorial.Trip4Cap + 8, ("trip-4 wait %.1f s over the cap + one rail pass"):format(worst))
 	noErrors()
 end)
 
