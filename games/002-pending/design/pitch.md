@@ -15,39 +15,55 @@
 3. **Tilt Master.** Asymmetric: one player is the Machine and works the flippers and tilt from above, and everyone else runs the table carrying eggs. Roles swap every chapter.
    **Uses:** all seven. **Drops:** none. **Loop:** run and dodge, or play the machine and aim. **Risk:** it's dead solo or with 2 players, needs bots, and the asymmetric balance takes several rounds to tune. Too big for a lean cycle.
 
-## The pick: Egg vs Pinball
-- **Hook:** "You carry an egg up a giant pinball machine while the pinballs roll down at you. Don't crack it!"
-- **Core loop (30 s):** Run uphill, swerve around the balls you can see coming, and run over glowing rollovers (+10 each, plus a speed burst). Bumpers bounce you (+25, a scare but no crack). Get to the next gate before the ink catches you. It's fun on its own because the threats come straight at you and you can see them: a near miss feels great, and the plunger launch at the start is pure spectacle.
-- **The twist as a rule ("you can't fight"):** You have no attack, no swing and no projectile, so you can never answer a threat directly. Every choice is about where you go. Your only weapon is the machine: run over a lit red KICKER target and 3 balls launch down the table at whoever is behind you. Being ahead makes you the hunter. Being behind means you dodge everyone's sabotage, but you also have the ink at your back.
-- **Elements used:**
-  - **Fragile thing:** the egg, carried overhead. It shows its cracks.
-  - **Pinball interior:** the slope, bumpers, rollovers, flippers that swat across lanes, the plunger start and the drain.
-  - **Endless runner:** the table is built segment by segment ahead of you and cleaned up behind you.
-  - **Ink wash:** paper-white SmoothPlastic and Fabric floors, black ink pillars and grey ink mountains fading into white Atmosphere fog. The red accents are Neon bumpers, red seal stamps on the gates, red telegraph lanes and the spots on the egg.
-  - **Zipline:** one zipline over a drain gap in every chapter, a shortcut. You can't dodge while you ride it, and kicked balls can knock you off.
-  - **Story chapters:** distance zones, each opened by a red-ink scroll title card ("Chapter II: The Bamboo Bumpers"). Every zone changes the palette tint and the obstacle mix. There are 3 authored chapters, then "Chapter ∞" repeats them at a higher speed. This costs no cutscenes and no saved story progress. **Dropped:** nothing.
-- **Readable danger:** A red lane glows for 1.5 s before a ball launches down it. The ink flood is always visible, and the HUD shows how far it is behind you. Rarity is readable from a distance: a gold rollover is worth more and has a beam you can see from far away.
-- **Lives:** 3 cracks per egg, server-authoritative. The egg model visibly cracks (black seam parts plus a red flash) and so does the HUD egg icon. A ball hit or a flipper swat costs 1 crack. If the ink catches you, your egg breaks at once and you're OUT, then you spectate the leader.
-- **Rare power-ups (about one each per chapter):** Red Seal (a shell that absorbs one crack) and Feather (2 s of floaty jumps).
+## The pick: Egg vs Pinball (revised after idea rating 6.5)
+- **Hook:** "You carry a HUGE egg up a giant pinball machine while the pinballs roll down at you. Don't crack it!"
+- **Core loop (30 s):** Run uphill at a fast base speed of 22 or more, on a gentle slope. Swerve around the balls you see coming: a ball that passes within 2 studs gives **CLOSE CALL +15** and a 1 s burst. Run over rollovers (+10 and a burst). Near misses and rollovers chain into a combo multiplier (×1 up to ×3), which resets when you take a crack. Hit a KICKER every 6-8 s. Beat the ink to the next gate. It's fun on its own: the threats come straight at you, a dodge is a skill that pays, and you never stop running.
+- **The twist as a rule ("you can't fight"):** You have no attack. Your only weapon is the machine. A **KICKER** in every lane cluster (one every 6-8 s of running, with a 10 s cooldown per player) does two things:
+  - It fires 2 balls down at everyone behind you. Victims see "SAM KICKED YOU!", and the kicker gets +50 for each rival cracked.
+  - The kicked balls splash into the ink and push it back. That's the solo payoff, worth +50, and it helps everyone's survival too.
+  Being ahead makes you the hunter. Being behind, you dodge everyone's balls.
+- **Fragility is a movement choice:** Any drop from a height cracks the egg unless you land on a soft red rollover lane. That includes a bumper fling, a flipper swat, a zipline dismount or jumping off a ledge. The fast route is the risky route:
+  - A zipline skips a drain gap, but you have to aim the dismount.
+  - A bumper shortcut throws you up the table, but you might land hard.
+- **Lives and the cost of breaking:** The egg has 3 cracks, server-authoritative, shown on the egg model (black seams and a red flash) and on the HUD egg. A ball hit, a hard landing or a swat costs 1 crack. The ink breaks the egg at once. When the egg breaks:
+  - A yolk splat and "EGG BROKEN".
+  - You lose 25% of your round score and your combo.
+  - You lose the end-of-round ×2 for "unbroken to the end".
+  - Within about 3 s the side-rail plunger re-launches you with a fresh egg just above the ink line, at the back of the pack.
+  You're never benched, but every break hurts, and the HUD shows "Eggs broken: N".
+- **Readable danger:** A bold red lane glows for 1.5 s before each launch. The ink is always visible, and the HUD gauge shows how far behind you it is. A gold rollover has a beam you can see from far away. The ink speeds up every minute.
+- **Look (thumbnail first):**
+  - **The egg:** comic and oversized (about torso-sized), cream with red spots.
+  - **The balls:** about 3x player height, glossy black Metal with a Neon red ring.
+  - **The table:** paper-white, with bold red lanes and red seal stamps on the gates.
+  - **Ink wash:** in the backdrop only, black ink pillars and grey mountains in white fog. The contrast stays loud: black, white and red.
+- **Elements used:** all seven, and nothing is dropped.
+  - **Fragile thing:** the egg. It's now the movement rule too.
+  - **Pinball interior:** the slope, bumpers, flippers, rollovers, plunger and drain.
+  - **Endless runner:** authored chapter chunks streamed ahead of you.
+  - **Ink wash with red:** as described above.
+  - **Can't fight:** the KICKER.
+  - **Zipline:** one risky shortcut per chapter.
+  - **Story chapters:** distance zones opened by a red-ink scroll title card, 3 authored, then "Chapter ∞" repeats them faster.
 - **First 60 seconds:**
-  - 0:00 You spawn in the coin-slot lobby holding your egg. The board says "Round starts in 15". You see a huge white-and-black table tilted above you with balls already rolling.
-  - 0:15 Everyone is loaded into the plunger lane, and **the plunger fires you onto the table**. This is the surprise.
-  - 0:20 The first red lane glows and a ball thunders down. You dodge, run over a rollover: +10, ding, speed burst.
-  - 0:35 A bumper flings you sideways: +25. The ink rises below you.
-  - 0:45 A friend ahead hits the KICKER, and 3 balls come at you. The first crack.
-  - 0:55 Zipline or the long way? You take it and reach the gate. The scroll unrolls: "Chapter II".
-- **PvP / social moment:** KICKER sabotage ("he kicked 3 balls at me!"), fighting over the narrow rollover lanes, body bumps that nudge rivals into a lane that's about to fire, and the results podium.
+  - 0:00 You join and you're in the plunger within 5 s, even mid-round. The plunger **fires you onto the table**.
+  - 0:05 A red lane glows and a giant ball thunders down. You dodge it: CLOSE CALL +15, whoosh.
+  - 0:15 Rollover +10, the combo goes to ×1.5, then a KICKER: +50 and the ink sinks.
+  - 0:30 A bumper flings you, you land on a red lane, and the egg is safe.
+  - 0:40 "MIA KICKED YOU!" The first crack.
+  - 0:55 You aim the zipline dismount and reach the gate: "Chapter II".
+- **PvP / social moment:** credited KICKER snipes, fights over the soft lanes, body bumps that nudge rivals into a lit lane, and the podium.
 - **Kit usage:**
-  - **Rounds:** 4-minute rounds with a visible countdown, and the ink speeds up each minute. A round ends early if everyone is OUT.
-  - **Results:** the winner is the highest score. Score = distance + hits + gates, ×2 if your egg is unbroken at the end ("until the end").
-  - **Lives:** 3.
-  - **Currency:** Yolk Coins, earned from score with a minimum payout.
-  - **Shop:** egg skins (porcelain, jade, dragon-scale, gold-leaf) and ink-brush trails. No abilities, which keeps it fair.
-  - **Collection:** finish a round with your egg intact and you get a rarity roll for a new egg pattern. You can equip 1.
-  - **Leaderboards:** best distance and best score. Also Podium and NextGoal.
-- **Why it's popular:** The thumbnail explains itself: an egg against a giant ball. It's a runner with a funny, fragile stake, it's easy for anyone, and friends sabotaging each other makes clips.
-- **Why it's addictive:** Every run ends in a "so close" (the ink, or the last crack), the chapter cards pull you to see the next one, and the egg-pattern roll is a variable reward.
-- **Roblox description:** Carry your egg up a GIANT pinball machine! Pinballs roll down at you, bumpers bounce you, and black ink rises from the drain. You can't fight, so dodge, dash and ride the ziplines. Run over the red KICKER to launch balls at the players behind you! Your egg cracks 3 times, then it breaks. Reach new chapters, keep your egg in one piece until the timer ends for DOUBLE points, and win the round. Earn Yolk Coins for egg skins and ink trails, and collect rare egg patterns. Play solo or sabotage your friends!
+  - **Rounds:** 4 minutes, with a visible countdown and a 10 s lobby. Late joiners go straight to the plunger.
+  - **Results:** the winner is the highest score. Score = distance + hits + near misses + kicks, ×2 if the egg is unbroken at the end.
+  - **Lives:** 3 cracks per egg, with the break cost above. Breaking re-launches you instead of putting you OUT.
+  - **Currency:** Yolk Coins.
+  - **Shop:** egg skins and ink trails.
+  - **Collection:** an egg-pattern roll after a round with your egg unbroken. You can equip 1.
+  - **Leaderboards:** best score and best distance. Also Podium and NextGoal.
+- **Why it's popular:** The thumbnail is a giant egg against a giant black ball. The names in the kick callouts make it a troll-your-friends game that clips well.
+- **Why it's addictive:** You never stop playing, a near-miss combo is a skill you can master, "unbroken to the end" is a hard brag, and the egg-pattern roll is a variable reward.
+- **Roblox description:** Carry your HUGE egg up a GIANT pinball machine! Pinballs roll down at you, bumpers fling you, and black ink rises from the drain. You can't fight, so dodge for CLOSE CALL points, land soft on the red lanes and ride the ziplines. Hit a KICKER to launch balls at the players behind you and push back the ink! Your egg cracks 3 times, then it breaks, and you lose points. Keep it in one piece until the timer ends for DOUBLE points and win the round. Earn Yolk Coins for egg skins and ink trails, and collect rare egg patterns. Play solo or troll your friends!
 
 ## Producer review
 - **Drops:** none. All 7 rolled answers are used, so there's nothing to challenge. "Story chapters" as distance zones with title cards is the right lean reading: it adds variety without saved story state.
@@ -59,3 +75,4 @@
   3. Keep segment streaming simple: authored chapter chunks, not procedural generation.
   4. Spectating after OUT has to be short; the round ends early when everyone's out.
 - **Verdict:** approved for rating.
+- **Try 2 review:** approved for re-rating. One readability conflict to fix in pre-production: red marks both the *danger* (a lane glowing before a launch) and the *safe* soft-landing lanes. The safe pads need their own marking, for example a cushion shape or a gold/cream colour. The art-director and the game-designer settle it in Phase 2.
