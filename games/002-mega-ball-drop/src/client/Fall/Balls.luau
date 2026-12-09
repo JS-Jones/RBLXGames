@@ -10,6 +10,7 @@
 		"Gold"     (ball, ev, own)        RingPass (5): the ball turns gold
 		"NearMiss" (ball, ev, own)        the first CupRim (6) of a near-miss ball (no jackpot)
 		"Jackpot"  (ball, ev, own)        Jackpot (7)
+		"Kicked"   (ball, ev, own)        Kicked (12): the cup's open roll failed and kicked the gold ball out
 		"Land"     (ball, bin, own)       Land (8) or Settle (10)
 	Balls.own(): { Ball }            your own balls not yet landed (camera framing)
 	Balls.freeze(seconds)            holds render time (jackpot freeze), then catches up at 2.5x
@@ -282,12 +283,14 @@ local function runEvents(b: Ball, t: number)
 				fire("Gold", b, ev, b.own)
 			end
 		elseif k == 6 then
-			if not b.rimSeen and msg.nearMiss and not msg.jackpot then
+			if not b.rimSeen and msg.nearMiss and not msg.jackpot and not msg.kicked then
 				b.rimSeen = true
 				fire("NearMiss", b, ev, b.own)
 			end
 		elseif k == 7 then
 			fire("Jackpot", b, ev, b.own)
+		elseif k == 12 then
+			fire("Kicked", b, ev, b.own)
 		elseif k == 8 or k == 10 then
 			if not b.landed then
 				b.landed = true

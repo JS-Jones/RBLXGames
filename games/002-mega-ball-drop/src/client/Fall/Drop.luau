@@ -229,6 +229,19 @@ local function ownNearMiss(_b: any)
 	Audio.play("SlideWhistle", 1, 0.7)
 end
 
+-- The cup kicked your gold ball out: a juicy near-miss beat (it still lands x3).
+local function ownKicked(b: any)
+	sessionFor(b)
+	Camera.hold(Machine.cupPos(), 0.35)
+	Camera.punch(-3)
+	Fx.flash(Theme.Colors.Gold, 0.55, 0.12)
+	Fx.edgeFlash(Theme.Colors.Gold, 0.4, 0.3)
+	Fx.shake(0.35, 0.3)
+	Fx.sparks(Vector3.new(b.x, b.y, Ctx.GlassZ), 20, Theme.Colors.Gold)
+	Feedback.banner(Content.Fall.KickedOut or Content.Fall.SoClose, Theme.Colors.Gold, 1.6)
+	Audio.play("SlideWhistle", 1, 0.8)
+end
+
 -- Slam ------------------------------------------------------------------------------------------------------------
 local function doSlam(s: Session, p: any)
 	s.ending = true
@@ -332,6 +345,11 @@ function Drop.Start()
 	Balls.on("Jackpot", function(b: any, _ev: any, own: boolean)
 		if own then
 			ownJackpot(b)
+		end
+	end)
+	Balls.on("Kicked", function(b: any, _ev: any, own: boolean)
+		if own then
+			ownKicked(b)
 		end
 	end)
 	Balls.on("NearMiss", function(b: any, _ev: any, own: boolean)

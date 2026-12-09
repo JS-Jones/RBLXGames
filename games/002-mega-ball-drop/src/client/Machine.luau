@@ -14,6 +14,7 @@
 	Machine.shatterLock(deck)                       sparkle + hide that deck's lock bar
 ]]
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -316,7 +317,10 @@ local function step(dt: number)
 	-- LINED UP (shared)
 	local nowLined = false
 	if Motion then
-		local ok, v = pcall(Motion.linedUp, now)
+		-- Predictive: the cup where it will be when a ball poured now from your deck arrives.
+		local deck = Players.LocalPlayer:GetAttribute("Deck")
+		local d = if type(deck) == "number" and deck > 0 then deck else nil
+		local ok, v = pcall(Motion.linedUp, now, a, d)
 		nowLined = ok and v == true
 	end
 	if nowLined ~= lined then
