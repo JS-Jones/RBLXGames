@@ -96,7 +96,10 @@ Config.Cup = {
 	Speed = 6, -- rev 3
 	Park = 8, -- s parked under the ring each time it reaches the lane (= LINED UP)
 	ParkGolden = 12, -- Golden Hour park (M2)
-	GoldGrace = 0.25, -- s after a window during which released balls can still turn gold
+	ParkOffset = 5, -- the cup parks this far short of the ring lane (approach side): over a bin centre, where balls
+	-- that thread the ring land (a lane is a peg column of row 30, so a ball never ends exactly under the ring)
+	GoldGrace = 0.25,
+	TimedReact = 1.5, -- QA odds model: a timer pours within this many s of LINED UP appearing -- s after a window during which released balls can still turn gold
 	LinedUp = 6, -- |cupX - ringX| <= this = "LINED UP!"
 	-- gdd §8.1 rev 2: a gold ball in the cup opens it with this chance per deck (Low, Mid, Top); a failed roll kicks it
 	-- out. Tuned by QA odds (tests/30): timed 1/15-25, untimed <= 1/150 on every deck.

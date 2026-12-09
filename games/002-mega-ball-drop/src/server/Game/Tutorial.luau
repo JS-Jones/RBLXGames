@@ -136,6 +136,10 @@ end
 local function score(goal: string, path: any, targetBin: number): (number, boolean)
 	local s = if path.gold then 5 else 0
 	if goal == "bin" then
+		-- trip 1 teaches gold, not the jackpot: never touch the cup
+		if path.nearMiss or path.kicked or path.jackpot then
+			return s - 10, false
+		end
 		if path.gold and (path.bin == 5 or path.bin == 7) then
 			return 100, true
 		end
@@ -173,7 +177,7 @@ function Tutorial.searchStep(job: any): any?
 		ring = Ctx.sys.Machine.attrs,
 		cup = Ctx.sys.Machine.attrs,
 		steer = steer,
-		jackpotChance = 1, -- tutorial balls always open the cup
+		jackpotChance = if st.goal == "bin" then 0 else 1, -- tutorial jackpot tries always open the cup; trip 1 never
 	})
 	local sc, ok = score(st.goal, path, targetBin)
 	if sc > st.bestScore then

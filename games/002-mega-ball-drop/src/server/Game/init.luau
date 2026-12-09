@@ -206,11 +206,11 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 		}
 		local x
 		if o.timed then
-			-- live timing: the pour starts while LINED UP (the cup parked, a random part of the window left), as
+			-- live timing: the pour starts as LINED UP appears (within TimedReact s of the cup parking), as
 			-- the rail enters the GateLane window on its approach side, plus a reaction of 0..0.25 s of rail travel
-			local left = rng:NextNumber() * park
+			local left = park - Config.Cup.TimedReact * rng:NextNumber() -- poured on LINED UP's onset
 			attrs.CupT0 = left - park
-			attrs.CupX0 = laneX
+			attrs.CupX0 = laneX - cupDir * Config.Cup.ParkOffset
 			attrs.CupParkUntil = left
 			local off = Config.Tutorial.GateLane - Config.Rail.Speed * 0.25 * rng:NextNumber()
 			x = o.x or (laneX - railDir * off)

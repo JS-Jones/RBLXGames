@@ -130,15 +130,16 @@ end
 -- Slides: east side. ONE shared helix (Models/SlidePath, world-builder) that every deck joins at its west point,
 -- then a ground-level run-out west along z -43 to the exit near the Pile. Points are the rider's HRP (the trough
 -- floor is RiderHeight below).
-Layout.SlideExit = Vector3.new(-28, 0, -30)
+Layout.SlideExit = require(script.Parent.Models.Anchors).SlideExit
 Layout.Slides = require(script.Parent.Models.SlidePath).build(Layout.RiderHeight)
 
--- Plaza points (ground level).
-Layout.Pile = { Center = Vector3.new(-40, 0, -35), Radius = 8 }
-Layout.UpgradeBooth = Vector3.new(-18, 0, -22)
+-- Plaza points (ground level). The climb-loop anchors mirror the world-builder's Models/Anchors (gdd rev 3, QA-03).
+local Anchors = require(script.Parent.Models.Anchors)
+Layout.Pile = { Center = Anchors.Pile.Center, Radius = Anchors.Pile.Radius }
+Layout.UpgradeBooth = Anchors.UpgradeBooth
 Layout.LiftBench = Vector3.new(-70, 0, -20)
 Layout.Treadmill = Vector3.new(-70, 0, 0)
 Layout.Spawn = Vector3.new(0, 3, 70)
-Layout.Stairs = { XMin = -87, XMax = -67 }
+Layout.Stairs = { XMin = Anchors.Stairs.XMin, XMax = Anchors.Stairs.XMax }
 
 return Layout

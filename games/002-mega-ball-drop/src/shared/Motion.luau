@@ -67,24 +67,29 @@ function Motion.cupX(t0: number, x0: number, dir: number, speed: number, t: numb
 	return x
 end
 
--- seconds until a ping-pong mover at (x, dir) next passes lx (a zero-distance hit counts only if allowZero)
-local function hitTime(x: number, dir: number, speed: number, lx: number, allowZero: boolean): number
+-- seconds until a ping-pong mover at (x, dir) next reaches its PARK point for lane lx: ParkOffset studs short of
+-- the lane on the approach side (lx - ParkOffset moving east, lx + ParkOffset moving west), i.e. over a bin centre
+-- where balls that thread the ring actually land. A zero-distance hit counts only if allowZero.
+local function hitTime(x: number, dir: number, speed: number, lx: number, allowZero: boolean): (number, number)
 	local C = Config.Cup
 	local len = C.XMax - C.XMin
 	local u0 = math.clamp(x, C.XMin, C.XMax) - C.XMin
 	if dir < 0 then
 		u0 = 2 * len - u0
 	end
-	local uA = math.clamp(lx, C.XMin, C.XMax) - C.XMin
-	local best = math.huge
-	for _, target in { uA, 2 * len - uA } do
+	local east = math.clamp(lx - C.ParkOffset, C.XMin, C.XMax)
+	local west = math.clamp(lx + C.ParkOffset, C.XMin, C.XMax)
+	local best, bestX = math.huge, east
+	for i, target in { east - C.XMin, 2 * len - (west - C.XMin) } do
 		local d = (target - u0) % (2 * len)
 		if d < 1e-6 and not allowZero then
 			d += 2 * len
 		end
-		best = math.min(best, d)
+		if d < best then
+			best, bestX = d, if i == 1 then east else west
+		end
 	end
-	return best / math.max(speed, 1e-6)
+	return best / math.max(speed, 1e-6), bestX
 end
 
 -- the next park after drifting from (x, dir) at time s: (time, laneX) or nil
@@ -94,22 +99,24 @@ local function nextPark(a: { [string]: any }, s: number, x: number, dir: number,
 	local l1 = Layout.laneX(a.RingLane or 6)
 	local moveAt = a.RingMoveAt
 	if type(moveAt) ~= "number" then
-		return s + hitTime(x, dir, speed, l1, allowZero), l1
+		local dt, px = hitTime(x, dir, speed, l1, allowZero)
+		return s + dt, px
 	end
 	if s < moveAt then
-		local ta = s + hitTime(x, dir, speed, l1, allowZero)
-		if ta < moveAt then
-			return ta, l1
+		local dt, px = hitTime(x, dir, speed, l1, allowZero)
+		if s + dt < moveAt then
+			return s + dt, px
 		end
 	end
 	local l2 = Layout.laneX(a.RingNextLane or a.RingLane or 6)
 	local s2 = math.max(s, moveAt + R.SlideTime)
 	local x2, d2 = Motion.pingPong(x, dir, speed, s2 - s, C.XMin, C.XMax)
-	return s2 + hitTime(x2, d2, speed, l2, allowZero or s2 > s), l2
+	local dt, px = hitTime(x2, d2, speed, l2, allowZero or s2 > s)
+	return s2 + dt, px
 end
 
 -- The cup (gdd rev 3): drifts ping-pong at CupSpeed; each time it reaches the ring's lane it PARKS there for CupPark s
--- (ended early by a ring move). Attributes: CupT0, CupX0, CupDir, CupSpeed, CupPark, CupParkUntil (> CupT0 = parked
+-- (ended early by a ring move), ParkOffset studs short of the lane on its approach side. Attributes: CupT0, CupX0, CupDir, CupSpeed, CupPark, CupParkUntil (> CupT0 = parked
 -- at CupX0 until then). Returns (x, dir, parked, parkEnd?).
 function Motion.cupState(a: { [string]: any }, t: number): (number, number, boolean, number?)
 	local C = Config.Cup
