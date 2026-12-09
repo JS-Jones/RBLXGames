@@ -3,7 +3,7 @@
 -- 0 = not uploaded yet (lib/Sfx stays silent). Whoosh is reused from game 001.
 return {
 	Music = {
-		Main = 0, -- Phase 4B
+		Main = 137744992984833,
 	},
 	Sfx = {
 		Plink = 74800002678038,
@@ -31,5 +31,16 @@ return {
 		Deny = 112606429071080,
 		Click = 137329164250190,
 		Now = 78282645290478,
+		Siren = 85752112226465,
+		RingPass = 128528933853601,
+		FloorUnlock = 89586449532942,
+		JumpPad = 85300075794000,
+		Treadmill = 120784592826658,
+		Lift = 71407231379675,
+		JumpingJack = 88775139893330,
+		AbilityActivate = 137226921688887,
+		FeverStart = 118901304895829,
+		GoldenHourStart = 101911481544661,
+		Supersize = 126883082698065,
 	},
 }
