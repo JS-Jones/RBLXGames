@@ -45,6 +45,9 @@ local Jump = require(script.Jump)
 local Stations = require(script.Stations)
 local Events = require(script.Events)
 local Abilities = require(script.Abilities)
+local Goals = require(script.Goals)
+local Supersize = require(script.Supersize)
+local Boards = require(script.Boards)
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -58,25 +61,6 @@ local Kit = Ctx.Kit
 local Game = {}
 
 local started = false
-
-local function goalOf(h: any, d: any, speed: number): { [string]: any }
-	local balance = Kit.Currency.balance(h)
-	local best: { [string]: any }? = nil
-	for _, id in Config.Upgrades.Order do
-		local c = Formula.cost(id, d.upgrades[id] or 1)
-		if c and c <= balance and (best == nil or c < best.target) then
-			best = { kind = "Upgrade", id = id, progress = balance, target = c }
-		end
-	end
-	if best then
-		return best
-	end
-	local top = Formula.topFloor(speed)
-	if top < Config.FloorCount then
-		return { kind = "Floor", id = tostring(top + 1), progress = speed, target = Config.Floors[top + 1].Speed }
-	end
-	return { kind = "Best", progress = 0, target = Kit.Score.best(h) + 1 }
-end
 
 local function stateOf(h: any): { [string]: any }
 	local d = Ctx.data(h)
@@ -116,7 +100,8 @@ local function stateOf(h: any): { [string]: any }
 		pendingJackpot = if Ctx.players[h] then Ctx.players[h].pendingJackpot or 0 else 0,
 		stats = table.clone(d.stats),
 		best = Kit.Score.best(h),
-		goal = goalOf(h, d, speed.level),
+		goal = Goals.goal(h),
+		afk = if Ctx.players[h] then Ctx.players[h].afkSeconds or 0 else 0,
 	}
 end
 Game.state = stateOf
@@ -134,6 +119,9 @@ Ctx.sys = {
 	Stations = Stations,
 	Events = Events,
 	Abilities = Abilities,
+	Goals = Goals,
+	Supersize = Supersize,
+	Boards = Boards,
 	state = stateOf,
 	warp = function(): (boolean, string?)
 		return Game.warp()
@@ -145,6 +133,8 @@ local hooks = {
 	onLeave = Players.onLeave,
 	onCharacter = Players.onCharacter,
 	onAbility = Abilities.use,
+	onRoundStart = Events.onRoundStart,
+	onRoundEnd = Events.onRoundEnd,
 	onEquip = function(h: any, item: any?, kind: string)
 		Players.equipLook(h, item, kind)
 	end,
@@ -180,6 +170,13 @@ local function bindRemotes()
 				Ctx.toast(h, "Training.StationBusy")
 			end
 		end
+	end)
+	Kit.Net.on("Supersize", function(h: any, confirm: boolean): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "loading" }
+		end
+		return Supersize.request(p, confirm)
 	end)
 	Kit.Net.on("SkipSlide", function(h: any)
 		local p = Ctx.players[h]
@@ -225,6 +222,7 @@ function Game.Step(dt: number)
 	run("Jump", Jump.step, dt)
 	run("Stations", Stations.step, dt)
 	run("Events", Events.step, dt)
+	run("Boards", Boards.step, dt)
 	run("Trips", Trips.step, dt)
 	run("Balls", Balls.step, dt)
 	run("Stats", Stats.step, dt)
@@ -300,6 +298,7 @@ function Test.reset()
 	Machine.seed(11)
 	Trips.reset()
 	Stations.reset()
+	Boards.reset()
 	Machine.start(Ctx.now())
 	Events.reset()
 end
@@ -545,6 +544,7 @@ end
 
 function Test.golden(on: boolean)
 	local now = Ctx.now()
+	Events.override(on)
 	Machine.set("GoldenFrom", if on then now - 1 else nil)
 	Machine.set("GoldenUntil", if on then now + 1e6 else nil)
 end
@@ -622,6 +622,14 @@ end
 
 function Test.session(o: { [string]: any }): { [string]: any }
 	return (require(script.Session) :: any).run(Test, o)
+end
+
+function Test.supersize(h: any, confirm: boolean): { [string]: any }
+	local ok, r = Kit.Test.remote(h, "Supersize", confirm)
+	if not ok then
+		return { ok = false, reason = r }
+	end
+	return r
 end
 
 function Test.setHype(n: number)

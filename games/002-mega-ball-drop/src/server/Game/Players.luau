@@ -248,6 +248,7 @@ function Players.onJoin(h: any)
 	end
 	Ctx.sys.Stats.onJoin(p)
 	p.ready = true
+	Ctx.sys.Boards.update(p)
 	local char = pendingChars[h]
 	pendingChars[h] = nil
 	if not char and h.player then

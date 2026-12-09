@@ -299,6 +299,23 @@ local function doSlam(s: Session, p: any)
 	Tally.slam(total, Ctx.ticketsGui, function()
 		Ctx.emit("TicketsArrive", p.balance)
 	end)
+	-- First visit to a floor: its one-time reward line gets its own moment after the slam.
+	if type(p.lines) == "table" then
+		for _, line in p.lines do
+			if type(line) == "table" and line.key == "FirstVisit" and (tonumber(line.amount) or 0) > 0 then
+				task.delay(1.1, function()
+					local deck = tonumber(s.slam and s.slam.floor) or (tonumber(LocalPlayer:GetAttribute("SlideDeck")) or 0)
+					local color = if deck > 0 then Ctx.gem(deck) else Theme.Colors.Gold
+					Feedback.banner(FallMath.fill(Content.Training.FloorReward, Format.short(line.amount)), color, 2.2)
+					Audio.play("Fanfare", 1.1, 0.7)
+					local gui = Fx.screen
+					if gui then
+						HudKit.confetti(gui, 45, { color, Theme.Colors.Gold, Theme.Colors.Flash })
+					end
+				end)
+			end
+		end
+	end
 	if p.newBest then
 		task.delay(0.4, function()
 			Feedback.banner(Content.Fall.NewBest, Theme.Colors.Gold, 1.8)

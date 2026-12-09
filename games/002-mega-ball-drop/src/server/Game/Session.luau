@@ -8,7 +8,10 @@
 	Session.run(Test, o) -> { unlockAt = { [floor]: min }, upgradeAt = { min }, supersizeAt = nil, jumpAt = min?,
 		trips = { [floor]: n }, tripSec = { [floor]: avg s }, jackpots, levelUps = { min }, newEvery (max gap s),
 		minutes (simulated), wall (s), truncated }
-	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, jump?, afkShare? (0..0.9), policy?, wallMax? }
+	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, jump?, afkShare? (0..0.9), policy?, wallMax?,
+	      ride? (default true: ride the slide down, the default way home; false = SKIP),
+	      supersize? (default true: stop upgrading once Supersize is within SaveDrops drops' income, then prestige) }
+	upgradeAt has one entry per LEVEL bought; supersizeAt = minutes at the first Supersize.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,6 +22,8 @@ local Formula = require(Shared.Formula)
 local Layout = require(Shared.Layout)
 
 local Session = {}
+
+Session.SaveDrops = 25
 
 local function walkSeconds(p: any, floor: number, o: any): number
 	local _, speed = Ctx.sys.Players.levels(p)
@@ -89,7 +94,7 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 		if not jumped then
 			T.run(walkSeconds(p, floor, o), 0.5)
 		end
-		local r = T.runTrip(h, floor, { policy = o.policy or "line" })
+		local r = T.runTrip(h, floor, { policy = o.policy or "line", ride = o.ride ~= false })
 		if r.error then
 			T.run(1)
 			continue
@@ -110,9 +115,21 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 			res.unlockAt[e.floor] = res.unlockAt[e.floor] or now / 60
 			mark(now)
 		end
+		-- Supersize: save once it's within SaveDrops drops of income, then prestige as soon as it's affordable
+		local gd = Ctx.data(h)
+		local ssCost = Formula.supersizeCost(gd.supersize or 0)
+		local saving = o.supersize ~= false and (ssCost - K.Currency.balance(h)) <= Session.SaveDrops * math.max(1, r.total or 0)
+		if o.supersize ~= false and K.Currency.balance(h) >= ssCost then
+			local sr = T.supersize(h, true)
+			if sr.ok then
+				res.supersizeAt = res.supersizeAt or now / 60
+				res.supersizes = (res.supersizes or 0) + 1
+				mark(now)
+			end
+		end
 		-- spend: the cheapest affordable upgrade first, BUY MAX, until nothing fits
 		local guard = 0
-		while guard < 20 do
+		while guard < 20 and not saving do
 			guard += 1
 			local d = Ctx.data(h)
 			local best, cost = nil, math.huge
@@ -129,7 +146,9 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 			if not u.ok then
 				break
 			end
-			table.insert(res.upgradeAt, now / 60)
+			for _ = 1, math.max(1, u.bought or 1) do
+				table.insert(res.upgradeAt, now / 60)
+			end
 			mark(now)
 		end
 		-- AFK share: rest at a station for afkShare of the play time

@@ -519,7 +519,7 @@ function Hud.Start()
 	local of = Instance.new("Frame")
 	of.Name = "Objective"
 	of.AnchorPoint = Vector2.new(0.5, 0)
-	of.Position = UDim2.new(0.5, 0, 0, 66)
+	of.Position = UDim2.new(0.5, 0, 0, 82)
 	of.Size = UDim2.new(0.5, 0, 0, 34)
 	of.BackgroundColor3 = UI.PanelColor
 	of.BackgroundTransparency = 0.25
@@ -533,6 +533,19 @@ function Hud.Start()
 		Position = UDim2.fromOffset(10, 3),
 		Size = UDim2.new(1, -20, 1, -6),
 	}, { max = 22 })
+	-- The next-goal line is tappable ("tap = go there", GDD §10): Tutorial decides where.
+	local tap = Instance.new("TextButton")
+	tap.Name = "Tap"
+	tap.Text = ""
+	tap.BackgroundTransparency = 1
+	tap.Position = UDim2.new(0, 0, 0, -7)
+	tap.Size = UDim2.new(1, 0, 1, 14) -- >= 44 px tall touch target
+	tap.ZIndex = 3
+	tap.Activated:Connect(function()
+		Feedback.pop(of, 1.08)
+		Ctx.emit("ObjectiveTap")
+	end)
+	tap.Parent = of
 	of.Parent = gui
 	objectiveFrame = of
 

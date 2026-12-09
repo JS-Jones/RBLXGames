@@ -121,6 +121,7 @@ function Stations.step(dt: number)
 			local xp = Formula.afkXp(Config.Floors[top].Y, d.supersize or 0)
 			Ctx.sys.Training.addXp(p, STAT[Layout.Stations[id].kind] or "speed", xp)
 			p.afkSeconds = (p.afkSeconds or 0) + 1
+			Ctx.sys.Goals.count(p, "afk", 1)
 		end
 	end
 end

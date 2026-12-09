@@ -38,6 +38,7 @@ local function onSpeedChanged(p: any, old: number, new: number)
 		Ctx.fxAll("FloorReached", { userId = p.h.id, name = p.h.name, floor = f })
 	end
 	if after ~= before then
+		Ctx.sys.Boards.update(p)
 		Ctx.sys.Players.setAttr(p, "TopFloor", after)
 		Ctx.sys.Stats.refresh(p.h)
 	end

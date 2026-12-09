@@ -7,6 +7,7 @@
 	Home.Start()
 	Home.wrap(fn)        run fn (the Fall Cam hand-back) behind the fade if a teleport is pending, else run it now
 	Home.fade(fn?)       fade out, run fn, fade back in, then the arrival burst
+	Home.skip(send)      the slide's SKIP: fade out, send the intent, fade in when HomeAt arrives
 	Home.pending(): boolean
 ]]
 
@@ -29,6 +30,7 @@ local pendingAt: number? = nil
 local lastHandled: number? = nil
 local fadeToken = 0
 local fallActive = false
+local skipAt = 0
 
 local function T(): any
 	return Theme.Teleport or { Fade = 0.15, FadeColor = Theme.UI.PanelColor, Burst = Theme.Colors.Flash }
@@ -107,6 +109,32 @@ function Home.fade(fn: (() -> ())?)
 	out:Play()
 end
 
+-- SKIP on the slide: cover the screen first, then send the intent (the teleport lands behind the fade).
+function Home.skip(send: () -> ())
+	skipAt = os.clock()
+	fadeToken += 1
+	local token = fadeToken
+	local c = cover
+	if not c then
+		send()
+		return
+	end
+	c.BackgroundColor3 = T().FadeColor
+	c.Visible = true
+	local out = TweenService:Create(c, TweenInfo.new(T().Fade, Enum.EasingStyle.Quad), { BackgroundTransparency = 0 })
+	out.Completed:Once(function()
+		send()
+		-- hold until the teleport arrives (HomeAt), at most 0.8 s
+		task.delay(0.8, function()
+			if token == fadeToken and c.BackgroundTransparency < 0.01 then
+				local back = TweenService:Create(c, TweenInfo.new(T().Fade), { BackgroundTransparency = 1 })
+				back:Play()
+			end
+		end)
+	end)
+	out:Play()
+end
+
 function Home.wrap(fn: () -> ())
 	if pendingAt then
 		lastHandled = pendingAt
@@ -130,6 +158,18 @@ local function onHome(at: number?)
 		return
 	end
 	lastHandled = at
+	if os.clock() - skipAt < 2 and cover then
+		-- SKIP: the screen is already covered; fade back in on arrival.
+		fadeToken += 1
+		local c = cover :: Frame
+		local back = TweenService:Create(c, TweenInfo.new(T().Fade, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+		back.Completed:Once(function()
+			c.Visible = false
+		end)
+		back:Play()
+		burst()
+		return
+	end
 	-- Not in a fall (e.g. the HomeMax path): the move already happened, so cover it and fade back in.
 	local c = cover
 	if c then
@@ -169,12 +209,26 @@ function Home.Start()
 
 	lastHandled = LocalPlayer:GetAttribute("HomeAt") :: number?
 	LocalPlayer:GetAttributeChangedSignal("HomeAt"):Connect(function()
-		onHome(LocalPlayer:GetAttribute("HomeAt") :: number?)
+		-- Give GameEvent Home (which says whether this was the slide's end) a moment to arrive first.
+		local at = LocalPlayer:GetAttribute("HomeAt") :: number?
+		task.delay(0.15, function()
+			onHome(at)
+		end)
 	end)
 	Ctx.on("GE:Home", function(p: any)
-		if type(p) == "table" then
-			onHome(tonumber(p.at))
+		if type(p) ~= "table" then
+			return
 		end
+		local at = tonumber(p.at)
+		if p.slide == true and at then
+			-- The slide's natural end: you're already at the exit, so no fade; just the arrival burst.
+			if at ~= lastHandled then
+				lastHandled = at
+				burst()
+			end
+			return
+		end
+		onHome(at)
 	end)
 	Ctx.on("FallActive", function(on: boolean)
 		fallActive = on

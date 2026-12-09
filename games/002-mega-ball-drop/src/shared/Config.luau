@@ -196,6 +196,29 @@ Config.Stations = {
 
 Config.Abilities = { BurstMult = 2 }
 
+-- Golden Hour = a Kit round (KitConfig.rounds uses these): every Lobby + Round seconds, Round long.
+Config.Golden = { Lobby = 240, Countdown = 5, Round = 60, Results = 5 }
+
+-- Daily (kit): the 7-day streak and the challenge pool (gdd §10). { id, stat, target, reward }
+Config.Daily = {
+	Streak = { 1e3, 5e3, 25e3, 100e3, 500e3, 2e6, 10e6 },
+	PerDay = 3,
+	Pool = {
+		{ id = "drops", stat = "drops", target = 20, reward = 2e3 },
+		{ id = "pegs", stat = "pegs", target = 1000, reward = 2e3 },
+		{ id = "rings", stat = "rings", target = 15, reward = 5e3 },
+		{ id = "deep", stat = "deep", target = 3, reward = 10e3 },
+		{ id = "fever", stat = "fever", target = 1, reward = 5e3 },
+		{ id = "afk", stat = "afk", target = 120, reward = 2e3 },
+		{ id = "topfloor", stat = "topfloor", target = 5, reward = 10e3 },
+	},
+}
+
+Config.Social = { PerFriend = 10, Cap = 30 }
+
+-- Extra all-time boards (Game/Boards; Best Drop is the kit's Score top)
+Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloor_v1", Supersize = "MBD_Supersize_v1" }
+
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
 Config.Supersize = { Base = 50e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }

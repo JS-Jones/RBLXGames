@@ -131,6 +131,7 @@ function Ctx.remote(name: string): Instance?
 end
 
 Ctx.state = nil :: any
+Ctx.kit = nil :: any -- the kit panels' context (App sets it: client, theme, content, fx, sound)
 
 function Ctx.reducedMotion(): boolean
 	local ok, v = pcall(function()

@@ -4,7 +4,7 @@
 	it on the server; this module shows the training card while your Station attribute is set: "Training Speed +N XP/s"
 	(Formula.afkXp), live "+N" XP ticks over your head each second with the station's tick sound per rep (Treadmill /
 	Lift / JumpingJack, audio.md), and a STOP button. Moving (any move or jump input) sends Train(0); the server also
-	stops you if you walk 3 studs off. If Shared/StationPose exists it poses every training character.
+	stops you if you walk 3 studs off. Shared/StationPose poses every training character (PreSimulation).
 
 	Stations.Start()
 ]]
@@ -135,7 +135,9 @@ local function poseAll()
 		if type(st) ~= "string" or st == "" or not char then
 			continue
 		end
-		local ok, map = pcall(P.transforms, char, st, t)
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local rig = if hum and hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
+		local ok, map = pcall(P.transforms, rig, st, t)
 		if ok and type(map) == "table" then
 			for _, m in char:GetDescendants() do
 				if m:IsA("Motor6D") then
@@ -161,9 +163,11 @@ local function step(dt: number)
 	if hum and os.clock() - startedAt > 0.8 and (hum.MoveDirection.Magnitude > 0.2 or hum.Jump) then
 		stop()
 	end
+	-- One tick per rep, in step with the pose (StationPose.Rate), else the fallback rhythm.
+	local per = if pose and pose.Rate and pose.Rate[kind] then 1 / pose.Rate[kind] else k.rep
 	repAcc += dt
-	if repAcc >= k.rep then
-		repAcc -= k.rep
+	if repAcc >= per then
+		repAcc -= per
 		Audio.play(k.sound, 0.97 + math.random() * 0.06, 0.28)
 	end
 	tickAcc += dt
@@ -228,9 +232,7 @@ function Stations.Start()
 			stop()
 		end
 	end)
-	RunService.Stepped:Connect(function(_t, dt)
-		step(dt)
-	end)
+	RunService.PreSimulation:Connect(step)
 end
 
 return Stations

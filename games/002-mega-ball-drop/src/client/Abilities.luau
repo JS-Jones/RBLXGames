@@ -131,7 +131,7 @@ function Abilities.Start()
 	-- Kit Shop panel
 	task.spawn(function()
 		local ok, err = pcall(function()
-			KitShop.Start({
+			KitShop.Start(Ctx.kit or {
 				client = KitClient,
 				theme = Ctx.KitTheme,
 				content = Format.content(Content.Kit),
@@ -207,6 +207,9 @@ function Abilities.Start()
 		end
 	end)
 
+	Ctx.on("OpenShop", function(kind: any)
+		Abilities.openShop(if type(kind) == "string" then kind else nil)
+	end)
 	Ctx.on("GE:Ability", function(p: any)
 		if type(p) ~= "table" or type(p.id) ~= "string" then
 			return

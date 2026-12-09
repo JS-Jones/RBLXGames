@@ -276,6 +276,7 @@ local function release(p: any, now: number)
 		tutorial = if d.tutorial ~= nil and i == 1 then d.tutorial else nil,
 		split = d.split,
 		fever = Ctx.sys.Events.fever(now),
+		friendPct = if Ctx.Kit.Social.enabled() then Ctx.Kit.Social.bonusPercent(p.h) else 0,
 	}
 	p.sendNow = false
 	d.released += 1
@@ -725,6 +726,7 @@ local function slam(d: any, now: number)
 	end
 	local newBest = Ctx.sys.Stats.onDrop(p, total)
 	Ctx.sys.Events.onSlam(#d.msgs)
+	Ctx.sys.Goals.onSlam(p, d)
 	Ctx.event(h, "Slam", {
 		dropId = d.id,
 		total = credit,
@@ -755,6 +757,7 @@ local function landStep(now: number)
 			l.p.live = math.max(0, l.p.live - 1)
 			if l.msg.jackpot and Ctx.players[l.p.h] == l.p then
 				Ctx.fxAll("Jackpot", { userId = l.p.h.id, name = l.p.h.name, amount = l.msg.pay, floor = d.floor })
+				Ctx.sys.Events.onJackpot()
 			end
 		else
 			i += 1

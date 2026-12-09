@@ -1,9 +1,8 @@
 --!strict
 --[[
 	Slide (client): the ride down the east-tower spiral after your drop (decisions.md, owner's slide note).
-	PROVISIONAL API (the contract doesn't define the restored slide yet): player attributes SlideT0 (server time) and
-	SlideDeck (the entry floor, 0 = not sliding); if Shared/Motion has slidePos(deck, dt) -> Vector3 this client drives
-	its own HRP along it (as before the 4B redesign), otherwise it only follows the character the server moves.
+	Contract §1.6: player attributes SlideT0 (server time) and SlideDeck (the entry floor, 0 = not riding); this client
+	drives its own HRP by Motion.slidePos(deck, dt); at T0 + Motion.slideTime(deck) the server PivotTos it to the exit.
 	- Ride camera: chases the rider from behind and above, FOV 82, eased in over 0.35 s; speed lines every 0.45 s.
 	- SKIP button (bottom centre, >= 56 px, clear of the thumbstick and jump button): fires Remotes.SkipSlide
 	  (the existing Home teleport on the server); hidden if that remote doesn't exist.
@@ -21,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Ctx = require(script.Parent.Ctx)
 local Audio = require(script.Parent.Fall.Audio)
 local Fx = require(script.Parent.Fall.Fx)
+local Home = require(script.Parent.Home)
 local FallCam = require(script.Parent.Fall.Camera)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
@@ -189,10 +189,12 @@ end
 
 function Slide.Start()
 	local gui = Widgets.screen("MBDSlide", 7, false)
-	local b = Widgets.button(gui, Content.Buttons.Skip or "SKIP", function()
+	local b = Widgets.button(gui, Content.Buttons.Skip, function()
 		local r = skipRemote()
-		if r then
-			r:FireServer()
+		if r and riding then
+			Home.skip(function()
+				r:FireServer()
+			end)
 		end
 	end, "Dark", {
 		AnchorPoint = Vector2.new(0.5, 1),

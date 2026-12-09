@@ -5,6 +5,7 @@
 ]]
 
 local Ctx = require(script.Parent.Ctx)
+local Content = Ctx.Content
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local KitUI = Kit:WaitForChild("UI")
 local Sfx = require(Ctx.Lib:WaitForChild("Sfx")) :: any
@@ -19,6 +20,11 @@ local Jump = require(script.Parent.Jump)
 local Stations = require(script.Parent.Stations)
 local Abilities = require(script.Parent.Abilities)
 local Slide = require(script.Parent.Slide)
+local Events = require(script.Parent.Events)
+local Supersize = require(script.Parent.Supersize)
+local KitDaily = require(KitUI:WaitForChild("Daily")) :: any
+local KitBoard = require(KitUI:WaitForChild("Leaderboard")) :: any
+local Format = require(KitUI:WaitForChild("Format")) :: any
 local Balls = require(script.Parent.Fall.Balls)
 local Fx = require(script.Parent.Fall.Fx)
 local Tally = require(script.Parent.Fall.Tally)
@@ -102,6 +108,17 @@ function App.Start()
 	}
 	Widgets.init(kitCtx)
 	Feedback.Start(kitCtx, { shake = not Ctx.reducedMotion() })
+	-- The kit panels' context (Shop, Daily, Leaderboard): Kit words + this game's challenge texts.
+	local words = table.clone(Content.Kit)
+	words.Challenges = Content.Challenges
+	Ctx.kit = {
+		client = KitClient,
+		theme = Ctx.KitTheme,
+		content = Format.content(words),
+		fx = Feedback,
+		sound = kitCtx.sound,
+		hudScreen = Widgets.screen("MBDKitHud", 5, false),
+	}
 	task.spawn(function()
 		pcall(KitClient.Start)
 	end)
@@ -124,6 +141,29 @@ function App.Start()
 	Stations.Start()
 	Abilities.Start()
 	Slide.Start()
+	Events.Start()
+	Supersize.Start()
+	task.spawn(function()
+		-- Daily streak popup (opens itself once per session when a reward is claimable) and the Biggest Drops wall.
+		local okD, errD = pcall(KitDaily.Start, Ctx.kit, { autoOpen = true, autoOpenDelay = 8 })
+		if not okD then
+			warn("[MBD] Kit Daily: " .. tostring(errD))
+		end
+		local okB, errB = pcall(KitBoard.Start, Ctx.kit, { phases = {}, surface = false })
+		if not okB then
+			warn("[MBD] Kit Leaderboard: " .. tostring(errB))
+			return
+		end
+		local world = workspace:WaitForChild("World", 60)
+		local face = world and world:FindFirstChild("BoardFace", true)
+		if not face then
+			local lobby = world and world:WaitForChild("KitLobby", 30)
+			face = lobby and lobby:FindFirstChild("BoardFace", true)
+		end
+		if face and face:IsA("BasePart") then
+			pcall(KitBoard.Surface, face, { source = "Top", rows = 10, title = Content.Signs.BoardTitle })
+		end
+	end)
 	Tutorial.Start()
 
 	Ctx.on("Resync", sync)

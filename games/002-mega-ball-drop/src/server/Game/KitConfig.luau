@@ -9,6 +9,7 @@
 ]]
 
 local Abilities = require(script.Parent.Abilities)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local KitConfig = {}
 
@@ -72,6 +73,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			SuperJump = { kind = "function", args = {}, perSec = 4, burst = 4 },
 			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
 			SkipSlide = { kind = "event", args = {}, perSec = 2, burst = 2 },
+			Supersize = { kind = "function", args = { "bool" }, perSec = 1, burst = 2 },
 			GameEvent = { kind = "event", dir = "out" },
 			Balls = { kind = "event", dir = "out" },
 			Fx = { kind = "event", dir = "out" },
@@ -82,12 +84,12 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			live = false,
 			top = { store = "MBD_BestDrop_v1", size = 10, refresh = 60, writeEvery = 30 },
 		},
-		-- Golden Hour (4B-3) rides on the kit's rounds; until then the phases only drive attributes.
+		-- Golden Hour rides on the kit's rounds (Game/Events): no score, no payout, no winner screen.
 		rounds = {
-			lobby = 240,
-			countdown = 5,
-			roundTime = 60,
-			results = 5,
+			lobby = Config.Golden.Lobby,
+			countdown = Config.Golden.Countdown,
+			roundTime = Config.Golden.Round,
+			results = Config.Golden.Results,
 			minPlayers = 1,
 			entry = "auto",
 			earlyEnd = "none",
@@ -101,6 +103,8 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			onAbility = hooks.onAbility,
 			abilityNeedsRound = false,
 		},
+		daily = { streak = Config.Daily.Streak, perDay = Config.Daily.PerDay, pool = Config.Daily.Pool },
+		social = { percentPerFriend = Config.Social.PerFriend, cap = Config.Social.Cap },
 		podium = false,
 		hooks = hooks,
 	}

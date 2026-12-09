@@ -123,7 +123,49 @@ local function showArrow(which: string?)
 end
 
 -- Next goal (after the tutorial) ----------------------------------------------------------------------------------
+-- The server's NextGoal (GameState.goal = { kind, id?, progress, target }; GDD §10 order). Sets goalAction for taps.
+local goalAction: string? = nil
+local function serverGoal(s: any): string?
+	local g = s.goal
+	if type(g) ~= "table" or type(g.kind) ~= "string" then
+		return nil
+	end
+	local progress = tonumber(g.progress) or 0
+	local target = math.max(1, tonumber(g.target) or 1)
+	local pct = math.clamp(math.floor(100 * progress / target), 0, 99)
+	local kind = g.kind
+	if kind == "Upgrade" and type(g.id) == "string" and NAMES[g.id] then
+		goalAction = "upgrades"
+		local level = (s.upgrades and tonumber(s.upgrades[g.id]) or 1) + 1
+		return FallMath.fill(Content.NextGoal.BuyUpgrade, { Content.Upgrades[NAMES[g.id]].Name, level })
+	elseif kind == "Floor" then
+		goalAction = nil
+		local f = tonumber(g.id) or ((tonumber(s.topFloor) or 1) + 1)
+		local sp = s.speed
+		local frac = if type(sp) == "table" and (tonumber(sp.level) or 0) + 1 >= target
+			then math.floor(100 * (tonumber(sp.xp) or 0) / math.max(1, tonumber(sp.need) or 1))
+			else pct
+		return FallMath.fill(Content.NextGoal.Floor, { target, string.upper(Ctx.floorName(f)), math.clamp(frac, 0, 99) })
+	elseif kind == "Ability" and type(g.id) == "string" then
+		goalAction = "shop"
+		local name = Content.ShopItems[g.id] or Content.ShopItems["ability_" .. (string.match(g.id, "^ab_(.+)$") or g.id)] or g.id
+		return FallMath.fill(Content.NextGoal.Ability, { name, pct })
+	elseif kind == "Supersize" then
+		goalAction = "supersize"
+		return FallMath.fill(Content.NextGoal.Supersize, pct)
+	elseif kind == "Best" then
+		goalAction = nil
+		return FallMath.fill(Content.NextGoal.Best, Format.short(target))
+	end
+	return nil
+end
+
 local function nextGoal(s: any): string?
+	local fromServer = serverGoal(s)
+	if fromServer then
+		return fromServer
+	end
+	goalAction = nil
 	local coins = num("KitCoins")
 	local best: string? = nil
 	local bestCost = math.huge
@@ -412,6 +454,20 @@ function Tutorial.Start()
 			task.delay(2.5, function()
 				Feedback.toast(O.SpendJackpotMax, "gold", 4)
 			end)
+		end
+	end)
+	Ctx.on("ObjectiveTap", function()
+		local s = Ctx.state
+		local tut = type(s) == "table" and tonumber(s.tutorial) or 0
+		if tut < DONE then
+			return
+		end
+		if goalAction == "upgrades" then
+			Ctx.emit("OpenUpgrades")
+		elseif goalAction == "shop" then
+			Ctx.emit("OpenShop", "ability")
+		elseif goalAction == "supersize" then
+			Ctx.emit("OpenSupersize")
 		end
 	end)
 	Ctx.on("OpenUpgrades", function()
