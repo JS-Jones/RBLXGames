@@ -4,12 +4,12 @@
 - **Core loop (10-28 s):** walk into the Ball Pile (auto pick-up, both arms overhead) → climb either staircase or
   **Super Jump** pad-to-pad → the Drop Rail carries you (14 studs/s) → **hold DROP** (8 balls/s) → the fall threads
   moving rings, every peg pays, bins multiply → slam → **teleport back to the Pile**. No slide.
-- **Floors (Y / × / Speed to unlock / ring):** Low 40 ×1 – Golden · Mid 71.5 ×2 6 Emerald · High 95 ×3 9 Ruby ·
+- **Floors (Y / × / Speed to unlock / ring):** Low 40 ×1 – Golden (rings hang mid-gap: 34, 58, then Y − 11) · Mid 71.5 ×2 6 Emerald · High 95 ×3 9 Ruby ·
   Extra High 119 ×5 14 Obsidian · Really High 143 ×8 20 Diamond · Crazy High 167 ×12 27 Sapphire · Sky High 191 ×18 35
   Amethyst · Over the Moon 215 ×27 44 Moonstone · In Space 239 ×40 54 Stardust · At the Top 263 ×60 65 Rainbow.
   Each floor drops straight in at its own height. First visit pays 500 × 4^(k−2), with a big unlock celebration.
 - **Twist as a rule:** every ring moves continuously (4 + 0.6(k−1) studs/s). Each ring a ball threads: ×(1 + n).
-  ≥ 1 ring = gold. One jackpot roll per drop, p = min(0.10, 0.01 × most rings threaded); win = that ball ×1,000.
+  ≥ 1 ring = gold. One jackpot roll per drop, p = min(0.10, 0.01 × most rings threaded); win = the cup DASHES to catch that ball ("THE CUP IS COMING!"), ×1,000.
   Your drop line glows in a ring's colour when it's over that ring: pour now or wait to line up more rings.
 - **Per ball:** `(BallValue + hits × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`.
   Bins 0.5/1/2/3/6/25/6/3/2/1/0.5, **shown on each bin × your Bin Power**.
@@ -32,5 +32,5 @@
   first Supersize 35-50 min; At the Top 2.5-4 h; jackpot 1 in 15-40 drops from your top floor; ≤ 120 balls/server.
 - **Look:** sunny plaza → clouds → moon → space as the tower rises. Neon gem rings, a tower cabinet, two staircases,
   Jump Pads, a training yard, Booth, Supersize Pad.
-- **Onboarding:** trip 1 steered through Golden into ×6 (60 Tickets, buy Ball Value 50); trip 2 a forced jackpot
-  (≈ 12K, BUY MAX); trip 3 "pour when your line glows"; Speed 6 "JUMP UNLOCKED!". No waits.
+- **Onboarding:** trip 1 steered through Golden into ×6 (60 Tickets, buy Ball Value 50); trips 1-2 a ≤ 10 s "WAIT… NOW!" gate over the Golden Ring; trip 2 a forced jackpot with the cup dash
+  (≈ 12K, BUY MAX); trip 3 "pour when your line glows"; Speed 6 "JUMP UNLOCKED!".

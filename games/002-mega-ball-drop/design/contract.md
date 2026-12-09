@@ -21,9 +21,10 @@ the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock,
 `Motion.tau(a, t) = (t − MachineT0) − WarpLost − (1 − SlowFactor) · clamp(t − SlowFrom, 0, SlowUntil − SlowFrom)`.
 - Rings and the cup move in machine time τ, so **Ring Slow** (SlowFactor 0.4, 20 s) slows all of them for everyone.
   Starting a new slow first folds the finished one into `WarpLost`. Two at once: refused (no cooldown spent).
-- A slow starts `Config.Warp.Lead = 1.5` s after activation ("SLOW-MO!" countdown), so balls released in that time are
-  already simulated against it. Balls released earlier keep their ring results (the burst is drawn at the ball).
-  QA measures the mismatch (§11 test 6).
+- A slow starts `Config.Warp.Lead = 1.5` s after activation ("SLOW-MO!" countdown). **On activation the server re-scores
+  RingPass on every live path whose ring crossings fall after SlowFrom** (`Sim.rescore(path, attrs, reach)`: the path is
+  unchanged, only RingPass events, rings, gold and pay change) and re-sends those balls by `ballId` (the client replaces
+  the message). The jackpot ball keeps its result. The slam credits the re-scored pay.
 - **Golden Hour** widens rings ×1.5 between `GoldenFrom` and `GoldenUntil`. They're set when the kit Lobby phase begins
   (= `KitPhaseEndsAt`, 240 s ahead), so every sim knows the window in advance.
 
@@ -45,13 +46,14 @@ the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock,
   `pMult` = Golden Hour ×2 · Lucky Cup ×2. As each ball is simulated (unsteered), it is the **jackpot ball** if
   `u < Formula.jackpotP(n_ball, pMult)` and the drop has no jackpot yet. `jackpotP(n) = min(cap, 0.01 · n · pMult)`, cap 0.10
   (0.20 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
-- **Delivery (proposal, `Config.Cup.Dash = true`):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out).
-  The server schedules a **dash**: the cup leaves its drift at `DashSpeed 60`, waits under the ball's natural landing x,
-  then glides back. Every client sees "THE CUP IS COMING!". The ball is then re-simulated with the open cup (same seed:
-  identical above the bin row) plus a small steer search (gains 14-60, bottom 3 rows only, ≤ 8 sims spread over frames).
-  Accepted when it lands in the cup with `rings ≥ n`. One dash at a time per server. While the cup is busy, or if the
-  search fails, the jackpot carries to the player's next eligible gold ball (this drop, else the next drop). `Dash = false`
-  falls back to the GDD's steering only (gains up to 130, which looks fake on Low).
+- **Delivery (accepted, advice #4):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out). The server
+  schedules a **dash in wall time** (not τ): `CupDashT0 ≥ now + 0.3`, the cup moves at `DashSpeed 60` to the ball's
+  natural landing x and must arrive `DashLead ≈ 1.2` s before the ball crosses the rim (y 11); if it can't, the jackpot
+  carries over. It holds until 0.5 s after the landing, then a **timed blend** (`DashBack` s) returns it to base(τ).
+  Every client sees "THE CUP IS COMING!". The ball is re-simulated with the open cup (same seed: identical above the
+  bin row) plus a small steer search (gains 14-60, bottom 3 rows only, ≤ 8 sims spread over frames), accepted when it
+  lands in the cup with `rings ≥ n`. One dash at a time per server. Busy cup, late arrival or a failed search: the
+  jackpot is **held per player** (`P.pendingJackpot`, not saved) for the next eligible gold ball (this drop or a later one).
 - **Pay:** `(BallValue + hits·PegValue) × BinPower × floor× × (1+n) × 1000 × w × Supersize × FEVER × friends`
   (no bin). **Near miss:** a gold ball (not the jackpot ball) landing within 6 studs of `cupX` → "SO CLOSE!".
 
@@ -111,7 +113,7 @@ Bonus `1 + 0.5·S` on Tickets and on all training XP. Public `Supersize` (name-t
 ### 1.12 Leaderstats and boards
 `Game/Stats` owns the IntValues **Tickets**, **Best Drop** and **Floor** (the highest unlocked floor number); kit
 leaderstats stay `{}`. Best Drop via `Score.commitBest` (M1 rule kept). The Top-10 **Biggest Drops** wall reads KitState `Top`.
-Every pay is clamped to `Config.Pay.Max = 2^53` (exact doubles), and IntValues are int64.
+The balance is never clamped; only the **int64 sinks** are: leaderstat IntValues and the ODS write clamp to `2^53`.
 
 ## 2. Reuse
 **Kit** (`Game/KitConfig`): Server/Handles/Store/Clock/Hooks/RateLimit/Net; `Currency` (Tickets, perPoint 0,
@@ -241,16 +243,17 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
 `upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed`, `jump` = `{ level, xp }` (all start
 `{1, 0}`), `supersize = 0`, `visited = 1` (bitset; Low is free), `tutorial = 0` (0 trip 1 next, 1 trip 2 next, 2 done),
 `stats { drops, balls, jackpots, rings }`, `last10 = {}`. Kit: `coins`, `best`, `shop`, `daily`.
-**Migration in `Players.onJoin`** (before `ready`): `goldRing` → `ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2;
-any old `deck` data is dropped. Saved on leave and every 60 s (Store autosave).
+**Migration in `Players.onJoin`** (before `ready`), only when `data.game.rev < 4` (then stamp `rev = 4`): `goldRing` →
+`ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2; any old `deck` data is dropped. New blobs default to `rev = 4`. Saved on leave and every 60 s (Store autosave).
 
 ## 8. Tutorial rev 4 (`Game/Tutorial`, steering through `Sim` steer)
 - **Trip 1 (tutorial 0):** "Climb to LOW!" → "Hold DROP!". The FIRST ball's release waits until the rail is within
   `GateLane 6` of `ringX(1)` at its arrival (the DROP button shows "NOW!" when the line glows gold). The cap is 10 s,
   then release anyway. Steering threads Golden and lands in a ×6 bin (search ≤ 32 sims, spread over frames). If it pays
   under 60, a `Tutorial` slam line tops it up to 60. Then "Buy Ball Value!".
-- **Trip 2 (tutorial 1):** the same gate for the first ball; the drop's roll is forced (`u = 0`) and that ball is
-  delivered by the dash (§1.5): JACKPOT (≈ 12K) → "Spend your jackpot!" (BUY MAX highlighted).
+- **Trip 2 (tutorial 1):** the same gate, which also waits until the cup is free (no dash running; same 10 s cap). The
+  first ball is steered through Golden, its roll is forced (`u = 0`), and the dash delivers it (§1.5): JACKPOT (≈ 12K) →
+  "Spend your jackpot!" (BUY MAX highlighted). If the cup is still busy at the cap, the jackpot is held for trip 3.
 - **Trip 3+:** client hints only, keyed on `stats.drops` (3: "Pour when your line glows!"; 5: "Train here while you rest!").
   Speed 6 → `JumpUnlocked`. The first affordable ability → "Abilities in the SHOP!".
 - **Deleted:** the WAIT/NOW gates on trips 2-4, the trip-4 guarantee, `Reach`, `WaitCap`, `Trip4Cap`, `FullGains`.
@@ -334,7 +337,8 @@ Motion.lineRings(floor, x, t, a, reach): { number }    -- rings the drop line is
 Motion.sample(msg, t): (x, y, landed)   Wire.encode({ BallMsg }): buffer   Wire.decode(buffer)   Wire.size(msgs)
 CarryPose.transforms(rig, t, carry)   StationPose.transforms(rig, kind, t): { [string]: CFrame }
 ```
-Server rules: every system ticks from `Game.Step` on the Kit Clock; no wait without a timeout; each drop's work is in a
+`Test.step` drives every job queue (sims, steer searches, rescoring, Wire flushes) with no Heartbeat dependency;
+`Test.session` finishes in under 60 s of wall time. Server rules: every system ticks from `Game.Step` on the Kit Clock; no wait without a timeout; each drop's work is in a
 `pcall` (an error returns the unpaid weight to the stack); characters via CharacterAdded; leavers' landed balls credited,
 in-flight ones removed; solo play works everywhere (Hype target 12).
 
@@ -347,9 +351,10 @@ in-flight ones removed; solo play works everywhere (Hype target 12).
 4. **Rings:** pass rate per ring and floor; `avgRings` rises with floor; `policy "line"` beats "now" by ≥ 1.4× pay
    on every floor ≥ 2 (the twist pays for timing). Ring Reach and Golden Hour raise the rates.
 5. **Jackpot:** 1 in 15-40 drops from your top floor (balls ≥ 24, policy "line"); 0 with no ring; ≤ 1 per drop;
-   dash + search success ≥ 98% (otherwise it carries over); cup busy → carries over; tutorial trip 2 always hits.
-6. **Warp:** Ring Slow moves rings and cup at 40% for 20 s; a second one is refused with no cooldown spent;
-   fewer than 2% of RingPass events land more than 1 stud outside the drawn ring under the final attributes.
+   dash + search success ≥ 98% (otherwise it carries over); cup busy → carries over; tutorial trip 2 hits across ring and cup phases,
+   including a busy cup (held, then delivered).
+6. **Warp:** Ring Slow moves rings and cup at 40% for 20 s; a second one is refused with no cooldown spent; after
+   activation every live ball's RingPass events match the warped rings (re-scored, re-sent), and the jackpot ball is unchanged.
 7. **Trips:** both stair sides enter both deck ends; locked floor → bounce + toast; the climb counter blocks teleports;
    Home after the slam (≤ 14 s after the last release); death on a deck returns the stack; Pour is rejected off-rail.
 8. **Jump:** locked below Speed 6; pad-only; target capped at topUnlocked; 0.8 s cooldown; lands and validates deck entry;
@@ -363,11 +368,15 @@ in-flight ones removed; solo play works everywhere (Hype target 12).
     (5 s window), the sim stays within 4 ms/frame. **World:** idempotent, ≤ 6,000 parts, every §5 anchor exists, stairs renders.
 
 ## 12. Build order: three packages, each ending in a green `check.sh`, the engineer tests and a Saved publish
-**4B-1 Core redesign** (the M1 loop on the new machine): Config/Layout/Motion/Sim/Wire/Formula rev 4 (10 floors,
-Cruise, wire scales), machine time + rings ×10 + the cup base path + one-roll jackpot + dash, weighted representatives
-and unlimited Strength, Ring Reach + BUY MAX, both staircases + deck entries at both ends + teleport home, floor locks
-and unlock celebration + first visits + the Floor leaderstat, bin labels, tutorial rev 4, save migration.
-World: tower, 10 decks, shafts, rings, mirrored stairs, pads (placed, inert), stations (placed, inert).
+**4B-1 Core redesign**, in five steps (advice #4); v28 stays the fallback until step 3 ships:
+1. The pure shared layer (Config, Layout, Sim + Cruise, Wire, Formula, Motion); tests require only `RS.Shared.*`.
+   Checkpoint: §11 tests 1, 2 and 4 in band, then **Layout is frozen**.
+2. In parallel, the world-builder: tower, 10 decks, shafts, rings, mirrored stairs, pads and stations (placed, inert).
+3. The server loop with the jackpot at p = 0 (weights, unlimited Strength, Ring Reach + BUY MAX, both stairs, both deck
+   ends, home, locks + unlock celebration + first visits + Floor leaderstat, save migration), with the ui-engineer in
+   lockstep (rings, bin labels, drop line). This is the first playable Saved build.
+4. The roll and the dash, with the client's "THE CUP IS COMING!" moment.
+5. Tutorial rev 4.
 **Deleted here:** the slide (SlidePath, Slides, slidePos, Config.Slide, SlideT0/SlideDeck, client following), LINED UP
 (cupState, park, linedUp, goldWindow, lanes, ring moves), OpenChance/kick-out/Kicked, Pay.Gold, StackBonus, the
 tutorial gates on trips 2-4, the MaxCarry/StrengthMax/SpeedMax caps, the M1 tests built on them (QA 30, 85; GE 20, 40 rewritten).
@@ -376,12 +385,12 @@ Kit Shop with skins, trails and 4 abilities (Ring Slow + warp, Lucky Cup, Ball B
 **4B-3 Events, prestige, polish:** Hype/FEVER + Hype Spark, Golden Hour (Rounds), Supersize, Daily, Social,
 NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally colours, music, store art.
 
-## 13. Conflicts resolved and open design issues
+## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** the GDD's `Y − 12` sits on peg rows. Resolved: mid-gap (34, 58, `Y − 11`).
 2. **Shaft rows:** GDD "2 rows" vs style "one kicker row". Resolved: 2 sparse rows (9 pegs) + 1 kicker pair per shaft.
    That keeps falls near-straight so the drop line predicts rings, and every hit scores.
-3. **Jackpot delivery** (DESIGN ISSUE for game-designer): a post-pour re-steer can't reach a cup up to 96 studs away after
+3. **Jackpot delivery** (accepted): a post-pour re-steer can't reach a cup up to 96 studs away after
    the last ring without visibly fake curves. Proposed: the one roll fixed when the drop opens + the cup **dash** (§1.5).
-4. **Tutorial "no waits"** (DESIGN ISSUE for game-designer): Golden sits 8.5 studs below the Low spawn, and steering
+4. **Tutorial "no waits"** (accepted): Golden sits 8.5 studs below the Low spawn, and steering
    reaches about ±10 studs there. Proposed: trips 1-2 hold the first ball until the line glows gold (≤ 10 s, usually ≤ 4 s).
-5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. Pay is clamped (§1.12); Format goes to Qi.
+5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. The int64 sinks are clamped (§1.12); Format goes to Qi.

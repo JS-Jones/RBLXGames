@@ -129,7 +129,7 @@ Content.Onboarding = {
 	TrainYard = "Train here while you rest!",
 	JumpUnlocked = "JUMP UNLOCKED! Stand on a pad!",
 	AbilityShop = "Abilities are in the SHOP!",
-	Wait = "WAIT...", -- the DROP button label until the tutorial window opens
+	Wait = "WAIT...", -- the DROP button label during the trip 1-2 gate (rev 4b, <= 10 s)
 	Now = "NOW!", -- the DROP button label when it opens
 	NextTimeLinedUp = "Next time: wait for LINED UP!",
 }
@@ -143,6 +143,7 @@ Content.Fall = {
 	GoldShotMissed = "Gold shot missed the ring!", -- rev 4: the first LINED UP ball missed
 	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
+	CupComing = "THE CUP IS COMING!", -- rev 4b jackpot dash (everyone sees it)
 	Ring = "%s! x%d", -- rev 4, %s = ring name upper case ("EMERALD"), %d = 1 + rings threaded
 	Split = "SPLIT! x%s", -- rev 4 Mega Split, %s = new weight
 	Teleport = "Back to the Pile!", -- rev 4

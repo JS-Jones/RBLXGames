@@ -121,8 +121,8 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
   "JUMP 10! Jump 3 floors!". The stack visibly grows on the next pick-up; the speed-lines puff on Speed.
 
 ## 7. The gem rings (the twist, rev 4)
-- **One ring per floor**, hung in the shaft just below that floor's intake (Golden at y = 34 below Low; floor k's
-  ring at Y_k − 12). **Ø 9**, facing the camera. Each moves **continuously**, ping-pong over x = −45 … 45, at
+- **One ring per floor**, hung **mid-gap** between peg rows below that floor's intake (rev 4b, advisor #4):
+  Golden y = 34, Emerald 58, floors 3-10 at Y_k − 11 (84, 108 … 252); contract §1 `Layout.Rings`). **Ø 9**, facing the camera. Each moves **continuously**, ping-pong over x = −45 … 45, at
   **4 + 0.6 × (k − 1) studs/s**, each with its own start phase (so they drift in and out of line):
 | k | Ring | Speed | Colour cue |
 |---|---|---|---|
@@ -148,9 +148,12 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
 
 ## 8. The Jackpot Bin (×1,000)
 - A neon cup (7-stud opening) drifting continuously along the bottom (x = −48 … 48, 2.4 studs/s, no parking).
-- **One jackpot roll per drop** on the server, after the pour: `p = min(0.10, 0.01 × n)`, where n = the most rings
-  any ball of this drop threaded (0 rings = no roll). Golden Hour and Lucky Cup each ×2; cap 0.20.
-- **Success:** that ball's path is re-steered into the cup (the existing steering search); it pays
+- **One jackpot roll per drop (rev 4b, drop-open roll):** when the drop opens, the server draws one number u; the
+  first ball whose ring count n gives `u < min(0.10, 0.01 × n)` is the **jackpot ball** (equivalent to one roll on
+  the drop's best n). Golden Hour and Lucky Cup each ×2; cap 0.20. 0 rings = no jackpot.
+- **Delivery: the CUP DASH (rev 4b).** The cup leaves its drift at 60 studs/s, races to wait under the jackpot ball's
+  landing point ("THE CUP IS COMING!" for everyone), catches it, then glides back. If the cup is busy with another
+  dash, the jackpot carries to that player's next gold ball (contract §1.5). The jackpot ball pays
   **×1,000 instead of its bin**: `(BallValue + hits × PegValue) × BinPower × floor × (1 + n) × 1,000 × w × …`.
 - **Fail:** nothing extra (no kick-out). If the best gold ball passes within 6 studs of the cup anyway → "SO CLOSE!".
 - Odds feel: one ring (Low) 1%, a Diamond-deep 5-ring thread 5%, 10 rings 10%: threading deeper is the chase.
@@ -197,6 +200,7 @@ Abilities are shop items: kept through Supersize. Using one: the button flashes,
 | Bin landing | Bin flashes and pops **its shown value** ("×7.5"); the ×25-base bin fires a beam. | Chord by tier. |
 | Total slam | Tally flies to centre, scale 1.6 → 1, shake, tickets fly to the HUD counter. "NEW BEST DROP!", "MEGA DROP!" (≥ 10× last-10 average). | "Ka-CHUNK" + coin roll. |
 | Jackpot | 0.6 s freeze, white flash, "JACKPOT ×1,000", confetti, a ticket fountain from the machine top seen by all, server banner. | Silence → bell → arpeggio → ticket rain. |
+| **Cup dash (rev 4b)** | "THE CUP IS COMING!" banner, the cup streaks across the bins with a neon trail and speed lines, the camera widens to show cup and ball together, the jackpot ball pulses. | A rising **siren riser** until the catch, then the jackpot freeze. |
 | Near miss | 0.4 s hold on the cup, "SO CLOSE!". | Slide-whistle down. |
 | Others' balls | Peg flashes and ring bursts visible for all; no popups. | Quiet 3D plinks (0.15), ≤ 8/s. |
 | **Floor unlock / level up (rev 4)** | Full-width banner, confetti burst, the stat bar flashes. | Fanfare (unlock), chime (level). |
@@ -240,13 +244,15 @@ Really 18.8 / Crazy 32.8 / Sky 52.8 min walking only; Mid req raised 5 → 6 aft
 are not saved (cooldowns reset on rejoin; pending charges are lost). Saved on leave + every 60 s.
 Migration from rev 3 saves: `goldRing` → `ringReach` (same level); `deck` data ignored.
 
-## 15. Onboarding (rev 4: no waits)
+## 15. Onboarding (rev 4b: a short gate teaches the rings)
 - **Spawn:** facing the tower as storms rain through the rings; the ×1,000 cup blinks. Intro (3 lines, 6 s).
   Arrow to the Pile.
-- **Trip 1:** "Climb to LOW!" → "Hold DROP!". The server steers this ball through the Golden Ring ("GOLDEN! ×2")
-  into a ×6 bin: (1 + 4) × 6 × 2 = **60 Tickets** → "Buy Ball Value!" (50). Strength and Speed level up.
-- **Trip 2:** the drop's jackpot roll is forced (p = 1) and the gold ball is steered into the cup:
-  **JACKPOT** (≈ 12K) → "Spend your jackpot!" (BUY MAX highlighted).
-- **Trip 3:** "Pour when your drop line glows over a ring!" **Trip 5+:** "Train here while you rest!" (stations).
-- **Speed 6:** "JUMP UNLOCKED! Stand on a pad and SUPER JUMP!". First ability affordable: "Abilities in the SHOP!".
-- No waiting gates: the ring moves continuously and steering finds a path at any phase.
+- **Trips 1-2 gate (advisor #4):** on the rail, DROP shows **"WAIT…"** until the drop line is over the Golden Ring
+  (predicted at arrival), then **"NOW!"**. Capped at **10 s**: at the cap it shows "NOW!" anyway and the steer does the
+  rest. Auto-pour is off during the gate. This teaches "pour when your line glows on a ring".
+- **Trip 1:** "Climb to LOW!" → gate → the ball is steered through the Golden Ring ("GOLDEN! ×2") into a ×6 bin:
+  (1 + 4) × 6 × 2 = **60 Tickets** → "Buy Ball Value!" (50). Strength and Speed level up.
+- **Trip 2:** gate → the jackpot is forced (p = 1): **THE CUP IS COMING!** dash and catch: **JACKPOT** (≈ 12K) →
+  "Spend your jackpot! Try BUY MAX!".
+- **Trip 3:** "Pour when your line glows on a ring!" (no gate from now on). **Trip 5+:** "Train here while you rest!".
+- **Speed 6:** "JUMP UNLOCKED! Stand on a pad!". First ability affordable: "Abilities are in the SHOP!".
