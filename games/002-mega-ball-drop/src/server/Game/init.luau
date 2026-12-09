@@ -189,7 +189,7 @@ function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
 	local count = 0
 	local t0c = os.clock()
 	for _ = 1, n do
-		local lane = o.lane or rng:NextInteger(1, 11)
+		local lane = o.lane or Config.Ring.Lanes[rng:NextInteger(1, #Config.Ring.Lanes)]
 		local laneX = Layout.laneX(lane)
 		local x, cupX
 		if o.timed then

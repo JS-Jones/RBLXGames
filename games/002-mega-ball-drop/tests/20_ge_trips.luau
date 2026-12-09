@@ -170,6 +170,7 @@ test("leave mid-drop: landed balls are credited, the rest dropped", function()
 	T.climb(h, 41)
 	T.enterDeck(h, 1)
 	local msgs = T.pour(h, 1.6)
+	T.run(1.2)
 	local now = T.Ctx.now()
 	local landed = 0
 	for _, m in msgs do
@@ -177,7 +178,7 @@ test("leave mid-drop: landed balls are credited, the rest dropped", function()
 			landed += m.pay
 		end
 	end
-	expect(#msgs > 5, "too few balls poured")
+	expect(#msgs > 5 and landed > 0, "too few balls poured or none landed")
 	local before = Kit.Currency.balance(h)
 	T.leave(h)
 	expect(T.liveBalls() == 0, "balls left in play")

@@ -156,6 +156,9 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local nextSteer = 0
 	local goldEligible = p.goldEligible
 	local ringPassed = false
+	local minY = y
+	local freeSteps = 0
+	local progressT = 0
 
 	local function emit(kind: number, id: number)
 		table.insert(events, { t = t, x = x, y = y, vx = vx, vy = vy, ax = ax, kind = kind, id = id })
@@ -280,15 +283,18 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			if path.gold and cup then
 				local cx = cup(t0 + t)
 				for side = -1, 1, 2 do
-					local wx = cx + side * (C.Opening + C.Outer) / 4
+					local wx = cx + side * (C.Opening / 2 + C.WallRadius)
 					local d, nx, ny = Collide.capsule(wx, C.WallBottom, wx, C.WallTop, C.WallRadius, x, y)
 					local pen = R - d
 					if pen > 0 then
 						x += nx * pen
 						y += ny * pen
 						contact = true
-						cupHit = true
+						path.nearMiss = true
 						local vn = vx * nx + vy * ny
+						if -vn >= bounceMin then
+							cupHit = true
+						end
 						if vn < 0 then
 							local e = if -vn < bounceMin then 0 else cupE
 							vx -= (1 + e) * vn * nx
@@ -320,7 +326,6 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			end
 		end
 		if cupHit then
-			path.nearMiss = true
 			emit(K.CupRim, 0)
 		elseif bestRec and bestVn >= bounceMin then
 			local rec = bestRec :: Collide.Rec
@@ -347,11 +352,18 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			end
 			emit(kind, rec.id)
 		elseif contact then
-			if analytic or t - lastEvT >= keyGap then
+			if analytic or t - lastEvT >= (if #events > S.KeySlowAfter then keyGap * 2 else keyGap) then
 				emit(K.Key, 0)
 			end
 		elseif not analytic then
-			emit(K.Key, 1)
+			-- free again: anchor the parabola only after a few contact-free steps (no key spam on grazing contact)
+			freeSteps += 1
+			if freeSteps >= 3 then
+				emit(K.Key, 1)
+			end
+		end
+		if contact then
+			freeSteps = 0
 		end
 
 		-- out of the board (never expected): settle where it is
@@ -364,9 +376,17 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			break
 		end
 
-		-- stuck handling
+		-- stuck handling: slow for NudgeAt s, or no new low point for NoProgress s (rocking in a pocket)
+		if y < minY - 1 then
+			minY = y
+			progressT = t
+		end
 		local speed = math.sqrt(vx * vx + vy * vy)
-		if speed < S.StuckSpeed then
+		if t - progressT >= S.NoProgress then
+			progressT = t
+			stuckT = S.NudgeAt
+		end
+		if speed < S.StuckSpeed or stuckT >= S.NudgeAt then
 			stuckT += DT
 			if stuckT >= S.NudgeAt then
 				stuckT = 0

@@ -11,7 +11,7 @@
 	Layout.Walls        { { id, ax, ay, bx, by, r, kind } }   side walls, floor, bin dividers (kind "Wall"|"Floor"|"Divider")
 	Layout.Bins         { { index, x, x0, x1 } }        11 bins (floor y 0, dividers 6 tall at x = +-5 .. +-45)
 	Layout.binAt(x): number                             the bin index under board x
-	Layout.laneX(lane): number                          ring lane 1..11 -> x
+	Layout.laneX(lane): number                          ring lane 1..10 -> x (-45..45, the gaps above the ring)
 	Layout.Decks        { { index, y, zone = { min: Vector3, max: Vector3 }, Bounce: Vector3, Entry: Vector3,
 	                        SlideEntry: Vector3 } }     deck top y; the zone is where a standing HRP counts as "on deck"
 	Layout.railPos(deck, x): Vector3                    the rider's HumanoidRootPart position on that deck's rail
@@ -88,7 +88,7 @@ function Layout.binAt(x: number): number
 end
 
 function Layout.laneX(lane: number): number
-	return -50 + 10 * (lane - 1)
+	return Config.Ring.X0 + Config.Ring.Step * (lane - 1)
 end
 
 -- Ring and cup (mirrors Config, for builders).
@@ -127,48 +127,11 @@ function Layout.inZone(deck: number, p: Vector3): boolean
 	return p.X >= z.min.X and p.X <= z.max.X and p.Y >= z.min.Y and p.Y <= z.max.Y and p.Z >= z.min.Z and p.Z <= z.max.Z
 end
 
--- Slides: east side. Each deck's path: off the deck's east end -> a helix down outside the east tower (centre
--- x 76, z -50, radius 8) -> a ground-level run-out west along z -43 -> the exit near the Pile. Points are the
--- rider's HRP (the trough floor is RiderHeight below).
+-- Slides: east side. ONE shared helix (Models/SlidePath, world-builder) that every deck joins at its west point,
+-- then a ground-level run-out west along z -43 to the exit near the Pile. Points are the rider's HRP (the trough
+-- floor is RiderHeight below).
 Layout.SlideExit = Vector3.new(-28, 0, -30)
-Layout.SlideHelix = { Center = Vector3.new(76, 0, -50), Radius = 8, StudsPerTurn = 30 }
-local slides = {}
-for i, d in Config.Decks do
-	local pts: { Vector3 } = {}
-	local top = d.Y + Layout.RiderHeight
-	table.insert(pts, Vector3.new(56, top, -53))
-	table.insert(pts, Vector3.new(62, top - 0.5, -53))
-	local hc = Layout.SlideHelix
-	local yEnd = 3.5
-	local drop = (top - 1) - yEnd
-	local turns = math.max(0.75, drop / hc.StudsPerTurn)
-	-- start angle: pointing west (-x) from the centre, so the first point sits at x 68, z -50; finish pointing south (+z)
-	local a0 = math.pi
-	local total = turns * 2 * math.pi
-	-- round the turn count so the helix ends facing south (+z): angle = pi/2 (mod 2pi), going clockwise seen from above
-	local endA = a0 - total
-	local k = math.floor((endA - math.pi / 2) / (2 * math.pi) + 0.5)
-	endA = math.pi / 2 + k * 2 * math.pi
-	if endA > a0 - 1.2 then
-		endA -= 2 * math.pi
-	end
-	total = a0 - endA
-	local n = math.max(8, math.ceil(total / (math.pi / 8)))
-	for s = 0, n do
-		local f = s / n
-		local a = a0 - total * f
-		local y = (top - 1) - drop * f
-		table.insert(pts, Vector3.new(hc.Center.X + math.cos(a) * hc.Radius, y, hc.Center.Z + math.sin(a) * hc.Radius))
-	end
-	-- the last helix point is (76, 3.5, -42); run-out west along z -43
-	table.insert(pts, Vector3.new(66, 3.4, -43))
-	table.insert(pts, Vector3.new(-14, 3.2, -43))
-	table.insert(pts, Vector3.new(-22, 3.1, -40))
-	table.insert(pts, Vector3.new(-27, 3, -34))
-	table.insert(pts, Layout.SlideExit + Vector3.new(0, Layout.RiderHeight, 0))
-	slides[i] = pts
-end
-Layout.Slides = slides
+Layout.Slides = require(script.Parent.Models.SlidePath).build(Layout.RiderHeight)
 
 -- Plaza points (ground level).
 Layout.Pile = { Center = Vector3.new(-40, 0, -35), Radius = 8 }

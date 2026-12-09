@@ -45,24 +45,26 @@ Config.Pour = {
 
 Config.Sim = {
 	Step = 1 / 240,
-	Gravity = 70,
+	Gravity = 110, -- tuned (QA sweep): Low/Mid/Top falls ~2.3 / 4.3 / 6.7 s
 	Restitution = { Peg = 0.3, Kicker = 0.6, Wall = 0.35, Divider = 0.3, Floor = 0.2, Cup = 0.3 },
 	PegKeep = 0.8, -- tangential speed kept on a peg bounce (peg friction)
-	Split = { MinNy = 0.45, VxMin = 3, VxMax = 9, TipCentre = 0.6 }, -- the Plinko split (see Sim)
+	Split = { MinNy = 0.45, VxMin = 8, VxMax = 14, TipCentre = 0.6 }, -- the Plinko split (see Sim)
 	PegJitter = 0.08, -- radians, random spin of the outgoing velocity on every peg bounce
-	MaxSpeed = 70, -- clamped at contacts only (free flight stays an exact parabola)
+	MaxSpeed = 88, -- clamped at contacts only (free flight stays an exact parabola)
 	BounceMin = 4, -- approach speed (studs/s) that counts as a bounce event (below = rolling contact)
 	HitCooldown = 0.2, -- s, one scoring hit per peg per ball per window
 	SpawnJitter = 0.6, -- max |vx| at spawn (studs/s)
-	KeyHz = 20, -- keyframes per second during sustained contact
+	KeyHz = 12, -- keyframes per second during sustained contact
 	TipNormal = 0.97, -- a peg contact this close to straight up...
 	TipSpeed = 1.5, -- ...with |vx| below this tips the ball sideways (no balancing on peg tops)
 	SteerHz = 10, -- steering updates per second (tutorial only)
 	StuckSpeed = 1.5,
 	NudgeAt = 6, -- s below StuckSpeed -> a Nudge
+	NoProgress = 2, -- s without a new low point (rocking between pegs) -> a Nudge
+	KeySlowAfter = 40, -- events after which contact keys come at half rate
 	NudgeSpeed = 12,
 	SettleAt = 15, -- s alive -> Settle into the nearest bin
-	MaxEvents = 64,
+	MaxEvents = 80,
 	FrameBudgetMs = 4, -- server sim budget per frame
 	MaxJobsPerStep = 200, -- headless / safety cap per step
 }
@@ -70,7 +72,11 @@ Config.Sim = {
 Config.Ring = {
 	Y = 34,
 	Width = 9,
-	Lanes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, -- the lane pool (x = -50 + 10 * (lane - 1))
+	-- Lanes sit in the GAPS of the row above the ring (x = -45..45): the row-38 pegs are at multiples of 10, so a
+	-- lane over a peg was unreachable (QA sweep: 0% ring hits). Lane x = X0 + Step * (lane - 1).
+	X0 = -45,
+	Step = 10,
+	Lanes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, -- the lane pool
 	MoveEvery = 60,
 	Blink = 3, -- s of blinking before a move (client)
 	SlideTime = 1.5, -- s the ring slides between lanes (no pass counts in this window)
@@ -143,14 +149,14 @@ Config.Tutorial = {
 	Done = 4,
 	GateLane = 5, -- railX within this of the ring lane opens the gate
 	Reach = 12, -- trips 2-4: cupX(arrival) within this of the ring lane
-	Arrive = { 1.5, 2.4, 3.4 }, -- s from pour to the cup's height, per deck (QA measures)
+	Arrive = { 2.0, 3.8, 6.0 }, -- s from pour to the cup's height, per deck (QA measures)
 	WaitCap = 10, -- trips 2-3: after this, NOW! at the ring anyway
 	Trip1Cap = 10, -- trip 1: safety cap (one rail pass is <= 8 s)
 	Grace = 2.5, -- s the gate stays open after it opened
 	Trip1MinPay = 75,
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
-	Gains = { 10, 18, 26, 36 }, -- steering accelerations tried (studs/s^2)
+	Gains = { 14, 24, 36, 50 }, -- steering accelerations tried (studs/s^2)
 	GuaranteeLead = 10, -- trip 4: the ring's normal move picks the lane nearest cupX(moveAt + this)
 }
 
