@@ -336,8 +336,6 @@ local function simStep()
 		if finished then
 			table.remove(queue, 1)
 			done += 1
-		elseif not Ctx.manual then
-			break
 		end
 	end
 end

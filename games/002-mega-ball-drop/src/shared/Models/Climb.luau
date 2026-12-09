@@ -6,10 +6,10 @@
 	                                         hit every deck top exactly; an orange bridge from each deck landing to
 	                                         the deck's west end (x -55). No obstacles; invisible side barriers.
 	                                         Pivot: the stair foot (lane A start) on the ground.
-	buildSlide(opts?): Model "Slide"         east: a pink entry bridge per deck (x 55..71), a square helix round a
-	                                         violet column, then the low ground run-out west to the catch pad.
-	                                         Follows Geo.slide(d) (= Layout.Slides[d]) for d = 1..3; the floor's top
-	                                         face passes through every waypoint. Pivot: the catch pad.
+	buildSlide(opts?): Model "Slide"         east: a pink entry bridge per deck (x 55..63), ONE shared round helix
+	                                         (Models/SlidePath) round a violet column, then the low ground run-out west
+	                                         to the catch pad. The floor's top face follows Geo.slide(d) (the rider path
+	                                         minus the rider height) within 0.6 studs. Pivot: the catch pad.
 	buildBallPile(opts?): Model "BallPile"   orange ring + metal rim + 8 heaped Mega Balls (non-colliding, so you
 	                                         walk into the pile). Pivot: the ring centre on the ground, built at the
 	                                         origin: PivotTo(CFrame.new(Geo.PileCenter)).
@@ -151,11 +151,43 @@ local function key(v: Vector3): string
 	return string.format("%d,%d,%d", math.floor(v.X * 2 + 0.5), math.floor(v.Y * 2 + 0.5), math.floor(v.Z * 2 + 0.5))
 end
 
+-- keeps the fewest points whose chords stay within `tol` of every dropped point (the trough stays within 1 stud)
+local function simplify(pts: { Vector3 }, tol: number): { Vector3 }
+	local out = { pts[1] }
+	local a = 1
+	while a < #pts do
+		local best = a + 1
+		for c = a + 2, #pts do
+			local ok = true
+			local A, Cp = pts[a], pts[c]
+			local ab = Cp - A
+			for b = a + 1, c - 1 do
+				local t = math.clamp((pts[b] - A):Dot(ab) / ab:Dot(ab), 0, 1)
+				if (A + ab * t - pts[b]).Magnitude > tol then
+					ok = false
+					break
+				end
+			end
+			if not ok then
+				break
+			end
+			best = c
+		end
+		table.insert(out, pts[best])
+		a = best
+	end
+	return out
+end
+
 function Climb.buildSlide(opts: Opts?): Model
 	local m = model("Slide")
 	local SL = Theme.Slide
 	local seen: { [string]: boolean } = {}
-	local H = Geo.Helix
+	local hc, hr = Geo.SlideCenter, Geo.SlideRadius
+	local W = Geo.SlideWidth
+	local function onHelix(p: Vector3): boolean
+		return math.abs(Vector2.new(p.X - hc.X, p.Z - hc.Z).Magnitude - hr) < 1.5
+	end
 	local function segment(a: Vector3, b: Vector3)
 		local k1, k2 = key(a), key(b)
 		if seen[k1 .. "|" .. k2] or seen[k2 .. "|" .. k1] or (a - b).Magnitude < 0.2 then
@@ -163,32 +195,55 @@ function Climb.buildSlide(opts: Opts?): Model
 		end
 		seen[k1 .. "|" .. k2] = true
 		local ground = a.Y <= 1.5 and b.Y <= 1.5
-		local w = if ground then 10 else H.width
+		local helix = onHelix(a) and onHelix(b)
+		local w = if ground then 10 else W
 		local floorH = if ground then 0.5 else 1
-		local lipH = if ground then 1 else 1.6
-		Mk.beam(m, "Floor", a, b, w, floorH, SL.Floor, M.Default, true, w)
+		local lipH = if ground then 1 else 1.8
+		Mk.beam(m, "Floor", a, b, w, floorH, SL.Floor, M.Default, true, if helix then 3 else 0)
 		local len = (b - a).Magnitude
-		local cf = CFrame.lookAt((a + b) / 2, b)
+		local mid = (a + b) / 2
+		local cf = CFrame.lookAt(mid, b)
 		for _, s in { -1, 1 } do
-			Mk.block(m, "Lip", Vector3.new(0.8, lipH, len), cf * CFrame.new(s * (w / 2 + 0.4), lipH / 2, 0), SL.Lip, M.Default, true)
+			local off = cf * CFrame.new(s * (w / 2 + 0.4), lipH / 2, 0)
+			-- on the helix only the outer lip is needed (the column is the inner wall)
+			local outer = (Vector2.new(off.Position.X - hc.X, off.Position.Z - hc.Z).Magnitude > hr)
+			if not helix or outer then
+				Mk.block(m, "Lip", Vector3.new(0.8, lipH, len + (if helix then 2.4 else 0)), off, SL.Lip, M.Default, true)
+			end
 		end
 	end
+	-- a flat pad at every sharp turn (entry and run-out), so the lane stays continuous
+	local pads: { [string]: boolean } = {}
+	local function corner(prev: Vector3, at: Vector3, nxt: Vector3)
+		local d0 = Vector3.new(at.X - prev.X, 0, at.Z - prev.Z)
+		local d1 = Vector3.new(nxt.X - at.X, 0, nxt.Z - at.Z)
+		if d0.Magnitude < 0.1 or d1.Magnitude < 0.1 or d0.Unit:Dot(d1.Unit) > 0.8 or pads[key(at)] then
+			return
+		end
+		pads[key(at)] = true
+		local ground = at.Y <= 1.5
+		local w = if ground then 10 else W
+		local h = if ground then 0.5 else 1
+		Mk.block(m, "Corner", Vector3.new(w, h, w), CFrame.lookAt(at, at + d0) * CFrame.new(0, -h / 2, 0), SL.Floor, M.Default, true)
+	end
 	for d = 1, 3 do
-		local pts = Geo.slide(d)
+		local pts = simplify(Geo.slide(d), 0.6)
 		for i = 1, #pts - 1 do
 			segment(pts[i], pts[i + 1])
+			if i > 1 then
+				corner(pts[i - 1], pts[i], pts[i + 1])
+			end
 		end
-		-- the entry bridge from the deck's east end
+		-- the entry bridge from the deck's east end to the slide mouth
 		local y = Geo.deckY(d)
-		local x0, x1 = Geo.HalfW, H.west - H.width / 2
+		local x0, x1 = Geo.HalfW, 63
 		Mk.block(m, "EntryBridge_" .. d, Vector3.new(x1 - x0, 1, Geo.DeckZ1 - Geo.DeckZ0), CFrame.new((x0 + x1) / 2, y - 0.5, Geo.DeckZ), SL.Floor)
 	end
 	-- the helix column with a glowing cap
-	local colH = Geo.deckY(3) + 2
-	local cx, cz = (H.west + H.east) / 2, (H.north + H.south) / 2
-	local inner = (H.east - H.west) - H.width
-	Mk.block(m, "Column", Vector3.new(inner, colH, inner), CFrame.new(cx, colH / 2, cz), C.Cabinet)
-	Mk.neon(m, "ColumnCap", Vector3.new(inner + 0.4, 0.8, inner + 0.4), CFrame.new(cx, colH + 0.4, cz), C.Pink)
+	local colH = Geo.deckY(3) + 3
+	local colD = (hr - W / 2) * 2
+	Mk.Util.cylinder(m, { Name = "Column", Height = colH, Diameter = colD, CFrame = CFrame.new(hc.X, colH / 2, hc.Z), Color = C.Cabinet, Material = M.Default }, true)
+	Mk.Util.cylinder(m, { Name = "ColumnCap", Height = 1, Diameter = colD + 1, CFrame = CFrame.new(hc.X, colH + 0.5, hc.Z), Color = C.Pink, Material = M.Neon }, false)
 	-- the catch pad at the run-out end
 	local exit = Geo.SlideExit
 	local pad = Mk.Util.cylinder(m, {

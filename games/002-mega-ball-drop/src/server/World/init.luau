@@ -40,8 +40,8 @@ local ANCHORED = { anchored = true }
 local function buildPile(world: Model)
 	local pile = Models.buildBallPile(ANCHORED)
 	pile:PivotTo(CFrame.new(Geo.PileCenter))
-	-- the pile sign on posts behind the pile, facing the plaza
-	local signPos = Geo.PileCenter + Vector3.new(0, 11, -Geo.PileRadius - 2)
+	-- the pile sign on posts at the pile's west side (out of the spawn's sightline to the bins), facing the plaza
+	local signPos = Geo.PileCenter + Vector3.new(-Geo.PileRadius - 3, 11, 2)
 	NeonSign.new(pile, CFrame.lookAt(signPos, Vector3.new(0, signPos.Y, 60)), Content.Signs.Pile, {
 		name = "PileSign",
 		width = 12,
@@ -91,16 +91,16 @@ function World.Build(): Model
 	local world = Instance.new("Model")
 	world.Name = "World"
 
-	Scenery.Build(world)
+	-- the poster (store thumbnail): from the plaza's south-west, the whole machine, the stairs, the slide and the bin row
+	local eye = Vector3.new(-118, 26, 150)
+	local target = Vector3.new(4, 70, -58)
+	Scenery.Build(world, { eye, target })
 	Plaza.Build(world)
 	MachineWorld.Build(world)
 	Models.buildStairs(ANCHORED).Parent = world
 	Models.buildSlide(ANCHORED).Parent = world
 	buildPile(world)
 
-	-- the poster: low from the plaza's south-west, the whole machine, the stairs and the bin row in view
-	local eye = Vector3.new(-62, 16, 62)
-	local target = Vector3.new(4, 58, -58)
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
 	world:SetAttribute("PartCount", Util.countParts(world))
 

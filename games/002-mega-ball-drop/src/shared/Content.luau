@@ -48,6 +48,7 @@ Content.Signs = {
 	Marquee = "MEGA BALL DROP",
 	Pile = "BALL PILE\nWalk in to grab!",
 	Booth = "UPGRADES",
+	BoothSub = "Spend Tickets here!", -- Producer glue: requested by the world-builder
 	Jackpot = "x1,000\nJACKPOT",
 	DeckLow = "LOW DECK\nx1",
 	DeckMid = "MID DECK\nx2",

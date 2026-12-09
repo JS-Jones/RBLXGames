@@ -52,8 +52,8 @@ end
 function Scenery.buildHill(seed: number, opts: Opts?): Model
 	local rng = Random.new(seed)
 	local s = (opts and opts.scale) or 1
-	local w = rng:NextNumber(70, 140) * s
-	local h = rng:NextNumber(25, 55) * s
+	local w = rng:NextNumber(80, 150) * s
+	local h = rng:NextNumber(18, 40) * s
 	local d = rng:NextNumber(50, 90) * s
 	local m = Instance.new("Model")
 	m.Name = "Hill"

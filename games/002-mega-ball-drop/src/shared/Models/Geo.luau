@@ -14,7 +14,8 @@
 	Geo.dividers(): { number }           divider x positions
 	Geo.deckY(d): number                 deck top (40 / 71.5 / 115)
 	Geo.DeckZ0, Geo.DeckZ1               deck z range (-57..-49)
-	Geo.slide(d): { Vector3 }            the slide floor polyline for deck d (Layout.Slides[d] if present)
+	Geo.slide(d): { Vector3 }            the slide FLOOR polyline for deck d (Models/SlidePath minus the rider height)
+	Geo.slideDeviation(d): number        max distance of Layout.Slides[d] from our rider path (0 = in sync)
 	Geo.SlideExit: Vector3               the run-out end
 	Geo.PileCenter, Geo.PileRadius
 	Geo.Booth: Vector3                   the Upgrade booth position
@@ -96,7 +97,7 @@ Geo.BoardZ = Geo.lay("Board.Z", -60) :: number
 Geo.BackZ = Geo.BoardZ - 3 -- the channel's back wall surface
 Geo.GlassZ = Geo.BoardZ + 3 -- the glass's inner surface
 Geo.HalfW = Geo.lay("Board.HalfWidth", 55) :: number
-Geo.Top = Geo.lay("Board.Top", 121) :: number
+Geo.Top = Geo.lay("Board.YMax", 121) :: number
 Geo.PegDiameter = 1.6
 
 function Geo.pegs(): { { id: number, x: number, y: number } }
@@ -134,9 +135,11 @@ function Geo.kickers(): { { id: number, ax: number, ay: number, bx: number, by: 
 		for _, e in src do
 			if type(e) == "table" then
 				local id = num(e, "id", "Id", "ID")
-				local a, b = e.a or e.A or e.p0 or e.from, e.b or e.B or e.p1 or e.to
-				local ax, ay = xy(a)
-				local bx, by = xy(b)
+				local ax, ay, bx, by = num(e, "ax"), num(e, "ay"), num(e, "bx"), num(e, "by")
+				if not (ax and ay and bx and by) then
+					ax, ay = xy(e.a or e.A)
+					bx, by = xy(e.b or e.B)
+				end
 				if id and ax and ay and bx and by then
 					table.insert(out, { id = id, ax = ax, ay = ay, bx = bx, by = by, r = num(e, "r", "R", "radius") or 0.6 })
 				end
@@ -190,7 +193,7 @@ Geo.DeckZ = (Geo.DeckZ0 + Geo.DeckZ1) / 2 -- -53
 Geo.PileCenter = Geo.lay("Pile.Center", Vector3.new(-40, 0, -35)) :: Vector3
 Geo.PileRadius = Geo.lay("Pile.Radius", 8) :: number
 Geo.SlideExit = Geo.lay("SlideExit", Vector3.new(-28, 0, -30)) :: Vector3
-Geo.Booth = Vector3.new(-18, 0, -22)
+Geo.Booth = Geo.lay("UpgradeBooth", Vector3.new(-18, 0, -22)) :: Vector3
 
 -- Stairs (west): two 10-wide lanes, flights run along Z between the north landing (by the decks) and the south one.
 Geo.Stairs = {
@@ -203,64 +206,45 @@ Geo.Stairs = {
 	southZ1 = -20,
 }
 
--- The slide helix (east): a square spiral round a column, one loop per deck gap, then the ground run-out.
-Geo.Helix = { west = 71, east = 91, north = -63, south = -43, entryZ = Geo.BoardZ + 7, width = 8 }
-Geo.RunOutZ = -44
-Geo.SlideFloorY = 0.5 -- the run-out floor top
-
-local function defaultSlide(d: number): { Vector3 }
-	local h = Geo.Helix
-	local z0 = h.entryZ
-	local pts: { Vector3 } = {}
-	local y = Geo.deckY(d)
-	table.insert(pts, Vector3.new(60, y, z0))
-	table.insert(pts, Vector3.new(h.west, y, z0))
-	-- one clockwise-from-above loop per deck gap, each ending back at (west, z0) one deck lower
-	local floors = { Geo.SlideFloorY, Geo.deckY(1), Geo.deckY(2), Geo.deckY(3) }
-	for level = d, 1, -1 do
-		local yTop, yBot = floors[level + 1], floors[level]
-		local corners = {
-			Vector2.new(h.west, h.south),
-			Vector2.new(h.east, h.south),
-			Vector2.new(h.east, h.north),
-			Vector2.new(h.west, h.north),
-			Vector2.new(h.west, z0),
-		}
-		local total = 0
-		local prev = Vector2.new(h.west, z0)
-		local lens = {}
-		for i, c in corners do
-			lens[i] = (c - prev).Magnitude
-			total += lens[i]
-			prev = c
-		end
-		local acc = 0
-		for i, c in corners do
-			acc += lens[i]
-			table.insert(pts, Vector3.new(c.X, yTop + (yBot - yTop) * acc / total, c.Y))
-		end
-	end
-	local fy = Geo.SlideFloorY
-	table.insert(pts, Vector3.new(h.west, fy, Geo.RunOutZ))
-	table.insert(pts, Vector3.new(-18, fy, Geo.RunOutZ))
-	table.insert(pts, Vector3.new(Geo.SlideExit.X, fy, Geo.SlideExit.Z))
-	return pts
-end
+-- The slide (east): ONE shared helix (Models/SlidePath). Geo.slide(d) = the trough FLOOR points (rider path minus the
+-- rider height). Layout.Slides should equal SlidePath.build(Layout.RiderHeight) (see Geo.slideDeviation).
+local SlidePath = require(script.Parent.SlidePath)
+Geo.RiderHeight = Geo.lay("RiderHeight", 3) :: number
+Geo.SlideCenter = SlidePath.Center
+Geo.SlideRadius = SlidePath.Radius
+Geo.SlideWidth = 8
+local riderPaths = SlidePath.build(Geo.RiderHeight)
 
 function Geo.slide(d: number): { Vector3 }
-	local src = Geo.lay("Slides", nil)
-	if type(src) == "table" then
-		local path = src[d]
-		if type(path) == "table" and type(path.points) == "table" then
-			path = path.points
-		end
-		if type(path) == "table" and #path >= 2 and typeof(path[1]) == "Vector3" then
-			return path
-		end
+	local out = {}
+	for i, p in riderPaths[d] do
+		out[i] = p - Vector3.new(0, Geo.RiderHeight, 0)
 	end
-	return defaultSlide(d)
+	return out
 end
 
-Geo.defaultSlide = defaultSlide
+-- the largest distance from any Layout.Slides[d] point to our rider path (0 when Layout uses SlidePath)
+function Geo.slideDeviation(d: number): number
+	local src = Geo.lay("Slides", nil)
+	local path = type(src) == "table" and src[d]
+	if type(path) ~= "table" then
+		return math.huge
+	end
+	local mine = riderPaths[d]
+	local worst = 0
+	for _, p in path do
+		local best = math.huge
+		for i = 1, #mine - 1 do
+			local a, b = mine[i], mine[i + 1]
+			local ab = b - a
+			local t = if ab:Dot(ab) > 1e-6 then math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1) else 0
+			best = math.min(best, (a + ab * t - p).Magnitude)
+		end
+		worst = math.max(worst, best)
+	end
+	return worst
+end
+
+
 
 return Geo

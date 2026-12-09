@@ -3,7 +3,7 @@
 	World/Scenery: the park around the plaza (owner: world-builder). M1 keeps it light: the lawn, edge barriers, a
 	seeded ring of low-poly trees, a few lamp posts, distant blue hills and block clouds. Trees and lamps stay off
 	the plaza, the stairs, the slide and the sightline from the spawn to the machine.
-	Scenery.Build(world): Model "Scenery"
+	Scenery.Build(world, keepClear?): Model "Scenery"   keepClear = { eye, target }: no trees on that sightline
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,7 +25,14 @@ local function place(m: Model, parent: Instance, cf: CFrame)
 	m.Parent = parent
 end
 
-function Scenery.Build(world: Model): Model
+-- distance (XZ) from p to the segment a-b
+local function segDist(p: Vector2, a: Vector2, b: Vector2): number
+	local ab = b - a
+	local t = math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1)
+	return (a + ab * t - p).Magnitude
+end
+
+function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 	local root = Instance.new("Model")
 	root.Name = "Scenery"
 	local rng = Random.new(SEED)
@@ -55,7 +62,7 @@ function Scenery.Build(world: Model): Model
 	trees.Parent = root
 	local placed = 0
 	local tries = 0
-	while placed < 34 and tries < 400 do
+	while placed < 24 and tries < 400 do
 		tries += 1
 		local a = rng:NextNumber(0, math.pi * 2)
 		local r = rng:NextNumber(118, 190)
@@ -63,7 +70,12 @@ function Scenery.Build(world: Model): Model
 		local behindMachine = z < -80 and math.abs(x) < 110
 		local inSlide = x > 60 and x < 110 and z > -80 and z < -30
 		local inStairs = x < -60 and x > -105 and z > -75 and z < -10
-		if not (behindMachine or inSlide or inStairs) then
+		local inShot = false
+		if keepClear then
+			local e, t = keepClear[1], keepClear[2]
+			inShot = segDist(Vector2.new(x, z), Vector2.new(e.X, e.Z), Vector2.new(t.X, t.Z)) < 30
+		end
+		if not (behindMachine or inSlide or inStairs or inShot) then
 			placed += 1
 			local tree = Models.buildTree(SEED + placed, { anchored = true, scale = rng:NextNumber(1.1, 1.6) })
 			place(tree, trees, CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
@@ -97,7 +109,7 @@ function Scenery.Build(world: Model): Model
 	for i = 1, 9 do
 		local a = math.rad(-170 + (i - 1) * 42 + rng:NextNumber(-10, 10))
 		local r = rng:NextNumber(230, 270)
-		local hill = Models.buildHill(SEED + 200 + i, { anchored = true, scale = rng:NextNumber(1, 1.5) })
+		local hill = Models.buildHill(SEED + 200 + i, { anchored = true, scale = rng:NextNumber(0.9, 1.3) })
 		local pos = Vector3.new(math.cos(a) * r, -2, math.sin(a) * r)
 		place(hill, far, CFrame.lookAt(pos, Vector3.new(0, -2, 0)))
 	end

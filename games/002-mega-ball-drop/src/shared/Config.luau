@@ -46,13 +46,17 @@ Config.Pour = {
 Config.Sim = {
 	Step = 1 / 240,
 	Gravity = 70,
-	Restitution = { Peg = 0.45, Kicker = 0.6, Wall = 0.35, Divider = 0.3, Floor = 0.2, Cup = 0.3 },
+	Restitution = { Peg = 0.3, Kicker = 0.6, Wall = 0.35, Divider = 0.3, Floor = 0.2, Cup = 0.3 },
+	PegKeep = 0.8, -- tangential speed kept on a peg bounce (peg friction)
+	Split = { MinNy = 0.45, VxMin = 3, VxMax = 9, TipCentre = 0.6 }, -- the Plinko split (see Sim)
 	PegJitter = 0.08, -- radians, random spin of the outgoing velocity on every peg bounce
 	MaxSpeed = 70, -- clamped at contacts only (free flight stays an exact parabola)
 	BounceMin = 4, -- approach speed (studs/s) that counts as a bounce event (below = rolling contact)
 	HitCooldown = 0.2, -- s, one scoring hit per peg per ball per window
 	SpawnJitter = 0.6, -- max |vx| at spawn (studs/s)
-	KeyHz = 30, -- keyframes per second during sustained contact
+	KeyHz = 20, -- keyframes per second during sustained contact
+	TipNormal = 0.97, -- a peg contact this close to straight up...
+	TipSpeed = 1.5, -- ...with |vx| below this tips the ball sideways (no balancing on peg tops)
 	SteerHz = 10, -- steering updates per second (tutorial only)
 	StuckSpeed = 1.5,
 	NudgeAt = 6, -- s below StuckSpeed -> a Nudge

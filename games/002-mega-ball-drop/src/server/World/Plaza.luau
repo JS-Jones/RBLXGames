@@ -3,7 +3,7 @@
 	World/Plaza: the sunny plaza (owner: world-builder). Reuses Kit.World.Lobby (contract §2): origin (0, 0, 10),
 	size (180, 130), Theme floors, no entry pad / podium / walls / title / kit decor (the machine is the title and
 	the scatter is ours). Then:
-	  - CollectionStand -> World.UpgradeBooth at Geo.Booth (by the slide exit and the Pile), facing the plaza, recoloured
+	  - CollectionStand -> World.UpgradeBooth at Geo.Booth (by the slide exit and the Pile), facing west (the exit), recoloured
 	    Gold (gold = value); its sign moves with it; KitPrompt + model get KitAction = "Upgrades".
 	  - ShopStand (M2 skins) moves east-front, facing the plaza centre.
 	  - BoardWall faces the spawn from the plaza's south-east.
@@ -63,6 +63,7 @@ function Plaza.Build(world: Model): Model
 	local lobby = Lobby.Build(world, {
 		origin = CFrame.new(Plaza.Origin),
 		size = Plaza.Size,
+		tileSize = 20,
 		include = {
 			EntryPad = false,
 			Podium = false,
@@ -83,7 +84,8 @@ function Plaza.Build(world: Model): Model
 	local stand = lobby:FindFirstChild("CollectionStand")
 	if stand and stand:IsA("Model") then
 		local pos = Geo.Booth + Vector3.new(0, 2, 0)
-		moveWith(stand, sign("CollectionSign"), facing(pos, Vector3.new(Geo.Booth.X + 6, 2, 60)))
+		-- faces west, toward the slide exit and the Pile, so it shows its narrow side to the spawn's view of the bins
+		moveWith(stand, sign("CollectionSign"), facing(pos, Vector3.new(Geo.SlideExit.X - 30, 2, Geo.Booth.Z)))
 		stand.Name = "UpgradeBooth"
 		stand:SetAttribute("KitAction", "Upgrades")
 		for _, d in stand:GetDescendants() do

@@ -119,6 +119,8 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local maxEvents = S.MaxEvents
 	local jitter = S.PegJitter
 	local cupE = S.Restitution.Cup
+	local pegKeep = S.PegKeep
+	local split = S.Split
 	local candidates = Collide.candidates
 	local recDistance = Collide.recDistance
 
@@ -233,6 +235,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		local contact = false
 		local bestVn = 0
 		local bestRec: Collide.Rec? = nil
+		local bestNy = 0
 		local cupHit = false
 		local cands = candidates(bp, x, y)
 		for _ = 1, 2 do
@@ -244,6 +247,14 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					x += nx * pen
 					y += ny * pen
 					contact = true
+					-- never balance on a peg top: tip a nearly-still ball off to one side
+					if rec.t == 2 and ny > S.TipNormal and math.abs(vx) < S.TipSpeed then
+						local side = if x >= rec.ax then 1 else -1
+						if math.abs(x - rec.ax) < split.TipCentre then
+							side = if rng:NextNumber() < 0.5 then -1 else 1
+						end
+						vx = side * S.TipSpeed * (1 + rng:NextNumber())
+					end
 					local vn = vx * nx + vy * ny
 					if vn < 0 then
 						local e = rec.e
@@ -252,9 +263,16 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 						end
 						vx -= (1 + e) * vn * nx
 						vy -= (1 + e) * vn * ny
+						if rec.t == 2 and e > 0 then
+							-- peg friction: keep only part of the tangential speed on a real bounce
+							local vn2 = vx * nx + vy * ny
+							local tx, ty = vx - vn2 * nx, vy - vn2 * ny
+							vx, vy = vn2 * nx + tx * pegKeep, vn2 * ny + ty * pegKeep
+						end
 						if -vn > bestVn then
 							bestVn = -vn
 							bestRec = rec
+							bestNy = ny
 						end
 					end
 				end
@@ -308,10 +326,17 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			local rec = bestRec :: Collide.Rec
 			local kind = K.Wall
 			if rec.kind == 1 or rec.kind == 2 then
-				if rec.kind == 1 and jitter > 0 then
-					local a = (rng:NextNumber() * 2 - 1) * jitter
-					local c, s = math.cos(a), math.sin(a)
-					vx, vy = vx * c - vy * s, vx * s + vy * c
+				if rec.kind == 1 then
+					if bestNy > split.MinNy then
+						-- the Plinko split: a bounce off a peg's top half leaves left or right 50/50
+						local side = if rng:NextNumber() < 0.5 then -1 else 1
+						vx = side * (split.VxMin + rng:NextNumber() * (split.VxMax - split.VxMin))
+						vy = math.max(vy, 0)
+					elseif jitter > 0 then
+						local a = (rng:NextNumber() * 2 - 1) * jitter
+						local c, s = math.cos(a), math.sin(a)
+						vx, vy = vx * c - vy * s, vx * s + vy * c
+					end
 				end
 				local last = lastHit[rec.id]
 				if last == nil or t - last >= S.HitCooldown then
