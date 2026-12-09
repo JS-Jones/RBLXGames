@@ -19,6 +19,8 @@ local Fx = require(script.Parent.Fx)
 local Tally = require(script.Parent.Tally)
 local Audio = require(script.Parent.Audio)
 local Machine = require(script.Parent.Parent.Machine)
+local Rings = require(script.Parent.Parent.Rings)
+local Home = require(script.Parent.Parent.Home)
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
 local Feedback = require(Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("Feedback")) :: any
 
@@ -47,6 +49,10 @@ type Session = {
 	popGold: boolean,
 	popAt: number,
 	jackpot: boolean,
+	maxRings: number,
+	ringPopAt: { [number]: number },
+	ringSoundAt: number,
+	splitShown: boolean,
 }
 
 local session: Session? = nil
@@ -78,6 +84,10 @@ local function begin(deck: number, x: number): Session
 		popGold = false,
 		popAt = os.clock(),
 		jackpot = false,
+		maxRings = 0,
+		ringPopAt = {},
+		ringSoundAt = 0,
+		splitShown = false,
 	}
 	session = ns
 	Camera.begin(deck, x)
@@ -99,7 +109,8 @@ local function finish()
 	session = nil
 	Fx.setStage("Off")
 	Fx.lastRows(false)
-	Camera.finish()
+	-- Going home: if the server teleported you during the fall, hide the camera hand-back behind the fade.
+	Home.wrap(Camera.finish)
 	Audio.duck(false)
 	Tally.hide(1.6)
 	Ctx.emit("FallActive", false)
@@ -122,8 +133,9 @@ local function sessionFor(b: any): Session
 	return begin(tonumber(b.msg.deck) or 1, if ev then ev.x else b.x)
 end
 
+-- One hit's tally points right now: pegPts x the ball's live weight x (1 + rings so far) (contract §4.3).
 local function ballPegPts(b: any): number
-	return tonumber(b.msg.pegPts) or 0
+	return (tonumber(b.msg.pegPts) or 0) * (tonumber(b.w) or 1) * (1 + (tonumber(b.rings) or 0))
 end
 
 -- Own peg hit -------------------------------------------------------------------------------------------------------
@@ -131,6 +143,7 @@ local function ownPeg(b: any, ev: any)
 	local s = sessionFor(b)
 	s.hits += 1
 	local pts = ballPegPts(b)
+	b.share = (b.share or 0) + pts
 	s.tally += pts
 	Tally.set(s.tally)
 	Tally.hits(s.hits)
@@ -166,7 +179,8 @@ local function ownLand(b: any, bin: number)
 	s.lastLand = os.clock()
 	-- Replace this ball's peg share with its final pay.
 	local pay = tonumber(b.msg.pay) or 0
-	s.tally += pay - ballPegPts(b) * b.hits
+	s.tally += pay - (b.share or 0)
+	b.share = pay
 	Tally.set(s.tally)
 	Machine.flashBin(bin)
 	local color = Theme.Bins[bin] or Theme.Colors.Flash
@@ -190,14 +204,52 @@ end
 
 local function ownGold(b: any)
 	sessionFor(b)
-	Feedback.banner(Content.Fall.Gold, Theme.Colors.Gold, 1.1)
-	Fx.edgeFlash(Theme.Colors.Gold, 0.5, 0.25)
-	Fx.sparks(Vector3.new(b.x, b.y, Ctx.GlassZ), 16, Theme.Colors.Gold)
+	Fx.sparks(Vector3.new(b.x, b.y, Ctx.GlassZ), 16, Ctx.gem(b.gem))
 	Audio.play("Whoosh", 1.2, 0.6)
 	Audio.play("Shimmer", 1, 0.6)
-	local ring = Machine.ringPart()
-	if ring then
-		HudKit.floatText(Fx.screen, ring.Position, Content.Fall.Gold, Theme.Colors.Gold)
+end
+
+-- A ball threaded ring k (n = its rings so far): burst, "EMERALD! x3", gem chime one step up per ring.
+local function ownRing(b: any, k: number, n: number)
+	local s = sessionFor(b)
+	local color = Ctx.gem(k)
+	local now = os.clock()
+	Rings.burst(k, true, n)
+	Fx.sparks(Vector3.new(b.x, b.y, Ctx.GlassZ), 10, color)
+	local label = FallMath.fill(Content.Fall.Ring, { string.upper(Ctx.ringName(k)), FallMath.ringMult(n) })
+	-- A swarm threads many balls at once: one pop and one chime per ring per 0.15 s.
+	if now - (s.ringPopAt[k] or 0) > 0.15 then
+		s.ringPopAt[k] = now
+		local gui = Fx.screen
+		if gui then
+			HudKit.floatText(gui, Rings.pos(k) + Vector3.new(0, 4, 3), label, color)
+		end
+		Fx.edgeFlash(color, 0.8, 0.1)
+	end
+	if now - s.ringSoundAt > 0.08 then
+		s.ringSoundAt = now
+		Audio.play("Chime", FallMath.plinkPitch(4 + 2 * n), 0.55)
+	end
+	-- The drop's deepest thread so far gets the big banner (GOLD! on the first, then RUBY! x3, ...).
+	if n > s.maxRings then
+		s.maxRings = n
+		if n == 1 then
+			Feedback.banner(label, color, 1.1, Content.Fall.Gold)
+		else
+			Feedback.banner(label, color, 1.2)
+			Fx.pulse()
+			Camera.punch(-1.5)
+			Fx.shake(math.min(0.08 + 0.03 * n, 0.3), 0.2)
+		end
+	end
+end
+
+local function ownSplit(b: any, w: number)
+	local s = sessionFor(b)
+	Audio.play("Glug", math.min(0.9 + 0.12 * (b.splits or 1), 1.8), 0.45)
+	if not s.splitShown then
+		s.splitShown = true
+		Feedback.banner(FallMath.fill(Content.Fall.Split, FallMath.mult(w)), Theme.Colors.Violet, 1.2)
 	end
 end
 
@@ -227,19 +279,6 @@ local function ownNearMiss(_b: any)
 	Camera.hold(Machine.cupPos(), 0.4)
 	Feedback.banner(Content.Fall.SoClose, Theme.Colors.Pink, 1.2)
 	Audio.play("SlideWhistle", 1, 0.7)
-end
-
--- The cup kicked your gold ball out: a juicy near-miss beat (it still lands x3).
-local function ownKicked(b: any)
-	sessionFor(b)
-	Camera.hold(Machine.cupPos(), 0.35)
-	Camera.punch(-3)
-	Fx.flash(Theme.Colors.Gold, 0.55, 0.12)
-	Fx.edgeFlash(Theme.Colors.Gold, 0.4, 0.3)
-	Fx.shake(0.35, 0.3)
-	Fx.sparks(Vector3.new(b.x, b.y, Ctx.GlassZ), 20, Theme.Colors.Gold)
-	Feedback.banner(Content.Fall.KickedOut or Content.Fall.SoClose, Theme.Colors.Gold, 1.6)
-	Audio.play("SlideWhistle", 1, 0.8)
 end
 
 -- Slam ------------------------------------------------------------------------------------------------------------
@@ -347,9 +386,16 @@ function Drop.Start()
 			ownJackpot(b)
 		end
 	end)
-	Balls.on("Kicked", function(b: any, _ev: any, own: boolean)
+	Balls.on("Ring", function(b: any, _ev: any, own: boolean, k: number, n: number)
 		if own then
-			ownKicked(b)
+			ownRing(b, k, n)
+		else
+			Rings.burst(k, false)
+		end
+	end)
+	Balls.on("Split", function(b: any, w: number, own: boolean)
+		if own then
+			ownSplit(b, w)
 		end
 	end)
 	Balls.on("NearMiss", function(b: any, _ev: any, own: boolean)

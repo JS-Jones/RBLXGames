@@ -7,14 +7,20 @@
 		"Spawn"    (ball, own)            the ball appears (its t0 passed)
 		"Peg"      (ball, ev, own)        a Peg (2) or Kicker (4) event passed
 		"Wall"     (ball, ev, own)
-		"Gold"     (ball, ev, own)        RingPass (5): the ball turns gold
+		"Ring"     (ball, ev, own, k, n)  RingPass (5) with id k <= 100: the ball threaded ring k (n = its rings so far)
+		"Gold"     (ball, ev, own)        the ball's first ring: it turns gold
+		"Split"    (ball, w, own)         Mega Split: the ball's weight doubled on a scoring hit (w = new weight)
 		"NearMiss" (ball, ev, own)        the first CupRim (6) of a near-miss ball (no jackpot)
 		"Jackpot"  (ball, ev, own)        Jackpot (7)
-		"Kicked"   (ball, ev, own)        Kicked (12): the cup's open roll failed and kicked the gold ball out
 		"Land"     (ball, bin, own)       Land (8) or Settle (10)
+	Ball fields for listeners: x, y, golden, hits, rings, w (live weight), share (tally contributed), gem (last ring k).
+	A message with a ballId already live REPLACES it (Ring Slow re-score): the path is the same, so replay continues
+	from the current time and the ring count is re-read from the new markers.
+	Every ball with weight > 1 or a ring wears a small world badge ("x12" weight, gem-coloured "x3" ring multiplier).
 	Balls.own(): { Ball }            your own balls not yet landed (camera framing)
 	Balls.freeze(seconds)            holds render time (jackpot freeze), then catches up at 2.5x
 	Balls.partOf(ball): BasePart?
+	Balls.renderTime(): number       the replay clock (rings are drawn on it too)
 
 	Rendering: render time = GetServerTimeNow() - Config.Net.RenderDelay - freezeLag. A path that arrives late
 	plays from event 0 and catches up to render time within 0.3 s (time-scaled), never skipping. Motion.sample is
@@ -47,6 +53,11 @@ export type Ball = {
 	hits: number,
 	bin: number,
 	rimSeen: boolean,
+	rings: number,
+	gem: number,
+	w: number,
+	splits: number,
+	share: number,
 }
 
 local POOL_SIZE = 160
@@ -62,6 +73,9 @@ local freezeLeft = 0
 local started = false
 
 local Theme = Ctx.Theme
+local Content = Ctx.Content
+local FallMath = require(script.Parent.Parent.FallMath)
+local SPLIT_MAX = Ctx.cfg("Pay.SplitMax", 6)
 
 function Balls.on(name: string, fn: (...any) -> ()): () -> ()
 	local list = signals[name]
@@ -127,6 +141,35 @@ local function makePart(i: number): BasePart
 	tr.Transparency = NumberSequence.new(0.35, 1)
 	tr.Enabled = false
 	tr.Parent = p
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Badge"
+	bb.Size = UDim2.fromScale(7, 3.2)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0)
+	bb.LightInfluence = 0
+	bb.Enabled = false
+	bb.Adornee = p
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Padding = UDim.new(0.04, 0)
+	list.Parent = bb
+	for i, name in { "Weight", "Ring" } do
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.LayoutOrder = i
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(0.48, 1)
+		l.Font = Theme.UI.Font
+		l.TextScaled = true
+		l.TextColor3 = if name == "Weight" then Theme.Colors.Flash else Theme.Colors.Gold
+		l.TextStrokeTransparency = 0
+		l.TextStrokeColor3 = Theme.UI.TextStroke
+		l.Visible = false
+		local sc = Instance.new("UIScale")
+		sc.Parent = l
+		l.Parent = bb
+	end
+	bb.Parent = p
 	return p
 end
 
@@ -150,6 +193,10 @@ local function releasePart(b: Ball)
 	if h then
 		h:Destroy()
 	end
+	local bb = p:FindFirstChild("Badge")
+	if bb and bb:IsA("BillboardGui") then
+		bb.Enabled = false
+	end
 	table.insert(pool, p)
 end
 
@@ -167,9 +214,44 @@ local function styleBall(b: Ball)
 	end
 	local tr = p:FindFirstChildOfClass("Trail")
 	if tr then
-		local c = if b.golden then Theme.Colors.Gold else trailColor()
+		-- A gold ball's trail takes the colour of the LAST ring it threaded (style "Gem rings").
+		local c = if b.golden then Ctx.gem(b.gem) else trailColor()
 		tr.Color = ColorSequence.new(c, Theme.Colors.Flash)
 		tr.Enabled = b.own or b.golden
+	end
+end
+
+local function setBadge(b: Ball, pop: string?)
+	local p = b.part
+	local bb = p and p:FindFirstChild("Badge")
+	if not bb or not bb:IsA("BillboardGui") then
+		return
+	end
+	local wl = bb:FindFirstChild("Weight") :: TextLabel?
+	local rl = bb:FindFirstChild("Ring") :: TextLabel?
+	local showW = b.w > 1.0001
+	local showR = b.rings > 0
+	bb.Enabled = showW or showR
+	-- Other players' badges stay smaller so a busy machine doesn't drown in numbers.
+	bb.Size = if b.own then UDim2.fromScale(7, 3.2) else UDim2.fromScale(5, 2.2)
+	if wl then
+		wl.Visible = showW
+		if showW then
+			wl.Text = FallMath.fill(Content.Hud.Weight, FallMath.mult(b.w))
+		end
+	end
+	if rl then
+		rl.Visible = showR
+		if showR then
+			rl.Text = FallMath.fill(Content.Hud.RingMult, FallMath.ringMult(b.rings))
+			rl.TextColor3 = Ctx.gem(b.gem)
+		end
+	end
+	local target = if pop == "Weight" then wl elseif pop == "Ring" then rl else nil
+	local sc = target and target:FindFirstChildOfClass("UIScale")
+	if sc then
+		sc.Scale = 1.6
+		game:GetService("TweenService"):Create(sc, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
 end
 
@@ -179,6 +261,10 @@ end
 
 local function renderNow(): number
 	return Ctx.now() - Ctx.cfg("Net.RenderDelay", 0.12) - freezeLag
+end
+
+function Balls.renderTime(): number
+	return renderNow()
 end
 
 local function absLand(msg: any): number
@@ -193,7 +279,33 @@ local function add(msg: any)
 	if type(msg) ~= "table" or type(msg.ballId) ~= "number" or type(msg.t0) ~= "number" then
 		return
 	end
-	if live[msg.ballId] then
+	local old = live[msg.ballId]
+	if old then
+		-- Ring Slow re-score: same path, new RingPass markers / rings / pay. Continue from where the replay is.
+		old.msg = msg
+		old.landAt = absLand(msg)
+		old.bin = tonumber(msg.bin) or old.bin
+		local t = old.vt
+		local idx = 1
+		local rings, gem = 0, 0
+		for i, ev in msg.events or {} do
+			if msg.t0 + ev.t > t then
+				break
+			end
+			idx = i + 1
+			if ev.kind == 5 and ev.id >= 1 and ev.id <= 100 then
+				rings += 1
+				gem = ev.id
+			end
+		end
+		if old.spawned then
+			old.nextEv = idx
+			old.rings = rings
+			old.gem = gem
+			old.golden = rings > 0
+			styleBall(old)
+			setBadge(old)
+		end
 		return
 	end
 	local now = renderNow()
@@ -216,6 +328,11 @@ local function add(msg: any)
 		hits = 0,
 		bin = tonumber(msg.bin) or 6,
 		rimSeen = false,
+		rings = 0,
+		gem = 0,
+		w = math.max(tonumber(msg.weight) or 1, 1),
+		splits = 0,
+		share = 0,
 	}
 	if now > msg.t0 then
 		-- Late: play from event 0 and catch up within 0.3 s.
@@ -274,23 +391,36 @@ local function runEvents(b: Ball, t: number)
 		if k == 2 or k == 4 then
 			b.hits += 1
 			fire("Peg", b, ev, b.own)
+			-- Mega Split: each scoring hit doubles this ball's weight, at most SplitMax times (x64).
+			if msg.split and b.splits < SPLIT_MAX then
+				b.splits += 1
+				b.w *= 2
+				setBadge(b, "Weight")
+				fire("Split", b, b.w, b.own)
+			end
 		elseif k == 3 then
 			fire("Wall", b, ev, b.own)
 		elseif k == 5 then
-			if not b.golden then
+			local ring = ev.id
+			if ring >= 1 and ring <= 100 then
+				b.rings += 1
+				b.gem = ring
+				local first = not b.golden
 				b.golden = true
 				styleBall(b)
-				fire("Gold", b, ev, b.own)
+				setBadge(b, "Ring")
+				fire("Ring", b, ev, b.own, ring, b.rings)
+				if first then
+					fire("Gold", b, ev, b.own)
+				end
 			end
 		elseif k == 6 then
-			if not b.rimSeen and msg.nearMiss and not msg.jackpot and not msg.kicked then
+			if not b.rimSeen and msg.nearMiss and not msg.jackpot then
 				b.rimSeen = true
 				fire("NearMiss", b, ev, b.own)
 			end
 		elseif k == 7 then
 			fire("Jackpot", b, ev, b.own)
-		elseif k == 12 then
-			fire("Kicked", b, ev, b.own)
 		elseif k == 8 or k == 10 then
 			if not b.landed then
 				b.landed = true
@@ -340,6 +470,7 @@ local function step(dt: number)
 				b.part.Transparency = 0
 			end
 			styleBall(b)
+			setBadge(b)
 			fire("Spawn", b, b.own)
 		end
 		runEvents(b, t)

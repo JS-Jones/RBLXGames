@@ -1,8 +1,9 @@
 --!strict
 --[[
-	Game/Stats: the "Tickets" and "Best Drop" leaderstats and Best Drop via Kit Score (owner: gameplay-engineer;
-	contract §1.4). The kit's leaderstats are off (score.leaderstats = {}); this module owns both IntValues and
-	mirrors them on every credit / spend (Kit hook "Dirty") and slam.
+	Game/Stats rev 4: the "Tickets", "Best Drop" and "Floor" leaderstats and Best Drop via Kit Score (owner:
+	gameplay-engineer; contract §1.12). The kit's leaderstats are off (score.leaderstats = {}); this module owns the
+	IntValues and mirrors them on every credit / spend (Kit hook "Dirty"), slam and floor unlock. The int64 sinks
+	(IntValues, d.best -> the ODS) clamp to 2^53 via Formula.sink; the balance itself is never clamped.
 	Best: Store d.best = max(d.best, drop) then Score.commitBest(h, force). force is true at most once per
 	Config.Best.WriteEvery s per player; a "best not yet written" flag forces the write at the next window and on leave.
 
@@ -14,10 +15,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ctx = require(script.Parent.Ctx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formula = require(ReplicatedStorage.Shared.Formula)
 
 local Stats = {}
 
-local NAMES = { "Tickets", "Best Drop" }
+local NAMES = { "Tickets", "Best Drop", "Floor" }
 
 local function intValue(h: any, name: string): IntValue?
 	local plr = h.player
@@ -43,7 +45,7 @@ local function setStat(h: any, name: string, value: number)
 	h.stats[name] = value
 	local v = intValue(h, name)
 	if v then
-		v.Value = math.clamp(math.floor(value), -2 ^ 53, 2 ^ 53)
+		v.Value = Formula.sink(value) -- int64 sink: clamped here, never the balance
 	end
 end
 
@@ -57,6 +59,8 @@ function Stats.refresh(h: any)
 	end
 	setStat(h, NAMES[1], Ctx.Kit.Currency.balance(h))
 	setStat(h, NAMES[2], Stats.best(h))
+	local d = Ctx.data(h)
+	setStat(h, NAMES[3], Formula.topFloor(if d then d.speed.level else 1))
 end
 
 function Stats.onJoin(p: any)
@@ -80,7 +84,7 @@ function Stats.onDrop(p: any, total: number): boolean
 	local newBest = false
 	K.Store.update(p.h, function(d)
 		if total > (d.best or 0) then
-			d.best = total
+			d.best = Formula.sink(total) -- feeds the ODS (int64)
 			newBest = true
 		end
 	end)

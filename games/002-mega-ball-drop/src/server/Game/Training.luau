@@ -1,14 +1,16 @@
 --!strict
 --[[
-	Game/Training: climb XP, Strength / Speed levels and deck unlocks (owner: gameplay-engineer; gdd §6, contract §6).
-	M1: climbing while carrying. Each stud of NEW max height this trip (Trips.sample caps each 0.1 s sample) gives
-	1 Speed XP and 1 + 0.05 * (balls - 1) Strength XP. XP need from level L: floor(40 * L^1.25).
-	Strength = balls carried (max 40); Speed = WalkSpeed 16 + 0.6 * (L - 1) (max level 41); Speed 5 / 12 unlock
-	the Mid / Top decks. (M2: training stations and PUMPED.)
+	Game/Training rev 4: climb XP, Strength / Speed / Jump levels and floor unlocks (owner: gameplay-engineer; gdd §6,
+	contract §1.6-§1.8). Unlimited levels. XP need from L: floor(20 L^1.15). All XP x Formula.bonus(Supersize).
+	Climbing while carrying: per stud of NEW max height this trip, 1 Speed XP and strengthXp(studs, N) Strength XP.
+	Strength = balls(L); Speed = WalkSpeed + floor unlocks (Config.Floors[k].Speed); Jump unlocks at Speed 6.
 
-	Training.climb(P, studs)          adds XP; sends GameEvent LevelUp { stat, level, effect } and DeckUnlocked { deck }
-	Training.addXp(P, stat, xp)       Training.setLevel(P, stat, level)   (tests)
-	Training.unlocked(P): { boolean } per deck
+	Training.climb(P, studs)          climb XP (Trips.sample)
+	Training.addXp(P, stat, xp)       stat "strength" | "speed" | "jump"; LevelUp { stat, level, effect }
+	Training.setLevel(P, stat, level) (tests)
+	Training.topFloor(P): number      highest unlocked floor
+	On a Speed change: FloorUnlocked { floor } to the player + Fx FloorReached { userId, name, floor } to everyone,
+	attribute TopFloor, the Floor leaderstat; JumpUnlocked when Speed reaches Config.Jump.UnlockSpeed.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,16 +21,29 @@ local Formula = require(Shared.Formula)
 
 local Training = {}
 
-local function maxLevel(stat: string): number
-	return if stat == "strength" then Config.Training.StrengthMax else Config.Training.SpeedMax
+local function effectOf(stat: string, level: number): number
+	if stat == "strength" then
+		return Formula.balls(level)
+	elseif stat == "speed" then
+		return Formula.walkSpeed(level)
+	end
+	return Formula.jumpFloors(level)
 end
 
 local function onSpeedChanged(p: any, old: number, new: number)
 	Ctx.sys.Players.applyWalk(p)
-	for d, deck in Config.Decks do
-		if d > 1 and old < deck.Speed and new >= deck.Speed then
-			Ctx.event(p.h, "DeckUnlocked", { deck = d })
-		end
+	local before, after = Formula.topFloor(old), Formula.topFloor(new)
+	for f = before + 1, after do
+		Ctx.event(p.h, "FloorUnlocked", { floor = f })
+		Ctx.fxAll("FloorReached", { userId = p.h.id, name = p.h.name, floor = f })
+	end
+	if after ~= before then
+		Ctx.sys.Players.setAttr(p, "TopFloor", after)
+		Ctx.sys.Stats.refresh(p.h)
+	end
+	local J = Config.Jump.UnlockSpeed
+	if old < J and new >= J then
+		Ctx.event(p.h, "JumpUnlocked", {})
 	end
 end
 
@@ -38,21 +53,17 @@ function Training.addXp(p: any, stat: string, xp: number)
 		return
 	end
 	local s = d[stat]
-	local top = maxLevel(stat)
-	if s.level >= top then
-		s.xp = 0
+	if type(s) ~= "table" then
 		return
 	end
 	local old = s.level
 	s.xp += xp
-	while s.level < top and s.xp >= Formula.xpNeed(s.level) do
+	local guard = 0
+	while s.xp >= Formula.xpNeed(s.level) and guard < 1000 do
+		guard += 1
 		s.xp -= Formula.xpNeed(s.level)
 		s.level += 1
-		local effect = if stat == "strength" then Formula.carryCap(s.level) else Formula.walkSpeed(s.level)
-		Ctx.event(p.h, "LevelUp", { stat = stat, level = s.level, effect = effect })
-	end
-	if s.level >= top then
-		s.xp = 0
+		Ctx.event(p.h, "LevelUp", { stat = stat, level = s.level, effect = effectOf(stat, s.level) })
 	end
 	if stat == "speed" and s.level ~= old then
 		onSpeedChanged(p, old, s.level)
@@ -64,19 +75,19 @@ function Training.climb(p: any, studs: number)
 	if studs <= 0 then
 		return
 	end
-	local mult = 1 + Config.Pay.Supersize * ((Ctx.data(p.h) or {}).supersize or 0)
+	local mult = Formula.bonus((Ctx.data(p.h) or {}).supersize or 0)
 	Training.addXp(p, "strength", Formula.strengthXp(studs, p.carry) * mult)
 	Training.addXp(p, "speed", studs * mult)
 end
 
 function Training.setLevel(p: any, stat: string, level: number)
 	local d = Ctx.data(p.h)
-	if not d then
+	if not d or type(d[stat]) ~= "table" then
 		return
 	end
 	local s = d[stat]
 	local old = s.level
-	s.level = math.clamp(math.floor(level), 1, maxLevel(stat))
+	s.level = math.max(1, math.floor(level))
 	s.xp = 0
 	if stat == "speed" then
 		onSpeedChanged(p, old, s.level)
@@ -84,13 +95,9 @@ function Training.setLevel(p: any, stat: string, level: number)
 	Ctx.dirty(p)
 end
 
-function Training.unlocked(p: any): { boolean }
+function Training.topFloor(p: any): number
 	local _, speed = Ctx.sys.Players.levels(p)
-	local out = {}
-	for i, deck in Config.Decks do
-		out[i] = speed >= deck.Speed
-	end
-	return out
+	return Formula.topFloor(speed)
 end
 
 return Training

@@ -1,21 +1,25 @@
 --!strict
 --[[
-	Game: the Mega Ball Drop server (owner: gameplay-engineer; contract §9). Built on Lib.Kit.Server.
+	Game rev 4: the Mega Ball Drop server (owner: gameplay-engineer; contract §10). Built on Lib.Kit.Server.
+	4B-1 step 3: trips from both stairs, weighted balls, the slam, teleport home, floor unlocks, save migration;
+	the jackpot is off (p = 0) until step 4, the tutorial is a stub until step 5.
 
 	Game.Start()                 Kit.Start(KitConfig) + every system; Heartbeat -> Game.Step (idempotent)
-	Game.Step(dt)                one tick of every system (ring, tutorial gate, trips/rail/slide, pour/sims/slams, best)
-	Game.state(h): GameState     (GameSync remote and the GameEvent "State" push; contract §4.3)
-	Game.SimulateDrop(p: DropParams): BallMsg       pure (Sim.drop + Formula), no players
-	Game.SimulateDrops(n, o): stats                 o = { deck, x?, timed?, seed?, balls?, lane?, upgrades?, park?, cupSpeed?, ringWidth?, jackpotChance?, anyGold? }
-		-> { avgBin (mean multiplier), binHist, avgHits, avgFall, jackpots, gold, nudges, settles, avgPay, outs,
-		     maxEvents, avgEvents, msPerBall, n }
-	Game.Test                    headless hooks (below), on the Kit's fake Clock; no task.wait anywhere
+	Game.Step(dt)                one tick of every system (machine, trips/rail, pour/sims/slams, best, state pushes)
+	Game.state(h): GameState     (GameSync remote and the GameEvent "State" push; contract §4.2)
+	Game.SimulateDrop(p): BallMsg            pure (Sim.drop + Formula), no players. p = { floor, x, t0?, seed?, ... }
+	Game.SimulateDrops(n, o): stats          Sim/Batch.drops (o = { floor, x?, seed?, reach?, golden? })
+	Game.SimulateTrips(n, o): stats          Sim/Batch.trips (o = { floor, policy, balls?, ... })
+	Game.Test                    headless hooks on the Kit's fake Clock; Test.step drives every queue; no task.wait
 
-	Test.start() Test.reset() Test.step(dt?) Test.run(seconds, dt?) Test.addFake(name?, id?) Test.pickUp(h)
-	Test.climb(h, studs) Test.sample(h, y) Test.enterDeck(h, deck, x?) Test.pour(h, seconds) -> { BallMsg }
-	Test.runTrip(h, deck, { wait? }?) -> TripResult?   Test.train(h, station, held) -> false (M2)
-	Test.upgrade(h, id) Test.grant(h, n) Test.setLevel(h, stat, level) Test.setRing(lane) Test.setCup(x, dir)
-	Test.leave(h) Test.liveBalls() Test.outbox(h, name?) Test.balls(h) Test.ballBytes(h) Test.P(h) Test.Ctx
+	Test.start() Test.reset() Test.step(dt?) Test.run(seconds, dt?) Test.addFake(name?, id?) Test.P(h)
+	Test.pickUp(h) Test.sample(h, y) Test.climb(h, studs) Test.enterDeck(h, floor, side?) Test.pour(h, seconds)
+	Test.runTrip(h, floor, { side?, maxSeconds? }?) -> TripResult
+		TripResult = { balls, reps, total, hits, rings, gold, jackpot, lines, slamAt, homeAt, home (CFrame?),
+		               xp = { strength, speed, jump }, tickets, error? }
+	Test.upgrade(h, id, count?) Test.grant(h, n) Test.setLevel(h, stat, level) Test.setTutorial(h, n)
+	Test.leave(h) Test.liveBalls() Test.outbox(h, name?) Test.fx(h, name?) Test.balls(h) Test.ballBytes(h)
+	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -33,10 +37,9 @@ local Stats = require(script.Stats)
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local Layout = require(Shared.Layout)
 local Formula = require(Shared.Formula)
-local Motion = require(Shared.Motion)
 local Wire = require(Shared.Wire)
+local Batch = require(Shared.Sim.Batch)
 
 local Kit = Ctx.Kit
 
@@ -44,29 +47,59 @@ local Game = {}
 
 local started = false
 
+local function goalOf(h: any, d: any, speed: number): { [string]: any }
+	local balance = Kit.Currency.balance(h)
+	local best: { [string]: any }? = nil
+	for _, id in Config.Upgrades.Order do
+		local c = Formula.cost(id, d.upgrades[id] or 1)
+		if c and c <= balance and (best == nil or c < best.target) then
+			best = { kind = "Upgrade", id = id, progress = balance, target = c }
+		end
+	end
+	if best then
+		return best
+	end
+	local top = Formula.topFloor(speed)
+	if top < Config.FloorCount then
+		return { kind = "Floor", id = tostring(top + 1), progress = speed, target = Config.Floors[top + 1].Speed }
+	end
+	return { kind = "Best", progress = 0, target = Kit.Score.best(h) + 1 }
+end
+
 local function stateOf(h: any): { [string]: any }
 	local d = Ctx.data(h)
 	if not d then
 		return {}
 	end
-	local strength, speed = d.strength, d.speed
+	local strength, speed, jump = d.strength, d.speed, d.jump
+	local binMult = {}
+	for i = 1, #Config.Bins.Mult do
+		binMult[i] = Formula.binMult(i, d.upgrades.binPower)
+	end
+	local S = d.supersize or 0
 	return {
 		upgrades = table.clone(d.upgrades),
 		costs = Upgrades.costs(h),
+		maxBuy = Upgrades.maxBuy(h),
 		strength = { level = strength.level, xp = strength.xp, need = Formula.xpNeed(strength.level) },
 		speed = { level = speed.level, xp = speed.xp, need = Formula.xpNeed(speed.level) },
-		carryCap = Formula.carryCap(strength.level),
+		jump = { level = jump.level, xp = jump.xp, need = Formula.xpNeed(jump.level) },
+		balls = Formula.balls(strength.level),
 		walkSpeed = Formula.walkSpeed(speed.level),
-		pumped = { strength = 0, speed = 0 },
-		decks = {
-			true,
-			speed.level >= Config.Decks[2].Speed,
-			speed.level >= Config.Decks[3].Speed,
-		},
+		jumpUnlocked = speed.level >= Config.Jump.UnlockSpeed,
+		jumpFloors = Formula.jumpFloors(jump.level),
+		ringReach = Formula.ringReach(d.upgrades.ringReach or 1),
+		binMult = binMult,
+		topFloor = Formula.topFloor(speed.level),
+		visited = d.visited,
 		tutorial = d.tutorial,
-		supersize = d.supersize,
+		supersize = S,
+		supersizeCost = Formula.supersizeCost(S),
+		bonus = { tickets = Formula.bonus(S), xp = Formula.bonus(S) },
+		charges = { lucky = 0, burst = false, split = false },
 		stats = table.clone(d.stats),
 		best = Kit.Score.best(h),
+		goal = goalOf(h, d, speed.level),
 	}
 end
 Game.state = stateOf
@@ -97,12 +130,12 @@ local function bindRemotes()
 		end
 		return Trips.pour(p, on)
 	end)
-	Kit.Net.on("Upgrade", function(h: any, id: string): any
+	Kit.Net.on("Upgrade", function(h: any, id: string, count: number?): any
 		local p = Ctx.players[h]
 		if not p then
-			return { ok = false, reason = "loading", level = 0, balance = 0 }
+			return { ok = false, reason = "loading", level = 0, bought = 0, balance = 0 }
 		end
-		return Upgrades.buy(p, id)
+		return Upgrades.buy(p, id, count)
 	end)
 	Kit.Net.on("GameSync", function(h: any): any
 		if not Ctx.players[h] then
@@ -165,112 +198,11 @@ function Game.SimulateDrop(p: any): any
 end
 
 function Game.SimulateDrops(n: number, o: { [string]: any }): { [string]: any }
-	local rng = Random.new(o.seed or 1)
-	local deck = o.deck or 1
-	local balls = o.balls or 1
-	local up = o.upgrades or { ballValue = 1, pegBonus = 1, binPower = 1 }
-	local res = {
-		n = n,
-		avgBin = 0,
-		binHist = table.create(11, 0),
-		avgHits = 0,
-		avgFall = 0,
-		jackpots = 0,
-		gold = 0,
-		nudges = 0,
-		settles = 0,
-		avgPay = 0,
-		outs = 0,
-		maxEvents = 0,
-		avgEvents = 0,
-		msPerBall = 0,
-		nearMiss = 0,
-		kicked = 0,
-	}
-	local count = 0
-	local t0c = os.clock()
-	for _ = 1, n do
-		local lane = o.lane or Config.Ring.Lanes[rng:NextInteger(1, #Config.Ring.Lanes)]
-		local laneX = Layout.laneX(lane)
-		local railDir = if rng:NextNumber() < 0.5 then -1 else 1
-		local cupDir = if rng:NextNumber() < 0.5 then -1 else 1
-		local park = o.park or Config.Cup.Park
-		local attrs: { [string]: any } = {
-			RingLane = lane,
-			RingNextLane = lane,
-			RingMoveAt = 1e9,
-			RingWidth = o.ringWidth or Config.Ring.Width,
-			CupSpeed = o.cupSpeed or Config.Cup.Speed,
-			CupPark = park,
-			CupDir = cupDir,
-		}
-		local x
-		if o.timed then
-			-- live timing: the pour starts as LINED UP appears (within TimedReact s of the cup parking), as
-			-- the rail enters the GateLane window on its approach side, plus a reaction of 0..0.25 s of rail travel
-			local left = park - Config.Cup.TimedReact * rng:NextNumber() -- poured on LINED UP's onset
-			attrs.CupT0 = left - park
-			attrs.CupX0 = laneX - cupDir * Config.Cup.ParkOffset
-			attrs.CupParkUntil = left
-			local off = Config.Tutorial.GateLane - Config.Rail.Speed * 0.25 * rng:NextNumber()
-			x = o.x or (laneX - railDir * off)
-		else
-			-- untimed: any moment (the cup's history, parks included, from a random start 0-60 s ago)
-			attrs.CupT0 = -60 * rng:NextNumber()
-			attrs.CupX0 = Config.Cup.XMin + rng:NextNumber() * (Config.Cup.XMax - Config.Cup.XMin)
-			attrs.CupParkUntil = 0
-			x = o.x or (rng:NextNumber() * 2 - 1) * Config.Rail.XMax
-		end
-		local dropGold, dropJackpot, dropNear = false, false, false
-		local shotUsed = false
-		for k = 0, balls - 1 do
-			local t = k / Config.Pour.Rate
-			-- one gold shot per drop: the first ball released while LINED UP (+ grace)
-			local shotNow = false
-			if not shotUsed and (o.anyGold == true or Motion.goldWindow(t, attrs)) then
-				shotUsed = true
-				shotNow = true
-			end
-			local msg = Balls.simulate({
-				deck = deck,
-				x = Motion.railX(x, railDir, t),
-				t0 = t,
-				seed = rng:NextInteger(1, 1073741823),
-				goldEligible = shotNow,
-				ring = attrs,
-				cup = attrs,
-				upgrades = up,
-				stack = balls,
-				jackpotChance = o.jackpotChance,
-			}, 0, up)
-			count += 1
-			dropGold = dropGold or msg.gold
-			dropJackpot = dropJackpot or msg.jackpot
-			dropNear = dropNear or msg.nearMiss
-			res.kicked += if msg.kicked then 1 else 0
-			res.avgBin += Config.Bins.Mult[msg.bin]
-			res.binHist[msg.bin] += 1
-			res.avgHits += msg.hits
-			res.avgFall += msg.landT
-			res.nudges += msg.nudges
-			res.settles += if msg.settled then 1 else 0
-			res.outs += if msg.out then 1 else 0
-			res.avgPay += msg.pay
-			res.avgEvents += #msg.events
-			res.maxEvents = math.max(res.maxEvents, #msg.events)
-		end
-		res.gold += if dropGold then 1 else 0
-		res.jackpots += if dropJackpot then 1 else 0
-		res.nearMiss += if dropNear and not dropJackpot then 1 else 0
-	end
-	res.msPerBall = (os.clock() - t0c) * 1000 / math.max(1, count)
-	local c = math.max(1, count)
-	res.avgBin /= c
-	res.avgHits /= c
-	res.avgFall /= c
-	res.avgPay /= c
-	res.avgEvents /= c
-	return res
+	return Batch.drops(n, o)
+end
+
+function Game.SimulateTrips(n: number, o: { [string]: any }): { [string]: any }
+	return Batch.trips(n, o)
 end
 
 -- Test hooks ------------------------------------------------------------------------------------------------------
@@ -278,6 +210,7 @@ local Test = {}
 Game.Test = Test
 Test.Ctx = Ctx
 Test.Wire = Wire
+Test.Machine = Machine
 
 local testStarted = false
 
@@ -329,6 +262,10 @@ function Test.P(h: any): any
 	return Ctx.players[h]
 end
 
+function Test.data(h: any): any
+	return Ctx.data(h)
+end
+
 function Test.pickUp(h: any): number
 	local p = Ctx.players[h]
 	if not p then
@@ -352,7 +289,7 @@ function Test.climb(h: any, studs: number)
 	local y = p.tripMaxY
 	local target = y + studs
 	local guard = 0
-	while y < target - 1e-9 and guard < 10000 do
+	while y < target - 1e-9 and guard < 100000 do
 		guard += 1
 		local _, speed = Players.levels(p)
 		local cap = Config.Training.SampleEvery * Formula.walkSpeed(speed) + Config.Training.SampleCapBase
@@ -361,18 +298,19 @@ function Test.climb(h: any, studs: number)
 	end
 end
 
-function Test.enterDeck(h: any, deck: number, x: number?): (boolean, string?)
+function Test.enterDeck(h: any, floor: number, side: number?): (boolean, string?)
 	local p = Ctx.players[h]
 	if not p then
 		return false, "loading"
 	end
-	return Trips.enterDeck(p, deck, x)
+	local x = if (side or -1) < 0 then Config.Rail.XMin else Config.Rail.XMax
+	return Trips.enterDeck(p, floor, x)
 end
 
-function Test.outbox(h: any, name: string?): { any }
+local function gameEvents(h: any, remote: string, name: string?): { any }
 	local out = {}
 	for _, m in h.outbox do
-		if m.name == "GameEvent" then
+		if m.name == remote then
 			local evName, payload = m.payload[1], m.payload[2]
 			if name == nil then
 				table.insert(out, { name = evName, payload = payload })
@@ -382,6 +320,14 @@ function Test.outbox(h: any, name: string?): { any }
 		end
 	end
 	return out
+end
+
+function Test.outbox(h: any, name: string?): { any }
+	return gameEvents(h, "GameEvent", name)
+end
+
+function Test.fx(h: any, name: string?): { any }
+	return gameEvents(h, "Fx", name)
 end
 
 function Test.balls(h: any): { any }
@@ -423,38 +369,27 @@ function Test.pour(h: any, seconds: number): { any }
 	return out
 end
 
-function Test.runTrip(h: any, deck: number, o: { [string]: any }?): any
+function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 	local p = Ctx.players[h]
 	if not p then
-		return nil
+		return { error = "loading" }
 	end
 	local opts = o or {}
 	Kit.Test.clearOutbox(h)
 	if Test.pickUp(h) <= 0 then
-		return nil
+		return { error = "pickUp" }
 	end
-	Test.climb(h, Config.Decks[deck].Y + 1)
-	local ok, reason = Test.enterDeck(h, deck, opts.x or Config.Rail.XMin)
+	Test.climb(h, Config.Floors[floor].Y + 1)
+	local ok, reason = Test.enterDeck(h, floor, opts.side)
 	if not ok then
 		Trips.returnStack(p, "test")
 		return { error = reason }
 	end
-	if opts.wait then
-		local t = 0
-		while t < 180 do
-			local now = Ctx.now()
-			local lx = Machine.laneX(now)
-			if lx and Motion.linedUp(now, Machine.attrs, deck) and math.abs(Trips.railX(p, now) - lx) <= Config.Tutorial.GateLane then
-				break
-			end
-			Test.step(0.05)
-			t += 0.05
-		end
-	end
 	Kit.Test.remote(h, "Pour", true)
 	local slam = nil
 	local t = 0
-	while t < 240 do
+	local maxT = opts.maxSeconds or 60
+	while t < maxT do
 		Test.step(0.1)
 		t += 0.1
 		local s = Test.outbox(h, "Slam")
@@ -465,36 +400,36 @@ function Test.runTrip(h: any, deck: number, o: { [string]: any }?): any
 	end
 	Kit.Test.remote(h, "Pour", false)
 	local t2 = 0
-	while (p.slideDeck > 0 or p.deck > 0) and t2 < 20 do
+	while p.deck > 0 and t2 < 20 do
 		Test.step(0.1)
 		t2 += 0.1
 	end
 	if not slam then
 		return { error = "noSlam" }
 	end
-	local strength, speed = Players.levels(p)
+	local strength, speed, jump = Players.levels(p)
+	local homes = Test.outbox(h, "Home")
 	return {
 		balls = slam.balls,
+		reps = slam.reps,
 		total = slam.total,
 		hits = slam.hits,
+		rings = slam.rings,
 		gold = slam.gold,
 		jackpot = slam.jackpot,
-		bonus = slam.bonus,
+		lines = slam.lines,
 		slamAt = slam.at,
-		xp = { strength = strength, speed = speed },
+		homeAt = if #homes > 0 then homes[#homes].at else nil,
+		home = p.lastPivot,
+		xp = { strength = strength, speed = speed, jump = jump },
 		tickets = Kit.Currency.balance(h),
-		waited = t,
 	}
 end
 
-function Test.train(_h: any, _station: string, _held: number): boolean
-	return false -- training stations are M2
-end
-
-function Test.upgrade(h: any, id: any): { [string]: any }
-	local ok, res = Kit.Test.remote(h, "Upgrade", id)
+function Test.upgrade(h: any, id: any, count: number?): { [string]: any }
+	local ok, res = Kit.Test.remote(h, "Upgrade", id, count)
 	if not ok then
-		return { ok = false, reason = res, level = 0, balance = Kit.Currency.balance(h) }
+		return { ok = false, reason = res, level = 0, bought = 0, balance = Kit.Currency.balance(h) }
 	end
 	return res
 end
@@ -515,14 +450,6 @@ function Test.setTutorial(h: any, step: number)
 	if d then
 		d.tutorial = step
 	end
-end
-
-function Test.setRing(lane: number)
-	Machine.setRing(lane, Ctx.now())
-end
-
-function Test.setCup(x: number, dir: number)
-	Machine.setCup(x, dir, Ctx.now())
 end
 
 function Test.leave(h: any)

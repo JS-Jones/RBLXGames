@@ -68,8 +68,9 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 - **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor beyond your Speed →
   toast "SPEED 14" + PivotTo that side's landing `Bounce[side]`. Unlocked and `tripMaxY ≥ Y − DeckSlack` → on the rail:
   `Deck = k`, `RailX0 = ±50` (the entry end), `RailDir` toward the centre, `RailT0 = now`.
-- **Pour:** the server pours at its own `Motion.railX`. While DROP is held the rail stops: on release the server rebases
-  `RailX0/RailDir/RailT0` (attributes change, so clients follow). Leaving the rail mid-pour isn't allowed.
+- **Pour / rail stop:** the server pours at its own rail x. The rail is **stopped** while `Pouring` is true or `Carry` is 0
+  (watching the fall); each stop and restart rebases `RailX0`/`RailT0` (`RailDir` kept). Clients: stopped → x = `RailX0`,
+  else `Motion.railX(RailX0, RailDir, now − RailT0)`. Leaving the rail mid-pour isn't allowed.
 - **Home:** when the drop slams (or `Trip.HomeMax = 14` s after the last release), the server PivotTos the character to
   `Layout.Pile.Home` (facing the stairs) and sets `HomeAt`. The client fades out and in (0.15 s) and eases the camera back.
 
@@ -247,7 +248,8 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
 `{1, 0}`), `supersize = 0`, `visited = 1` (bitset; Low is free), `tutorial = 0` (0 trip 1 next, 1 trip 2 next, 2 done),
 `stats { drops, balls, jackpots, rings }`, `last10 = {}`. Kit: `coins`, `best`, `shop`, `daily`.
 **Migration in `Players.onJoin`** (before `ready`), only when `data.game.rev < 4` (then stamp `rev = 4`): `goldRing` →
-`ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2; any old `deck` data is dropped. New blobs default to `rev = 4`. Saved on leave and every 60 s (Store autosave).
+`ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2; any old `deck` data is dropped. `rev` is NOT in saveDefaults (Store.fill would stamp old blobs), so a fresh blob runs
+the (no-op) migration once. Saved on leave and every 60 s (Store autosave).
 
 ## 8. Tutorial rev 4 (`Game/Tutorial`, steering through `Sim` steer)
 - **Trip 1 (tutorial 0):** "Climb to LOW!" → "Hold DROP!". The FIRST ball's release waits until the rail is within
@@ -341,10 +343,8 @@ Motion.lineRings(floor, x, t, a, reach): { number }    -- rings the drop line is
 Motion.sample(msg, t): (x, y, landed)   Wire.encode({ BallMsg }): buffer   Wire.decode(buffer)   Wire.size(msgs)
 CarryPose.transforms(rig, t, carry)   StationPose.transforms(rig, kind, t): { [string]: CFrame }
 ```
-`Test.step` drives every job queue (sims, steer searches, rescoring, Wire flushes) with no Heartbeat dependency;
-`Test.session` finishes in under 60 s of wall time. Server rules: every system ticks from `Game.Step` on the Kit Clock; no wait without a timeout; each drop's work is in a
-`pcall` (an error returns the unpaid weight to the stack); characters via CharacterAdded; leavers' landed balls credited,
-in-flight ones removed; solo play works everywhere (Hype target 12).
+Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall; every system ticks from `Game.Step`
+(Kit Clock); no untimed waits; per-drop `pcall` (errors return unpaid weight); leavers' landed balls credited; solo works.
 
 ## 11. QA test hooks (must pass before each package ships)
 1. **Sim per floor 1-10** (`SimulateDrops(2000)`): avgBin 8-14 on Low, settles < 1/200, outs 0, p95 fall ≤ 10 s on

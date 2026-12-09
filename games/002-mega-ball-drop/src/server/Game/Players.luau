@@ -1,23 +1,27 @@
 --!strict
 --[[
-	Game/Players: per-player runtime records, characters and loading (owner: gameplay-engineer; contract §7, §9).
+	Game/Players rev 4: per-player runtime records, characters, loading and save migration (owner: gameplay-engineer;
+	contract §7, §10).
 
-	Players.onJoin(h)            Kit onJoin hook: builds the P record (after the kit set the player up); P.ready = true last
+	Players.onJoin(h)            Kit onJoin hook: migrates the save, builds the P record; P.ready = true last
 	Players.onLeave(h)           Kit onLeave hook: credits landed balls (Balls.onLeave), writes Best, forgets P
 	Players.onCharacter(h, char) Kit onCharacter hook: WalkSpeed, the "Players" collision group, death returns the stack
+	Players.migrate(d): boolean  rev < 4 -> rev 4 (goldRing -> ringReach, tutorial 0/1-3/4 -> 0/1/2, old deck data dropped)
 	Players.applyWalk(P)         WalkSpeed from the Speed level
-	Players.levels(P): (strength, speed)
-	Players.hrp(P): BasePart?
+	Players.levels(P): (strength, speed, jump)
+	Players.hrp(P): BasePart?    Players.pivot(P, cf): boolean   (moves a real character; fakes record P.lastPivot)
 	Players.setAttr(P, key, value)   a public player attribute (Carry, Deck, RailT0, ...)
 
-	P = { h, ready, char, carry, deck, railT0, railX0, railDir, railEnterT, intent, pouring, pourAcc, sendNow,
-	      drop, drops, slideT0, slideDeck, tripMaxY, climbed, sampleAcc, blockedSince, busy, tut, tipNext,
-	      stateDirty, pushAt, offRailT, live, bestUnwritten, lastBestWrite }
+	P = { h, ready, char, carry, deck, side, railT0, railX0, railDir, stopped, railEnterT, intent, pouring, pourAcc,
+	      sendNow, drop, drops, lastRelease, tripMaxY, climbed, blockedSince, busy, stateDirty, pushAt, offRailT, live,
+	      bestUnwritten, lastBestWrite, lastPivot, climbToastAt }
 ]]
 local PhysicsService = game:GetService("PhysicsService")
 
 local Ctx = require(script.Parent.Ctx)
-local Formula = require(game:GetService("ReplicatedStorage").Shared.Formula)
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Formula = require(Shared.Formula)
+local Config = require(Shared.Config)
 
 local Players = {}
 
@@ -41,12 +45,12 @@ function Players.setAttr(p: any, key: string, value: any)
 	Ctx.Kit.Handles.setAttr(p.h, key, value)
 end
 
-function Players.levels(p: any): (number, number)
+function Players.levels(p: any): (number, number, number)
 	local d = Ctx.data(p.h)
 	if not d then
-		return 1, 1
+		return 1, 1, 1
 	end
-	return d.strength.level, d.speed.level
+	return d.strength.level, d.speed.level, d.jump.level
 end
 
 function Players.hrp(p: any): BasePart?
@@ -56,6 +60,18 @@ function Players.hrp(p: any): BasePart?
 	end
 	local r = char:FindFirstChild("HumanoidRootPart")
 	return if r and r:IsA("BasePart") then r else nil
+end
+
+function Players.pivot(p: any, cf: CFrame): boolean
+	p.lastPivot = cf
+	local char = p.char
+	if not char or not char.Parent then
+		return false
+	end
+	local ok = pcall(function()
+		char:PivotTo(cf)
+	end)
+	return ok
 end
 
 function Players.applyWalk(p: any)
@@ -70,6 +86,29 @@ function Players.applyWalk(p: any)
 	end
 end
 
+-- Save migration (contract §7). Returns true when it changed the blob.
+function Players.migrate(d: { [string]: any }): boolean
+	if (tonumber(d.rev) or 0) >= 4 then
+		return false
+	end
+	local up = d.upgrades
+	if type(up) == "table" then
+		if type(up.goldRing) == "number" then
+			up.ringReach = math.clamp(math.floor(up.goldRing), 1, Config.Upgrades.ringReach.Max)
+		end
+		up.goldRing = nil
+	end
+	local t = tonumber(d.tutorial) or 0
+	d.tutorial = if t <= 0 then 0 elseif t < 4 then 1 else 2
+	d.deck = nil
+	d.decks = nil
+	if type(d.visited) ~= "number" then
+		d.visited = 1
+	end
+	d.rev = 4
+	return true
+end
+
 local function newRecord(h: any): any
 	return {
 		h = h,
@@ -77,9 +116,11 @@ local function newRecord(h: any): any
 		char = nil,
 		carry = 0,
 		deck = 0,
+		side = -1,
 		railT0 = 0,
 		railX0 = 0,
 		railDir = 1,
+		stopped = false,
 		railEnterT = 0,
 		intent = false,
 		pouring = false,
@@ -87,21 +128,19 @@ local function newRecord(h: any): any
 		sendNow = false,
 		drop = nil,
 		drops = {},
-		slideT0 = 0,
-		slideDeck = 0,
+		lastRelease = 0,
 		tripMaxY = 0,
 		climbed = 0,
-		sampleAcc = 0,
 		blockedSince = nil,
 		busy = false,
-		tut = nil,
-		tipNext = false,
 		stateDirty = true,
 		pushAt = 0,
 		offRailT = 0,
 		live = 0,
 		bestUnwritten = false,
 		lastBestWrite = -math.huge,
+		lastPivot = nil,
+		climbToastAt = -math.huge,
 	}
 end
 
@@ -130,7 +169,7 @@ local function bindCharacter(p: any, char: Model)
 			end
 		end)
 	end
-	-- a new character always starts on the ground: no rail, no slide, no stack
+	-- a new character always starts on the ground: no rail, no stack
 	Ctx.sys.Trips.returnStack(p, "respawn")
 end
 
@@ -144,13 +183,17 @@ function Players.onCharacter(h: any, char: Model)
 end
 
 function Players.onJoin(h: any)
+	local d = Ctx.data(h)
+	if d then
+		Players.migrate(d)
+		if type(d.last10) ~= "table" then
+			d.last10 = {}
+		end
+	end
 	local p = newRecord(h)
 	Ctx.players[h] = p
 	table.insert(Ctx.order, p)
-	local d = Ctx.data(h)
-	if d and type(d.last10) ~= "table" then
-		d.last10 = {}
-	end
+	local _, speed = Players.levels(p)
 	-- public attributes
 	Players.setAttr(p, "Carry", 0)
 	Players.setAttr(p, "Deck", 0)
@@ -159,8 +202,10 @@ function Players.onJoin(h: any)
 	Players.setAttr(p, "RailDir", 1)
 	Players.setAttr(p, "Pouring", false)
 	Players.setAttr(p, "Busy", false)
-	Players.setAttr(p, "SlideT0", 0)
-	Players.setAttr(p, "SlideDeck", 0)
+	Players.setAttr(p, "HomeAt", 0)
+	Players.setAttr(p, "TopFloor", Formula.topFloor(speed))
+	Players.setAttr(p, "Supersize", if d then d.supersize or 0 else 0)
+	Players.setAttr(p, "BallTier", math.min(if d then d.supersize or 0 else 0, Config.Supersize.MaxTier))
 	Ctx.sys.Stats.onJoin(p)
 	p.ready = true
 	local char = pendingChars[h]

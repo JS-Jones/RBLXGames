@@ -12,7 +12,10 @@
 	Ctx.state: GameState?                        the latest GameState (GameSync / GameEvent "State")
 	Ctx.reducedMotion(): boolean                 the player's Reduced Motion setting (no shake when on)
 	Bus names: "GE:<GameEvent name>" (payload), "State" (GameState), "Fx:<name>" (payload),
-	           "LinedUp" (bool), "DropHeld" (bool), "OpenUpgrades", "FallActive" (bool)
+	           "DropHeld" (bool), "OpenUpgrades", "FallActive" (bool), "Resync", "TicketsArrive" (balance)
+	Ctx.floors(): number                         Config.FloorCount (10)
+	Ctx.floorName(k): string                     Content.Floors[k]      Ctx.ringName(k): string   Content.Rings[k]
+	Ctx.gem(k): Color3                           Theme.GemAccent(k) (readable on dark backgrounds)
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -138,7 +141,39 @@ end
 -- Board geometry fallbacks (contract §5/§6) -------------------------------------------------------------------------
 Ctx.BoardZ = Ctx.lay("Board.Z", -60) :: number
 Ctx.GlassZ = Ctx.lay("Board.ZGlass", -57) :: number
-Ctx.DeckTops = { 40, 71.5, 115 }
+Ctx.DeckTops = {} :: { number }
+for i, f in (Ctx.Config.Floors or {}) :: { any } do
+	Ctx.DeckTops[i] = f.Y
+end
+if #Ctx.DeckTops == 0 then
+	Ctx.DeckTops = { 40, 71.5, 95, 119, 143, 167, 191, 215, 239, 263 }
+end
+
+function Ctx.floors(): number
+	local n = Ctx.Config.FloorCount
+	return if type(n) == "number" then n else #Ctx.DeckTops
+end
+
+function Ctx.floorName(k: number): string
+	local list = Ctx.Content.Floors
+	return if type(list) == "table" and type(list[k]) == "string" then list[k] else tostring(k)
+end
+
+function Ctx.ringName(k: number): string
+	local list = Ctx.Content.Rings
+	return if type(list) == "table" and type(list[k]) == "string" then list[k] else tostring(k)
+end
+
+function Ctx.gem(k: number): Color3
+	local T = Ctx.Theme
+	if type(T.GemAccent) == "function" then
+		local ok, c = pcall(T.GemAccent, k)
+		if ok and typeof(c) == "Color3" then
+			return c
+		end
+	end
+	return T.Colors.Gold
+end
 Ctx.DeckZ = Ctx.lay("RailZ", -53) :: number
 
 function Ctx.deckTop(d: number): number

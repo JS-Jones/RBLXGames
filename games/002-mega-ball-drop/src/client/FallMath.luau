@@ -12,7 +12,8 @@
 	FallMath.binChord(tier): string        "Soft" | "Two" | "Triad" | "Big" (bin tier 1..6)
 	FallMath.fitDistance(halfW, halfH, fovDeg, aspect): number   camera distance to frame a box
 	FallMath.lerp(a, b, t), FallMath.damp(a, b, rate, dt)
-	FallMath.pegPos(id): (x, y)?           pegs from the locked layout (contract §6); nil for kickers / unknown
+	FallMath.mult(n): string               "0.5", "7.5", "25", "1.2K" (bin labels, weight badges)
+	FallMath.ringMult(rings): number       1 + rings threaded
 	FallMath.upgradeValues(id, level): (now: string, next: string)   effect text values for the panel
 	FallMath.fill(template, params): string  string.format with a params array/map, never errors
 ]]
@@ -85,32 +86,47 @@ function FallMath.damp(a: number, b: number, rate: number, dt: number): number
 	return b + (a - b) * math.exp(-rate * dt)
 end
 
-function FallMath.pegPos(id: number): (number?, number?)
-	if id >= 9000 then
-		return nil, nil
+-- A multiplier for labels: "0.5", "7.5", "1.25", "25", then 1.2K / 3.4M above 1,000 (short form).
+function FallMath.mult(n: number): string
+	if n ~= n then
+		return "0"
 	end
-	local r = id // 100
-	local c = id % 100
-	if r < 1 or r > 13 or c < 1 then
-		return nil, nil
+	local a = math.abs(n)
+	if a >= 1000 then
+		local units = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+		for _, u in units do
+			if a >= u[1] then
+				local r = math.floor(n / u[1] * 10) / 10
+				return (if r == math.floor(r) then tostring(math.floor(r)) else string.format("%.1f", r)) .. u[2]
+			end
+		end
 	end
-	local y = 110 - 8 * (r - 1)
-	local x = if r % 2 == 1 then -45 + 10 * (c - 1) else -40 + 10 * (c - 1)
-	return x, y
+	local r = math.floor(n * 100 + 0.5) / 100
+	if r == math.floor(r) then
+		return tostring(math.floor(r))
+	end
+	local s = string.format("%.2f", r)
+	s = string.gsub(s, "0+$", "")
+	return s
+end
+
+-- 1 + rings threaded (the ring multiplier shown as "x3")
+function FallMath.ringMult(rings: number): number
+	return 1 + math.max(0, math.floor(rings))
 end
 
 local function num(n: number): string
 	if math.abs(n - math.floor(n)) < 1e-6 then
 		return tostring(math.floor(n))
 	end
-	return string.format("%.1f", n)
+	return FallMath.mult(n)
 end
 
 function FallMath.upgradeValues(id: string, level: number): (string, string)
 	if id == "binPower" then
-		return num(1 + 0.2 * (level - 1)), num(1 + 0.2 * level)
-	elseif id == "goldRing" then
-		return num(9 + 0.5 * (level - 1)), num(9 + 0.5 * level)
+		return num(1 + 0.25 * (level - 1)), num(1 + 0.25 * level)
+	elseif id == "ringReach" then
+		return num(0.4 * (level - 1)), num(0.4 * level)
 	end
 	return num(level), num(level + 1)
 end

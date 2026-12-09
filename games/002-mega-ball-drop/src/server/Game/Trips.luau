@@ -1,17 +1,20 @@
 --!strict
 --[[
-	Game/Trips: one trip = Pile pick-up -> climb -> deck rail -> pour -> slide (owner: gameplay-engineer; contract §1.3).
+	Game/Trips rev 4: pick-up -> climb (either staircase) -> deck rail -> pour -> teleport home (owner: gameplay-engineer;
+	contract §1.6). No slide.
 
-	Trips.pickUp(P, y?): number             Carry = Strength (max 40) if not carrying, not on a deck, not sliding
-	Trips.sample(P, y)                      one climb sample at HRP height y (new max height this trip only, the
-	                                        gain capped at SampleEvery * WalkSpeed + 1, so teleports don't count)
-	Trips.enterDeck(P, deck, x?): (ok, reason?)   reasons: "empty" "busy" "locked" "climb" "bad"
-	Trips.railX(P, t?): number              the server's rail position (pours use it; client positions are never used)
-	Trips.pour(P, on): true | reason        the Pour remote: "deck" "empty" "slide" (held as intent while the
-	                                        tutorial gate is closed)
-	Trips.returnStack(P, why)               death / respawn / off the rail: the stack goes back to the Pile
-	Trips.step(dt)                          real-player polling (10 Hz), pour state, AFK auto-pour, slides
-	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, SlideT0, SlideDeck.
+	Trips.pickUp(P, y?): number             Carry = balls(Strength) if not carrying and not on a deck; starts a trip
+	Trips.sample(P, y)                      one climb sample at HRP height y (new max height this trip only; each gain
+	                                        capped at SampleEvery * WalkSpeed + 1, so teleports don't count)
+	Trips.enterDeck(P, floor, x?): (ok, reason?)   reasons: "bad" "empty" "busy" "locked" "climb"
+	Trips.railX(P, t?): number              the server's rail position (stopped -> RailX0)
+	Trips.pour(P, on): true | reason        the Pour remote: "loading" "deck" "empty"
+	Trips.returnStack(P, why)               death / respawn / off the rail: the stack goes back, the rail is left
+	Trips.home(P, why)                      teleport to Layout.Pile.Home, Deck = 0, HomeAt = now, GameEvent Home
+	Trips.onSlam(P)                         Balls calls this after a slam: home once the stack is empty and no drop is open
+	Trips.step(dt)                          real-player polling (10 Hz), the rail stop, AFK auto-pour, the HomeMax fallback
+	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, HomeAt.
+	The rail is STOPPED while Pouring or Carry == 0 on a deck; each stop/restart rebases RailX0/RailT0.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,22 +34,50 @@ local function setAttr(p: any, k: string, v: any)
 end
 
 function Trips.railX(p: any, t: number?): number
+	if p.stopped then
+		return p.railX0
+	end
 	local now = t or Ctx.now()
 	return Motion.railX(p.railX0, p.railDir, now - p.railT0)
+end
+
+-- stop or restart the rail, rebasing its attributes at the current position
+local function setStopped(p: any, on: boolean, now: number)
+	if p.stopped == on or p.deck <= 0 then
+		return
+	end
+	local x = Trips.railX(p, now)
+	if not on then
+		p.railDir = Motion.railDir(p.railX0, p.railDir, 0)
+	elseif not p.stopped then
+		p.railDir = Motion.railDir(p.railX0, p.railDir, now - p.railT0)
+	end
+	p.stopped = on
+	p.railX0 = x
+	p.railT0 = now
+	setAttr(p, "RailX0", x)
+	setAttr(p, "RailT0", now)
+	setAttr(p, "RailDir", p.railDir)
 end
 
 local function setCarry(p: any, n: number)
 	p.carry = n
 	setAttr(p, "Carry", n)
 end
+Trips.setCarry = setCarry
 
-local function setPouring(p: any, on: boolean)
+local function setPouring(p: any, on: boolean, now: number)
 	if p.pouring ~= on then
 		p.pouring = on
+		if on then
+			setStopped(p, true, now)
+		end
 		setAttr(p, "Pouring", on)
 		if on then
 			p.sendNow = true
 			p.pourAcc = math.max(p.pourAcc, 1)
+		elseif p.carry > 0 then
+			setStopped(p, false, now)
 		end
 	end
 end
@@ -63,19 +94,19 @@ Trips.setBusy = setBusy
 local function leaveRail(p: any)
 	p.deck = 0
 	p.intent = false
-	setPouring(p, false)
+	p.stopped = false
+	setPouring(p, false, Ctx.now())
 	setBusy(p, false)
 	p.blockedSince = nil
-	p.tut = nil
 	setAttr(p, "Deck", 0)
 end
 
 function Trips.pickUp(p: any, y: number?): number
-	if not p.ready or p.carry > 0 or p.deck > 0 or p.slideDeck > 0 then
+	if not p.ready or p.carry > 0 or p.deck > 0 then
 		return p.carry
 	end
 	local strength = Ctx.sys.Players.levels(p)
-	setCarry(p, Formula.carryCap(strength))
+	setCarry(p, Formula.balls(strength))
 	p.tripMaxY = y or 3
 	p.climbed = 0
 	Ctx.dirty(p)
@@ -83,7 +114,7 @@ function Trips.pickUp(p: any, y: number?): number
 end
 
 function Trips.sample(p: any, y: number)
-	if p.carry <= 0 or p.deck > 0 or p.slideDeck > 0 then
+	if p.carry <= 0 or p.deck > 0 then
 		return
 	end
 	if y > p.tripMaxY then
@@ -97,43 +128,40 @@ function Trips.sample(p: any, y: number)
 	end
 end
 
-function Trips.enterDeck(p: any, deck: number, x: number?): (boolean, string?)
-	if type(deck) ~= "number" or not Config.Decks[deck] then
+function Trips.enterDeck(p: any, floor: number, x: number?): (boolean, string?)
+	if type(floor) ~= "number" or not Config.Floors[floor] then
 		return false, "bad"
 	end
 	if not p.ready or p.carry <= 0 then
 		return false, "empty"
 	end
-	if p.deck > 0 or p.slideDeck > 0 then
+	if p.deck > 0 then
 		return false, "busy"
 	end
 	local _, speed = Ctx.sys.Players.levels(p)
-	local need = Config.Decks[deck].Speed
-	if speed < need then
+	if Formula.topFloor(speed) < floor then
 		return false, "locked"
 	end
-	if p.climbed < Config.Decks[deck].Y - Config.Training.DeckSlack then
+	if p.climbed < Config.Floors[floor].Y - Config.Training.DeckSlack then
 		return false, "climb"
 	end
 	local R = Config.Rail
 	local x0 = math.clamp(x or R.XMin, R.XMin, R.XMax)
-	p.deck = deck
-	p.railT0 = Ctx.now()
+	local now = Ctx.now()
+	p.deck = floor
+	p.side = if x0 < 0 then -1 else 1
+	p.railT0 = now
 	p.railX0 = x0
-	p.railDir = if x0 < 0 or x0 <= R.XMin then 1 else -1
-	p.railEnterT = p.railT0
+	p.railDir = if x0 < 0 then 1 else -1
+	p.stopped = false
+	p.railEnterT = now
 	p.intent = false
 	p.pourAcc = 0
 	p.offRailT = 0
 	setAttr(p, "RailT0", p.railT0)
 	setAttr(p, "RailX0", p.railX0)
 	setAttr(p, "RailDir", p.railDir)
-	setAttr(p, "Deck", deck)
-	Ctx.sys.Tutorial.onEnterDeck(p)
-	if p.tipNext then
-		p.tipNext = false
-		Ctx.toast(p.h, "Onboarding.WaitLinedUp")
-	end
+	setAttr(p, "Deck", floor)
 	Ctx.dirty(p)
 	return true, nil
 end
@@ -143,15 +171,41 @@ function Trips.returnStack(p: any, _why: string)
 	if p.carry > 0 then
 		setCarry(p, 0)
 	end
+	Ctx.sys.Balls.closeDrop(p)
 	if p.deck > 0 then
 		leaveRail(p)
 	end
-	if p.slideDeck > 0 then
-		p.slideDeck = 0
-		setAttr(p, "SlideDeck", 0)
-		setAttr(p, "SlideT0", 0)
+end
+
+function Trips.home(p: any, _why: string)
+	if p.deck <= 0 then
+		return
 	end
-	Ctx.sys.Balls.closeDrop(p)
+	leaveRail(p)
+	local now = Ctx.now()
+	local home = Layout.Pile.Home
+	local look = Vector3.new(Layout.Pile.Center.X, home.Y, Layout.Pile.Center.Z - 40)
+	Ctx.sys.Players.pivot(p, CFrame.lookAt(home, look))
+	setAttr(p, "HomeAt", now)
+	Ctx.event(p.h, "Home", { at = now })
+end
+
+local function openDrops(p: any): boolean
+	if p.drop ~= nil then
+		return true
+	end
+	for _, d in p.drops do
+		if not d.slammed then
+			return true
+		end
+	end
+	return Ctx.sys.Balls.hasPending(p)
+end
+
+function Trips.onSlam(p: any)
+	if p.deck > 0 and p.carry <= 0 and not openDrops(p) then
+		Trips.home(p, "slam")
+	end
 end
 
 function Trips.pour(p: any, on: boolean): any
@@ -161,9 +215,6 @@ function Trips.pour(p: any, on: boolean): any
 	if not on then
 		p.intent = false
 		return true
-	end
-	if p.slideDeck > 0 then
-		return "slide"
 	end
 	if p.deck <= 0 then
 		return "deck"
@@ -175,38 +226,13 @@ function Trips.pour(p: any, on: boolean): any
 	return true
 end
 
-local function startSlide(p: any)
-	local deck = p.deck
-	leaveRail(p)
-	p.slideDeck = deck
-	p.slideT0 = Ctx.now()
-	setAttr(p, "SlideT0", p.slideT0)
-	setAttr(p, "SlideDeck", deck)
-end
-
-local function endSlide(p: any)
-	p.slideDeck = 0
-	setAttr(p, "SlideDeck", 0)
-	setAttr(p, "SlideT0", 0)
-	local char = p.char
-	if char and char.Parent then
-		pcall(function()
-			char:PivotTo(CFrame.lookAt(Layout.SlideExit + Vector3.new(0, Layout.RiderHeight, 0), Layout.Pile.Center + Vector3.new(0, Layout.RiderHeight, 0)))
-		end)
-	end
-end
-
-local function bounceBack(p: any, deck: number)
+local function bounceBack(p: any, floor: number, x: number)
 	local _, speed = Ctx.sys.Players.levels(p)
-	if speed < Config.Decks[deck].Speed then
-		Ctx.toast(p.h, "Training.DeckLocked", { Config.Decks[deck].Speed })
+	if Formula.topFloor(speed) < floor then
+		Ctx.toast(p.h, "Training.DeckLocked", { Config.Floors[floor].Speed })
 	end
-	local char = p.char
-	if char and char.Parent then
-		pcall(function()
-			char:PivotTo(CFrame.new(Layout.Decks[deck].Bounce))
-		end)
-	end
+	local b = Layout.Decks[floor].Bounce
+	Ctx.sys.Players.pivot(p, CFrame.new(if x < 0 then b.W else b.E))
 end
 
 local function poll(p: any, now: number)
@@ -215,9 +241,6 @@ local function poll(p: any, now: number)
 		return
 	end
 	local pos = hrp.Position
-	if p.slideDeck > 0 then
-		return
-	end
 	if p.deck == 0 then
 		if p.carry == 0 then
 			local c = Layout.Pile.Center
@@ -228,13 +251,12 @@ local function poll(p: any, now: number)
 			return
 		end
 		Trips.sample(p, pos.Y)
-		for d = #Config.Decks, 1, -1 do
-			if Layout.inZone(d, pos) then
-				local ok, reason = Trips.enterDeck(p, d, pos.X)
+		for f = #Config.Floors, 1, -1 do
+			if Layout.inZone(f, pos) then
+				local ok, reason = Trips.enterDeck(p, f, pos.X)
 				if not ok and reason == "locked" then
-					bounceBack(p, d)
-				elseif not ok and reason == "climb" and now - (p.climbToastAt or -math.huge) >= 5 then
-					-- QA-09: the climb wasn't credited (e.g. a teleport): say why instead of failing silently
+					bounceBack(p, f, pos.X)
+				elseif not ok and reason == "climb" and now - p.climbToastAt >= 5 then
 					p.climbToastAt = now
 					Ctx.toast(p.h, "Onboarding.Climb")
 				end
@@ -243,12 +265,16 @@ local function poll(p: any, now: number)
 		end
 		return
 	end
-	-- on the rail: the client drives its own HRP; drop off the rail only if it's far away for a while
+	-- on the rail: the client drives its own HRP; drop off only if it's far away for a while
 	local want = Layout.railPos(p.deck, Trips.railX(p, now))
 	if (pos - want).Magnitude > Config.Rail.LeaveDistance then
-		p.offRailT += 0.1
+		p.offRailT += Config.Training.SampleEvery
 		if p.offRailT >= Config.Rail.LeaveTime then
-			Trips.returnStack(p, "offRail")
+			if p.carry > 0 then
+				Trips.returnStack(p, "offRail")
+			else
+				leaveRail(p)
+			end
 		end
 	else
 		p.offRailT = 0
@@ -271,17 +297,15 @@ function Trips.step(dt: number)
 		end
 		if p.deck > 0 then
 			if p.carry <= 0 then
-				if not Ctx.sys.Balls.hasPending(p) then
-					startSlide(p)
+				setPouring(p, false, now)
+				setStopped(p, true, now)
+				if not openDrops(p) or now - p.lastRelease >= Config.Trip.HomeMax then
+					Trips.home(p, "done")
 				end
 			else
 				local afk = now - p.railEnterT >= Config.Pour.AfkAfter and Ctx.sys.Tutorial.allowAfk(p)
 				local want = p.intent or afk
-				setPouring(p, want and Ctx.sys.Tutorial.gateOpen(p))
-			end
-		elseif p.slideDeck > 0 then
-			if now - p.slideT0 >= (Config.Slide.Time[p.slideDeck] or 5) then
-				endSlide(p)
+				setPouring(p, want and Ctx.sys.Tutorial.gateOpen(p), now)
 			end
 		end
 	end
