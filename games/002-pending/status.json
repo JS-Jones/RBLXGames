@@ -1,8 +1,8 @@
 {
- "phase": "concept",
+ "phase": "awaiting-approval-concept",
  "round": 0,
- "conceptTries": 0,
- "updated": "2026-12-09T15:00:00Z",
- "notes": "Slot 2 (universe 10782016481, place 135138318039747). Kit assumed. Rolls 1 (Egg vs Pinball) and 2 (Flipside Museum) were replaced at Gate A: the owner asked for another idea, then gave their own idea (now the core, in ideas/queue.md). Roll 3 is optional spice. Older concepts are archived in design/rejected/.",
+ "conceptTries": 2,
+ "updated": "2026-12-09T16:00:00Z",
+ "notes": "Slot 2 (universe 10782016481, place 135138318039747). Kit assumed. Rolls 1 (Egg vs Pinball) and 2 (Flipside Museum) were replaced at Gate A: the owner asked for another idea, then gave their own idea (now the core, in ideas/queue.md). Roll 3 is optional spice. Older concepts are archived in design/rejected/. Owner-idea concept: 'Pegfall'. Idea rating: try 1 7, try 2 8 (meets the bar). Carry these into Phase 2: gold pearls capped per drop (1 rising to 3) with 1 jackpot per 15-25 timed trips, a scripted gold pearl on the first trip, hazards that take a share of the stack (stacks of 1-3 are spared), light stair hazards.",
  "lastGoodVersion": null
 }
