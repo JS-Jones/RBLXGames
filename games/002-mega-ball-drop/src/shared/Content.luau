@@ -98,6 +98,9 @@ Content.Onboarding = {
 	WaitLinedUp = "Wait for LINED UP, then pour!",
 	Stations = "Train here: PUMPED = 2x XP!",
 	Slide = "Wheee! Slide back down!",
+	Wait = "WAIT...", -- the DROP button label until the tutorial window opens
+	Now = "NOW!", -- the DROP button label when it opens
+	NextTimeLinedUp = "Next time: wait for LINED UP!",
 }
 
 -- Fall and payout feedback (banners <= 40 chars).

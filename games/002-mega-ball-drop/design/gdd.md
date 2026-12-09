@@ -95,7 +95,7 @@ First upgrade (Ball Value 2, 75) is affordable after trip 1 (the scripted gold b
 - **XP to level up from L:** `floor(40 × L^1.25)`. Strength 2 arrives at the top of trip 1 (40 XP).
 - **Strength = balls carried** (Strength 1 = 1 ball, max 40). This is the main income growth.
 - **Speed = WalkSpeed** `16 + 0.6 × (L − 1)`, max level 41 (WalkSpeed 40). Speed **unlocks decks** (Mid 5, Top 12).
-- **Training stations** (bottom of the plaza, beside the Pile): the **Lift Bench** (Strength) and the **Treadmill**
+- **Training stations (M2, rev 1)** (bottom of the plaza, beside the Pile): the **Lift Bench** (Strength) and the **Treadmill**
   (Speed). Hold the prompt / tap **TRAIN** for **5 s** (an animated lift or run) → **PUMPED**: that stat's XP ×2
   for your next **2 trips** (a flame icon on the bar). Doesn't stack beyond 2 trips. Server checks proximity and
   the 5 s hold. They're optional, but always worth a 5 s detour.
@@ -207,23 +207,36 @@ Sim model: per-ball lateral spread sd ≈ 4.5 × √rows studs; trip = 2.5 s wal
 `supersize`, `tutorial` (0 = new, 1 = gold shown, 2 = jackpot done), `stats = { drops, balls, jackpots }`.
 PUMPED and the carried stack aren't saved. Saving uses the kit Store (on leave + every 60 s).
 
-## 14. Onboarding (scripted, per account)
+## 14. Onboarding (scripted, per account) (rev 1: reachable-window rule)
+The ring and cup are shared, so the tutorial never moves them early; it waits for a **reachable window** instead.
 - **Spawn:** facing the machine as storms rain down; the ×1,000 cup blinks. Intro card (≤ 3 lines, 6 s).
   A floating arrow points to the Pile ("Grab a Mega Ball!").
-- **Trip 1 (tutorial 0):** arrow up the stairs to the Low deck: "Hold DROP!". The server **steers** this ball:
-  a gentle horizontal force guides it through the ring (it turns gold: "GOLD BALL! Gold can win ×1,000!") and
-  into a ×6 bin: (1 + 4) × 6 × 3 = **90 Tickets**. Strength 2 + Speed 2 level up during the climb. On landing:
-  arrow to the Booth, "Buy Ball Value!" (75).
-- **Trip 2 (tutorial 1):** the server steers the gold ball through the ring and **into the Jackpot Bin**:
-  JACKPOT ≈ 1,000 + pegs. Arrow to the Booth: "Spend your jackpot!" (buys ~4 upgrades).
-- **Trip 3:** "Wait for LINED UP to win it yourself!" Then stations ("PUMPED = 2× training") on trip 4.
-- Steering is per ball, invisible magic (sparkle trail); nobody else's balls or the shared ring/cup are affected.
+- **Trip 1 (tutorial 0):** arrow up the stairs to the Low deck. The DROP button shows **"WAIT…"** (and is ignored)
+  until your rail position is within 5 studs of the ring lane (≤ 8 s, one rail pass), then **"NOW!"**. The server
+  **steers** this ball (a gentle horizontal force, sparkle trail) through the ring (it turns gold: "GOLD BALL! Gold
+  can win ×1,000!") and into a ×6 bin: (1 + 4) × 6 × 3 = **90 Tickets**. On landing: "Buy Ball Value!" (75).
+- **Trip 2 (tutorial 1), the jackpot try:** DROP shows "WAIT…" until a **reachable window**: you're over the ring
+  lane AND the cup will be within **R** studs of the ring lane when the ball arrives (~1.5 s from Low; R is
+  sim-measured by QA as the steering reach, start R = 12). Then "NOW!" plus the shared "LINED UP!" cue, which
+  teaches the real rule. The 20 s auto-pour is **off** while waiting; the wait is **capped at 10 s**. In the window,
+  the gold ball is steered into the cup: **JACKPOT ≈ 1,000 + pegs**, then "Spend your jackpot!" (~4 upgrades).
+  No window within 10 s: "NOW!" at the ring anyway; the ball still turns gold (×3), "Next time: wait for LINED UP!".
+- **Trip 3 (if no jackpot yet):** same as trip 2 (10 s cap).
+- **Trip 4 (if still none): guaranteed.** No cap and no auto-pour: "WAIT…" with the cup's distance shown as a
+  shrinking arrow until the window opens. Guarantee: whenever the ring makes its **normal 60 s move** while any
+  player is in a pending guaranteed jackpot trip, it picks the lane the cup is heading toward (where the cup will
+  be in ~10 s), never moving early. That bounds the wait to about one ring cycle.
+- After the jackpot: "Wait for LINED UP to win it yourself!" (next trip). Steering is per ball; nobody else's balls
+  or the shared ring/cup are affected beyond the lane choice above.
 
-## 15. Milestones
+## 15. Milestones (rev 1)
 **M1 (core playtest, Gate C):** the plaza and machine (3 decks, Low/Mid/Top with Speed locks), the Pile, two-arm
 carry and stack, stairs, Drop Rail + DROP, server ball physics with caps and stuck handling, peg scoring, bins,
 Gold Ring + Jackpot Bin (the twist), the slide, **the full fall feedback (§10) with placeholder-free synth
-sounds**, Tickets, Ball Value + Peg Bonus + Bin Power, Strength/Speed training (climb XP, both stations, PUMPED),
-the tutorial trips 1-3, the HUD (Tickets, stats, upgrades), saving.
-**M2:** Gold Ring upgrade, Supersize, Hype Meter + FEVER, Golden Hour (Rounds), shop skins/trails, Biggest Drops
-board, Daily, Social, NextGoal, music, store page.
+sounds**, Tickets, Ball Value + Peg Bonus + Bin Power, the tutorial trips 1-4, the HUD (Tickets, stats, upgrades),
+saving. **Training in M1 = climbing XP, and it must be visible:** Strength and Speed XP bars filling with "+1"
+pops per step, a level-up popup + chime ("STRENGTH 3! Carry 3 balls!"), **the stack on your head visibly grows on
+the next pick-up**, **WalkSpeed visibly rises** (a speed-lines puff and "You climb faster!"), and the Mid/Top deck
+locks opening at Speed 5/12. A fresh player levels both stats on trip 1 and about every 1-2 trips after.
+**M2:** training stations (Lift Bench, Treadmill) + PUMPED, Gold Ring upgrade, Supersize, Hype Meter + FEVER,
+Golden Hour (Rounds), shop skins/trails, Biggest Drops board, Daily, Social, NextGoal, music, store page.
