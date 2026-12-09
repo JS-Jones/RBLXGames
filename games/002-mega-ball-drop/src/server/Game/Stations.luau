@@ -111,7 +111,7 @@ function Stations.step(dt: number)
 			end
 		end
 		p.stationAcc += dt
-		while p.stationAcc >= 1 do
+		while p.stationAcc >= 1 - 1e-6 do
 			p.stationAcc -= 1
 			local d = Ctx.data(p.h)
 			if not d then

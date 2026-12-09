@@ -71,8 +71,10 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 - **Pour / rail stop:** the server pours at its own rail x. The rail is **stopped** while `Pouring` is true or `Carry` is 0
   (watching the fall); each stop and restart rebases `RailX0`/`RailT0` (`RailDir` kept). Clients: stopped → x = `RailX0`,
   else `Motion.railX(RailX0, RailDir, now − RailT0)`. Leaving the rail mid-pour isn't allowed.
-- **Home:** when the drop slams (or `Trip.HomeMax = 14` s after the last release), the server PivotTos the character to
-  `Layout.Pile.Home` (facing the stairs) and sets `HomeAt`. The client fades out and in (0.15 s) and eases the camera back.
+- **Down = the SLIDE** (owner, decisions.md): at the slam (or `HomeMax 14` s) the server PivotTos you to your deck's mouth, sets
+  `SlideDeck`/`SlideT0` (GameEvent `Slide { deck, t0, time }`); the owner client drives its HRP by `Motion.slidePos(deck, dt)`
+  (`Layout.slide(deck)` = `Models/SlidePath.build`, `Config.Slide.Speed 48`); at `T0 + Motion.slideTime(deck)` the server PivotTos
+  to the exit + `HomeAt` + `Home { at, slide = true }`. **SKIP** = remote `SkipSlide` → the Home teleport to `Layout.Pile.Home`.
 
 ### 1.7 Super Jump (Jump stat)
 - Unlocked at Speed ≥ `Floors[2].Speed` (6); the Jump level starts at 1. `jumpFloors = min(9, 1 + floor(J/5))`.
@@ -94,12 +96,12 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 `abilityNeedsRound = false`; use = KitAction `UseAbility` (kit cooldown); `onAbility` returns false to refuse.
 | id | Price | cd | Effect (server) | Refused when |
 |---|---|---|---|---|
-| `ab_ringslow` | 5K | 120 | warp 0.4 for 20 s (§1.2), Fx `RingSlow` | a slow is active or pending |
-| `ab_hypespark` | 75K | 180 | Hype += 25% of the target, Fx `HypeSpark` | FEVER is active |
-| `ab_luckycup` | 750K | 150 | `charges.lucky = 3` drops with jackpot ×2; attribute `Lucky` = true | already has charges |
-| `ab_ballburst` | 5M | 90 | the next pick-up carries ×2 | already pending |
-| `ab_megasplit` | 50M | 600 | the next drop splits (§1.4) | already pending |
-Charges aren't saved; cooldowns live in the kit (reset on rejoin). Abilities survive Supersize (shop items).
+| `ability_ringslow` | 5K | 120 | warp 0.4 for 20 s (§1.2), Fx `RingSlow` | a slow is active or pending |
+| `ability_hypespark` | 75K | 180 | Hype += 25% of the target, Fx `HypeSpark` | FEVER is active |
+| `ability_luckycup` | 750K | 150 | `charges.lucky = 3` drops with jackpot ×2; attribute `Lucky` = true | already has charges |
+| `ability_ballburst` | 5M | 90 | the next pick-up carries ×2 | already pending |
+| `ability_megasplit` | 50M | 600 | the next drop splits (§1.4) | already pending |
+Charges aren't saved; the kit keeps ONE cooldown per player (the used ability's), reset on rejoin. Survive Supersize.
 
 ### 1.10 Co-op events
 - **Hype → FEVER:** each slam adds `min(5, 1 + floor(M/6))` to `Hype`; `HypeTarget = 12 × players` (12..120). At the
@@ -139,6 +141,7 @@ World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
 | `Upgrade` | function in | `{enum ballValue/pegBonus/binPower/ringReach}`, `{int 1..1000}` | Buys up to `count` levels it can afford (1000 = BUY MAX); at least one must fit. 6/s, burst 10. → `{ ok, reason?, level, bought, balance }` |
 | `SuperJump` | function in | none | §1.7. 4/s, burst 4. → `{ ok, reason?, to? }`. Reasons: locked, pad, top, cooldown, busy |
 | `Train` | event in | `{int 0..12}` | 0 = stop; else §1.8. 2/s, burst 4 |
+| `SkipSlide` | event in | none | only while riding (SlideDeck > 0) → Home teleport. 2/s, burst 2 |
 | `Supersize` | function in | `bool` | `false` = preview (cost, keeps). 1/s, burst 2 |
 | `GameSync` | function in | none | 2/s. → `GameState` |
 | `GameEvent` | event out (one) | `(name, payload)` | §4.4 |
@@ -155,7 +158,7 @@ Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction =
 `LiveBalls`, `Hype`, `HypeTarget`, `FeverEndsAt`, plus the kit's `KitPhase*`.
 **Player, public:** `Carry`, `Deck` (0..10; deck = floor), `RailT0`, `RailX0`, `RailDir`, `Pouring`, `Busy`, `HomeAt`,
 `JumpT0`, `JumpFrom`, `JumpTo`, `JumpSide` (−1 W / 1 E), `Station` ("" / Run / Lift / Jacks), `StationId`, `BallSkin`,
-`BallTrail`, `BallTier`, `Supersize`, `TopFloor`, `Lucky`. Removed: `SlideT0`, `SlideDeck`.
+`BallTrail`, `BallTier`, `Supersize`, `TopFloor`, `Lucky`. `SlideDeck` (0 = not riding), `SlideT0`.
 
 ### 4.2 `GameState` (GameSync + GameEvent `State`; private to its owner)
 ```lua
@@ -216,7 +219,7 @@ The plaza is at y 0; the machine faces +Z (south); spawn ≈ (0, 3, 70). Board x
 buildDropRail(k), buildStairs(side), buildJumpPad, buildBallPile, buildMegaBall(tier), buildCarryStack(n, tier),
 buildFloorBand(k), buildFloorBanner(k), buildTreadmill, buildGymStation, buildJacksMat, buildAbilityStand,
 buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildHalo, buildTicketFountain`, plus scenery.
-`buildSlide` and `SlidePath` are **deleted**. The cup gets no lid: other balls pass behind it.
+`Models/SlidePath` (one helix, an entry per deck, exit by the Pile) and `buildSlide` are BACK (owner). The cup gets no lid: other balls pass behind it.
 
 ## 6. Locked geometry and numbers (`Layout` / `Config`)
 - **Floors** `Config.Floors[k] = { Name, Y, Mult, Speed, Gem }`, `SpawnY = Y + 2.5`, first-visit reward `500 × 4^(k−2)`:
@@ -283,7 +286,7 @@ the (no-op) migration once. Saved on leave and every 60 s (Store autosave).
 | `src/server/Game/Upgrades.luau`, `Stats.luau`, `Tutorial.luau` | gameplay-engineer | BUY MAX / ringReach; Floor leaderstat; rev 4 tutorial |
 | `src/server/Game/Session.luau` **new** | gameplay-engineer | The headless pacing bot (tests only, §10) |
 | `src/shared/Config`, `Layout`, `Motion`, `Formula`, `Wire`, `Sim/*` (incl. `Sim/Batch`), `CarryPose` | gameplay-engineer | §1, §4.3, §6, §10; `Batch` = pure drops/trips/arrive stats |
-| `src/shared/StationPose.luau` **new** | gameplay-engineer | Pure Motor6D poses for Run / Lift / Jacks |
+| `src/shared/StationPose.luau` **new** | ui-engineer (client-only visual) | Pure Motor6D poses for Run / Lift / Jacks |
 | `src/shared/Theme.luau` | art-director | Gems, height bands, tiers |
 | `src/shared/Content.luau` | game-designer | Every string (floors, gems, abilities, toasts, goals) |
 | `src/shared/AudioIds.luau`, `audio/*` | audio-composer | Gem chimes, split bloop, jump, stations, FEVER layer, music |
@@ -323,7 +326,7 @@ Test.jump(h, fromFloor, side?): { ok, reason?, to? }          Test.train(h, stat
 Test.useAbility(h, id): (boolean, string?)                    Test.supersize(h, confirm): { ok, reason?, level? }
 Test.upgrade(h, id, count?)  Test.grant(h, n)  Test.setLevel(h, "strength"|"speed"|"jump", level)  Test.setTutorial(h, n)
 Test.setRing(k, x, dir)  Test.setCup(x, dir)  Test.warp(lead, duration, factor)  Test.golden(on)  Test.setHype(n)
-Test.leave(h)  Test.liveBalls()  Test.outbox(h, name?)  Test.ballBytes(h)  Test.P(h)  Test.busyCup(s)  Test.shiftMachine(dt)
+Test.leave(h)  Test.liveBalls()  Test.outbox(h, name?)  Test.ballBytes(h)  Test.P(h)  Test.busyCup(s)  Test.shiftMachine(dt)  Test.skip(h)
 Test.session(o: { minutes, seed?, walk: "anchors"|number?, jump: boolean?, afkShare: number?, policy: "now"|"line"? }):
 	{ unlockAt: { number }, upgradeAt: { number }, supersizeAt: number?, jumpAt: number?, trips: { [floor]: number },
 	  tripSec: { [floor]: number }, jackpots: number, levelUps: { number }, newEvery: number (max gap in s) }
@@ -381,18 +384,13 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
    lockstep (rings, bin labels, drop line). This is the first playable Saved build.
 4. The roll and the dash, with the client's "THE CUP IS COMING!" moment.
 5. Tutorial rev 4.
-**Deleted here:** the slide (SlidePath, Slides, slidePos, Config.Slide, SlideT0/SlideDeck, client following), LINED UP
-(cupState, park, linedUp, goldWindow, lanes, ring moves), OpenChance/kick-out/Kicked, Pay.Gold, StackBonus, the
-tutorial gates on trips 2-4, the MaxCarry/StrengthMax/SpeedMax caps, the M1 tests built on them (QA 30, 85; GE 20, 40 rewritten).
-**4B-2 Stats and abilities:** the Jump stat + Super Jump + pads live, 12 stations + StationPose + the `Train` remote,
-Kit Shop with skins, trails and 4 abilities (Ring Slow + warp, Lucky Cup, Ball Burst, Mega Split), the 3 stat bars.
-**4B-3 Events, prestige, polish:** Hype/FEVER + Hype Spark, Golden Hour (Rounds), Supersize, Daily, Social,
+**Deleted:** LINED UP, OpenChance/kick-out, Pay.Gold, StackBonus, trip 2-4 gates, the carry/stat caps, their M1 tests.
+**4B-2 (server built, GE 16):** Super Jump + pads, 12 stations + `Train`, Kit Shop skins/trails + 5 abilities, Hype/FEVER, the slide.
+**4B-3 Events, prestige, polish:** Golden Hour (Rounds), Supersize, Daily, Social,
 NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally colours, music, store art.
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
-1. **Ring heights:** the GDD's `Y − 12` sits on peg rows. Resolved: mid-gap (34, 58, `Y − 11`).
-2. **Shaft rows:** GDD "2 rows" vs style "one kicker row". Resolved: 2 sparse rows (9 pegs) + 1 kicker pair per shaft.
-   That keeps falls near-straight so the drop line predicts rings, and every hit scores.
+1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
 3. **Jackpot delivery** (accepted): a re-steer can't reach a cup 96 studs away; the drop-open roll + cup **dash** (§1.5).
 4. **Tutorial "no waits"** (accepted): steering reaches ±10 studs at Low; trips 1-2 hold the first ball ≤ 10 s (§8).
 5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. The int64 sinks are clamped (§1.12); Format goes to Qi.
