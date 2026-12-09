@@ -38,3 +38,7 @@ I want to make the more addictive- do what you need to do to achieve this."
 6. **Bin multipliers shown on the bins** at the bottom, updating as you upgrade.
 7. **Shop abilities (about 5),** bought with Tickets, e.g. temporarily slowing the rings and the jackpot. The final and most expensive one (millions of Tickets): each ball doubles per peg hit on the way down. **Tools** (speed coil, jump coil) are ON HOLD (possible Robux later).
 8. **"Make it more addictive: do what you need to do."** The Producer and team have a free hand.
+
+## Owner note on the stairs, 2026-12-09 (verbatim)
+"i like the redesign of the yellow stairs, i think its good how its easier to climb especially for the first floor. The stairs look like they get broken up as they approach the second, so just keep an eye on it"
+→ Keep the straight, easy stair style (and mirror it on both sides). **4B must-fix for the world-builder:** the stairs look broken or discontinuous between floor 1 and floor 2. Every flight and landing must read as one continuous staircase up to the top floor. QA and the review check this with a stairs render.

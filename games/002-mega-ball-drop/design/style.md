@@ -13,14 +13,15 @@ lawn. Daylight everywhere; the dark cabinet face is the only "night" so the neon
 | `Cabinet` | 58, 40, 130 | Machine body, side towers, crown. Deep violet so it silhouettes against the sky. |
 | `Backboard` | 22, 20, 54 | Playfield back panel, UI panels. The dark stage every glow sits on. |
 | `Peg` | 120, 235, 255 | Pegs at rest (SmoothPlastic). Flash to `Flash` white Neon on hit. |
-| `Pink` | 255, 64, 160 | Trim, bin dividers (Neon), the Slide, the DROP button. The "arcade" accent. |
-| `Gold` | 255, 200, 40 | Gold Ring, gold ball, Jackpot Bin, Tickets. **Reserved for value; never decor.** |
-| `Stairs` | 255, 150, 50 | Stair treads, Ball Pile ring, arrows. Orange = "go up this way". |
+| `Pink` | 255, 64, 160 | Trim, bin dividers (Neon), the DROP button, Strength. The "arcade" accent. |
+| `Gold` | 255, 200, 40 | Golden ring, gold ball, Jackpot Bin, Tickets. **Reserved for value; never decor.** |
+| `Stairs` | 255, 150, 50 | Stair treads, Ball Pile ring, arrows, Speed. Orange = "go up this way". |
 | `Plaza` | 248, 234, 206 | Plaza tiles (alt tile `PlazaAlt` 236, 214, 180). Warm, light, calm. |
 | `MegaBall` | 250, 250, 255 | The default Mega Ball (pearl white); skins and Supersize tiers recolour it. |
 
 Support tokens (scenery, never on gameplay pieces): `Grass` 110, 205, 120; `GrassDark` 80, 170, 105; `Hill` 130, 175,
-215 (distant, cool blue); `TreeTrunk` 150, 100, 70; `Cloud` 255, 255, 255; `Metal` 190, 200, 220; `Flash` 255, 255, 255.
+215 (distant, cool blue); `TreeTrunk` 150, 100, 70; `Cloud` 255, 255, 255; `Metal` 190, 200, 220; `Flash` 255, 255, 255; `Moon` 225, 225, 240; `MoonShade` 180, 180, 205; `Mint` 90, 230, 170
+(Jump); `Violet` 170, 90, 255 (Abilities).
 Rule (art-director lesson): scenery stays cool or neutral, so warm/neon colours only mean "gameplay".
 
 ### Prize Bin colours (11 bins, edge to centre, symmetric)
@@ -32,9 +33,9 @@ Values are the game-designer's; colours follow tier index, so a rebalance never 
 
 ## Materials (4)
 - **SmoothPlastic:** everything by default (low-poly toy look; no textures).
-- **Neon:** only for things that *mean something*: bin dividers, bin value strips, the Gold Ring, the drop line, the
+- **Neon:** only for things that *mean something*: bin dividers, bin value strips, the gem rings, floor stripes, the drop line, the
   ×1,000 sign, the Hype Meter fill, a peg *while flashing*. Never more than ~10% of the visible frame at rest.
-- **Metal:** the Drop Rail track, stair handrails, Ball Pile bowl rim.
+- **Metal:** the Drop Rail tracks, stair handrails, Ball Pile bowl rim, gym bars.
 - **Glass:** the playfield front pane only (Transparency 0.9, `Peg` tint), so balls stay in and the camera sees through.
 
 ## Lighting and atmosphere (preset `Theme.Lighting.Base`)
@@ -55,31 +56,66 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
 - Round things are only gameplay (balls, pegs, ring); everything structural is boxy. Players learn "round = play".
 - The cabinet reads as one shape from 300 studs: a tall violet box, a pink-trimmed crown, a bright bin row at its feet.
 
-## The giant machine
-- **Cabinet** (contract §5, §12): 134 W outer (110 playfield + two 12-wide towers) × 126 H with the crown × 16 D,
-  front facing the plaza (south). Towers in `Cabinet`, a 3-stud `Pink` Neon trim frame round the playfield, a
-  `Backboard` back panel. The **crown** above y 117: a chunky wedge roof, a `TitleSign` "MEGA BALL DROP" (Kit
+## The giant machine (10 floors, Gate C)
+- **Cabinet:** 134 W outer (110 playfield + two 12-wide towers) × **about 263 H** to the top deck, plus the crown (~12)
+  × 16 D, front facing the plaza (south). Towers in `Cabinet`, a 3-stud `Pink` Neon trim frame round the playfield, a
+  `Backboard` back panel. The **crown** sits on At the Top: a chunky wedge roof, `TitleSign` "MEGA BALL DROP" (Kit
   NeonSign, Gold text) and 6 chase bulbs (Balls, Neon, cycling Pink/Gold).
-- **Pegs:** 124 Cylinders Ø1.6 × **6 long** (the full channel), axis Z, `Peg` SmoothPlastic, 10 apart in a row, rows 8
-  apart (y 110 → 14). The 12 side kickers match the pegs. Hit: Neon `Flash` white for 0.08 s, then tween back to `Peg`
-  over 0.25 s. In a combo of 25+ the flash tints to the ball's trail colour (the storm "paints" the board).
-- **Prize Bins:** 11 slots, 10 wide, at the bottom: `BinN` coloured floor slab + Neon `Pink` dividers (6 tall) + a
-  SurfaceGui value strip ("×25") in FredokaOne, white with `Backboard` stroke. Landing: the strip pulses Neon for 0.3 s.
-- **Gold Ring** (advisor ruling, overrides the contract's flat hoop): an oval that **faces the camera**, 9 wide × at most 5
-  tall, tube at most 0.6 thick (depth 1), in the board plane at **y = 34**, between the peg rows at 30 and 38, so it
-  reads clearly from the front Fall Cam and the balls visibly thread it. 12 Neon `Gold` blocks; CanCollide off. It
-  slides to its new lane over 1.5 s with a white streak; the Gold Ring Size upgrade widens it (height stays ≤ 5). The
-  `RingGuide` beam (Gold, 0.8 transparent) marks its lane up to the rails so players can aim. A ball passing through
-  turns Neon `Gold` with a gold Trail.
-- **Jackpot Bin:** a cup with a **7 opening, 9 outer**, walls y 7..11, drifting along the bin row (x −48..48). `Gold`
-  body, white Neon rim, a PointLight (Gold, range 14), a bobbing "×1,000" BillboardGui. The crown's NeonSign
-  "×1,000 JACKPOT" blinks slowly at rest and fast when the ring lines up with the cup.
-- **Drop Rails:** **three deck rails** (deck tops y 40 / 75 / 115, decks z −57..−49), each a Metal track with an
-  orange carriage feel and 100 studs of travel (x −50..50). Decks 2-3 show a Pink `Lock` bar with a NeonSign until
-  unlocked. The **drop line** (client): a Neon `Gold` thin part from the rail point straight down to the first peg row
-  below it.
-- **Hype Meter:** a 60-stud vertical tube on the right tower: `Backboard` tube, fill is Neon `Pink`→`Gold` gradient,
-  "HYPE" label on top. Full = the whole crown chases and FEVER starts.
+- **Two sections:** the dense bottom board (8 peg rows, floors Low and Mid enter it), then eight **24-stud ring shafts**
+  for floors 3-10, each with **one sparse kicker row**. Exact y values come from `Layout` (advisor entry #3).
+- **Floor bands (how height reads from the plaza):** every floor has a 1-stud Neon stripe in **its gem colour** across
+  both tower fronts at deck height, and a floor sign on each tower face ("4 · EXTRA HIGH", FredokaOne, white on
+  `Backboard`). From spawn the machine reads as a colour-coded tower: gold at the bottom, prism at the top.
+- **Pegs:** Cylinders Ø1.6 × **6 long**, axis Z, `Peg` SmoothPlastic, 10 apart, rows 8 apart. Shaft kicker rows use the
+  same peg look. Hit: Neon `Flash` white for 0.08 s, then tween back over 0.25 s. In a combo of 25+ the flash takes the
+  ball's trail colour.
+- **Prize Bins:** 11 slots, 10 wide: `BinN` floor slab, Neon `Pink` dividers (6 tall), and a **live value label**
+  (`Value` SurfaceGui on the front of each slab, plus a matching tilted label strip on the plinth below the glass,
+  readable from the plaza): "×2" in FredokaOne 90% height, white with a 3 px `Backboard` stroke. On an upgrade the
+  label pops 1.4→1, flashes `Gold` for 0.4 s and a small "▲" rises off it. Landing: the slab pulses Neon for 0.3 s.
+- **Gem Rings, one per floor:** the same model as the old Gold Ring: an oval that **faces the camera**, 9 W × ≤ 5 H,
+  tube ≤ 0.6, depth 1, in the board plane, CanCollide off. Ring k sits in floor k's section (ring 1 at y 34; shaft rings
+  midway up their shaft, ≥ 3 studs clear of the kicker row). Each ping-pongs at its own speed. At rest: Neon at 0.25
+  transparency, a gem nameplate BillboardGui ("RUBY") under it. Ball passes: the ring flashes white 0.1 s and the ball
+  turns Neon `Gold` (threaded ≥ 1 ring) with a Trail in the **last** ring's gem colour. The size upgrade widens rings.
+- **Drop line (client):** a 0.3-wide Neon part from the rail point straight down to the bins. White above the first
+  ring it crosses; every ring whose span it currently crosses lights (Transparency 0, PointLight in its gem colour) and
+  shows a **"×N" tag** (BillboardGui, FredokaOne, gem colour, white stroke) with the running stack count from the top:
+  first crossed ×2, second ×3, and so on. Below the first crossed ring the line turns `Gold`. It updates every frame.
+- **Jackpot Bin:** a cup with a **7 opening, 9 outer**, walls y 7..11, drifting along the bin row. `Gold` body, white
+  Neon rim, a PointLight (Gold, range 14), a bobbing "×1,000" BillboardGui. The crown's "×1,000 JACKPOT" sign blinks.
+- **Decks and Drop Rails ×10:** each deck slab is `Cabinet` violet with a Metal track and a Neon front edge in its gem
+  colour. Locked decks show the **floor-unlock banner** (below). 100 studs of rail travel (x −50..50).
+- **Hype Meter:** a 60-stud tube on the east tower front at ground level: `Backboard` tube, Neon `Pink`→`Gold` fill.
+
+## Height bands: sky → clouds → moon → space → the top (`Theme.Floors[k].Band`)
+The client tweens Lighting (2 s) to the band of the floor the local player is on or above (by HRP y against `Layout`
+deck heights; back to `Sky` at the Pile). Events (Golden Hour, FEVER) only add their tint on top; the band owns ClockTime.
+| Band | Floors | Lighting | Part-built backdrop (world-builder, behind and around the machine) |
+|------|--------|----------|--------------------------------------------------------------------|
+| `Sky` | 1-3 Low, Mid, High | Base (ClockTime 14) | plaza, trees, hills, 6 low clouds |
+| `Clouds` | 4-5 Extra High, Really High | ClockTime 14, Atmosphere Density 0.1, Color 170, 210, 255 (deeper blue) | a **cloud deck** at y ≈ 140: 20-25 flat white low-poly Block/Wedge clusters in a ring 150-400 studs out; the machine pokes through it |
+| `High` | 6-7 Crazy High, Sky High | ClockTime 16.5, Density 0.05, Color 150, 170, 255, Saturation 0.25 | the cloud deck below you; 4 high wisps |
+| `Moon` | 8 Over the Moon | ClockTime 18.6, Brightness 1.6, Color 140, 120, 220, Tint 230, 220, 255 | **the Moon**: a 60-stud Ball (`Moon` 225, 225, 240, SmoothPlastic) with 5 crater Balls (`MoonShade`), 350 studs north-east at y ≈ 300, so it rises beside the cabinet |
+| `Space` | 9 In Space | ClockTime 0.5, Brightness 0.8, Ambient 90, 90, 140, Sky StarCount 5000, Atmosphere Density 0 | 60 small Neon star Balls (Ø1-2, white/`Peg`) on a dome 300-500 out above y 220, 2 ringed planets (Ball + flat Cylinder ring, `Violet`/`Pink`) |
+| `Top` | 10 At the Top | Space + Bloom 0.9, Tint 255, 240, 220 | the crown glows; a `Gold` Neon halo ring (16 Blocks) circles the crown |
+Built-in Sky only (default stars and moon are Roblox's own sky, no uploaded textures). Every backdrop piece is
+anchored, CanCollide/CanQuery off, and outside the playfield's camera line so it never hides balls.
+
+## The 10 gems (`Theme.Gems[k]`, floor k). Names are proposals; the game-designer's names win, colours stay by index.
+| k | Floor | Gem | Ring colour | Material / extra |
+|---|-------|-----|-------------|------------------|
+| 1 | Low | Golden | 255, 200, 40 | Neon |
+| 2 | Mid | Emerald | 40, 220, 110 | Neon |
+| 3 | High | Ruby | 240, 30, 70 | Neon |
+| 4 | Extra High | Obsidian | 30, 20, 45 body + 255, 70, 200 inner edge | SmoothPlastic body, Neon inner rim (two-tone so it reads on the dark board) |
+| 5 | Really High | Diamond | 215, 250, 255 | Neon + white Sparkles on the nameplate part |
+| 6 | Crazy High | Sapphire | 40, 110, 255 | Neon |
+| 7 | Sky High | Amethyst | 170, 80, 255 | Neon |
+| 8 | Over the Moon | Moonstone | 200, 210, 255 | Neon, slow pulse 0.1-0.35 transparency |
+| 9 | In Space | Opal | cycles 255, 120, 200 ↔ 90, 230, 255 (4 s) | Neon, client colour tween |
+| 10 | At the Top | Prism | full hue cycle (3 s) | Neon, client colour tween |
+Each gem differs in hue *and* order of value, so the chain of tags on the drop line reads like a ladder.
 
 ## Fall visual effects (client only; stages follow the pitch's fall)
 | Stage | Trigger | Vignette (ImageLabel-free: 4 edge Frames with UIGradient) | Screen / world |
@@ -88,6 +124,7 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
 | Fall | combo 1-24 | cyan 0.8 | peg flash white + 4-spark burst (default sparkle, trail colour→white, 0.25 s) |
 | Hot | combo 25-49 | `Pink` 0.7, pulses per ladder step | flashes take the trail colour; Bloom 0.5→0.8; shake 0.15 |
 | Blazing | combo 50+ | `Gold` 0.6, pulses | Saturation +0.2; spark bursts 6; shake 0.3 |
+| Ring pass | a ball threads ring k | — | 0.1 s edge flash in that gem's colour (0.8 transparent), pop "RUBY ×3" near the ring, combo ladder +1 step |
 | Last rows | lowest ball in last 3 rows | tightens 0.5 | 0.4 s dolly in, Contrast +0.1 |
 | Bin reveal | each landing | none | a 0.12 s edge flash in that bin's `BinN` colour (0.75 transparent) |
 | Total slam | last ball lands | clears | 0.15 s `Flash` white→`Gold` full-screen flash at 0.6, shake 0.5, ticket burst |
