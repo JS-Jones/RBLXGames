@@ -1,400 +1,387 @@
-# Tech contract: Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
+# Tech contract rev 4 (4B full game): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
 
-Inputs: `design/owner-notes.md` (binding), `gdd.md`, `sheet.md`, `style.md`. Numbers live in `src/shared/Config.luau`;
-geometry lives in `src/shared/Layout.luau`. Both are pure data that every agent reads. Nobody hard-codes a number.
+Inputs: `owner-notes.md` (Gate C + stairs note, binding), `gdd.md` rev 4, `sheet.md`, `style.md`, `advice.md` #2-#3.
+Numbers live in `src/shared/Config.luau`, geometry in `src/shared/Layout.luau` (pure data, nobody hard-codes them).
+Kept from the M1 contract and proven at Gate C: the server 2D sim + path replay (§1.1), the client-side carry pose,
+the rail driven by server time, Best Drop via `Score.commitBest`, one Kit Clock, the 4 ms sim budget per frame.
 
 ## 1. Key decisions
+### 1.1 Ten floors in one sim (kept: server pre-computes 2D paths, every client replays them)
+- **Board:** x −55..55, y 0..272, plane z −60 (channel −63..−57). A dense **bottom board** (8 rows) plus 8 **ring shafts**
+  (floors 3-10, 24 studs each, 2 sparse rows). Every floor spawns its balls at `Y + 2.5`, in the channel.
+- **Terminal speed:** free flight now caps at `Sim.MaxFall = 60` (advisor MaxSpeed 60). When vy reaches −60 the sim emits
+  a **Cruise** event (kind 12, replaces Kicked) and the ball moves linearly (no gravity) until its next contact.
+  `Motion.sample` treats kind 12 as `x + vx·dt, y + vy·dt`. Contacts still clamp speed at `MaxSpeed = 60`.
+- **Budgets:** `MaxEvents 120` (then Settle), `NudgeAt 4` s stuck, `SettleAt 14` s alive. Target: fall from At the Top
+  p95 ≤ 10 s, top-floor sim ≤ 3 ms/ball on the server, `FrameBudgetMs 4` unchanged.
+- **Wire fix (real bug):** i16 positions at 1/200 stud overflow above y 163.8. New scales: **position 1/100 stud**
+  (±327), **time u16 at 1/2000 s** (32.7 s ≥ SettleAt, ±0.25 ms), velocity 1/200, accel 1/100. Header layout in §4.3.
 
-### 1.1 Ball physics: server-precomputed 2D paths, replayed on every client (no physics parts)
-| Option | Feel | Cost at 120 balls | Exploit safety | Verdict |
+### 1.2 Machine time: one pure clock for every mover (rings, cup), with the server-wide time warp
+`Motion.tau(a, t) = (t − MachineT0) − WarpLost − (1 − SlowFactor) · clamp(t − SlowFrom, 0, SlowUntil − SlowFrom)`.
+- Rings and the cup move in machine time τ, so **Ring Slow** (SlowFactor 0.4, 20 s) slows all of them for everyone.
+  Starting a new slow first folds the finished one into `WarpLost`. Two at once: refused (no cooldown spent).
+- A slow starts `Config.Warp.Lead = 1.5` s after activation ("SLOW-MO!" countdown), so balls released in that time are
+  already simulated against it. Balls released earlier keep their ring results (the burst is drawn at the ball).
+  QA measures the mismatch (§11 test 6).
+- **Golden Hour** widens rings ×1.5 between `GoldenFrom` and `GoldenUntil`. They're set when the kit Lobby phase begins
+  (= `KitPhaseEndsAt`, 240 s ahead), so every sim knows the window in advance.
+
+### 1.3 Gem rings (pure, no replication per frame)
+- Ring k (1..10): centre y = `Layout.Rings[k].Y`, ping-pong over x −45..45 at `4 + 0.6(k−1)` studs/s in τ, start phase
+  `Config.Rings[k].X0/Dir` (spread so they drift in and out of line). `Motion.ringX(k, τ)`. Ø 9 (radius 4.5).
+- **Pass test (sim):** the first time a ball's centre crosses ring k's y going down, it threads if
+  `|x − ringX| ≤ 4.5 · golden(1.5) + reach`, where reach = the owner's Ring Reach `0.4 · (L − 1)`. Recorded as a
+  `RingPass` event (kind 5, id = k). A floor-k ball can thread rings k..1. `rings = n` → pay ×(1 + n); n ≥ 1 = **gold**.
+
+### 1.4 Unlimited balls: weighted representatives
+- `Carry` = N = `balls(Strength)` (× 2 with Ball Burst). Pouring releases **M = min(N, 24)** balls at 8/s (≤ 3 s).
+  `Formula.weights(N, M)`: each ball gets `floor(N/M)`, the first `N mod M` get +1 (Σw = N exactly).
+- Every payout of a ball is × w. **Mega Split:** that drop's balls double w per scoring hit, at most 6 times (×64).
+- Caps: 24 live per player, 120 per server, shared round robin (unchanged). `Carry` decrements by each ball's w.
+
+### 1.5 The jackpot: one roll per drop, delivered by the cup "dash"
+- When a drop opens (its first ball), the server draws ONE uniform `u` for that drop and fixes
+  `pMult` = Golden Hour ×2 · Lucky Cup ×2. As each ball is simulated (unsteered), it is the **jackpot ball** if
+  `u < Formula.jackpotP(n_ball, pMult)` and the drop has no jackpot yet. `jackpotP(n) = min(cap, 0.01 · n · pMult)`, cap 0.10
+  (0.20 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
+- **Delivery (proposal, `Config.Cup.Dash = true`):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out).
+  The server schedules a **dash**: the cup leaves its drift at `DashSpeed 60`, waits under the ball's natural landing x,
+  then glides back. Every client sees "THE CUP IS COMING!". The ball is then re-simulated with the open cup (same seed:
+  identical above the bin row) plus a small steer search (gains 14-60, bottom 3 rows only, ≤ 8 sims spread over frames).
+  Accepted when it lands in the cup with `rings ≥ n`. One dash at a time per server. While the cup is busy, or if the
+  search fails, the jackpot carries to the player's next eligible gold ball (this drop, else the next drop). `Dash = false`
+  falls back to the GDD's steering only (gains up to 130, which looks fake on Low).
+- **Pay:** `(BallValue + hits·PegValue) × BinPower × floor× × (1+n) × 1000 × w × Supersize × FEVER × friends`
+  (no bin). **Near miss:** a gold ball (not the jackpot ball) landing within 6 studs of `cupX` → "SO CLOSE!".
+
+### 1.6 Trips: pick-up, both staircases, decks, rail, teleport home (the slide is deleted)
+- **Pick-up:** HRP within `Pile.Reach` of `Layout.Pile.Center`, below `Pile.MaxY`, Carry 0, not on a deck, not jumping,
+  not on a station → `Carry = N`. This starts a new trip and resets the climb counter `tripMaxY`.
+- **Climb counter:** a 10 Hz HRP sample. Only new max height this trip counts, and each 0.1 s gain is capped at
+  `0.1 · WalkSpeed + 1`. A Super Jump credits its full height (§1.7).
+- **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor beyond your Speed →
+  toast "SPEED 14" + PivotTo that side's landing `Bounce[side]`. Unlocked and `tripMaxY ≥ Y − DeckSlack` → on the rail:
+  `Deck = k`, `RailX0 = ±50` (the entry end), `RailDir` toward the centre, `RailT0 = now`.
+- **Pour:** the server pours at its own `Motion.railX`. Leaving the rail mid-pour isn't allowed; the stack empties first.
+- **Home:** when the drop slams (or `Trip.HomeMax = 14` s after the last release), the server PivotTos the character to
+  `Layout.Pile.Home` (facing the stairs) and sets `HomeAt`. The client fades out and in (0.15 s) and eases the camera back.
+
+### 1.7 Super Jump (Jump stat)
+- Unlocked at Speed ≥ `Floors[2].Speed` (6); the Jump level starts at 1. `jumpFloors = min(9, 1 + floor(J/5))`.
+- **Pads:** `Layout.Pads[side][f]` for side W/E and f 0..10 (0 = the stair foot). The `SuperJump` remote: the server checks
+  that the HRP is on a pad right now, target `to = min(f + jumpFloors, topUnlocked)` > f, 0.8 s since the last jump, and not
+  on a rail, a station or mid-jump. It sets `JumpT0/JumpFrom/JumpTo/JumpSide`. The owning client flies its own HRP along
+  `Motion.jumpPos(side, from, to, dt)` (a 1.0 s arc); at T0 + 1.0 the server PivotTos it onto the target pad
+  (authoritative) and credits `tripMaxY`, Jump XP `15 × floors`, and Strength XP for the height if carrying.
+  No Speed XP. A death mid-jump clears it (respawn at the plaza; the stack returns).
+
+### 1.8 AFK stations (Treadmill = Speed, Weight Bench = Strength, Jumping Jacks = Jump)
+- 12 stations (`Layout.Stations[id]`, ids 1-12, kind "Run" | "Lift" | "Jacks"). Start: the station's `TrainPrompt`
+  (server `Triggered`, HoldDuration 0.5) or `Train(id)`. Refused if occupied, carrying, on a deck, or Jacks while Jump is
+  locked. The server PivotTos the HRP to the station's `Stand` and sets `Station`/`StationId`. Clients pose it
+  (`Shared/StationPose`). Stop: `Train(0)`, moving more than 3 studs from `Stand` (1 Hz check), a pick-up, or death.
+- XP: `max(2, topFloorY / 40) × (1 + 0.5·S)` per second, credited each second. No Tickets. Daily `afk` counts the seconds.
+
+### 1.9 Abilities = Kit Shop items (kind "ability"), effect in `Game/Abilities`
+`abilityNeedsRound = false`; use = KitAction `UseAbility` (kit cooldown); `onAbility` returns false to refuse.
+| id | Price | cd | Effect (server) | Refused when |
 |---|---|---|---|---|
-| Server Parts, network owner nil | Replication jitter at 20-60 Hz, worst exactly in the camera close-up; Touched misses at speed; stuck balls are real | 120 assemblies + Touched on the server, and streams CFrames to every client | Good | No |
-| Client physics, server checks | Best | Cheap | Payouts can't be trusted | No |
-| **Server 2D sim → path events → clients replay** | **60 fps on every client with zero jitter; exact peg hits for plinks and flashes** | One pure sim per ball at release (about 1 ms); a few hundred bytes per ball | **The server knows the bin and the pay before the client sees the ball** | **Chosen** |
+| `ab_ringslow` | 5K | 120 | warp 0.4 for 20 s (§1.2), Fx `RingSlow` | a slow is active or pending |
+| `ab_hypespark` | 75K | 180 | Hype += 25% of the target, Fx `HypeSpark` | FEVER is active |
+| `ab_luckycup` | 750K | 150 | `charges.lucky = 3` drops with jackpot ×2; attribute `Lucky` = true | already has charges |
+| `ab_ballburst` | 5M | 90 | the next pick-up carries ×2 | already pending |
+| `ab_megasplit` | 50M | 600 | the next drop splits (§1.4) | already pending |
+Charges aren't saved; cooldowns live in the kit (reset on rejoin). Abilities survive Supersize (shop items).
 
-- The board is a plane (a 6-stud channel between the back wall and the glass), so the fall is 2D. `Shared/Sim` (adapted
-  from 001's `Sim` + `Sim/Collide`) runs a fixed 1/240 s step with **exact ballistic integration**
-  (`p += v·dt + ½·a·dt²`). Between two contacts a ball's motion is a closed-form parabola.
-- The sim records an **event** at every contact: `{ t, x, y, vx, vy, ax, kind, id }`. A client rebuilds the position at
-  any time from the last event analytically, with no drift and no divergence. The client's ball lands in exactly the bin the server paid.
-- **Other players' balls:** the same `Balls` message goes to everyone. Every client renders every live ball (pooled Parts,
-  `workspace:BulkMoveTo`), so you can watch the other storms while you climb or shop. Only your own balls drive the camera, tally and screen effects.
-- **Timing:** clients render at `GetServerTimeNow() − Config.Net.RenderDelay (0.12 s)`, so a ball never pops in mid-air.
-  A pour's **first ball is sent immediately** (not batched). A path that arrives late plays from event 0 and catches up
-  to real time within 0.3 s (time-scaled), never skipping. On load, a joining player gets every live `BallMsg`.
-- **Server cost:** sims are queued and run across frames with a budget of about 4 ms per frame (`Config.Sim.FrameBudgetMs`). The tutorial search
-  (≤ 32 sims) is spread over frames too, never in one frame. QA measures ms per ball in test 1.
-  The owner's stack pops locally the moment DROP is held, so the input feels instant.
-- **Wins:** stuck balls become a sim rule (a nudge event at 6 s, then settle at 10-15 s), never a physics bug. The tutorial
-  steering is just a search over seeds or steering gains. QA can run 10,000 drops headlessly in seconds to tune the jackpot rate.
-  There's no ball-ball or ball-player collision, which the GDD already specifies.
+### 1.10 Co-op events
+- **Hype → FEVER:** each slam adds `min(5, 1 + floor(M/6))` to `Hype`; `HypeTarget = 12 × players` (12..120). At the
+  target: `FeverEndsAt = now + 30`, Hype = 0, nothing accrues during FEVER. Balls **released** during FEVER pay ×2
+  (fixed in the BallMsg at release). Fx `Fever`.
+- **Golden Hour = Kit Rounds** (lobby 240 incl. countdown 5, round 60, results 5, minPlayers 1, entry auto, earlyEnd none).
+  `onRoundStart`: `GoldenHour = true`, ServerJackpots = 0. `onRoundEnd`: Fx `GoldenEnd { jackpots }`. Kit Score round
+  totals and Currency payout are 0 by config (perPoint 0, minimum 0, winBonus 0). The client **doesn't mount** Kit
+  Results or Podium (no winner screen).
 
-### 1.2 The carry: a procedural Motor6D pose on every client, with a client-rendered stack
-- `Shared/CarryPose.transforms(rig, t, carry)` returns Motor6D `Transform` CFrames: both upper arms up about 165°,
-  elbows bent about 35°, hands touching the ball's lower sides. It covers R15 (`LeftShoulder/RightShoulder/LeftElbow/RightElbow`) and
-  R6 (`Left Shoulder/Right Shoulder`). It adds a ±3° walk bob.
-- Every client applies the pose to **every** character whose player has `Carry > 0`, in `RunService.PreSimulation`,
-  after the Animator, so legs still walk. `Transform` doesn't replicate, which is why each client poses every character.
-  There's no animation asset and nothing to upload.
-- The stack (up to 6 balls, 0.9× each, with a "×N" badge beyond 6, sway, and the Supersize size and tier) is client-local Parts positioned from the
-  Head every frame. The server places nothing on characters, so there's no welding and no physics mass.
+### 1.11 Supersize (prestige)
+`Supersize(true)`: loaded, not carrying, on no deck or station, balance ≥ `50M × 5^S`. Spend the whole balance, reset
+upgrades to 1 and Strength to {1, 0}, S += 1. Speed, Jump, floors, visited flags, shop, Best and streak are kept.
+Bonus `1 + 0.5·S` on Tickets and on all training XP. Public `Supersize` (name-tag badge) and `BallTier = min(S, 5)`. Fx `Supersize`.
 
-### 1.3 Decks, the Drop Rail and the slide: server time plus a formula, with the client moving its own character
-- **Entering a deck:** the server polls each carrying player's HRP against the `Layout.Decks` zones at 10 Hz (no Touched).
-  Entry is allowed only if this trip's capped climb counter (§6 Training) has reached that deck's height − 2, so teleports and flings don't count.
-  When an unlocked player enters, the server sets `Deck`, `RailT0`, `RailX0` and `RailDir`. From then on the rail position is the pure
-  `Motion.railX(RailX0, RailDir, now − RailT0)`, a 14 studs/s ping-pong over x −50..50.
-- **Pouring:** the server pours at its **own** `railX(now)`. Client positions are never trusted.
-- **Moving the character:** the owning client drives its own HRP to the rail pose every PreSimulation (unanchored, `PlatformStand`,
-  CFrame plus AssemblyLinearVelocity). The character is client-owned, so other players see it slide smoothly.
-- **The slide:** when the stack is empty, the server sets `SlideT0` and `SlideDeck`, and the client follows
-  `Motion.slidePos(deck, t)` along `Layout.Slides[deck]`. At the end the server `PivotTo`s the character to `Layout.SlideExit`
-  (the authoritative finish) and clears the attributes.
-- **A locked deck:** the bar is visual only. A locked player who steps onto a deck gets a toast and is moved back to `Layout.Decks[d].Bounce`.
-- **The Gold Ring and Jackpot Bin:** neither is a physics object. Both are pure functions of server time and a few workspace
-  attributes (§4). Each client moves its own copy every frame, and the server sim queries the same functions.
-  That keeps every client in sync with no per-frame replication.
+### 1.12 Leaderstats and boards
+`Game/Stats` owns the IntValues **Tickets**, **Best Drop** and **Floor** (the highest unlocked floor number); kit
+leaderstats stay `{}`. Best Drop via `Score.commitBest` (M1 rule kept). The Top-10 **Biggest Drops** wall reads KitState `Top`.
+Every pay is clamped to `Config.Pay.Max = 2^53` (exact doubles), and IntValues are int64.
 
-### 1.4 Best Drop without editing lib/
-`Kit.Score`'s best is the best round score, and `Score.add` only works inside a round. On every slam we do this instead:
-`Store.update(h, d.best = max(d.best, dropTotal))`, then `Score.commitBest(h, force)`.
-`commitBest` re-reads `d.best`, publishes `KitBest` and feeds the memory top 10 and the OrderedDataStore.
-`force` is true at most once per 30 s per player (the ODS budget) and false otherwise. A "best not yet written" flag
-per player forces the write at the next 30 s window and on leave, so no best is ever lost.
-**Leaderstats:** the kit's stat names are fixed ("Coins", "Best"), so `score.leaderstats = {}`. `Game/Stats` makes its own
-`leaderstats` IntValues named **"Tickets"** and **"Best Drop"** and mirrors them on every credit and slam.
+## 2. Reuse
+**Kit** (`Game/KitConfig`): Server/Handles/Store/Clock/Hooks/RateLimit/Net; `Currency` (Tickets, perPoint 0,
+minimum 0, winBonus 0, no maxPerRound); `Score` (`leaderstats = {}`, `live = false`, top `MBD_BestDrop_v1`);
+`Rounds` (§1.10); `Shop` (GDD §10 skins/trails, starter `skin_classic`, the 5 abilities, `onEquip` sets
+`BallSkin`/`BallTrail`); `Daily` (GDD §10 streak + pool: drops, pegs, rings, deep, fever, afk, topfloor; counted with
+`Daily.count`); `Social` (10%/friend, cap 30); `NextGoal` (game sources first, §4.2 `goal`); `Lives`, `Collection`,
+`Podium` off. UI: `Format`, `Feedback`, `Client`, `Shop` (abilities tab), `Daily`; `lib/HudKit`, `lib/Sfx`.
+World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
+**Catalog** (`studio/catalog/001-be-the-pinball.md`): Sim + Collide (already adapted), `World/Sky` + `UI/LightingFx`
+(adapted into the height-band tweener), `Models/Scenery`.
+**New in 4B:** machine time and warp, the 10 rings, weights, the cup dash, Super Jump, stations, abilities, events and
+Supersize.
 
-## 2. Reuse list
-**Kit (`lib/Kit`), configured in `Game/KitConfig.luau`:**
-| Module | Use |
-|---|---|
-| `Server` init, `Handles`, `Store`, `Clock`, `Hooks`, `RateLimit` | Players and fakes, one saved blob (`storeName = "MegaBallDrop_v1"`, game keys in §6), the only clock, rate limits |
-| `Net` | Every game remote (§3); validation and limits come from the spec |
-| `Currency` | name "Tickets", `perPoint = 0`, `minimum = 0`, `winBonus = 0`; the game calls `Currency.credit(h, n, "drop")` |
-| `Score` | `leaderstats = {}`, `live = false`, `top = { store = "MBD_BestDrop_v1", size = 10, refresh = 60, writeEvery = 30 }`; Best per §1.4 |
-| `Rounds` | Golden Hour (M2): `lobby 240, countdown 5, roundTime 60, results 5, minPlayers 1, entry "auto", earlyEnd "none", lateJoin true, lateJoinUntil 60`. The same settings in M1 are inert (attributes only) |
-| `Shop` (M2) | GDD §9 skins and trails, starter `skin_classic`; `onEquip` sets the player attributes `BallSkin`/`BallTrail` (balls, not avatars) |
-| `Daily`, `Social`, `NextGoal` (M2) | GDD §9 pool, 10%/friend with a 30% cap, game goal sources first |
-| `Lives`, `Collection`, `Podium` | Off (`podium = false`; lives and collection are nil) |
-| `UI.Format`, `UI.Feedback`, `UI.Client`, `UI.Shop` (M2), `lib/HudKit` | Numbers, toasts, pops and shake; the kit state cache; the shop panel |
-| `World.Lobby` | The plaza: `include = { EntryPad = false, Podium = false, Walls = false, Collection = true }`, origin (0, 0, 10), size (180, 130), Theme floors. `CollectionStand` is repurposed as the **UpgradeBooth** (§5) |
-| `World.NeonSign`, `World.Util` | TitleSign, the "×1,000 JACKPOT" sign, deck signs and lock bars; every part |
-| `lib/Sfx` | Every sound, by `AudioIds` names; a missing ID stays silent |
-
-**Catalog (`studio/catalog/001-be-the-pinball.md`):**
-| 001 element | Use here |
-|---|---|
-| `src/shared/Sim/init.luau`, `Sim/Collide.luau` | **Adapted** into `Shared/Sim` (circle and capsule colliders, the broadphase grid, the fixed step); no flippers, plus path events |
-| `src/shared/Sim/Checks.luau`, `Sim/Bot.luau` | Adapted into `Sim.stats` (batch drops for QA) |
-| `src/shared/Layout.luau` | Pattern: all geometry as data |
-| `src/server/World/Sky.luau`, `client/UI/LightingFx.luau` | Adapted (world-builder / ui-engineer) to apply `Theme.Lighting` presets |
-| `src/shared/Models/Scenery.luau` | Adapted (world-builder) for trees and hills |
-| `client/UI/Juice.luau`, `UI/Audio.luau` | Superseded by Kit `Feedback` / `lib/Sfx` |
-
-**New:** the deck rail and slide motion, the carry pose and stack, the path wire format, the drop and pour scheduler, training, upgrades, the tutorial steering, and the fall camera and effects.
-## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig.luau`)
+## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig`)
 | Name | Kind / dir | Args | Validation / limits |
 |---|---|---|---|
-| `Pour` | event, in | `on: bool` | Loaded; `Deck > 0` and on the rail; `Carry > 0`; not sliding. 10/s, burst 12. Holding = pour 8/s until `on = false`, the stack is empty, or you leave the deck |
-| `Upgrade` | function, in | `id: enum { ballValue, pegBonus, binPower, goldRing }` | Loaded; level < max; `Currency.spend(cost)`; `goldRing` is rejected in M1 (`off`). 6/s, burst 10. Returns `{ ok, reason?, level, balance }` |
-| `GameSync` | function, in | none | 2/s. Returns `GameState` (§4.3) |
-| `Supersize` (M2) | function, in | `confirm: bool` | Balance ≥ cost; not carrying, not on a deck. 1/s |
-| `GameEvent` | event, out (one player) | `(name: string, payload: table)` | Names in §4.4 |
-| `Balls` | event, out (all, or one on join) | `(packet: buffer)` | `Wire.encode` batches flushed every 0.1 s; each pour's first ball is sent at once (§4.2). Target < 20 KB/s per client at peak |
-| `Fx` | event, out (all) | `(name: string, payload: table)` | `Jackpot { userId, name, amount }`; M2 adds `Fever { endsAt, by }`, `Supersize { userId, name, level }` |
-Training doesn't need a remote: the station ProximityPrompts (`HoldDuration 5`) are handled on the server
-(PromptButtonHoldBegan time; Triggered accepted when 4.5 s or more have passed since then, within 12 studs). Kit `KitAction` handles Sync, Buy, Equip and ClaimDaily.
+| `Pour` | event in | `bool` | Loaded, Deck > 0 and on the rail, Carry > 0, not jumping. 10/s, burst 12 |
+| `Upgrade` | function in | `{enum ballValue/pegBonus/binPower/ringReach}`, `{int 1..1000}` | Buys up to `count` levels it can afford (1000 = BUY MAX); at least one must fit. 6/s, burst 10. → `{ ok, reason?, level, bought, balance }` |
+| `SuperJump` | function in | none | §1.7. 4/s, burst 4. → `{ ok, reason?, to? }`. Reasons: locked, pad, top, cooldown, busy |
+| `Train` | event in | `{int 0..12}` | 0 = stop; else §1.8. 2/s, burst 4 |
+| `Supersize` | function in | `bool` | `false` = preview (cost, keeps). 1/s, burst 2 |
+| `GameSync` | function in | none | 2/s. → `GameState` |
+| `GameEvent` | event out (one) | `(name, payload)` | §4.4 |
+| `Balls` | event out (all; one on join) | `buffer` | `Wire` batches every 0.1 s; the first ball of a pour is sent at once |
+| `Fx` | event out (all) | `(name, payload)` | §4.4 |
+Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction = "Shop"` (stands; attribute
+`Tab = "abilities"` on the ability stand), `"Upgrades"` (booth), `"Supersize"` (pad); these open UI panels.
 
 ## 4. Replicated state
 ### 4.1 Attributes
-**`workspace`** (shared, readable by everyone):
-- Ring: `RingLane` (1..11), `RingNextLane`, `RingMoveAt` (server time; blink 3 s before, then slide 1.5 s), `RingWidth` (9).
-- Cup: `CupT0`, `CupX0`, `CupDir` (±1), `CupSpeed` (2.4), plus `CupNextAt` and `CupNextSpeed` (a speed change scheduled
-  at least 15 s ahead, so sims already in flight and clients agree; used by Golden Hour in M2). `Motion.cupX` honours the schedule.
-- Load: `LiveBalls` (int).
-- M2: `Hype`, `HypeTarget`, `FeverEndsAt`, `GoldenHour` (bool), plus the kit's `KitPhase*`.
+**workspace:** `MachineT0`, `WarpLost`, `SlowFrom`, `SlowUntil`, `SlowFactor`, `GoldenFrom`, `GoldenUntil`,
+`GoldenHour` (bool), `ServerJackpots`; cup `CupX0`, `CupDir`, `CupSpeed` (2.4, base path in τ) and the dash `CupDashT0`,
+`CupDashT1` (arrives), `CupDashX`, `CupDashHold` (stays until), `CupDashBack` (back on the base path at);
+`LiveBalls`, `Hype`, `HypeTarget`, `FeverEndsAt`, plus the kit's `KitPhase*`.
+**Player, public:** `Carry`, `Deck` (0..10; deck = floor), `RailT0`, `RailX0`, `RailDir`, `Pouring`, `Busy`, `HomeAt`,
+`JumpT0`, `JumpFrom`, `JumpTo`, `JumpSide` (−1 W / 1 E), `Station` ("" / Run / Lift / Jacks), `StationId`, `BallSkin`,
+`BallTrail`, `BallTier`, `Supersize`, `TopFloor`, `Lucky`. Removed: `SlideT0`, `SlideDeck`.
 
-**Player, public** (needed to render other players):
-- Stack and rail: `Carry` (int 0..40), `Deck` (0..3), `RailT0`, `RailX0`, `RailDir`, `Pouring` (bool), `Busy` (bool).
-- Slide: `SlideT0`, `SlideDeck` (0 = not sliding).
-- Looks (M2): `BallSkin`, `BallTrail`, `BallTier` (Supersize tier).
-- Kit attributes as the kit sets them.
-
-**Private** (pushed only to the owner through `GameEvent "State"`): levels, XP, upgrades, PUMPED, tutorial, stats.
-
-### 4.2 The `Balls` wire format (`Shared/Wire`)
-`Wire.encode({ BallMsg }) -> buffer` and `Wire.decode(buffer) -> { BallMsg }`. Numbers are little-endian; times are f64 server time.
+### 4.2 `GameState` (GameSync + GameEvent `State`; private to its owner)
 ```lua
-export type PathEvent = { t: number (f32 OFFSET from msg.t0), x: number, y: number, vx: number, vy: number, ax: number,
-	kind: number, id: number } -- kind: 1 Spawn, 2 Peg(id = peg id), 3 Wall, 4 Kicker(id), 5 RingPass(gold),
-	-- 11 Key (a 30 Hz keyframe during sustained contact: rolling/sliding on a peg, wall, divider or cup),
-	-- 6 CupRim(near-miss touch), 7 Jackpot, 8 Land(id = bin 1..11), 9 Nudge, 10 Settle(id = bin)
-export type BallMsg = { t0: number (f64 server time), ballId: number, owner: number (UserId), dropId: number, deck: number, gold: boolean,
-	jackpot: boolean, nearMiss: boolean, bin: number, landT: number, pay: number, pegPts: number,
-	events: { PathEvent } }
-```
-Each event takes 27 bytes (f32 × 6 + u8 kind + u16 id), and a typical ball has 10 to 30 events, **capped at 64**
-(beyond that, Settle). Event times are f32 offsets from the ball's f64 `t0`, because an absolute time of about 1.7e9 has no sub-second precision in f32. With 40 balls in one pour the message is about 25 KB, spread over 5 s.
-`pegPts` is the tally increment the client shows for each of this ball's peg hits, and `pay` is the final value of the ball.
-The client adds `pegPts` on each hit, then on Land replaces that ball's share with `pay`.
-The sum of `pay` equals the server credit exactly.
-`Motion.sample(msg, t) -> (x, y, landed)` evaluates the path: an analytic parabola after a contact event, and a
-Hermite interpolation between consecutive `Key` frames (from their positions and velocities). It's pure and shared, so the client and QA use the same code.
-
-### 4.3 `GameState` (from GameSync and the `GameEvent "State"` push)
-```lua
-{ upgrades = { ballValue: number, pegBonus: number, binPower: number, goldRing: number },
-  costs = { [id]: number? }, -- nil = max level
-  strength = { level, xp, need }, speed = { level, xp, need }, carryCap: number, walkSpeed: number,
-  pumped = { strength: number, speed: number }, -- trips left
-  decks = { true, boolean, boolean }, tutorial: number, supersize: number,
-  stats = { drops, balls, jackpots }, best: number }
+{ upgrades = { ballValue, pegBonus, binPower, ringReach }, costs = { [id]: number? }, -- nil = max
+  maxBuy = { [id]: { levels: number, cost: number } },                                -- the BUY MAX preview
+  strength = { level, xp, need }, speed = { level, xp, need }, jump = { level, xp, need },
+  balls: number, walkSpeed: number, jumpUnlocked: boolean, jumpFloors: number, ringReach: number,
+  binMult = { number } --[[11 = bin × BinPower, the bin labels]], topFloor: number, visited: number, -- bitset
+  tutorial: number, supersize: number, supersizeCost: number, bonus = { tickets: number, xp: number },
+  charges = { lucky: number, burst: boolean, split: boolean }, stats = { drops, balls, jackpots, rings },
+  best: number, goal = { kind: string, id: string?, progress: number, target: number } }
 ```
 
-### 4.4 `GameEvent` names
-- `State` — `GameState`.
-- `LevelUp` — `{ stat: "strength"|"speed", level, effect: number }`.
-- `DeckUnlocked` — `{ deck }`.
-- `Slam` — `{ dropId, total, balls, hits, gold, jackpot, newBest, mega, balance }`.
-- `Toast` — `{ key, params? }`, with keys from `Content`.
-- `Tutorial` — `{ step, gate: boolean }`.
-- `Upgraded` — `{ id, level }`.
-- `Pumped` — `{ stat, trips }`.
-- `Busy` — `{ on }`.
+### 4.3 `Balls` wire (`Shared/Wire`, little-endian; times are offsets from the ball's f64 t0)
+Header 56 B: f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss,
+8 split), u8 bin, f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight.
+Event 15 B: u16 t (1/2000 s), i16 x, y (1/100), i16 vx, vy (1/200), i16 ax (1/100), u8 kind, u16 id.
+Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass(id = k), 6 CupRim, 7 Jackpot, 8 Land(bin), 9 Nudge,
+10 Settle, 11 Key, **12 Cruise**. `pay` is the final pay (weight, split and all multipliers included), and Σ pay = the credit.
+`pegPts` = one hit's points at weight 1; the tally adds `pegPts × wNow` per hit (wNow doubles per hit when split, ≤ ×64),
+`× (1 + rings so far)`, and on Land replaces the ball's share with `pay`. Bytes: about 56 + 15 × events.
 
-## 5. World anchors (world-builder; `World.Build()` is idempotent and returns `workspace.World`)
-Coordinates are in **world space** and come from `Layout`.
-- **The plaza** is at y = 0. The machine faces **+Z (south)**. The board plane (the ball centres) is at **z = −60**, the channel runs
-  from z −63 (the back wall) to −57 (the glass), and the playfield spans **x −55..55, y 0..121**.
-- **Board x is world X:** as you look at the board from the plaza, +x is to your right (east). The spawn is at about (0, 3, 70), facing −Z.
-| Anchor (under `workspace.World`) | Type | Contract |
-|---|---|---|
-| `Machine` | Model | The cabinet: the playfield plus 12-wide towers on both sides (outer width 134), height 126 including the crown |
-| `Machine.Pegs.Peg_<id>` | Part (cylinder, axis Z, Ø1.6, length 6) | One per `Layout.Pegs` entry, with attribute `PegId`; clients flash them |
-| `Machine.Kickers.Kicker_<id>` | Part | The side deflectors from `Layout.Kickers` (capsules), visual only, with attribute `PegId` |
-| `Machine.Bins.Bin_<1..11>` | Part (floor slab) | Attribute `Bin`, plus a SurfaceGui with a TextLabel named `Value`; dividers in `Machine.Bins.Dividers` |
-| `Machine.JackpotBin` | Model, PrimaryPart `Cup` | Built at x = 0; the **client** pivots it to `Motion.cupX` each frame. It has a PointLight and a `×1,000` BillboardGui |
-| `Machine.GoldRing` | Model, PrimaryPart `Ring` | A **camera-facing ring** (in the XY plane), 9 wide × ≤ 5 tall, tube ≤ 0.6, centred at y 34 (clear of the rows at 30 and 38); CanCollide off; clients pivot it to the lane. `Machine.RingGuide` is a beam part |
-| `Machine.Glass` | Part | Transparency 0.9, CanCollide on (it keeps players off the board) |
-| `Machine.Decks.Deck_<1..3>` | Part (1 thick) | x −55..55, z −57..−49, top at y 40 / **71.5** / 115 |
-| `Machine.Decks.Lock_<2..3>` | Part + NeonSign | A bar at the deck's west entry (x −56); visual; the client hides it once that deck is unlocked |
-| `Machine.Signs` | NeonSign models | `TitleSign`, `JackpotSign` (blinks: the client sets the rate) |
-| `Machine.Fountain` | Part on the crown | Ticket fountain emitter anchor |
-| `Stairs` | Model | Switchbacks on the **west** side (x −87..−67), rising to each deck's west end at x −60; 10+ wide, no obstacles |
-| `Slide` | Model | On the **east** side: an entrance at x +60 on each deck, down the east tower, then a low **run-out** trough west along z ≈ −44 to `Layout.SlideExit` (−28, 0, −30), within about 15 studs of the Pile. The visual path must follow `Layout.Slides[d]` within 1 stud |
-| `BallPile` | Model | Centred at `Layout.Pile.Center` (−40, 0, −35), radius 8; it includes a "CLIMB!" arrow sign |
-| `UpgradeBooth` | Model | The kit `CollectionStand`, moved to (−18, 0, −22), next to the slide exit and the Pile, and renamed; its `KitPrompt` gets attribute `KitAction = "Upgrades"` (the UI opens the panel) |
-| `LiftBench`, `Treadmill` (M2) | Models | Each has a `TrainPrompt` ProximityPrompt (HoldDuration 5, attribute `Station = "Lift"/"Run"`), at (−70, 0, −20) / (−70, 0, 0) |
-| `KitLobby` | the kit Lobby | `Spawn`, `ShopStand` (M2 skins), `BoardWall.BoardFace` (M2 Biggest Drops) |
-| `HypeMeter` (M2) | Model with a `Fill` Part | On the east tower; the client scales `Fill` |
-| `SupersizePad` (M2) | Part + prompt `KitAction = "Supersize"` | Beside the booth |
+### 4.4 Events
+**GameEvent:** `State`; `LevelUp { stat: "strength"|"speed"|"jump", level, effect }`; `FloorUnlocked { floor }`;
+`JumpUnlocked`; `Slam { dropId, total, balls (N), reps (M), hits, rings, gold, jackpot, newBest, mega, balance,
+lines = { { key, amount } } }` (keys: Drop, FirstVisit, Tutorial); `Upgraded { id, level, bought }`; `Toast { key, params? }`;
+`Tutorial { step }`; `Busy { on }`; `Home { at }`; `Jumped { from, to }`; `Station { id, on }`;
+`Ability { id, state: "used"|"refused"|"ended", reason? }`.
+**Fx (all):** `Jackpot { userId, name, amount, floor }`, `FloorReached { userId, name, floor }`, `RingSlow { userId,
+name, from, until }`, `HypeSpark { userId, name }`, `Fever { endsAt }`, `GoldenEnd { jackpots }`, `Supersize { userId, name, level }`.
 
-**Model names** (`src/shared/Models`, from the style.md list): `buildCabinet, buildPegs, buildBins,
-buildJackpotBin, buildGoldRing, buildDropRail, buildStairs, buildSlide, buildBallPile, buildMegaBall(tier),
-buildCarryStack(n, tier)` (the client calls the last two), `buildLiftBench, buildTreadmill, buildTicketFountain, buildTree(seed),
-buildHill, buildCloud, buildLamp`, and in M2 `buildHypeMeter`. The Drop Rail is a visual track on each deck; the client draws the drop line.
-Collision groups (created by `Game.Start`): `Players` don't collide with `Players`. There are no ball parts on the server.
+## 5. World anchors (world-builder; `World.Build()` idempotent, ≤ 6,000 parts; coordinates from `Layout`)
+The plaza is at y 0; the machine faces +Z (south); spawn ≈ (0, 3, 70). Board x = world X.
+| Anchor (under `workspace.World`) | Contract |
+|---|---|
+| `Machine` | Cabinet 134 W (110 playfield + 12-wide towers), to y ≈ 275 with the crown, 16 D |
+| `Machine.Pegs.Peg_<id>` | One per `Layout.Pegs` (148), Cylinder Ø1.6 × 6 (axis Z), attribute `PegId` |
+| `Machine.Kickers.Kicker_<id>` | One per `Layout.Kickers` (24 capsules), attribute `PegId` |
+| `Machine.Bins.Bin_<1..11>` | Floor slab, attribute `Bin`, SurfaceGui with TextLabel `Value` (the client writes "×7.5"); plinth strip `BinLabels` with TextLabels `Value_<i>` |
+| `Machine.JackpotBin` | Model, PrimaryPart `Cup`, built at x 0; the client pivots it to `Motion.cupX` |
+| `Machine.Rings.Ring_<k>` | Model ×10, PrimaryPart `Ring`, camera-facing, built at x 0, y `Layout.Rings[k].Y`; CanCollide off; a `Nameplate` BillboardGui |
+| `Machine.Glass` | Full-height front pane (y 0..272), CanCollide on |
+| `Machine.Decks.Deck_<1..10>` | x −55..55, z −57..−49, top at `Floors[k].Y` |
+| `Machine.Decks.Lock_<k>_<W\|E>` | k ≥ 2: a lock bar + NeonSign "SPEED n" at both ends; visual; the client hides it once unlocked |
+| `Machine.Signs` | `TitleSign`, `JackpotSign`, `FloorSign_<k>_<W\|E>` (name signs at each landing) |
+| `Machine.Fountain` | Ticket fountain anchor on the crown |
+| `Stairs.W`, `Stairs.E` | Mirrored straight switchbacks (style "Stair form"), one continuous ribbon to floor 10; landings at every floor, level with the deck |
+| `Pads.Pad_<W\|E>_<0..10>` | Jump Pads (Part, attributes `Floor`, `Side`) at `Layout.Pads` |
+| `BallPile` | At `Layout.Pile.Center`, radius 8, "CLIMB!" sign |
+| `UpgradeBooth` | Kit CollectionStand renamed; `KitPrompt` attribute `KitAction = "Upgrades"` |
+| `AbilityStand` | Kit ShopStand shape; prompt `KitAction = "Shop"`, `Tab = "abilities"` |
+| `Gym.Station_<id>` | Models ×12 with a `Stand` Part and a ProximityPrompt `TrainPrompt` (attribute `StationId`) |
+| `SupersizePad` | Part + prompt `KitAction = "Supersize"` |
+| `HypeMeter` | Model with a `Fill` Part (the client scales it) |
+| `KitLobby` | Kit plaza: `Spawn`, `ShopStand`, `BoardWall.BoardFace` |
+| `Backdrop` | Clouds, Moon, Planets, Stars, Halo: anchored, CanCollide/CanQuery off, outside the fall camera strip |
+**Model names** (`src/shared/Models`): `buildCabinet, buildPegs, buildBins, buildJackpotBin, buildGemRing(k),
+buildDropRail(k), buildStairs(side), buildJumpPad, buildBallPile, buildMegaBall(tier), buildCarryStack(n, tier),
+buildFloorBand(k), buildFloorBanner(k), buildTreadmill, buildGymStation, buildJacksMat, buildAbilityStand,
+buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildHalo, buildTicketFountain`, plus scenery.
+`buildSlide` and `SlidePath` are **deleted**. The cup gets no lid: other balls pass behind it.
 
 ## 6. Locked geometry and numbers (`Layout` / `Config`)
-- **Pegs:** 13 rows at y = 110 − 8(r − 1), from 110 down to 14. Odd rows sit at x = −45..45 every 10 (10 pegs) and even rows at
-  x = −40..40 every 10 (9 pegs), which makes **124 pegs**. `PegId = r·100 + c`. Each peg is Ø1.6 and spans the channel (6 long).
-- **Kickers** (needed so a ball can't slide down a wall untouched): on each even row there are two capsules from
-  (±55, y + 3) to (±47, y − 1), radius 0.6. That's 12 kickers, ids 9001-9012, and each one scores like a peg.
-- **Clearances with a 5-stud ball:**
-  - Between pegs in a row: 8.4.
-  - On the diagonal: 7.83.
-  - Between an odd-row peg and the wall: 9.2.
-  - Between a kicker tip and the even-row peg: 5.4.
-  All are greater than 5, so no ball can wedge.
-- **Bins:** 11, centred at x = −50..50, each 10 wide, floor at y 0, dividers 6 tall at x = ±5, ±15 ... ±45. A ball
-  **lands** when its centre drops below y 6, and its bin is chosen by x.
-- **Deck spawn:** a ball spawns at y = deck + 2.5, at **42.5 / 74 / 117.5** (the Mid deck is at **71.5**, so the spawn sits mid-gap between
-  rows 78 and 70), and x = railX clamped to −50..50. The rows below the spawn point are 4 / 8 / 13.
-  No spawn may overlap a collider (a test covers this).
-- **Ring:** in lanes at x = −50..50, with the pass test `|x − laneX| ≤ RingWidth/2` when the ball crosses y = 34 going down, outside the move window.
-- **Cup:** opening 7, outer width 9, walls y 7..11 (its centre at y 9), x range −48..48. Only gold balls collide with it.
-  A jackpot is a gold ball whose centre is inside the opening below y 10.5. A rim touch without a jackpot is a near miss.
-- **Sim (starting values, QA tunes them):** `Gravity 70`, `Restitution 0.45`, `PegJitter 0.08` rad, `MaxSpeed 70`
-  (clamped at contacts only), `Step 1/240`. Stuck handling: speed below 1.5 for 6 s triggers a Nudge, and a ball still alive at 15 s Settles into the nearest bin.
-- **Rail:** x −50..50 at 14 studs/s, a 7.1 s leg. **Pour:** 8 balls/s. **Caps:** 40 balls per player and 120 per server, shared round robin.
-  The `Busy` flag shows after 1 s blocked. AFK auto-pour starts 20 s after rail entry.
-- **Training:** a station hold is 4.5 s or more; climb XP counts only **new max height this trip** (so going up and down doesn't farm). Each 0.1 s sample's
-  gain is capped at `0.1 × WalkSpeed + 1` (teleports don't count).
-- **Tutorial (GDD §14 rev 1; `Game/Tutorial`).** `GameEvent Tutorial { step, gate, wait }` drives the DROP button's "WAIT…" / "NOW!" label.
-  While the gate is closed, `Pour(true)` is held as intent and isn't refused.
-  Steering (§9 `Steer`, invisible apart from a sparkle) is chosen by a seed/gain search of at most 32 sims, spread across frames.
-  - **Trip 1 (tutorial 0):** the gate opens when railX is within 5 studs of the ring lane (one pass, about 8 s or less). The ball is steered gold into a ×6 bin
-    and must pay at least 75; if it pays less, a "Tutorial bonus" line tops it up.
-  - **Trips 2-3 (tutorial 1-2):** the gate opens at a **reachable window**: railX is within 5 studs of the ring lane AND
-    `|Motion.cupX(tArrive) − laneX| ≤ R` (`Config.Tutorial.Reach`, start at 12; QA measures it).
-    The 20 s auto-pour is off. The wait is capped at **10 s**, after which "NOW!" shows anyway: the ball still turns gold, and if the jackpot misses, the next trip is the next tutorial step.
-  - **Trip 4 (tutorial 3), guaranteed:** no cap and no auto-pour. The client shows the cup's distance from the payload.
-    While any player has a pending trip 4, the ring's **normal** 60 s move (`Machine`) picks the lane nearest `cupX(moveAt + 10)`, never an early move.
-  - A jackpot on any trip sets `tutorial = 4` (done). The next trip shows "Wait for LINED UP!".
-- **Saved data** (`saveDefaults`, under `data.game`): `upgrades { ballValue = 1, pegBonus = 1, binPower = 1, goldRing = 1 }`,
-  `strength { level = 1, xp = 0 }`, `speed { level = 1, xp = 0 }`, `supersize = 0`, `tutorial = 0`,
-  `stats { drops = 0, balls = 0, jackpots = 0 }`, `last10 = {}` (drop totals, for "MEGA DROP"). The kit keeps `coins` and `best`.
+- **Floors** `Config.Floors[k] = { Name, Y, Mult, Speed, Gem }`, `SpawnY = Y + 2.5`, first-visit reward `500 × 4^(k−2)`:
+  Low 40 ×1 −, Mid 71.5 ×2 6, High 95 ×3 9, Extra High 119 ×5 14, Really High 143 ×8 20, Crazy High 167 ×12 27,
+  Sky High 191 ×18 35, Over the Moon 215 ×27 44, In Space 239 ×40 54, At the Top 263 ×60 65.
+- **Pegs** (`PegId = row·100 + col`, rows numbered **from the bottom**): rows 1-8 at y = 14 + 8(r−1) (14..70); odd rows
+  x −45..45 step 10 (10 pegs), even rows x −40..40 (9). Shaft rows for floor k = 3..10: lower at `Y−17`, x −40..40 step 20
+  (5 pegs); upper at `Y−5`, x −30..30 step 20 (4 pegs). That's 148 pegs. Every spawn has ≥ 4 studs of vertical clearance
+  (Mid 74 sits between 70 and 78, and the others 4.5 / 7.5 from their rows). Gaps: 8.4 in the bottom rows, 18.4 in the shafts.
+- **Kickers:** bottom even rows (±55, y+3)→(±47, y−1), r 0.6; each shaft upper row (±55, y+3)→(±49, y−1). That's 24,
+  ids 9001+, and they score like pegs.
+- **Rings** `Layout.Rings[k].Y`: Golden 34, Emerald 58 (mid-gap in the bottom board), floors 3-10 at `Y − 11`
+  (84, 108 … 252: mid-gap in each shaft). The GDD's "Y − 12" would sit on peg rows, so geometry wins here.
+  x −45..45; Ø 9 (draw 9 W × ≤ 5 H, tube ≤ 0.6); Golden Hour ×1.5.
+- **Bins:** 11, x −50..50, mult 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5; land below y 6. **Cup:** opening 7, outer 9, walls y 7..11,
+  x −48..48, 2.4 studs/s in τ, `DashSpeed 60`, hold until 0.5 s after the jackpot ball lands, back at 60.
+- **Rail** x −50..50 at 14 studs/s; Pour 8/s; AFK auto-pour after 20 s on the rail. **Sim:** Gravity 110, MaxSpeed 60,
+  MaxFall 60, Step 1/240, KeyHz 12, MaxEvents 120, NudgeAt 4, SettleAt 14 (the other M1 values kept; QA tunes).
+- **Training** (`Config.Training`): XP need `floor(20·L^1.15)`; `balls(L) = L + floor(L²/40)`; WalkSpeed
+  `min(50, 20 + 0.5(L−1))`; Strength XP/stud `1 + 0.01(N−1)` (max ×3); Speed XP 1/stud walked; Jump XP 15/floor;
+  no level caps. **Upgrades:** Ball Value 50·2.0^(L−1) max 100, Peg Bonus 200·2.1^(L−1) max 100, Bin Power +0.25/lvl
+  500·2.2^(L−1) max 100, Ring Reach +0.4 studs 5K·3^(L−1) max 11.
+- **Stairs, both sides** (world-builder `Models/Anchors`, mirrored into `Layout`): walking line to floor Y ≤ 2.1·Y studs
+  (≤ 11 s at that floor's required Speed). `Layout.route(side, k)` and `Layout.walk(side, k)` are for QA.
+  `Layout.Decks[k].Bounce = { W, E }`, `Layout.Pile.Home`, `Layout.Pads`, `Layout.Stations`.
 
-## 7. File tree and owners
+## 7. Saved data (`data.game`; store `MegaBallDrop_v1` kept so playtest saves carry over)
+`upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed`, `jump` = `{ level, xp }` (all start
+`{1, 0}`), `supersize = 0`, `visited = 1` (bitset; Low is free), `tutorial = 0` (0 trip 1 next, 1 trip 2 next, 2 done),
+`stats { drops, balls, jackpots, rings }`, `last10 = {}`. Kit: `coins`, `best`, `shop`, `daily`.
+**Migration in `Players.onJoin`** (before `ready`): `goldRing` → `ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2;
+any old `deck` data is dropped. Saved on leave and every 60 s (Store autosave).
+
+## 8. Tutorial rev 4 (`Game/Tutorial`, steering through `Sim` steer)
+- **Trip 1 (tutorial 0):** "Climb to LOW!" → "Hold DROP!". The FIRST ball's release waits until the rail is within
+  `GateLane 6` of `ringX(1)` at its arrival (the DROP button shows "NOW!" when the line glows gold). The cap is 10 s,
+  then release anyway. Steering threads Golden and lands in a ×6 bin (search ≤ 32 sims, spread over frames). If it pays
+  under 60, a `Tutorial` slam line tops it up to 60. Then "Buy Ball Value!".
+- **Trip 2 (tutorial 1):** the same gate for the first ball; the drop's roll is forced (`u = 0`) and that ball is
+  delivered by the dash (§1.5): JACKPOT (≈ 12K) → "Spend your jackpot!" (BUY MAX highlighted).
+- **Trip 3+:** client hints only, keyed on `stats.drops` (3: "Pour when your line glows!"; 5: "Train here while you rest!").
+  Speed 6 → `JumpUnlocked`. The first affordable ability → "Abilities in the SHOP!".
+- **Deleted:** the WAIT/NOW gates on trips 2-4, the trip-4 guarantee, `Reach`, `WaitCap`, `Trip4Cap`, `FullGains`.
+
+## 9. File tree and owners
 | Path | Owner | Purpose |
 |---|---|---|
-| `default.project.json` | gameplay-engineer | Rojo mapping (src/server, src/client, src/shared, ../../lib → ReplicatedStorage.Lib) |
+| `default.project.json` | gameplay-engineer | Unchanged (shared, client, server, `../../lib` → `ReplicatedStorage.Lib`) |
 | `src/server/Main.server.luau` | gameplay-engineer | `World.Build()` then `Game.Start()` |
-| `src/server/Game/init.luau` | gameplay-engineer | `Start`, `Step`, `Test` (§9) |
-| `src/server/Game/KitConfig.luau` | gameplay-engineer | The `Kit.Start` cfg: remotes, store, currency, score, rounds, shop items (M2) |
-| `src/server/Game/Players.luau` | gameplay-engineer | Per-player state, characters (WalkSpeed, collision group, death returns the stack), loading |
-| `src/server/Game/Trips.luau` | gameplay-engineer | Pile pick-up, deck zones and locks, rail, pour intent, AFK, slide |
-| `src/server/Game/Balls.luau` | gameplay-engineer | Pour scheduler, caps, sim calls, gold-per-drop, `Balls` batching, slam credit and leave |
-| `src/server/Game/Machine.luau` | gameplay-engineer | Ring lane schedule, cup state, LinedUp, Golden Hour hooks (M2) |
-| `src/server/Game/Training.luau` | gameplay-engineer | Climb XP, levels, deck unlocks (M1); stations and PUMPED (M2) |
-| `src/server/Game/Upgrades.luau` | gameplay-engineer | Buy upgrades, costs, the Upgrade remote |
-| `src/server/Game/Tutorial.luau` | gameplay-engineer | Tutorial steps, pour gate, steering targets |
-| `src/server/Game/Stats.luau` | gameplay-engineer | Leaderstats Tickets / Best Drop, Best via Score (§1.4) |
-| `src/server/Game/Supersize.luau`, `Hype.luau`, `GoldenHour.luau` | gameplay-engineer | M2 |
-| `src/shared/Config.luau` | gameplay-engineer | Every tunable number (GDD §12 + §6 above) |
-| `src/shared/Layout.luau` | gameplay-engineer | Geometry: pegs, kickers, bins, decks, rail, slides, pile, stations, cup, ring |
-| `src/shared/Sim/init.luau`, `Sim/Collide.luau` | gameplay-engineer | The pure 2D drop sim (adapted from 001) |
-| `src/shared/Motion.luau` | gameplay-engineer | Pure: `sample`, `railX`, `slidePos`, `cupX`, `ringAt`, `linedUp` |
-| `src/shared/Formula.luau` | gameplay-engineer | Pure: ball pay, jackpot, costs, XP need, walk speed, carry cap |
-| `src/shared/Wire.luau` | gameplay-engineer | `Balls` buffer encode/decode |
-| `src/shared/CarryPose.luau` | gameplay-engineer | Pure Motor6D pose transforms |
-| `src/shared/Theme.luau` | art-director | Palette, lighting presets, UI tokens (exists) |
-| `src/shared/Content.luau` | game-designer | Every player-facing string (exists) |
-| `src/shared/AudioIds.luau` | audio-composer | `{ Music, Sfx }`, with 0 = silent. **M1 needs it** for the fall sounds |
-| `src/shared/Models/*` | world-builder | Model builders (§5) |
-| `src/server/World/*` | world-builder | `World.Build()`, the plaza, machine, stairs, slide, stations, scenery, sky |
-| `src/client/Main.client.luau` and `src/client/*` | ui-engineer | Every client module (§8) |
-| `tests/*.luau` | qa-playtester | Real-server tests against §9 |
-| `audio/*` | audio-composer | `compose.py`, ogg files |
+| `src/server/Game/init.luau`, `Ctx`, `KitConfig` | gameplay-engineer | Start/Step/state/Simulate*, Test (§10); kit config (§2-§3) |
+| `src/server/Game/Players.luau` | gameplay-engineer | Records, characters, WalkSpeed, migration, death |
+| `src/server/Game/Trips.luau` | gameplay-engineer | Pick-up, climb counter, decks (both ends), rail, pour intent, AFK, home |
+| `src/server/Game/Balls.luau` | gameplay-engineer | Pour scheduler, weights, caps, sim jobs, jackpot roll, Wire batching, slam, leave |
+| `src/server/Game/Machine.luau` | gameplay-engineer | Epoch, warp, Golden window, cup base and dash |
+| `src/server/Game/Training.luau` | gameplay-engineer | Strength/Speed/Jump XP, levels, floor unlocks, first visits |
+| `src/server/Game/Jump.luau` **new** | gameplay-engineer | Pads, SuperJump, the jump timeline |
+| `src/server/Game/Stations.luau` **new** | gameplay-engineer | 12 stations, prompts, Train, AFK XP |
+| `src/server/Game/Abilities.luau` **new** | gameplay-engineer | `onAbility` effects, charges |
+| `src/server/Game/Events.luau` **new** | gameplay-engineer | Hype/FEVER, Golden Hour round hooks |
+| `src/server/Game/Supersize.luau` **new** | gameplay-engineer | Prestige |
+| `src/server/Game/Goals.luau` **new** | gameplay-engineer | NextGoal sources, Daily counters |
+| `src/server/Game/Upgrades.luau`, `Stats.luau`, `Tutorial.luau` | gameplay-engineer | BUY MAX / ringReach; Floor leaderstat; rev 4 tutorial |
+| `src/server/Game/Session.luau` **new** | gameplay-engineer | The headless pacing bot (tests only, §10) |
+| `src/shared/Config`, `Layout`, `Motion`, `Formula`, `Wire`, `Sim/*`, `CarryPose` | gameplay-engineer | §1, §4.3, §6, §10 |
+| `src/shared/StationPose.luau` **new** | gameplay-engineer | Pure Motor6D poses for Run / Lift / Jacks |
+| `src/shared/Theme.luau` | art-director | Gems, height bands, tiers |
+| `src/shared/Content.luau` | game-designer | Every string (floors, gems, abilities, toasts, goals) |
+| `src/shared/AudioIds.luau`, `audio/*` | audio-composer | Gem chimes, split bloop, jump, stations, FEVER layer, music |
+| `src/shared/Models/*`, `src/server/World/*` | world-builder | §5; **delete** `Models/SlidePath.luau` and the slide build |
+| `src/client/*` | ui-engineer | §9.1 |
+| `tests/1x-4x_ge_*.luau` | gameplay-engineer | Engine tests (rewritten for rev 4) |
+| `tests/5x-9x_qa_*.luau` | qa-playtester | §11 |
 
-## 8. Client modules (ui-engineer; names are suggestions, the APIs they consume are fixed)
-- `Fall/Balls`: decodes `Balls`, keeps a pool of 160 Parts, and every frame runs `Motion.sample` + `BulkMoveTo`. It fires local signals
-  `PegHit(msg, ev)`, `Land`, `Gold`, `Jackpot` and `NearMiss` when render time passes each event. It drops a leaving owner's balls.
-- `Fall/Camera`, `Fall/Fx`, `Fall/Audio`: the GDD §10 and style "Fall visual effects" tables, driven by your own balls only.
-  Other balls get the peg flash and quiet 3D plinks (8/s cap).
-- `Carry`: the pose (`CarryPose`) and stack for every character with `Carry > 0`.
-- `Rail`: drives your own HRP along the rail and slide, and draws your drop line.
-- `Machine`: pivots `JackpotBin` and `GoldRing` from the attributes; LinedUp; peg flash; lock bars.
-- `Hud`: Tickets, Strength/Speed bars, the tally and the combo ladder, the **DROP** button (hold → `Pour(true/false)`; E / R2 / mouse),
-  the upgrades panel (`Upgrade` remote), toasts, and tutorial arrows (`GameEvent Tutorial`).
-- M2: shop, board, Hype, FEVER, Golden Hour, Supersize.
+### 9.1 Client (ui-engineer; module names are suggestions, the APIs they consume are fixed)
+`Fall/*`: Cruise kind, ring bursts and gem chimes per RingPass, gold + "×w" badges, split doubling, a tower-tracking
+fall cam from floors 3+, tally colours by magnitude. `Machine`: 10 rings + cup (with the dash) from `Motion`, bin labels
+from `binMult` (pop on Upgraded), locks/signs, peg flash. `Rail`: both ends, drop line + `Motion.lineRings` ×N tags,
+ring-lane ticks, Home fade; **delete** slide following. `Jump`: the SUPER JUMP button on pads (Space/A), drive the HRP
+by `Motion.jumpPos`. `Stations`: pose from `StationPose`, `Train(0)` on move input. `Hud`: 3 stat bars, ability button
++ cooldown ring, Hype bar, FEVER/Golden Hour timers, NextGoal line, BUY MAX. `Bands`: lighting by height. `Shop`:
+Kit UI Shop with the abilities tab. `Tutorial`: rev 4 (§8); **delete** WAIT/LINED UP. Don't mount Kit Results/Podium.
 
-## 9. Module APIs (server; `Handle` = Kit handle)
+## 10. Module APIs (server; `Handle` = Kit handle)
 ```lua
--- Game (src/server/Game/init.luau)
-Game.Start(): ()                                   -- Kit.Start(KitConfig), systems, Heartbeat -> Game.Step
-Game.Step(dt: number): ()                          -- one tick of every system (rail, pour, slam, training, ring)
-Game.state(h: Handle): GameState
-Game.SimulateDrop(p: DropParams): BallMsg          -- pure, no players (wraps Sim.drop + Formula)
-Game.SimulateDrops(n: number, o: { deck: number, x: number?, timed: boolean?, seed: number?, balls: number? }):
-	{ avgBin: number, binHist: { number }, avgHits: number, avgFall: number, jackpots: number, gold: number,
-	  nudges: number, settles: number, avgPay: number }
-type DropParams = { deck: number, x: number, t0: number, seed: number, goldEligible: boolean,
-	ring: { laneX: number, width: number }?, cup: { x0: number, dir: number, speed: number, t0: number }?,
-	upgrades: { ballValue: number, pegBonus: number, binPower: number }?, steer: Steer? }
-type Steer = { ringX: number?, targetX: number?, targetCup: boolean?, accel: number }
+Game.Start(): ()      Game.Step(dt: number): ()      Game.state(h): GameState
+Game.SimulateDrop(p: DropParams): BallMsg                      -- pure; no players
+Game.SimulateDrops(n: number, o: { floor: number, x: number?, policy: ("now" | "line")?, seed: number?,
+	balls: number?, reach: number?, golden: boolean?, slow: boolean?, split: boolean?, upgrades: Upgr? }):
+	{ n, avgPay, avgBin, binHist, avgHits, avgRings, ringRate: { number }, gold, jackpots, nearMiss, avgFall,
+	  p95Fall, maxFall, maxEvents, nudges, settles, outs, msPerBall, bytesPerBall }
+Game.MeasureArrive(floor: number, n: number): { number }      -- mean s from release to each ring's y (fills Config.Fall.Arrive)
+type DropParams = { floor: number, x: number, t0: number, seed: number, reach: number?, machine: MachineAttrs?,
+	jackpot: boolean?, split: boolean?, steer: Steer?, upgrades: Upgr?, weight: number? }
+type Steer = { ring: number?, targetX: number?, targetCup: boolean?, below: number?, accel: number }
 
--- Game.Test (headless; built on Kit.Server.Test; no task.wait)
-Test.start(): ()                       -- Kit Test.start(cfg) + game systems in manual mode on the fake Clock
-Test.reset(): ()                       Test.step(dt: number?): ()   -- calls Kit Test.step: ONE fake clock     Test.run(seconds: number): ()
-Test.addFake(name: string?): Handle    -- loaded fake with GameState
-Test.pickUp(h): number                 -- as if walking into the Pile; returns Carry
-Test.climb(h, studs: number): ()       -- applies climb XP as the HRP samples would
-Test.enterDeck(h, deck: number, x: number?): (boolean, string?)   -- rail entry (respects locks)
-Test.pour(h, seconds: number): { BallMsg }   -- Pour(true) via Kit Test.remote, steps, Pour(false)
-Test.runTrip(h, deck: number, o: { wait: boolean? }?): TripResult
-	-- pick-up, climb, rail (wait = until LinedUp), pour all, step until slam + slide end
-type TripResult = { balls: number, total: number, hits: number, gold: boolean, jackpot: boolean,
-	slamAt: number, xp: { strength: number, speed: number }, tickets: number }
-Test.train(h, station: "Lift" | "Run", held: number): boolean
-Test.upgrade(h, id: string): { ok: boolean, reason: string?, level: number, balance: number }
-Test.grant(h, tickets: number): ()     Test.setLevel(h, stat: "strength" | "speed", level: number): ()
-Test.setRing(lane: number): ()         Test.setCup(x: number, dir: number): ()
-Test.leave(h): ()                      -- mid-drop leave: landed balls credited, rest dropped
-Test.liveBalls(): number               Test.outbox(h, name: string?): { any }
+-- Game.Test (headless; Kit.Server.Test underneath; ONE fake clock; no task.wait)
+Test.start()  Test.reset()  Test.step(dt?)  Test.run(seconds, dt?)  Test.addFake(name?, id?): Handle
+Test.pickUp(h): number                   Test.climb(h, studs)          Test.enterDeck(h, floor, side?): (boolean, string?)
+Test.pour(h, seconds): { BallMsg }       Test.runTrip(h, floor, o: { policy: "now"|"line"?, jump: boolean? }?): TripResult
+type TripResult = { balls, reps, total, hits, rings, gold, jackpot, slamAt, homeAt, xp: { strength, speed, jump }, tickets }
+Test.jump(h, fromFloor, side?): { ok, reason?, to? }          Test.train(h, stationId, seconds): { xp: number, stopped: boolean }
+Test.useAbility(h, id): (boolean, string?)                    Test.supersize(h, confirm): { ok, reason?, level? }
+Test.upgrade(h, id, count?)  Test.grant(h, n)  Test.setLevel(h, "strength"|"speed"|"jump", level)  Test.setTutorial(h, n)
+Test.setRing(k, x, dir)  Test.setCup(x, dir)  Test.warp(lead, duration, factor)  Test.golden(on)  Test.setHype(n)
+Test.leave(h)  Test.liveBalls()  Test.outbox(h, name?)  Test.ballBytes(h)  Test.P(h)
+Test.session(o: { minutes, seed?, walk: "anchors"|number?, jump: boolean?, afkShare: number?, policy: "now"|"line"? }):
+	{ unlockAt: { number }, upgradeAt: { number }, supersizeAt: number?, jumpAt: number?, trips: { [floor]: number },
+	  tripSec: { [floor]: number }, jackpots: number, levelUps: { number }, newEvery: number (max gap in s) }
 
 -- Shared pure modules
-Sim.drop(layout, cfg, p: DropParams): BallPath   -- events, bin, landT, hits, gold, jackpot, nearMiss
-Formula.ballPay(c: { ballValue, pegValue, hits, bin, binPower, deck, gold, supersize, fever, friendPct }): number
-Formula.jackpotPay(c): number          Formula.cost(id, level): number?   Formula.xpNeed(level): number
-Formula.walkSpeed(level): number       Formula.carryCap(strength): number
-Motion.railX(x0, dir, dt): number      Motion.slidePos(deck, dt): (Vector3, boolean)
-Motion.cupX(t0, x0, dir, speed, t): number   Motion.ringAt(attrs, t): (laneX: number?, width: number)
-Motion.linedUp(t): boolean             Motion.sample(msg: BallMsg, t): (x: number, y: number, landed: boolean)
-Wire.encode({ BallMsg }): buffer       Wire.decode(buffer): { BallMsg }
-CarryPose.transforms(rig: "R15" | "R6", t: number, carry: number): { [string]: CFrame }
+Sim.drop(layout, cfg, p: DropParams): BallPath  -- { events, bin, landT, landX, hits, rings, ringMask, jackpot, nearMiss, nudges, settled, out }
+Formula.ballPay(c: { ballValue, pegValue, hits, bin, binPower, floor, rings, weight, split, supersize, fever, friendPct }): number
+Formula.jackpotPay(c): number      Formula.jackpotP(n: number, mult: number): number      Formula.weights(N, M): { number }
+Formula.balls(strength): number    Formula.walkSpeed(speed): number    Formula.jumpFloors(jump): number
+Formula.xpNeed(level): number      Formula.cost(id, level): number?    Formula.buyMax(id, level, balance, count): (levels, cost)
+Formula.binMult(bin, binPowerLevel): number   Formula.afkXp(topY, S): number   Formula.hypeGain(M): number
+Formula.supersizeCost(S): number   Formula.bonus(S): number   Formula.floorReward(k): number   Formula.strengthXp(studs, N): number
+Motion.tau(a, t): number   Motion.ringX(k, tau): number   Motion.ringRadius(a, t, reach?): number   Motion.cupX(a, t): number
+Motion.railX(x0, dir, dt)  Motion.railDir(x0, dir, dt)  Motion.jumpPos(side, from, to, dt): (Vector3, boolean)
+Motion.lineRings(floor, x, t, a, reach): { number }    -- rings the drop line is over (uses Config.Fall.Arrive)
+Motion.sample(msg, t): (x, y, landed)   Wire.encode({ BallMsg }): buffer   Wire.decode(buffer)   Wire.size(msgs)
+CarryPose.transforms(rig, t, carry)   StationPose.transforms(rig, kind, t): { [string]: CFrame }
 ```
-Rules the server code follows:
-- Every system ticks from `Game.Step` on Kit `Clock`. Nothing waits on a condition without a timeout.
-- Per-drop work runs in a `pcall`. If an error occurs, the balls that drop hasn't paid return to the stack.
-- Slam: when the stack is empty and every ball has landed (or 1.2 s after 90% have), the server credits
-  `floor(Σ pay)`, updates Best, and sends `Slam`.
-- Leaving mid-drop: balls that already landed are credited. Death or a reset while carrying returns the stack to the Pile.
-- Solo play: everything works with one player.
+Server rules: every system ticks from `Game.Step` on the Kit Clock; no wait without a timeout; each drop's work is in a
+`pcall` (an error returns the unpaid weight to the stack); characters via CharacterAdded; leavers' landed balls credited,
+in-flight ones removed; solo play works everywhere (Hype target 12).
 
-## 10. Test hooks QA must cover (M1)
-1. **Sim sanity and cost:** `SimulateDrops(2000, { deck = 1, x = 0 })` gives an average bin between 8 and 14, fewer than 1 in 200 settles,
-   and no ball outside the board. Report **ms per ball** (Top deck too). Repeat for decks 2 and 3, checking settles, events per ball (≤ 64) and fall time.
-2. **Payout:** every `BallMsg.pay` equals `Formula.ballPay` for its events.
-3. **Wire:** an encode/decode round trip with real clock values (`t0` about 1.7e9) keeps event times within 1 ms, and
-   `Motion.sample` (including `Key` frames) reaches `landT` at the landing bin's x. A spawn test checks that for each of the 3 decks and x in
-   −50..50 (step 1), the spawned ball overlaps no peg, kicker or wall.
-4. **Trip:** a fresh fake's trip 1 is steered gold, pays at least 75, and allows `Upgrade ballValue` (balance 0 → spend 75).
-   Trips 2-3 open the window within 10 s. A fake that misses on trips 2-3 gets a **guaranteed jackpot on trip 4** (the ring lane follows the cup).
-5. **Tickets:** they persist across `removeFake` / re-add. Best Drop equals the largest single drop. Leaderstats show "Tickets" and "Best Drop".
-6. **Validation:** `Pour` is rejected off-deck, with an empty stack, or while sliding; an unknown `Upgrade` id is rejected; insufficient funds are rejected; the rate limit holds.
-7. **Training (M1):** climbing 40 studs gives Strength 2 and Speed 2, sends `LevelUp` events, and the next pick-up carries 2 balls with a higher WalkSpeed.
-   Speed 5 unlocks the Mid deck. Up-and-down farming gives no XP. (M2: a 3 s station hold fails, and a 5 s hold gives PUMPED ×2 for 2 trips.)
-8. **Caps:** 4 fakes × 40 balls never put more than 120 live balls in play; every pour finishes; nothing hangs.
-9. **Odds** (via `SimulateDrops`, not live trips): untimed jackpots are 1 in 150 or rarer; timed trips (`wait = true`) give 1 jackpot per 15-25 trips.
-   Measure the ring hit rate per lane on each deck. If the ±50 lanes are almost never reached, drop them from the lane pool (`Config.Ring.Lanes`).
-   Measure peak `Balls` bytes/s per client with 4 fakes each pouring 40 balls: it must stay under 20 KB/s.
-10. **Visuals:** `World.Build()` is idempotent, uses at most 6,000 parts, and every §5 anchor exists by name.
+## 11. QA test hooks (must pass before each package ships)
+1. **Sim per floor 1-10** (`SimulateDrops(2000)`): avgBin 8-14 on Low, settles < 1/200, outs 0, p95 fall ≤ 10 s on
+   floor 10, maxEvents ≤ 120, ms/ball reported (≤ 3 on floor 10). No spawn overlaps a collider (floors × x −50..50).
+2. **Wire:** a round trip with t0 ≈ 1.8e9 and y up to 266 keeps times within 1 ms and positions within 0.01. `sample`
+   reaches the landing at `landT` (Cruise and Key included).
+3. **Pay:** every `pay` = `Formula.ballPay` from its events; Σ pay = the credit; Σ w = N; Mega Split ≤ ×64.
+4. **Rings:** pass rate per ring and floor; `avgRings` rises with floor; `policy "line"` beats "now" by ≥ 1.4× pay
+   on every floor ≥ 2 (the twist pays for timing). Ring Reach and Golden Hour raise the rates.
+5. **Jackpot:** 1 in 15-40 drops from your top floor (balls ≥ 24, policy "line"); 0 with no ring; ≤ 1 per drop;
+   dash + search success ≥ 98% (otherwise it carries over); cup busy → carries over; tutorial trip 2 always hits.
+6. **Warp:** Ring Slow moves rings and cup at 40% for 20 s; a second one is refused with no cooldown spent;
+   fewer than 2% of RingPass events land more than 1 stud outside the drawn ring under the final attributes.
+7. **Trips:** both stair sides enter both deck ends; locked floor → bounce + toast; the climb counter blocks teleports;
+   Home after the slam (≤ 14 s after the last release); death on a deck returns the stack; Pour is rejected off-rail.
+8. **Jump:** locked below Speed 6; pad-only; target capped at topUnlocked; 0.8 s cooldown; lands and validates deck entry;
+   Jump XP only. **Stations:** start/stop, occupied, moving away stops, XP/s = Formula.afkXp, Jacks locked before Jump.
+9. **Abilities:** each effect + refusal rule (§1.9); Lucky Cup ×2 over 3 drops; Ball Burst ×2 Carry; prices via KitAction Buy.
+10. **Events:** Hype reaches FEVER (solo target 12); FEVER pays ×2 on released balls; Golden Hour every 305 s with
+    no winner payout (Currency 0); Supersize resets/keeps exactly per §1.11 and the bonus applies.
+11. **Saves:** a rev 3 blob migrates; everything persists over removeFake/re-add; leaderstats Tickets / Best Drop / Floor.
+12. **Pacing** (`Test.session`): first-run unlocks, upgrades, trip times and the first Supersize within GDD §2 bands.
+13. **Load:** 5 fakes pouring 24 each on floor 10: ≤ 120 live, every drop slams, `Balls` < 20 KB/s per client
+    (5 s window), the sim stays within 4 ms/frame. **World:** idempotent, ≤ 6,000 parts, every §5 anchor exists, stairs renders.
 
-## 11. Milestones (they match gdd.md §15)
-**M1 (core, Gate C):**
-- The world (plaza, machine, 3 decks with Speed locks, stairs, slide, Pile, booth).
-- Carry pose and stack.
-- Rail and DROP.
-- Sim, paths and caps, including stuck handling.
-- Peg scoring and bins.
-- Gold Ring and Jackpot Bin, with LinedUp.
-- Slam, Tickets and Best Drop.
-- Ball Value, Peg Bonus and Bin Power.
-- **Visible climb training:** XP bars with "+1" pops, a level-up popup and chime, the stack growing on the next pick-up, WalkSpeed rising with a speed-lines puff,
-  and the deck locks opening at Speed 5 and 12.
-- Tutorial trips 1-4 (§6).
-- The full fall feedback (camera, effects, synth sounds).
-- Saving.
-- The `Fx Jackpot` banner and the fountain everyone sees.
-**M2:**
-- The training stations (Lift Bench, Treadmill) and PUMPED.
-- The Gold Ring upgrade.
-- Supersize.
-- Hype and FEVER.
-- Golden Hour (kit Rounds effects).
-- Shop skins and trails.
-- The Biggest Drops board.
-- Daily, Social and NextGoal.
-- Music.
-- The store page.
+## 12. Build order: three packages, each ending in a green `check.sh`, the engineer tests and a Saved publish
+**4B-1 Core redesign** (the M1 loop on the new machine): Config/Layout/Motion/Sim/Wire/Formula rev 4 (10 floors,
+Cruise, wire scales), machine time + rings ×10 + the cup base path + one-roll jackpot + dash, weighted representatives
+and unlimited Strength, Ring Reach + BUY MAX, both staircases + deck entries at both ends + teleport home, floor locks
+and unlock celebration + first visits + the Floor leaderstat, bin labels, tutorial rev 4, save migration.
+World: tower, 10 decks, shafts, rings, mirrored stairs, pads (placed, inert), stations (placed, inert).
+**Deleted here:** the slide (SlidePath, Slides, slidePos, Config.Slide, SlideT0/SlideDeck, client following), LINED UP
+(cupState, park, linedUp, goldWindow, lanes, ring moves), OpenChance/kick-out/Kicked, Pay.Gold, StackBonus, the
+tutorial gates on trips 2-4, the MaxCarry/StrengthMax/SpeedMax caps, the M1 tests built on them (QA 30, 85; GE 20, 40 rewritten).
+**4B-2 Stats and abilities:** the Jump stat + Super Jump + pads live, 12 stations + StationPose + the `Train` remote,
+Kit Shop with skins, trails and 4 abilities (Ring Slow + warp, Lucky Cup, Ball Burst, Mega Split), the 3 stat bars.
+**4B-3 Events, prestige, polish:** Hype/FEVER + Hype Spark, Golden Hour (Rounds), Supersize, Daily, Social,
+NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally colours, music, store art.
 
-## 12. Conflicts resolved (GDD vs style.md); art-director and world-builder please follow
-1. **Board width.** The GDD says 110; style.md says a 104-wide cabinet with an 88-wide peg field.
-   **Resolved:** 110 playfield plus towers = 134 outer, because the GDD's 11 bins × 10 need it.
-2. **Peg spacing.** The GDD says 10; style.md says about 8.
-   **Resolved:** 10 horizontally, rows 8 apart, as locked in §6. Pegs are **6 long** (the full channel), not 3.
-3. **Stair and slide sides.** The GDD puts the stairs on the right and the slide on the left; style.md puts the stairs west and the slide east.
-   **Resolved:** style.md wins (stairs west, slide east), which keeps the clockwise loop.
-4. **The Gold Ring.** style.md hangs it "below the Drop Rail". The GDD puts it at y = 34.
-   **Resolved (advisor):** a camera-facing ring at y 34, 9 wide × ≤ 5 tall, with a tube ≤ 0.6; the pass test is unchanged.
-   The Mid deck moves from 75 to **71.5** so its spawn is mid-gap. The slide gets a run-out to (−28, 0, −30) near the Pile,
-   and the booth moves there too (the art-director is informed).
-5. **The Jackpot cup.** style.md says 6 wide; the GDD says a 7-stud opening.
-   **Resolved:** a 7 opening and 9 outer width.
-6. **The Drop Rail.** style.md has one rail across the top; the GDD has one per deck.
-   **Resolved:** the GDD's three deck rails.
-7. **Cabinet height.** style.md says 120.
-   **Resolved:** 126, since the Top deck spawns at 117.5 and the crown sits above that.
-8. **Rail travel.** The GDD says 110 studs, about 7.9 s per leg.
-   **Resolved:** 100 studs, about 7.1 s, because the ball must clear the walls.
+## 13. Conflicts resolved and open design issues
+1. **Ring heights:** the GDD's `Y − 12` sits on peg rows. Resolved: mid-gap (34, 58, `Y − 11`).
+2. **Shaft rows:** GDD "2 rows" vs style "one kicker row". Resolved: 2 sparse rows (9 pegs) + 1 kicker pair per shaft.
+   That keeps falls near-straight so the drop line predicts rings, and every hit scores.
+3. **Jackpot delivery** (DESIGN ISSUE for game-designer): a post-pour re-steer can't reach a cup up to 96 studs away after
+   the last ring without visibly fake curves. Proposed: the one roll fixed when the drop opens + the cup **dash** (§1.5).
+4. **Tutorial "no waits"** (DESIGN ISSUE for game-designer): Golden sits 8.5 studs below the Low spawn, and steering
+   reaches about ±10 studs there. Proposed: trips 1-2 hold the first ball until the line glows gold (≤ 10 s, usually ≤ 4 s).
+5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. Pay is clamped (§1.12); Format goes to Qi.
