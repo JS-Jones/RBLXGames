@@ -1,8 +1,8 @@
 {
- "phase": "awaiting-approval-concept",
+ "phase": "concept",
  "round": 0,
- "conceptTries": 2,
- "updated": "2026-12-09T12:00:00Z",
- "notes": "Roll: no queued owner idea. The first roll (printed by an accidental run of roll_idea.py without --save) is kept as final per the no-re-roll rule. Slot 2 (universe 10782016481, place 135138318039747). Kit assumed for rounds, lobby, shop, currency, collection/equip, leaderboards. Concept: 'Egg vs Pinball' (try 2). Idea rating: 6.5 for try 1, 7.5 for try 2. Both tries are used, so the best concept goes to Gate A. Carry the rater's try-2 points into Phase 2: safe landing pads not red, kicked balls get the red-lane warning, a leader glow and crown.",
+ "conceptTries": 0,
+ "updated": "2026-12-09T13:00:00Z",
+ "notes": "Slot 2 (universe 10782016481, place 135138318039747). Kit assumed. Roll 1 ('Egg vs Pinball', idea 7.5) was rejected by the owner at Gate A ('another idea' -> fresh roll); it's archived in design/rejected/. Roll 2 is active.",
  "lastGoodVersion": null
 }

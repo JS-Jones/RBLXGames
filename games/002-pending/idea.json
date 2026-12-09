@@ -1,12 +1,12 @@
 {
   "rolled": "2026-12-09",
   "roll": {
-    "goal": "Protect something fragile until the end",
-    "setting": "Inside a pinball machine",
-    "genre": "Endless runner",
-    "art_style": "Ink wash with red accents",
-    "twist": "You can't fight",
-    "bonus": "A zipline across the map",
-    "mode": "Story chapters"
+    "goal": "Catch them all",
+    "setting": "A museum at night",
+    "genre": "Platformer",
+    "art_style": "Paper cut-out (flat, layered)",
+    "twist": "Gravity flips every 30 seconds",
+    "bonus": "A random event every minute",
+    "mode": "Spectators bet fake coins"
   }
 }
