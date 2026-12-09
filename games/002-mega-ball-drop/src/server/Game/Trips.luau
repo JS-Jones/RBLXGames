@@ -13,7 +13,7 @@
 	Trips.home(P, why)                      teleport to Layout.Pile.Home (from a deck or the slide), HomeAt, GameEvent Home
 	Trips.down(P, why)                      the way down after a drop: the slide when Layout.slide(deck) exists
 	                                        (SlideDeck, SlideT0; GameEvent Slide { deck, t0, time }), else home
-	Trips.skip(P): boolean                  the SlideSkip remote: a rider teleports home now
+	Trips.skip(P): boolean                  the SkipSlide remote: a rider teleports home now
 	Trips.onSlam(P)                         Balls calls this after a slam: down once the stack is empty and no drop is open
 	Trips.step(dt)                          real-player polling (10 Hz), the rail stop, AFK auto-pour, the HomeMax fallback
 	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, HomeAt, SlideDeck, SlideT0.

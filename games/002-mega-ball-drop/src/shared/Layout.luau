@@ -160,6 +160,8 @@ Layout.Pile = {
 Layout.UpgradeBooth = Anchors.UpgradeBooth
 Layout.Spawn = Vector3.new(0, 3, 70)
 Layout.Stairs = Anchors.Stairs
+Layout.route = Anchors.route -- (side, floor): the stair walking line (QA, Test.session)
+Layout.walk = Anchors.walk -- (side, floor): its horizontal length
 
 -- Jump Pads: Anchors.Pads[side][floor] if the world-builder defines them, else on each deck landing (x +-72, z -53)
 -- and at each stair foot (floor 0).

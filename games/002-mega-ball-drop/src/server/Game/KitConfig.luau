@@ -3,7 +3,7 @@
 	Game/KitConfig rev 4: the Kit.Start config (owner: gameplay-engineer; contract §2-§3).
 	KitConfig.build(hooks): cfg     hooks = { onJoin, onLeave, onCharacter }
 	Remotes (ReplicatedStorage.Remotes): Pour (in, bool), Upgrade (function, enum id, count?), GameSync (function),
-	SuperJump (function), Train (event, int 0..12), SlideSkip (event), GameEvent / Balls / Fx (out). The kit adds
+	SuperJump (function), Train (event, int 0..12), SkipSlide (event), GameEvent / Balls / Fx (out). The kit adds
 	KitAction / KitEvent. Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
 	saveDefaults has NO `rev`: Store.fill would stamp it onto old blobs and skip their migration (Players.migrate).
 ]]
@@ -71,7 +71,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			GameSync = { kind = "function", args = {}, perSec = 2, burst = 4 },
 			SuperJump = { kind = "function", args = {}, perSec = 4, burst = 4 },
 			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
-			SlideSkip = { kind = "event", args = {}, perSec = 2, burst = 2 },
+			SkipSlide = { kind = "event", args = {}, perSec = 2, burst = 2 },
 			GameEvent = { kind = "event", dir = "out" },
 			Balls = { kind = "event", dir = "out" },
 			Fx = { kind = "event", dir = "out" },

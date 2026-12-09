@@ -69,12 +69,13 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 		local x, z = math.cos(a) * r, 10 + math.sin(a) * r * 0.85
 		local behindMachine = z < -80 and math.abs(x) < 110
 		local inStairs = math.abs(x) > 58 and math.abs(x) < 110 and z > -80 and z < 40
+		local inSlide = x > 80 and x < 130 and z > -85 and z < -30
 		local inShot = false
 		if keepClear then
 			local e, t = keepClear[1], keepClear[2]
 			inShot = segDist(Vector2.new(x, z), Vector2.new(e.X, e.Z), Vector2.new(t.X, t.Z)) < 30
 		end
-		if not (behindMachine or inStairs or inShot) then
+		if not (behindMachine or inStairs or inSlide or inShot) then
 			placed += 1
 			local tree = Models.buildTree(SEED + placed, { anchored = true, scale = rng:NextNumber(1.1, 1.6) })
 			place(tree, trees, CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))

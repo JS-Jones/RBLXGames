@@ -6,6 +6,7 @@
 		workspace.World
 		  Machine        the 10-floor tower + board (World/Machine)
 		  Stairs         Model with W and E: mirrored straight switchbacks, landings and bridges at every floor
+		  Slide          the pink helix east of the east stairs (Entries.Entry_<k>), run-out and CatchPad by the Pile
 		  Pads           Pad_<W|E>_<0..10>: Super Jump pads (Part, attributes Floor, Side) at Layout.Pads
 		  BallPile       at Layout.Pile.Center, with its sign; ClimbSign_<W|E> over both stair feet
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
@@ -123,6 +124,7 @@ function World.Build(): Model
 	Models.buildStairs("W", ANCHORED).Parent = stairs
 	Models.buildStairs("E", ANCHORED).Parent = stairs
 	stairs.Parent = world
+	Models.buildSlide(ANCHORED).Parent = world
 	buildPads(world)
 	buildPile(world)
 	Gym.Build(world)

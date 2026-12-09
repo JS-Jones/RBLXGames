@@ -15,7 +15,8 @@
 
 	Test.start() Test.reset() Test.step(dt?) Test.run(seconds, dt?) Test.addFake(name?, id?) Test.P(h)
 	Test.pickUp(h) Test.sample(h, y) Test.climb(h, studs) Test.enterDeck(h, floor, side?) Test.pour(h, seconds)
-	Test.runTrip(h, floor, { side?, maxSeconds?, policy? ("line": ride until the drop line is over a ring) }?) -> TripResult
+	Test.runTrip(h, floor, { side?, maxSeconds?, policy? ("line": ride until the drop line is over a ring),
+		ride? (ride the slide down; default: SKIP it) }?) -> TripResult
 		TripResult = { balls, reps, total, hits, rings, gold, jackpot, lines, slamAt, homeAt, home (CFrame?),
 		               xp = { strength, speed, jump }, tickets, error? }
 	Test.upgrade(h, id, count?) Test.grant(h, n) Test.setLevel(h, stat, level) Test.setTutorial(h, n)
@@ -23,6 +24,8 @@
 	Test.setCup(x, dir) (base drift; clears a dash)  Test.busyCup(seconds) (a dummy dash holds the cup)
 	Test.warp(lead, duration, factor): (ok, reason?, rescored)   Test.golden(on)   Test.shiftMachine(dt) (ring phases)
 	TripResult also has `waited` (tutorial gate s) and `pending` (held jackpots)
+	Test.jump(h, fromFloor, side?) Test.train(h, id, seconds) -> { xp, stopped } Test.useAbility(h, id) (buys + equips)
+	Test.skip(h) (SkipSlide) Test.setHype(n) Test.session(o) (Game/Session)
 	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,7 +181,7 @@ local function bindRemotes()
 			end
 		end
 	end)
-	Kit.Net.on("SlideSkip", function(h: any)
+	Kit.Net.on("SkipSlide", function(h: any)
 		local p = Ctx.players[h]
 		if p then
 			Trips.skip(p)
@@ -476,7 +479,10 @@ function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 	end
 	Kit.Test.remote(h, "Pour", false)
 	local t2 = 0
-	while p.deck > 0 and t2 < 20 do
+	while (p.deck > 0 or (p.slideDeck or 0) > 0) and t2 < 120 do
+		if (p.slideDeck or 0) > 0 and not opts.ride then
+			Trips.skip(p)
+		end
 		Test.step(0.1)
 		t2 += 0.1
 	end
@@ -545,6 +551,81 @@ end
 
 function Test.shiftMachine(dt: number)
 	Machine.set("MachineT0", (Machine.attrs.MachineT0 or 0) - dt)
+end
+
+-- 4B-2 hooks ------------------------------------------------------------------------------------------------------
+function Test.jump(h: any, fromFloor: number, side: number?): { [string]: any }
+	local p = Ctx.players[h]
+	if not p then
+		return { ok = false, reason = "busy" }
+	end
+	local r = Jump.request(p, side or -1, fromFloor)
+	if r.ok then
+		Test.run(Config.Jump.Time + 0.05)
+	end
+	return r
+end
+
+function Test.train(h: any, stationId: number, seconds: number): { [string]: any }
+	local p = Ctx.players[h]
+	local d = Ctx.data(h)
+	if not p or not d then
+		return { xp = 0, stopped = true }
+	end
+	local ok, why = Kit.Test.remote(h, "Train", stationId)
+	if not ok or p.station ~= stationId then
+		return { xp = 0, stopped = true, reason = why }
+	end
+	local function total(): number
+		local sum = 0
+		for _, k in { "strength", "speed", "jump" } do
+			local s = d[k]
+			for l = 1, s.level - 1 do
+				sum += Formula.xpNeed(l)
+			end
+			sum += s.xp
+		end
+		return sum
+	end
+	local before = total()
+	Test.run(seconds)
+	return { xp = total() - before, stopped = p.station ~= stationId }
+end
+
+-- buys (granting the price), equips and uses an ability through the exact KitAction path
+function Test.useAbility(h: any, id: string): (boolean, string?)
+	local item = Kit.Shop.item(id)
+	if not item then
+		return false, "unknown"
+	end
+	if not Kit.Shop.owns(h, id) then
+		Kit.Currency.credit(h, item.price, "test")
+		local r = Kit.Test.action(h, "Buy", id)
+		if not r.ok then
+			return false, r.reason
+		end
+	end
+	if Kit.Shop.equipped(h, "ability") ~= id then
+		local r = Kit.Test.action(h, "Equip", id)
+		if not r.ok then
+			return false, r.reason
+		end
+	end
+	local r = Kit.Test.action(h, "UseAbility")
+	return r.ok, r.reason
+end
+
+function Test.skip(h: any): boolean
+	local p = Ctx.players[h]
+	return p ~= nil and Trips.skip(p)
+end
+
+function Test.session(o: { [string]: any }): { [string]: any }
+	return (require(script.Session) :: any).run(Test, o)
+end
+
+function Test.setHype(n: number)
+	Events.setHype(n)
 end
 
 function Test.upgrade(h: any, id: any, count: number?): { [string]: any }

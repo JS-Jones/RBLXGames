@@ -1,0 +1,153 @@
+--!strict
+--[[
+	Game/Session: the headless pacing bot behind Test.session (owner: gameplay-engineer; contract §10, §11 test 12).
+	TESTS ONLY. One fresh fake plays a first run on the fake Clock: pick up -> walk (simulated time) -> deck -> pour ->
+	slam -> buy upgrades (cheapest first, BUY MAX) -> repeat, from its top floor. Optional Super Jumps and AFK training.
+	Wall clock stays under o.wallMax (default 50 s; must-fix: < 60 s): it stops early and sets `truncated`.
+
+	Session.run(Test, o) -> { unlockAt = { [floor]: min }, upgradeAt = { min }, supersizeAt = nil, jumpAt = min?,
+		trips = { [floor]: n }, tripSec = { [floor]: avg s }, jackpots, levelUps = { min }, newEvery (max gap s),
+		minutes (simulated), wall (s), truncated }
+	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, jump?, afkShare? (0..0.9), policy?, wallMax? }
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Ctx = require(script.Parent.Ctx)
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Formula = require(Shared.Formula)
+local Layout = require(Shared.Layout)
+
+local Session = {}
+
+local function walkSeconds(p: any, floor: number, o: any): number
+	local _, speed = Ctx.sys.Players.levels(p)
+	local ws = if type(o.walk) == "number" then o.walk else Formula.walkSpeed(speed)
+	local studs = Config.Floors[floor].Y * 2.1
+	if Layout.walk and Layout.route then
+		local ok, w = pcall(Layout.walk, -1, floor)
+		local ok2, route = pcall(Layout.route, -1, floor)
+		if ok and ok2 and type(w) == "number" and type(route) == "table" and route[1] then
+			local c = Layout.Pile.Center
+			studs = w + Vector3.new(route[1].X - c.X, 0, route[1].Z - c.Z).Magnitude
+		end
+	end
+	return studs / ws
+end
+
+function Session.run(T: any, o: { [string]: any }): { [string]: any }
+	local wall0 = os.clock()
+	local wallMax = o.wallMax or 50
+	local minutes = o.minutes or 10
+	T.start()
+	local Balls = Ctx.sys.Balls
+	if o.seed then
+		Balls.seed(o.seed)
+	end
+	local h = T.addFake("Pacer")
+	local p = T.P(h)
+	local K = Ctx.Kit
+	local t0 = Ctx.now()
+	local res: { [string]: any } = { unlockAt = { [1] = 0 }, upgradeAt = {}, supersizeAt = nil, jumpAt = nil, trips = {},
+		tripSec = {}, jackpots = 0, levelUps = {}, newEvery = 0, truncated = false }
+	local lastNew = 0
+	local function mark(at: number)
+		res.newEvery = math.max(res.newEvery, at - lastNew)
+		lastNew = at
+	end
+	local lastYield = os.clock()
+	local station = 0
+	while Ctx.now() - t0 < minutes * 60 do
+		if os.clock() - wall0 >= wallMax then
+			res.truncated = true
+			break
+		end
+		if os.clock() - lastYield > 2 then
+			task.wait() -- the engine's no-yield script timeout (tests only)
+			lastYield = os.clock()
+		end
+		local _, speed = Ctx.sys.Players.levels(p)
+		local floor = Formula.topFloor(speed)
+		local tripStart = Ctx.now()
+		K.Test.clearOutbox(h)
+		T.pickUp(h)
+		local jumped = false
+		if o.jump and speed >= Config.Jump.UnlockSpeed then
+			res.jumpAt = res.jumpAt or (Ctx.now() - t0) / 60
+			local f, guard = 0, 0
+			while f < floor and guard < 12 do
+				guard += 1
+				local r = T.jump(h, f, -1)
+				if not r.ok then
+					break
+				end
+				f = r.to
+				T.run(Config.Jump.Cooldown, 0.2)
+			end
+			jumped = f >= floor
+		end
+		if not jumped then
+			T.run(walkSeconds(p, floor, o), 0.5)
+		end
+		local r = T.runTrip(h, floor, { policy = o.policy or "line" })
+		if r.error then
+			T.run(1)
+			continue
+		end
+		local sec = Ctx.now() - tripStart
+		local n = res.trips[floor] or 0
+		res.tripSec[floor] = ((res.tripSec[floor] or 0) * n + sec) / (n + 1)
+		res.trips[floor] = n + 1
+		if r.jackpot then
+			res.jackpots += 1
+		end
+		local now = (Ctx.now() - t0)
+		for _ in T.outbox(h, "LevelUp") do
+			table.insert(res.levelUps, now / 60)
+			mark(now)
+		end
+		for _, e in T.outbox(h, "FloorUnlocked") do
+			res.unlockAt[e.floor] = res.unlockAt[e.floor] or now / 60
+			mark(now)
+		end
+		-- spend: the cheapest affordable upgrade first, BUY MAX, until nothing fits
+		local guard = 0
+		while guard < 20 do
+			guard += 1
+			local d = Ctx.data(h)
+			local best, cost = nil, math.huge
+			for _, id in Config.Upgrades.Order do
+				local c = Formula.cost(id, d.upgrades[id] or 1)
+				if c and c <= K.Currency.balance(h) and c < cost then
+					best, cost = id, c
+				end
+			end
+			if not best then
+				break
+			end
+			local u = T.upgrade(h, best, 1000)
+			if not u.ok then
+				break
+			end
+			table.insert(res.upgradeAt, now / 60)
+			mark(now)
+		end
+		-- AFK share: rest at a station for afkShare of the play time
+		local share = math.clamp(o.afkShare or 0, 0, 0.9)
+		if share > 0 then
+			local rest = sec * share / (1 - share)
+			station = (station % #Layout.Stations) + 1
+			local st = Layout.Stations[station]
+			if st.kind == "Jacks" and speed < Config.Jump.UnlockSpeed then
+				station = 1
+			end
+			T.train(h, station, rest)
+			K.Test.remote(h, "Train", 0)
+		end
+	end
+	res.minutes = (Ctx.now() - t0) / 60
+	res.wall = os.clock() - wall0
+	return res
+end
+
+return Session

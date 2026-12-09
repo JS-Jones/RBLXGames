@@ -9,6 +9,10 @@
 	        "BackRail"), Bridge_<k> onto the deck end, Turn_<k> (turn landings + "EndRail"), one violet "Column" behind
 	        the landings' outer back corner, invisible "Barrier" walls on the open edges. No obstacles on any walking surface.
 	        Pivot: the foot of the Low flight on the ground.
+	buildSlide(opts?): Model "Slide"          the pink helix + ground run-out from Models/SlidePath, built in place: Helix
+	        (Floor + outer Wall per chord), RunOut (Floor, Lips, Corners), Column (violet, a gem Neon Band per deck,
+	        pink cap + Topper ball), Entries (Entry_<k> lip Part, attribute Floor, CanTouch; a pink arch with a gem
+	        bar), CatchPad by the Pile. PrimaryPart Column; pivot = the column foot.
 	buildBallPile(opts?): Model "BallPile"      orange ring + metal rim + 8 heaped Mega Balls (non-colliding, so you
 	        walk into the pile). Built at the origin: PivotTo(CFrame.new(Geo.PileCenter)).
 	buildSuperJumpPad(opts?): Model "SuperJumpPad"   a Mint Neon disc (O7) with a white ring; PrimaryPart "Pad",
@@ -18,6 +22,7 @@
 
 local Mk = require(script.Parent.Mk)
 local Geo = require(script.Parent.Geo)
+local SlidePath = require(script.Parent.SlidePath)
 
 type Opts = { anchored: boolean? }
 
@@ -123,7 +128,30 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 		invisible(Mk.block(m, "Barrier", size, CFrame.new(pos), ST.Rail))
 	end
 	-- outer edge, the whole length (Low flight included)
-	wall(Vector3.new(0.6, H, A.FootZ - S.DeckZ0), Vector3.new(sx * (S.XOuter + 0.3), H / 2, (A.FootZ + S.DeckZ0) / 2))
+	local SLD = A.Slide
+	if name ~= SLD.Side then
+		wall(Vector3.new(0.6, H, A.FootZ - S.DeckZ0), Vector3.new(sx * (S.XOuter + 0.3), H / 2, (A.FootZ + S.DeckZ0) / 2))
+	else
+		-- the slide side: the run-out passes under the Low flight (UnderZ) and every deck landing has a slide mouth in
+		-- the north half of its outer edge (EntryZ, OpeningH tall), so the wall is built round those gaps
+		local xw = sx * (S.XOuter + 0.3)
+		local function span(z0: number, z1: number, y0: number, y1: number)
+			if y1 - y0 > 0.1 and z1 - z0 > 0.1 then
+				wall(Vector3.new(0.6, y1 - y0, z1 - z0), Vector3.new(xw, (y0 + y1) / 2, (z0 + z1) / 2))
+			end
+		end
+		local under = 30 -- the Low flight is above y 32 where the run-out passes
+		local ez0, ez1 = SLD.EntryZ[1], SLD.EntryZ[2]
+		span(SLD.UnderZ[2], A.FootZ, 0, H)
+		span(ez1, SLD.UnderZ[2], under, H)
+		span(S.DeckZ0, ez0, under, H)
+		local y = under
+		for k = 1, Geo.FloorCount do
+			span(ez0, ez1, y, Geo.deckY(k))
+			y = Geo.deckY(k) + SLD.OpeningH
+		end
+		span(ez0, ez1, y, H)
+	end
 	-- inner edge (plaza side) above the Low deck, south of the bridges
 	wall(Vector3.new(0.6, H - lowY, midTurnZ1 - S.DeckZ1), Vector3.new(sx * (S.XInner - 0.3), (H + lowY) / 2, (midTurnZ1 + S.DeckZ1) / 2))
 	-- the deck landings' back edge
@@ -138,6 +166,131 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 	local f = foot :: BasePart
 	f.PivotOffset = f.CFrame:ToObjectSpace(CFrame.new(sx * math.abs(A.FootX), 0, A.FootZ))
 	return Mk.finish(m, f, opts)
+end
+
+-- Slide ------------------------------------------------------------------------------------------------------------
+
+function Climb.buildSlide(opts: Opts?): Model
+	local m = model("Slide")
+	local SL = Theme.Slide
+	local SD = Geo.Anchors.Slide
+	local c, R, W = SD.Center, SD.Radius, SD.Width
+	local pts = SlidePath.trough()
+	local entryAt: { [number]: number } = {}
+	for k = 1, Geo.FloorCount do
+		entryAt[SlidePath.entryIndex(k)] = k
+	end
+	local function onHelix(p: Vector3): boolean
+		return math.abs(Vector2.new(p.X - c.X, p.Z - c.Z).Magnitude - R) < 0.5
+	end
+	local up = Vector3.new(0, 1, 0)
+
+	local helix = Instance.new("Model")
+	helix.Name = "Helix"
+	helix.Parent = m
+	local run = Instance.new("Model")
+	run.Name = "RunOut"
+	run.Parent = m
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		if onHelix(a) and onHelix(b) then
+			Mk.beam(helix, "Floor", a, b, W, 1, SL.Floor, M.Default, true, 0.6)
+			-- the outer wall (the column is the inner wall); open at every deck's mouth
+			if not (entryAt[i] or entryAt[i + 1]) then
+				local mid = (a + b) / 2
+				local out = Vector3.new(mid.X - c.X, 0, mid.Z - c.Z).Unit * (W / 2 + 0.3)
+				Mk.beam(helix, "Wall", a + out + up * 2.6, b + out + up * 2.6, 0.6, 3.6, SL.Lip, M.Default, true, 1.6)
+			end
+		else
+			-- the ground run-out: a flat floor with low lips on both sides (hop over them)
+			Mk.beam(run, "Floor", a, b, W, 0.4, SL.Floor, M.Default, true, 0.2)
+			local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
+			local side = dir:Cross(up) * (W / 2 + 0.3)
+			for _, sgn in { -1, 1 } do
+				local o = side * sgn + up * 1.2
+				Mk.beam(run, "Lip", a + o, b + o, 0.6, 1.4, SL.Lip, M.Default, true)
+			end
+			if i + 2 <= #pts then
+				-- a flat corner pad where the run-out turns
+				local nxt = pts[i + 2]
+				local d1 = Vector3.new(nxt.X - b.X, 0, nxt.Z - b.Z)
+				if d1.Magnitude > 0.1 and dir:Dot(d1.Unit) < 0.95 then
+					Mk.block(run, "Corner", Vector3.new(W, 0.4, W), CFrame.lookAt(b, b + dir) * CFrame.new(0, -0.2, 0), SL.Floor)
+				end
+			end
+		end
+	end
+	-- a back stop at the very top
+	local top = pts[1]
+	Mk.block(helix, "TopStop", Vector3.new(W + 1.2, 3.6, 0.6), CFrame.new(top + Vector3.new(0, 0.8, 2.2)), SL.Lip)
+
+	-- the column, with a gem-coloured Neon band at every deck's mouth (the height progression) and a pink cap
+	local colH = Geo.deckY(Geo.FloorCount) + 6
+	local colD = (R - W / 2) * 2
+	local column = Mk.Util.cylinder(m, {
+		Name = "Column",
+		Height = colH,
+		Diameter = colD,
+		CFrame = CFrame.new(c.X, colH / 2, c.Z),
+		Color = C.Cabinet,
+		Material = M.Default,
+	}, true)
+	for k = 1, Geo.FloorCount do
+		local band = Mk.Util.cylinder(m, {
+			Name = "Band",
+			Height = 0.8,
+			Diameter = colD + 0.4,
+			CFrame = CFrame.new(c.X, Geo.deckY(k) + 4, c.Z),
+			Color = Theme.GemAccent(k),
+			Material = M.Neon,
+		}, false)
+		band.CastShadow = false
+	end
+	local cap = Mk.Util.cylinder(m, {
+		Name = "ColumnCap",
+		Height = 1,
+		Diameter = colD + 1.5,
+		CFrame = CFrame.new(c.X, colH + 0.5, c.Z),
+		Color = SL.Floor,
+		Material = M.Neon,
+	}, false)
+	cap.CastShadow = false
+	Mk.ball(m, "Topper", 7, CFrame.new(c.X, colH + 3.5, c.Z), SL.Floor, M.Default, false)
+
+	-- every deck's mouth: a step-down lip from the landing edge onto the trough, under a pink arch with a gem bar
+	local entries = Instance.new("Model")
+	entries.Name = "Entries"
+	entries.Parent = m
+	local z0, z1 = SD.EntryZ[1], SD.EntryZ[2]
+	local xe = Geo.Stairs.XOuter
+	for k = 1, Geo.FloorCount do
+		local y = Geo.deckY(k)
+		local lipW = (SD.LipX - xe) * 2 + 0.4
+		local lip = Mk.block(entries, "Entry_" .. k, Vector3.new(lipW, 1, z1 - z0), CFrame.new(SD.LipX, y - 1, (z0 + z1) / 2), SL.Floor)
+		lip:SetAttribute("Floor", k)
+		lip.CanTouch = true
+		for _, z in { z0 - 0.4, z1 + 0.4 } do
+			Mk.block(entries, "ArchPost", Vector3.new(0.8, SD.OpeningH, 0.8), CFrame.new(xe + 0.6, y + SD.OpeningH / 2, z), SL.Lip, M.Default, false)
+		end
+		local bar = Mk.neon(entries, "ArchBar", Vector3.new(0.8, 0.8, z1 - z0 + 1.6), CFrame.new(xe + 0.6, y + SD.OpeningH + 0.4, (z0 + z1) / 2), Theme.GemAccent(k))
+		bar.CastShadow = false
+	end
+
+	-- the catch pad where riders step off, by the Ball Pile
+	local last = pts[#pts]
+	local exit = Geo.Anchors.SlideExit
+	local padAt = (last + exit) / 2
+	Mk.Util.cylinder(m, {
+		Name = "CatchPad",
+		Height = 0.3,
+		Diameter = 5,
+		CFrame = CFrame.new(padAt.X, 0.15, padAt.Z),
+		Color = SL.CatchPad,
+		Material = M.Default,
+	}, false)
+
+	column.PivotOffset = column.CFrame:ToObjectSpace(CFrame.new(c.X, 0, c.Z))
+	return Mk.finish(m, column, opts)
 end
 
 -- Ball Pile --------------------------------------------------------------------------------------------------------

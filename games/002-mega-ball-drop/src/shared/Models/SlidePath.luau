@@ -9,7 +9,7 @@
 	opening in the north half of its east deck landing's outer edge (Anchors.Slide.Entries[k]). Each deck gap is a whole
 	turn, so every entry meets the same spiral: 10 -> 2 are 1 turn each, Low -> ground is 1.75 turns, ending at the
 	SOUTH point (101, -49) heading west. Then a flat ground run-out west along z -44 (under the east stairs and in front
-	of the machine, clear of the bins' viewing strip), south along x -63 (east of the west tower and Jump Pad W0), and a
+	of the machine, clear of the bins' viewing strip), south along x -60 (east of the west tower and Jump Pad W0), and a
 	short hook west to the exit by the Ball Pile (Anchors.SlideExit, about 10 studs from the Pile centre, at Pile Home).
 	Angles increase counter-clockwise seen from above (x = cos, z = sin): west -> north -> east -> south.
 
@@ -48,10 +48,10 @@ SlidePath.Turns = turns
 -- the ground run-out after the helix's south point (floor tops)
 local RUN_OUT = {
 	Vector3.new(91, 0.4, -44.5),
-	Vector3.new(-57, 0.4, -44),
-	Vector3.new(-63, 0.4, -38),
-	Vector3.new(-63, 0.4, 5),
-	Vector3.new(-66.5, 0.4, 10.5),
+	Vector3.new(-54, 0.4, -44),
+	Vector3.new(-60, 0.4, -38),
+	Vector3.new(-60, 0.4, 5),
+	Vector3.new(-65, 0.4, 10.5),
 }
 
 local function entryLevel(k: number): number

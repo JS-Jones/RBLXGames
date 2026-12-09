@@ -15,6 +15,7 @@
 		buildFloorBanner(k, opts?)       FloorSign_<k>_<W|E> + (k >= 2) Lock_<k>_<W|E>
 	Trip loop (built in place):
 		buildStairs(side, opts?)         side "W" | "E" (or -1 | 1): mirrored straight switchbacks to floor 10
+		buildSlide(opts?)                the pink helix east of the east stairs + run-out to the Pile (Models/SlidePath)
 		buildBallPile(opts?)             at the origin; PivotTo(CFrame.new(Geo.PileCenter))
 		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc (alias buildJumpPad, the contract name)
 	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
@@ -41,10 +42,12 @@ local Backdrop = require(script.Backdrop)
 local Gym = require(script.Gym)
 local Geo = require(script.Geo)
 local Anchors = require(script.Anchors)
+local SlidePath = require(script.SlidePath)
 
 return {
 	Geo = Geo,
 	Anchors = Anchors,
+	SlidePath = SlidePath,
 	buildCabinet = Machine.buildCabinet,
 	buildPegs = Machine.buildPegs,
 	buildKickers = Machine.buildKickers,
@@ -56,6 +59,7 @@ return {
 	buildFloorBanner = Machine.buildFloorBanner,
 	buildStairs = Climb.buildStairs,
 	buildBallPile = Climb.buildBallPile,
+	buildSlide = Climb.buildSlide,
 	buildSuperJumpPad = Climb.buildSuperJumpPad,
 	buildJumpPad = Climb.buildSuperJumpPad,
 	buildTreadmill = Gym.buildTreadmill,
