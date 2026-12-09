@@ -157,21 +157,22 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
 ## 8. The Jackpot Bin (×1,000)
 - A neon cup (7-stud opening) drifting continuously along the bottom (x = −48 … 48, 2.4 studs/s, no parking).
 - **One jackpot roll per drop (rev 4b, drop-open roll):** when the drop opens, the server draws one number u; the
-  first ball whose ring count n gives `u < min(0.10, 0.01 × n)` is the **jackpot ball** (equivalent to one roll on
-  the drop's best n). Golden Hour and Lucky Cup each ×2; cap 0.20. 0 rings = no jackpot.
+  first ball whose ring count n gives `u < min(0.08, 0.02 × n)` (rev 6, QA-17: Per 0.01 → 0.02, Cap 0.10 → 0.08) is the **jackpot ball** (equivalent to one roll on
+  the drop's best n). Golden Hour and Lucky Cup each ×2; boosted cap 0.16. 0 rings = no jackpot.
 - **Delivery: the CUP DASH (rev 4b).** The cup leaves its drift at 60 studs/s, races to wait under the jackpot ball's
   landing point ("THE CUP IS COMING!" for everyone), catches it, then glides back. If the cup is busy with another
   dash, the jackpot carries to that player's next gold ball (contract §1.5). The jackpot ball pays
   **×1,000 instead of its bin**: `(BallValue + hits × PegValue) × BinPower × floor × (1 + n) × 1,000 × w × …`.
 - **Fail:** nothing extra (no kick-out). If the best gold ball passes within 6 studs of the cup anyway → "SO CLOSE!".
-- Odds feel: one ring (Low) 1%, a Diamond-deep 5-ring thread 5%, 10 rings 10%: threading deeper is the chase.
+- Odds feel (rev 6): one ring 2%, 2 rings 4%, 3 rings 6%, 4+ rings 8% (cap). Live v40 at 0.01·n: High 0/60, Crazy
+  ~1/55, Top ~1/33; doubling Per puts High ~1/30-50, Crazy ~1/27, Top ~1/15-17 (at the cap).
 
 ## 9. Shop abilities (owner: 5, Tickets; equip one, HUD ability button with a cooldown ring)
 | Ability | Price | Effect | Cooldown |
 |---|---|---|---|
 | **Ring Slow** (co-op) | 5K | **Server-wide:** all rings and the cup move at 40% speed for 20 s. Toast to all: "Sam slowed all the rings!" Refused while one is active ("Rings already slowed!"). | 120 s |
 | **Hype Spark** (co-op) | 75K | Adds 25% to the server Hype Meter. "Sam sparked the Hype!" Refused during FEVER. | 180 s |
-| **Lucky Cup** | 750K | Your next 3 drops: jackpot chance ×2 (cap 0.20). The cup glows your colour. | 150 s |
+| **Lucky Cup** | 750K | Your next 3 drops: jackpot chance ×2 (boosted cap 0.16). The cup glows your colour. | 150 s |
 | **Ball Burst** | 5M | Your next pick-up carries ×2 balls. | 90 s |
 | **Mega Split** (final) | 50M | Your next drop: **every peg hit doubles that ball's ×w** (badge ×1 → ×2 → ×4 …), up to 6 doublings (×64) per ball. | 600 s |
 Abilities are shop items: kept through Supersize. Using one: the button flashes, a sound, a short banner.
@@ -230,7 +231,7 @@ Abilities are shop items: kept through Supersize. Using one: the button flashes,
 | Bins (base) | 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5 | Aiming matters; shown × BinPower |
 | Floor × / Y / Speed req | §4 | Climb at unlock ≤ 11 s; a new floor every ~5-20 min early |
 | Rings | Ø 9, speed 4 + 0.6(k−1), ×(1 + n) | Advisor #3; stacking = owner's "double" |
-| Jackpot | p = min(0.10, 0.01 n) per drop; ×1,000 the ball | One roll per drop: rare per trip |
+| Jackpot (rev 6) | p = min(0.08, 0.02 n) per drop (boosted cap 0.16); ×1,000 the ball | 1 in 15-40 from your top floor |
 | Representatives | M = min(N, 24), weight w | Unlimited balls, fixed physics cost |
 | XP need | 20 × L^1.15 | Level-ups trips 1, 2, 4, 6, then every 2-4 |
 | Balls | L + floor(L²/40) | Accelerating stack growth |

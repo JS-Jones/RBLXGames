@@ -9,7 +9,7 @@
   Amethyst · Over the Moon 215 ×27 44 Moonstone · In Space 239 ×40 54 Stardust · At the Top 263 ×60 65 Rainbow.
   Each floor drops straight in at its own height. First visit pays 500 × 4^(k−2), with a big unlock celebration.
 - **Twist as a rule:** every ring moves continuously (4 + 0.6(k−1) studs/s). Each ring a ball threads: ×(1 + n).
-  ≥ 1 ring = gold. One jackpot roll per drop, p = min(0.10, 0.01 × most rings threaded); win = the cup DASHES to catch that ball ("THE CUP IS COMING!"), ×1,000.
+  ≥ 1 ring = gold. One jackpot roll per drop, p = min(0.08, 0.02 × most rings threaded) (rev 6); win = the cup DASHES to catch that ball ("THE CUP IS COMING!"), ×1,000.
   Your drop line glows in a ring's colour when it's over that ring: pour now or wait to line up more rings.
 - **Per ball:** `(BallValue + hits × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`.
   Bins 0.5/1/2/3/6/25/6/3/2/1/0.5, **shown on each bin × your Bin Power**.

@@ -46,3 +46,10 @@ I want to make the more addictive- do what you need to do to achieve this."
 ## Owner note on the slide, 2026-12-09 (verbatim). It reverses part of the Gate C note.
 "I actually do like the slide, it makes sense, so lets bring it back in and just expand it as you expand the whole plinko machine"
 → **The slide comes back.** It runs down from the top deck along the machine, with an entry at every floor, scaled to the 10-floor tower, and ends by the Ball Pile. Keep the stairs on both sides. The slide is the way down; whether the post-drop teleport stays as an option or the slide replaces it is the Producer's call (decisions.md).
+
+## Owner request: Robux monetization, 2026-12-09 (verbatim)
+"Is background music already added? Let's also work on robux monetization. So things to buy tickets, items like the speed or jump coil and flying carpet, x2 tickets, x2 balls, etc"
+→ **Tools are now in scope** (they were on hold). Monetization:
+- Developer Products: Ticket packs.
+- Game Passes: ×2 Tickets, ×2 Balls, Speed Coil, Jump Coil, Flying Carpet, and others the designer proposes.
+- Family-friendly and fair: no paid random rewards. Purchases are server-validated with an idempotent ProcessReceipt.

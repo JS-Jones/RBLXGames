@@ -289,6 +289,17 @@ Content.AbilityUsed = {
 	RefusedFever = "FEVER is already on!", -- Hype Spark during FEVER
 }
 
+-- rev 6 (QA-20): one refusal toast per server reason, keyed by the reason string. Unknown reason -> Default.
+Content.AbilityRefused = {
+	active = "Rings already slowed!", -- Ring Slow while one is running or pending
+	fever = "FEVER is already on!", -- Hype Spark during FEVER
+	charged = "Lucky Cup is already charged!", -- Lucky Cup with drops still left
+	pending = "Already armed for your next drop!", -- Ball Burst / Mega Split not used yet
+	cooldown = "Ability recharging!",
+	none = "Equip an ability first!",
+	Default = "Can't use that right now.",
+}
+
 -- Daily challenges (ids match the Daily pool). {target} filled by the kit UI.
 Content.Challenges = {
 	drops = "Drop {target} times",
