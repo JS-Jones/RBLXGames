@@ -50,7 +50,7 @@ test("tutorial trip 1: gate <= 10 s, Golden threaded into a x6 bin, pays >= 60, 
 	print(("trip 1 gate: avg %.1f s, worst %.1f s"):format(sum / 6, worst))
 end)
 
-test("tutorial trip 2: JACKPOT by the dash across ring phases and cup starts; tutorial -> 2", function()
+test("tutorial trips 2-3: JACKPOT by the dash (carry-over) across ring phases and cup starts; tutorial -> 2", function()
 	local worst, sum, n, onTwo, cases = 0, 0, 0, 0, 12
 	for i = 1, cases do
 		T.start()
@@ -81,12 +81,11 @@ test("tutorial trip 2: JACKPOT by the dash across ring phases and cup starts; tu
 		if got and trips == 1 then
 			onTwo += 1
 		end
-		expect(got, ("case %d: no tutorial jackpot in %d trips"):format(i, trips))
+		expect(got and trips <= 2, ("case %d: no tutorial jackpot by trip 3 (%d tutorial trips)"):format(i, trips))
 		expect(T.data(h).tutorial == 2 and T.P(h).pendingJackpot == 0, "tutorial/pending after the jackpot")
 		noErrors()
 	end
 	print(("trip 2 jackpot on the first try %d/%d; gate avg %.1f s, worst %.1f s"):format(onTwo, cases, sum / n, worst))
-	expect(onTwo >= cases - 2, "trip 2 jackpot too unreliable")
 	expect(worst <= Config.Tutorial.GateCap + 0.15, "gate over the cap")
 end)
 

@@ -2,7 +2,7 @@
 --[[
 	Ctx: shared client context for Mega Ball Drop (ui-engineer). Every client module requires this.
 
-	Ctx.Content, Ctx.Theme, Ctx.KitTheme, Ctx.Config, Ctx.Layout, Ctx.Motion, Ctx.Wire, Ctx.CarryPose
+	Ctx.Content, Ctx.Theme, Ctx.KitTheme, Ctx.Config, Ctx.Layout, Ctx.Motion, Ctx.Wire, Ctx.CarryPose, Ctx.Formula
 	Ctx.cfg("Net.RenderDelay", 0.12): number     a Config value by dotted path, with a fallback
 	Ctx.lay("Pile.Center", default): any         a Layout value by dotted path, with a fallback
 	Ctx.now(): number                            workspace:GetServerTimeNow()
@@ -52,6 +52,7 @@ Ctx.Layout = optional("Layout") or {}
 Ctx.Motion = optional("Motion")
 Ctx.Wire = optional("Wire")
 Ctx.CarryPose = optional("CarryPose")
+Ctx.Formula = optional("Formula")
 
 local audio = Shared:FindFirstChild("AudioIds")
 Ctx.AudioIds = if audio and audio:IsA("ModuleScript") then (select(2, pcall(require, audio)) :: any) else nil

@@ -33,6 +33,7 @@ Content.Input = {
 }
 
 Content.Buttons = {
+	Skip = "SKIP", -- Producer glue: slide skip button
 	Drop = "DROP",
 	Upgrades = "UPGRADES",
 	Shop = "SHOP",

@@ -199,7 +199,12 @@ local function newDrop(p: any): any
 	if (p.lucky or 0) > 0 then
 		p.lucky -= 1
 		pMult *= Config.Jackpot.Lucky
+		if p.lucky <= 0 then
+			Ctx.sys.Players.setAttr(p, "Lucky", false)
+		end
 	end
+	local split = p.split == true
+	p.split = false
 	local u = rng:NextNumber()
 	if tut == 1 then
 		-- tutorial trip 2: the roll is forced (unless a jackpot is already held: that one gets delivered)
@@ -209,6 +214,7 @@ local function newDrop(p: any): any
 	local d = {
 		u = u,
 		pMult = pMult,
+		split = split,
 		won = false,
 		dashing = false,
 		tutorial = tut,
@@ -268,6 +274,8 @@ local function release(p: any, now: number)
 		supersize = if gd then gd.supersize or 0 else 0,
 		first = p.sendNow,
 		tutorial = if d.tutorial ~= nil and i == 1 then d.tutorial else nil,
+		split = d.split,
+		fever = Ctx.sys.Events.fever(now),
 	}
 	p.sendNow = false
 	d.released += 1
@@ -454,6 +462,56 @@ end
 
 local function runJob(job: any)
 	local machine = Ctx.sys.Machine.attrs
+	local p = job.p
+	if job.tutorial == 1 and p.preDash then
+		-- the cup is already on its way to this lane (Tutorial pre-dash): search a Golden thread into it
+		local pre = p.preDash
+		p.preDash = nil
+		local M = Ctx.sys.Machine
+		local d = job.drop
+		local variants = {}
+		local T = Config.Tutorial
+		for i = 1, T.MaxSearch do
+			local g = T.Gains[((i - 1) % #T.Gains) + 1]
+			table.insert(variants, params(job, machine, { ring = 1, targetCup = true, accel = g }, true, job.seed + (i - 1) // #T.Gains))
+		end
+		d.dashing = true
+		addSearch(job, variants, function(r: any): boolean
+			return r.jackpot and r.rings >= 1
+		end, function(_r: any): number
+			return 0
+		end, function(found: any?)
+			d.dashing = false
+			local a = M.attrs
+			if found then
+				local hold = job.t0 + found.landT + Config.Cup.DashHold
+				local plan = { CupDashT0 = a.CupDashT0, CupDashT1 = a.CupDashT1, CupDashX = a.CupDashX, CupDashHold = hold,
+					CupDashBack = hold + Config.Cup.DashBack }
+				M.commitDash(plan)
+				d.won = true
+				if (p.pendingJackpot or 0) > 0 then
+					p.pendingJackpot -= 1
+				end
+				Balls.stats.dashes += 1
+				table.insert(Balls.dashLog, { at = Ctx.now(), plan = plan, t0 = job.t0, rimT = found.rimT, landT = found.landT,
+					rings = found.rings, n = 1, floor = job.floor, user = p.h.id, pre = pre })
+				finishJob(job, found)
+				return
+			end
+			-- no catch: the cup glides back; the ball falls normally (the forced roll holds the jackpot)
+			local now = Ctx.now()
+			M.commitDash({ CupDashT0 = a.CupDashT0, CupDashT1 = a.CupDashT1, CupDashX = a.CupDashX,
+				CupDashHold = math.max(now, a.CupDashT1 or now), CupDashBack = math.max(now, a.CupDashT1 or now) + Config.Cup.DashBack })
+			Balls.stats.dashFails += 1
+			local ok, res = pcall(Sim.drop, Layout, Config, params(job, machine, { ring = 1, accel = 36 }, false))
+			if ok then
+				deliver(job, res)
+			else
+				failJob(job, tostring(res))
+			end
+		end)
+		return
+	end
 	if job.tutorial == 0 or job.tutorial == 1 then
 		-- the tutorial ball: thread Golden (trip 1: into a x6 bin; trip 2: land near the cup)
 		local T = Config.Tutorial
@@ -666,6 +724,7 @@ local function slam(d: any, now: number)
 		end
 	end
 	local newBest = Ctx.sys.Stats.onDrop(p, total)
+	Ctx.sys.Events.onSlam(#d.msgs)
 	Ctx.event(h, "Slam", {
 		dropId = d.id,
 		total = credit,

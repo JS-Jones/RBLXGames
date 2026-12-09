@@ -141,6 +141,7 @@ Config.Jackpot = {
 	MaxSearch = 8,
 	SearchLead = 0.12, -- the dash is planned this long ahead of DashDelay, so the search (spread over frames) fits
 	PendingMax = 3, -- held jackpots per player (not saved)
+	LuckyDrops = 3, -- Lucky Cup: this many drops at x Lucky
 }
 
 Config.Pay = {
@@ -193,6 +194,8 @@ Config.Stations = {
 	Reach = 3,
 }
 
+Config.Abilities = { BurstMult = 2 }
+
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
 Config.Supersize = { Base = 50e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
@@ -224,6 +227,9 @@ Config.Slam = {
 
 Config.Trip = { HomeMax = 14 }
 
+-- The slide (owner note: back as the default way down; SKIP = the Home teleport). Rider speed along Layout.slide(deck).
+Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2 }
+
 Config.Pile = {
 	Reach = 10,
 	MaxY = 14,
@@ -237,6 +243,8 @@ Config.Tutorial = {
 	Trip1Bins = { 5, 7 }, -- the x6 bins
 	MaxSearch = 32,
 	Gains = { 14, 24, 36, 50, 70, 90 },
+	RimEst = 1.6, -- s from a Low release to the rim, conservative (the pre-dash keeps >= DashLeadMin before it)
+	PreHold = 5, -- s a pre-dashed cup waits past the predicted release
 	CupReach = 36, -- trip 2's gate also waits until the cup is within this of Golden (a Low fall leaves ~50 studs of dash)
 	Trip2Tries = 3, -- trip-2 jackpot not delivered (busy cup): the trip-2 flow repeats, at most this many trips
 }

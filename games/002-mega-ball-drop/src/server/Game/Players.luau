@@ -75,6 +75,15 @@ function Players.pivot(p: any, cf: CFrame): boolean
 	return ok
 end
 
+-- the shop look: public BallSkin / BallTrail attributes (the client skins the carried and falling balls)
+function Players.equipLook(h: any, item: any?, kind: string)
+	if kind == "skin" then
+		Ctx.Kit.Handles.setAttr(h, "BallSkin", if item then item.id else "skin_classic")
+	elseif kind == "trail" then
+		Ctx.Kit.Handles.setAttr(h, "BallTrail", if item then item.id else "")
+	end
+end
+
 function Players.applyWalk(p: any)
 	local char = p.char
 	if not char or not p.ready then
@@ -150,6 +159,13 @@ local function newRecord(h: any): any
 		gateIsOpen = false,
 		gateLeft = -1,
 		gateWaited = nil,
+		preDash = nil,
+		slideDeck = 0,
+		slideT0 = 0,
+		-- 4B-2
+		jumpT0 = nil, jumpFrom = 0, jumpTo = 0, jumpSide = 0, lastJump = -math.huge,
+		station = 0, stationAcc = 0,
+		burst = false, split = false,
 	}
 end
 
@@ -212,9 +228,24 @@ function Players.onJoin(h: any)
 	Players.setAttr(p, "Pouring", false)
 	Players.setAttr(p, "Busy", false)
 	Players.setAttr(p, "HomeAt", 0)
+	Players.setAttr(p, "SlideDeck", 0)
+	Players.setAttr(p, "SlideT0", 0)
+	Players.setAttr(p, "JumpT0", 0)
+	Players.setAttr(p, "JumpFrom", 0)
+	Players.setAttr(p, "JumpTo", 0)
+	Players.setAttr(p, "JumpSide", 0)
+	Players.setAttr(p, "Station", "")
+	Players.setAttr(p, "StationId", 0)
+	Players.setAttr(p, "Lucky", false)
 	Players.setAttr(p, "TopFloor", Formula.topFloor(speed))
 	Players.setAttr(p, "Supersize", if d then d.supersize or 0 else 0)
 	Players.setAttr(p, "BallTier", math.min(if d then d.supersize or 0 else 0, Config.Supersize.MaxTier))
+	local Shop = Ctx.Kit.Shop
+	if Shop and Shop.enabled() then
+		Players.equipLook(h, Shop.item(Shop.equipped(h, "skin") or "skin_classic"), "skin")
+		local tr = Shop.equipped(h, "trail")
+		Players.equipLook(h, if tr then Shop.item(tr) else nil, "trail")
+	end
 	Ctx.sys.Stats.onJoin(p)
 	p.ready = true
 	local char = pendingChars[h]
@@ -239,6 +270,7 @@ function Players.onLeave(h: any)
 	end
 	p.ready = false
 	local ok, err = pcall(function()
+		Ctx.sys.Stations.stop(p, "leave")
 		Ctx.sys.Balls.onLeave(p)
 		Ctx.sys.Stats.onLeave(p)
 	end)

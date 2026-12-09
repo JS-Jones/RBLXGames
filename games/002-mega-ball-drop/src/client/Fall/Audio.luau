@@ -15,6 +15,8 @@
 	Audio.otherPlink(pos)    another player's peg hit: quiet 3D, no chain, max 8/s
 	Audio.play(name, pitch?, volume?)
 	Audio.duck(on)           music ducks 30% during your fall
+	Audio.handle(name, pitch?, volume?): Sound?   a stoppable one-shot (Siren); nil (silent) when the ID is missing
+	Audio.has(name): boolean          Audio.ringPass(n)   RingPass on the C-major step for the ball's n-th ring
 ]]
 
 local Ctx = require(script.Parent.Parent.Ctx)
@@ -46,6 +48,40 @@ end
 
 function Audio.play(name: string, pitch: number?, volume: number?)
 	Sfx.Play(name, { pitch = pitch or 1, volume = volume or 0.6 })
+end
+
+-- A sound we can stop (Sfx one-shots can't be): the Siren is cut at the catch. nil when the ID is missing.
+function Audio.handle(name: string, pitch: number?, volume: number?): Sound?
+	local ids = Ctx.AudioIds
+	local id = type(ids) == "table" and type(ids.Sfx) == "table" and ids.Sfx[name]
+	if type(id) ~= "number" or id <= 0 then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = "rbxassetid://" .. tostring(id)
+	s.PlaybackSpeed = pitch or 1
+	s.Volume = volume or 0.6
+	s.Parent = game:GetService("SoundService")
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	s:Play()
+	game:GetService("Debris"):AddItem(s, 15)
+	return s
+end
+
+function Audio.has(name: string): boolean
+	local ids = Ctx.AudioIds
+	local id = type(ids) == "table" and type(ids.Sfx) == "table" and ids.Sfx[name]
+	return type(id) == "number" and id > 0
+end
+
+-- RingPass: one C-major step per ring this ball has threaded (audio.md): ring n plays 2^(MAJOR[n]/12).
+local MAJOR = { 0, 2, 4, 5, 7, 9, 11, 12, 14, 16 }
+function Audio.ringPass(n: number)
+	local step = MAJOR[math.clamp(math.floor(n), 1, #MAJOR)]
+	Audio.play("RingPass", 2 ^ (step / 12), 0.55)
 end
 
 function Audio.plink()

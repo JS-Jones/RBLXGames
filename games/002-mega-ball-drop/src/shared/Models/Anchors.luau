@@ -28,6 +28,8 @@
 	Anchors.Stations { { kind = "Run" | "Lift" | "Jacks", pos } } x 12, ids = index (1-4 Run, 5-8 Lift, 9-12 Jacks);
 	                                       pos = the Stand's top centre; every station faces north (-Z)
 	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
+	Anchors.Slide { Side "E", Center, Radius, Width, EntryZ, OpeningH, LipX, Entries { [1..10]: Vector3 }, UnderZ }
+	Anchors.SlideExit: Vector3             the slide's step-off point by the Pile (Models/SlidePath has the path)
 ]]
 
 local Shared = script.Parent.Parent
@@ -188,6 +190,28 @@ Anchors.GymX = GYM_X
 -- the east). Base centre on the ground; the stand's front (customers' side) is its LookVector.
 local ABILITY_POS = Vector3.new(-71, 0, 37)
 Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-72, 0, 17))
+
+-- The slide (owner note 2026-12-09; path in Models/SlidePath): a helix EAST of the east stairs. Each deck's mouth is in
+-- the north half (z -61..-55) of its east deck landing's outer edge, off the stair route (flight B arrives at the
+-- landing's south edge, flight A leaves from the inner lane). Entries[k] = the mouth's floor point on the landing.
+local SLIDE_C = Vector3.new(101, 0, -58)
+local slideEntries: { [number]: Vector3 } = {}
+for k = 1, Config.FloorCount do
+	slideEntries[k] = Vector3.new(X_OUT - 2.5, deckY(k), SLIDE_C.Z)
+end
+Anchors.Slide = {
+	Side = "E",
+	Center = SLIDE_C,
+	Radius = 9, -- centreline
+	Width = 6, -- trough floor width (the column fills radius 0..6)
+	EntryZ = { SLIDE_C.Z - 3, SLIDE_C.Z + 3 }, -- the landing-edge opening (z -61..-55)
+	OpeningH = 8, -- opening height above each deck
+	LipX = X_OUT + 1.5, -- the step-down lip between the landing and the trough
+	Entries = slideEntries,
+	UnderZ = { -50, -38 }, -- where the run-out passes under the east stairs (the outer barrier starts higher there)
+}
+-- where a rider steps off: by the Ball Pile (about 10 studs from its centre), at the Pile Home side
+Anchors.SlideExit = Vector3.new(-72, 0, 15)
 
 local function args(a: any, b: any): (number, number)
 	if b == nil then

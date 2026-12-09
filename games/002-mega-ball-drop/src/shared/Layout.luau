@@ -20,6 +20,8 @@
 	Layout.padPos(side: -1 | 1, floor): Vector3       Layout.padAt(p): (side?, floor?)
 	Layout.Stations     { { id, kind = "Run" | "Lift" | "Jacks", pos } }   12 AFK stations (Stand points)
 	Layout.UpgradeBooth / Spawn: Vector3              Layout.Stairs (lanes; from the world-builder's Anchors)
+	Layout.slide(deck): { Vector3 }?    rider HRP points from the deck's entry down the east-tower spiral to the exit
+	                    by the Pile (Models/SlidePath.build, world-builder); nil until that module exists (then: teleport)
 	Stairs, pads, stations and the pile come from Models/Anchors (world-builder) when it defines them; else defaults.
 ]]
 
@@ -213,5 +215,28 @@ else
 	end
 end
 Layout.Stations = stations
+
+-- The slide (Models/SlidePath, world-builder): SlidePath.build(riderHeight) -> { [deck]: { Vector3 } } (rider HRP points)
+local slides: { [number]: { Vector3 } }? = nil
+local slidesTried = false
+function Layout.slide(deck: number): { Vector3 }?
+	if not slidesTried then
+		slidesTried = true
+		local mod = script.Parent:FindFirstChild("Models") and script.Parent.Models:FindFirstChild("SlidePath")
+		if mod and mod:IsA("ModuleScript") then
+			local ok, res = pcall(function()
+				return (require(mod) :: any).build(Layout.RiderHeight)
+			end)
+			if ok and type(res) == "table" then
+				slides = res
+			end
+		end
+	end
+	local s = slides and slides[deck]
+	if s and #s >= 2 then
+		return s
+	end
+	return nil
+end
 
 return Layout

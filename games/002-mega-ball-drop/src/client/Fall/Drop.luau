@@ -228,7 +228,11 @@ local function ownRing(b: any, k: number, n: number)
 	end
 	if now - s.ringSoundAt > 0.08 then
 		s.ringSoundAt = now
-		Audio.play("Chime", FallMath.plinkPitch(4 + 2 * n), 0.55)
+		if Audio.has("RingPass") then
+			Audio.ringPass(n)
+		else
+			Audio.play("Chime", FallMath.plinkPitch(4 + 2 * n), 0.55)
+		end
 	end
 	-- The drop's deepest thread so far gets the big banner (GOLD! on the first, then RUBY! x3, ...).
 	if n > s.maxRings then
@@ -382,6 +386,7 @@ function Drop.Start()
 		end
 	end)
 	Balls.on("Jackpot", function(b: any, _ev: any, own: boolean)
+		Machine.stopSiren() -- the catch
 		if own then
 			ownJackpot(b)
 		end

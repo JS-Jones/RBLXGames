@@ -3,11 +3,42 @@
 	Game/KitConfig rev 4: the Kit.Start config (owner: gameplay-engineer; contract §2-§3).
 	KitConfig.build(hooks): cfg     hooks = { onJoin, onLeave, onCharacter }
 	Remotes (ReplicatedStorage.Remotes): Pour (in, bool), Upgrade (function, enum id, count?), GameSync (function),
-	GameEvent / Balls / Fx (out). The kit adds KitAction / KitEvent. (SuperJump, Train, Supersize arrive in 4B-2/4B-3.)
+	SuperJump (function), Train (event, int 0..12), SlideSkip (event), GameEvent / Balls / Fx (out). The kit adds
+	KitAction / KitEvent. Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
 	saveDefaults has NO `rev`: Store.fill would stamp it onto old blobs and skip their migration (Players.migrate).
 ]]
 
+local Abilities = require(script.Parent.Abilities)
+
 local KitConfig = {}
+
+-- gdd §10 cosmetics: { id, kind, price, look }
+local COSMETICS = {
+	{ "skin_classic", "skin", 0, Color3.fromRGB(230, 40, 50) },
+	{ "skin_sky", "skin", 500, Color3.fromRGB(90, 180, 255) },
+	{ "skin_bubblegum", "skin", 2e3, Color3.fromRGB(255, 120, 200) },
+	{ "skin_lime", "skin", 10e3, Color3.fromRGB(150, 255, 60) },
+	{ "skin_lava", "skin", 50e3, Color3.fromRGB(255, 90, 20) },
+	{ "skin_galaxy", "skin", 250e3, Color3.fromRGB(90, 40, 200) },
+	{ "skin_chrome", "skin", 1e6, Color3.fromRGB(210, 215, 225) },
+	{ "skin_prism", "skin", 10e6, Color3.fromRGB(0, 255, 230) },
+	{ "trail_sparkle", "trail", 1e3, Color3.fromRGB(255, 240, 150) },
+	{ "trail_comet", "trail", 25e3, Color3.fromRGB(120, 200, 255) },
+	{ "trail_rainbow", "trail", 150e3, Color3.fromRGB(255, 80, 200) },
+	{ "trail_lightning", "trail", 750e3, Color3.fromRGB(255, 255, 90) },
+	{ "trail_starfall", "trail", 5e6, Color3.fromRGB(200, 220, 255) },
+}
+
+function KitConfig.shopItems(): { any }
+	local items = {}
+	for _, c in COSMETICS do
+		table.insert(items, { id = c[1], kind = c[2], price = c[3], look = { color = c[4] } })
+	end
+	for _, a in Abilities.items() do
+		table.insert(items, a)
+	end
+	return items
+end
 
 KitConfig.UpgradeIds = { "ballValue", "pegBonus", "binPower", "ringReach" }
 
@@ -38,6 +69,9 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 				burst = 10,
 			},
 			GameSync = { kind = "function", args = {}, perSec = 2, burst = 4 },
+			SuperJump = { kind = "function", args = {}, perSec = 4, burst = 4 },
+			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
+			SlideSkip = { kind = "event", args = {}, perSec = 2, burst = 2 },
 			GameEvent = { kind = "event", dir = "out" },
 			Balls = { kind = "event", dir = "out" },
 			Fx = { kind = "event", dir = "out" },
@@ -59,6 +93,13 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			earlyEnd = "none",
 			lateJoin = true,
 			lateJoinUntil = 60,
+		},
+		shop = {
+			items = KitConfig.shopItems(),
+			starter = { "skin_classic" },
+			onEquip = hooks.onEquip,
+			onAbility = hooks.onAbility,
+			abilityNeedsRound = false,
 		},
 		podium = false,
 		hooks = hooks,

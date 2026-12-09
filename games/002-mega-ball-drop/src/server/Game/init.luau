@@ -38,6 +38,10 @@ local Training = require(script.Training)
 local Upgrades = require(script.Upgrades)
 local Tutorial = require(script.Tutorial)
 local Stats = require(script.Stats)
+local Jump = require(script.Jump)
+local Stations = require(script.Stations)
+local Events = require(script.Events)
+local Abilities = require(script.Abilities)
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -101,7 +105,12 @@ local function stateOf(h: any): { [string]: any }
 		supersize = S,
 		supersizeCost = Formula.supersizeCost(S),
 		bonus = { tickets = Formula.bonus(S), xp = Formula.bonus(S) },
-		charges = { lucky = if Ctx.players[h] then Ctx.players[h].lucky or 0 else 0, burst = false, split = false },
+		charges = {
+			lucky = if Ctx.players[h] then Ctx.players[h].lucky or 0 else 0,
+			burst = Ctx.players[h] ~= nil and Ctx.players[h].burst == true,
+			split = Ctx.players[h] ~= nil and Ctx.players[h].split == true,
+		},
+		pendingJackpot = if Ctx.players[h] then Ctx.players[h].pendingJackpot or 0 else 0,
 		stats = table.clone(d.stats),
 		best = Kit.Score.best(h),
 		goal = goalOf(h, d, speed.level),
@@ -118,13 +127,24 @@ Ctx.sys = {
 	Upgrades = Upgrades,
 	Tutorial = Tutorial,
 	Stats = Stats,
+	Jump = Jump,
+	Stations = Stations,
+	Events = Events,
+	Abilities = Abilities,
 	state = stateOf,
+	warp = function(): (boolean, string?)
+		return Game.warp()
+	end,
 }
 
 local hooks = {
 	onJoin = Players.onJoin,
 	onLeave = Players.onLeave,
 	onCharacter = Players.onCharacter,
+	onAbility = Abilities.use,
+	onEquip = function(h: any, item: any?, kind: string)
+		Players.equipLook(h, item, kind)
+	end,
 }
 
 local function bindRemotes()
@@ -141,6 +161,28 @@ local function bindRemotes()
 			return { ok = false, reason = "loading", level = 0, bought = 0, balance = 0 }
 		end
 		return Upgrades.buy(p, id, count)
+	end)
+	Kit.Net.on("SuperJump", function(h: any): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "busy" }
+		end
+		return Jump.request(p)
+	end)
+	Kit.Net.on("Train", function(h: any, id: number)
+		local p = Ctx.players[h]
+		if p then
+			local ok, why = Stations.start(p, id)
+			if not ok and why == "occupied" then
+				Ctx.toast(h, "Training.StationBusy")
+			end
+		end
+	end)
+	Kit.Net.on("SlideSkip", function(h: any)
+		local p = Ctx.players[h]
+		if p then
+			Trips.skip(p)
+		end
 	end)
 	Kit.Net.on("GameSync", function(h: any): any
 		if not Ctx.players[h] then
@@ -177,6 +219,9 @@ end
 function Game.Step(dt: number)
 	run("Machine", Machine.step, dt)
 	run("Tutorial", Tutorial.step, dt)
+	run("Jump", Jump.step, dt)
+	run("Stations", Stations.step, dt)
+	run("Events", Events.step, dt)
 	run("Trips", Trips.step, dt)
 	run("Balls", Balls.step, dt)
 	run("Stats", Stats.step, dt)
@@ -194,6 +239,8 @@ function Game.Start()
 	Kit.Start(KitConfig.build(hooks))
 	bindRemotes()
 	Machine.start(Ctx.now())
+	Events.reset()
+	Stations.bindPrompts()
 	RunService.Heartbeat:Connect(Game.Step)
 end
 
@@ -249,7 +296,9 @@ function Test.reset()
 	Balls.seed(7)
 	Machine.seed(11)
 	Trips.reset()
+	Stations.reset()
 	Machine.start(Ctx.now())
+	Events.reset()
 end
 
 function Test.step(dt: number?)

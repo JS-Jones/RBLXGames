@@ -333,21 +333,30 @@ local function highlight(target: Instance?, color: Color3): Highlight?
 	return h
 end
 
--- The siren cue: "Siren" pulses, a step higher each time, until the catch (hold). Sfx is silent for a missing ID,
--- so until the audio batch lands the existing Riser stands in.
+-- The siren cue (audio.md): a 3.0 s wail, stopped at the catch (the jackpot ball lands) or when the hold ends.
+-- Silent-safe: with no Siren ID the existing Riser stands in.
+local sirenSound: Sound? = nil
+local function stopSiren()
+	local snd = sirenSound
+	sirenSound = nil
+	if snd and snd.Parent then
+		snd:Stop()
+		snd:Destroy()
+	end
+end
+Machine.stopSiren = stopSiren
+
 local function siren(t0: number, hold: number)
-	local ids = Ctx.AudioIds
-	local has = type(ids) == "table" and type(ids.Sfx) == "table" and type(ids.Sfx.Siren) == "number" and ids.Sfx.Siren > 0
-	if not has then
+	stopSiren()
+	local snd = Audio.handle("Siren", 1, 0.7)
+	if not snd then
 		Audio.play("Riser", 1.15, 0.7)
 		return
 	end
-	task.spawn(function()
-		local i = 0
-		while Ctx.now() < hold - 0.5 and dashSeen == t0 and i < 12 do
-			Audio.play("Siren", 1 + 0.06 * i, 0.6)
-			i += 1
-			task.wait(0.7)
+	sirenSound = snd
+	task.delay(math.clamp(hold - Ctx.now(), 0.5, 3.2), function()
+		if dashSeen == t0 and sirenSound == snd then
+			stopSiren()
 		end
 	end)
 end

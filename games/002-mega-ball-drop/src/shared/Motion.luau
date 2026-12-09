@@ -19,6 +19,8 @@
 	                                  rimT - lead (lead = clamp(DashLeadFrac x (rimT - T0), DashLeadMin, DashLead); nil if it can't), hold until landT + DashHold, then blend back
 	Motion.jumpPos(side, from, to, dt): (Vector3, boolean)   the Super Jump arc between pads (done = dt >= Jump.Time)
 	Motion.lineRings(floor, x, t, a, reach?): { number }     rings (k, top first) the drop line at x is over now
+	Motion.slideTime(deck): number?   s to ride deck's slide at Config.Slide.Speed (nil = no slide built)
+	Motion.slidePos(deck, dt): (Vector3?, boolean)   the rider's HRP point dt s after SlideT0 (done = at the exit)
 	Motion.attrs(): { [string]: any } workspace:GetAttributes()
 	Motion.sample(msg, t): (x, y, landed)   a Wire BallMsg at server time t:
 	  events are { t (offset from msg.t0), x, y, vx, vy, ax, kind, id }. RingPass (kind 5) is a MARKER: segments are
@@ -191,6 +193,57 @@ function Motion.lineRings(floor: number, x: number, t: number, a: { [string]: an
 		end
 	end
 	return out
+end
+
+-- The slide ------------------------------------------------------------------------------------------------------
+local slideLen: { [number]: { number } } = {}
+local function cumLen(deck: number): ({ Vector3 }?, { number }?)
+	local pts = Layout.slide(deck)
+	if not pts then
+		return nil, nil
+	end
+	local c = slideLen[deck]
+	if not c then
+		c = { 0 }
+		for i = 2, #pts do
+			c[i] = c[i - 1] + (pts[i] - pts[i - 1]).Magnitude
+		end
+		slideLen[deck] = c
+	end
+	return pts, c
+end
+
+function Motion.slideTime(deck: number): number?
+	local _, c = cumLen(deck)
+	if not c then
+		return nil
+	end
+	return math.max(Config.Slide.MinTime, c[#c] / Config.Slide.Speed)
+end
+
+function Motion.slidePos(deck: number, dt: number): (Vector3?, boolean)
+	local pts, c = cumLen(deck)
+	if not pts or not c then
+		return nil, true
+	end
+	local total = c[#c]
+	local T = Motion.slideTime(deck) :: number
+	local d = math.clamp(dt / T, 0, 1) * total
+	if d >= total then
+		return pts[#pts], true
+	end
+	local lo, hi = 1, #c
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if c[mid] <= d then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local seg = c[hi] - c[lo]
+	local f = if seg > 1e-6 then (d - c[lo]) / seg else 0
+	return pts[lo]:Lerp(pts[hi], f), false
 end
 
 function Motion.attrs(): { [string]: any }
