@@ -325,6 +325,7 @@ Test.session(o: { minutes, seed?, walk: "anchors"|number?, jump: boolean?, afkSh
 
 -- Shared pure modules
 Sim.drop(layout, cfg, p: DropParams): BallPath  -- { events, bin, landT, landX, hits, rings, ringMask, jackpot, nearMiss, nudges, settled, out }
+Sim.rescore(layout, cfg, path, machine: MachineAttrs, reach): BallPath   -- RingPass re-test on an unchanged path
 Formula.ballPay(c: { ballValue, pegValue, hits, bin, binPower, floor, rings, weight, split, supersize, fever, friendPct }): number
 Formula.jackpotPay(c): number      Formula.jackpotP(n: number, mult: number): number      Formula.weights(N, M): { number }
 Formula.balls(strength): number    Formula.walkSpeed(speed): number    Formula.jumpFloors(jump): number
