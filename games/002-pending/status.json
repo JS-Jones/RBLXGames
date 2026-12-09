@@ -1,0 +1,8 @@
+{
+  "phase": "concept",
+  "round": 0,
+  "conceptTries": 0,
+  "updated": "2026-12-09T00:00:00Z",
+  "notes": "Roll: no queued owner idea. The first roll (printed by an accidental run of roll_idea.py without --save) is kept as final per the no-re-roll rule. Slot 2 (universe 10782016481, place 135138318039747). Kit assumed for rounds, lobby, shop, currency, collection/equip, leaderboards.",
+  "lastGoodVersion": null
+}

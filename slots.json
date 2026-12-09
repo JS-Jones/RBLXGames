@@ -13,7 +13,9 @@
     {
       "universeId": 10782016481,
       "placeId": 135138318039747,
-      "game": null
+      "game": "002-pending",
+      "name": "002-pending",
+      "status": "reserved"
     },
     {
       "universeId": 10782016553,
