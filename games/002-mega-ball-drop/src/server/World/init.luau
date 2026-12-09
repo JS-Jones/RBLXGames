@@ -1,16 +1,18 @@
 --!strict
 --[[
-	World: builds Mega Ball Drop's playable space (owner: world-builder). design/contract.md §5 anchors.
+	World rev 4: builds Mega Ball Drop's playable space (owner: world-builder). design/contract.md §5 anchors.
 
 	World.Build(): Model   idempotent: returns workspace.World if it exists. Everything static is anchored.
 		workspace.World
-		  Machine        the cabinet + board (World/Machine)
-		  Stairs         west switchbacks + deck bridges        Slide      east helix + run-out + catch pad
-		  BallPile       at Models.Anchors.Pile.Center (= Layout.Pile), with its sign and the CLIMB arch over the stair foot
+		  Machine        the 10-floor tower + board (World/Machine)
+		  Stairs         Model with W and E: mirrored straight switchbacks, landings and bridges at every floor
+		  Pads           Pad_<W|E>_<0..10>: Super Jump pads (Part, attributes Floor, Side) at Layout.Pads
+		  BallPile       at Layout.Pile.Center, with its sign; ClimbSign_<W|E> over both stair feet
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
-		  KitLobby       the kit plaza: Spawn, ShopStand (M2 skins), BoardWall.BoardFace
-		  Scenery        lawn, edge barriers, trees, lamps, hills, clouds
-		Attribute HeroCamera (CFrame): the store thumbnail angle.
+		  KitLobby       the kit plaza: Spawn, ShopStand, BoardWall.BoardFace
+		  Scenery        lawn, edge barriers, trees, lamps, hills, low clouds
+		  Backdrop       Clouds, Moon, Planets, Stars, Halo (World/Backdrop)
+		Attributes HeroCamera (CFrame: the store thumbnail angle), PartCount.
 	World.partCount(): number   parts under workspace.World
 ]]
 
@@ -20,6 +22,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
 local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
+local Layout: any = require(Shared:WaitForChild("Layout") :: ModuleScript)
 local KitWorld = ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Kit"):WaitForChild("World")
 local Util: any = require(KitWorld:WaitForChild("Util") :: ModuleScript)
 local NeonSign: any = require(KitWorld:WaitForChild("NeonSign") :: ModuleScript)
@@ -28,6 +31,7 @@ local Sky = require(script.Sky)
 local MachineWorld = require(script.Machine)
 local Plaza = require(script.Plaza)
 local Scenery = require(script.Scenery)
+local Backdrop = require(script.Backdrop)
 
 local Geo = Models.Geo
 local C = Theme.Colors
@@ -40,9 +44,9 @@ local ANCHORED = { anchored = true }
 local function buildPile(world: Model)
 	local pile = Models.buildBallPile(ANCHORED)
 	pile:PivotTo(CFrame.new(Geo.PileCenter))
-	-- the pile sign on posts at the pile's west side (out of the spawn's sightline to the bins), facing the plaza
-	local signPos = Geo.PileCenter + Vector3.new(-Geo.PileRadius - 3, 11, 0)
-	NeonSign.new(pile, CFrame.lookAt(signPos, Vector3.new(0, signPos.Y, 60)), Content.Signs.Pile, {
+	-- the pile sign on posts at the pile's south-west, facing the plaza
+	local signPos = Geo.PileCenter + Vector3.new(-3, 11, Geo.PileRadius + 3)
+	NeonSign.new(pile, CFrame.lookAt(signPos, Vector3.new(0, signPos.Y, 70)), Content.Signs.Pile, {
 		name = "PileSign",
 		width = 12,
 		height = 4.4,
@@ -50,18 +54,47 @@ local function buildPile(world: Model)
 		postHeight = 8.8,
 		lit = true,
 	}, KT)
-	-- a "climb" arch over the stair foot, facing the Pile
-	local A = Geo.Anchors
-	local climbPos = Vector3.new(A.FootX, 9.5, A.FootZ + 0.5)
-	NeonSign.new(pile, CFrame.lookAt(climbPos, climbPos + Vector3.new(0, 0, 1)), Content.Onboarding.Climb, {
-		name = "ClimbSign",
-		width = 10.4,
-		height = 2.8,
-		color = C.Stairs,
-		postHeight = 8.1,
-		lit = true,
-	}, KT)
 	pile.Parent = world
+	-- a "climb" arch over each stair foot, facing the plaza
+	local A = Geo.Anchors
+	for _, side in { "W", "E" } do
+		local sx = A.sideSign(side)
+		local pos = Vector3.new(sx * math.abs(A.FootX), 9.5, A.FootZ + 1)
+		NeonSign.new(world, CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), Content.Onboarding.Climb, {
+			name = "ClimbSign_" .. side,
+			width = 10.4,
+			height = 2.8,
+			color = C.Stairs,
+			postHeight = 8.1,
+			arrow = "Up",
+			lit = true,
+		}, KT)
+	end
+end
+
+local function buildPads(world: Model)
+	local root = Instance.new("Model")
+	root.Name = "Pads"
+	for _, side in { "W", "E" } do
+		for f = 0, Models.Geo.FloorCount do
+			local at: Vector3 = Layout.Pads[side][f]
+			local pad = Models.buildSuperJumpPad(ANCHORED)
+			pad:PivotTo(CFrame.new(at))
+			local part = pad.PrimaryPart :: BasePart
+			-- the contract anchor is a Part: the disc carries the name and attributes, its glow ring is a child
+			part.Name = "Pad_" .. side .. "_" .. f
+			part:SetAttribute("Floor", f)
+			part:SetAttribute("Side", side)
+			for _, child in pad:GetChildren() do
+				if child ~= part and child:IsA("BasePart") then
+					child.Parent = part
+				end
+			end
+			part.Parent = root
+			pad:Destroy()
+		end
+	end
+	root.Parent = world
 end
 
 function World.Build(): Model
@@ -74,15 +107,21 @@ function World.Build(): Model
 	local world = Instance.new("Model")
 	world.Name = "World"
 
-	-- the poster (store thumbnail): from the plaza's south-west, the whole machine, the stairs, the slide and the bin row
-	local eye = Vector3.new(-118, 26, 150)
-	local target = Vector3.new(4, 70, -58)
+	-- the poster (store thumbnail): low from the plaza's south-west, the whole tower rising through its floor
+	-- stripes, the west stairs zig-zagging up beside it, the bins and the Pile at its feet
+	local eye = Vector3.new(-90, 12, 165)
+	local target = Vector3.new(-5, 88, -60)
 	Scenery.Build(world, { eye, target })
 	Plaza.Build(world)
 	MachineWorld.Build(world)
-	Models.buildStairs(ANCHORED).Parent = world
-	Models.buildSlide(ANCHORED).Parent = world
+	local stairs = Instance.new("Model")
+	stairs.Name = "Stairs"
+	Models.buildStairs("W", ANCHORED).Parent = stairs
+	Models.buildStairs("E", ANCHORED).Parent = stairs
+	stairs.Parent = world
+	buildPads(world)
 	buildPile(world)
+	Backdrop.Build(world)
 
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
 	world:SetAttribute("PartCount", Util.countParts(world))

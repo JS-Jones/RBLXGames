@@ -1,23 +1,30 @@
 --!strict
 --[[
-	Models/Anchors: the climb-loop anchors and the stair plan (owner: world-builder). Pure (needs only Config), so
-	Shared/Layout can mirror it (Layout.Pile = Anchors.Pile, etc.) and the visual world and the server agree.
-	gdd rev 3 (QA-03): stairs at 35 deg (1 rise x 1.4 run), flights <= 40 run, 10 x 10 landings, first step <= 8 from
-	the Pile's edge, slide exit <= 10 from the Pile's edge, walk <= 80 / 150 / 245 studs to Low / Mid / Top.
+	Models/Anchors rev 4: the climb-loop anchors and the stair plan (owner: world-builder). Pure (needs only Config),
+	so Shared/Layout can mirror it (Layout.Pile = Anchors.Pile, Layout.Pads = Anchors.Pads, ...) and the visual world
+	and the server agree. Stair form: design/style.md "Stair form" (owner note: no broken-up flights).
 
-	The climb ("grand stair"), all on the machine's WEST side, outside the board's x range (x < -57):
-	  Low: one straight run NORTH up lane E (x -67..-57) from the Pile to the Low platform: a 28-rise flight, a 10-deep
-	       in-line landing, a 12-rise flight, arriving at z -49 right at the deck's west bridge.
-	  Mid / Top: from each deck platform, a flight SOUTH up lane W (x -77..-67), a U-turn landing, and a flight NORTH up
-	       lane E (above the lower flights) that lands on the next deck's platform. Each deck gap is exactly 2 flights.
-	  Deck platforms: x -77..-55, z -57..-49 at the deck top (the stair landing + the bridge to the deck's west end).
+	Two mirrored staircases, one per side of the machine (W: x < -67, E = W with x negated). Each is 20 wide:
+	  inner lane |x| 67..77 (hugs the tower), outer lane |x| 77..87. Every tread is the owner's Gate C tread:
+	  1 rise x 1.4 run (35 deg), 10 wide.
+	  Low:   ONE straight flight NORTH up the outer lane from the foot (z 7, y 0) to the Low deck landing (z -49, y 40).
+	  k >= 2 (one stacked module per floor gap): flight A SOUTH up the inner lane from deck landing k-1 to a turn
+	         landing (half the gap), flight B NORTH up the outer lane to deck landing k. Floors 3-10 share one
+	         footprint, so each module sits exactly 24 studs above the last; flights never cross or overlap.
+	  Deck landing k: 20 x 12 (|x| 67..87, z -61..-49) level with deck k, plus a bridge (|x| 55..67, z -57..-49)
+	         onto the deck's end in front of the tower.
+	  Turn landing:   20 x 10 at the south end of each module.
 
-	Anchors.Pile = { Center, Radius }   Anchors.SlideExit   Anchors.UpgradeBooth   Anchors.Stairs (lanes, footprint)
-	Anchors.flights(): { Flight }       every flight in order (Low first): { lane: "E"|"W", dir: -1|1 (z step sign),
-	                                    z0, y0, rise, run, steps }; z0/y0 = the flight's foot
-	Anchors.landings(): { { x0, x1, z0, z1, y } }   in-line, U-turn and deck platforms
-	Anchors.route(deck): { Vector3 }    the walking line from the Pile's edge to the deck zone (for QA)
-	Anchors.walk(deck): number          its horizontal length
+	Anchors.Stairs                         lane and landing numbers (Layout.Stairs)
+	Anchors.sideSign(side): number         "W" | -1 -> -1, "E" | 1 -> 1
+	Anchors.flights(side?): { Flight }     every flight in order, Low first: { lane = "I" | "O", dir (z step sign),
+	                                       x (lane centre), z0, y0 (the foot), rise, run, steps, floor (the floor it reaches) }
+	Anchors.landings(side?): { Landing }   { x0, x1, z0, z1, y, kind = "Deck" | "Turn", floor }
+	Anchors.route(side, floor) / route(floor): { Vector3 }   the walking line (inside line of each U-turn) from the
+	                                       stair foot (= the Pile's north edge on W) to the deck zone edge (|x| 57)
+	Anchors.walk(side, floor) / walk(floor): number   its horizontal length (contract: <= 2.1 * Y)
+	Anchors.Pile { Center, Radius }  Anchors.UpgradeBooth  Anchors.Pads { W/E = { [0..10]: Vector3 } }
+	Anchors.FootX, Anchors.FootZ           the west foot (Layout's pad fallback)
 ]]
 
 local Shared = script.Parent.Parent
@@ -25,108 +32,172 @@ local Config: any = require(Shared:WaitForChild("Config") :: ModuleScript)
 
 local Anchors = {}
 
-local RUN = 1.4 -- run per 1 stud of rise (35 deg)
+local RUN = 1.4 -- run per 1 stud of rise (35 deg, the Gate C tread)
+local W = 10 -- lane width
+local X_TOWER = 67 -- inner edge of the stairs = the tower's outer face
+local X_DIV = 77 -- the lane divider
+local X_OUT = 87 -- outer edge
+local Z_TOP = -49 -- the deck landings' south edge (where every flight starts or ends)
+local Z_BACK = -61 -- the deck landings' north edge
+local TURN_D = 10 -- turn landing depth
+local INSIDE = 2.5 -- the walking line hugs the divider this far off it
+
 Anchors.Run = RUN
 
--- lanes (10 wide); E hugs the west tower's front, W is west of it
 Anchors.Stairs = {
-	XMin = -77,
-	XMax = -57,
-	LaneE = { x0 = -67, x1 = -57 },
-	LaneW = { x0 = -77, x1 = -67 },
-	PlatformZ0 = -57,
-	PlatformZ1 = -49,
-	PlatformX1 = -55,
-	Width = 10,
+	Width = W,
+	Run = RUN,
+	Rise = 1,
+	InnerX = { X_TOWER, X_DIV }, -- |x| range of the inner lane
+	OuterX = { X_DIV, X_OUT },
+	XInner = X_TOWER,
+	XDivider = X_DIV,
+	XOuter = X_OUT,
+	DeckZ0 = Z_BACK,
+	DeckZ1 = Z_TOP,
+	BridgeX = { 55, X_TOWER },
+	BridgeZ = { -57, -49 },
+	TurnDepth = TURN_D,
 }
 
-local function deckY(d: number): number
-	return Config.Decks[d].Y
+local function deckY(k: number): number
+	return Config.Floors[k].Y
 end
 
--- Low: 28 + landing 10 + 12, arriving at z -49
-local LOW_A = 28
-local LANDING = 10
-local zTop = Anchors.Stairs.PlatformZ1 -- -49
-local lowB = deckY(1) - LOW_A
-local lowFootZ = zTop + (LOW_A + lowB) * RUN + LANDING -- the foot of the Low stair (south end)
-Anchors.FootZ = lowFootZ
-Anchors.FootX = (Anchors.Stairs.LaneE.x0 + Anchors.Stairs.LaneE.x1) / 2 -- -62
-
-Anchors.Pile = { Center = Vector3.new(Anchors.FootX, 0, lowFootZ + 3 + 8), Radius = 8 }
-Anchors.SlideExit = Vector3.new(-46, 0, Anchors.Pile.Center.Z - 2)
-Anchors.UpgradeBooth = Vector3.new(-31, 0, Anchors.Pile.Center.Z - 3)
-
-export type Flight = { lane: string, dir: number, z0: number, y0: number, rise: number, run: number, steps: number }
-
-local function flight(lane: string, dir: number, z0: number, y0: number, rise: number): Flight
-	local steps = math.max(1, math.floor(rise + 0.5))
-	return { lane = lane, dir = dir, z0 = z0, y0 = y0, rise = rise, run = rise * RUN, steps = steps }
+function Anchors.sideSign(side: any): number
+	if side == "E" or side == 1 then
+		return 1
+	end
+	return -1
 end
 
-function Anchors.flights(): { Flight }
+local LOW_RISE = deckY(1)
+local FOOT_Z = Z_TOP + LOW_RISE * RUN -- 7
+Anchors.FootZ = FOOT_Z
+Anchors.FootX = -(X_DIV + X_OUT) / 2 -- -82: the Low flight runs up the outer lane
+
+-- the Ball Pile sits 2 studs south of the west foot
+Anchors.Pile = { Center = Vector3.new(Anchors.FootX, 0, FOOT_Z + 2 + 8), Radius = 8 }
+Anchors.UpgradeBooth = Vector3.new(-56, 0, FOOT_Z + 15)
+
+-- turn landing north edge (where flight A ends) for the gap below floor k (k >= 2)
+local function turnZ(k: number): number
+	local half = (deckY(k) - deckY(k - 1)) / 2
+	return Z_TOP + half * RUN
+end
+Anchors.turnZ = turnZ
+
+export type Flight = {
+	lane: string,
+	dir: number,
+	x: number,
+	z0: number,
+	y0: number,
+	rise: number,
+	run: number,
+	steps: number,
+	floor: number,
+}
+
+local function flight(sx: number, lane: string, dir: number, z0: number, y0: number, rise: number, floor: number): Flight
+	local xc = if lane == "I" then (X_TOWER + X_DIV) / 2 else (X_DIV + X_OUT) / 2
+	return {
+		lane = lane,
+		dir = dir,
+		x = sx * xc,
+		z0 = z0,
+		y0 = y0,
+		rise = rise,
+		run = rise * RUN,
+		steps = math.max(1, math.floor(rise + 0.5)),
+		floor = floor,
+	}
+end
+
+function Anchors.flights(side: any?): { Flight }
+	local sx = Anchors.sideSign(side)
 	local out: { Flight } = {}
-	-- Low: north (z decreasing)
-	table.insert(out, flight("E", -1, lowFootZ, 0, LOW_A))
-	table.insert(out, flight("E", -1, lowFootZ - LOW_A * RUN - LANDING, LOW_A, lowB))
-	-- Mid and Top: south up lane W, U-turn, north up lane E
-	for d = 2, 3 do
-		local y0 = deckY(d - 1)
-		local half = (deckY(d) - y0) / 2
-		table.insert(out, flight("W", 1, zTop, y0, half))
-		local uz = zTop + half * RUN + LANDING
-		table.insert(out, flight("E", -1, uz, y0 + half, half))
+	table.insert(out, flight(sx, "O", -1, FOOT_Z, 0, LOW_RISE, 1))
+	for k = 2, Config.FloorCount do
+		local y0 = deckY(k - 1)
+		local half = (deckY(k) - y0) / 2
+		table.insert(out, flight(sx, "I", 1, Z_TOP, y0, half, k))
+		table.insert(out, flight(sx, "O", -1, turnZ(k), y0 + half, half, k))
 	end
 	return out
 end
 
-function Anchors.landings(): { { x0: number, x1: number, z0: number, z1: number, y: number, kind: string } }
-	local S = Anchors.Stairs
-	local out = {}
-	-- the Low in-line landing
-	local z1 = lowFootZ - LOW_A * RUN
-	table.insert(out, { x0 = S.LaneE.x0, x1 = S.LaneE.x1, z0 = z1 - LANDING, z1 = z1, y = LOW_A, kind = "Rest" })
-	-- U-turns
-	for d = 2, 3 do
-		local y0 = deckY(d - 1)
-		local half = (deckY(d) - y0) / 2
-		local z0 = zTop + half * RUN
-		table.insert(out, { x0 = S.XMin, x1 = S.XMax, z0 = z0, z1 = z0 + LANDING, y = y0 + half, kind = "Turn" })
+export type Landing = { x0: number, x1: number, z0: number, z1: number, y: number, kind: string, floor: number }
+
+local function span(sx: number, a: number, b: number): (number, number)
+	local p, q = sx * a, sx * b
+	return math.min(p, q), math.max(p, q)
+end
+
+function Anchors.landings(side: any?): { Landing }
+	local sx = Anchors.sideSign(side)
+	local x0, x1 = span(sx, X_TOWER, X_OUT)
+	local out: { Landing } = {}
+	for k = 1, Config.FloorCount do
+		table.insert(out, { x0 = x0, x1 = x1, z0 = Z_BACK, z1 = Z_TOP, y = deckY(k), kind = "Deck", floor = k })
 	end
-	-- deck platforms
-	for d = 1, 3 do
-		table.insert(out, { x0 = S.XMin, x1 = S.PlatformX1, z0 = S.PlatformZ0, z1 = S.PlatformZ1, y = deckY(d), kind = "Deck" .. d })
+	for k = 2, Config.FloorCount do
+		local half = (deckY(k) - deckY(k - 1)) / 2
+		local z = turnZ(k)
+		table.insert(out, { x0 = x0, x1 = x1, z0 = z, z1 = z + TURN_D, y = deckY(k - 1) + half, kind = "Turn", floor = k })
 	end
 	return out
 end
 
--- the walking line from the Pile's north edge to the deck zone's edge (x = -57 on the platform), corners squared
-function Anchors.route(deck: number): { Vector3 }
-	local xE = Anchors.FootX
-	local xW = (Anchors.Stairs.LaneW.x0 + Anchors.Stairs.LaneW.x1) / 2
-	local pileEdge = Anchors.Pile.Center - Vector3.new(0, 0, Anchors.Pile.Radius)
-	local pts = { pileEdge, Vector3.new(xE, 0, lowFootZ), Vector3.new(xE, deckY(1), zTop) }
-	for d = 2, deck do
-		local y0 = deckY(d - 1)
-		local half = (deckY(d) - y0) / 2
-		local zU = zTop + half * RUN
-		table.insert(pts, Vector3.new(xW, y0, zTop))
-		table.insert(pts, Vector3.new(xW, y0 + half, zU))
-		table.insert(pts, Vector3.new(xW, y0 + half, zU + LANDING / 2))
-		table.insert(pts, Vector3.new(xE, y0 + half, zU + LANDING / 2))
-		table.insert(pts, Vector3.new(xE, y0 + half, zU))
-		table.insert(pts, Vector3.new(xE, deckY(d), zTop))
+-- Jump Pads: floor 0 beside the foot (inner lane footprint, on the ground), floors 1-10 on the deck landing's inner
+-- lane, north of where flight A leaves (z -56), so nothing walks into a pad on the way up.
+local pads = { W = {} :: { [number]: Vector3 }, E = {} :: { [number]: Vector3 } }
+for _, s in { "W", "E" } do
+	local sx = Anchors.sideSign(s)
+	local xc = sx * (X_TOWER + X_DIV) / 2
+	pads[s][0] = Vector3.new(xc, 0, FOOT_Z - 5)
+	for k = 1, Config.FloorCount do
+		pads[s][k] = Vector3.new(xc, deckY(k), -56)
 	end
-	table.insert(pts, Vector3.new(-57, deckY(deck), zTop))
+end
+Anchors.Pads = pads
+
+local function args(a: any, b: any): (number, number)
+	if b == nil then
+		return -1, a :: number
+	end
+	return Anchors.sideSign(a), b :: number
+end
+
+function Anchors.route(a: any, b: any?): { Vector3 }
+	local sx, floor = args(a, b)
+	local xLow = sx * (X_DIV + X_OUT) / 2
+	local xA = sx * (X_DIV - INSIDE) -- inner lane, hugging the divider
+	local xB = sx * (X_DIV + INSIDE) -- outer lane, hugging the divider
+	local pts = {
+		Vector3.new(xLow, 0, FOOT_Z + 2),
+		Vector3.new(xLow, 0, FOOT_Z),
+		Vector3.new(xLow, deckY(1), Z_TOP),
+	}
+	for k = 2, floor do
+		local y0 = deckY(k - 1)
+		local half = (deckY(k) - y0) / 2
+		local zt = turnZ(k)
+		table.insert(pts, Vector3.new(xA, y0, Z_TOP))
+		table.insert(pts, Vector3.new(xA, y0 + half, zt))
+		table.insert(pts, Vector3.new(xB, y0 + half, zt))
+		table.insert(pts, Vector3.new(xB, deckY(k), Z_TOP))
+	end
+	table.insert(pts, Vector3.new(sx * 57, deckY(floor), Z_TOP - 0.5))
 	return pts
 end
 
-function Anchors.walk(deck: number): number
-	local pts = Anchors.route(deck)
+function Anchors.walk(a: any, b: any?): number
+	local pts = Anchors.route(a, b)
 	local len = 0
 	for i = 2, #pts do
-		local a, b = pts[i - 1], pts[i]
-		len += Vector2.new(b.X - a.X, b.Z - a.Z).Magnitude
+		local p, q = pts[i - 1], pts[i]
+		len += Vector2.new(q.X - p.X, q.Z - p.Z).Magnitude
 	end
 	return len
 end

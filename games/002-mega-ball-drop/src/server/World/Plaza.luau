@@ -3,9 +3,9 @@
 	World/Plaza: the sunny plaza (owner: world-builder). Reuses Kit.World.Lobby (contract §2): origin (0, 0, 10),
 	size (180, 130), Theme floors, no entry pad / podium / walls / title / kit decor (the machine is the title and
 	the scatter is ours). Then:
-	  - CollectionStand -> World.UpgradeBooth at Geo.Booth (by the slide exit and the Pile), facing west (the exit), recoloured
-	    Gold (gold = value); its sign moves with it; KitPrompt + model get KitAction = "Upgrades".
-	  - ShopStand (M2 skins) moves east-front, facing the plaza centre.
+	  - CollectionStand -> World.UpgradeBooth at Geo.Booth (east of the Pile, where the teleport drops you), facing
+	    the Pile, recoloured Gold (gold = value); its sign moves with it; KitPrompt + model get KitAction = "Upgrades".
+	  - ShopStand (skins) moves to the east-front plaza (clear of the east stairs), facing the spawn.
 	  - BoardWall faces the spawn from the plaza's south-east.
 	Plaza.Build(world): Model (KitLobby)
 ]]
@@ -80,12 +80,11 @@ function Plaza.Build(world: Model): Model
 		return if s then { s } else {}
 	end
 
-	-- the Upgrade booth by the slide exit and the Pile, facing the plaza
+	-- the Upgrade booth east of the Pile, facing it (and the Pile Home the teleport uses)
 	local stand = lobby:FindFirstChild("CollectionStand")
 	if stand and stand:IsA("Model") then
 		local pos = Geo.Booth + Vector3.new(0, 2, 0)
-		-- faces west, toward the slide exit and the Pile, so it shows its narrow side to the spawn's view of the bins
-		moveWith(stand, sign("CollectionSign"), facing(pos, Vector3.new(Geo.SlideExit.X - 30, 2, Geo.Booth.Z)))
+		moveWith(stand, sign("CollectionSign"), facing(pos, Vector3.new(Geo.PileCenter.X, 2, Geo.PileCenter.Z + 6)))
 		stand.Name = "UpgradeBooth"
 		stand:SetAttribute("KitAction", "Upgrades")
 		for _, d in stand:GetDescendants() do
@@ -98,11 +97,11 @@ function Plaza.Build(world: Model): Model
 		stand.Parent = world
 	end
 
-	-- the skins shop, east-front
+	-- the skins shop, east-front (the east stair foot is at x 82, z 7)
 	local shop = lobby:FindFirstChild("ShopStand")
 	if shop and shop:IsA("Model") then
-		local pos = Vector3.new(64, 2, -14)
-		moveWith(shop, sign("ShopSign"), facing(pos, Vector3.new(0, 2, -14)))
+		local pos = Vector3.new(50, 2, 24)
+		moveWith(shop, sign("ShopSign"), facing(pos, Vector3.new(0, 2, 70)))
 	end
 
 	-- the leaderboard wall on the south-east, facing the spawn

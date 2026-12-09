@@ -1,24 +1,33 @@
 --!strict
 --[[
-	Models/Machine: the giant arcade cabinet and every piece on its board (owner: world-builder).
-	All pieces are built IN PLACE in world space from Models/Geo (Layout + contract §5-§6), so they line up with the
-	sim. Each model's pivot is set explicitly (see each builder); World places them without re-pivoting.
+	Models/Machine rev 4: the 10-floor arcade tower and every piece on its board (owner: world-builder).
+	All pieces are built IN PLACE in world space from Models/Geo (= the frozen Layout), so they line up with the sim.
 
-	buildCabinet(opts?): Model "Cabinet"        pivot (0, 0, BoardZ) = the base under the board. Children that World
-	                                            lifts into Machine: Glass, Signs (TitleSign, JackpotSign), Fountain.
-	buildPegs(opts?): Model "Pegs"              Peg_<id> cylinders (axis Z, Ø1.6 x 6), attribute PegId
-	buildKickers(opts?): Model "Kickers"        Kicker_<id> slanted bars, attribute PegId
-	buildBins(opts?): Model "Bins"              Bin_<1..11>: the bin's coloured back slab (y 0..6, the part the client
-	                                            flashes), attribute Bin, SurfaceGui "ValueGui" > TextLabel "Value";
-	                                            Model "Dividers" (Neon Pink)
-	buildJackpotBin(opts?): Model "JackpotBin"  PrimaryPart "Cup" (invisible, centred on the cup at (0, 9, BoardZ),
-	                                            so the pivot is the cup centre); PointLight + BillboardGui "JackpotLabel"
-	buildGoldRing(opts?): Model "GoldRing"      PrimaryPart "Ring" (faint gold window, centred at (0, 34, BoardZ)),
-	                                            12 Neon "Segment" blocks (9 x 5 oval, tube 0.6), and "RingGuide"
-	                                            (the gold lane stripe on the back wall; it moves with the ring)
-	buildDropRail(deck, opts?): Model "DropRail_<d>"   Deck_<d> slab, tracks, end stops, front rail + barrier, and
-	                                            on decks 2-3 Lock_<d> (Part; its posts and NeonSign "LockSign" are
-	                                            its children) plus the deck's NeonSign "DeckSign_<d>"
+	buildCabinet(opts?): Model "Cabinet"       body, back panel, 2 towers, Pink trim, crown (roof, 6 chase bulbs with
+	                                           attribute Chase), Glass (y 0..272), Fountain, Signs (TitleSign,
+	                                           JackpotSign), RingTracks (Track_<k>: faint gem lines on the back wall).
+	                                           Pivot (0, 0, BoardZ). World lifts its children into Machine.
+	buildPegs(opts?): Model "Pegs"             Peg_<id> x148 (Cylinder O1.6 x 6, axis Z), attribute PegId
+	buildKickers(opts?): Model "Kickers"       Kicker_<id> x24 slanted capsules, attribute PegId
+	buildBins(opts?): Model "Bins"             Bin_<1..11> (back slab y 0..6, attributes Bin, Mult; SurfaceGui
+	                                           "ValueGui" > TextLabel "Value"), BinFloor strips, Model "Dividers",
+	                                           Part "BinLabels" (tilted plinth strip; SurfaceGui "LabelGui" >
+	                                           TextLabel "Value_<i>"). The client writes "x7.5" into both.
+	buildJackpotBin(opts?): Model "JackpotBin" PrimaryPart "Cup" (invisible, the cup centre (0, 9, BoardZ));
+	                                           PointLight + BillboardGui "JackpotLabel"
+	buildGemRing(k, opts?): Model "Ring_<k>"   PrimaryPart "Ring" (faint window at (0, ringY(k), BoardZ));
+	                                           12 "Segment" blocks (9 x 5 oval, tube 0.6) in Theme.Gems[k]; Obsidian and
+	                                           Stardust add 12 Neon "Inner" blocks; BillboardGui "Nameplate" > "Text";
+	                                           Sparkles on Ring for Diamond / Stardust. Attributes Ring = k, Gem.
+	                                           CanCollide/CanQuery off. Client: Moonstone pulse, Rainbow hue cycle.
+	buildDropRail(k, opts?): Model "DropRail_<k>"   Deck_<k> (attribute Deck), the gem-colour Neon Edge across the
+	                                           deck and both bridges, tracks, end stops, a glass front guard + rail and
+	                                           an invisible Barrier (x -67..67)
+	buildFloorBand(k, opts?): Model "FloorBand_<k>"   2 tower-face name boards ("4 · EXTRA HIGH") under the bridges
+	buildFloorBanner(k, opts?): Model "FloorBanner_<k>"   FloorSign_<k>_<W|E> (Kit NeonSign on each deck landing's
+	                                           back rail, facing the arriving climbers) and, for k >= 2,
+	                                           Lock_<k>_<W|E> (Neon Pink bar across the bridge at rider-chest height;
+	                                           child NeonSign "LockSign" "SPEED n"; visual only, the client hides it once unlocked)
 	opts: { anchored: boolean? } (default false: welded, unanchored). World passes anchored = true.
 ]]
 
@@ -51,49 +60,92 @@ local function setPivot(m: Model, primary: BasePart, pivot: CFrame)
 	m.PrimaryPart = primary
 end
 
+local function stroke(t: TextLabel, thickness: number)
+	local s = Instance.new("UIStroke")
+	s.Color = C.Backboard
+	s.Thickness = thickness
+	s.Parent = t
+end
+
+local function label(parent: Instance, name: string, text: string, color: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Theme.UI.Font
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.Parent = parent
+	return t
+end
+
+local function surface(part: BasePart, name: string, pps: number): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = name
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0
+	gui.Brightness = 2
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = pps
+	gui.Parent = part
+	return gui
+end
+
+local function floorName(k: number): string
+	return string.upper(Content.Floors[k] or Config.Floors[k].Name)
+end
+
+local function multText(v: number): string
+	local s = if v == math.floor(v) then string.format("%d", v) else string.format("%.1f", v)
+	return string.format(Content.Fall.Bin, s)
+end
+
 -- Cabinet --------------------------------------------------------------------------------------------------------
 
 function Machine.buildCabinet(opts: Opts?): Model
-	local Z = Geo.BoardZ
+	local Z = Geo.BoardZ -- -60
 	local W = Geo.HalfW -- 55
-	local TOP = Geo.Top -- 121
+	local TOP = Geo.Top -- 272
 	local m = model("Cabinet")
 	local plinth = Mk.block(m, "Plinth", Vector3.new(140, 1, 20), CFrame.new(0, -0.5, Z - 4), C.Cabinet)
 	Mk.block(m, "Body", Vector3.new(134, TOP, 7), CFrame.new(0, TOP / 2, Z - 9.5), C.Cabinet)
 	Mk.block(m, "BackPanel", Vector3.new(W * 2, TOP, 3), CFrame.new(0, TOP / 2, Z - 4.5), C.Backboard)
 	for _, s in { -1, 1 } do
 		Mk.block(m, "Tower", Vector3.new(12, TOP, 9), CFrame.new(s * (W + 6), TOP / 2, Z - 1.5), C.Cabinet)
-		Mk.neon(m, "Trim", Vector3.new(3, TOP + 3, 1), CFrame.new(s * (W + 1.5), (TOP + 3) / 2, Z + 3.5), C.Pink)
+		-- the Pink frame round the playfield, slightly proud of the tower face
+		Mk.neon(m, "Trim", Vector3.new(3, TOP + 3, 0.6), CFrame.new(s * (W + 1.5), (TOP + 3) / 2, Geo.GlassZ - 0.2), C.Pink)
 	end
-	-- crown: a deep violet box, a pink neon brow, a cap lip, a wedge roof behind the title and 6 chase bulbs
+	-- crown: a deep violet box, a Pink neon brow, a cap lip, a wedge roof behind the title and 6 chase bulbs
 	Mk.block(m, "Crown", Vector3.new(134, 7, 16), CFrame.new(0, TOP + 3.5, Z - 5), C.Cabinet)
-	Mk.neon(m, "Trim", Vector3.new(W * 2 + 6, 3, 1), CFrame.new(0, TOP + 1.5, Z + 3.5), C.Pink)
+	Mk.neon(m, "Trim", Vector3.new(W * 2 + 6, 3, 0.6), CFrame.new(0, TOP + 1.5, Geo.GlassZ - 0.2), C.Pink)
 	Mk.block(m, "CrownCap", Vector3.new(138, 1.5, 18), CFrame.new(0, TOP + 7.75, Z - 5), C.Pink)
-	-- the wedge's slope faces the plaza: its tall side is at the back
-	Mk.wedge(
-		m,
-		"Roof",
-		Vector3.new(134, 8, 12),
-		CFrame.new(0, TOP + 12.5, Z - 8) * CFrame.Angles(0, math.pi, 0),
-		C.Cabinet
-	)
+	Mk.wedge(m, "Roof", Vector3.new(134, 8, 12), CFrame.new(0, TOP + 12.5, Z - 8) * CFrame.Angles(0, math.pi, 0), C.Cabinet)
 	for i = 0, 5 do
 		local x = -55 + i * 22
-		local b = Mk.ball(m, "ChaseBulb", 2.6, CFrame.new(x, TOP + 5, Z + 3.2), if i % 2 == 0 then C.Pink else C.Gold, M.Neon, false)
+		local b = Mk.ball(m, "ChaseBulb", 2.6, CFrame.new(x, TOP + 5, Geo.GlassZ + 0.4), if i % 2 == 0 then C.Pink else C.Gold, M.Neon, false)
 		b.CastShadow = false
 		b:SetAttribute("Chase", i + 1)
 	end
-	-- glass front (keeps players off the board; the camera sees through)
-	local glass = Mk.block(m, "Glass", Vector3.new(W * 2, TOP, 1), CFrame.new(0, TOP / 2, Z + 3.5), Theme.GlassFront.Color, M.Glass)
+	-- glass front, full height (keeps players off the board; the camera sees through)
+	local glass = Mk.block(m, "Glass", Vector3.new(W * 2, TOP, 0.5), CFrame.new(0, TOP / 2, Geo.GlassZ - 0.25), Theme.GlassFront.Color, M.Glass)
 	glass.Transparency = Theme.GlassFront.Transparency
 	glass.CastShadow = false
 	-- ticket fountain anchor on the crown
-	local fountain = Mk.block(m, "Fountain", Vector3.new(2, 2, 2), CFrame.new(0, TOP + 9, Z + 4), C.Gold, nil, false)
+	local fountain = Mk.block(m, "Fountain", Vector3.new(2, 2, 2), CFrame.new(0, TOP + 20, Geo.GlassZ + 2), C.Gold, nil, false)
 	fountain.Transparency = 1
+	-- ring tracks: a faint gem line on the back wall at each ring's height, over the ring's travel
+	local tracks = model("RingTracks")
+	tracks.Parent = m
+	local reach = Config.Rings.XMax + Config.Rings.Radius
+	for k = 1, Geo.FloorCount do
+		local t = Mk.neon(tracks, "Track_" .. k, Vector3.new(reach * 2, 0.5, 0.2), CFrame.new(0, Geo.ringY(k), Geo.BackZ + 0.1), Theme.GemAccent(k), 0.7)
+		t.CastShadow = false
+	end
 	-- signs
 	local signs = model("Signs")
 	signs.Parent = m
-	Mk.NeonSign.new(signs, facingSouth(Vector3.new(0, TOP + 16, Z + 3)), Content.Signs.Marquee, {
+	Mk.NeonSign.new(signs, facingSouth(Vector3.new(0, TOP + 16, Geo.GlassZ + 0.5)), Content.Signs.Marquee, {
 		name = "TitleSign",
 		width = 86,
 		height = 13,
@@ -101,9 +153,9 @@ function Machine.buildCabinet(opts: Opts?): Model
 		color = C.Gold,
 		lit = true,
 	}, KT)
-	Mk.NeonSign.new(signs, facingSouth(Vector3.new(-(W + 6), 18, Z + 4.7)), Content.Signs.Jackpot, {
+	Mk.NeonSign.new(signs, facingSouth(Vector3.new(-(W + 6.5), 18, Geo.GlassZ + 0.35)), Content.Signs.Jackpot, {
 		name = "JackpotSign",
-		width = 10.5,
+		width = 10,
 		height = 7,
 		depth = 0.6,
 		color = C.Gold,
@@ -120,16 +172,7 @@ function Machine.buildPegs(opts: Opts?): Model
 	local m = model("Pegs")
 	local first: BasePart? = nil
 	for _, p in Geo.pegs() do
-		local part = Mk.cyl(
-			m,
-			"Peg_" .. p.id,
-			6,
-			Geo.PegDiameter,
-			CFrame.new(p.x, p.y, Geo.BoardZ) * CFrame.Angles(0, math.pi / 2, 0),
-			C.Peg,
-			M.Default,
-			false
-		)
+		local part = Mk.cyl(m, "Peg_" .. p.id, 6, Geo.PegDiameter, CFrame.new(p.x, p.y, Geo.BoardZ) * CFrame.Angles(0, math.pi / 2, 0), C.Peg, M.Default, false)
 		part:SetAttribute("PegId", p.id)
 		first = first or part
 	end
@@ -156,50 +199,35 @@ end
 
 -- Bins -----------------------------------------------------------------------------------------------------------
 
-local function multText(v: number): string
-	local s = if v == math.floor(v) then string.format("%d", v) else string.format("%.1f", v)
-	return string.format(Content.Fall.Bin, s)
-end
-
 function Machine.buildBins(opts: Opts?): Model
 	local m = model("Bins")
 	local first: BasePart? = nil
+	-- the plinth label strip in front of the glass, leaning back so it reads from the plaza
+	local strip = Mk.block(
+		m,
+		"BinLabels",
+		Vector3.new(Geo.HalfW * 2, 2.6, 0.6),
+		CFrame.new(0, 1.1, Geo.GlassZ + 1.4) * CFrame.Angles(math.rad(-35), 0, 0),
+		C.Backboard,
+		M.Default,
+		false
+	)
+	local stripGui = surface(strip, "LabelGui", 24)
 	for _, b in Geo.bins() do
-		local slab = Mk.block(
-			m,
-			"Bin_" .. b.i,
-			Vector3.new(9.4, 6, 0.6),
-			CFrame.new(b.x, 3, Geo.BackZ + 0.3),
-			Theme.Bins[b.i],
-			M.Default,
-			false
-		)
+		local slab = Mk.block(m, "Bin_" .. b.i, Vector3.new(9.4, 6, 0.6), CFrame.new(b.x, 3, Geo.BackZ + 0.3), Theme.Bins[b.i], M.Default, false)
 		slab:SetAttribute("Bin", b.i)
 		slab:SetAttribute("Mult", b.mult)
-		local gui = Instance.new("SurfaceGui")
-		gui.Name = "ValueGui"
-		gui.Face = Enum.NormalId.Front
-		gui.LightInfluence = 0
-		gui.Brightness = 2
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 30
-		local t = Instance.new("TextLabel")
-		t.Name = "Value"
-		t.BackgroundTransparency = 1
+		local gui = surface(slab, "ValueGui", 30)
+		local t = label(gui, "Value", multText(b.mult), C.Flash)
 		t.Size = UDim2.fromScale(0.94, 0.62)
 		t.Position = UDim2.fromScale(0.03, 0.05)
-		t.Font = Theme.UI.Font
-		t.TextScaled = true
-		t.Text = multText(b.mult)
-		t.TextColor3 = C.Flash
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = C.Backboard
-		stroke.Thickness = 3
-		stroke.Parent = t
-		t.Parent = gui
-		gui.Parent = slab
-		-- a coloured floor strip so each bin reads as a cup from the plaza
+		stroke(t, 3)
 		Mk.block(m, "BinFloor", Vector3.new(9.4, 0.4, 6), CFrame.new(b.x, 0.2, Geo.BoardZ), Theme.Bins[b.i], M.Default, false)
+		-- the matching plinth label (strip local x runs -55..55 like the board)
+		local v = label(stripGui, "Value_" .. b.i, multText(b.mult), Theme.Bins[b.i])
+		v.Size = UDim2.fromScale(9 / (Geo.HalfW * 2), 0.9)
+		v.Position = UDim2.fromScale((b.x - 4.5 + Geo.HalfW) / (Geo.HalfW * 2), 0.05)
+		stroke(v, 2)
 		first = first or slab
 	end
 	local dividers = model("Dividers")
@@ -215,16 +243,15 @@ end
 -- Jackpot Bin ----------------------------------------------------------------------------------------------------
 
 function Machine.buildJackpotBin(opts: Opts?): Model
-	local cup = Config.Cup or {}
-	local open: number = cup.Opening or 7
-	local outer: number = cup.Outer or 9
-	local y0: number = cup.WallBottom or 7
-	local y1: number = cup.WallTop or 11
-	local cy: number = cup.Y or 9
+	local cup = Config.Cup
+	local open: number = cup.Opening
+	local outer: number = cup.Outer
+	local y0: number = cup.WallBottom
+	local y1: number = cup.WallTop
 	local Z = Geo.BoardZ
 	local wall = (outer - open) / 2
 	local m = model("JackpotBin")
-	local core = Mk.block(m, "Cup", Vector3.new(outer, y1 - y0, 5), CFrame.new(0, cy, Z), Theme.Jackpot.Body, M.Default, false)
+	local core = Mk.block(m, "Cup", Vector3.new(outer, y1 - y0, 5), CFrame.new(0, cup.Y, Z), Theme.Jackpot.Body, M.Default, false)
 	core.Transparency = 1
 	Mk.block(m, "Floor", Vector3.new(outer, 1, 5), CFrame.new(0, y0 - 0.5, Z), Theme.Jackpot.Body, M.Default, false)
 	for _, s in { -1, 1 } do
@@ -240,110 +267,172 @@ function Machine.buildJackpotBin(opts: Opts?): Model
 	bb.StudsOffset = Vector3.new(0, 5, 0)
 	bb.LightInfluence = 0
 	bb.MaxDistance = 400
-	local t = Instance.new("TextLabel")
-	t.Name = "Text"
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Font = Theme.UI.Font
-	t.TextScaled = true
-	t.Text = (string.split(Content.Signs.Jackpot, "\n"))[1]
-	t.TextColor3 = C.Gold
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = C.Backboard
-	stroke.Thickness = 3
-	stroke.Parent = t
-	t.Parent = bb
+	local t = label(bb, "Text", (string.split(Content.Signs.Jackpot, "\n"))[1], C.Gold)
+	stroke(t, 3)
 	bb.Parent = core
-	m.PrimaryPart = core
 	return Mk.finish(m, core, opts)
 end
 
--- Gold Ring ------------------------------------------------------------------------------------------------------
+-- Gem Rings ------------------------------------------------------------------------------------------------------
 
-function Machine.buildGoldRing(opts: Opts?): Model
-	local R = Theme.Ring
+local function oval(m: Model, name: string, y: number, a: number, b: number, tube: number, depth: number, n: number, color: Color3, material: Enum.Material, transparency: number)
 	local Z = Geo.BoardZ
-	local y: number = (Config.Ring and Config.Ring.Y) or 34
-	local width: number = (Config.Ring and Config.Ring.Width) or R.Width
-	local a = width / 2 - R.Tube / 2
-	local b = R.MaxHeight / 2 - R.Tube / 2
-	local m = model("GoldRing")
-	local window = Mk.neon(m, "Ring", Vector3.new(width - 1.6, R.MaxHeight - 1.6, 0.2), CFrame.new(0, y, Z), C.Gold, 0.88)
-	for i = 0, R.Segments - 1 do
-		local t0 = i / R.Segments * math.pi * 2
-		local t1 = (i + 1) / R.Segments * math.pi * 2
+	for i = 0, n - 1 do
+		local t0 = i / n * math.pi * 2
+		local t1 = (i + 1) / n * math.pi * 2
 		local p0 = Vector3.new(a * math.cos(t0), y + b * math.sin(t0), Z)
 		local p1 = Vector3.new(a * math.cos(t1), y + b * math.sin(t1), Z)
 		local d = p1 - p0
-		Mk.neon(
+		local p = Mk.block(
 			m,
-			"Segment",
-			Vector3.new(d.Magnitude + R.Tube * 0.5, R.Tube, R.Depth),
+			name,
+			Vector3.new(d.Magnitude + tube * 0.5, tube, depth),
 			CFrame.new((p0 + p1) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)),
-			C.Gold
+			color,
+			material,
+			false
 		)
+		p.Transparency = transparency
+		p.CastShadow = false
+		p:SetAttribute("Seg", i + 1)
 	end
-	-- the lane guide: a faint gold stripe on the back wall from just above the ring up to the top deck's rail
-	local top = Geo.deckY(3) - 2
-	local y0 = y + R.MaxHeight / 2 + 1
-	Mk.neon(m, "RingGuide", Vector3.new(1.4, top - y0, 0.2), CFrame.new(0, (top + y0) / 2, Geo.BackZ + 0.15), C.Gold, R.GuideTransparency)
+end
+
+function Machine.buildGemRing(k: number, opts: Opts?): Model
+	local R = Theme.Ring
+	local gem = Theme.Gems[k]
+	local accent = Theme.GemAccent(k)
+	local y = Geo.ringY(k)
+	local width: number = R.Width
+	local a = width / 2 - R.Tube / 2
+	local b = R.MaxHeight / 2 - R.Tube / 2
+	local m = model("Ring_" .. k)
+	m:SetAttribute("Ring", k)
+	m:SetAttribute("Gem", Content.Rings[k] or gem.Name)
+	local window = Mk.neon(m, "Ring", Vector3.new(width - 1.6, R.MaxHeight - 1.6, 0.2), CFrame.new(0, y, Geo.BoardZ), accent, 0.88)
+	window.CastShadow = false
+	local rest = if gem.Material == M.Neon then Theme.RingRestTransparency else 0
+	oval(m, "Segment", y, a, b, R.Tube, R.Depth, R.Segments, gem.Color, gem.Material, rest)
+	if gem.Inner then
+		oval(m, "Inner", y, a - 0.5, b - 0.5, 0.35, R.Depth + 0.2, R.Segments, gem.Inner, M.Neon, 0)
+	end
+	if gem.Sparkles then
+		local sp = Instance.new("Sparkles")
+		sp.SparkleColor = if gem.SparkleColors then gem.SparkleColors[2] else gem.Color
+		sp.Parent = window
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Nameplate"
+	bb.Size = UDim2.new(8, 0, 2, 0)
+	bb.StudsOffset = Vector3.new(0, -(R.MaxHeight / 2 + 1.4), 0)
+	bb.LightInfluence = 0
+	bb.MaxDistance = 250
+	local t = label(bb, "Text", string.upper(Content.Rings[k] or gem.Name), accent)
+	stroke(t, 2)
+	bb.Parent = window
 	return Mk.finish(m, window, opts)
 end
 
--- Drop Rails (one per deck) --------------------------------------------------------------------------------------
+-- Decks and Drop Rails (one per floor) ---------------------------------------------------------------------------
 
-local DECK_SIGN = { "DeckLow", "DeckMid", "DeckTop" }
-
-function Machine.buildDropRail(deck: number, opts: Opts?): Model
-	local Y = Geo.deckY(deck)
+function Machine.buildDropRail(k: number, opts: Opts?): Model
+	local Y = Geo.deckY(k)
 	local z0, z1, zc = Geo.DeckZ0, Geo.DeckZ1, Geo.DeckZ
 	local W = Geo.HalfW
-	local railX: number = (Config.Rail and Config.Rail.XMax) or 50
-	local m = model("DropRail_" .. deck)
-	local slab = Mk.block(m, "Deck_" .. deck, Vector3.new(W * 2, 1, z1 - z0), CFrame.new(0, Y - 0.5, zc), C.Cabinet)
-	slab:SetAttribute("Deck", deck)
-	Mk.neon(m, "Edge", Vector3.new(W * 2, 0.5, 0.4), CFrame.new(0, Y - 0.6, z1 + 0.2), C.Pink)
+	local outer = Geo.Stairs.XInner -- 67: the bridges reach the stair landings
+	local railX: number = Config.Rail.XMax
+	local m = model("DropRail_" .. k)
+	local slab = Mk.block(m, "Deck_" .. k, Vector3.new(W * 2, 1, z1 - z0), CFrame.new(0, Y - 0.5, zc), C.Cabinet)
+	slab:SetAttribute("Deck", k)
+	-- one gem stripe across the deck and both bridges: the floor's colour band, read from the plaza
+	local edge = Mk.neon(m, "Edge", Vector3.new(outer * 2, 1, 0.4), CFrame.new(0, Y - 0.5, z1 + 0.2), Theme.GemAccent(k))
+	edge.CastShadow = false
 	for _, dz in { -2.5, 2.5 } do
 		Mk.block(m, "Track", Vector3.new(railX * 2 + 4, 0.5, 0.8), CFrame.new(0, Y + 0.25, zc + dz), C.Metal, M.Metal, false)
 	end
 	for _, s in { -1, 1 } do
-		Mk.block(m, "EndStop", Vector3.new(1.6, 2.4, 7), CFrame.new(s * (railX + 3), Y + 1.2, zc), C.Pink, M.Default, false)
+		Mk.block(m, "EndStop", Vector3.new(1.2, 1.4, 6.4), CFrame.new(s * (railX + 2.6), Y + 0.7, zc), C.Pink, M.Default, false)
 	end
-	-- front guard: a metal hand rail on posts plus an invisible barrier
-	Mk.block(m, "Rail", Vector3.new(W * 2, 0.6, 0.6), CFrame.new(0, Y + 3.2, z1 - 0.3), C.Metal, M.Metal, false)
-	for x = -W + 1, W - 1, 18 do
-		Mk.block(m, "RailPost", Vector3.new(0.5, 3, 0.5), CFrame.new(x, Y + 1.5, z1 - 0.3), C.Metal, M.Metal, false)
-	end
-	local barrier = Mk.block(m, "Barrier", Vector3.new(W * 2, 8, 0.5), CFrame.new(0, Y + 4, z1 + 0.25), C.Metal)
+	-- front guard: a low glass panel with a metal cap rail, plus an invisible barrier (deck and bridges)
+	local pane = Mk.block(m, "Guard", Vector3.new(outer * 2, 2.6, 0.3), CFrame.new(0, Y + 1.3, z1 - 0.15), Theme.GlassFront.Color, M.Glass)
+	pane.Transparency = 0.6
+	pane.CastShadow = false
+	Mk.block(m, "Rail", Vector3.new(outer * 2, 0.5, 0.6), CFrame.new(0, Y + 2.85, z1 - 0.3), C.Metal, M.Metal)
+	local barrier = Mk.block(m, "Barrier", Vector3.new(outer * 2, 8, 0.5), CFrame.new(0, Y + 4, z1 + 0.25), C.Metal)
 	barrier.Transparency = 1
 	barrier.CastShadow = false
-	-- the deck's name sign on the west tower front, just below the deck
-	Mk.NeonSign.new(m, facingSouth(Vector3.new(-(W + 6), Y - 5.5, Geo.BoardZ + 4.7)), Content.Signs[DECK_SIGN[deck]], {
-		name = "DeckSign_" .. deck,
-		width = 10.5,
-		height = 5,
-		color = C.Stairs,
-		lit = true,
-	}, KT)
-	-- lock bar at the deck's west entry (decks 2-3); visual only, the client hides it once unlocked
-	if deck >= 2 then
-		local need = (Config.Decks and Config.Decks[deck] and Config.Decks[deck].Speed) or (if deck == 2 then 5 else 12)
-		local lock = Mk.block(m, "Lock_" .. deck, Vector3.new(0.8, 0.8, z1 - z0), CFrame.new(-W - 1, Y + 3, zc), C.Pink, M.Neon, false)
-		lock.CastShadow = false
-		for _, z in { z0 + 0.4, z1 - 0.4 } do
-			Mk.block(lock, "LockPost", Vector3.new(0.8, 6, 0.8), CFrame.new(-W - 1, Y + 3, z), C.Pink, M.Default, false)
-		end
-		local signPos = Vector3.new(-W - 1.5, Y + 7.2, zc)
-		Mk.NeonSign.new(lock, CFrame.lookAt(signPos, signPos - Vector3.new(1, 0, 0)), string.format(Content.Signs.DeckLocked, need), {
-			name = "LockSign",
-			width = 7.5,
-			height = 2.6,
-			color = C.Pink,
-			lit = true,
-		}, KT)
-	end
 	setPivot(m, slab, CFrame.new(0, Y, zc))
 	return Mk.finish(m, slab, opts)
+end
+
+-- Floor bands (tower-face name boards) ---------------------------------------------------------------------------
+
+function Machine.buildFloorBand(k: number, opts: Opts?): Model
+	local Y = Geo.deckY(k)
+	local m = model("FloorBand_" .. k)
+	local first: BasePart? = nil
+	for _, s in { -1, 1 } do
+		local board = Mk.block(m, "TowerSign", Vector3.new(8.4, 4.4, 0.4), CFrame.new(s * 62.6, Y - 4.2, Geo.GlassZ + 0.2), C.Backboard, M.Default, false)
+		local gui = surface(board, "SignGui", 24)
+		local num = label(gui, "Num", tostring(k), Theme.GemAccent(k))
+		num.Size = UDim2.fromScale(1, 0.5)
+		stroke(num, 2)
+		local name = label(gui, "Name", floorName(k), C.Flash)
+		name.Size = UDim2.fromScale(0.94, 0.4)
+		name.Position = UDim2.fromScale(0.03, 0.52)
+		stroke(name, 2)
+		first = first or board
+	end
+	assert(first, "empty model")
+	setPivot(m, first :: BasePart, CFrame.new(0, Y, Geo.GlassZ))
+	return Mk.finish(m, first :: BasePart, opts)
+end
+
+-- Floor banners (landing name signs) and locks -------------------------------------------------------------------
+
+function Machine.buildFloorBanner(k: number, opts: Opts?): Model
+	local Y = Geo.deckY(k)
+	local S = Geo.Stairs
+	local f = Config.Floors[k]
+	local m = model("FloorBanner_" .. k)
+	local color = Theme.GemAccent(k)
+	local multS = if f.Mult == math.floor(f.Mult) then string.format("%d", f.Mult) else tostring(f.Mult)
+	local text = string.format(Content.Signs.Floor, string.format("%d · %s", k, floorName(k)), multS)
+	local first: BasePart? = nil
+	for _, side in { "W", "E" } do
+		local sx = if side == "W" then -1 else 1
+		-- the board stands on the landing's back rail (top at Y + 3)
+		local pos = Vector3.new(sx * (S.XInner + S.XOuter) / 2, Y + 5.6, S.DeckZ0 + 0.25)
+		local sign = Mk.NeonSign.new(m, facingSouth(pos), text, {
+			name = "FloorSign_" .. k .. "_" .. side,
+			width = 15,
+			height = 5,
+			color = color,
+			lit = true,
+		}, KT)
+		sign.model:SetAttribute("Floor", k)
+		sign.model:SetAttribute("Side", side)
+		first = first or sign.board
+		if k >= 2 then
+			local x = sx * (S.XInner - 5)
+			local lock = Mk.block(m, "Lock_" .. k .. "_" .. side, Vector3.new(0.8, 0.8, Geo.DeckZ1 - Geo.DeckZ0), CFrame.new(x, Y + 3, Geo.DeckZ), C.Pink, M.Neon, false)
+			lock.CastShadow = false
+			lock:SetAttribute("Floor", k)
+			lock:SetAttribute("Side", side)
+			local signPos = Vector3.new(x, Y + 4.8, Geo.DeckZ)
+			Mk.NeonSign.new(lock, CFrame.lookAt(signPos, signPos + Vector3.new(sx, 0, 0)), string.format(Content.Signs.DeckLocked, f.Speed), {
+				name = "LockSign",
+				width = 7,
+				height = 2.4,
+				color = C.Pink,
+				frame = false,
+				lit = true,
+			}, KT)
+		end
+	end
+	assert(first, "empty model")
+	setPivot(m, first :: BasePart, CFrame.new(0, Y, Geo.DeckZ))
+	return Mk.finish(m, first :: BasePart, opts)
 end
 
 return Machine

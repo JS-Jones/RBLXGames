@@ -2,7 +2,7 @@
 --[[
 	World/Scenery: the park around the plaza (owner: world-builder). M1 keeps it light: the lawn, edge barriers, a
 	seeded ring of low-poly trees, a few lamp posts, distant blue hills and block clouds. Trees and lamps stay off
-	the plaza, the stairs, the slide and the sightline from the spawn to the machine.
+	the plaza, both staircases and the sightline from the spawn to the machine.
 	Scenery.Build(world, keepClear?): Model "Scenery"   keepClear = { eye, target }: no trees on that sightline
 ]]
 
@@ -56,7 +56,7 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 		b.CastShadow = false
 	end
 
-	-- trees: a loose ring outside the plaza (x +-90, z -55..75), clear of the stairs, slide and spawn sightline
+	-- trees: a loose ring outside the plaza (x +-90, z -55..75), clear of both stairs and the spawn sightline
 	local trees = Instance.new("Model")
 	trees.Name = "Trees"
 	trees.Parent = root
@@ -68,14 +68,13 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 		local r = rng:NextNumber(118, 190)
 		local x, z = math.cos(a) * r, 10 + math.sin(a) * r * 0.85
 		local behindMachine = z < -80 and math.abs(x) < 110
-		local inSlide = x > 60 and x < 110 and z > -80 and z < -30
-		local inStairs = x < -60 and x > -105 and z > -75 and z < -10
+		local inStairs = math.abs(x) > 58 and math.abs(x) < 110 and z > -80 and z < 40
 		local inShot = false
 		if keepClear then
 			local e, t = keepClear[1], keepClear[2]
 			inShot = segDist(Vector2.new(x, z), Vector2.new(e.X, e.Z), Vector2.new(t.X, t.Z)) < 30
 		end
-		if not (behindMachine or inSlide or inStairs or inShot) then
+		if not (behindMachine or inStairs or inShot) then
 			placed += 1
 			local tree = Models.buildTree(SEED + placed, { anchored = true, scale = rng:NextNumber(1.1, 1.6) })
 			place(tree, trees, CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))

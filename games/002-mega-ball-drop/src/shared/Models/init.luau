@@ -1,48 +1,67 @@
 --!strict
 --[[
-	Models: every model builder for Mega Ball Drop (owner: world-builder). Names follow design/contract.md §5 and
-	the style.md model list. Every builder returns a Model with its PrimaryPart set, every part welded to it
+	Models rev 4: every model builder for Mega Ball Drop (owner: world-builder). Names follow design/contract.md §5
+	and the style.md model list. Every builder returns a Model with its PrimaryPart set, every part welded to it
 	(Lib.Build.weldAll) and UNANCHORED unless opts.anchored = true. Colours and materials come from Theme.
 
-	Machine (built in place in world space from Models/Geo = Layout + contract §6):
-		buildCabinet(opts?)            towers, back panel, Neon trim, crown, chase bulbs, Glass, Fountain, Signs
-		buildPegs(opts?)               124 Peg_<id>          buildKickers(opts?)   12 Kicker_<id>
-		buildBins(opts?)               Bin_<1..11> + Dividers
-		buildJackpotBin(opts?)         PrimaryPart "Cup"; pivot = the cup centre (0, 9, BoardZ)
-		buildGoldRing(opts?)           PrimaryPart "Ring"; pivot = the ring centre (0, 34, BoardZ); child RingGuide
-		buildDropRail(deck, opts?)     Deck_<d>, tracks, end stops, guard, DeckSign_<d>, Lock_<d> (decks 2-3)
+	Machine (built in place in world space from Models/Geo = the frozen Layout):
+		buildCabinet(opts?)              body, towers, trim, crown, Glass, Fountain, Signs, RingTracks
+		buildPegs(opts?)                 148 Peg_<id>          buildKickers(opts?)   24 Kicker_<id>
+		buildBins(opts?)                 Bin_<1..11> (+ ValueGui.Value), Dividers, BinLabels (LabelGui.Value_<i>)
+		buildJackpotBin(opts?)           PrimaryPart "Cup"; pivot = the cup centre (0, 9, BoardZ)
+		buildGemRing(k, opts?)           "Ring_<k>", PrimaryPart "Ring", pivot = the ring centre (0, ringY(k), BoardZ)
+		buildDropRail(k, opts?)          Deck_<k>, gem Edge, tracks, end stops, guard, Barrier
+		buildFloorBand(k, opts?)         the two tower-face floor boards
+		buildFloorBanner(k, opts?)       FloorSign_<k>_<W|E> + (k >= 2) Lock_<k>_<W|E>
 	Trip loop (built in place):
-		buildStairs(opts?)  buildSlide(opts?)  buildBallPile(opts?) (built at the origin)
+		buildStairs(side, opts?)         side "W" | "E" (or -1 | 1): mirrored straight switchbacks to floor 10
+		buildBallPile(opts?)             at the origin; PivotTo(CFrame.new(Geo.PileCenter))
+		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc
 	Carry (client):
-		buildMegaBall(tier?, opts?)    buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
+		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
 		Pivot = the ball's bottom. Animation: none built in; the client sways the stack (Theme.Ball.Wobble*).
+	Backdrop (non-colliding):
+		buildCloudDeck(seed?, opts?)  buildStars(seed?, opts?)  buildHalo(opts?)   (in place)
+		buildMoon(opts?)  buildPlanet(seed, opts?)   (at the origin, pivot = centre)
 	Scenery (built at the origin, base at y = 0):
 		buildTree(seed, opts?)  buildHill(seed, opts?)  buildCloud(seed, opts?)  buildLamp(opts?)
-	Geo: the shared geometry reader (Models.Geo.slide(d), Models.Geo.pegs(), ...).
+	Geo: the shared geometry reader. Anchors: the stair plan, Pile, booth and pads (Layout mirrors it).
+	Client animation hooks: Ring_<k> (Moonstone pulse, Rainbow hue: per "Segment", attribute Seg), Cabinet ChaseBulb
+	(attribute Chase 1..6), the Lock_* parts (hide when unlocked), FloorSign_* (Kit NeonSign, SetLit).
 ]]
 
 local Machine = require(script.Machine)
 local Climb = require(script.Climb)
 local Ball = require(script.Ball)
 local Scenery = require(script.Scenery)
+local Backdrop = require(script.Backdrop)
 local Geo = require(script.Geo)
+local Anchors = require(script.Anchors)
 
 return {
 	Geo = Geo,
+	Anchors = Anchors,
 	buildCabinet = Machine.buildCabinet,
 	buildPegs = Machine.buildPegs,
 	buildKickers = Machine.buildKickers,
 	buildBins = Machine.buildBins,
 	buildJackpotBin = Machine.buildJackpotBin,
-	buildGoldRing = Machine.buildGoldRing,
+	buildGemRing = Machine.buildGemRing,
 	buildDropRail = Machine.buildDropRail,
+	buildFloorBand = Machine.buildFloorBand,
+	buildFloorBanner = Machine.buildFloorBanner,
 	buildStairs = Climb.buildStairs,
-	buildSlide = Climb.buildSlide,
 	buildBallPile = Climb.buildBallPile,
+	buildSuperJumpPad = Climb.buildSuperJumpPad,
 	buildMegaBall = Ball.buildMegaBall,
 	buildCarryStack = Ball.buildCarryStack,
 	ballSize = Ball.size,
 	ballColor = Ball.color,
+	buildCloudDeck = Backdrop.buildCloudDeck,
+	buildMoon = Backdrop.buildMoon,
+	buildPlanet = Backdrop.buildPlanet,
+	buildStars = Backdrop.buildStars,
+	buildHalo = Backdrop.buildHalo,
 	buildTree = Scenery.buildTree,
 	buildHill = Scenery.buildHill,
 	buildCloud = Scenery.buildCloud,
