@@ -68,6 +68,11 @@ function Lives.lose(h: Handle, eventId: string?, amount: number?): (boolean, num
 	if per <= 0 or n == nil or out[h.id] then
 		return false, n or 0
 	end
+	local a = amount or 1
+	if type(a) ~= "number" or a ~= a or a == math.huge or math.floor(a) < 1 then
+		return false, n
+	end
+	a = math.floor(a)
 	if eventId then
 		local s = seen[h.id]
 		if not s then
@@ -79,11 +84,7 @@ function Lives.lose(h: Handle, eventId: string?, amount: number?): (boolean, num
 		end
 		s[eventId] = true
 	end
-	local a = amount or 1
-	if type(a) ~= "number" or a ~= a or a <= 0 then
-		return false, n
-	end
-	n = math.max(0, n - math.floor(a))
+	n = math.max(0, n - a)
 	lives[h.id] = n
 	if n == 0 then
 		out[h.id] = true

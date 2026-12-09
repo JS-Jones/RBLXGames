@@ -376,6 +376,9 @@ local function defineActions()
 		return true, nil
 	end)
 	Net.action(ACT.UseAbility, { args = {}, perSec = 2, burst = 3 }, function(h)
+		if Lives.isOut(h) then
+			return false, "out"
+		end
 		local ok, reason, readyAt = Shop.useAbility(h, Rounds.inRound(h))
 		if ok then
 			Net.send(h, E.Ability, { id = Shop.equipped(h, "ability"), readyAt = readyAt })

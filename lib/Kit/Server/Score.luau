@@ -9,7 +9,8 @@
 		top.store: an OrderedDataStore. Every call is task.spawn + pcall; fake ids (< 0) never reach it. If it's
 		unavailable, the top 10 is built from this server's bests (memory), so a headless test still works.
 	Score.beginRound()  Score.enter(h)  Score.add(h, n, reason?): number   (only for handles entered this round)
-	Score.get(h): number   Score.best(h): number   Score.board(): { Entry }   (sorted, rank 1 first)
+	Score.get(h): number   Score.best(h): number   Score.board(): { Entry }   (PRESENT players only, sorted, rank 1
+	                                     first; a leaver's round score is kept by UserId and returns if they rejoin)
 	Score.endRound(): { Entry }          the final ranking; commits each present player's best
 	Score.commitBest(h, force?): boolean true when it's a new best (also on leave, forced)
 	Score.top(): { Entry }   Score.refreshTop()   Score.flush() (writes KitState if dirty)
@@ -163,8 +164,11 @@ function Score.board(): { Entry }
 	local meta: { [number]: { at: number, order: number } } = {}
 	for id, r in round do
 		local h = Handles.get(id)
+		if not (h and h.present) then
+			continue -- leavers drop off the board, ranking, podium and winner (their score is kept for a rejoin)
+		end
 		local e: Entry = { id = id, name = r.name, score = r.score, rank = 0 }
-		if h then
+		do
 			e.lives = h.attrs[A.Lives]
 			e.out = h.attrs[A.Out]
 		end

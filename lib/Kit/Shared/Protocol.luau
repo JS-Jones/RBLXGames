@@ -20,9 +20,9 @@
 		Enter         queue / join the round          -                             { next: boolean } (true = joins the next round)
 		PlayAgain     same as Enter (Results button)  -                             { next: boolean }
 		SitOut        stop being queued (auto entry)  -                             -
-		UseAbility    use the equipped ability        -                             { readyAt: number } (server time)
+		UseAbility    use the equipped ability (not OUT) -                           { readyAt: number } (server time)
 		Failure reasons (Protocol.Reasons; Content.Reasons has the words): loading unknown bad limited error owned
-		funds notOwned slot notFound dupe cooldown none phase blocked claimed off next
+		funds notOwned slot notFound dupe cooldown none phase blocked claimed off next out
 		World prompts: a ProximityPrompt with attribute KitAction = "Play"|"Enter"|"PlayAgain"|"ClaimDaily"|"SitOut"
 		runs that action on the server. KitAction = "Shop" | "Collection" prompts are for the UI to open panels.
 
@@ -50,7 +50,9 @@
 		Results = { round, reason: "timeout"|"allOut"|"lastStanding"|"empty"|"forced"|"error",
 		            ranking = { { id, name, score, rank } } (top 10), winner = { id, name, score }? (nil if nobody scored),
 		            you = { rank, score, best, newBest: boolean }?        (nil for players who weren't in the round)
-		            coins = { lines = { { key: "Score"|"Minimum"|"Winner"|"Friends", amount } }, total, balance }?,
+		            coins = { lines = { { key: "Score"|"Minimum"|"Winner"|"Friends"|"Cap", amount } }, total, balance }?
+		                    (the lines always sum to total; "Cap" is negative, only when maxPerRound trims it)
+		            ranking/winner/podium list PRESENT players only (leavers drop off; a rejoin restores them),
 		            nextGoal = { kind: "BuyNow"|"Challenge"|"Save"|"Collect"|"Best"|"Play"|<game kind>, id?, progress, target } }
 		            (nextGoal is ALWAYS present.)
 
@@ -138,7 +140,7 @@ Protocol.Phases = { "Lobby", "Countdown", "Playing", "Results" }
 
 Protocol.Reasons = {
 	"loading", "unknown", "bad", "limited", "error", "owned", "funds", "notOwned", "slot", "notFound", "dupe",
-	"cooldown", "none", "phase", "blocked", "claimed", "off", "next",
+	"cooldown", "none", "phase", "blocked", "claimed", "off", "next", "out",
 }
 
 return Protocol

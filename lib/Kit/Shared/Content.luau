@@ -37,6 +37,7 @@ Content.CoinLines = {
 	Minimum = "Played a round",
 	Winner = "Round winner!",
 	Friends = "Friend bonus",
+	Cap = "Round limit",
 }
 
 Content.Kinds = { skin = "Skins", trail = "Trails", ability = "Abilities" }
@@ -60,6 +61,7 @@ Content.Reasons = {
 	claimed = "Already claimed today. Come back tomorrow!",
 	off = "Not available in this game.",
 	next = "You'll join the next round!",
+	out = "You're out this round!",
 }
 
 Content.NextGoal = {

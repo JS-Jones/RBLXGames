@@ -3,9 +3,10 @@
 	Kit.Server.Currency: the saved soft currency (Store blob key `coins`). No Robux anywhere.
 	Currency.Start({ name = "Coins", perPoint = 0.1, minimum = 10, winBonus = 20, maxPerRound = 2000 })
 	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct? }
-		lines (in order, zero lines skipped except Score): { { key = "Score" | "Minimum" | "Winner" | "Friends",
+		lines (in order, zero lines skipped except Score): { { key = "Score" | "Minimum" | "Winner" | "Friends" | "Cap",
 		amount } }. Score = floor(score * perPoint); Minimum tops it up to `minimum`; Winner = winBonus when
-		rank 1 with score > 0; Friends = floor(subtotal * friendPct / 100). total is capped at maxPerRound.
+		rank 1 with score > 0; Friends = floor(subtotal * friendPct / 100). Over maxPerRound, a NEGATIVE "Cap" line is
+		appended so the lines always sum to total.
 	Currency.credit(h, amount, reason): number   adds (floored, >= 0), sends KitEvent Coins { amount, reason, balance }
 	Currency.spend(h, amount): boolean           only if the balance covers it
 	Currency.balance(h): number    Currency.publish(h) (attribute KitCoins + leaderstat "Coins" if listed)
@@ -58,7 +59,12 @@ function Currency.payout(ctx: { score: number, rank: number?, players: number?, 
 			sub += bonus
 		end
 	end
-	return lines, math.min(sub, S.maxPerRound)
+	if S.maxPerRound and sub > S.maxPerRound then
+		-- a negative "Cap" line keeps the lines summing to what is actually paid
+		table.insert(lines, { key = "Cap", amount = S.maxPerRound - sub })
+		sub = S.maxPerRound
+	end
+	return lines, sub
 end
 
 function Currency.balance(h: Handle): number
