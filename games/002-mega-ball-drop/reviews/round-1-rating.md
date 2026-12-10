@@ -1,5 +1,27 @@
 # Build rating, round 1: Mega Ball Drop (Saved v61, slot 2)
 
+## Re-rate (Saved v64+, 128/128 tests)
+| Score | /10 | Was | What moved it |
+|---|---|---|---|
+| Popularity | **7.5** | 7 | The new icon finally sells the hook: an avatar holding a giant ball overhead, the lit machine behind, and ×1,000. It's readable at phone size. Overhead tags and the plaza wall (Biggest Drops, Highest Floor, Supersize) give players something to show off and some social proof. Still co-op only, and the boards still look the same on every floor. |
+| Addictiveness | **8** | 8 | Unlimited Supersize removes the hard end, and the tier is now visible over every player's head, which gives a long-term chase. It holds at 8, not 8.5, because of the cost cap below. |
+| **Overall** | **8** | 7.5 | Gaps 1, 2 and 4 are closed. The core loop was already at 8+. |
+
+**New issue: the prestige cost stops growing** (owner: game-designer). `Formula.supersizeCost` clamps at `CostCap = 2^52`. With Base 5e9 × 5^S, the cost stops rising at about S9, while the bonus (1 + 0.5S) keeps growing.
+- Late Supersizes get cheaper and cheaper relative to income, so the chase flattens into a quick tier farm.
+- **Fix:** once costs are near the cap, switch to a slower-growing currency measure (for example a tier requirement such as "reach floor N"), or make the bonus diminishing (×1.1 per tier) past S9.
+- Separately, the ball colour stops changing after S5 (`BallTier = min(S, MaxTier)`). Add 3-5 more tier colours (a prism or animated look) so high tiers still look different on the ball.
+
+**Remaining gaps (ranked):**
+1. **Per-floor peg tints** in the gem colour, with round pegs (gap 3, world-builder). This is now the biggest visual lever: it would make the storm and the thumbnails pop, and make every new floor feel new.
+2. **The prestige cost and tier visuals** above (game-designer, then ui-engineer).
+3. **Plain buildings and a small plaza** (gap 5, world-builder): neon windows or signage, or swap them for trees.
+
+The Robux items aren't scored here (the owner handles monetization). They don't change the rating, though no paid random rewards should be added later.
+**Expected:** fixing gap 1 above → about 8.5 overall.
+
+---
+
 Rater: game-rater. Sources:
 - Docs: owner-notes.md (binding), sheet rev 8/9, decisions.md, round-1.md, round-4-qa.md (v56 re-run)
 - Images: store/icon.png and thumb_1-3, renders (hero, hero_alt, iso, play_*, summit, showcase/)
