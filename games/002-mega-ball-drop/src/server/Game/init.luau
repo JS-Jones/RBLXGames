@@ -245,6 +245,7 @@ local function bindRemotes()
 	end)
 	Kit.Hooks.on("Dirty", function(h: any)
 		Stats.refresh(h)
+		Milestones.onDirty(h)
 		local p = Ctx.players[h]
 		if p then
 			Ctx.dirty(p)

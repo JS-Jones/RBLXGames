@@ -112,6 +112,13 @@ test("rail rev 8: never stops (pouring or watching); a ball every Pour.Gap from 
 	local x0, t0 = p.railX0, p.railT0
 	local msgs = T.pour(h, Config.Pour.Reps * Config.Pour.Gap + 0.3)
 	expect(p.railX0 == x0 and p.railT0 == t0, "never rebased")
+	local parents = {}
+	for _, m in msgs do
+		if not m.child then
+			table.insert(parents, m)
+		end
+	end
+	msgs = parents
 	expect(#msgs == Config.Pour.Reps, "all reps out: " .. #msgs)
 	table.sort(msgs, function(a, b)
 		return a.t0 < b.t0

@@ -338,6 +338,7 @@ Config.Goals = {
 	Order = { "strength", "speed", "floors", "drops", "rings", "jackpots", "supersize" },
 	-- daily quest top-ups (the kit pays the fixed reward at once; the game adds up to k x avg)
 	Quest = { drops = 10, pegs = 10, rings = 15, deep = 25, fever = 15, afk = 10, topfloor = 25 },
+	Streak = { 5, 8, 12, 16, 20, 30, 50 }, -- day d of the streak pays max(fixed_d, Streak[d] x avg) (gdd §13.4)
 }
 
 -- rev 8: ball skins and trails as Wire indices (append-only; 0 = default / none). BallMsg.skin / .trail.

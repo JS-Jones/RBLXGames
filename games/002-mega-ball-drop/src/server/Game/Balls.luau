@@ -391,7 +391,7 @@ local function finishJob(job: any, path: any)
 	if childPath then
 		nextBallId += 1
 		local cmsg = Balls.toMsg(childPath, job, p.h.id, d.id, nextBallId, upgradesOf(p.h), job.supersize)
-		d.released += 1
+		d.kids = (d.kids or 0) + 1 -- children never count toward the drop's reps (released), only toward landing
 		table.insert(d.msgs, cmsg)
 		p.childLive = (p.childLive or 0) + 1
 		table.insert(live, { msg = cmsg, drop = d, p = p, endAt = cmsg.t0 + cmsg.landT, child = true })
@@ -838,10 +838,11 @@ local function landStep(now: number)
 		while k <= #p.drops do
 			local d = p.drops[k]
 			if d.closed and d.pending == 0 and d.released > 0 then
-				if d.t90 == nil and d.landed >= Config.Slam.Frac * d.released then
+				local total = d.released + (d.kids or 0)
+				if d.t90 == nil and d.landed >= Config.Slam.Frac * total then
 					d.t90 = now
 				end
-				if d.landed >= d.released or (d.t90 and now - d.t90 >= Config.Slam.Grace) then
+				if d.landed >= total or (d.t90 and now - d.t90 >= Config.Slam.Grace) then
 					slam(d, now)
 					continue
 				end

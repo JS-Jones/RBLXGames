@@ -11,7 +11,9 @@
 	Milestones.claim(P, track): { ok, reason?, reward, row }   the ClaimMilestone remote: one step at a time,
 	        reward = Mult x avg x Robux.boost (x2 Tickets / VIP / invites), credited; reasons "loading" "info" "notyet" "bad"
 	Milestones.claimable(h): number      the badge count (also GameState.goals.claimable)
-	Milestones.daily(h): table?          Kit Daily.view + each challenge's game top-up (Goals.topUp)
+	Milestones.daily(h): table?          Kit Daily.view + each challenge's game top-up (Goals.topUp) + streakTotal
+	Milestones.onDirty(h)                after a Kit ClaimDaily (daily.lastClaim = today, once per day): tops the streak
+	                                     reward up to max(fixed_d, Goals.Streak[d] x avg) (GameEvent StreakTopUp)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -120,6 +122,27 @@ function Milestones.claim(p: any, track: string): { [string]: any }
 	return { ok = true, reward = reward, row = row(p.h, track) }
 end
 
+function Milestones.onDirty(h: any)
+	local D = Ctx.Kit.Daily
+	local gd = Ctx.data(h)
+	local blob = Ctx.Kit.Store.get(h)
+	if not (D.enabled() and gd and blob and type(blob.daily) == "table") then
+		return
+	end
+	local today = D.today()
+	if blob.daily.lastClaim ~= today or gd.streakTop == today then
+		return
+	end
+	gd.streakTop = today
+	local day = math.clamp(tonumber(blob.daily.streak) or 1, 1, #G.Streak)
+	local fixed = D.rewards()[day] or 0
+	local total = math.max(fixed, math.floor(G.Streak[day] * Milestones.avg(h)))
+	if total > fixed then
+		Ctx.credit(h, total - fixed, "streak")
+		Ctx.event(h, "StreakTopUp", { day = day, amount = total - fixed, total = total })
+	end
+end
+
 function Milestones.daily(h: any): { [string]: any }?
 	local D = Ctx.Kit.Daily
 	if not D.enabled() then
@@ -131,6 +154,8 @@ function Milestones.daily(h: any): { [string]: any }?
 		local k = G.Quest[c.stat]
 		c.total = if k then math.max(c.reward, math.floor(k * avg)) else c.reward
 	end
+	local day = math.clamp(tonumber(v.streakDay) or 1, 1, #G.Streak)
+	v.streakTotal = math.max(tonumber(v.nextReward) or 0, math.floor(G.Streak[day] * avg))
 	return v
 end
 

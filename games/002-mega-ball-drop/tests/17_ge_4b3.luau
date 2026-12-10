@@ -60,7 +60,17 @@ test("golden hour: window known ahead, rings x1.5 + jackpot x2 in the round, Gol
 	expect(#ends == 1 and ends[1].jackpots == workspace:GetAttribute("ServerJackpots"), "GoldenEnd")
 	print(("golden: jackpot %s, server jackpots %d"):format(tostring(r.jackpot), ends[1].jackpots))
 	expect(workspace:GetAttribute("GoldenHour") == false and not Motion.golden(M.attrs, T.Ctx.now()), "golden off")
-	expect(Kit.Currency.balance(h) == bal + r.total, "no round payout (only the drop)")
+	local extra = 0
+	for _, q in T.outbox(h, "QuestTopUp") do
+		extra += q.amount
+	end
+	for _, c in h.outbox do
+		if c.name == "Challenge" and type(c.payload) == "table" then
+			extra += tonumber(c.payload.reward) or 0
+		end
+	end
+	expect(Kit.Currency.balance(h) == bal + r.total + extra, ("no round payout (only the drop + quests): %d vs %d + %d"):format(
+		Kit.Currency.balance(h) - bal, r.total, extra))
 	T.step(0.1)
 	local nextFrom = M.attrs.EventFrom
 	expect(nextFrom > T.Ctx.now() + 200 and M.attrs.EventKind == "BallRain", "the next window (Ball Rain) is scheduled")
@@ -101,7 +111,10 @@ test("daily: streak claim once, challenges count from drops / rings / afk / feve
 	local h = vet("Daily", 9, 20)
 	local bal = Kit.Currency.balance(h)
 	local c1 = Kit.Test.action(h, "ClaimDaily")
-	expect(c1.ok and Kit.Currency.balance(h) == bal + Config.Daily.Streak[1], "day 1 streak")
+	-- rev 8 (gdd §13.4): the kit pays the fixed reward, the game tops it up to max(fixed, 5 x max(1K, avg))
+	local want = math.max(Config.Daily.Streak[1], Config.Goals.Streak[1] * Config.Goals.AvgMin)
+	expect(c1.ok and Kit.Currency.balance(h) == bal + want, ("day 1 streak %d vs %d"):format(Kit.Currency.balance(h) - bal, want))
+	expect(#T.outbox(h, "StreakTopUp") == 1, "one top-up")
 	expect(not Kit.Test.action(h, "ClaimDaily").ok, "claimed once")
 	T.train(h, 1, 3)
 	Kit.Test.remote(h, "Train", 0)

@@ -181,8 +181,14 @@ function Events.onRoundEnd(_ranking: any?, _reason: string?)
 	end
 	local kind = active
 	local n = count
-	Ctx.sys.Machine.endEvent(Ctx.now())
+	local now = Ctx.now()
+	Ctx.sys.Machine.endEvent(now)
 	setActive(nil)
+	-- publish the NEXT window at once (the HUD countdown never shows a stale window during Results)
+	local O = Config.Events.Order
+	local nextKind = O[((table.find(O, kind) or 0) % #O) + 1]
+	local from = now + Config.Golden.Results + Config.Golden.Lobby
+	Ctx.sys.Machine.setEvent(nextKind, from, from + Config.Golden.Round, now)
 	Ctx.fxAll("EventEnd", { kind = kind, count = n })
 	if kind == "GoldenHour" then
 		Ctx.fxAll("GoldenEnd", { jackpots = n })

@@ -33,8 +33,12 @@ test("splitter: children are separate balls (flag, inherit, slam waits), own all
 		expect(r.error == nil, "trip " .. tostring(r.error))
 		slams += 1
 		local kids, parents = 0, 0
+		local slamEv = T.outbox(h, "Slam")
+		local dropId = slamEv[#slamEv].dropId
+		local seen = {}
 		for _, m in T.balls(h) do
-			if m.owner == h.id then
+			if m.owner == h.id and m.dropId == dropId and not seen[m.ballId] then
+				seen[m.ballId] = true
 				if m.child then
 					kids += 1
 					expect(m.events[1].kind == 16, "a child starts with its Split event")
