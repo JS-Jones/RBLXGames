@@ -1,7 +1,6 @@
 # Tech contract rev 4 (4B full game): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
 
-Inputs: `owner-notes.md` (Gate C + stairs note, binding), `gdd.md` rev 4, `sheet.md`, `style.md`, `advice.md` #2-#3.
-Numbers live in `src/shared/Config.luau`, geometry in `src/shared/Layout.luau` (pure data, nobody hard-codes them).
+Inputs: `owner-notes.md` (binding), `gdd.md` rev 5, `sheet.md`, `style.md`, `advice.md`. Numbers: `Shared/Config`; geometry: `Shared/Layout`.
 Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the server-time rail, Best via commitBest.
 
 ## 1. Key decisions
@@ -47,8 +46,8 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 ### 1.5 The jackpot: one roll per drop, delivered by the cup "dash"
 - When a drop opens (its first ball), the server draws ONE uniform `u` for that drop and fixes
   `pMult` = Golden Hour ×2 · Lucky Cup ×2. As each ball is simulated (unsteered), it is the **jackpot ball** if
-  `u < Formula.jackpotP(n_ball, pMult)` and the drop has no jackpot yet. `jackpotP(n) = min(cap, 0.01 · n · pMult)`, cap 0.10
-  (0.20 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
+  `u < Formula.jackpotP(n_ball, pMult)` and the drop has no jackpot yet. `jackpotP(n) = min(cap, 0.02 · n · pMult)`, cap 0.08 (rev 5, QA-17)
+  (0.16 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
 - **Delivery (accepted, advice #4):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out). The server
   schedules a **dash in wall time** (not τ): `CupDashT0 ≥ now + 0.3`, the cup moves at `DashSpeed 60` to the ball's
   natural landing x, arriving `clamp(0.5·(rim − T0), 0.6, 1.2)` s before the rim (y 11; Low falls are ~2 s); if it can't, the jackpot
@@ -121,7 +120,8 @@ Bonus `1 + 0.5·S` on Tickets and on all training XP. Public `Supersize` (name-t
 `Game/Stats` owns the IntValues **Tickets**, **Best Drop** and **Floor** (the highest unlocked floor number); kit
 leaderstats stay `{}`. Best Drop via `Score.commitBest` (M1 rule kept). The Top-10 **Biggest Drops** wall reads KitState `Top`;
 `Game/Boards` adds **Highest Floor** and **Supersize** (ODS, memory for fakes): JSON in `RS.GameBoards.Floor` / `.Supersize`.
-The balance is never clamped; only the **int64 sinks** are: leaderstat IntValues and the ODS write clamp to `2^53`.
+Every game credit goes through `Ctx.credit` (QA-21): refuses non-finite amounts, keeps the balance ≤ `Pay.BalanceCap 1e300`.
+The **int64 sinks** (leaderstat IntValues, the ODS write) clamp to `2^53`.
 
 ## 2. Reuse
 **Kit** (`Game/KitConfig`): Server/Handles/Store/Clock/Hooks/RateLimit/Net; `Currency` (Tickets, perPoint 0,
@@ -184,11 +184,12 @@ Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass (marker; id k or 100 + k mis
 `× (1 + rings so far)`, and on Land replaces the ball's share with `pay`. Bytes: about 56 + 15 × events.
 
 ### 4.4 Events
-**GameEvent:** `State`; `LevelUp { stat: "strength"|"speed"|"jump", level, effect }`; `FloorUnlocked { floor }`;
+**GameEvent:** `State`; `LevelUp { stat, level, effect, milestone? }` (every 5th level: Tickets credited, rev 5); `SlideXp { strength, speed }`
+(each 10% of a ridden slide; SKIP stops it); `SupersizePreview` (the pad prompt; = Supersize(false)); `FloorUnlocked { floor }`;
 `JumpUnlocked`; `Slam { dropId, total, balls (N), reps (M), hits, rings, gold, jackpot, newBest, mega, balance,
 lines = { { key, amount } } }` (keys: Drop, FirstVisit, Tutorial); `Upgraded { id, level, bought }`; `Toast { key, params? }`;
 `Tutorial { step, gate?, wait?, left? }` (trips 1-2 gate: wait = WAIT…, left = s to the cap); `Busy { on }`; `Home { at }`; `Jumped { from, to }`; `Station { id, on }`;
-`Ability { id, state: "used"|"refused"|"ended", reason? }`.
+`Ability { id, state: "used"|"refused", reason: "active"|"fever"|"charged"|"pending" }` ("cooldown"/"none" = the UseAbility result).
 **Fx (all):** `Jackpot { userId, name, amount, floor }`, `FloorReached { userId, name, floor }`, `RingSlow { userId,
 name, from, until }`, `HypeSpark { userId, name }`, `Fever { endsAt }`, `GoldenEnd { jackpots }`, `Supersize { userId, name, level }`.
 
@@ -393,8 +394,7 @@ NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally c
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
-3. **Jackpot delivery** (accepted): a re-steer can't reach a cup 96 studs away; the drop-open roll + cup **dash** (§1.5).
-4. **Tutorial "no waits"** (accepted): steering reaches ±10 studs at Low; trips 1-2 hold the first ball ≤ 10 s (§8).
-5. **Big numbers:** late Mega Split × jackpot × Supersize can pass 2^53. The int64 sinks are clamped (§1.12); Format goes to Qi.
+3. **Jackpot:** the drop-open roll + cup **dash** (§1.5). 4. **Tutorial:** trips 1-2 hold the first ball ≤ 10 s (§8).
+5. **Big numbers:** int64 sinks clamp at 2^53 (§1.12); the balance caps at 1e300; Format goes to Qi.
 6. **Rail pause while pouring** (DESIGN ISSUE for game-designer, measured): on a moving rail (8/s) the pour sprays 42 studs
    and timing never pays (line/now 0.9-1.3×). With the rail paused while DROP is held and 16/s: 1.38-1.82×, mean 1.56×.

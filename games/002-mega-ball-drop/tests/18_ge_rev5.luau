@@ -137,7 +137,7 @@ test("QA-19: a jump from a pad the climb never reached credits nothing; deck sta
 		local j = T.jump(h, f, -1)
 		expect(j.ok, "chain " .. tostring(j.reason))
 		f = j.to
-		T.run(Config.Jump.Cooldown)
+		T.run(Config.Jump.Cooldown + 0.1)
 	end
 	local ok2, why2 = T.enterDeck(h, 6, -1)
 	expect(ok2, "chained jumps enter deck 6: " .. tostring(why2))
