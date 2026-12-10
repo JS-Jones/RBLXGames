@@ -21,6 +21,7 @@
 	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
 		buildTreadmill(opts?)  buildGymStation(opts?)  buildJacksMat(opts?)   PrimaryPart "Stand" (the user's feet)
 		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
+		buildSpeedCoil / buildJumpCoil / buildCarpet (opts { scale, anchored }), carpetBob(t), buildPassStand  (Models/Robux)
 		buildSupersizePad(opts?)  buildHypeMeter(opts?)   the prestige pad / the 60-stud Hype tube (Fill)
 	Carry (client):
 		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
@@ -41,6 +42,7 @@ local Ball = require(script.Ball)
 local Scenery = require(script.Scenery)
 local Backdrop = require(script.Backdrop)
 local Gym = require(script.Gym)
+local Robux = require(script.Robux)
 local Geo = require(script.Geo)
 local Anchors = require(script.Anchors)
 local SlidePath = require(script.SlidePath)
@@ -69,6 +71,11 @@ return {
 	buildAbilityStand = Gym.buildAbilityStand,
 	buildSupersizePad = Gym.buildSupersizePad,
 	buildHypeMeter = Gym.buildHypeMeter,
+	buildSpeedCoil = Robux.buildSpeedCoil,
+	buildJumpCoil = Robux.buildJumpCoil,
+	buildCarpet = Robux.buildCarpet,
+	carpetBob = Robux.carpetBob,
+	buildPassStand = Robux.buildPassStand,
 	buildMegaBall = Ball.buildMegaBall,
 	buildCarryStack = Ball.buildCarryStack,
 	ballSize = Ball.size,

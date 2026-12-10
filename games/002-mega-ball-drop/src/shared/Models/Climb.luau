@@ -32,6 +32,10 @@ local ST = Theme.Stairs
 
 local Climb = {}
 
+-- every short invisible barrier on the stairs is this tall: above the Jump Coil's 10.8-stud jump with margin
+local BARRIER_H = 16
+Climb.BarrierHeight = BARRIER_H
+
 local function model(name: string): Model
 	local m = Instance.new("Model")
 	m.Name = name
@@ -81,6 +85,10 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 		-- the divider-side balustrade (solid: nobody drops onto the flight beside it)
 		local xr = xDiv - sx * (if f.lane == "I" then 0.25 else -0.25)
 		Mk.beam(flights, "Balustrade", a + Vector3.new(xr - f.x, 3, 0), b + Vector3.new(xr - f.x, 3, 0), 0.5, 2.6, ST.Rail, M.Metal, true)
+		-- an invisible wall over the divider, BARRIER_H above this flight's tread line, so a coil jump (10.8) can't hop
+		-- between the two lanes of a module and skip the climb
+		local dx = Vector3.new(xDiv - f.x, BARRIER_H, 0)
+		invisible(Mk.beam(flights, "Barrier", a + dx, b + dx, 0.5, BARRIER_H + 2, ST.Rail, M.Default, true))
 	end
 
 	-- landings
@@ -102,7 +110,7 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 				-- the top landing has no flight leaving south from its inner lane: close it
 				local xi = sx * (S.XInner + S.XDivider) / 2
 				Mk.block(m, "TopRail", Vector3.new(LW, 3, 0.5), CFrame.new(xi, l.y + 1.5, l.z1 - 0.25), ST.Rail, M.Metal)
-				invisible(Mk.block(m, "Barrier", Vector3.new(LW, 10, 0.5), CFrame.new(xi, l.y + 5, l.z1 - 0.25), ST.Rail))
+				invisible(Mk.block(m, "Barrier", Vector3.new(LW, BARRIER_H, 0.5), CFrame.new(xi, l.y + BARRIER_H / 2, l.z1 - 0.25), ST.Rail))
 			end
 		else
 			local t = Mk.block(m, "Turn_" .. l.floor, Vector3.new(l.x1 - l.x0, 1.5, l.z1 - l.z0), CFrame.new(cx, l.y - 0.75, cz), ST.Landing)
@@ -160,7 +168,7 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 	local y3 = Geo.deckY(2) + 8
 	wall(Vector3.new(width, H - y3, 0.6), Vector3.new(xMid, (H + y3) / 2, turnZ1 + 0.3))
 	local midTop = Geo.deckY(1) + (Geo.deckY(2) - Geo.deckY(1)) / 2
-	wall(Vector3.new(width, 10, 0.6), Vector3.new(xMid, midTop + 5, midTurnZ1 + 0.3))
+	wall(Vector3.new(width, BARRIER_H, 0.6), Vector3.new(xMid, midTop + BARRIER_H / 2, midTurnZ1 + 0.3))
 
 	assert(foot, "no stairs")
 	local f = foot :: BasePart

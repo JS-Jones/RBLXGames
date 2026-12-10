@@ -358,7 +358,8 @@ function Machine.buildDropRail(k: number, opts: Opts?): Model
 	pane.Transparency = 0.6
 	pane.CastShadow = false
 	Mk.block(m, "Rail", Vector3.new(outer * 2, 0.5, 0.6), CFrame.new(0, Y + 2.85, z1 - 0.3), C.Metal, M.Metal)
-	local barrier = Mk.block(m, "Barrier", Vector3.new(outer * 2, 8, 0.5), CFrame.new(0, Y + 4, z1 + 0.25), C.Metal)
+	-- 16 tall: above the Jump Coil's 10.8-stud jump, below the next deck (>= 23.5 up)
+	local barrier = Mk.block(m, "Barrier", Vector3.new(outer * 2, 16, 0.5), CFrame.new(0, Y + 8, z1 + 0.25), C.Metal)
 	barrier.Transparency = 1
 	barrier.CastShadow = false
 	setPivot(m, slab, CFrame.new(0, Y, zc))

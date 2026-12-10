@@ -15,6 +15,8 @@
 	  World.SupersizePad       Part (Gold disc; attribute KitAction = "Supersize") with ProximityPrompt "SupersizePrompt"
 	                           (KitAction = "Supersize"); the pedestal, pearl statue, halo and NeonSign are its children
 	  World.HypeMeter          Model: Plinth, Back, Rails, Neon "Fill" (client scales it), Cap, NeonSign "HypeSign"
+	  World.PassStand          Model (KitAction = "Passes"): Counter with ProximityPrompt "KitPrompt" (KitAction "Passes"),
+	                           Pass_<Key> display tiles (attributes Pass, KitAction), the 3 item pedestals, NeonSign "PassSign"
 	  World.JumpSign_<W|E>     Kit NeonSign over each ground Jump Pad (Pad_<side>_0), UNLIT: a client may light it
 	                           once Jump unlocks.
 ]]
@@ -184,7 +186,25 @@ local function buildHype(world: Model)
 	m.Parent = world
 end
 
+local function buildPassStand(world: Model)
+	local m: Model = Models.buildPassStand(ANCHORED)
+	m:PivotTo(A.PassStand)
+	local title = Content.Robux.StandSign
+	local counter = m.PrimaryPart :: BasePart
+	Util.prompt(counter, Content.Robux.Title, firstLine(title), "Passes", 10)
+	m:SetAttribute("KitAction", "Passes")
+	NeonSign.new(m, A.PassStand * CFrame.new(0, 14.2, -0.6), title, {
+		name = "PassSign",
+		width = 15,
+		height = 3.8,
+		color = C.Gold,
+		lit = true,
+	}, KT)
+	m.Parent = world
+end
+
 function Gym.Build(world: Model)
+	buildPassStand(world)
 	buildSupersize(world)
 	buildHype(world)
 	buildYard(world)
