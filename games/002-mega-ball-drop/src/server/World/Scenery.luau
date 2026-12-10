@@ -118,6 +118,12 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 			clear = segDist(Vector2.new(x, z), Vector2.new(e.X, e.Z), Vector2.new(t.X, t.Z)) > 45
 		end
 		local southView = z > 60 and math.abs(x) < 90 -- behind the spawn: keeps the plaza's south edge open
+		-- the art director's 3/4 stair review shots (style.md "Stair form"), both sides
+		for _, sx in { -1, 1 } do
+			if segDist(Vector2.new(x, z), Vector2.new(sx * 200, 60), Vector2.new(sx * 77, -50)) < 40 then
+				clear = false
+			end
+		end
 		for _, c in roofs:GetChildren() do
 			local cp = (c :: Model):GetPivot().Position
 			if Vector2.new(cp.X - x, cp.Z - z).Magnitude < 34 then
@@ -130,7 +136,7 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 			local m: Model
 			if towers < 4 and built % 4 == 0 then
 				towers += 1
-				m = Models.buildWaterTower(SEED + 500 + built, { anchored = true, height = rng:NextNumber(40, 62) })
+				m = Models.buildWaterTower(SEED + 500 + built, { anchored = true, height = rng:NextNumber(24, 34) })
 			else
 				m = Models.buildBuilding(SEED + 500 + built, { anchored = true, height = rng:NextNumber(30, 75) })
 			end

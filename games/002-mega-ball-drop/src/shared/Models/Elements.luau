@@ -71,8 +71,9 @@ local builders: { [string]: (slot: any, parent: Instance) -> BasePart } = {}
 builders.Bumper = function(slot, parent)
 	local d = E.Bumper.r * 2
 	local body = cyl(parent, "Body", DEPTH, d, at(slot), T.Bumper.Body)
-	cyl(body, "Ring", 0.8, d + 0.8, at(slot, DEPTH / 2), T.Bumper.Ring, M.Neon)
-	cyl(body, "Cap", 0.4, 1.2, at(slot, DEPTH / 2 + 0.4), T.Bumper.Ring, M.Neon)
+	-- a white Neon halo disc just behind the body (reads as a glowing ring round the red face) and a white cap
+	cyl(body, "Ring", 0.6, d + 1.2, at(slot, -DEPTH / 2 + 0.3), T.Bumper.Ring, M.Neon)
+	cyl(body, "Cap", 0.4, 1.2, at(slot, DEPTH / 2 + 0.2), T.Bumper.Ring, M.Neon)
 	return body
 end
 
@@ -95,7 +96,8 @@ builders.BouncePad = function(slot, parent)
 	local cf = CFrame.new(mid) * CFrame.Angles(0, 0, tilt)
 	local len = (b - a).Magnitude + E.BouncePad.r * 2
 	local body = blk(parent, "Pad", Vector3.new(len, 0.8, DEPTH), cf, T.BouncePad.Body)
-	blk(body, "Strip", Vector3.new(len, 0.25, DEPTH + 0.1), cf * CFrame.new(0, 0.5, 0), T.BouncePad.Strip, M.Neon)
+	-- the Neon strip runs along the top's front edge (the green body reads from above, the glow from the plaza)
+	blk(body, "Strip", Vector3.new(len, 0.3, 0.8), cf * CFrame.new(0, 0.3, DEPTH / 2 - 0.3), T.BouncePad.Strip, M.Neon)
 	for _, s in { -1, 1 } do
 		-- the springs under the pad
 		local p = Mk.Util.cylinder(body, {

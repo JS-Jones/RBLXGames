@@ -88,3 +88,75 @@ test("wb stairs: every route up both sides to floor 10 walks with no jump and no
 	print(string.format("[stair walk] %d samples, biggest step %.2f, %d problems", samples, maxStep, #fails))
 	expect(#fails == 0, table.concat(fails, "\n", 1, math.min(#fails, 12)))
 end)
+
+test("wb rev 8 world: elements, gates, no jump pieces, solid rings, part budget, anchored", function()
+	local World = require(SSS.Server.World)
+	local w = World.Build()
+	local Layout = require(RS.Shared.Layout)
+	local Config = require(RS.Shared.Config)
+	local pegs = w:FindFirstChild("Machine") and w.Machine:FindFirstChild("Pegs")
+	expect(pegs ~= nil, "Machine.Pegs")
+	local want, have = 0, 0
+	local byKind: { [string]: number } = {}
+	for _, p in Layout.Pegs do
+		if not p.gone then
+			want += 1
+		end
+	end
+	for _, c in (pegs :: Instance):GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("PegId") then
+			have += 1
+			local el = c:GetAttribute("Element") or "Peg"
+			byKind[el] = (byKind[el] or 0) + 1
+		elseif c:GetAttribute("Element") == "PortalExit" then
+			byKind.PortalExit = (byKind.PortalExit or 0) + 1
+		end
+	end
+	local kinds = {}
+	for k, n in byKind do
+		table.insert(kinds, k .. " " .. n)
+	end
+	table.sort(kinds)
+	print("[rev8 world] slots " .. have .. "/" .. want .. ": " .. table.concat(kinds, ", "))
+	expect(have == want, ("built slots %d ~= %d"):format(have, want))
+	for _, el in { "Bumper", "Spinner", "BouncePad", "GoldPeg", "Splitter", "Portal", "CometPeg", "Vortex", "PortalExit" } do
+		expect((byKind[el] or 0) > 0, "no " .. el)
+	end
+	expect(w:FindFirstChild("Pads") == nil, "Jump Pads still built")
+	expect(w:FindFirstChild("JumpSign_W") == nil and w:FindFirstChild("JumpSign_E") == nil, "SUPER JUMP signs still built")
+	for _, st in w.Gym:GetChildren() do
+		expect(st:GetAttribute("Kind") ~= "Jacks", "Jacks station " .. st.Name)
+	end
+	local bd = w:FindFirstChild("Backdrop")
+	expect(bd and not bd:FindFirstChild("Moon") and not bd:FindFirstChild("Planets") and not bd:FindFirstChild("Stars"), "world moon/planets/stars")
+	expect(w:FindFirstChild("Beacon", true) ~= nil, "no TOP Beacon")
+	for k = 2, Config.FloorCount do
+		for _, s in { "W", "E" } do
+			local g = w.Machine.Decks:FindFirstChild(("Lock_%d_%s"):format(k, s))
+			expect(g and g:IsA("Model") and g.PrimaryPart and g:FindFirstChild("GateSign"), ("gate %d %s"):format(k, s))
+		end
+	end
+	for k = 1, Config.FloorCount do
+		for _, d in w.Machine.Rings[("Ring_%d"):format(k)]:GetDescendants() do
+			if d:IsA("BasePart") and (d.Name == "Segment" or d.Name == "Inner") then
+				expect(d.Transparency == 0 and d.Material ~= Enum.Material.Glass, "ring " .. k .. " not solid")
+			end
+		end
+	end
+	local parts, loose, glass = 0, 0, 0
+	for _, d in w:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			if not d.Anchored then
+				loose += 1
+			end
+			if d.Material == Enum.Material.Glass then
+				glass += 1
+			end
+		end
+	end
+	print(("[rev8 world] parts %d, unanchored %d, Glass %d"):format(parts, loose, glass))
+	expect(parts <= 6000, "parts " .. parts)
+	expect(loose == 0, "unanchored " .. loose)
+	expect(glass == 0, "Glass material parts " .. glass)
+end)

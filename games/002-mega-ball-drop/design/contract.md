@@ -76,10 +76,12 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 - **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor you don't OWN (§1.7) →
   toast + PivotTo that side's landing `Bounce[side]`. Owned and `tripMaxY ≥ Y − DeckSlack` → on the rail:
   `Deck = k`, `RailX0 = ±50` (the entry end), `RailDir` toward the centre, `RailT0 = now`.
-- **Pour / rail stop:** the server pours at its own rail x. The rail is **stopped** while `Pouring` is true or `Carry` is 0
-  (watching the fall); each stop and restart rebases `RailX0`/`RailT0` (`RailDir` kept). Clients: stopped → x = `RailX0`,
-  else `Motion.railX(RailX0, RailDir, now − RailT0)`. Leaving the rail mid-pour isn't allowed.
-- **Down = the SLIDE** (owner, decisions.md): at the slam (or `HomeMax 14` s) the server PivotTos you to your deck's mouth, sets
+- **Pour (rev 8b, owner):** the rail NEVER stops (`Pour.PauseRail false`, `Rail.Speed 10`): you keep riding while you
+  pour and while you watch. One ball every `Pour.Gap 0.2` s from the rail's x at release (16 reps = 3.2 s, a 32-stud sweep).
+  `RailX0/RailT0/RailDir` are set once at deck entry; clients always use `Motion.railX`. Splitter children (§1.1) are
+  simulated with their parent (own allowance `Split.ChildCap 16`, the 200 cap; at a cap the parent's w doubles).
+  Each BallMsg carries the owner's skin / trail index (`Config.Cosmetics`).
+- **Down = the SLIDE** (owner, decisions.md): at the slam or `Trip.HomeMax 8` s after the pour ends, whichever first, the server PivotTos you to your deck's mouth, sets
   `SlideDeck`/`SlideT0` (GameEvent `Slide { deck, t0, time }`); the owner client drives its HRP by `Motion.slidePos(deck, dt)`
   (`Layout.slide(deck)` = `Models/SlidePath.build`, `Config.Slide.Speed 48`); at `T0 + Motion.slideTime(deck)` the server PivotTos
   to the exit + `HomeAt` + `Home { at, slide = true }`. **SKIP** = remote `SkipSlide` → the Home teleport to `Layout.Pile.Home`.
@@ -149,6 +151,7 @@ World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
 | `Pour` | event in | `bool` | Loaded, Deck > 0 and on the rail, Carry > 0. 10/s, burst 12 |
 | `Upgrade` | function in | `{enum ballValue/pegBonus/binPower/ringReach}`, `{int 1..1000}` | Buys up to `count` levels it can afford (1000 = BUY MAX); at least one must fit. 6/s, burst 10. → `{ ok, reason?, level, bought, balance }` |
 | `BuyFloor` | function in | `{int 1..10}` | §1.7. 2/s, burst 3. → `{ ok, reason?, floor, balance }` |
+| `ClaimMilestone` | function in | `{enum Goals.Order}` | `Game/Milestones`: one step, `Mult × max(1K, avg) × boost`. 4/s. → `{ ok, reason?, reward, row }`. GameState `goals = { milestones (rows), claimable, daily (Kit view + top-up totals), avg }`; quests the kit completes get a top-up to `Goals.Quest[stat] × avg` |
 | `Train` | event in | `{int 0..12}` | 0 = stop; else §1.8. 2/s, burst 4 |
 | `SkipSlide` | event in | none | only while riding (SlideDeck > 0) → Home teleport. 2/s, burst 2 |
 | `Supersize` | function in | `bool` | `false` = preview (cost, keeps). 1/s, burst 2 |
@@ -390,7 +393,6 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
    the trail on Portal).
 4. The Splitter children on the server behind `Config.Split.Enabled`; the load test (8 fakes on floor 10: p95 release →
    send ≤ 0.2 s, p99 < 220 events). 5. The GOALS board and claimable milestones, the height map data.
-Earlier packages 4B-1..4B-3 are built (v42); 4B-2's Super Jump and Jacks were removed in rev 8.
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
