@@ -1,21 +1,20 @@
 --!strict
 --[[
-	World rev 4: builds Mega Ball Drop's playable space (owner: world-builder). design/contract.md §5 anchors.
+	World rev 8: builds Mega Ball Drop's playable space (owner: world-builder). design/contract.md §5 anchors.
+	rev 8: no Jump Pads or Jacks; board elements, floor gates, metal deck rails, climb scenery (trees, Rooftops, Summit).
 
 	World.Build(): Model   idempotent: returns workspace.World if it exists. Everything static is anchored.
 		workspace.World
 		  Machine        the 10-floor tower + board (World/Machine)
 		  Stairs         Model with W and E: mirrored straight switchbacks, landings and bridges at every floor
 		  Slide          the pink helix east of the east stairs (Entries.Entry_<k>), run-out and CatchPad by the Pile
-		  Pads           Pad_<W|E>_<0..10>: Super Jump pads (Part, attributes Floor, Side) at Layout.Pads
 		  BallPile       at Layout.Pile.Center, with its sign; ClimbSign_<W|E> over both stair feet
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
 		  Gym            Station_<1..12> (Stand + TrainPrompt) and the yard signs (World/Gym)
 		  AbilityStand   Violet Kit-style stand beside the booth (KitPrompt KitAction = "Shop", Tab = "abilities")
-		  JumpSign_<W|E> unlit "SUPER JUMP" signs over the ground pads
 		  KitLobby       the kit plaza: Spawn, ShopStand, BoardWall.BoardFace
-		  Scenery        lawn, edge barriers, trees, lamps, hills, low clouds
-		  Backdrop       Clouds, Moon, Planets, Stars, Halo (World/Backdrop)
+		  Scenery        lawn, edge barriers, trees (tall ones reach Treetops), lamps, hills, low clouds, Rooftops
+		  Backdrop       Halo, Summit (crown arch + TOP Beacon); Moon, planets, stars and clouds are client-side (rev 8)
 		Attributes HeroCamera (CFrame: the store thumbnail angle), PartCount.
 	World.partCount(): number   parts under workspace.World
 ]]
@@ -26,7 +25,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
 local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
-local Layout: any = require(Shared:WaitForChild("Layout") :: ModuleScript)
 local KitWorld = ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Kit"):WaitForChild("World")
 local Util: any = require(KitWorld:WaitForChild("Util") :: ModuleScript)
 local NeonSign: any = require(KitWorld:WaitForChild("NeonSign") :: ModuleScript)
@@ -77,31 +75,6 @@ local function buildPile(world: Model)
 	end
 end
 
-local function buildPads(world: Model)
-	local root = Instance.new("Model")
-	root.Name = "Pads"
-	for _, side in { "W", "E" } do
-		for f = 0, Models.Geo.FloorCount do
-			local at: Vector3 = Layout.Pads[side][f]
-			local pad = Models.buildSuperJumpPad(ANCHORED)
-			pad:PivotTo(CFrame.new(at))
-			local part = pad.PrimaryPart :: BasePart
-			-- the contract anchor is a Part: the disc carries the name and attributes, its glow ring is a child
-			part.Name = "Pad_" .. side .. "_" .. f
-			part:SetAttribute("Floor", f)
-			part:SetAttribute("Side", side)
-			for _, child in pad:GetChildren() do
-				if child ~= part and child:IsA("BasePart") then
-					child.Parent = part
-				end
-			end
-			part.Parent = root
-			pad:Destroy()
-		end
-	end
-	root.Parent = world
-end
-
 function World.Build(): Model
 	local existing = workspace:FindFirstChild("World")
 	if existing and existing:IsA("Model") then
@@ -125,7 +98,6 @@ function World.Build(): Model
 	Models.buildStairs("E", ANCHORED).Parent = stairs
 	stairs.Parent = world
 	Models.buildSlide(ANCHORED).Parent = world
-	buildPads(world)
 	buildPile(world)
 	Gym.Build(world)
 	Backdrop.Build(world)

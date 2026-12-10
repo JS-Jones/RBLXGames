@@ -12,7 +12,8 @@
 		buildGemRing(k, opts?)           "Ring_<k>", PrimaryPart "Ring", pivot = the ring centre (0, ringY(k), BoardZ)
 		buildDropRail(k, opts?)          Deck_<k>, gem Edge, tracks, end stops, guard, Barrier
 		buildFloorBand(k, opts?)         the two tower-face floor boards
-		buildFloorBanner(k, opts?)       FloorSign_<k>_<W|E> + (k >= 2) Lock_<k>_<W|E>
+		buildFloorBanner(k, opts?)       FloorSign_<k>_<W|E> + (k >= 2) Lock_<k>_<W|E> (buildFloorGate: 3 Gold bars + cost sign)
+		Elements.build(parent, slot)     rev 8 board elements (Models/Elements), built by buildPegs into Machine.Pegs
 	Trip loop (built in place):
 		buildStairs(side, opts?)         side "W" | "E" (or -1 | 1): mirrored straight switchbacks to floor 10
 		buildSlide(opts?)                the pink helix east of the east stairs + run-out to the Pile (Models/SlidePath)
@@ -27,10 +28,11 @@
 		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
 		Pivot = the ball's bottom. Animation: none built in; the client sways the stack (Theme.Ball.Wobble*).
 	Backdrop (non-colliding):
-		buildCloudDeck(seed?, opts?)  buildStars(seed?, opts?)  buildHalo(opts?)   (in place)
+		buildCloudDeck(seed?, opts?)  buildStars(seed?, opts?)  buildHalo(opts?)  buildSummit(opts?)   (in place; Summit = crown arch + the TOP "Beacon")
 		buildMoon(opts?)  buildPlanet(seed, opts?)   (at the origin, pivot = centre)
 	Scenery (built at the origin, base at y = 0):
 		buildTree(seed, opts?)  buildHill(seed, opts?)  buildCloud(seed, opts?)  buildLamp(opts?)
+		buildBuilding(seed, opts?)  buildWaterTower(seed, opts?)   (rev 8: the Rooftop Rush town)
 	Geo: the shared geometry reader. Anchors: the stair plan, Pile, booth and pads (Layout mirrors it).
 	Client animation hooks: Ring_<k> (Moonstone pulse, Rainbow hue: per "Segment", attribute Seg), Cabinet ChaseBulb
 	(attribute Chase 1..6), the Lock_* parts (hide when unlocked), FloorSign_* (Kit NeonSign, SetLit).
@@ -85,6 +87,11 @@ return {
 	buildPlanet = Backdrop.buildPlanet,
 	buildStars = Backdrop.buildStars,
 	buildHalo = Backdrop.buildHalo,
+	buildSummit = Backdrop.buildSummit,
+	buildFloorGate = Machine.buildFloorGate,
+	buildBuilding = Scenery.buildBuilding,
+	buildWaterTower = Scenery.buildWaterTower,
+	Elements = require(script.Elements),
 	buildTree = Scenery.buildTree,
 	buildHill = Scenery.buildHill,
 	buildCloud = Scenery.buildCloud,

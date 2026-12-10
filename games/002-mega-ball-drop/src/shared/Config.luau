@@ -62,7 +62,8 @@ Config.Rail = {
 }
 
 Config.Pour = {
-	Rate = 10, -- rev 8: one ball every 0.1 s while DROP is held (a 16-ball pour sweeps 16 studs)
+	Rate = 5, -- rev 8b (owner note): one ball every Gap = 0.2 s while DROP is held (16 reps = 3.2 s, a 32-stud sweep)
+	Gap = 0.2,
 	PauseRail = false, -- rev 8 (owner): the rail keeps moving while you pour
 	Reps = 16, -- M = min(N, Reps) representative balls per drop (rev 8, advisor #6)
 	PerPlayer = 16, -- live parent balls per player (Splitter children have their own allowance: Split.ChildCap)

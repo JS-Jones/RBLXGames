@@ -13,6 +13,13 @@
 		"NearMiss" (ball, ev, own)        the first CupRim (6) of a near-miss ball (no jackpot)
 		"Jackpot"  (ball, ev, own)        Jackpot (7)
 		"Land"     (ball, bin, own)       Land (8) or Settle (10)
+		rev 8 (Wire rev 5):
+		"Element"  (ball, ev, own, kind)  Bumper 13, Spinner 14, BouncePad 15, CometPeg 18, GoldPeg 21 (ev.id = the slot)
+		"Splitter" (ball, ev, own)        Split 16: a Splitter child appears at the splitter (ev.id = the slot)
+		"Portal"   (ball, ev, own, fromX, fromY)  Portal 17: teleported to (ev.x, ev.y); its trail is cleared
+		"VortexIn" (ball, ev, own) / "VortexOut" (ball, ev, own)   the 0.8 s hold (the ball spirals in, drawn here)
+	A ball (and a Splitter child, which starts mid-path) stays hidden until its FIRST event. Every ball wears its
+	owner's skin and trail from the BallMsg header (Cosmetics), so everyone sees everyone's skins.
 	Ball fields for listeners: x, y, golden, hits, rings, w (live weight), share (tally contributed), gem (last ring k).
 	A message with a ballId already live REPLACES it (Ring Slow re-score): the path is the same, so replay continues
 	from the current time and the ring count is re-read from the new markers.
@@ -32,6 +39,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Ctx = require(script.Parent.Parent.Ctx)
+local Cosmetics = require(script.Parent.Parent.Cosmetics)
 
 local Balls = {}
 
@@ -58,9 +66,13 @@ export type Ball = {
 	w: number,
 	splits: number,
 	share: number,
+	firstT: number,
+	clearTrail: boolean,
+	vortexAt: number?,
+	cycle: boolean,
 }
 
-local POOL_SIZE = 160
+local POOL_SIZE = 220 -- PerServer 200 + lingering landed balls
 local CATCHUP = 0.3
 local LAND_LINGER = 0.8
 
@@ -104,10 +116,6 @@ local function fire(name: string, ...: any)
 			warn("[MBD] Balls." .. name .. ": " .. tostring(err))
 		end
 	end
-end
-
-local function trailColor(): Color3
-	return Theme.Colors.Peg
 end
 
 local function makePart(i: number): BasePart
@@ -170,6 +178,7 @@ local function makePart(i: number): BasePart
 		l.Parent = bb
 	end
 	bb.Parent = p
+	Cosmetics.prepare(p)
 	return p
 end
 
@@ -185,10 +194,7 @@ local function releasePart(b: Ball)
 	b.part = nil
 	p.Transparency = 1
 	p.CFrame = CFrame.new(0, -500, 0)
-	local tr = p:FindFirstChildOfClass("Trail")
-	if tr then
-		tr.Enabled = false
-	end
+	Cosmetics.clear(p)
 	for _, h in p:GetChildren() do
 		if h:IsA("Highlight") then
 			h:Destroy()
@@ -206,20 +212,9 @@ local function styleBall(b: Ball)
 	if not p then
 		return
 	end
-	if b.golden then
-		p.Color = Theme.Ball.Gold.Color
-		p.Material = Theme.Ball.Gold.Material
-	else
-		p.Material = Theme.Ball.Material or Enum.Material.SmoothPlastic
-		p.Color = if b.own then trailColor() else Theme.Colors.MegaBall
-	end
-	local tr = p:FindFirstChildOfClass("Trail")
-	if tr then
-		-- A gold ball's trail takes the colour of the LAST ring it threaded (style "Gem rings").
-		local c = if b.golden then Ctx.gem(b.gem) else trailColor()
-		tr.Color = ColorSequence.new(c, Theme.Colors.Flash)
-		tr.Enabled = b.own or b.golden
-	end
+	-- Skin + trail from the header (everyone's balls); a gold ball sparkles in its last ring's colour.
+	Cosmetics.apply(p, tonumber(b.msg.skin), tonumber(b.msg.trail), b.own, if b.golden then b.gem else nil)
+	b.cycle = Cosmetics.hasCycle(tonumber(b.msg.skin))
 end
 
 local function setBadge(b: Ball, pop: string?)
@@ -352,11 +347,17 @@ local function add(msg: any)
 		w = math.max(tonumber(msg.weight) or 1, 1),
 		splits = 0,
 		share = 0,
+		firstT = msg.t0 + (if msg.events and msg.events[1] then msg.events[1].t else 0),
+		clearTrail = false,
+		vortexAt = nil,
+		cycle = false,
 	}
-	if now > msg.t0 then
+	-- A child starts mid-path: its replay clock starts at its first event.
+	b.vt = b.firstT
+	if now > b.firstT then
 		-- Late: play from event 0 and catch up within 0.3 s.
 		b.catching = true
-		b.rate = 1 + (now - msg.t0) / CATCHUP
+		b.rate = 1 + (now - b.firstT) / CATCHUP
 	end
 	live[msg.ballId] = b
 end
@@ -407,9 +408,13 @@ local function runEvents(b: Ball, t: number)
 		end
 		b.nextEv += 1
 		local k = ev.kind
-		if k == 2 or k == 4 then
+		if k == 2 or k == 4 or k == 13 or k == 14 or k == 15 or k == 18 or k == 21 then
 			b.hits += 1
-			fire("Peg", b, ev, b.own)
+			if k == 2 or k == 4 then
+				fire("Peg", b, ev, b.own)
+			else
+				fire("Element", b, ev, b.own, k)
+			end
 			-- Mega Split: each scoring hit doubles this ball's weight, at most SplitMax times (x64).
 			if msg.split and b.splits < SPLIT_MAX then
 				b.splits += 1
@@ -440,6 +445,24 @@ local function runEvents(b: Ball, t: number)
 			end
 		elseif k == 7 then
 			fire("Jackpot", b, ev, b.own)
+		elseif k == 16 then
+			fire("Splitter", b, ev, b.own)
+		elseif k == 17 then
+			-- Portal: no streak across the board. The trail is cleared and re-enabled after this frame's move.
+			local p = b.part
+			local tr = p and p:FindFirstChildOfClass("Trail")
+			if tr then
+				tr.Enabled = false
+				tr:Clear()
+				b.clearTrail = true
+			end
+			fire("Portal", b, ev, b.own, b.x, b.y)
+		elseif k == 19 then
+			b.vortexAt = msg.t0 + ev.t
+			fire("VortexIn", b, ev, b.own)
+		elseif k == 20 then
+			b.vortexAt = nil
+			fire("VortexOut", b, ev, b.own)
 		elseif k == 8 or k == 10 then
 			if not b.landed then
 				b.landed = true
@@ -479,8 +502,8 @@ local function step(dt: number)
 			t = now
 			b.vt = now
 		end
-		if t < b.msg.t0 then
-			continue
+		if t < b.firstT then
+			continue -- hidden until its first event (children start mid-path)
 		end
 		if not b.spawned then
 			b.spawned = true
@@ -514,12 +537,37 @@ local function step(dt: number)
 		end
 		local p = b.part
 		if p then
+			local dx, dy = 0, 0
+			local va = b.vortexAt
+			if va then
+				-- Vortex: the held ball spirals into the centre over the hold (0.8 s)
+				local hold = Ctx.cfg("Elements.Vortex.Hold", 0.8)
+				local u = math.clamp((t - va) / hold, 0, 1)
+				local r = 2.2 * (1 - u)
+				local ang = (t - va) * math.pi * 2 * 2.5
+				dx, dy = math.cos(ang) * r, math.sin(ang) * r
+			end
 			table.insert(parts, p)
-			table.insert(cframes, CFrame.new(b.x, b.y, z))
+			table.insert(cframes, CFrame.new(b.x + dx, b.y + dy, z))
+			if b.cycle then
+				Cosmetics.animate(p, tonumber(b.msg.skin), os.clock())
+			end
 		end
 	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	-- Portal: after the teleport move, start a fresh trail at the exit.
+	for _, b in live do
+		if b.clearTrail then
+			b.clearTrail = false
+			local p = b.part
+			local tr = p and p:FindFirstChildOfClass("Trail")
+			if tr then
+				tr:Clear()
+				styleBall(b)
+			end
+		end
 	end
 end
 

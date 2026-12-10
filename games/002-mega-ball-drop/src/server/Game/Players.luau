@@ -20,7 +20,7 @@
 	Players.hrp(P): BasePart?    Players.pivot(P, cf): boolean   (moves a real character; fakes record P.lastPivot)
 	Players.setAttr(P, key, value)   a public player attribute (Carry, Deck, RailT0, ...)
 
-	P = { h, ready, char, carry, deck, side, railT0, railX0, railDir, stopped, railEnterT, intent, pouring, pourAcc,
+	P = { h, ready, char, carry, deck, side, railT0, railX0, railDir, railEnterT, intent, pouring, pourAcc,
 	      sendNow, drop, drops, lastRelease, tripMaxY, climbed, blockedSince, busy, stateDirty, pushAt, offRailT, live,
 	      bestUnwritten, lastBestWrite, lastPivot, climbToastAt, pendingJackpot, lucky, tutTrip, trip2Tries,
 	      gateT0, gateIsOpen, gateLeft, gateWaited }
@@ -157,6 +157,19 @@ local function migrate5(d: { [string]: any })
 		local reached = (lvl // every) * every
 		d.milestones[stat] = math.max(tonumber(d.milestones[stat]) or 0, reached)
 	end
+	-- count tracks: steps already reached are marked claimed (no backlog windfall for veterans)
+	for track, key in { drops = "Drops", rings = "Rings", jackpots = "Jackpots" } do
+		if d.milestones[track] == nil then
+			local total = if type(d.stats) == "table" then tonumber(d.stats[track]) or 0 else 0
+			local reached = 0
+			for _, st in Config.Goals[key].Steps do
+				if total >= st then
+					reached = st
+				end
+			end
+			d.milestones[track] = reached
+		end
+	end
 	d.jump = nil
 	d.rev = 5
 end
@@ -208,7 +221,6 @@ local function newRecord(h: any): any
 		railT0 = 0,
 		railX0 = 0,
 		railDir = 1,
-		stopped = false,
 		railEnterT = 0,
 		intent = false,
 		pouring = false,

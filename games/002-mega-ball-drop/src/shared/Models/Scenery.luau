@@ -7,6 +7,9 @@
 	buildHill(seed, opts?): Model "Hill"     one big flat-shaded mound (two Wedges back to back) in the cool Hill tone
 	buildCloud(seed, opts?): Model "Cloud"   3-4 white Blocks; pivot at the cloud's centre bottom
 	buildLamp(opts?): Model "Lamp"           a metal post with a Neon Peg-cyan globe, 14 tall
+	buildBuilding(seed, opts?): Model "Building"     rev 8 Rooftop Rush town: body + gable or flat roof + lit window
+	        band; opts.height (default 30-70)
+	buildWaterTower(seed, opts?): Model "WaterTower" 4 legs, Cylinder tank, Wedge roof; opts.height = leg height
 	opts: { anchored: boolean?, scale: number? }
 ]]
 
@@ -105,6 +108,62 @@ function Scenery.buildLamp(opts: Opts?): Model
 	Mk.Util.light(globe, C.Peg, 16, 0.8)
 	post.PivotOffset = post.CFrame:ToObjectSpace(CFrame.new())
 	return Mk.finish(m, post, opts)
+end
+
+-- rev 8 climb scenery (style.md "The immersive climb": world-side pieces) -------------------------------------------
+
+-- A low-poly town building: a body Block, a Wedge gable (or a flat roof with a stair hut) and a door strip.
+-- Height h (studs) sets the silhouette; base at y = 0, front = -Z.
+function Scenery.buildBuilding(seed: number, opts: (Opts & { height: number? })?): Model
+	local rng = Random.new(seed)
+	local h = (opts and opts.height) or rng:NextNumber(30, 70)
+	local w = rng:NextNumber(14, 24)
+	local d = rng:NextNumber(12, 20)
+	local m = Instance.new("Model")
+	m.Name = "Building"
+	local body = Mk.block(m, "Body", Vector3.new(w, h, d), CFrame.new(0, h / 2, 0), if rng:NextNumber() < 0.5 then C.Hill else C.PlazaAlt, M.Default, false)
+	body.CanCollide = false
+	if rng:NextNumber() < 0.5 then
+		local rh = math.min(w, d) * 0.45
+		for _, s in { -1, 1 } do
+			Mk.wedge(m, "Roof", Vector3.new(w + 1, rh, d / 2 + 0.5), CFrame.new(0, h + rh / 2, s * (d / 4 + 0.25)) * CFrame.Angles(0, if s > 0 then 0 else math.pi, 0), C.Cabinet, M.Default, false)
+		end
+	else
+		Mk.block(m, "Roof", Vector3.new(w + 1, 1.2, d + 1), CFrame.new(0, h + 0.6, 0), C.Cabinet, M.Default, false)
+		Mk.block(m, "Hut", Vector3.new(w * 0.3, 4, d * 0.3), CFrame.new(w * 0.2, h + 3.2, -d * 0.15), C.PlazaAlt, M.Default, false)
+	end
+	-- a band of lit windows near the top (one Neon strip on the front and back)
+	for _, s in { -1, 1 } do
+		local win = Mk.neon(m, "Windows", Vector3.new(w * 0.8, 1.6, 0.3), CFrame.new(0, h * 0.75, s * (d / 2 + 0.1)), C.Gold)
+		win.CastShadow = false
+	end
+	body.PivotOffset = body.CFrame:ToObjectSpace(CFrame.new())
+	return Mk.finish(m, body, opts)
+end
+
+-- A water tower: 4 Metal legs, a Cylinder tank and a Wedge-pair roof; total height ~ legs + 14.
+function Scenery.buildWaterTower(seed: number, opts: (Opts & { height: number? })?): Model
+	local rng = Random.new(seed)
+	local legs = (opts and opts.height) or rng:NextNumber(30, 50)
+	local m = Instance.new("Model")
+	m.Name = "WaterTower"
+	local tank = Mk.Util.cylinder(m, {
+		Name = "Tank",
+		Height = 10,
+		Diameter = 12,
+		CFrame = CFrame.new(0, legs + 5, 0),
+		Color = C.Stairs,
+		Material = M.Default,
+	}, false)
+	for i = 0, 3 do
+		local a = i / 4 * math.pi * 2 + math.pi / 4
+		Mk.block(m, "Leg", Vector3.new(1, legs, 1), CFrame.new(math.cos(a) * 4.5, legs / 2, math.sin(a) * 4.5), C.Metal, M.Metal, false)
+	end
+	for _, s in { -1, 1 } do
+		Mk.wedge(m, "Roof", Vector3.new(12, 5, 6), CFrame.new(0, legs + 12.5, s * 3) * CFrame.Angles(0, if s > 0 then 0 else math.pi, 0), C.Cabinet, M.Default, false)
+	end
+	tank.PivotOffset = tank.CFrame:ToObjectSpace(CFrame.new())
+	return Mk.finish(m, tank, opts)
 end
 
 return Scenery

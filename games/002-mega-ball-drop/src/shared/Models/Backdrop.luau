@@ -10,6 +10,8 @@
 	buildPlanet(seed, opts?): Model "Planet"       a Ball + a flat tilted ring Cylinder (Theme.Backdrop.Planets).
 	                                               Built at the origin, pivot = centre.
 	buildStars(seed?, opts?): Model "Stars"        45 Neon Balls on a dome 300-500 out above y 220. Built in place.
+	buildSummit(opts?): Model "Summit"            rev 8: crown arch (Pillars, Lintel) + the TOP "Beacon" (Neon Gold
+	                                               Cylinder 4 x 60 through the Halo, BeaconCap). In place, ghosted.
 	buildHalo(opts?): Model "Halo"                 16 Gold Neon Blocks in a ring O40 floating over the crown. In place.
 	opts: { anchored: boolean?, scale: number? }
 ]]
@@ -157,6 +159,39 @@ function Backdrop.buildHalo(opts: Opts?): Model
 	local f = first :: BasePart
 	f.PivotOffset = f.CFrame:ToObjectSpace(CFrame.new(c))
 	return Mk.finish(m, f, opts)
+end
+
+-- rev 8: the crown arch over Star Summit and the golden TOP beacon (style.md "The immersive climb", floor 10).
+-- Two Cabinet pillars and a lintel behind the title sign, a Gold Neon strip on the lintel, and the "Beacon": a 4 x 60
+-- Neon Gold Cylinder rising from the crown roof through the Halo, with a Ball cap. The client pulses Beacon.
+-- Built in place; non-colliding (nobody reaches the crown). Pivot = the crown roof centre.
+function Backdrop.buildSummit(opts: Opts?): Model
+	local m = model("Summit")
+	local top = Geo.Top -- 272: the crown starts here
+	local z = Geo.BoardZ - 12
+	local y0, y1 = top + 8, top + 50
+	for _, s in { -1, 1 } do
+		ghost(Mk.block(m, "Pillar", Vector3.new(5, y1 - y0, 5), CFrame.new(s * 36, (y0 + y1) / 2, z), C.Cabinet))
+		local cap = Mk.neon(m, "PillarCap", Vector3.new(6, 1.2, 6), CFrame.new(s * 36, y1 + 0.6, z), C.Gold)
+		ghost(cap)
+	end
+	local lintel = Mk.block(m, "Lintel", Vector3.new(80, 5, 5), CFrame.new(0, y1 + 3.7, z), C.Cabinet)
+	ghost(lintel)
+	ghost(Mk.neon(m, "LintelStrip", Vector3.new(80, 1, 5.4), CFrame.new(0, y1 + 1.6, z), C.Gold))
+	local c = Vector3.new(0, 0, Geo.BoardZ - 4) -- the Halo's axis
+	local beaconY0 = top + 12
+	local beacon = Mk.Util.cylinder(m, {
+		Name = "Beacon",
+		Height = 60,
+		Diameter = 4,
+		CFrame = CFrame.new(c.X, beaconY0 + 30, c.Z),
+		Color = Theme.Environment.Beacon,
+		Material = M.Neon,
+	}, false)
+	ghost(beacon)
+	ghost(Mk.ball(m, "BeaconCap", 7, CFrame.new(c.X, beaconY0 + 62, c.Z), Theme.Environment.Beacon, M.Neon, false))
+	lintel.PivotOffset = lintel.CFrame:ToObjectSpace(CFrame.new(0, top, Geo.BoardZ))
+	return Mk.finish(m, lintel, opts)
 end
 
 return Backdrop

@@ -1,6 +1,7 @@
 --!strict
 --[[
-	World/Scenery: the park around the plaza (owner: world-builder). M1 keeps it light: the lawn, edge barriers, a
+	World/Scenery: the park around the plaza (owner: world-builder). rev 8 adds TallTrees (crowns at y 40-70, beside
+	Tippy Toes and Treetops) and Rooftops (12 buildings + 4 water towers 135-215 out, below Rooftop Rush). M1 keeps it light: the lawn, edge barriers, a
 	seeded ring of low-poly trees, a few lamp posts, distant blue hills and block clouds. Trees and lamps stay off
 	the plaza, both staircases and the sightline from the spawn to the machine.
 	Scenery.Build(world, keepClear?): Model "Scenery"   keepClear = { eye, target }: no trees on that sightline
@@ -85,6 +86,56 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 	for i, p in { Vector2.new(-110, -95), Vector2.new(-60, -100), Vector2.new(60, -102), Vector2.new(115, -92), Vector2.new(0, -110) } do
 		local tree = Models.buildTree(SEED + 100 + i, { anchored = true, scale = 1.8 })
 		place(tree, trees, CFrame.new(p.X, 0, p.Y))
+	end
+
+	-- rev 8 climb scenery: tall trees west of the west stairs and east of the slide whose crowns reach Treetops'
+	-- rail (y 40-70), so the first two floors climb through the canopy
+	local tall = Instance.new("Model")
+	tall.Name = "TallTrees"
+	tall.Parent = root
+	for i, p in {
+		Vector2.new(-118, -70), Vector2.new(-132, -38), Vector2.new(-120, -8), Vector2.new(-140, 18), Vector2.new(-128, 44),
+		Vector2.new(150, -84), Vector2.new(160, -50), Vector2.new(148, -16), Vector2.new(162, 14), Vector2.new(150, 42),
+	} do
+		local tree = Models.buildTree(SEED + 400 + i, { anchored = true, scale = rng:NextNumber(3.3, 4.6) })
+		place(tree, tall, CFrame.new(p.X, 0, p.Y) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+	end
+
+	-- rev 8 Rooftop Rush: a ring of low-poly rooftops and water towers 130-215 out, all below the Rooftop Rush deck
+	-- (y 95), clear of the hero sightline, the spawn view and the strip in front of the board
+	local roofs = Instance.new("Model")
+	roofs.Name = "Rooftops"
+	roofs.Parent = root
+	local built, towers, n = 0, 0, 0
+	while built < 16 and n < 400 do
+		n += 1
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(135, 215)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		local clear = true
+		if keepClear then
+			local e, t = keepClear[1], keepClear[2]
+			clear = segDist(Vector2.new(x, z), Vector2.new(e.X, e.Z), Vector2.new(t.X, t.Z)) > 45
+		end
+		local southView = z > 60 and math.abs(x) < 90 -- behind the spawn: keeps the plaza's south edge open
+		for _, c in roofs:GetChildren() do
+			local cp = (c :: Model):GetPivot().Position
+			if Vector2.new(cp.X - x, cp.Z - z).Magnitude < 34 then
+				clear = false
+			end
+		end
+		if clear and not southView then
+			built += 1
+			local face = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0))
+			local m: Model
+			if towers < 4 and built % 4 == 0 then
+				towers += 1
+				m = Models.buildWaterTower(SEED + 500 + built, { anchored = true, height = rng:NextNumber(40, 62) })
+			else
+				m = Models.buildBuilding(SEED + 500 + built, { anchored = true, height = rng:NextNumber(30, 75) })
+			end
+			place(m, roofs, face)
+		end
 	end
 
 	-- lamp posts round the plaza edge (Peg-cyan globes)

@@ -3,8 +3,8 @@
 	Game/Balls rev 4: the pour scheduler, weighted representatives, caps, sim jobs, the Balls stream, slams and leaving
 	(owner: gameplay-engineer; contract §1.1, §1.4, §1.5, §4.3).
 
-	Balls.step(dt)              releases balls from pouring players (Config.Pour.Rate/s; 24 live per player, 120 per
-	                            server, round robin), runs queued sims within FrameBudgetMs (all of them in tests), lands
+	Balls.step(dt)              releases balls from pouring players (one per Pour.Gap = 0.2 s; PerPlayer 16 live per
+	                            player, PerServer 200 per server incl. Splitter children, round robin), runs queued sims within FrameBudgetMs (all of them in tests), lands
 	                            balls, flushes the Balls batch every 0.1 s, slams finished drops
 	Balls.simulate(params, owner?, up?, supersize?): BallMsg   pure (Sim.drop + Formula), for SimulateDrop
 	Balls.toMsg(path, job, owner, dropId, ballId, up, supersize): BallMsg
@@ -46,8 +46,13 @@ local Motion = require(Shared.Motion)
 local Balls = {}
 
 Balls.jackpotOn = true
+-- load test (tests only): release -> send latency per ball on the fake clock, with the sim budget enforced
+Balls.recordLag = false
+Balls.budgeted = false
+Balls.lag = {} :: { number }
+Balls.lagAt = {} :: { [any]: number }
 
-type Live = { msg: any, drop: any, p: any, endAt: number }
+type Live = { msg: any, drop: any, p: any, endAt: number, child: boolean? }
 
 local queue: { any } = {}
 local live: { Live } = {}
@@ -67,6 +72,17 @@ Balls.stats = newStats()
 Balls.dashLog = {} :: { any } -- committed dashes (tests): { at, plan, t0, rimT, landT, rings, n, floor, user }
 
 local DEFAULT_UP = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 }
+
+-- rev 8: the equipped skin / trail as a Wire index (Config.Cosmetics; 0 = default / none), so everyone sees them
+function Balls.cosmetic(h: any, kind: string): number
+	local Shop = Ctx.Kit.Shop
+	if not (Shop and Shop.enabled()) then
+		return 0
+	end
+	local id = Shop.equipped(h, kind)
+	local list = if kind == "skin" then Config.Cosmetics.Skins else Config.Cosmetics.Trails
+	return if id then table.find(list, id) or 0 else 0
+end
 
 local function upgradesOf(h: any): { [string]: number }
 	local d = Ctx.data(h)
@@ -287,6 +303,8 @@ local function release(p: any, now: number)
 		fever = Ctx.sys.Events.fever(now),
 		friendPct = if Ctx.Kit.Social.enabled() then Ctx.Kit.Social.bonusPercent(p.h) else 0,
 		boost = Ctx.sys.Robux.boost(p),
+		skin = Balls.cosmetic(p.h, "skin"),
+		trail = Balls.cosmetic(p.h, "trail"),
 	}
 	p.sendNow = false
 	d.released += 1
@@ -303,7 +321,7 @@ local function pourStep(dt: number, now: number)
 	local wanting = {}
 	for _, p in Ctx.order do
 		if p.ready and p.pouring and p.carry > 0 and p.deck > 0 then
-			p.pourAcc = math.min(p.pourAcc + dt * P.Rate, 3)
+			p.pourAcc = math.min(p.pourAcc + dt * P.Rate, 1) -- rev 8b: never a burst; one ball per Pour.Gap
 			if p.pourAcc >= 1 then
 				table.insert(wanting, p)
 			end
@@ -346,16 +364,53 @@ end
 local function finishJob(job: any, path: any)
 	local p = job.p
 	local d = job.drop
+	-- rev 8 Splitter (Config.Split): the child is simulated now, from the parent's state at the split, on its own
+	-- allowance (Split.ChildCap live per player) and within the server cap; at a cap the parent's weight doubles instead
+	local split = path.split
+	local childPath: any = nil
+	if split and Config.Split.Enabled and not path.child and not path.jackpot then
+		if (p.childLive or 0) < Config.Split.ChildCap and Balls.liveCount() < Config.Pour.PerServer then
+			childPath = Sim.drop(Layout, Config, {
+				floor = job.floor, x = split.x, t0 = job.t0, seed = (job.seed * 31 + 7) % 1073741823 + 1, reach = job.reach,
+				machine = Ctx.sys.Machine.attrs, from = split,
+			})
+			Balls.stats.children = (Balls.stats.children or 0) + 1
+		else
+			job = table.clone(job)
+			job.weight = (job.weight or 1) * 2
+			Balls.stats.splitDoubles = (Balls.stats.splitDoubles or 0) + 1
+		end
+	end
 	nextBallId += 1
 	local msg = Balls.toMsg(path, job, p.h.id, d.id, nextBallId, upgradesOf(p.h), job.supersize)
 	d.pending -= 1
 	table.insert(d.msgs, msg)
 	d.jackpot = d.jackpot or msg.jackpot
 	table.insert(live, { msg = msg, drop = d, p = p, endAt = msg.t0 + msg.landT })
+	local out = { msg }
+	if childPath then
+		nextBallId += 1
+		local cmsg = Balls.toMsg(childPath, job, p.h.id, d.id, nextBallId, upgradesOf(p.h), job.supersize)
+		d.released += 1
+		table.insert(d.msgs, cmsg)
+		p.childLive = (p.childLive or 0) + 1
+		table.insert(live, { msg = cmsg, drop = d, p = p, endAt = cmsg.t0 + cmsg.landT, child = true })
+		table.insert(out, cmsg)
+	end
 	if job.first or msg.jackpot then
-		send({ msg })
+		send(out)
+		if Balls.recordLag then
+			for _ in out do
+				table.insert(Balls.lag, Ctx.now() - job.t0)
+			end
+		end
 	else
-		table.insert(batch, msg)
+		for _, m in out do
+			table.insert(batch, m)
+			if Balls.recordLag then
+				Balls.lagAt[m] = job.t0
+			end
+		end
 	end
 end
 
@@ -628,17 +683,17 @@ local function simStep()
 	local runs = 0
 	-- searches first (a dash deadline is waiting on them); at least one sim per frame
 	while #searches > 0 do
-		if not Ctx.manual and runs > 0 and os.clock() - start >= budget then
+		if (not Ctx.manual or Balls.budgeted) and runs > 0 and os.clock() - start >= budget then
 			break
 		end
 		searchOne()
 		runs += 1
 	end
 	while #queue > 0 do
-		if not Ctx.manual and os.clock() - start >= budget then
+		if (not Ctx.manual or Balls.budgeted) and os.clock() - start >= budget then
 			break
 		end
-		if not Ctx.manual and runs >= Config.Sim.MaxJobsPerStep then
+		if (not Ctx.manual or Balls.budgeted) and runs >= Config.Sim.MaxJobsPerStep then
 			break
 		end
 		local job = table.remove(queue, 1)
@@ -649,7 +704,7 @@ local function simStep()
 		runs += 1
 	end
 	-- tests: every queue is drained by one step (the searches a job just opened included)
-	while Ctx.manual and #searches > 0 do
+	while Ctx.manual and not Balls.budgeted and #searches > 0 do
 		searchOne()
 	end
 end
@@ -765,7 +820,11 @@ local function landStep(now: number)
 			table.remove(live, i)
 			local d = l.drop
 			d.landed += 1
-			l.p.live = math.max(0, l.p.live - 1)
+			if l.child then
+				l.p.childLive = math.max(0, (l.p.childLive or 0) - 1)
+			else
+				l.p.live = math.max(0, l.p.live - 1)
+			end
 			if l.msg.jackpot and Ctx.players[l.p.h] == l.p then
 				Ctx.fxAll("Jackpot", { userId = l.p.h.id, name = l.p.h.name, amount = l.msg.pay, floor = d.floor })
 				Ctx.sys.Events.onJackpot()
@@ -842,6 +901,7 @@ function Balls.onLeave(p: any)
 	table.clear(p.drops)
 	p.drop = nil
 	p.live = 0
+	p.childLive = 0
 	if credit > 0 then
 		Ctx.credit(p.h, credit, "drop")
 		Ctx.sys.Stats.onDrop(p, credit)
@@ -860,6 +920,15 @@ function Balls.step(dt: number)
 			local list = batch
 			batch = {}
 			send(list)
+			if Balls.recordLag then
+				for _, m in list do
+					local t0 = Balls.lagAt[m]
+					if t0 then
+						table.insert(Balls.lag, now - t0)
+						Balls.lagAt[m] = nil
+					end
+				end
+			end
 		end
 	end
 	liveAttrAcc += dt
@@ -917,6 +986,10 @@ function Balls.rescoreLive(fromT: number?): number
 end
 
 function Balls.reset()
+	Balls.recordLag = false
+	Balls.budgeted = false
+	table.clear(Balls.lag)
+	table.clear(Balls.lagAt)
 	table.clear(searches)
 	table.clear(queue)
 	table.clear(live)

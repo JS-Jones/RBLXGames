@@ -8,10 +8,9 @@
 	  * Daily: the 7-day streak row (CLAIM opens the streak strip, DailyStrip, which owns that claim and its
 	    celebration), the reset timer and the Kit Daily quests (the kit pays them when done).
 	  * Milestones: one row per track showing its next step (Strength, Speed, Floors, Drops, Rings, Jackpots,
-	    Supersize). Steps come from Config.Milestones when the server defines them, else GDD §13.1. Progress and the
-	    claimed step come from GameState (strength, speed, floorsOwned, stats, supersize, milestones). CLAIM sends the
-	    intent ClaimMilestone(track) (RemoteFunction or RemoteEvent); until the gameplay-engineer's remote exists the
-	    row shows "Done!" without a button. The server decides and pays.
+	    Supersize): the server's GameState.goals.milestones rows (Game/Milestones; reward, claimable), else computed
+	    from GDD §13.1. CLAIM sends the intent ClaimMilestone(track) (RemoteFunction -> { ok, reward }); the server
+	    decides and pays. The badge = goals.claimable + the streak.
 	- The plaza GOALS board's prompt (KitAction = "Goals", or the "Open GOALS" action text) opens the panel.
 
 	Goals.Start()    Goals.open(tab?)    Goals.claimable(): number
@@ -92,7 +91,8 @@ end
 
 local function avgDrop(): number
 	local s = state()
-	local a = if type(s) == "table" then tonumber(s.avgDrop) or tonumber(s.avg) else nil
+	local g = if type(s) == "table" and type(s.goals) == "table" then s.goals else nil
+	local a = if g then tonumber(g.avg) elseif type(s) == "table" then tonumber(s.avgDrop) or tonumber(s.avg) else nil
 	return math.max(a or 0, 1000)
 end
 
@@ -164,7 +164,43 @@ local function claimMilestone(id: string)
 	end)
 end
 
+-- The server's rows (GameState.goals.milestones, Game/Milestones): { track, step, progress, reward, claimable, info?, done? }
+local function serverRows(rowsIn: { any }): { Row }
+	local out: { Row } = {}
+	local canClaim = claimRemote() ~= nil
+	for _, r in rowsIn do
+		local id = tostring(r.track or "")
+		local step = tonumber(r.step) or 0
+		local fmt = W.Tracks[id] or "%s"
+		local title = if id == "floors" then string.format(fmt, string.upper(Ctx.floorName(math.clamp(step, 1, Ctx.floors()))))
+			elseif id == "drops" or id == "rings" or id == "jackpots" then string.format(fmt, Format.short(step))
+			else string.format(fmt, step)
+		local done = r.done == true
+		local progress = tonumber(r.progress) or 0
+		table.insert(out, {
+			key = id,
+			category = id,
+			title = title,
+			progress = if done then math.max(step, 1) else math.min(progress, math.max(step, 1)),
+			target = math.max(step, 1),
+			reward = if done then W.Claimed elseif r.info then "" else Format.short(tonumber(r.reward) or 0),
+			done = done or r.claimable == true or (progress >= step and step > 0),
+			claimable = r.claimable == true and canClaim and not r.info,
+			claimed = done,
+			onClaim = function()
+				claimMilestone(id)
+			end,
+		})
+	end
+	return out
+end
+
 local function milestoneRows(): { Row }
+	local st = state()
+	local goals = type(st) == "table" and st.goals
+	if type(goals) == "table" and type(goals.milestones) == "table" and #goals.milestones > 0 then
+		return serverRows(goals.milestones)
+	end
 	local out: { Row } = {}
 	local every = Ctx.cfg("Milestone.Every", 5)
 	local mMult = Ctx.cfg("Milestone.Mult", 3)
@@ -283,9 +319,15 @@ end
 
 function Goals.claimable(): number
 	local n = 0
-	for _, r in milestoneRows() do
-		if r.claimable then
-			n += 1
+	local st = state()
+	local g = type(st) == "table" and st.goals
+	if type(g) == "table" and type(g.claimable) == "number" and claimRemote() then
+		n = g.claimable
+	else
+		for _, r in milestoneRows() do
+			if r.claimable then
+				n += 1
+			end
 		end
 	end
 	local d = daily()

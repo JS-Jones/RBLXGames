@@ -1,15 +1,15 @@
 --!strict
 --[[
-	World/Gym: the training yard, the Abilities stand and the Super Jump pad signs (owner: world-builder).
+	World/Gym: the training yard, the Abilities stand and the plaza stands (owner: world-builder).
+	rev 8: Jump is removed: no Jumping Jacks stations (Layout ids 9-12 are skipped) and no SUPER JUMP signs.
 	Positions come from Models/Anchors (mirrored into Layout.Stations), so the server and the world agree.
 
 	Gym.Build(world)
-	  World.Gym                Model: Station_<1..12> + Signs (YardSign, RowSign_Run / _Lift / _Jacks)
-	    Station_<id>           Model (attributes StationId, Kind = "Run" | "Lift" | "Jacks"), PrimaryPart "Stand"
+	  World.Gym                Model: Station_<1..8> + Signs (YardSign, RowSign_Run / _Lift)
+	    Station_<id>           Model (attributes StationId, Kind = "Run" | "Lift"), PrimaryPart "Stand"
 	                           (attribute StationId). Stand holds ProximityPrompt "TrainPrompt" (attribute StationId,
 	                           HoldDuration 0.5, RequiresLineOfSight false); the server connects Triggered.
 	                           Stand top centre = Layout.Stations[id].pos; Stand.CFrame.LookVector = the facing (north).
-	                           Jacks stations also carry a "Lock" part (client: hide once Jump unlocks).
 	  World.AbilityStand       Model (attributes KitAction = "Shop", Tab = "abilities"); its Counter holds
 	                           ProximityPrompt "KitPrompt" (same attributes). NeonSign "AbilitySign" on top.
 	  World.SupersizePad       Part (Gold disc; attribute KitAction = "Supersize") with ProximityPrompt "SupersizePrompt"
@@ -17,8 +17,6 @@
 	  World.HypeMeter          Model: Plinth, Back, Rails, Neon "Fill" (client scales it), Cap, NeonSign "HypeSign"
 	  World.PassStand          Model (KitAction = "Passes"): Counter with ProximityPrompt "KitPrompt" (KitAction "Passes"),
 	                           Pass_<Key> display tiles (attributes Pass, KitAction), the 3 item pedestals, NeonSign "PassSign"
-	  World.JumpSign_<W|E>     Kit NeonSign over each ground Jump Pad (Pad_<side>_0), UNLIT: a client may light it
-	                           once Jump unlocks.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,7 +41,6 @@ local ANCHORED = { anchored = true }
 local KINDS = {
 	Run = { build = "buildTreadmill", sign = Content.Signs.Treadmill, color = Theme.Stats.Speed },
 	Lift = { build = "buildGymStation", sign = Content.Signs.Gym, color = Theme.Stats.Strength },
-	Jacks = { build = "buildJacksMat", sign = Content.Signs.Jacks, color = Theme.Stats.Jump },
 }
 
 local function firstLine(s: string): string
@@ -76,7 +73,10 @@ local function buildYard(world: Model)
 	local gym = Instance.new("Model")
 	gym.Name = "Gym"
 	for id, s in Layout.Stations do
-		station(gym, id, s.kind, s.pos)
+		-- rev 8: Jump is removed, so the Jumping Jacks row (Layout ids 9-12) is not built
+		if s.kind ~= "Jacks" then
+			station(gym, id, s.kind, s.pos)
+		end
 	end
 
 	local signs = Instance.new("Model")
@@ -86,6 +86,9 @@ local function buildYard(world: Model)
 	-- one plaque at each row's east end, angled at the spawn
 	local east = A.GymX[#A.GymX] + 8
 	for _, row in A.GymRows do
+		if row.kind == "Jacks" then
+			continue
+		end
 		local pos = Vector3.new(east, 3.6, row.z)
 		NeonSign.new(signs, CFrame.lookAt(pos, Vector3.new(spawnAt.X, pos.Y, spawnAt.Z)), KINDS[row.kind].sign, {
 			name = "RowSign_" .. row.kind,
@@ -129,22 +132,6 @@ local function buildAbilityStand(world: Model)
 	}, KT)
 	m.Name = "AbilityStand"
 	m.Parent = world
-end
-
-local function buildJumpSigns(world: Model)
-	for _, side in { "W", "E" } do
-		local pad: Vector3 = Layout.Pads[side][0]
-		local pos = pad + Vector3.new(0, 8.4, 0)
-		NeonSign.new(world, CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), Content.Signs.JumpPad, {
-			name = "JumpSign_" .. side,
-			width = 9.4,
-			height = 2.4,
-			color = Theme.Stats.Jump,
-			postHeight = 7.2, -- the posts straddle the pad
-			arrow = "Down",
-			lit = false,
-		}, KT)
-	end
 end
 
 local function buildSupersize(world: Model)
@@ -209,7 +196,6 @@ function Gym.Build(world: Model)
 	buildHype(world)
 	buildYard(world)
 	buildAbilityStand(world)
-	buildJumpSigns(world)
 end
 
 return Gym

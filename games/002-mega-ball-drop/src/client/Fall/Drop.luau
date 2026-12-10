@@ -20,6 +20,8 @@ local Tally = require(script.Parent.Tally)
 local Audio = require(script.Parent.Audio)
 local Machine = require(script.Parent.Parent.Machine)
 local Rings = require(script.Parent.Parent.Rings)
+local Rail = require(script.Parent.Parent.Rail)
+local Elements = require(script.Parent.Parent.Elements)
 local Home = require(script.Parent.Parent.Home)
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
 local Feedback = require(Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("Feedback")) :: any
@@ -139,10 +141,10 @@ local function ballPegPts(b: any): number
 end
 
 -- Own peg hit -------------------------------------------------------------------------------------------------------
-local function ownPeg(b: any, ev: any)
+local function ownPeg(b: any, ev: any, mult: number?)
 	local s = sessionFor(b)
 	s.hits += 1
-	local pts = ballPegPts(b)
+	local pts = ballPegPts(b) * (mult or 1)
 	b.share = (b.share or 0) + pts
 	s.tally += pts
 	Tally.set(s.tally)
@@ -339,6 +341,7 @@ local function step(_dt: number)
 		return
 	end
 	Camera.setPouring(LocalPlayer:GetAttribute("Pouring") == true)
+	Camera.trackRail(Rail.x())
 	-- Batched peg pop-ups every 0.15 s
 	local now = os.clock()
 	if s.popPts > 0 and now - s.popAt > 0.15 then
@@ -390,6 +393,12 @@ function Drop.Start()
 		else
 			local pos = Machine.flashPeg(ev.id)
 			Audio.otherPlink(pos)
+		end
+	end)
+	-- rev 8 elements: scored like pegs, times the slot's points (Elements draws their own hit effects)
+	Balls.on("Element", function(b: any, ev: any, own: boolean, _kind: number)
+		if own then
+			ownPeg(b, ev, Elements.pts(ev.id))
 		end
 	end)
 	Balls.on("Land", function(b: any, bin: number, own: boolean)

@@ -2,7 +2,8 @@
 --[[
 	FloorBuy (client): buying floors with Tickets (GDD rev 8 §4; owner playtest #2). The client only sends the intent;
 	the server's BuyFloor (function, floor k) checks the order and the funds and spends the Tickets.
-	- A ProximityPrompt at every locked floor gate (Machine.Decks.Lock_<k>_<W|E>): "Unlock" / "TREETOPS · 1K Tickets".
+	- A ProximityPrompt at every locked floor gate, at the frozen Layout's deck entries (Layout.Decks[k].Entry.W / .E,
+	  client anchors); without them, on Machine.Decks.Lock_<k>_<W|E>. "Unlock" / "TREETOPS · 1K Tickets".
 	  A world prompt with attributes KitAction = "BuyFloor" and Floor = k is handled the same way (no duplicate).
 	- FloorBuy.open(k): a small card "BUY TREETOPS for 1K Tickets" with UNLOCK (56 px) and ×, from the height map.
 	- Results: ok -> the server's GameEvent FloorUnlocked plays the celebration (Hud); "order" -> "Unlock X first!";
@@ -262,7 +263,48 @@ local function addPrompt(lock: Instance)
 	p.Enabled = k > FloorBuy.owned()
 end
 
+local function gateAnchors(): boolean
+	local decks = Ctx.Layout.Decks
+	if type(decks) ~= "table" then
+		return false
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "MBDFloorGates"
+	local any = false
+	for k = 2, Ctx.floors() do
+		local d = decks[k]
+		local entry = type(d) == "table" and d.Entry
+		if type(entry) ~= "table" then
+			continue
+		end
+		for _, side in { "W", "E" } do
+			local pos = entry[side]
+			if typeof(pos) ~= "Vector3" then
+				continue
+			end
+			local a = Instance.new("Part")
+			a.Name = "Lock_" .. k .. "_" .. side
+			a.Size = Vector3.new(1, 1, 1)
+			a.Transparency = 1
+			a.Anchored = true
+			a.CanCollide = false
+			a.CanQuery = false
+			a.CanTouch = false
+			a.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
+			a.Parent = folder
+			addPrompt(a)
+			any = true
+		end
+	end
+	folder.Parent = workspace
+	return any
+end
+
 local function watchLocks()
+	if gateAnchors() then
+		refreshPrompts()
+		return
+	end
 	task.spawn(function()
 		local world = workspace:WaitForChild("World", 60)
 		local machine = world and world:WaitForChild("Machine", 30)

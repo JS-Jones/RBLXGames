@@ -9,6 +9,7 @@
 	Camera.hold(focus: Vector3?, seconds)   hold still (jackpot freeze) or look at a point (near miss on the cup)
 	Camera.setPouring(on)           pour FOV (78) vs fall FOV (70)
 	Camera.active(): boolean
+	Camera.trackRail(x?)            the player's live rail x while pouring (they keep sliding: the framing follows them)
 	Camera.include(point: () -> Vector3?, seconds)   widen the framing to also hold a moving point (the cup dash)
 
 	Framing: your live balls' bounding box + 12 studs, the camera weighted 50% toward a gold ball,
@@ -71,6 +72,12 @@ function Camera.hold(focus: Vector3?, seconds: number)
 	holdUntil = os.clock() + seconds
 	holdFocus = focus
 	heldCF = nil
+end
+
+function Camera.trackRail(x: number?)
+	if x then
+		railX = x
+	end
 end
 
 function Camera.begin(deck: number, x: number)
@@ -142,6 +149,12 @@ local function step(dt: number)
 			if b.golden then
 				gold = b
 			end
+		end
+		if pouring then
+			-- you keep sliding while releasing: keep your release point in the shot too
+			minX = math.min(minX, railX)
+			maxX = math.max(maxX, railX)
+			maxY = math.max(maxY, spawnY)
 		end
 		lead = minY
 		tx = (minX + maxX) / 2

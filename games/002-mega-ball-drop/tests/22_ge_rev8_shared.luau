@@ -1,7 +1,7 @@
 --!strict
 -- 22_ge_rev8_shared (gameplay-engineer): rev 8 step 2, the shared layer offline (advisor #6). Dense shafts and the 8
 -- elements, Splitter children, Wire rev 5, and the MEASUREMENTS that gate the Layout freeze: fall p50/p95/max, events,
--- bytes and ms per ball per floor, and the aim ratio (HOME RING sweep vs a random pour on an always-moving rail).
+-- bytes and ms per ball per floor, (the aim ratio lives in 11_ge_twist).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Layout = require(RS.Shared.Layout)
@@ -132,26 +132,4 @@ test("MEASURE: per floor fall p50/p95/max, events, bytes and ms per ball", funct
 		expect(s.maxFall < Config.Sim.SettleAt + 0.01 and s.maxEvents <= Config.Sim.MaxEvents, "limits F" .. f)
 		expect(s.outs == 0, "outs F" .. f)
 	end
-end)
-
-test("MEASURE: aim ratio, HOME RING sweep vs random pour (rail 10/s, 1 ball / 0.1 s, 16 balls, never pauses)", function()
-	local ratios = {}
-	for _, f in { 2, 4, 6, 8, 10 } do
-		task.wait()
-		local o = { floor = f, balls = 16, pause = false, railSpeed = 10, rate = 10, seed = 70 + f }
-		o.policy = "now"
-		local now = Batch.trips(40, o)
-		task.wait()
-		o.policy = "home"
-		local aim = Batch.trips(40, o)
-		local r = aim.avgPayNoJackpot / math.max(1, now.avgPayNoJackpot)
-		table.insert(ratios, r)
-		print(("F%d now pay %.0f home %.2f | aimed pay %.0f home %.2f lane balls %.1f | ratio %.2f"):format(f,
-			now.avgPayNoJackpot, now.homeRate, aim.avgPayNoJackpot, aim.homeRate, aim.avgLineRings, r))
-	end
-	local sum = 0
-	for _, r in ratios do
-		sum += r
-	end
-	print(("aim ratio mean %.2f (target >= 1.3)"):format(sum / #ratios))
 end)

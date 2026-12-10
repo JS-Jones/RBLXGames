@@ -1,25 +1,28 @@
 --!strict
--- 11_ge_twist (gameplay-engineer): 4B-1 step 1, contract §11 test 4: timing the drop line pays (pure shared layer).
+-- 11_ge_twist (gameplay-engineer): rev 8b the twist on a rail that NEVER stops (owner): start the sweep over the HOME
+-- RING (x2) vs a random pour, at the live Config (Rail.Speed, Pour.Gap, Reps). Target: mean >= 1.3x (advisor #6).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Batch = require(RS.Shared.Sim.Batch)
 
--- n is limited by the Luau Execution time budget (about +-0.12 per floor at n = 24), so: mean >= 1.4, every floor >= 1.25.
-test("twist: policy 'line' beats 'now' (mean >= 1.4x, each floor >= 1.25x; rail paused while pouring)", function()
-	expect(Config.Pour.PauseRail, "the measured twist needs Config.Pour.PauseRail")
-	local worst, sum, count = math.huge, 0, 0
+test("twist rev 8: HOME RING sweep beats a random pour (mean >= 1.3x; rail never paused)", function()
+	expect(not Config.Pour.PauseRail, "rev 8: the rail keeps moving")
+	local sum, count, worst = 0, 0, math.huge
 	for _, floor in { 2, 4, 6, 8, 10 } do
-		local n = 24
-		local now = Batch.trips(n, { floor = floor, policy = "now", seed = floor })
-		local line = Batch.trips(n, { floor = floor, policy = "line", seed = floor })
-		local ratio = line.avgPayNoJackpot / math.max(1, now.avgPayNoJackpot)
-		worst = math.min(worst, ratio)
+		task.wait()
+		local o = { floor = floor, balls = Config.Pour.Reps, seed = 70 + floor, policy = "now" }
+		local now = Batch.trips(40, o)
+		task.wait()
+		o.policy = "home"
+		local aim = Batch.trips(40, o)
+		local ratio = aim.avgPayNoJackpot / math.max(1, now.avgPayNoJackpot)
 		sum += ratio
 		count += 1
-		print(("F%d now rings %.2f pay %.0f | line rings %.2f lit %.2f wait %.1fs pay %.0f | ratio %.2f")
-			:format(floor, now.avgRings, now.avgPayNoJackpot, line.avgRings, line.avgLineRings, line.avgWait, line.avgPayNoJackpot, ratio))
+		worst = math.min(worst, ratio)
+		print(("F%d now pay %.0f home %.2f | aimed pay %.0f home %.2f lane balls %.1f wait %.1fs | ratio %.2f"):format(floor,
+			now.avgPayNoJackpot, now.homeRate, aim.avgPayNoJackpot, aim.homeRate, aim.avgLineRings, aim.avgWait, ratio))
 	end
-	print(("mean %.2f, worst %.2f"):format(sum / count, worst))
-	expect(sum / count >= 1.4, ("mean line/now %.2f < 1.4"):format(sum / count))
-	expect(worst >= 1.25, ("worst line/now %.2f < 1.25"):format(worst))
+	print(("aim ratio mean %.2f, worst %.2f (rail %d studs/s, a ball every %.1f s, %d reps)"):format(sum / count, worst,
+		Config.Rail.Speed, 1 / Config.Pour.Rate, Config.Pour.Reps))
+	expect(sum / count >= 1.3, ("mean aimed/random %.2f < 1.3"):format(sum / count))
 end)

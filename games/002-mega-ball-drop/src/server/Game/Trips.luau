@@ -10,7 +10,7 @@
 	                                        never during a Flying Carpet flight)
 	Trips.openDrops(P): boolean             a drop is open, unslammed or has pending balls
 	Trips.enterDeck(P, floor, x?): (ok, reason?)   reasons: "bad" "empty" "busy" "locked" "climb"
-	Trips.railX(P, t?): number              the server's rail position (stopped -> RailX0)
+	Trips.railX(P, t?): number              the server's rail position (never stopped, rev 8)
 	Trips.pour(P, on): true | reason        the Pour remote: "loading" "deck" "empty"
 	Trips.returnStack(P, why)               death / respawn / off the rail: the stack goes back, the rail is left
 	Trips.home(P, why)                      teleport to Layout.Pile.Home (from a deck or the slide), HomeAt, GameEvent Home
@@ -18,11 +18,12 @@
 	                                        (SlideDeck, SlideT0; GameEvent Slide { deck, t0, time }), else home
 	Trips.skip(P): boolean                  the SkipSlide remote: a rider teleports home now
 	Trips.onSlam(P)                         Balls calls this after a slam: down once the stack is empty and no drop is open
-	Trips.step(dt)                          real-player polling (10 Hz), the rail stop, AFK auto-pour, the HomeMax fallback
+	Trips.step(dt)                          real-player polling (10 Hz), AFK auto-pour, the HomeMax fallback
 	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, HomeAt, SlideDeck, SlideT0.
 	The owning client drives its HRP by Motion.slidePos; at SlideT0 + Motion.slideTime the server pivots it to the exit.
 	A full ride pays Slide.StrengthXp x deck Y Strength XP and Slide.SpeedXp x deck Y Speed XP (x Supersize bonus).
-	rev 8: the rail NEVER stops (Pour.PauseRail false): each ball leaves from the rail's x at its release, one per 0.1 s.
+	rev 8: the rail NEVER stops (Pour.PauseRail false): each ball leaves from the rail's x at its release, one per Pour.Gap s.
+	Attributes RailX0 / RailT0 / RailDir are set once at deck entry; clients ride Motion.railX from them, always.
 	Down = at the slam, or Trip.HomeMax (8) s after the pour ended, whichever first.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,30 +44,9 @@ local function setAttr(p: any, k: string, v: any)
 end
 
 function Trips.railX(p: any, t: number?): number
-	if p.stopped then
-		return p.railX0
-	end
+	-- rev 8 (owner): the rail never stops; you keep riding while you pour and while your balls fall
 	local now = t or Ctx.now()
 	return Motion.railX(p.railX0, p.railDir, now - p.railT0)
-end
-
--- stop or restart the rail, rebasing its attributes at the current position
-local function setStopped(p: any, on: boolean, now: number)
-	if p.stopped == on or p.deck <= 0 or (on and not Config.Pour.PauseRail) then
-		return -- rev 8: the rail never stops (Config.Pour.PauseRail = false)
-	end
-	local x = Trips.railX(p, now)
-	if not on then
-		p.railDir = Motion.railDir(p.railX0, p.railDir, 0)
-	elseif not p.stopped then
-		p.railDir = Motion.railDir(p.railX0, p.railDir, now - p.railT0)
-	end
-	p.stopped = on
-	p.railX0 = x
-	p.railT0 = now
-	setAttr(p, "RailX0", x)
-	setAttr(p, "RailT0", now)
-	setAttr(p, "RailDir", p.railDir)
 end
 
 local function setCarry(p: any, n: number)
@@ -75,18 +55,13 @@ local function setCarry(p: any, n: number)
 end
 Trips.setCarry = setCarry
 
-local function setPouring(p: any, on: boolean, now: number)
+local function setPouring(p: any, on: boolean, _now: number)
 	if p.pouring ~= on then
 		p.pouring = on
-		if on then
-			setStopped(p, true, now)
-		end
 		setAttr(p, "Pouring", on)
 		if on then
 			p.sendNow = true
 			p.pourAcc = math.max(p.pourAcc, 1)
-		elseif p.carry > 0 then
-			setStopped(p, false, now)
 		end
 	end
 end
@@ -103,7 +78,6 @@ Trips.setBusy = setBusy
 local function leaveRail(p: any)
 	p.deck = 0
 	p.intent = false
-	p.stopped = false
 	setPouring(p, false, Ctx.now())
 	setBusy(p, false)
 	p.blockedSince = nil
@@ -166,7 +140,6 @@ function Trips.enterDeck(p: any, floor: number, x: number?): (boolean, string?)
 	p.railT0 = now
 	p.railX0 = x0
 	p.railDir = if x0 < 0 then 1 else -1
-	p.stopped = false
 	p.railEnterT = now
 	p.intent = false
 	p.pourAcc = 0
@@ -402,7 +375,6 @@ function Trips.step(dt: number)
 		if p.deck > 0 then
 			if p.carry <= 0 then
 				setPouring(p, false, now)
-				setStopped(p, true, now)
 				if not openDrops(p) or now - p.lastRelease >= Config.Trip.HomeMax then
 					Trips.down(p, "done")
 				end

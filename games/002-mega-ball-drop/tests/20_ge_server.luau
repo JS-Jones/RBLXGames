@@ -68,7 +68,7 @@ test("trip: EAST stairs enter at x +50 heading west; both ends work on every unl
 	noErrors()
 end)
 
-test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pay sum = credit, rail stopped", function()
+test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pay sum = credit, moving rail", function()
 	T.start()
 	local h = T.addFake("Weights")
 	T.setTutorial(h, 2) -- past the tutorial gate (tests 14)
@@ -78,49 +78,62 @@ test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pa
 	T.climb(h, 41)
 	expect(T.enterDeck(h, 1, -1), "enter")
 	T.run(1.3) -- let the rail move first
-	local msgs = T.pour(h, 3)
+	local msgs = T.pour(h, Config.Pour.Reps * Config.Pour.Gap + 0.3)
 	local sumW, sumPay = 0, 0
-	local x0 = nil
 	for _, m in msgs do
-		sumW += m.weight
+		if not m.child then
+			sumW += m.weight
+		end
 		sumPay += m.pay
-		local sx = m.events[1].x
-		x0 = x0 or sx
-		expect(math.abs(sx - (x0 :: number)) < 0.01, "every ball drops from the stopped rail x")
 	end
-	expect(#msgs == Config.Pour.Reps and sumW == 80, ("reps %d, sum w %d"):format(#msgs, sumW))
+	expect(sumW == 80, ("sum w %d"):format(sumW))
 	T.run(15)
 	local slams = T.outbox(h, "Slam")
 	expect(#slams == 1, "one slam")
 	local s = slams[1]
-	expect(s.balls == 80 and s.reps == Config.Pour.Reps, "slam N/M")
+	expect(s.balls == 80 and s.reps >= Config.Pour.Reps, "slam N/M")
 	expect(s.lines[1].amount == math.floor(sumPay), ("Drop line %d vs sum pay %d"):format(s.lines[1].amount, math.floor(sumPay)))
 	expect(Kit.Currency.balance(h) == s.total, "credit = total")
 	expect(T.P(h).deck == 0, "home after the slam")
 	noErrors()
 end)
 
-test("rail: stops while pouring (RailX0 rebased), restarts on release", function()
+test("rail rev 8: never stops (pouring or watching); a ball every Pour.Gap from the moving x; down at pour end + 8 s", function()
 	T.start()
 	local h = T.addFake("Rail")
-	T.setTutorial(h, 2) -- past the tutorial gate (tests 14)
+	T.setTutorial(h, 2)
 	T.setLevel(h, "strength", 60)
+	T.setFloors(h, 10)
 	T.pickUp(h)
-	T.climb(h, 41)
-	T.enterDeck(h, 1, -1)
-	T.run(2)
+	T.climb(h, Config.Floors[10].Y + 1)
+	expect(T.enterDeck(h, 10, -1), "deck 10")
 	local p = T.P(h)
 	local Trips = require(SSS.Server.Game.Trips)
-	local xBefore = Trips.railX(p)
-	Kit.Test.remote(h, "Pour", true)
-	T.step(0.1)
-	expect(p.stopped and math.abs(p.railX0 - xBefore) < 2, "stopped at the current x")
+	local x0, t0 = p.railX0, p.railT0
+	local msgs = T.pour(h, Config.Pour.Reps * Config.Pour.Gap + 0.3)
+	expect(p.railX0 == x0 and p.railT0 == t0, "never rebased")
+	expect(#msgs == Config.Pour.Reps, "all reps out: " .. #msgs)
+	table.sort(msgs, function(a, b)
+		return a.t0 < b.t0
+	end)
+	for i = 2, #msgs do
+		local dt = msgs[i].t0 - msgs[i - 1].t0
+		expect(dt >= Config.Pour.Gap - 0.11, ("gap %.2f"):format(dt))
+	end
+	local spread = math.abs(msgs[#msgs].events[1].x - msgs[1].events[1].x)
+	expect(spread > 10, ("the sweep moved %.1f studs"):format(spread))
 	local xa = Trips.railX(p)
 	T.run(0.5)
-	expect(Trips.railX(p) == xa, "stays still while pouring")
-	Kit.Test.remote(h, "Pour", false)
-	T.step(0.1)
-	expect(not p.stopped or p.carry == 0, "restarts on release (or watching)")
+	expect(Trips.railX(p) ~= xa, "keeps moving while watching")
+	-- sent down at pour end + HomeMax (before the floor-10 balls have landed)
+	local tEnd = T.Ctx.now()
+	local guard = 0
+	while p.deck > 0 and guard < 200 do
+		T.step(0.1)
+		guard += 1
+	end
+	local wait = T.Ctx.now() - tEnd
+	expect(p.deck == 0 and wait <= Config.Trip.HomeMax + 0.6, ("down after %.1f s"):format(wait))
 	noErrors()
 end)
 

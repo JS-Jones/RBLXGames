@@ -6,9 +6,8 @@
 	strengthXp(studs, baseCarry) Strength XP. Strength = balls(L); Speed = WalkSpeed (Formula.walkSpeed, visible).
 
 	Training.climb(P, studs)          climb XP (Trips.sample)
-	Training.addXp(P, stat, xp)       stat "strength" | "speed"; LevelUp { stat, level, effect, milestone? }
-	                                  (every Milestone.Every-th level above game.milestones[stat] credits milestone
-	                                  Tickets: Mult x last-10 avg drop, >= Min; the step is recorded as claimed)
+	Training.addXp(P, stat, xp)       stat "strength" | "speed"; LevelUp { stat, level, effect, milestoneReady? }
+	                                  (rev 8: every 5th level is a claimable GOALS milestone, Game/Milestones)
 	Training.setLevel(P, stat, level) (tests)
 	Training.topFloor(P): number      the highest OWNED floor (Floors.owned)
 ]]
@@ -49,21 +48,9 @@ function Training.addXp(p: any, stat: string, xp: number)
 		s.xp -= Formula.xpNeed(s.level)
 		s.level += 1
 		local ev: { [string]: any } = { stat = stat, level = s.level, effect = effectOf(stat, s.level) }
-		local Mi = Config.Milestone
-		if type(d.milestones) ~= "table" then
-			d.milestones = {}
-		end
-		if s.level % Mi.Every == 0 and s.level > (tonumber(d.milestones[stat]) or 0) then
-			-- MILESTONE (gdd rev 5/8, lifetime): every 5th level of a stat, once, pays Mult x the last-10 average drop
-			d.milestones[stat] = s.level
-			local sum, n = 0, 0
-			for _, v in d.last10 or {} do
-				sum += v
-				n += 1
-			end
-			local bonus = math.floor(math.max(Mi.Min, Mi.Mult * (if n > 0 then sum / n else 0)) * Ctx.sys.Robux.boost(p))
-			Ctx.credit(p.h, bonus, "milestone")
-			ev.milestone = bonus
+		-- rev 8: level milestones are CLAIMED on the GOALS board (Game/Milestones); LevelUp says one is ready
+		if s.level % Config.Goals[if stat == "strength" then "Strength" else "Speed"].Every == 0 then
+			ev.milestoneReady = true
 		end
 		Ctx.event(p.h, "LevelUp", ev)
 	end

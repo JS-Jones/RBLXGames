@@ -2,7 +2,8 @@
 --[[
 	Game/Goals: the NextGoal line and the Daily counters (owner: gameplay-engineer; contract §2, §4.2, gdd §10).
 	Goals.count(P, stat, amount, mode?)   Kit Daily.count when the kit's daily is on (stats: drops, pegs, rings, deep
-	                                      (mode "max": rings on one ball), fever, afk, topfloor)
+	                                      (mode "max": rings on one ball), fever, afk, topfloor); rev 8: a quest the kit
+	                                      completes gets a top-up to Goals.Quest[stat] x avg (GameEvent QuestTopUp)
 	Goals.onSlam(P, d)                    drops, pegs, rings, deep, topfloor from a slammed drop
 	Goals.goal(h): Goal                   GameState.goal: an AFFORDABLE Supersize first (QA-15), then the gdd order: an affordable upgrade -> the next floor
 	                                      (Speed) -> the next ability (Tickets) -> Supersize (Tickets) -> Best Drop.
@@ -18,10 +19,32 @@ local Formula = require(Shared.Formula)
 
 local Goals = {}
 
+local function doneSet(h: any): { [string]: boolean }
+	local out = {}
+	for _, c in Ctx.Kit.Daily.view(h).challenges or {} do
+		if c.done then
+			out[c.id] = true
+		end
+	end
+	return out
+end
+
 function Goals.count(p: any, stat: string, amount: number, mode: string?)
 	local D = Ctx.Kit.Daily
 	if amount > 0 and D.enabled() and p.ready then
+		local before = doneSet(p.h)
 		D.count(p.h, stat, amount, mode)
+		-- rev 8: a quest the kit just paid (its fixed reward) gets the game's top-up to Goals.Quest[stat] x avg
+		for _, c in D.view(p.h).challenges or {} do
+			if c.done and not before[c.id] then
+				local k = Config.Goals.Quest[c.stat]
+				local top = if k then math.floor(k * Ctx.sys.Milestones.avg(p.h)) - c.reward else 0
+				if top > 0 then
+					Ctx.credit(p.h, top, "quest")
+					Ctx.event(p.h, "QuestTopUp", { id = c.id, amount = top, total = top + c.reward })
+				end
+			end
+		end
 	end
 end
 

@@ -32,6 +32,7 @@
 	Test.forceEvent(kind?, seconds?) Test.invite(inviterH?, inviteeH, { inviter?, launch?, friend?, secs? })
 	Test.inviteStore() Test.boost(h) Test.Robux Test.Invites Test.Tools
 	rev 8 step 1: Test.buyFloor(h, k) (the BuyFloor remote) Test.setFloors(h, k) Test.migrate(blob) (Players.migrate)
+	rev 8 steps 3-4: Test.claim(h, track) (ClaimMilestone); Balls.recordLag / Balls.budgeted / Balls.lag (load test)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -47,6 +48,7 @@ local Upgrades = require(script.Upgrades)
 local Tutorial = require(script.Tutorial)
 local Stats = require(script.Stats)
 local Floors = require(script.Floors)
+local Milestones = require(script.Milestones)
 local Stations = require(script.Stations)
 local Events = require(script.Events)
 local Abilities = require(script.Abilities)
@@ -94,6 +96,8 @@ local function stateOf(h: any): { [string]: any }
 		topFloor = Floors.owned(h), -- = floorsOwned (kept for older client code)
 		floorsOwned = Floors.owned(h),
 		nextFloorCost = Formula.floorCost(Floors.owned(h) + 1),
+		goals = { milestones = Milestones.rows(h), claimable = Milestones.claimable(h), daily = Milestones.daily(h),
+			avg = Milestones.avg(h) },
 		visited = d.visited,
 		tutorial = d.tutorial,
 		supersize = S,
@@ -134,6 +138,7 @@ Ctx.sys = {
 	Tutorial = Tutorial,
 	Stats = Stats,
 	Floors = Floors,
+	Milestones = Milestones,
 	Stations = Stations,
 	Events = Events,
 	Abilities = Abilities,
@@ -175,6 +180,13 @@ local function bindRemotes()
 			return { ok = false, reason = "loading", level = 0, bought = 0, balance = 0 }
 		end
 		return Upgrades.buy(p, id, count)
+	end)
+	Kit.Net.on("ClaimMilestone", function(h: any, track: string): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "loading", reward = 0 }
+		end
+		return Milestones.claim(p, track)
 	end)
 	Kit.Net.on("BuyFloor", function(h: any, k: number): any
 		local p = Ctx.players[h]
@@ -795,6 +807,14 @@ function Test.setFloors(h: any, k: number)
 	if p then
 		Floors.set(p, k)
 	end
+end
+
+function Test.claim(h: any, track: string): { [string]: any }
+	local ok, r = Kit.Test.remote(h, "ClaimMilestone", track)
+	if not ok then
+		return { ok = false, reason = r, reward = 0 }
+	end
+	return r
 end
 
 function Test.migrate(d: { [string]: any }): boolean

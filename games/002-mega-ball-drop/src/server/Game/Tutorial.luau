@@ -41,7 +41,7 @@ end
 -- cup are pure functions of time.
 local function tryPreDash(p: any, now: number)
 	local M = Ctx.sys.Machine
-	if p.preDash or p.stopped or not M.cupFree(now) then
+	if p.preDash or not M.cupFree(now) then
 		return
 	end
 	local T, C = Config.Tutorial, Config.Cup

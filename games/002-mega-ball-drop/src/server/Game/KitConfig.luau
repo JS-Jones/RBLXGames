@@ -14,27 +14,34 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local KitConfig = {}
 
--- gdd §10 cosmetics: { id, kind, price, look }
+-- gdd rev 8 §11 cosmetics: { id, kind, price, look color, material? } (Wire indices: Config.Cosmetics)
 local COSMETICS = {
 	{ "skin_classic", "skin", 0, Color3.fromRGB(230, 40, 50) },
 	{ "skin_sky", "skin", 500, Color3.fromRGB(90, 180, 255) },
-	{ "skin_bubblegum", "skin", 2e3, Color3.fromRGB(255, 120, 200) },
-	{ "skin_lime", "skin", 10e3, Color3.fromRGB(150, 255, 60) },
-	{ "skin_lava", "skin", 50e3, Color3.fromRGB(255, 90, 20) },
-	{ "skin_galaxy", "skin", 250e3, Color3.fromRGB(90, 40, 200) },
-	{ "skin_chrome", "skin", 1e6, Color3.fromRGB(210, 215, 225) },
-	{ "skin_prism", "skin", 10e6, Color3.fromRGB(0, 255, 230) },
+	{ "skin_beachball", "skin", 2e3, Color3.fromRGB(255, 255, 255) },
+	{ "skin_bubblegum", "skin", 2e3, Color3.fromRGB(255, 120, 200) }, -- rev 4 (kept for owners)
+	{ "skin_lime", "skin", 10e3, Color3.fromRGB(150, 255, 60), Enum.Material.Neon },
+	{ "skin_watermelon", "skin", 25e3, Color3.fromRGB(60, 170, 70) },
+	{ "skin_lava", "skin", 50e3, Color3.fromRGB(255, 90, 20), Enum.Material.Neon },
+	{ "skin_disco", "skin", 250e3, Color3.fromRGB(230, 230, 240), Enum.Material.Glass },
+	{ "skin_galaxy", "skin", 1e6, Color3.fromRGB(90, 40, 200), Enum.Material.Neon },
+	{ "skin_chrome", "skin", 5e6, Color3.fromRGB(210, 215, 225), Enum.Material.Metal },
+	{ "skin_prism", "skin", 25e6, Color3.fromRGB(0, 255, 230), Enum.Material.Neon },
+	{ "skin_moonrock", "skin", 100e6, Color3.fromRGB(130, 130, 140), Enum.Material.Slate },
+	{ "skin_blackhole", "skin", 1e9, Color3.fromRGB(15, 10, 25) },
 	{ "trail_sparkle", "trail", 1e3, Color3.fromRGB(255, 240, 150) },
+	{ "trail_cloudpuff", "trail", 10e3, Color3.fromRGB(245, 245, 255) },
 	{ "trail_comet", "trail", 25e3, Color3.fromRGB(120, 200, 255) },
 	{ "trail_rainbow", "trail", 150e3, Color3.fromRGB(255, 80, 200) },
 	{ "trail_lightning", "trail", 750e3, Color3.fromRGB(255, 255, 90) },
 	{ "trail_starfall", "trail", 5e6, Color3.fromRGB(200, 220, 255) },
+	{ "trail_rocketflame", "trail", 25e6, Color3.fromRGB(255, 140, 40) },
 }
 
 function KitConfig.shopItems(): { any }
 	local items = {}
 	for _, c in COSMETICS do
-		table.insert(items, { id = c[1], kind = c[2], price = c[3], look = { color = c[4] } })
+		table.insert(items, { id = c[1], kind = c[2], price = c[3], look = { color = c[4], material = c[5] } })
 	end
 	for _, a in Abilities.items() do
 		table.insert(items, a)
@@ -75,6 +82,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			},
 			GameSync = { kind = "function", args = {}, perSec = 2, burst = 4 },
 			BuyFloor = { kind = "function", args = { { t = "int", min = 1, max = #Config.Floors } }, perSec = 2, burst = 3 },
+			ClaimMilestone = { kind = "function", args = { { t = "enum", values = Config.Goals.Order } }, perSec = 4, burst = 6 },
 			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
 			SkipSlide = { kind = "event", args = {}, perSec = 2, burst = 2 },
 			Supersize = { kind = "function", args = { "bool" }, perSec = 1, burst = 2 },
