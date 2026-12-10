@@ -25,7 +25,7 @@
 	Anchors.walk(side, floor) / walk(floor): number   its horizontal length (contract: <= 2.1 * Y)
 	Anchors.Pile { Center, Radius }  Anchors.UpgradeBooth   (rev 8: the Jump Pads and the Jacks row are gone)
 	Anchors.FootX, Anchors.FootZ           the west foot (Layout's pad fallback)
-	Anchors.Stations { { kind = "Run" | "Lift" | "Jacks", pos } } x 12, ids = index (1-4 Run, 5-8 Lift; rev 8: no Jacks);
+	Anchors.Stations { { kind = "Run" | "Lift", pos } } x 8, ids = index (1-4 Run, 5-8 Lift; rev 8: the Jacks row is gone);
 	                                       pos = the Stand's top centre; every station faces north (-Z)
 	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
 	Anchors.Slide { Side "E", Center, Radius, Width, EntryZ, OpeningH, LipX, Entries { [1..10]: Vector3 }, UnderZ }

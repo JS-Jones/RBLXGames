@@ -47,8 +47,9 @@ local ANCHORED = { anchored = true }
 local function buildPile(world: Model)
 	local pile = Models.buildBallPile(ANCHORED)
 	pile:PivotTo(CFrame.new(Geo.PileCenter))
-	-- the pile sign on posts at the pile's south-west, facing the plaza
-	local signPos = Geo.PileCenter + Vector3.new(-3, 11, Geo.PileRadius + 3)
+	-- the pile sign on posts on the pile's WEST side, facing the plaza (review F8: at the south-west it sat between the
+	-- Pile Home / the spawn walk and their default third-person camera, which popped inside it)
+	local signPos = Geo.PileCenter + Vector3.new(-(Geo.PileRadius + 3), 11, 2)
 	NeonSign.new(pile, CFrame.lookAt(signPos, Vector3.new(0, signPos.Y, 70)), Content.Signs.Pile, {
 		name = "PileSign",
 		width = 12,
