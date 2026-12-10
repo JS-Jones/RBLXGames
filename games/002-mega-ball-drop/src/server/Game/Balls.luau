@@ -371,7 +371,7 @@ local function finishJob(job: any, path: any)
 	local split = path.split
 	local childPath: any = nil
 	if split and Config.Split.Enabled and not path.child and not path.jackpot then
-		if (p.childLive or 0) < Config.Split.ChildCap and Balls.liveCount() < Config.Pour.PerServer then
+		if (p.childLive or 0) < Config.Split.ChildCap and Balls.liveCount() + 1 < Config.Pour.PerServer then -- + 1: the parent (off the queue, not yet live)
 			childPath = Sim.drop(Layout, Config, {
 				floor = job.floor, x = split.x, t0 = job.t0, seed = (job.seed * 31 + 7) % 1073741823 + 1, reach = job.reach,
 				machine = Ctx.sys.Machine.attrs, from = split,
