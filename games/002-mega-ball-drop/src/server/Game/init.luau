@@ -242,6 +242,7 @@ function Game.Start()
 	Machine.start(Ctx.now())
 	Events.reset()
 	Stations.bindPrompts()
+	Supersize.bindPad()
 	RunService.Heartbeat:Connect(Game.Step)
 end
 

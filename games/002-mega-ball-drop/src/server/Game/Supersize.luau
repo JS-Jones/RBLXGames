@@ -16,6 +16,33 @@ local Formula = require(Shared.Formula)
 
 local Supersize = {}
 
+local padBound = false
+
+-- the world's SupersizePad prompt (KitAction = "Supersize"): the client opens the panel locally; the server also
+-- pushes the preview (GameEvent SupersizePreview) so the panel shows cost / keeps / resets at once
+function Supersize.bindPad()
+	if padBound then
+		return
+	end
+	local world = workspace:FindFirstChild("World")
+	local pad = world and world:FindFirstChild("SupersizePad")
+	if not pad then
+		return
+	end
+	padBound = true
+	for _, inst in pad:GetDescendants() do
+		if inst:IsA("ProximityPrompt") then
+			inst.Triggered:Connect(function(plr: Player)
+				local h = Ctx.Kit.Handles.of(plr)
+				local p = h and Ctx.players[h]
+				if p then
+					Ctx.event(p.h, "SupersizePreview", Supersize.request(p, false))
+				end
+			end)
+		end
+	end
+end
+
 local KEEPS = { "speed", "jump", "floors", "shop", "abilities", "best", "streak" }
 local RESETS = { "tickets", "upgrades", "strength" }
 

@@ -31,8 +31,7 @@
   HUD STORE button + Pass Stand; ≤ 1 gentle upsell per session.
 - **Invite:** HUD INVITE → PromptGameInvite; a first-time invitee who stays 3 min gives the inviter max(25K, 100 × avg)
   + permanent +5% Tickets (cap +25%); invitee gets 5K. Daily streak scales: max(fixed, 5…50 × avg drop).
-- **Co-op meter:** Hype Meter (1 + M/6 per drop, target 12 × players) → FEVER 30 s ×2 Tickets. Golden Hour every
-  5 min for 60 s: rings ×1.5 wide, jackpot ×2. Visible countdowns.
+- **Co-op meter:** Hype Meter (1 + M/6 per drop, target 12 × players) → FEVER 30 s ×2 Tickets.
 - **PvP:** none. No hazards, lives or losing. Everyone's balls visible; jackpot fountains and unlock toasts for all.
 - **Hooks:** next-goal line always on the HUD, floor unlock banners, daily streak + 3 challenges, big-number tally that
   changes colour per suffix, level-ups every few trips, a MILESTONE bonus every 5th stat level (3 × last-10 avg drop), BUY MAX. Gap ≤ 75 s.

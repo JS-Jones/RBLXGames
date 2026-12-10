@@ -315,22 +315,92 @@ Content.Challenges = {
 	topfloor = "Drop {target} times from your highest floor",
 }
 
+-- rev 7: rotating server events (ids match Config). Countdown/banners <= 40 chars.
+Content.Events = {
+	Next = "%s IN %s", -- %s = event name upper case, %s = "m:ss"
+	Left = "%s %s", -- %s = event name upper case, %s = "m:ss" left
+	Soon = "%s in 10 seconds!", -- %s = event name
+	GoldenHour = { Name = "Golden Hour", Start = "GOLDEN HOUR! Big rings, 2x jackpots!", Result = "Server jackpots: %s" },
+	BallRain = { Name = "Ball Rain", Start = "BALL RAIN! 2x balls per pick-up!", Result = "Balls dropped: %s" },
+	RingRush = { Name = "Ring Rush", Start = "RING RUSH! Slow, wide rings!", Result = "Rings threaded: %s" },
+}
+
+-- rev 7: Robux store (ids match Config.Monetization). Desc lines <= 60 chars.
+Content.Robux = {
+	Button = "STORE",
+	Title = "Store",
+	TabPasses = "Passes",
+	TabTickets = "Tickets",
+	Owned = "OWNED",
+	Buy = "%d R$", -- %d = Robux price (shown with the Robux icon)
+	Grants = "+%s Tickets", -- %s = exact pack amount right now
+	Thanks = "Thank you! Enjoy!",
+	Granted = "+%s Tickets added!", -- %s = amount
+	Failed = "Purchase didn't go through. No Robux spent.",
+	NoThanks = "No thanks",
+	StandSign = "PASS STAND\nBoosts and rides",
+	Products = {
+		TicketHandful = { Name = "Ticket Handful", Desc = "A handful of Tickets, sized to your drops" },
+		TicketBucket = { Name = "Ticket Bucket", Desc = "A bucket of Tickets, sized to your drops" },
+		TicketCrate = { Name = "Ticket Crate", Desc = "A crate of Tickets, sized to your drops" },
+		TicketVault = { Name = "Ticket Vault", Desc = "A whole vault of Tickets, sized to your drops" },
+		ServerFever = { Name = "Server FEVER", Desc = "Start FEVER for EVERYONE: 2x Tickets for 30 s" },
+	},
+	Passes = {
+		DoubleTickets = { Name = "x2 Tickets", Desc = "Every drop pays double, forever" },
+		DoubleBalls = { Name = "x2 Balls", Desc = "Carry twice the balls on every pick-up" },
+		SpeedCoil = { Name = "Speed Coil", Desc = "Walk 25% faster (toggle on the HUD)" },
+		JumpCoil = { Name = "Jump Coil", Desc = "Jump higher and Super Jump +1 floor" },
+		FlyingCarpet = { Name = "Flying Carpet", Desc = "Fly to any floor you've unlocked" },
+		AutoPour = { Name = "Auto-Pour", Desc = "Pours for you when your line glows on a ring" },
+		Vip = { Name = "VIP", Desc = "+10% Tickets, VIP tag, gold skin and trail" },
+	},
+	Toggle = { On = "ON", Off = "OFF" },
+	Carpet = "CARPET",
+	CarpetPick = "Fly to which floor?",
+	ServerFeverAnnounce = "%s started FEVER for everyone!", -- %s = name
+	Upsell = {
+		Carpet = "Tired of stairs? Flying Carpet!",
+		DoubleBalls = "Bigger stacks? Try x2 Balls!",
+	},
+}
+
+-- rev 7: invite friends.
+Content.Invite = {
+	Button = "INVITE",
+	Tip = "Invite a friend: you both get Tickets!",
+	Joined = "%s joined from your invite! +%s", -- %s = friend name, %s = reward
+	Welcome = "Welcome! Your friend's gift: +%s", -- %s = gift
+	Bonus = "Invite bonus: +%d%% Tickets", -- %d = percent (5 per friend, max 25)
+	Pending = "Invite rewards waiting: +%s", -- %s = total paid on join
+}
+
+-- rev 7: daily streak panel.
+Content.DailyStrip = {
+	Title = "Daily Streak",
+	Day = "Day %d", -- %d = 1..7
+	Claim = "CLAIM",
+	Claimed = "Come back tomorrow!",
+	BigChest = "BIG CHEST",
+	Reset = "Miss a day and the streak restarts",
+}
+
 -- Overrides merged into the kit's default Content.
 Content.Kit = {
 	Currency = "Tickets",
 	Phases = {
-		Lobby = "Golden Hour soon",
-		Countdown = "Golden Hour starting!",
-		Playing = "GOLDEN HOUR!",
-		Results = "Golden Hour over!",
+		Lobby = "Server event soon", -- rev 7: the HUD shows Content.Events.Next instead
+		Countdown = "Event starting!",
+		Playing = "SERVER EVENT!",
+		Results = "Event over!",
 	},
 	EndReasons = {
-		timeout = "Golden Hour over!",
-		allOut = "Golden Hour over!",
-		lastStanding = "Golden Hour over!",
-		empty = "Golden Hour over!",
-		forced = "Golden Hour over!",
-		error = "Golden Hour over!",
+		timeout = "Event over!",
+		allOut = "Event over!",
+		lastStanding = "Event over!",
+		empty = "Event over!",
+		forced = "Event over!",
+		error = "Event over!",
 	},
 	Reasons = {
 		funds = "Not enough Tickets yet!",

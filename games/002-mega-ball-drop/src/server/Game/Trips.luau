@@ -230,6 +230,7 @@ function Trips.down(p: any, why: string)
 	local now = Ctx.now()
 	p.slideDeck = deck
 	p.slideT0 = now
+	p.slideF = 0
 	setAttr(p, "SlideT0", now)
 	setAttr(p, "SlideDeck", deck)
 	Ctx.sys.Players.pivot(p, CFrame.new(pts[1]))
@@ -244,15 +245,32 @@ function Trips.skip(p: any): boolean
 	return true
 end
 
-local function endSlide(p: any, now: number)
+-- slide XP accrues while riding (gdd rev 5): every SlideXpEvery of the ride credits its share of
+-- Slide.StrengthXp x deck Y and Slide.SpeedXp x deck Y; GameEvent SlideXp { strength, speed } per chunk. SKIP stops it.
+local function slideXp(p: any, now: number)
 	local deck = p.slideDeck
-	Trips.clearSlide(p)
-	-- a full ride pays training XP (gdd rev 5); SKIP pays nothing
+	local time = Motion.slideTime(deck) or 1
+	local f = math.clamp((now - p.slideT0) / time, 0, 1)
+	local df = f - (p.slideF or 0)
+	if df < Config.Slide.XpEvery and f < 1 then
+		return
+	end
+	p.slideF = f
+	if df <= 0 then
+		return
+	end
 	local d = Ctx.data(p.h)
 	local mult = Formula.bonus(if d then d.supersize or 0 else 0)
 	local y = Config.Floors[deck].Y
-	Ctx.sys.Training.addXp(p, "strength", Config.Slide.StrengthXp * y * mult)
-	Ctx.sys.Training.addXp(p, "speed", Config.Slide.SpeedXp * y * mult)
+	local st, sp = Config.Slide.StrengthXp * y * mult * df, Config.Slide.SpeedXp * y * mult * df
+	Ctx.sys.Training.addXp(p, "strength", st)
+	Ctx.sys.Training.addXp(p, "speed", sp)
+	Ctx.event(p.h, "SlideXp", { strength = st, speed = sp })
+end
+
+local function endSlide(p: any, now: number)
+	local deck = p.slideDeck
+	Trips.clearSlide(p)
 	local pos = Motion.slidePos(deck, math.huge)
 	if pos then
 		local look = Vector3.new(Layout.Pile.Center.X, pos.Y, Layout.Pile.Center.Z)
@@ -365,6 +383,7 @@ function Trips.step(dt: number)
 			continue
 		end
 		if (p.slideDeck or 0) > 0 then
+			slideXp(p, now)
 			if now - p.slideT0 >= (Motion.slideTime(p.slideDeck) or 0) then
 				endSlide(p, now)
 			end

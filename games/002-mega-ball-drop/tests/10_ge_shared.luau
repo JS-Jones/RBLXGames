@@ -118,7 +118,8 @@ test("formula: pay, weights, jackpot p, split, costs, training", function()
 		end
 		expect(sum == N and #w == math.min(N, 24), "weights " .. N)
 	end
-	expect(Formula.jackpotP(0) == 0 and Formula.jackpotP(1) == 0.01 and Formula.jackpotP(20) == 0.10 and Formula.jackpotP(20, 4) == 0.20, "jackpotP")
+	local J = Config.Jackpot
+	expect(Formula.jackpotP(0) == 0 and Formula.jackpotP(1) == J.Per and Formula.jackpotP(20) == J.Cap and Formula.jackpotP(20, 4) == J.CapBoosted, "jackpotP")
 	expect(Formula.splitMult(3) == 8 and Formula.splitMult(40) == 64, "split")
 	expect(Formula.balls(1) == 1 and Formula.balls(10) == 12 and Formula.balls(20) == 30 and Formula.balls(100) == 350, "balls")
 	expect(Formula.walkSpeed(1) == 20 and Formula.walkSpeed(200) == 50 and Formula.jumpFloors(10) == 3 and Formula.jumpFloors(500) == 9, "speed/jump")

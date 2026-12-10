@@ -310,7 +310,7 @@ doubled by ×2 Tickets.
 | **Flying Carpet** | 299 | CARPET button at the Pile or any landing: pick any **unlocked** floor, a 3 s flight to its deck. Strength XP for the height; no Speed XP. |
 | **Auto-Pour** | 149 | Toggle: DROP auto-holds when your drop line glows over ≥ 1 ring (or after 4 s on the rail). Off during the trip 1-2 gate. |
 | **VIP** | 199 | +10% Tickets, gold "VIP" name tag, VIP Gold ball skin and Gold Dust trail. |
-**Where:** a **STORE** button on the HUD (Robux icon, separate from the Ticket SHOP) with Passes / Tickets tabs, and a
+**Where (Content.Robux, Content.Invite, Content.Events):** a **STORE** button on the HUD (Robux icon, separate from the Ticket SHOP) with Passes / Tickets tabs, and a
 **Pass Stand** in the plaza beside the Booth with a 3D model of each pass. **Upsells (gentle):** at most one soft card
 per session, never in the first 10 min, never during a fall or the tutorial, always with a "No thanks"; triggers:
 the 3rd floor unlock (Flying Carpet) or the first 5-minute AFK session (×2 Balls). No timers, no "last chance".

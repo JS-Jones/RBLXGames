@@ -4,7 +4,7 @@
 	Goals.count(P, stat, amount, mode?)   Kit Daily.count when the kit's daily is on (stats: drops, pegs, rings, deep
 	                                      (mode "max": rings on one ball), fever, afk, topfloor)
 	Goals.onSlam(P, d)                    drops, pegs, rings, deep, topfloor from a slammed drop
-	Goals.goal(h): Goal                   GameState.goal, in the gdd order: an affordable upgrade -> the next floor
+	Goals.goal(h): Goal                   GameState.goal: an AFFORDABLE Supersize first (QA-15), then the gdd order: an affordable upgrade -> the next floor
 	                                      (Speed) -> the next ability (Tickets) -> Supersize (Tickets) -> Best Drop.
 	                                      Goal = { kind = "Upgrade" | "Floor" | "Ability" | "Supersize" | "Best", id?,
 	                                      progress, target }
@@ -45,6 +45,11 @@ function Goals.goal(h: any): { [string]: any }
 	local balance = K.Currency.balance(h)
 	if not d then
 		return { kind = "Best", progress = 0, target = 1 }
+	end
+	-- QA-15: an affordable Supersize comes FIRST (cheap upgrades would hide it forever)
+	local ssCost = Formula.supersizeCost(d.supersize or 0)
+	if balance >= ssCost then
+		return { kind = "Supersize", progress = balance, target = ssCost }
 	end
 	local best: { [string]: any }? = nil
 	for _, id in Config.Upgrades.Order do

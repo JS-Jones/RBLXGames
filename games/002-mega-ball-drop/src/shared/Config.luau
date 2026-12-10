@@ -251,7 +251,7 @@ Config.Slam = {
 Config.Trip = { HomeMax = 14 }
 
 -- The slide (owner note: back as the default way down; SKIP = the Home teleport). Rider speed along Layout.slide(deck).
-Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2, StrengthXp = 0.75, SpeedXp = 0.5 } -- XP x deck Y on a full ride (SKIP: none)
+Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2, StrengthXp = 0.75, SpeedXp = 0.5, XpEvery = 0.1 } -- XP x deck Y on a full ride (SKIP: none)
 
 -- Every Nth level of any stat pays a milestone bonus: Mult x the last-10 average drop (at least Min)
 Config.Milestone = { Every = 5, Mult = 3, Min = 100 }
