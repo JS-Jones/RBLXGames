@@ -31,16 +31,16 @@ Theme.Colors = {
 	-- Core palette (style.md "Palette")
 	Cabinet = rgb(58, 40, 130),
 	Backboard = rgb(22, 20, 54),
-	Peg = rgb(120, 235, 255),
-	Pink = rgb(255, 64, 160),
+	Peg = rgb(110, 215, 235),
+	Pink = rgb(232, 62, 150),
 	Gold = rgb(255, 200, 40),
 	Stairs = rgb(255, 150, 50),
 	Plaza = rgb(248, 234, 206),
 	PlazaAlt = rgb(236, 214, 180),
 	MegaBall = rgb(250, 250, 255),
 	-- Support (scenery only)
-	Grass = rgb(110, 205, 120),
-	GrassDark = rgb(80, 170, 105),
+	Grass = rgb(105, 185, 115),
+	GrassDark = rgb(75, 150, 95),
 	Hill = rgb(130, 175, 215),
 	TreeTrunk = rgb(150, 100, 70),
 	Cloud = rgb(255, 255, 255),
@@ -54,24 +54,24 @@ Theme.Colors = {
 	-- Kit World aliases (Kit.World.Util tokens)
 	Floor = rgb(248, 234, 206),
 	FloorAlt = rgb(236, 214, 180),
-	Trim = rgb(255, 64, 160),
+	Trim = rgb(232, 62, 150),
 	Wall = rgb(58, 40, 130),
 	WallDark = rgb(22, 20, 54),
 	Panel = rgb(22, 20, 54),
 	Accent = rgb(255, 200, 40),
-	Glow = rgb(120, 235, 255),
-	Shop = rgb(255, 64, 160),
+	Glow = rgb(110, 215, 235),
+	Shop = rgb(232, 62, 150),
 	Collection = rgb(170, 90, 255),
 	Play = rgb(255, 150, 50),
 	Silver = rgb(205, 218, 235),
 	Bronze = rgb(222, 140, 80),
 	Text = rgb(255, 255, 255),
 	TextStroke = rgb(22, 20, 54),
-	Plant = rgb(110, 205, 120),
+	Plant = rgb(105, 185, 115),
 	Pot = rgb(255, 150, 50),
 	Spawn = rgb(255, 150, 50),
 	-- Kit UI aliases (Kit.Shared.Theme tokens)
-	Accent2 = rgb(255, 64, 160),
+	Accent2 = rgb(232, 62, 150),
 	TextDim = rgb(200, 205, 235),
 	PanelDark = rgb(14, 12, 36),
 	Good = rgb(90, 220, 120),
@@ -82,12 +82,12 @@ Theme.Colors = {
 
 -- Prize Bin tier colours, edge (1) to centre (6)
 local BinTier = {
-	rgb(80, 140, 255), -- 1 blue
-	rgb(60, 200, 230), -- 2 teal
-	rgb(90, 220, 120), -- 3 green
-	rgb(250, 220, 60), -- 4 yellow
-	rgb(255, 140, 40), -- 5 orange
-	rgb(255, 50, 90), -- 6 hot red (centre)
+	rgb(85, 140, 235), -- 1 blue
+	rgb(70, 190, 215), -- 2 teal
+	rgb(95, 205, 120), -- 3 green
+	rgb(240, 210, 75), -- 4 yellow
+	rgb(240, 140, 55), -- 5 orange
+	rgb(235, 60, 95), -- 6 hot red (centre)
 }
 Theme.BinTierColors = BinTier
 
@@ -128,7 +128,7 @@ Theme.Materials = {
 Theme.Ring = { Width = 9, MaxHeight = 5, Tube = 0.6, Depth = 1, Segments = 12, MoveTime = 1.5, GuideTransparency = 0.8 }
 
 -- Slide (restored by the owner, 2026-12-09): east side, outside the east stairs; ends by the Pile.
-Theme.Slide = { Floor = rgb(255, 64, 160), Lip = rgb(255, 64, 160), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
+Theme.Slide = { Floor = rgb(232, 62, 150), Lip = rgb(232, 62, 150), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
 
 -- Gem rings, one per floor (style.md "The 10 gems"). Index = floor. Names are proposals; Content owns the shown names.
 -- Cycle = client hue tween: { a: Color3, b: Color3, period } or "Hue" (full rainbow, period). Inner = the Neon inner rim of a dark-bodied ring (Obsidian, Stardust).
@@ -178,23 +178,23 @@ Theme.Bands = {
 	High = {
 		Lighting = { ClockTime = 16.5 },
 		Atmosphere = { Density = 0.05, Color = rgb(150, 170, 255) },
-		ColorCorrection = { Saturation = 0.25 },
+		ColorCorrection = { Saturation = 0.12 },
 	},
 	Moon = {
-		Lighting = { ClockTime = 18.6, Brightness = 1.6 },
+		Lighting = { ClockTime = 18.6, Brightness = 1.4 },
 		Atmosphere = { Density = 0.03, Color = rgb(140, 120, 220) },
 		ColorCorrection = { TintColor = rgb(230, 220, 255) },
 	},
 	Space = {
-		Lighting = { ClockTime = 0.5, Brightness = 0.8, Ambient = rgb(90, 90, 140), OutdoorAmbient = rgb(110, 110, 160) },
+		Lighting = { ClockTime = 0.5, Brightness = 0.7, Ambient = rgb(90, 90, 140), OutdoorAmbient = rgb(110, 110, 160) },
 		Atmosphere = { Density = 0, Haze = 0, Glare = 0 },
 		Sky = { StarCount = 5000 },
 	},
 	Top = {
-		Lighting = { ClockTime = 0.5, Brightness = 0.8, Ambient = rgb(110, 100, 140), OutdoorAmbient = rgb(120, 115, 160) },
+		Lighting = { ClockTime = 0.5, Brightness = 0.7, Ambient = rgb(110, 100, 140), OutdoorAmbient = rgb(120, 115, 160) },
 		Atmosphere = { Density = 0, Haze = 0, Glare = 0 },
 		Sky = { StarCount = 5000 },
-		Bloom = { Intensity = 0.9 },
+		Bloom = { Intensity = 0.65 },
 		ColorCorrection = { TintColor = rgb(255, 240, 220) },
 	},
 }
@@ -204,15 +204,15 @@ Theme.Bands = {
 -- AtmColor, Decay, Tint, Sat, Stars (Sky.StarCount), Bloom.
 Theme.SkyFollow = 1.5
 Theme.SkyKeys = {
-	{ Y = 0, Clock = 14, Bright = 2.6, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.22, Haze = 0.8, AtmColor = rgb(200, 225, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0.15, Stars = 0, Bloom = 0.5 },
-	{ Y = 95, Clock = 14, Bright = 2.6, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.2, Haze = 0.8, AtmColor = rgb(195, 222, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0.15, Stars = 0, Bloom = 0.5 },
-	{ Y = 125, Clock = 14, Bright = 2.8, Amb = rgb(130, 130, 150), Out = rgb(175, 175, 195), Dens = 0.32, Haze = 2, AtmColor = rgb(230, 238, 255), Decay = rgb(160, 190, 235), Tint = rgb(250, 252, 255), Sat = 0.05, Stars = 0, Bloom = 0.5 },
-	{ Y = 150, Clock = 14.5, Bright = 2.8, Amb = rgb(120, 120, 145), Out = rgb(165, 165, 190), Dens = 0.12, Haze = 0.6, AtmColor = rgb(175, 210, 255), Decay = rgb(100, 150, 230), Tint = rgb(255, 255, 255), Sat = 0.18, Stars = 0, Bloom = 0.5 },
-	{ Y = 167, Clock = 15, Bright = 2.7, Amb = rgb(110, 115, 145), Out = rgb(150, 160, 190), Dens = 0.08, Haze = 0.4, AtmColor = rgb(150, 190, 255), Decay = rgb(90, 140, 230), Tint = rgb(245, 250, 255), Sat = 0.18, Stars = 0, Bloom = 0.55 },
-	{ Y = 191, Clock = 16.8, Bright = 2.2, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = 0.1, Stars = 500, Bloom = 0.6 },
-	{ Y = 215, Clock = 18.3, Bright = 1.5, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = 0.1, Stars = 2500, Bloom = 0.7 },
-	{ Y = 239, Clock = 23.5, Bright = 1, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.15, Stars = 5000, Bloom = 0.8 },
-	{ Y = 263, Clock = 23.5, Bright = 1, Amb = rgb(125, 115, 160), Out = rgb(140, 130, 185), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(255, 240, 220), Sat = 0.2, Stars = 5000, Bloom = 0.9 },
+	{ Y = 0, Clock = 14, Bright = 2.2, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.22, Haze = 0.8, AtmColor = rgb(200, 225, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0, Stars = 0, Bloom = 0.35 },
+	{ Y = 95, Clock = 14, Bright = 2.2, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.2, Haze = 0.8, AtmColor = rgb(195, 222, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0, Stars = 0, Bloom = 0.35 },
+	{ Y = 125, Clock = 14, Bright = 2.38, Amb = rgb(130, 130, 150), Out = rgb(175, 175, 195), Dens = 0.32, Haze = 2, AtmColor = rgb(230, 238, 255), Decay = rgb(160, 190, 235), Tint = rgb(250, 252, 255), Sat = -0.07, Stars = 0, Bloom = 0.35 },
+	{ Y = 150, Clock = 14.5, Bright = 2.38, Amb = rgb(120, 120, 145), Out = rgb(165, 165, 190), Dens = 0.12, Haze = 0.6, AtmColor = rgb(175, 210, 255), Decay = rgb(100, 150, 230), Tint = rgb(255, 255, 255), Sat = 0.06, Stars = 0, Bloom = 0.35 },
+	{ Y = 167, Clock = 15, Bright = 2.29, Amb = rgb(110, 115, 145), Out = rgb(150, 160, 190), Dens = 0.08, Haze = 0.4, AtmColor = rgb(150, 190, 255), Decay = rgb(90, 140, 230), Tint = rgb(245, 250, 255), Sat = 0.06, Stars = 0, Bloom = 0.4 },
+	{ Y = 191, Clock = 16.8, Bright = 1.87, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = -0.02, Stars = 500, Bloom = 0.45 },
+	{ Y = 215, Clock = 18.3, Bright = 1.27, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = -0.02, Stars = 2500, Bloom = 0.55 },
+	{ Y = 239, Clock = 23.5, Bright = 0.85, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.03, Stars = 5000, Bloom = 0.65 },
+	{ Y = 263, Clock = 23.5, Bright = 0.85, Amb = rgb(125, 115, 160), Out = rgb(140, 130, 185), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(255, 240, 220), Sat = 0.08, Stars = 5000, Bloom = 0.75 },
 }
 
 -- Client environment beats (ui-engineer, Client/Environment). ShowFrom/HideAbove are camera Y.
@@ -221,12 +221,39 @@ Theme.Environment = {
 	Birds = { Count = 3, Color = rgb(60, 50, 90), Orbit = 8, HideAbove = 120 },
 	Balloons = { Count = 4, Colors = { rgb(255, 50, 90), rgb(250, 220, 60), rgb(60, 200, 230), rgb(90, 220, 120) }, ShowFrom = 60, HideAbove = 160 },
 	Wind = { Color = rgb(255, 255, 255), Every = 2, ShowFrom = 150, HideAbove = 200 },
-	Jet = { Body = rgb(250, 250, 255), Stripe = rgb(255, 64, 160), Every = 40, ShowFrom = 140 },
+	Jet = { Body = rgb(250, 250, 255), Stripe = rgb(232, 62, 150), Every = 40, ShowFrom = 140 },
 	Horizon = { Color = rgb(130, 175, 215), ShowFrom = 180 },
 	Stars = { Count = 80, Colors = { rgb(255, 255, 255), rgb(120, 235, 255), rgb(255, 240, 190) }, FadeFrom = 200, FadeTo = 240 },
 	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 70, ShowFrom = 200 },
 	ShootingStarEvery = 12,
 	Beacon = rgb(255, 200, 40),
+}
+
+-- Plaza surround (owner 2026-12-11: fuller but simple; style.md "Plaza surround"). Muted pastels; Neon only on shop signs.
+Theme.Surround = {
+	Walls = { rgb(240, 228, 205), rgb(240, 200, 175), rgb(190, 225, 205), rgb(205, 195, 235), rgb(185, 215, 240) },
+	Roofs = { rgb(120, 90, 150), rgb(185, 95, 95), rgb(90, 120, 160) },
+	Trim = rgb(250, 245, 235),
+	Window = rgb(22, 20, 54),
+	WindowFrame = rgb(250, 245, 235),
+	Door = rgb(58, 40, 130),
+	Awnings = { { rgb(232, 62, 150), rgb(250, 245, 235) }, { rgb(255, 150, 50), rgb(250, 245, 235) }, { rgb(110, 215, 235), rgb(250, 245, 235) } },
+	SignNeon = { rgb(232, 62, 150), rgb(255, 200, 40), rgb(110, 215, 235) },
+	Path = rgb(225, 205, 170),
+	Curb = rgb(200, 185, 160),
+	Hedge = rgb(75, 150, 95),
+	Bush = { rgb(75, 150, 95), rgb(105, 185, 115) },
+	Pine = rgb(60, 130, 90),
+	Trunk = rgb(150, 100, 70),
+	Bench = rgb(150, 100, 70),
+	BenchFrame = rgb(58, 40, 130),
+	Flowers = { rgb(232, 62, 150), rgb(255, 200, 40), rgb(250, 250, 255), rgb(170, 90, 255) },
+	Soil = rgb(120, 85, 60),
+	FountainStone = rgb(220, 215, 225),
+	FountainWater = rgb(110, 190, 225),
+	City = { rgb(120, 150, 190), rgb(105, 130, 175), rgb(140, 165, 200) },
+	CityWindows = rgb(70, 85, 130),
+	Hill = rgb(130, 175, 215),
 }
 
 -- Board elements (style.md "Board elements"). All solid.
@@ -283,13 +310,13 @@ Theme.HeightMap = {
 
 -- Goals board (Quests and Milestones) and tooltip cards
 Theme.Goals = {
-	Button = rgb(255, 200, 40), Badge = rgb(255, 64, 160), Border = rgb(255, 200, 40),
-	TabOn = rgb(255, 64, 160), TabOff = rgb(58, 40, 130), Row = rgb(58, 40, 130), RowTransparency = 0.2, RowHeight = 72,
+	Button = rgb(255, 200, 40), Badge = rgb(232, 62, 150), Border = rgb(255, 200, 40),
+	TabOn = rgb(232, 62, 150), TabOff = rgb(58, 40, 130), Row = rgb(58, 40, 130), RowTransparency = 0.2, RowHeight = 72,
 	Claim = rgb(90, 230, 170), StreakDone = rgb(90, 230, 170), StreakToday = rgb(255, 200, 40), StreakFuture = rgb(58, 40, 130),
 	Categories = {
-		drops = rgb(120, 235, 255), pegs = rgb(60, 200, 230), rings = rgb(255, 200, 40), jackpots = rgb(255, 64, 160),
-		strength = rgb(255, 64, 160), speed = rgb(255, 150, 50), supersize = rgb(170, 90, 255), afk = rgb(255, 150, 50),
-		fever = rgb(255, 64, 160), topfloor = rgb(255, 200, 40),
+		drops = rgb(120, 235, 255), pegs = rgb(60, 200, 230), rings = rgb(255, 200, 40), jackpots = rgb(232, 62, 150),
+		strength = rgb(232, 62, 150), speed = rgb(255, 150, 50), supersize = rgb(170, 90, 255), afk = rgb(255, 150, 50),
+		fever = rgb(232, 62, 150), topfloor = rgb(255, 200, 40),
 	},
 }
 Theme.Tooltip = { Panel = rgb(22, 20, 54), Transparency = 0.04, BarHeight = 6, MaxWidth = 360, Close = 44 }
@@ -299,7 +326,7 @@ Theme.Backdrop = {
 	CloudDeckY = 140,
 	CloudDeckRadius = { 150, 400 },
 	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 60 },
-	Planets = { rgb(170, 90, 255), rgb(255, 64, 160) },
+	Planets = { rgb(170, 90, 255), rgb(232, 62, 150) },
 	Stars = { rgb(255, 255, 255), rgb(120, 235, 255) },
 	StarRadius = { 300, 500 },
 	Halo = rgb(255, 200, 40),
@@ -318,7 +345,7 @@ Theme.Stairs = {
 
 -- Stats (training stations, HUD bars, level-up pops)
 Theme.Stats = {
-	Strength = rgb(255, 64, 160),
+	Strength = rgb(232, 62, 150),
 	Speed = rgb(255, 150, 50),
 }
 
@@ -332,9 +359,9 @@ Theme.Teleport = { Fade = 0.15, FadeColor = rgb(22, 20, 54), Burst = rgb(255, 25
 Theme.Tools = {
 	SpeedCoil = { Coil = rgb(255, 150, 50), Grip = rgb(58, 40, 130), Cap = rgb(255, 200, 40), Rings = 6 },
 	JumpCoil = { Coil = rgb(90, 230, 170), Grip = rgb(58, 40, 130), Cap = rgb(255, 255, 255), Rings = 6 },
-	Carpet = { Body = rgb(255, 64, 160), Inner = rgb(170, 90, 255), Centre = rgb(255, 200, 40), Trim = rgb(255, 200, 40), BobAmp = 0.3, BobPeriod = 1.5 },
+	Carpet = { Body = rgb(232, 62, 150), Inner = rgb(170, 90, 255), Centre = rgb(255, 200, 40), Trim = rgb(255, 200, 40), BobAmp = 0.3, BobPeriod = 1.5 },
 }
-Theme.PassStand = { Counter = rgb(58, 40, 130), Trim = rgb(255, 200, 40), Awning = { rgb(255, 64, 160), rgb(255, 200, 40) } }
+Theme.PassStand = { Counter = rgb(58, 40, 130), Trim = rgb(255, 200, 40), Awning = { rgb(232, 62, 150), rgb(255, 200, 40) } }
 Theme.Products = { PriceTag = rgb(90, 220, 120), Owned = rgb(90, 230, 170), Header = rgb(255, 200, 40) }
 Theme.BinLabel = { Pop = 1.4, FlashColor = rgb(255, 200, 40), FlashTime = 0.4 }
 
@@ -344,7 +371,7 @@ Theme.Lighting = {
 	Base = {
 		Lighting = {
 			ClockTime = 14,
-			Brightness = 2.6,
+			Brightness = 2.2, -- owner 2026-12-11: less vibrant (was 2.6)
 			Ambient = rgb(110, 110, 135),
 			OutdoorAmbient = rgb(150, 150, 175),
 			EnvironmentDiffuseScale = 0.5,
@@ -360,21 +387,21 @@ Theme.Lighting = {
 			Glare = 0.15,
 			Haze = 0.8,
 		},
-		ColorCorrection = { Saturation = 0.15, Contrast = 0.08, Brightness = 0.02, TintColor = rgb(255, 255, 255) },
-		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.4 },
-		SunRays = { Intensity = 0.04, Spread = 0.6 },
+		ColorCorrection = { Saturation = 0, Contrast = 0.06, Brightness = 0, TintColor = rgb(255, 255, 255) },
+		Bloom = { Intensity = 0.35, Size = 24, Threshold = 1.6 },
+		SunRays = { Intensity = 0.03, Spread = 0.6 },
 	},
 	GoldenHour = {
-		Lighting = { ClockTime = 17.4, Brightness = 2.2, OutdoorAmbient = rgb(190, 150, 120) },
+		Lighting = { ClockTime = 17.4, Brightness = 1.9, OutdoorAmbient = rgb(190, 150, 120) },
 		Atmosphere = { Color = rgb(255, 210, 160) },
-		ColorCorrection = { TintColor = rgb(255, 235, 200), Saturation = 0.2 },
-		Bloom = { Intensity = 0.6 },
+		ColorCorrection = { TintColor = rgb(255, 235, 200), Saturation = 0.08 },
+		Bloom = { Intensity = 0.45 },
 		Tween = 3,
 	},
 	Fever = {
-		ColorCorrection = { Saturation = 0.35, TintColor = rgb(255, 230, 245) },
-		Bloom = { Intensity = 0.9 },
-		PegRest = rgb(255, 64, 160),
+		ColorCorrection = { Saturation = 0.22, TintColor = rgb(255, 230, 245) },
+		Bloom = { Intensity = 0.6 },
+		PegRest = rgb(232, 62, 150),
 		Tween = 1,
 	},
 }
@@ -383,8 +410,8 @@ Theme.Lighting = {
 Theme.Fall = {
 	Pour = { Vignette = rgb(120, 235, 255), VignetteT = 0.85, Fov = 78, Shake = 0 },
 	Fall = { Vignette = rgb(120, 235, 255), VignetteT = 0.8, Shake = 0.05, Sparks = 4 },
-	Hot = { Vignette = rgb(255, 64, 160), VignetteT = 0.7, Shake = 0.15, Sparks = 4, Bloom = 0.8, TintFlash = true },
-	Blazing = { Vignette = rgb(255, 200, 40), VignetteT = 0.6, Shake = 0.3, Sparks = 6, Saturation = 0.35, TintFlash = true },
+	Hot = { Vignette = rgb(232, 62, 150), VignetteT = 0.7, Shake = 0.15, Sparks = 4, Bloom = 0.6, TintFlash = true },
+	Blazing = { Vignette = rgb(255, 200, 40), VignetteT = 0.6, Shake = 0.3, Sparks = 6, Saturation = 0.22, TintFlash = true },
 	LastRows = { VignetteT = 0.5, Dolly = 0.4, Contrast = 0.18 }, -- applies when the lowest ball is within LastRowsCount rows of the bins,
 	BinReveal = { FlashT = 0.75, FlashTime = 0.12 }, -- colour = that bin's Theme.Bins colour
 	Slam = { Flash = rgb(255, 255, 255), FlashTo = rgb(255, 200, 40), FlashT = 0.6, FlashTime = 0.15, Shake = 0.5 },
@@ -409,7 +436,7 @@ Theme.Fall = {
 
 Theme.Combo = {
 	{ at = 10, color = rgb(120, 235, 255) },
-	{ at = 25, color = rgb(255, 64, 160) },
+	{ at = 25, color = rgb(232, 62, 150) },
 	{ at = 50, color = rgb(255, 200, 40) },
 	{ at = 100, color = rgb(255, 245, 200) },
 }
@@ -447,7 +474,7 @@ Theme.UI = {
 	Padding = 12,
 	PanelColor = rgb(22, 20, 54),
 	PanelTransparency = 0.08,
-	Primary = rgb(255, 64, 160),
+	Primary = rgb(232, 62, 150),
 	Buy = rgb(255, 200, 40),
 	Secondary = rgb(120, 235, 255),
 	ButtonStroke = rgb(255, 255, 255),

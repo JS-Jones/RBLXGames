@@ -42,15 +42,15 @@ Values are the game-designer's; colours follow tier index, so a rebalance never 
 - **Slate:** only the Moon Rock skin. **Foil-like shine** (Disco, Chrome) = SmoothPlastic with Reflectance.
 
 ## Lighting and atmosphere (preset `Theme.Lighting.Base`)
-ClockTime 14 · Brightness 2.6 · Ambient 110, 110, 135 · OutdoorAmbient 150, 150, 175 · EnvironmentDiffuseScale 0.5 ·
+ClockTime 14 · Brightness **2.2** (was 2.6; owner 2026-12-11 "slightly too vibrant") · Ambient 110, 110, 135 · OutdoorAmbient 150, 150, 175 · EnvironmentDiffuseScale 0.5 ·
 EnvironmentSpecularScale 0.2 · GlobalShadows on · Technology ShadowMap.
 Atmosphere: Density 0.22, Offset 0.05, Color 200, 225, 255, Decay 110, 150, 215, Glare 0.15, Haze 0.8. No extra fog
 (the Atmosphere softens the hills; the machine must stay crisp from spawn).
-ColorCorrection: Saturation 0.15, Contrast 0.08, Brightness 0.02, Tint white. Bloom: Intensity 0.5, Size 24,
-Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default sky, CelestialBodiesShown.
-- **Golden Hour event** (`Lighting.GoldenHour`, tween 3 s): ClockTime 17.4, Brightness 2.2, OutdoorAmbient 190, 150,
+ColorCorrection: Saturation **0** (was 0.15), Contrast 0.06, Brightness 0, Tint white. Bloom: Intensity **0.35** (was 0.5),
+Size 24, Threshold **1.6** (only Neon blooms, and less of it). SunRays: Intensity 0.03. Sky: built-in default sky, CelestialBodiesShown.
+- **Golden Hour event** (`Lighting.GoldenHour`, tween 3 s): ClockTime 17.4, Brightness 1.9, Saturation 0.08, Bloom 0.45, OutdoorAmbient 190, 150,
   120, ColorCorrection Tint 255, 235, 200, Atmosphere Color 255, 210, 160. The event is literally golden light.
-- **FEVER** (`Lighting.Fever`, tween 1 s): Saturation 0.35, Tint 255, 230, 245, Bloom Intensity 0.9. Pegs at rest
+- **FEVER** (`Lighting.Fever`, tween 1 s): Saturation 0.22, Tint 255, 230, 245, Bloom Intensity 0.6. Pegs at rest
   shift from `Peg` to `Pink`; the cabinet crown chases pink/gold.
 
 ## Shapes and silhouette rules
@@ -104,6 +104,14 @@ keyframes below by the camera's Y (linear, smoothed with a 1.5 s critically-damp
 | 215 | Edge of the Sky | 18.3 | 1.5 | 90,90,150 / 105,105,170 | 0.02 / 0 / 70,70,160 / 40,40,110 | 215,215,255 / 0.10 | 2,500 |
 | 239 | Moonwalk | 23.5 | 1.0 | 115,115,165 / 130,130,190 | 0 / 0 / 40,40,90 / 20,20,60 | 225,225,255 / 0.15 | 5,000 |
 | 263+ | Star Summit | 23.5 | 1.0 | 125,115,160 / 140,130,185 | 0 / 0 / 40,40,90 / 20,20,60 | 255,240,220 / 0.2, Bloom 0.9 | 5,000 |
+**Toned down (owner 2026-12-11), `Theme.SkyKeys` is the source of truth:** every key's Brightness ×0.85 (2.2 / 2.2 / 2.38 /
+2.38 / 2.29 / 1.87 / 1.27 / 0.85 / 0.85), Saturation −0.12 (0 / 0 / −0.07 / 0.06 / 0.06 / −0.02 / −0.02 / 0.03 / 0.08) and
+Bloom −0.15 (0.35 / 0.35 / 0.35 / 0.35 / 0.4 / 0.45 / 0.55 / 0.65 / 0.75). The table above shows the original values.
+**Neon tone-down:** `Pink` 255, 64, 160 → **232, 62, 150** (trim frame, dividers, UI primary); `Peg`/`Glow` 120, 235, 255 →
+**110, 215, 235**; Bin ramp ~8% softer (85,140,235 · 70,190,215 · 95,205,120 · 240,210,75 · 240,140,55 · 235,60,95);
+`Grass` 105, 185, 115, `GrassDark` 75, 150, 95. Gold and the gem rings stay full strength: they're the value signals and
+must still pop. Fall FX: Hot Bloom 0.6, Blazing Saturation +0.22. Arcade readability check: rings, bins and pegs must
+still read in hero and spawn renders after the change.
 ClockTime interpolates upward only (14 → 23.5), so the sun sets as you climb. Ambient stays high enough at night that
 the board, rings and balls read at full colour (they're Neon or bright plastic). Events (Golden Hour, FEVER) layer
 their tint/saturation on top and never touch ClockTime above y 150. Sky = built-in default (its own stars and moon).
@@ -347,6 +355,34 @@ visually, never in payout), carry stacks ≤ 7 parts per player. Only the stairs
 flight's treads into one Wedge ramp + 3 stripe Blocks (≈ 120 per side).
 **Reuse:** Kit `World.Lobby`, `NeonSign`, `Util`; from 001 `World/Sky.luau`, `UI/LightingFx.luau` (now the height-band
 tweener), `Models/Scenery`.
+
+## Plaza surround (owner 2026-12-11: "a little bit better, still simple, but more filled in")
+Same low-poly kit (Blocks, Wedges, Balls, Cylinders), muted pastels from `Theme.Surround`, Neon only on a few shop signs.
+**No plain boxes:** every building has a roof (2 Wedges), inset windows with a light frame, a door, a base trim strip, and
+shops add a striped awning and a sign. Nothing tall may enter the spawn → machine sightline (x −70..70 in front of the board).
+| Model | Function name | Size (studs) | Description | Parts | Count | Total |
+|-------|---------------|--------------|-------------|------:|------:|------:|
+| Plaza shop | `buildShop(seed, kind)` | 14 W × 10 H × 12 D | `Surround.Walls` body, Wedge roof pair in `Roofs`, 2 windows (`Window` Block + `WindowFrame` strip), `Door`, base trim, a 4-Wedge striped awning (`Awnings` pair), a sign Block with SurfaceGui ("SNACKS", "TOYS", "PRIZES", "ICE CREAM", "ARCADE", "BALLOONS") and 1 small Neon sign edge | 20 | 10 | 200 |
+| Townhouse | `buildHouse(seed)` | 10 W × 16 H × 10 D | 2 storeys: body, Wedge roof pair, chimney, 4 windows with frames, door, step, trim | 14 | 12 | 168 |
+| Tree (round) | `buildTree(seed)` | 8 × 12-20 | existing builder; varied heights | 4 | +30 | 120 |
+| Pine | `buildPine(seed)` | 6 × 14 | Cylinder trunk + 3 stacked shrinking Blocks rotated 45° in `Pine` | 4 | 20 | 80 |
+| Bush | `buildBush(seed)` | 3-5 | 2-3 Balls in `Bush` greens | 3 | 40 | 120 |
+| Hedge + fence ring | `buildHedgeRing` | ring at the plaza edge, 2.5 H | hedge Block segments in `Hedge`, a white picket cap strip, 3 gaps (spawn south, gym west, shops east) with a 5-part arch each | — | 1 | 70 |
+| Paths | `buildPaths` | 6 W | `Path` strips with `Curb` edges: spawn → Pile, spawn → shops row, spawn → GOALS/gym, a ring path inside the hedge | — | 1 | 40 |
+| Park bench | `buildBench` | 5 × 2.5 × 2 | `Bench` wood seat + back slats (2), `BenchFrame` legs (2) | 5 | 16 | 80 |
+| Lamp post | `buildLamp` | 2 × 14 | existing (Cylinder + Neon Ball, now `Glow` 110, 215, 235) along every path | 3 | +24 | 72 |
+| Flower bed | `buildFlowerBed(seed)` | 8 × 1 × 4 | `Soil` Block, `Trim` border, 6 flower Balls in `Flowers` | 9 | 12 | 108 |
+| Fountain | `buildFountain` | 14 Ø | 2 tiered stone Cylinders, a column, `FountainWater` disc and a top Ball (solid; no transparency) south of spawn | 8 | 1 | 8 |
+| Picnic table | `buildPicnic` | 6 × 3 × 6 | table top, 2 benches, 2 legs | 5 | 6 | 30 |
+| Snack / balloon cart | `buildCart(kind)` | 4 × 6 × 3 | box, 2 wheels (Cylinders), striped umbrella (Cylinder + Ball) or 3 balloons | 8 | 3 | 24 |
+| Trash bin | `buildBin` | 1.5 × 3 | Cylinder + lid | 2 | 10 | 20 |
+| City skyline | `buildSkyline(seed)` | 300-500 out, 30-90 H | tall Blocks in `City` blues with 2 `CityWindows` window bands each, behind the hills (north-west, north-east, south) | 3 | 30 | 90 |
+| More hills | `buildHill` | 60-200 | existing | 6 | +6 | 36 |
+**New parts ≈ 1,270 → world ≈ 3,400** (under the ~3,600 ceiling and far under 6,000).
+**Placement:** a ring of 10 shops facing the plaza along the south and east edges (outside the Kit lobby floor, 10-14 apart,
+alternating wall colours); townhouses in a second ring 150-220 out between tree clusters; benches, lamps and flower beds
+along the paths; bushes at the hedge and around buildings; the skyline and hills beyond. Run a `spawnWide` and `hero`
+render after building: the machine must still be the brightest, most saturated thing in frame.
 
 ## Layout notes (for the world-builder)
 - **Machine at the north**, playfield facing south (board plane z −60, playfield x −55..55). **Spawn at about

@@ -226,7 +226,6 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			ringDone[k] = ringY[k] >= y
 		end
 		lastHit[from.id] = t
-		ghost[from.id] = t + 0.2
 		lastEvT = t
 		emit(K.Split, from.id)
 	else
@@ -315,7 +314,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		local contact = false
 		local bestVn = 0
 		local bestRec: Collide.Rec? = nil
-		local bestNy = 0
+		local bestNx, bestNy = 0, 0
 		local cupHit = false
 		local trig: Collide.Rec? = nil
 		local cands = candidates(bp, x, y)
@@ -387,7 +386,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 						if -vn > bestVn then
 							bestVn = -vn
 							bestRec = rec
-							bestNy = ny
+							bestNx, bestNy = nx, ny
 						end
 					end
 				end
@@ -484,10 +483,16 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					if bestNy > split.MinNy then
 						local side = if rng:NextNumber() < 0.5 then -1 else 1
 						if y > split.ShaftAbove then
-							vx = side * (split.ShaftVxMin + rng:NextNumber() * (split.ShaftVxMax - split.ShaftVxMin))
-							-- shaft pegs: a glancing kick that keeps part of the fall speed (falls stay <= 10 s)
-							vy = -split.ShaftKeep * bestVn
-							ghost[rec.id] = t + split.ShaftGhost
+							-- shaft pegs: a glancing kick that keeps part of the fall speed (falls stay <= 10 s). Owner bug
+							-- (balls phased through pegs): no ghost window any more; the ball rolls off the side it sits on
+							-- and its velocity never points into the peg (v . n >= 0), so it stays solid.
+							if math.abs(x - rec.ax) >= split.TipCentre then
+								side = if bestNx >= 0 then 1 else -1
+							end
+							local h = split.ShaftVxMin + rng:NextNumber() * (split.ShaftVxMax - split.ShaftVxMin)
+							vx = side * h
+							local nyc = math.max(bestNy, 1e-3)
+							vy = math.max(-split.ShaftKeep * bestVn, -h * math.max(0, side * bestNx) / nyc)
 						else
 							vx = side * (split.VxMin + rng:NextNumber() * (split.VxMax - split.VxMin))
 							vy = math.max(vy, 0)
