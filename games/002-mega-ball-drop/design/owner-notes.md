@@ -106,4 +106,4 @@ I want the floor names to be better and i want the environment to be immersive a
 
 ## Owner patch request, 2026-12-11 (verbatim)
 "this is good, have this as a save state. Some quick edits: please make sure that every peg is collidable with the ball. Some of the balls just phase through some pegs which i dont want. After you do that I think you can make the surrounding environment a little bit better- still simple, but more filled in. It is slighly too vibrant so lower the brightness a bit."
-→ Save state: git tag `save/002-v65-shipped` (Roblox Published v65). Fixes: (1) EVERY visible peg and element must collide in the sim, (2) a fuller but still simple environment, (3) slightly lower brightness and saturation.
+→ Save state: git branch `save/002-v65-shipped` (Roblox Published v65). Fixes: (1) EVERY visible peg and element must collide in the sim, (2) a fuller but still simple environment, (3) slightly lower brightness and saturation.
