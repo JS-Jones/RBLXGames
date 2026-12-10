@@ -22,8 +22,6 @@
 	Layout.Decks        { { index, y, zone = { min, max }, Bounce = { W, E }, Entry = { W, E } } }  (deck = floor)
 	Layout.railPos(floor, x): Vector3     Layout.inZone(floor, p): boolean
 	Layout.Pile         { Center, Radius, Home }      (Home = where the teleport puts the HRP, facing the stairs)
-	Layout.Pads         { W = { [0..10]: Vector3 }, E = { ... } }   Jump Pad tops (0 = the stair foot)
-	Layout.padPos(side: -1 | 1, floor): Vector3       Layout.padAt(p): (side?, floor?)
 	Layout.Stations     { { id, kind = "Run" | "Lift" | "Jacks", pos } }   12 AFK stations (Stand points)
 	Layout.UpgradeBooth / Spawn: Vector3              Layout.Stairs (lanes; from the world-builder's Anchors)
 	Layout.slide(deck): { Vector3 }?    rider HRP points from the deck's entry down the east-tower spiral to the exit
@@ -341,44 +339,6 @@ Layout.Stairs = Anchors.Stairs
 Layout.route = Anchors.route -- (side, floor): the stair walking line (QA, Test.session)
 Layout.walk = Anchors.walk -- (side, floor): its horizontal length
 
--- Jump Pads: Anchors.Pads[side][floor] if the world-builder defines them, else on each deck landing (x +-72, z -53)
--- and at each stair foot (floor 0).
-local pads = { W = {} :: { [number]: Vector3 }, E = {} :: { [number]: Vector3 } }
-for _, side in { "W", "E" } do
-	local sx = if side == "W" then -1 else 1
-	local given = Anchors.Pads and Anchors.Pads[side]
-	for f = 0, Config.FloorCount do
-		local p: Vector3? = given and given[f]
-		if p == nil then
-			if f == 0 then
-				p = Vector3.new(sx * math.abs(Anchors.FootX or 62), 0, (Anchors.FootZ or 17) + 5)
-			else
-				p = Vector3.new(sx * 72, Config.Floors[f].Y, -53)
-			end
-		end
-		pads[side][f] = p :: Vector3
-	end
-end
-Layout.Pads = pads
-
-function Layout.padPos(side: number, floor: number): Vector3
-	return (if side < 0 then pads.W else pads.E)[floor]
-end
-
--- (side, floor) of the pad under an HRP position, or nil
-function Layout.padAt(p: Vector3): (number?, number?)
-	local reach = Config.Landing.Reach
-	for _, side in { -1, 1 } do
-		for f = 0, Config.FloorCount do
-			local q = Layout.padPos(side, f)
-			local dx, dz = p.X - q.X, p.Z - q.Z
-			if dx * dx + dz * dz <= reach * reach and p.Y >= q.Y - 1 and p.Y <= q.Y + 8 then
-				return side, f
-			end
-		end
-	end
-	return nil, nil
-end
 
 -- AFK stations (12): Anchors.Stations if defined, else a 3 x 4 yard on the front-west plaza.
 local stations = {}

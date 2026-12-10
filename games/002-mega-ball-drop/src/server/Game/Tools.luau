@@ -4,8 +4,8 @@
 	The Speed and Jump Coils live in Players.applyWalk / Players.walkSpeed (Robux.toolOn; rev 8: no Super Jump).
 
 	Tools.carpet(P, floor, where?): { ok, reason? }   the Carpet remote. Reasons: "pass" "bad" "locked" "where" "busy"
-	        "cooldown" "empty". `where` ("pile" | "pad") is for fakes only (no HRP); real players are located by their
-	        HRP: within Pile.Radius + Pile.Reach of the Pile (below Pile.MaxY) or on a Jump Pad (Layout.padAt).
+	        "cooldown" "empty". `where` ("pile") is for fakes only (no HRP); real players are located by their
+	        HRP: within Pile.Radius + Pile.Reach of the Pile (below Pile.MaxY). Review F7: Jump Pads are gone.
 	        Not while jumping, sliding, at a station, on a deck, flying, or with a drop open. At the Pile with no balls
 	        it picks the stack up first. Sets CarpetT0 / CarpetTo / CarpetFrom / CarpetDest; GameEvent Carpet.
 	Tools.step(dt)      at CarpetT0 + Tools.CarpetTime: pivot onto the rail end, tripMaxY, climbed = max(climbed + gain,
@@ -45,8 +45,6 @@ local function located(p: any, where: string?): (string?, Vector3?)
 	if p.h.fake then
 		if where == "pile" then
 			return "pile", Layout.Pile.Home
-		elseif where == "pad" then
-			return "pad", Layout.padPos(-1, 0) + Vector3.new(0, Layout.RiderHeight, 0)
 		end
 		return nil, nil
 	end
@@ -60,9 +58,6 @@ local function located(p: any, where: string?): (string?, Vector3?)
 	local r = Layout.Pile.Radius + Config.Pile.Reach
 	if dx * dx + dz * dz <= r * r and pos.Y < Config.Pile.MaxY then
 		return "pile", pos
-	end
-	if Layout.padAt(pos) ~= nil then
-		return "pad", pos
 	end
 	return nil, pos
 end

@@ -187,7 +187,7 @@ test("carpet: validation, flight blocks sampling, landing on the deck with Stren
 	T.setPass(h, "FlyingCarpet", true)
 	expect(T.carpet(h, top + 1, "pile").reason == (if top < Config.FloorCount then "locked" else "bad"), "locked")
 	expect(T.carpet(h, top).reason == "where", "where")
-	expect(T.carpet(h, top, "pad").reason == "empty", "empty at a pad")
+	expect(T.carpet(h, top, "pad").reason == "where", "no Jump Pads (review F7)")
 	local d = T.data(h)
 	local s0, sp0 = xp(d, "strength"), xp(d, "speed")
 	local r = T.carpet(h, top, "pile")

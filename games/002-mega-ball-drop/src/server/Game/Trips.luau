@@ -296,7 +296,7 @@ end
 
 local function bounceBack(p: any, floor: number, x: number)
 	if Ctx.sys.Floors.owned(p) < floor then
-		Ctx.toast(p.h, "Training.JumpLocked") -- "That floor is locked!" (the gate shows the price)
+		Ctx.toast(p.h, "Training.FloorLocked") -- "That floor is locked!" (the gate shows the price)
 	end
 	local b = Layout.Decks[floor].Bounce
 	Ctx.sys.Players.pivot(p, CFrame.new(if x < 0 then b.W else b.E))

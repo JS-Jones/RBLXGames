@@ -6,6 +6,19 @@
 ]]
 
 local Ctx = require(script.Parent.Ctx)
+
+-- Review F3: a module that errors while loading becomes a no-op stub (with a warning) instead of breaking App.
+local function safeRequire(name: string): any
+	local m = script.Parent:FindFirstChild(name)
+	if m and m:IsA("ModuleScript") then
+		local ok, res = pcall(require, m)
+		if ok and type(res) == "table" then
+			return res
+		end
+		warn("[MBD] " .. name .. " failed to load: " .. tostring(res))
+	end
+	return { Start = function() end }
+end
 local Content = Ctx.Content
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local KitUI = Kit:WaitForChild("UI")
@@ -39,14 +52,22 @@ local Store = require(script.Parent.Store)
 local Tools = require(script.Parent.Tools)
 local Invite = require(script.Parent.Invite)
 local DailyStrip = require(script.Parent.DailyStrip)
-local Environment = require(script.Parent.Environment)
-local Elements = require(script.Parent.Elements)
-local SpeedFeel = require(script.Parent.SpeedFeel)
-local FloorBuy = require(script.Parent.FloorBuy)
-local HeightMap = require(script.Parent.HeightMap)
-local Goals = require(script.Parent.Goals)
+local Environment = safeRequire("Environment")
+local Elements = safeRequire("Elements")
+local SpeedFeel = safeRequire("SpeedFeel")
+local FloorBuy = safeRequire("FloorBuy")
+local HeightMap = safeRequire("HeightMap")
+local Goals = safeRequire("Goals")
 
 local App = {}
+
+-- Review F3: one failing module must never take the rest of the client down.
+local function safeStart(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn("[MBD] " .. name .. ".Start failed: " .. tostring(err))
+	end
+end
 
 local function setState(s: any)
 	if type(s) == "table" then
@@ -133,35 +154,37 @@ function App.Start()
 		pcall(KitClient.Start)
 	end)
 
-	listen()
-	Machine.Start()
-	Balls.Start()
-	Rings.setClock(Balls.renderTime)
-	Rings.Start()
-	Elements.Start()
-	Home.Start()
-	Fx.Start()
-	Tally.Start()
-	Camera.Start()
-	Drop.Start()
-	Carry.Start()
-	Rail.Start()
-	Upgrades.Start()
-	Hud.Start()
-	Stations.Start()
-	Abilities.Start()
-	Slide.Start()
-	Events.Start()
-	Supersize.Start()
-	Store.Start()
-	Tools.Start()
-	Invite.Start()
-	DailyStrip.Start()
-	Goals.Start()
-	FloorBuy.Start()
-	HeightMap.Start()
-	Environment.Start()
-	SpeedFeel.Start()
+	safeStart("listen", listen)
+	safeStart("Machine", Machine.Start)
+	safeStart("Balls", Balls.Start)
+	safeStart("Rings.setClock", function()
+		Rings.setClock(Balls.renderTime)
+	end)
+	safeStart("Rings", Rings.Start)
+	safeStart("Elements", Elements.Start)
+	safeStart("Home", Home.Start)
+	safeStart("Fx", Fx.Start)
+	safeStart("Tally", Tally.Start)
+	safeStart("Camera", Camera.Start)
+	safeStart("Drop", Drop.Start)
+	safeStart("Carry", Carry.Start)
+	safeStart("Rail", Rail.Start)
+	safeStart("Upgrades", Upgrades.Start)
+	safeStart("Hud", Hud.Start)
+	safeStart("Stations", Stations.Start)
+	safeStart("Abilities", Abilities.Start)
+	safeStart("Slide", Slide.Start)
+	safeStart("Events", Events.Start)
+	safeStart("Supersize", Supersize.Start)
+	safeStart("Store", Store.Start)
+	safeStart("Tools", Tools.Start)
+	safeStart("Invite", Invite.Start)
+	safeStart("DailyStrip", DailyStrip.Start)
+	safeStart("Goals", Goals.Start)
+	safeStart("FloorBuy", FloorBuy.Start)
+	safeStart("HeightMap", HeightMap.Start)
+	safeStart("Environment", Environment.Start)
+	safeStart("SpeedFeel", SpeedFeel.Start)
 	task.spawn(function()
 		-- Kit Daily only for its challenge/coin toasts; the streak panel itself is DailyStrip (auto-opens once).
 		-- Then the Biggest Drops wall.
@@ -184,7 +207,7 @@ function App.Start()
 			pcall(KitBoard.Surface, face, { source = "Top", rows = 10, title = Content.Signs.BoardTitle })
 		end
 	end)
-	Tutorial.Start()
+	safeStart("Tutorial", Tutorial.Start)
 
 	Ctx.on("Resync", sync)
 	sync()

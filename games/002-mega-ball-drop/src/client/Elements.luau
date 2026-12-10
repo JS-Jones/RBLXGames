@@ -239,7 +239,7 @@ local function pop(part: BasePart?, scale: number, seconds: number)
 	part:SetAttribute("Popping", true)
 	local size = part.Size
 	part.Size = Vector3.new(size.X, size.Y * scale, size.Z * scale)
-	if part.Shape ~= Enum.PartType.Cylinder then
+	if not (part:IsA("Part") and (part :: Part).Shape == Enum.PartType.Cylinder) then
 		part.Size = Vector3.new(size.X * scale, size.Y * scale, size.Z)
 	end
 	local tw = TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Back), { Size = size })

@@ -192,9 +192,6 @@ Config.Training = {
 	PushEvery = 0.25,
 }
 
--- rev 8: Jump is removed. The landing points (Layout.Pads, kept for the Carpet and the world) are "reached" within this.
-Config.Landing = { Reach = 4 }
-
 Config.Stations = {
 	XpMin = 2,
 	XpDiv = 40, -- XP/s = max(XpMin, topFloorY / XpDiv) * Supersize bonus
@@ -259,7 +256,6 @@ Config.Tools = {
 	SpeedCap = 62,
 	JumpMult = 1.5,
 	BaseJumpHeight = 7.2,
-	SuperJumpBonus = 1,
 	CarpetTime = 3,
 	CarpetCooldown = 8,
 	CarpetArc = 12,

@@ -85,3 +85,51 @@ Checked and OK:
 
 Renders (v51) are in `reviews/renders/qa4/`: hero, hero_alt, top, side, iso, floor5, floor8, summit, stairsW, stairsW_f12, stairsE, and the play shots play_rail3, play_fall, play_spawn and play_pile.
 Rings read as solid, and the stairs are continuous. The renderer can't draw the summit sign's text.
+
+## v56 re-run (rev 9; review round 1, fixes F1, F2 and F6)
+
+### F1: full suite on Saved v56, 127 / 127 passed
+
+| Run | Files | Result |
+|---|---|---|
+| A | 10-23 (engineer and world-builder) | **81 / 81** |
+| B | 50, 60, 70, 75, 85 (QA) | **41 / 41** |
+| C | 80 (pacing, trips, difficulty; measured) | **4 / 4** |
+| D | 81_qa_aim (new, run on its own) | **1 / 1** |
+
+Test changes:
+- **Rev 9 milestones.** Stat steps now come every 3 levels, and the Best Drop track is checked. The rev 5 migration keeps the legacy every-5 history, so a rev 4 veteran gets a small backlog (1 Strength step).
+- **Test 50.** `Signs.Jacks` is removed from the key list.
+- **Aim.** The aim test moved to `81_qa_aim.luau` with 200 trips per floor and the Producer's rule: mean ≥ 1.3 and every floor ≥ 1.15.
+  - Per floor: F1 1.52, F2 1.39, F3 1.25, F4 1.40, F5 1.39, F6 1.42, F7 1.38, F8 1.26, F9 1.36, F10 1.44.
+  - Mean F2-F10 is **1.37** and the worst is 1.25. **QA-22 is closed.**
+- **Invites.** One alt now pays at most `Invite.RewardCap` (1M), asserted. **QA-33 is closed.**
+- **Pacing.** The accepted misses (decisions.md, rev 9) are reported, not failed:
+  - First Supersize at 26.9 min.
+  - The longest gap is 79.5 s with Supersize, and 155 s in the run without Supersize.
+  - Early floors come fast because of the tutorial jackpot.
+
+### F2: jackpot rate per timed trip after rev 9 (`Per 0.005 × the sum of rings`, Cap 0.06)
+
+The setup: 200 live trips per floor, `policy = "line"`, 17 balls, on v56.
+
+| Floor | Jackpots / trips | Rate | Target |
+|---|---|---|---|
+| F3 Rooftop Rush | 5 / 200 | **1 in 40.0** | 1 in 15-40 (at the edge) |
+| F6 Jet Stream | 8 / 200 | **1 in 25.0** | in band |
+| F8 Edge of the Sky | 8 / 200 | **1 in 25.0** | in band |
+
+Every rolled jackpot was delivered by the dash (rolls 200, dash failures 0, nothing held). **QA-26 is closed.**
+F3 sits on the low edge. That is acceptable, and `Per` should not be tuned for it.
+
+### F6: audio checklist on v56
+
+| Check | Result |
+|---|---|
+| Every audio.md sound has a trigger | **PASS.** 28 names are played from the client (`Audio.play` / `Sfx.Play` / `PlayMusic`). The Bin tiers are built as `"Bin" .. tier`. Treadmill and Lift come from the `Stations.luau:35-36` config. Siren goes through `Audio.handle`. All 36 AudioIds are non-zero numbers. |
+| Siren stops at the catch | **PASS.** `Fall/Drop.luau:415` calls `Machine.stopSiren()` on the jackpot catch. `Machine.luau:359` also stops it at the end. It is a stoppable handle, so it never plays over the freeze. |
+| The 3 event start stings | **PASS (they fire).** Golden Hour plays `GoldenHourStart` (`Events.luau:184`). Ball Rain and Ring Rush reuse `AbilityActivate` at pitch 1.1 / 0.9 (`:186`). FEVER plays `FeverStart` (`:240`). Ball Rain and Ring Rush have no dedicated sting (MINOR, audio-composer, optional). |
+| Glug spacing at a 0.2 s gap | **PASS.** One `Glug` per spawned ball (`Drop.luau:388`). The sample is 0.20 s long, so 16 glugs chain back to back with no overlap. Pitch rises from 0.915 to 1.14 by `FallMath.pourPitch` (capped at 40). |
+| RingPass | **PASS.** C-major step per ring, `2^(MAJOR[n]/12)` (`Fall/Audio.luau:81-84`), throttled to 0.08 s. |
+| Music and volumes | **PASS.** Main loops at 0.35. One-shots play at 0.35-0.8. |
+| Jump leftovers | `JumpPad` is **still used**: it is the Bounce Pad element's "boing" (`Elements.luau:302`). Keep it, and perhaps rename it later. `JumpingJack` is **unused**: remove it from `AudioIds.luau:40` or mark it unused (MINOR, audio-composer). |

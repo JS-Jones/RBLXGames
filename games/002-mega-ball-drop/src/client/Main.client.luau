@@ -1,3 +1,8 @@
 --!strict
--- Mega Ball Drop client bootstrap: everything lives in modules (App wires them).
-require(script.Parent:WaitForChild("App")).Start()
+-- Mega Ball Drop client bootstrap: everything lives in modules (App wires them, each Start under pcall).
+local ok, err = pcall(function()
+	require(script.Parent:WaitForChild("App", 30) :: ModuleScript).Start()
+end)
+if not ok then
+	warn("[MBD] client App failed: " .. tostring(err))
+end

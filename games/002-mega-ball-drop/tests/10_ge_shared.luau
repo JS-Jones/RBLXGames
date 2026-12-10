@@ -26,7 +26,7 @@ test("layout rev 8: 31 rows every 8 studs, rings mid-gap, 10 decks", function()
 	for k = 1, 10 do
 		expect(Layout.Rings[k].y < Config.Floors[k].SpawnY - 3, "ring above its floor's spawn " .. k)
 	end
-	expect(Layout.padPos(-1, 0) ~= nil and Layout.padPos(1, 10) ~= nil, "landing points (Carpet)")
+	expect(Layout.Pads == nil and Layout.padAt == nil, "Jump Pads removed (review F7)")
 end)
 
 test("spawn: no floor spawn overlaps a collider (floors 1-10, x -50..50)", function()
