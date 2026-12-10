@@ -63,6 +63,8 @@ Content.Signs = {
 	Treadmill = "TREADMILL\nTrain Speed",
 	SupersizePad = "SUPERSIZE\nBigger ball, more Tickets",
 	BoardTitle = "BIGGEST DROPS",
+	BoardFloor = "HIGHEST FLOOR", -- Producer glue (rating gap 4)
+	BoardSupersize = "TOP SUPERSIZE", -- Producer glue (rating gap 4)
 	-- rev 4: floors (name signs at both landings), stations, pads. Deck* / LiftBench above are deprecated.
 	Floor = "%s\nx%s", -- %s = floor name (upper case), %s = floor multiplier ("60")
 	FloorLocked = "%s\nLOCKED", -- Producer glue: floors are bought with Tickets (rev 8)
