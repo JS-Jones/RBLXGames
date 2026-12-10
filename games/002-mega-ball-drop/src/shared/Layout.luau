@@ -114,8 +114,9 @@ local function setEl(p: any, el: string, k: number, i: number)
 	p.r = d.r or p.r
 	p.dir = if (i + k) % 2 == 0 then 1 else -1
 	if el == "Spinner" then
-		p.shape = "capsule"
-		p.ax, p.ay, p.bx, p.by = p.x - d.Half, p.y, p.x + d.Half, p.y
+		-- owner bug (balls phased through pegs): the bar SPINS on the client, so the collider is the round disc it sweeps
+		-- (r = Half), never a static horizontal capsule the vertical bar could pass through
+		p.r = d.Half
 	elseif el == "BouncePad" then
 		p.shape = "capsule"
 		-- the wedge tilts so its low end faces the kick side

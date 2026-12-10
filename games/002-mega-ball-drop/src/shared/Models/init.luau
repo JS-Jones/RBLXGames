@@ -32,6 +32,9 @@
 	Scenery (built at the origin, base at y = 0):
 		buildTree(seed, opts?)  buildHill(seed, opts?)  buildCloud(seed, opts?)  buildLamp(opts?)
 		buildBuilding(seed, opts?)  buildWaterTower(seed, opts?)   (rev 8: the Rooftop Rush town)
+	Surround (owner 2026-12-11, Models/Surround; built at the origin, base y = 0, front = local -Z):
+		buildShop(seed, kind?)  buildHouse(seed)  buildPine  buildBush  buildBench  buildFlowerBed  buildFountain
+		buildPicnic  buildCart(kind)  buildBin  buildSkyline(seed)
 	Geo: the shared geometry reader. Anchors: the stair plan, Pile, booth and pads (Layout mirrors it).
 	Client animation hooks: Ring_<k> (Moonstone pulse, Rainbow hue: per "Segment", attribute Seg), Cabinet ChaseBulb
 	(attribute Chase 1..6), the Lock_* parts (hide when unlocked), FloorSign_* (Kit NeonSign, SetLit).
@@ -41,6 +44,7 @@ local Machine = require(script.Machine)
 local Climb = require(script.Climb)
 local Ball = require(script.Ball)
 local Scenery = require(script.Scenery)
+local Surround = require(script.Surround)
 local Backdrop = require(script.Backdrop)
 local Gym = require(script.Gym)
 local Robux = require(script.Robux)
@@ -87,6 +91,17 @@ return {
 	buildSummit = Backdrop.buildSummit,
 	buildFloorGate = Machine.buildFloorGate,
 	buildBuilding = Scenery.buildBuilding,
+	buildShop = Surround.buildShop,
+	buildHouse = Surround.buildHouse,
+	buildPine = Surround.buildPine,
+	buildBush = Surround.buildBush,
+	buildBench = Surround.buildBench,
+	buildFlowerBed = Surround.buildFlowerBed,
+	buildFountain = Surround.buildFountain,
+	buildPicnic = Surround.buildPicnic,
+	buildCart = Surround.buildCart,
+	buildBin = Surround.buildBin,
+	buildSkyline = Surround.buildSkyline,
 	buildWaterTower = Scenery.buildWaterTower,
 	Elements = require(script.Elements),
 	buildTree = Scenery.buildTree,

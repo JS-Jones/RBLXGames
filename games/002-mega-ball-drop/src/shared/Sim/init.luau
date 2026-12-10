@@ -186,7 +186,6 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local cruising = false
 	local lastEvT = 0
 	local lastHit: { [number]: number } = {}
-	local ghost: { [number]: number } = {} -- shaft pegs ignore the ball briefly after a split (no chatter on the peg top)
 	local stuckT = 0
 	local nextSteer = 0
 	local minY = y
@@ -330,15 +329,6 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					continue
 				end
 				local pen = R - d
-				local g = ghost[rec.id]
-				if g then
-					-- ignored until the window ends AND the ball has separated (no push-out jump)
-					if t < g or pen > 0 then
-						pen = 0
-					else
-						ghost[rec.id] = nil
-					end
-				end
 				if pen > 0 then
 					x += nx * pen
 					y += ny * pen
@@ -489,10 +479,12 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 							if math.abs(x - rec.ax) >= split.TipCentre then
 								side = if bestNx >= 0 then 1 else -1
 							end
+							-- roll off along the peg's surface (the downward tangent on that side), at ShaftKeep of the hit
+							-- speed within ShaftVxMin..ShaftVxMax: fast falls, never into the peg
 							local h = split.ShaftVxMin + rng:NextNumber() * (split.ShaftVxMax - split.ShaftVxMin)
-							vx = side * h
-							local nyc = math.max(bestNy, 1e-3)
-							vy = math.max(-split.ShaftKeep * bestVn, -h * math.max(0, side * bestNx) / nyc)
+							local sp = math.clamp(split.ShaftKeep * bestVn, h, split.ShaftVxMax)
+							vx = sp * side * bestNy
+							vy = -sp * math.max(0, side * bestNx)
 						else
 							vx = side * (split.VxMin + rng:NextNumber() * (split.VxMax - split.VxMin))
 							vy = math.max(vy, 0)

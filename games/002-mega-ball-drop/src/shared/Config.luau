@@ -77,7 +77,7 @@ Config.Sim = {
 	Gravity = 110,
 	Restitution = { Peg = 0.3, Kicker = 0.6, Wall = 0.35, Divider = 0.3, Floor = 0.2, Cup = 0.3 },
 	PegKeep = 0.8,
-	Split = { MinNy = 0.45, VxMin = 8, VxMax = 14, TipCentre = 0.6, ShaftAbove = 74, ShaftKeep = 0.7, ShaftGhost = 0.15, ShaftVxMin = 4, ShaftVxMax = 8 },
+	Split = { MinNy = 0.45, VxMin = 8, VxMax = 14, TipCentre = 0.6, ShaftAbove = 74, ShaftKeep = 0.8, ShaftVxMin = 10, ShaftVxMax = 30 },
 	PegJitter = 0.08,
 	MaxSpeed = 60, -- clamped at contacts
 	MaxFall = 60, -- terminal speed in free flight (a Cruise event, kind 12)
@@ -291,18 +291,18 @@ Config.Supersize = { Base = 5e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
 Config.Fall = {
-	-- rev 8 (dense shafts, Layout frozen 2026-12-10; tests/12_ge_arrive, 200 drops per floor)
+	-- solid pegs (owner bug, no shaft ghosting; tests/12_ge_arrive on v68, 200 drops per floor)
 	Arrive = {
 		{ 0.58 },
 		{ 1.18, 2.76 },
-		{ 0.82, 1.96, 3.5 },
-		{ 0.88, 1.77, 2.87, 4.42 },
-		{ 0.88, 2.03, 3.04, 4.13, 5.68 },
-		{ 0.69, 1.45, 2.63, 3.71, 4.82, 6.39 },
-		{ 0.63, 1.28, 1.98, 3.13, 4.12, 5.2, 6.76 },
-		{ 0.71, 1.22, 1.88, 2.61, 3.83, 4.89, 5.95, 7.49 },
-		{ 0.71, 1.3, 1.78, 2.43, 3.11, 4.26, 5.34, 6.41, 7.96 },
-		{ 0.61, 1.26, 1.84, 2.34, 2.99, 3.68, 4.78, 5.85, 6.92, 8.5 },
+		{ 1.33, 2.52, 4.05 },
+		{ 1.16, 2.47, 3.65, 5.21 },
+		{ 1.16, 2.88, 4.19, 5.33, 6.91 },
+		{ 0.85, 1.97, 3.64, 4.96, 6.13, 7.7 },
+		{ 0.79, 1.85, 2.99, 4.75, 6, 7.2, 8.74 },
+		{ 0.83, 1.61, 2.54, 3.65, 5.33, 6.64, 7.8, 9.35 },
+		{ 0.89, 1.8, 2.6, 3.58, 4.62, 6.26, 7.58, 8.75, 10.32 },
+		{ 0.65, 1.62, 2.42, 3.22, 4.21, 5.25, 6.92, 8.14, 9.28, 10.84 },
 	} :: { { number } },
 }
 
@@ -312,7 +312,7 @@ Config.Fall = {
 Config.Elements = {
 	Peg = { pts = 1 },
 	Bumper = { pts = 3, New = 3, r = 1.3, Speed = 30 },
-	Spinner = { pts = 2, New = 4, Half = 2, r = 0.4, Kick = 22, Up = 4 },
+	Spinner = { pts = 2, New = 4, Half = 2, r = 2, Kick = 22, Up = 4 }, -- r = Half: the round collider covers the spinning bar
 	BouncePad = { pts = 2, New = 5, Half = 1.5, Tilt = 0.5, r = 0.4, Vx = 8, Vy = 20 },
 	GoldPeg = { pts = 5, New = 6, r = 0.8 },
 	Splitter = { pts = 0, New = 7, r = 1.0 },
