@@ -284,7 +284,9 @@ Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloo
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
-Config.Supersize = { Base = 5e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+-- UNLIMITED tiers (review round 1, gap 1): cost Base x Growth^S, clamped to CostCap (half the 2^53 / int64 sinks, so
+-- every cost stays an exact, finite integer); bonus 1 + Bonus x S keeps growing. MaxTier only caps the BallTier colour.
+Config.Supersize = { Base = 5e9, Growth = 5, Bonus = 0.5, MaxTier = 5, CostCap = 2 ^ 52 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.

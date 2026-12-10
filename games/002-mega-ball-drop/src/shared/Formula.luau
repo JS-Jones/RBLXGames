@@ -27,7 +27,7 @@
 	Formula.ringReach(level): number                  0.4 (level - 1) studs
 	Formula.afkXp(topY, S): number                    max(2, topY / 40) x bonus(S) per second
 	Formula.hypeGain(M): number                       min(5, 1 + floor(M / 6))
-	Formula.supersizeCost(S): number                  Supersize.Base x 5^S        Formula.bonus(S): number   1 + 0.5 S
+	Formula.supersizeCost(S): number                  min(CostCap 2^52, Base x 5^S)       Formula.bonus(S): number   1 + 0.5 S
 	Formula.floorReward(k): number                    FirstVisit.Share x Floors[k].Cost (0 for floor 1)
 	Formula.floorCost(k): number?                     Tickets to buy floor k (rev 8)
 	Formula.legacyTopFloor(speed): number             rev 4-7 Speed unlocks (migration only)
@@ -210,7 +210,8 @@ end
 
 function Formula.supersizeCost(S: number): number
 	local Su = Config.Supersize
-	return Su.Base * Su.Growth ^ math.max(0, S)
+	local s = if S == S then math.max(0, math.floor(S)) else 0
+	return math.min(Su.CostCap, Su.Base * Su.Growth ^ math.min(s, 1024)) -- unlimited tiers; finite, <= 2^52
 end
 
 function Formula.floorReward(k: number): number

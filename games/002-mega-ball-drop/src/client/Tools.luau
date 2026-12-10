@@ -9,7 +9,7 @@
 	- Flight: while CarpetT0 > 0 this client drives its HRP by Motion.carpetPos(CarpetFrom, CarpetDest, now - T0)
 	  (the server pivots it at the end); a chase camera (FOV 82, speed lines) and a low-poly carpet (Theme.Tools.Carpet)
 	  under every flying player, for everyone. GameEvent CarpetLanded { floor } -> a gem banner + a puff.
-	- VIP: a gold "VIP" tag over the head of every player whose VIP attribute is true.
+	(The VIP tag lives in Tags.luau, with the top floor and Supersize badge.)
 
 	Tools.Start()     Tools.flying(): boolean
 ]]
@@ -527,57 +527,6 @@ local function step(dt: number)
 	carpetVisuals()
 end
 
--- VIP tags ----------------------------------------------------------------------------------------------------------
-local function vipTag(plr: Player)
-	local char = plr.Character
-	local head = char and char:FindFirstChild("Head")
-	if not head or not head:IsA("BasePart") then
-		return
-	end
-	local old = head:FindFirstChild("MBDVip")
-	local on = plr:GetAttribute("VIP") == true
-	if not on then
-		if old then
-			old:Destroy()
-		end
-		return
-	end
-	if old then
-		return
-	end
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "MBDVip"
-	bb.Size = UDim2.fromOffset(70, 26)
-	bb.StudsOffset = Vector3.new(0, 3.4, 0)
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 120
-	bb.LightInfluence = 0
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundColor3 = C.Gold
-	l.Text = "VIP"
-	l.Font = UI.Font
-	l.TextScaled = true
-	l.TextColor3 = UI.TextStroke
-	HudKit.corner(l, 8)
-	HudKit.stroke(l, C.Flash, 2, 0.2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	l.Parent = bb
-	bb.Parent = head
-end
-
-local function watchPlayer(plr: Player)
-	plr:GetAttributeChangedSignal("VIP"):Connect(function()
-		vipTag(plr)
-	end)
-	plr.CharacterAdded:Connect(function(char: Model)
-		char:WaitForChild("Head", 10)
-		vipTag(plr)
-	end)
-	if plr.Character then
-		task.spawn(vipTag, plr)
-	end
-end
-
 function Tools.Start()
 	local gui = Widgets.screen("MBDTools", 7, false)
 	buildToggles(gui)
@@ -616,10 +565,6 @@ function Tools.Start()
 			Audio.play("Whump", 1, 0.6)
 		end
 	end)
-	for _, plr in Players:GetPlayers() do
-		watchPlayer(plr)
-	end
-	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(plr: Player)
 		local m = carpets[plr]
 		if m then

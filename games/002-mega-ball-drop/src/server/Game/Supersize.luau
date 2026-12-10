@@ -2,10 +2,11 @@
 --[[
 	Game/Supersize: prestige (owner: gameplay-engineer; contract §1.11, gdd §10).
 	Supersize.request(P, confirm): { ok, reason?, level?, cost, keeps, resets, bonus }   the Supersize remote
-		false = preview. true: loaded, not carrying, on no deck / station / slide, balance >= 50M x 5^S. Spends the
+		false = preview. true: loaded, not carrying, on no deck / station / slide, balance >= Formula.supersizeCost(S) (unlimited tiers, cost clamped to 2^52). Spends the
 		WHOLE balance, resets the 4 upgrades to 1 and Strength to { 1, 0 }; S += 1. Keeps Speed, floorsOwned, visited
 		flags, shop, abilities, Best and the streak. Bonus 1 + 0.5 S on Tickets (Formula.mult) and training XP.
-		Reasons: "loading" "busy" "carrying" "funds". Attributes Supersize, BallTier = min(S, MaxTier); Fx Supersize.
+		Reasons: "loading" "busy" "carrying" "funds". Public attributes Supersize = SupersizeTier = S (unlimited), BallTier = min(S, MaxTier) (colour);
+		OwnedFloor (Players / Floors). Fx Supersize.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -78,6 +79,7 @@ function Supersize.request(p: any, confirm: boolean): { [string]: any }
 	d.supersize = S + 1
 	out.level = d.supersize
 	Ctx.sys.Players.setAttr(p, "Supersize", d.supersize)
+	Ctx.sys.Players.setAttr(p, "SupersizeTier", d.supersize)
 	Ctx.sys.Players.setAttr(p, "BallTier", math.min(d.supersize, Config.Supersize.MaxTier))
 	Ctx.fxAll("Supersize", { userId = p.h.id, name = p.h.name, level = d.supersize })
 	Ctx.sys.Boards.update(p)
