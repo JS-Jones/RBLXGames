@@ -22,7 +22,8 @@
 	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, HomeAt, SlideDeck, SlideT0.
 	The owning client drives its HRP by Motion.slidePos; at SlideT0 + Motion.slideTime the server pivots it to the exit.
 	A full ride pays Slide.StrengthXp x deck Y Strength XP and Slide.SpeedXp x deck Y Speed XP (x Supersize bonus).
-	The rail is STOPPED while Pouring or Carry == 0 on a deck; each stop/restart rebases RailX0/RailT0.
+	rev 8: the rail NEVER stops (Pour.PauseRail false): each ball leaves from the rail's x at its release, one per 0.1 s.
+	Down = at the slam, or Trip.HomeMax (8) s after the pour ended, whichever first.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -51,8 +52,8 @@ end
 
 -- stop or restart the rail, rebasing its attributes at the current position
 local function setStopped(p: any, on: boolean, now: number)
-	if p.stopped == on or p.deck <= 0 then
-		return
+	if p.stopped == on or p.deck <= 0 or (on and not Config.Pour.PauseRail) then
+		return -- rev 8: the rail never stops (Config.Pour.PauseRail = false)
 	end
 	local x = Trips.railX(p, now)
 	if not on then

@@ -99,3 +99,7 @@ I want the floor names to be better and i want the environment to be immersive a
 11. **Hover/tap tooltips** for every ability and server event; current descriptions fade too fast.
 12. **Monetization is out of scope:** the owner handles it. Leave the existing framework with ids 0 ("Soon") and do no more work on it.
 13. **Better floor names** and an **immersive climb:** clouds drift past at one height, and the sky darkens client-side higher up.
+
+## Owner note, 2026-12-10 (verbatim)
+"player is still stationary when they are releasing the balls. We should have the player continue to slide as they release. Lets also add a little more of a delay between each ball's release."
+→ The player's CHARACTER keeps riding the rail while pouring; the rail and the player must never stop. The release gap goes from 0.1 s to **0.2 s** (Producer decision).

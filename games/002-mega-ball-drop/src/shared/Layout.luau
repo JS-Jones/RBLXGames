@@ -367,7 +367,7 @@ end
 
 -- (side, floor) of the pad under an HRP position, or nil
 function Layout.padAt(p: Vector3): (number?, number?)
-	local reach = Config.Jump.PadReach
+	local reach = Config.Landing.Reach
 	for _, side in { -1, 1 } do
 		for f = 0, Config.FloorCount do
 			local q = Layout.padPos(side, f)

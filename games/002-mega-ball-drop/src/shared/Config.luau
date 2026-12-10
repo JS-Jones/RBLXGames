@@ -54,7 +54,7 @@ Config.Decks = Config.Floors
 Config.Shaft = { Ring = 11, Rows = { 1, 9, 17 }, Low = { 80, 88 } }
 
 Config.Rail = {
-	Speed = 14, -- studs/s, ping-pong over XMin..XMax (a 7.1 s leg)
+	Speed = 10, -- rev 8: studs/s, ping-pong over XMin..XMax (a 10 s leg); NEVER stops, also while pouring
 	XMin = -50,
 	XMax = 50,
 	LeaveDistance = 25,
@@ -62,8 +62,8 @@ Config.Rail = {
 }
 
 Config.Pour = {
-	Rate = 16, -- balls per second while DROP is held (24 reps in 1.5 s; QA twist sweep: 8/s on a moving rail never pays for timing)
-	PauseRail = true, -- the rail stops while DROP is held, so the whole pour drops from the lit line (DESIGN ISSUE raised)
+	Rate = 10, -- rev 8: one ball every 0.1 s while DROP is held (a 16-ball pour sweeps 16 studs)
+	PauseRail = false, -- rev 8 (owner): the rail keeps moving while you pour
 	Reps = 16, -- M = min(N, Reps) representative balls per drop (rev 8, advisor #6)
 	PerPlayer = 16, -- live parent balls per player (Splitter children have their own allowance: Split.ChildCap)
 	PerServer = 200, -- live balls per server (round robin; children included)
@@ -191,18 +191,8 @@ Config.Training = {
 	PushEvery = 0.25,
 }
 
--- DEPRECATED (rev 8: Jump removed). Kept only for the client's old Jump module and Layout.padAt (the Carpet's
--- "landing" check) until the ui-engineer deletes client/Jump.luau. Nothing on the server reads it otherwise.
-Config.Jump = {
-	UnlockSpeed = 6,
-	Per = 5, -- jumpFloors = 1 + floor(J / Per)
-	MaxFloors = 9,
-	Time = 1.0,
-	Arc = 8, -- extra arc height above the higher pad
-	Cooldown = 0.8,
-	XpPerFloor = 15,
-	PadReach = 4,
-}
+-- rev 8: Jump is removed. The landing points (Layout.Pads, kept for the Carpet and the world) are "reached" within this.
+Config.Landing = { Reach = 4 }
 
 Config.Stations = {
 	XpMin = 2,
@@ -333,7 +323,29 @@ Config.Elements = {
 	MaxKicks = 3, -- a scripted element (Bumper / Spinner / BouncePad) kicks one ball at most this often; then it's a peg
 }
 Config.HomeRing = { Mult = 2 } -- HOME RING x2: threading the ring right under your deck doubles that ball (advisor #6: aim)
-Config.Split = { Enabled = false, ChildCap = 16 } -- Splitter children: own allowance per player; server off until step 4
+Config.Split = { Enabled = true, ChildCap = 16 } -- Splitter children: own allowance per player (16 live), the server cap 200
+
+-- rev 8 GOALS board (gdd §13.1). avg = max(AvgMin, the last-10 average drop). Levels: every Every-th level, Mult x avg.
+-- Count tracks: Steps (lifetime totals from data.game.stats) and Mults x avg. Floors / Supersize are info rows.
+Config.Goals = {
+	AvgMin = 1000,
+	Strength = { Every = 5, Mult = 3 },
+	Speed = { Every = 5, Mult = 3 },
+	Drops = { Steps = { 10, 50, 100, 250, 500, 1000, 2500, 5000 }, Mults = { 5, 10, 20, 30, 50, 75, 100, 150 } },
+	Rings = { Steps = { 10, 100, 500, 2000, 10000, 50000 }, Mults = { 5, 15, 30, 60, 100, 200 } },
+	Jackpots = { Steps = { 1, 5, 25, 100 }, Mults = { 20, 50, 100, 200 } },
+	Order = { "strength", "speed", "floors", "drops", "rings", "jackpots", "supersize" },
+	-- daily quest top-ups (the kit pays the fixed reward at once; the game adds up to k x avg)
+	Quest = { drops = 10, pegs = 10, rings = 15, deep = 25, fever = 15, afk = 10, topfloor = 25 },
+}
+
+-- rev 8: ball skins and trails as Wire indices (append-only; 0 = default / none). BallMsg.skin / .trail.
+Config.Cosmetics = {
+	Skins = { "skin_classic", "skin_sky", "skin_bubblegum", "skin_lime", "skin_lava", "skin_galaxy", "skin_chrome", "skin_prism",
+		"skin_beachball", "skin_watermelon", "skin_disco", "skin_moonrock", "skin_blackhole", "skin_vipgold" },
+	Trails = { "trail_sparkle", "trail_comet", "trail_rainbow", "trail_lightning", "trail_starfall", "trail_cloudpuff",
+		"trail_rocketflame", "trail_golddust" },
+}
 
 Config.Slam = {
 	Frac = 0.9,
@@ -343,7 +355,7 @@ Config.Slam = {
 	Last = 10,
 }
 
-Config.Trip = { HomeMax = 14 }
+Config.Trip = { HomeMax = 8 } -- rev 8: sent down at the slam or HomeMax s after the pour ends, whichever first
 
 -- The slide (owner note: back as the default way down; SKIP = the Home teleport). Rider speed along Layout.slide(deck).
 Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2, StrengthXp = 0.75, SpeedXp = 0.5, XpEvery = 0.1 } -- XP x deck Y on a full ride (SKIP: none)

@@ -22,7 +22,6 @@
 	Motion.cupBusy(a, t): boolean     a dash is planned or running at t
 	Motion.planDash(a, now, x, rimT, landT): { [string]: number }?   dash attributes that put the cup at x by
 	                                  rimT - lead (lead = clamp(DashLeadFrac x (rimT - T0), DashLeadMin, DashLead); nil if it can't), hold until landT + DashHold, then blend back
-	Motion.jumpPos(side, from, to, dt): (Vector3, boolean)   the Super Jump arc between pads (done = dt >= Jump.Time)
 	Motion.lineRings(floor, x, t, a, reach?): { number }     rings (k, top first) the drop line at x is over now
 	Motion.slideTime(deck): number?   s to ride deck's slide at Config.Slide.Speed (nil = no slide built)
 	Motion.slidePos(deck, dt): (Vector3?, boolean)   the rider's HRP point dt s after SlideT0 (done = at the exit)
@@ -204,23 +203,6 @@ function Motion.planDash(a: { [string]: any }, now: number, x: number, rimT: num
 	end
 	local hold = landT + C.DashHold
 	return { CupDashT0 = t0, CupDashT1 = t1, CupDashX = x, CupDashHold = hold, CupDashBack = hold + C.DashBack }
-end
-
--- Super Jump -----------------------------------------------------------------------------------------------------
-function Motion.jumpPos(side: number, from: number, to: number, dt: number): (Vector3, boolean)
-	local J = Config.Jump
-	local a = Layout.padPos(side, from) + Vector3.new(0, Layout.RiderHeight, 0)
-	local b = Layout.padPos(side, to) + Vector3.new(0, Layout.RiderHeight, 0)
-	if dt >= J.Time then
-		return b, true
-	end
-	local f = math.clamp(dt / J.Time, 0, 1)
-	local p = a:Lerp(b, f)
-	-- a parabola peaking Arc studs above the higher end
-	local top = math.max(a.Y, b.Y) + J.Arc
-	local lin = a.Y + (b.Y - a.Y) * f
-	local bump = 4 * f * (1 - f) * (top - (a.Y + b.Y) / 2)
-	return Vector3.new(p.X, lin + bump, p.Z), false
 end
 
 -- The drop line --------------------------------------------------------------------------------------------------
