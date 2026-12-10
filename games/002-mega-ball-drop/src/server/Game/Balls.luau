@@ -17,7 +17,8 @@
 	Balls.dashLog               the last 64 committed dashes (tests)
 	Balls.rescoreLive(): number Ring Slow: re-tests RingPass on live balls crossing after SlowFrom, re-sends the changed
 	                            ones by ballId (the jackpot ball keeps its result); returns how many changed
-	Balls.rollWins(d, rings)    the drop's ONE roll: u < Formula.jackpotP(rings, pMult) and the drop hasn't won yet
+	Balls.rollWins(d, S)        the drop's ONE roll: u < Formula.jackpotP(S, pMult) and the drop hasn't won yet; rev 9:
+	                            S = d.S, the running sum of Formula.ringCount over the drop's delivered balls
 	Jackpot (step 4, contract §1.5): each drop draws u at open (tutorial trip 2: u = 0); a won roll adds a held jackpot
 	(P.pendingJackpot, not saved, <= PendingMax). A gold ball with a held jackpot (one per drop) plans a cup dash
 	(Motion.planDash, wall time, T0 >= now + SearchLead + DashDelay, arriving DashLead before the rim) and searches
@@ -255,6 +256,7 @@ local function newDrop(p: any): any
 		landed = 0,
 		hits = 0,
 		rings = 0,
+		S = 0,
 		gold = false,
 		jackpot = false,
 		nearMiss = false,
@@ -451,14 +453,16 @@ local function addSearch(job: any, variants: { any }, accept: (any) -> boolean, 
 	table.insert(searches, { job = job, variants = variants, i = 0, accept = accept, score = score, done = done, best = nil, bestScore = -math.huge })
 end
 
-function Balls.rollWins(d: any, rings: number): boolean
-	return not d.won and rings > 0 and d.u < Formula.jackpotP(rings, d.pMult)
+function Balls.rollWins(d: any, S: number): boolean
+	return not d.won and S > 0 and d.u < Formula.jackpotP(S, d.pMult)
 end
 
 local function deliver(job: any, path: any)
 	local p = job.p
 	local d = job.drop
-	if path.rings > 0 and Balls.rollWins(d, path.rings) then
+	-- rev 9 (QA-26): the roll is against the running SUM of rings over the drop's delivered balls (home = HomeRing.Count)
+	d.S = (d.S or 0) + Formula.ringCount(path.rings, path.home)
+	if path.rings > 0 and Balls.rollWins(d, d.S) then
 		d.won = true
 		p.pendingJackpot = math.min(Config.Jackpot.PendingMax, (p.pendingJackpot or 0) + 1)
 		Balls.stats.held += 1

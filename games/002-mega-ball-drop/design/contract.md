@@ -1,9 +1,8 @@
-# Tech contract rev 5 (rev 8 build; step 1 done): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
+# Tech contract rev 5 (rev 8 build; rev 9 numbers): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
 
 Inputs: `owner-notes.md` (binding), `gdd.md` rev 5, `sheet.md`, `style.md`, `advice.md`. Numbers: `Shared/Config`; geometry: `Shared/Layout`.
 **Rev 7 (gdd §16-18):** Robux store, tools, rotating events (replace Golden-only §1.10) and invites: `contract-monetization.md`.
 Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the server-time rail, Best via commitBest.
-
 ## 1. Key decisions
 ### 1.1 Ten floors in one sim, dense shafts + 8 elements (rev 8; server pre-computes 2D paths, every client replays them)
 - **Board:** x −55..55, y 0..272, plane z −60. **31 peg rows every 8 studs** (bottom 1-8 at y 14..70; 80, 88; then
@@ -19,8 +18,8 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 - **Splitter child:** `Sim.drop{ from = path.split }` starts at the split (Split event first, vx mirrored) and inherits
   pts, hits, rings, ringMask, home and comet. It never splits again. The server runs it behind `Config.Split.Enabled`
   (step 4) with its own allowance (16 per player, the 200 server cap), and the slam waits for it.
-- **HOME RING ×2:** threading the ring right under your deck (k = floor) doubles that ball (`path.home`). This keeps
-  aiming worth it on a rail that never stops.
+- **HOME RING ×3 (rev 9, QA-22):** threading the ring right under your deck (k = floor) pays that ball ×`HomeRing.Mult` 3
+  (`path.home`); the home ring alone catches `HomeRing.Catch` 2 studs wider (Sim, rescore, `Motion.lineRings`).
 - **Budgets:** `MaxEvents 240`, `SettleAt 25`, `NudgeAt 4`, sim budget 4 ms/frame (8 ms while > 20 jobs queued).
   Measured v40 (120-150 drops per floor): F10 fall p50 9.9 / p95 12.5 / max 13.9 s; events avg 63 / p99 87 / max 93;
   877 B/ball; 3.2 ms/ball (test server); 0 settles. F1 2.2 / 2.8 s. Aim (home sweep vs a random pour, rail 10/s, a ball
@@ -55,8 +54,9 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 ### 1.5 The jackpot: one roll per drop, delivered by the cup "dash"
 - When a drop opens (its first ball), the server draws ONE uniform `u` for that drop and fixes
   `pMult` = Golden Hour ×2 · Lucky Cup ×2. As each ball is simulated (unsteered), it is the **jackpot ball** if
-  `u < Formula.jackpotP(n_ball, pMult)` and the drop has no jackpot yet. `jackpotP(n) = min(cap, 0.02 · n · pMult)`, cap 0.08 (rev 5, QA-17)
-  (0.16 with a multiplier). Since p rises with n, the drop wins exactly when `u < p(most rings)`: the GDD's one roll.
+  `u < Formula.jackpotP(S, pMult)` and the drop has no jackpot yet; **rev 9 (QA-26):** S = the running sum of
+  `Formula.ringCount` (rings, home ring = 3) over the drop's delivered balls; `jackpotP(S) = min(cap, 0.005 · S · pMult)`, cap 0.06 / 0.12
+  (boosted). S only rises, so the drop wins at the first ball where `u < p(S)`: the GDD's one roll.
 - **Delivery (accepted, advice #4):** the cup collides ONLY with the jackpot ball (the GDD has no kick-out). The server
   schedules a **dash in wall time** (not τ): `CupDashT0 ≥ now + 0.3`, the cup moves at `DashSpeed 60` to the ball's
   natural landing x, arriving `clamp(0.5·(rim − T0), 0.6, 1.2)` s before the rim (y 11; Low falls are ~2 s); if it can't, the jackpot

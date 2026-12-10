@@ -42,6 +42,7 @@
 
 local Collide = require(script.Collide)
 local Motion = require(script.Parent.Motion)
+local HOME_CATCH = (require(script.Parent.Config) :: any).HomeRing.Catch or 0 -- rev 9: the home ring catches wider
 
 local Sim = {}
 
@@ -288,7 +289,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 				local ry = ringY[k]
 				if prevY >= ry and y < ry then
 					ringDone[k] = true
-					if Motion.ringHit(m, k, t0 + t, x, reach) then
+					if Motion.ringHit(m, k, t0 + t, x, if k == floor then reach + HOME_CATCH else reach) then
 						path.rings += 1
 						if k == floor then
 							path.home = true
@@ -593,7 +594,7 @@ function Sim.rescore(path: BallPath, t0: number, machine: { [string]: any }, rea
 	for i, e in path.events do
 		if e.kind == K.RingPass then
 			local k = if e.id > Sim.MissBase then e.id - Sim.MissBase else e.id
-			local hit = Motion.ringHit(machine, k, t0 + e.t, e.x, reach)
+			local hit = Motion.ringHit(machine, k, t0 + e.t, e.x, (reach or 0) + (if k == path.floor then HOME_CATCH else 0))
 			local ne = table.clone(e)
 			ne.id = if hit then k else Sim.MissBase + k
 			if hit then

@@ -29,7 +29,7 @@
 	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
 	rev 7 (contract-monetization §7): Test.receipt(h, key, purchaseId) Test.failSaves(n) Test.failReceiptStore(n)
 	Test.lockReceipt(id, on) Test.quote(h, key) Test.setPass(h, key, on) Test.tool(h, key, on) Test.carpet(h, floor, where?)
-	Test.forceEvent(kind?, seconds?) Test.invite(inviterH?, inviteeH, { inviter?, launch?, friend?, secs? })
+	Test.forceEvent(kind?, seconds?) Test.invite(inviterH?, inviteeH, { inviter?, launch?, friend?, secs?, drops? (default MinDrops) })
 	Test.inviteStore() Test.boost(h) Test.Robux Test.Invites Test.Tools
 	rev 8 step 1: Test.buyFloor(h, k) (the BuyFloor remote) Test.setFloors(h, k) Test.migrate(blob) (Players.migrate)
 	rev 8 steps 3-4: Test.claim(h, track) (ClaimMilestone); Balls.recordLag / Balls.budgeted / Balls.lag (load test)
@@ -785,6 +785,13 @@ function Test.invite(inviterH: any?, inviteeH: any, o: { [string]: any }?): bool
 		return opts.friend == true
 	end)
 	Invites.claim(p)
+	-- rev 9: the invitee also needs Invite.MinDrops drops; the helper credits them (o.drops = 0 to test the rule)
+	local gd = Ctx.data(inviteeH)
+	local add = opts.drops or Config.Invite.MinDrops
+	if ok and gd and add > 0 then
+		gd.stats = gd.stats or {}
+		gd.stats.drops = (tonumber(gd.stats.drops) or 0) + add
+	end
 	if opts.secs and opts.secs > 0 then
 		Test.run(opts.secs, 1)
 	end

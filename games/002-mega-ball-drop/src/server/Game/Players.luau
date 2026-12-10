@@ -9,7 +9,7 @@
 	Players.migrate(d): boolean  rev < 4 -> rev 4 (goldRing -> ringReach, tutorial 0/1-3/4 -> 0/1/2, old deck data dropped);
 	                             rev < 5 -> rev 5 (idempotent; contract §7): floorsOwned = legacyTopFloor(Speed) unless set,
 	                             visited |= floors 1..floorsOwned (no first-visit windfall), milestones { strength, speed }
-	                             = the last Milestone.Every step reached (marked claimed), `jump` dropped
+	                             = the last Milestone.Legacy.Every step reached (marked claimed), `jump` dropped
 	Players.cleanShop(blob)      drops owned / equipped ability ids that no longer exist (rev 5)
 	Players.applyWalk(P)         THE only WalkSpeed / JumpHeight writer: walkSpeed(P); JumpHeight x Tools.JumpMult with
 	                             the Jump Coil on (rev 7)
@@ -151,7 +151,7 @@ local function migrate5(d: { [string]: any })
 	if type(d.milestones) ~= "table" then
 		d.milestones = {}
 	end
-	local every = Config.Milestone.Every
+	local every = Config.Milestone.Legacy.Every -- rev 8 steps (rev 9 moved to 3; migration keeps its history)
 	for _, stat in { "strength", "speed" } do
 		local lvl = if type(d[stat]) == "table" then tonumber(d[stat].level) or 1 else 1
 		local reached = (lvl // every) * every
@@ -162,7 +162,7 @@ local function migrate5(d: { [string]: any })
 		if d.milestones[track] == nil then
 			local total = if type(d.stats) == "table" then tonumber(d.stats[track]) or 0 else 0
 			local reached = 0
-			for _, st in Config.Goals[key].Steps do
+			for _, st in (Config.Milestone.Legacy :: any)[key] do
 				if total >= st then
 					reached = st
 				end

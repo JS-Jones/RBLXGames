@@ -1,13 +1,14 @@
 --!strict
 --[[
-	Game/Milestones rev 8: the GOALS board data and claims (owner: gameplay-engineer; gdd rev 8 §13.1, contract §1.13).
+	Game/Milestones rev 9: the GOALS board data and claims (owner: gameplay-engineer; gdd rev 8 §13.1, contract §1.13).
 	Saved: data.game.milestones[track] = the last CLAIMED step (levels: the level; counts: the step's total).
 
 	Milestones.avg(h): number            max(Goals.AvgMin, the last-10 average drop)
 	Milestones.rows(h): { Row }          one row per track in Config.Goals.Order, showing the NEXT step:
 	        Row = { track, step (target), progress, reward (Tickets now; 0 for info rows), claimable, info?, done? }
-	        tracks: strength / speed (every 5 levels, 3 x avg), floors (2..10 owned, info: the first drop there pays
-	        25% of the cost), drops / rings / jackpots (Config.Goals steps x avg), supersize (info: the tier)
+	        tracks: strength / speed (rev 9: every 3 levels, 3 x avg), floors (2..10 owned, info: the first drop there
+	        pays 25% of the cost), bestdrop (rev 9: Kit Score best >= 1K, 10K, ... 5 x avg), drops / rings / jackpots
+	        (Config.Goals steps x avg), supersize (info: the tier)
 	Milestones.claim(P, track): { ok, reason?, reward, row }   the ClaimMilestone remote: one step at a time,
 	        reward = Mult x avg x Robux.boost (x2 Tickets / VIP / invites), credited; reasons "loading" "info" "notyet" "bad"
 	Milestones.claimable(h): number      the badge count (also GameState.goals.claimable)
@@ -36,7 +37,7 @@ function Milestones.avg(h: any): number
 	return math.max(G.AvgMin, if n > 0 then sum / n else 0)
 end
 
-local COUNT = { drops = "Drops", rings = "Rings", jackpots = "Jackpots" }
+local COUNT = { drops = "Drops", rings = "Rings", jackpots = "Jackpots", bestdrop = "Bestdrop" }
 local LEVEL = { strength = "Strength", speed = "Speed" }
 
 local function row(h: any, track: string): { [string]: any }?
@@ -54,7 +55,9 @@ local function row(h: any, track: string): { [string]: any }?
 			claimable = level >= step }
 	elseif COUNT[track] then
 		local def = G[COUNT[track]]
-		local total = if type(d.stats) == "table" then tonumber(d.stats[track]) or 0 else 0
+		local total = if track == "bestdrop" then tonumber(Ctx.Kit.Score.best(h)) or 0
+			elseif type(d.stats) == "table" then tonumber(d.stats[track]) or 0
+			else 0
 		for i, st in def.Steps do
 			if st > claimed then
 				return { track = track, step = st, progress = total, reward = math.floor(def.Mults[i] * avg),

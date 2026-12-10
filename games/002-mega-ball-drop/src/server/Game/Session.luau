@@ -11,7 +11,8 @@
 		minutes (simulated), wall (s), truncated }
 	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, afkShare? (0..0.9), policy?, wallMax?,
 	      ride? (default true: ride the slide down, the default way home; false = SKIP),
-	      supersize? (default true: stop upgrading once Supersize is within SaveDrops drops' income, then prestige) }
+	      supersize? (default true: stop upgrading once Supersize is within SaveDrops drops' income, then prestige),
+	      claim? (default true, rev 9: claim GOALS milestones after each trip; each claim is "something new") }
 	upgradeAt has one entry per LEVEL bought; supersizeAt = minutes at the first Supersize.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -94,6 +95,23 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 		for _ in T.outbox(h, "LevelUp") do
 			table.insert(res.levelUps, now / 60)
 			mark(now)
+		end
+		-- rev 9 (GDD §2: a milestone counts as "something new"): claim every claimable GOALS milestone
+		if o.claim ~= false then
+			local Ms = Ctx.sys.Milestones
+			for _ = 1, 8 do
+				local claimed = false
+				for _, row in Ms.rows(h) do
+					if row.claimable and Ms.claim(p, row.track).ok then
+						claimed = true
+						res.claims = (res.claims or 0) + 1
+						mark(now)
+					end
+				end
+				if not claimed then
+					break
+				end
+			end
 		end
 		-- floors: buy the next one when affordable; save for it once it's within SaveDrops drops of income
 		local nextCost = Formula.floorCost(Ctx.sys.Floors.owned(p) + 1)

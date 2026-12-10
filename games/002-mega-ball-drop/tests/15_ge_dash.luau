@@ -184,8 +184,9 @@ test("Ring Slow: live balls re-scored against the warped rings, re-sent by ballI
 				for _, e in b.events do
 					if e.kind == Sim.Kinds.RingPass then
 						local k = if e.id > Sim.MissBase then e.id - Sim.MissBase else e.id
-						local hit = Motion.ringHit(M.attrs, k, b.t0 + e.t, e.x, 0)
-						local dx = math.abs(math.abs(e.x - Motion.ringX(k, Motion.tau(M.attrs, b.t0 + e.t))) - Motion.ringRadius(M.attrs, b.t0 + e.t, 0))
+						local home = if k == b.floor then Config.HomeRing.Catch else 0 -- rev 9: the home ring catches wider
+						local hit = Motion.ringHit(M.attrs, k, b.t0 + e.t, e.x, home)
+						local dx = math.abs(math.abs(e.x - Motion.ringX(k, Motion.tau(M.attrs, b.t0 + e.t))) - Motion.ringRadius(M.attrs, b.t0 + e.t, home))
 						expect(hit == (e.id == k) or dx < 0.02, ("ball %d ring %d stale"):format(id, k))
 					end
 				end

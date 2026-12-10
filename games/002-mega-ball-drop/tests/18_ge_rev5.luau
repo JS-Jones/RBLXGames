@@ -37,12 +37,14 @@ local function xpTotal(d: any, stat: string): number
 	return sum
 end
 
-test("rev 5/8 numbers: floor costs, Supersize base, jackpot Per/Cap", function()
-	expect(Config.Floors[2].Cost == 1e3 and Config.Floors[5].Cost == 2.5e6 and Config.Floors[10].Cost == 2e12, "floor costs")
+test("rev 9 numbers: floor costs, Supersize base, jackpot Per/Cap, home ring", function()
+	expect(Config.Floors[2].Cost == 3e3 and Config.Floors[5].Cost == 25e6 and Config.Floors[10].Cost == 100e12, "floor costs")
 	expect(Config.LegacyFloorSpeed[4] == 12 and Config.LegacyFloorSpeed[6] == 25, "legacy speeds (migration)")
-	expect(Config.Supersize.Base == 250e6 and Formula.supersizeCost(0) == 250e6, "supersize base")
-	expect(Config.Jackpot.Per == 0.02 and Config.Jackpot.Cap == 0.08 and Config.Jackpot.CapBoosted == 0.16, "jackpot")
-	expect(Formula.jackpotP(3) == 0.06 and Formula.jackpotP(5) == 0.08 and Formula.jackpotP(5, 2) == 0.16, "jackpotP")
+	expect(Config.Supersize.Base == 5e9 and Formula.supersizeCost(0) == 5e9, "supersize base")
+	expect(Config.Jackpot.Per == 0.005 and Config.Jackpot.Cap == 0.06 and Config.Jackpot.CapBoosted == 0.12, "jackpot")
+	expect(math.abs(Formula.jackpotP(6) - 0.03) < 1e-12 and Formula.jackpotP(20) == 0.06 and Formula.jackpotP(20, 2) == 0.12, "jackpotP")
+	expect(Formula.ringCount(0, false) == 0 and Formula.ringCount(2, false) == 2 and Formula.ringCount(2, true) == 4, "ringCount (home = 3)")
+	expect(Config.HomeRing.Mult == 3 and Config.HomeRing.Catch == 2, "home ring x3, +2 studs")
 end)
 
 test("slide XP: a full ride pays 0.75 x deckY Strength + 0.5 x deckY Speed in chunks; SKIP pays none", function()
@@ -77,7 +79,7 @@ test("slide XP: a full ride pays 0.75 x deckY Strength + 0.5 x deckY Speed in ch
 	noErrors()
 end)
 
-test("milestones rev 8: claimed on the GOALS board (levels every 5, counts), once per step, x avg (min 1K), boosted", function()
+test("milestones rev 9: claimed on the GOALS board (levels every 3, counts), once per step, x avg (min 1K), boosted", function()
 	T.start()
 	local h = vet("Mile", 1, 1)
 	local d = T.data(h)
@@ -85,10 +87,10 @@ test("milestones rev 8: claimed on the GOALS board (levels every 5, counts), onc
 	local P = T.P(h)
 	local Training = require(SSS.Server.Game.Training)
 	local bal = Kit.Currency.balance(h)
-	T.setLevel(h, "strength", 4)
-	Training.addXp(P, "strength", Formula.xpNeed(4))
+	T.setLevel(h, "strength", 2)
+	Training.addXp(P, "strength", Formula.xpNeed(2))
 	local ups = T.outbox(h, "LevelUp")
-	expect(ups[#ups].level == 5 and ups[#ups].milestoneReady, "LevelUp says a milestone is ready")
+	expect(ups[#ups].level == 3 and ups[#ups].milestoneReady, "LevelUp says a milestone is ready")
 	expect(Kit.Currency.balance(h) == bal, "not auto-paid")
 	expect(Game.state(h).goals.claimable >= 1, "badge")
 	local r = T.claim(h, "strength")
@@ -99,9 +101,15 @@ test("milestones rev 8: claimed on the GOALS board (levels every 5, counts), onc
 	d.stats.drops = 12
 	local r2 = T.claim(h, "drops")
 	expect(r2.ok and r2.reward == 5 * Config.Goals.AvgMin, "drops 10: 5 x 1K (avg min)")
-	expect(T.claim(h, "drops").reason == "notyet", "next step 50")
+	expect(T.claim(h, "drops").reason == "notyet", "next step 25")
 	local rows = Game.state(h).goals.milestones
-	expect(#rows == #Config.Goals.Order and rows[4].track == "drops" and rows[4].step == 50, "rows")
+	local dr = nil
+	for _, row in rows do
+		if row.track == "drops" then
+			dr = row
+		end
+	end
+	expect(#rows == #Config.Goals.Order and dr and dr.step == 25, "rows")
 	noErrors()
 end)
 
@@ -113,7 +121,7 @@ test("QA-15: the goal points to Supersize as soon as it's affordable", function(
 		local g = Game.state(h).goal
 		expect(g.kind == "Supersize" and g.target == Formula.supersizeCost(0), ("speed %d: goal %s"):format(speed, g.kind))
 		local pre = T.supersize(h, false)
-		expect(pre.ok and pre.cost == 250e6, "preview")
+		expect(pre.ok and pre.cost == Config.Supersize.Base, "preview")
 	end
 	noErrors()
 end)

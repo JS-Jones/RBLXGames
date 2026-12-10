@@ -146,7 +146,7 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 		return x
 	end
 	local arriveHome = Batch.arriveCached(floor)
-	local reachHome = Config.Rings.Radius + (o.reach or 0)
+	local reachHome = Config.Rings.Radius + (o.reach or 0) + Config.HomeRing.Catch
 	local splitOn = o.split == true
 	local s: { [string]: any } = { n = n, avgPay = 0, avgPayNoJackpot = 0, avgRings = 0, maxRings = 0, goldRate = 0, jackpots = 0,
 		avgWait = 0, avgLineRings = 0, homeRate = 0, children = 0 }
@@ -194,6 +194,7 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 		s.avgWait += start - t0
 		local u = rng:NextNumber()
 		local won = false
+		local S = 0
 		local pay = 0
 		for i, w in weights do
 			local tr = start + (i - 1) / rate
@@ -237,7 +238,9 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 			if o.golden then
 				jp = Config.Jackpot.Golden
 			end
-			if not won and path.rings > 0 and u < Formula.jackpotP(path.rings, jp) then
+			-- rev 9 (QA-26): the drop's one roll is against the running SUM of rings (home ring = HomeRing.Count)
+			S += Formula.ringCount(path.rings, path.home)
+			if not won and path.rings > 0 and u < Formula.jackpotP(S, jp) then
 				won = true
 				s.jackpots += 1
 				pay += Formula.jackpotPay(c)

@@ -9,3 +9,9 @@
 - 2026-12-10, Producer: **rev 5 pacing accepted as measured on v42.** Extra 6.7, Really 11.9, Crazy 24.1, Sky 41.2 min; Supersize at 33 min; longest no-new gap 97 s. Fast early floors suit a simulator. Rotating server events (every 5 min) and invites will fill the gaps. No further retune before the review and the rater.
 - 2026-12-10, game-designer (owner playtest #2, BINDING): **reverses the rail pause.** The rail keeps moving while you pour (10 studs/s), with one ball every 0.1 s, so a pour sweeps 1 stud per ball. Timing now means starting the sweep so it crosses the ring lane markers (GDD rev 8 §5.3). QA target: aimed ≥ 1.3× unaimed.
 - 2026-12-10, Producer (owner note): **release gap 0.2 s** (was 0.1). The character keeps sliding on the moving rail during the pour. With Reps 16 a pour takes 3.2 s; the HOME RING sweep band is retuned to match, and aiming is re-measured.
+- 2026-12-10, Producer: **rev 9 measurements accepted (v55), no further retune.**
+  - Aim: F6 1.24 and F7 1.27 are slightly under the 1.3 target; every other floor is 1.31-1.50.
+  - First Supersize at 26.9 min (target 35-50): prestiging before the high floors is fine for a simulator.
+  - Early floors bought fast because of the tutorial jackpot: a strong early hook.
+  - Longest gap is 79.5 s with Supersize.
+  - Home ring pays ×3 on the ball. The invite cap is `Invite.RewardCap` (1e6).

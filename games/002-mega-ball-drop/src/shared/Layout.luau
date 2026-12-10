@@ -199,7 +199,7 @@ for k = 3, Config.FloorCount do
 			continue
 		end
 		local u = (i * 7 + k * 3) % 20
-		if placeNew and u < 20 * E.Share then
+		if placeNew and u < 20 * ((E.ShareAt :: any)[k] or E.Share) then
 			if fits(p, new :: string) then
 				setEl(p, new :: string, k, i)
 			end

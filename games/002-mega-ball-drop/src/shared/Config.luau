@@ -18,20 +18,20 @@ Config.Bins = {
 	LandY = 6,
 }
 
--- The 10 floors (gdd rev 8 §4). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
+-- The 10 floors (gdd rev 9 §4, §14: costs retuned for QA-23). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
 -- Cost = Tickets to buy it (in order, kept forever; rev 8: floors are BOUGHT, not unlocked by Speed);
 -- Gem = the ring hanging just below it.
 Config.Floors = {
 	{ Name = "Tippy Toes", Y = 40, Mult = 1, Cost = 0, Gem = "Golden" },
-	{ Name = "Treetops", Y = 71.5, Mult = 2, Cost = 1e3, Gem = "Emerald" },
-	{ Name = "Rooftop Rush", Y = 95, Mult = 3, Cost = 15e3, Gem = "Ruby" },
-	{ Name = "Cloud Hopper", Y = 119, Mult = 5, Cost = 200e3, Gem = "Obsidian" },
-	{ Name = "Cloud Nine", Y = 143, Mult = 8, Cost = 2.5e6, Gem = "Diamond" },
-	{ Name = "Jet Stream", Y = 167, Mult = 12, Cost = 30e6, Gem = "Sapphire" },
-	{ Name = "Thin Air", Y = 191, Mult = 18, Cost = 400e6, Gem = "Amethyst" },
-	{ Name = "Edge of the Sky", Y = 215, Mult = 27, Cost = 6e9, Gem = "Moonstone" },
-	{ Name = "Moonwalk", Y = 239, Mult = 40, Cost = 100e9, Gem = "Stardust" },
-	{ Name = "Star Summit", Y = 263, Mult = 60, Cost = 2e12, Gem = "Rainbow" },
+	{ Name = "Treetops", Y = 71.5, Mult = 2, Cost = 3e3, Gem = "Emerald" },
+	{ Name = "Rooftop Rush", Y = 95, Mult = 3, Cost = 40e3, Gem = "Ruby" },
+	{ Name = "Cloud Hopper", Y = 119, Mult = 5, Cost = 1e6, Gem = "Obsidian" },
+	{ Name = "Cloud Nine", Y = 143, Mult = 8, Cost = 25e6, Gem = "Diamond" },
+	{ Name = "Jet Stream", Y = 167, Mult = 12, Cost = 1e9, Gem = "Sapphire" },
+	{ Name = "Thin Air", Y = 191, Mult = 18, Cost = 50e9, Gem = "Amethyst" },
+	{ Name = "Edge of the Sky", Y = 215, Mult = 27, Cost = 250e9, Gem = "Moonstone" },
+	{ Name = "Moonwalk", Y = 239, Mult = 40, Cost = 5e12, Gem = "Stardust" },
+	{ Name = "Star Summit", Y = 263, Mult = 60, Cost = 100e12, Gem = "Rainbow" },
 }
 -- rev 4-7: the Speed level that unlocked floor k. Used ONLY by the rev 5 save migration (floorsOwned) and mirrored as
 -- Floors[k].Speed (DEPRECATED: read by older client/world code until they move to Cost; nothing on the server).
@@ -144,9 +144,9 @@ Config.Cup = {
 }
 
 Config.Jackpot = {
-	Per = 0.02, -- p = Per * rings (QA-17: 0.01 left mid floors below 1 in 40)
-	Cap = 0.08,
-	CapBoosted = 0.16, -- with Golden Hour and/or Lucky Cup
+	Per = 0.005, -- rev 9 (QA-26): p = min(Cap, Per * S), S = the running SUM of rings over the drop's balls (home = HomeRing.Count)
+	Cap = 0.06,
+	CapBoosted = 0.12, -- with Golden Hour and/or Lucky Cup
 	Golden = 2,
 	Lucky = 2,
 	SteerGains = { 14, 24, 36, 48, 60 },
@@ -269,11 +269,13 @@ Config.Tools = {
 -- rev 7 (gdd §18): invite rewards
 Config.Invite = {
 	Base = 25e3,
-	AvgMult = 100,
+	AvgMult = 10, -- rev 9 (QA-33): reward = min(max(Base, AvgMult x avg), RewardCap)
+	RewardCap = 1e6,
+	MinDrops = 10, -- the invitee must also make this many drops (and stay Stay s)
 	Gift = 5e3,
 	PerFriend = 5,
-	Cap = 25,
-	Stay = 180,
+	Cap = 25, -- the % Tickets bonus cap (not the reward cap)
+	Stay = 600,
 	Window = 86400,
 	DailyCap = 10,
 	Store = "MBD_Invites_v1",
@@ -286,7 +288,7 @@ Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloo
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
-Config.Supersize = { Base = 250e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+Config.Supersize = { Base = 5e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
@@ -320,22 +322,33 @@ Config.Elements = {
 	CometPeg = { pts = 3, New = 9, r = 0.9, Mult = 1.5 },
 	Vortex = { pts = 10, New = 10, r = 2.5, Hold = 0.8, Release = 15 }, -- a trigger; one per shaft
 	Share = 0.25,
+	ShareAt = { [3] = 1 } :: { [number]: number }, -- rev 9 (QA-28): Rooftop Rush's short shaft (19 slots) takes every free slot
 	MixShare = 0.15,
 	MaxKicks = 3, -- a scripted element (Bumper / Spinner / BouncePad) kicks one ball at most this often; then it's a peg
 }
-Config.HomeRing = { Mult = 2 } -- HOME RING x2: threading the ring right under your deck doubles that ball (advisor #6: aim)
+-- HOME RING (rev 9, QA-22): threading the ring right under your deck pays that ball x Mult, the home ring catches
+-- Catch studs wider than the others, and it counts as Count rings in the jackpot sum S.
+Config.HomeRing = { Mult = 3, Catch = 2, Count = 3 }
 Config.Split = { Enabled = true, ChildCap = 16 } -- Splitter children: own allowance per player (16 live), the server cap 200
 
 -- rev 8 GOALS board (gdd §13.1). avg = max(AvgMin, the last-10 average drop). Levels: every Every-th level, Mult x avg.
 -- Count tracks: Steps (lifetime totals from data.game.stats) and Mults x avg. Floors / Supersize are info rows.
 Config.Goals = {
 	AvgMin = 1000,
-	Strength = { Every = 5, Mult = 3 },
-	Speed = { Every = 5, Mult = 3 },
-	Drops = { Steps = { 10, 50, 100, 250, 500, 1000, 2500, 5000 }, Mults = { 5, 10, 20, 30, 50, 75, 100, 150 } },
-	Rings = { Steps = { 10, 100, 500, 2000, 10000, 50000 }, Mults = { 5, 15, 30, 60, 100, 200 } },
+	-- rev 9 (QA-25 gap fillers): stat milestones every 3 levels, denser drop / ring steps, a Best Drop x10 track
+	Strength = { Every = 3, Mult = 3 },
+	Speed = { Every = 3, Mult = 3 },
+	Drops = {
+		Steps = { 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000 },
+		Mults = { 5, 5, 10, 15, 15, 20, 20, 25, 30, 40, 50, 60, 75, 100, 150 },
+	},
+	Rings = {
+		Steps = { 10, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 50000 },
+		Mults = { 5, 10, 15, 20, 30, 40, 60, 80, 100, 200 },
+	},
 	Jackpots = { Steps = { 1, 5, 25, 100 }, Mults = { 20, 50, 100, 200 } },
-	Order = { "strength", "speed", "floors", "drops", "rings", "jackpots", "supersize" },
+	Bestdrop = { Steps = {} :: { number }, Mults = {} :: { number } }, -- 1K, 10K, ... 1e18 (each x10), 5 x avg
+	Order = { "strength", "speed", "floors", "bestdrop", "drops", "rings", "jackpots", "supersize" },
 	-- daily quest top-ups (the kit pays the fixed reward at once; the game adds up to k x avg)
 	Quest = { drops = 10, pegs = 10, rings = 15, deep = 25, fever = 15, afk = 10, topfloor = 25 },
 	Streak = { 5, 8, 12, 16, 20, 30, 50 }, -- day d of the streak pays max(fixed_d, Streak[d] x avg) (gdd §13.4)
@@ -363,7 +376,18 @@ Config.Trip = { HomeMax = 8 } -- rev 8: sent down at the slam or HomeMax s after
 Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2, StrengthXp = 0.75, SpeedXp = 0.5, XpEvery = 0.1 } -- XP x deck Y on a full ride (SKIP: none)
 
 -- Every Nth level of any stat pays a milestone bonus: Mult x the last-10 average drop (at least Min)
-Config.Milestone = { Every = 5, Mult = 3, Min = 100 }
+Config.Milestone = { Every = 3, Mult = 3, Min = 100 } -- rev 9: every 3 levels (= Goals.Strength / Speed)
+-- The rev 8 steps, used ONLY by the rev 5 save migration (Players.migrate5) so migrated blobs keep their claimed steps
+Config.Milestone.Legacy = {
+	Every = 5,
+	Drops = { 10, 50, 100, 250, 500, 1000, 2500, 5000 },
+	Rings = { 10, 100, 500, 2000, 10000, 50000 },
+	Jackpots = { 1, 5, 25, 100 },
+}
+for e = 3, 18 do
+	table.insert(Config.Goals.Bestdrop.Steps, 10 ^ e)
+	table.insert(Config.Goals.Bestdrop.Mults, 5)
+end
 
 -- Game-side guard for kit credits (QA-21): the balance stays finite and <= Cap
 Config.Pay.BalanceCap = 1e300

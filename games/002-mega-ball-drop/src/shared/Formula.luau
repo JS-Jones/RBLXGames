@@ -14,7 +14,9 @@
 	Formula.jackpotPay(c): number                     as ballPay with Jackpot (1000) instead of the bin
 	Formula.pegPts(c): number                         one hit at weight 1 with no rings and no split (the tally step)
 	Formula.splitMult(hits): number                   2^min(SplitMax, hits)
-	Formula.jackpotP(n, mult?): number                min(cap, Per x n x mult); cap 0.10, or 0.20 when mult > 1
+	Formula.jackpotP(S, mult?): number                min(cap, Per x S x mult); Cap, or CapBoosted when mult > 1 (rev 9:
+	                                                  S = the running sum of Formula.ringCount over the drop's balls)
+	Formula.ringCount(rings, home?): number           rings + (HomeRing.Count - 1) if the home ring was threaded
 	Formula.weights(N, M?): { number }                M = min(N, Reps) weights summing to N
 	Formula.balls(strength): number                   L + floor(L^2 / 40)
 	Formula.walkSpeed(speed): number                  min(56, 16 + (L - 1)) to L 11, then + 0.5 / level
@@ -25,7 +27,7 @@
 	Formula.ringReach(level): number                  0.4 (level - 1) studs
 	Formula.afkXp(topY, S): number                    max(2, topY / 40) x bonus(S) per second
 	Formula.hypeGain(M): number                       min(5, 1 + floor(M / 6))
-	Formula.supersizeCost(S): number                  50M x 5^S        Formula.bonus(S): number   1 + 0.5 S
+	Formula.supersizeCost(S): number                  Supersize.Base x 5^S        Formula.bonus(S): number   1 + 0.5 S
 	Formula.floorReward(k): number                    FirstVisit.Share x Floors[k].Cost (0 for floor 1)
 	Formula.floorCost(k): number?                     Tickets to buy floor k (rev 8)
 	Formula.legacyTopFloor(speed): number             rev 4-7 Speed unlocks (migration only)
@@ -111,6 +113,14 @@ function Formula.pegPts(c: PayCtx): number
 	local m = (if f then f.Mult else 1) * Formula.bonus(c.supersize) * (c.fever or 1) * (1 + (c.friendPct or 0) / 100)
 		* (c.boost or 1)
 	return c.pegValue * m
+end
+
+-- rev 9: one ball's share of the jackpot sum S (the home ring counts HomeRing.Count rings)
+function Formula.ringCount(rings: number, home: boolean?): number
+	if rings <= 0 then
+		return 0
+	end
+	return rings + (if home then Config.HomeRing.Count - 1 else 0)
 end
 
 function Formula.jackpotP(n: number, mult: number?): number

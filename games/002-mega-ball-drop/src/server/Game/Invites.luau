@@ -9,11 +9,13 @@
 	                        Also claims the joiner's own pending rewards (as an inviter).
 	Invites.fromJoinData(P, jd, isFriend)   the shared path (tests pass a fake jd and friend check)
 	Invites.step(dt)        the invitee's stay accrues while present, within Invite.Window s of t0 (cumulative over
-	                        sessions); at Invite.Stay s: the 5K gift (raw), paid = true, then the inviter's pending += 1
+	                        sessions); at Invite.Stay s (rev 9: 600) AND Invite.MinDrops drops since registering (d0):
+	                        the 5K gift (raw), paid = true, then the inviter's pending += 1
 	                        (UpdateAsync on MBD_Invites_v1/<inviter>, last Names names) and a claim: here -> now; else
 	                        MessagingService Invite.Topic { inviter } -> the inviter's server claims; offline -> next join
 	Invites.claim(P)        UpdateAsync takes up to DailyCap - today's count; the inviter's server pays
-	                        max(Base, AvgMult x last-10 average) per friend (raw), game.invites += n, Toast Invite.Joined
+	                        min(RewardCap, max(Base, AvgMult x last-10 average)) per friend (raw; rev 9: 10 x avg, cap 1M),
+	                        game.invites += n, Toast Invite.Joined
 	Invites.percent(P): number   min(Cap, PerFriend x game.invites)   (also attribute InviteBonus)
 	Invites.start()         subscribes to the topic (real servers)    Invites.resetTest()   Invites.memory (fakes' store)
 ]]
@@ -126,7 +128,7 @@ function Invites.claim(p: any)
 	end
 	gd.inviteDay.n += took
 	gd.invites = (tonumber(gd.invites) or 0) + took
-	local each = math.floor(math.max(I.Base, I.AvgMult * avgDrop(gd)))
+	local each = math.floor(math.min(I.RewardCap, math.max(I.Base, I.AvgMult * avgDrop(gd)))) -- rev 9 (QA-33): capped
 	Ctx.credit(p.h, each * took, "invite")
 	for i = 1, took do
 		Ctx.toast(p.h, "Invite.Joined", { names[i] or "A friend", each })
@@ -173,7 +175,8 @@ function Invites.register(p: any, inviterId: number): boolean
 		or inviterId % 1 ~= 0 or inviterId == p.h.id or gd.invite ~= nil then
 		return false
 	end
-	gd.invite = { by = inviterId, t0 = Ctx.now(), secs = 0, paid = false }
+	local drops = if type(gd.stats) == "table" then tonumber(gd.stats.drops) or 0 else 0
+	gd.invite = { by = inviterId, t0 = Ctx.now(), secs = 0, paid = false, d0 = drops }
 	return true
 end
 
@@ -234,7 +237,8 @@ function Invites.step(dt: number)
 		local inv = gd and gd.invite
 		if type(inv) == "table" and not inv.paid and now - (inv.t0 or 0) <= I.Window then
 			inv.secs = (inv.secs or 0) + dt
-			if inv.secs >= I.Stay then
+			local drops = if type(gd.stats) == "table" then tonumber(gd.stats.drops) or 0 else 0
+			if inv.secs >= I.Stay and drops - (tonumber(inv.d0) or 0) >= I.MinDrops then
 				pay(p, inv)
 			end
 		end

@@ -221,7 +221,7 @@ function Motion.lineRings(floor: number, x: number, t: number, a: { [string]: an
 	local out = {}
 	for k = floor, 1, -1 do
 		local tk = t + arrive(floor, k)
-		if Motion.ringHit(a, k, tk, x, reach) then
+		if Motion.ringHit(a, k, tk, x, (reach or 0) + (if k == floor then Config.HomeRing.Catch else 0)) then
 			table.insert(out, k)
 		end
 	end
