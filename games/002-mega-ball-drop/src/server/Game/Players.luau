@@ -333,7 +333,6 @@ function Players.onJoin(h: any)
 	Players.setAttr(p, "TopFloor", owned)
 	Players.setAttr(p, "OwnedFloor", owned)
 	Players.setAttr(p, "Supersize", if d then d.supersize or 0 else 0)
-	Players.setAttr(p, "SupersizeTier", if d then d.supersize or 0 else 0) -- public: the over-head tag (unlimited)
 	Players.setAttr(p, "BallTier", math.min(if d then d.supersize or 0 else 0, Config.Supersize.MaxTier))
 	local Shop = Ctx.Kit.Shop
 	if Shop and Shop.enabled() then

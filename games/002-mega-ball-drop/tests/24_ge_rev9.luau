@@ -111,7 +111,7 @@ test("Rooftop Rush (QA-28): Bumpers take every free slot of the short shaft", fu
 	expect(n >= 4, "at least 4 Bumpers, got " .. n)
 end)
 
-test("Supersize UNLIMITED: cost monotonic, finite, <= 2^52; bonus grows; tier 6+ works; public SupersizeTier", function()
+test("Supersize UNLIMITED: cost monotonic, finite, <= 2^52; bonus grows; tier 6+ works; public Supersize attribute", function()
 	local prev = 0
 	for S = 0, 200 do
 		local c = Formula.supersizeCost(S)
@@ -127,7 +127,7 @@ test("Supersize UNLIMITED: cost monotonic, finite, <= 2^52; bonus grows; tier 6+
 	T.grant(h, Formula.supersizeCost(T.data(h).supersize))
 	local r = T.supersize(h, true)
 	expect(r.ok and r.level == Config.Supersize.MaxTier + 3, "past MaxTier: " .. tostring(r.reason))
-	expect(Kit.Handles.getAttr(h, "SupersizeTier") == r.level and Kit.Handles.getAttr(h, "Supersize") == r.level, "SupersizeTier")
+	expect(Kit.Handles.getAttr(h, "Supersize") == r.level, "Supersize attribute = tier")
 	expect(Kit.Handles.getAttr(h, "BallTier") == Config.Supersize.MaxTier, "BallTier colour capped")
 	expect(Kit.Handles.getAttr(h, "OwnedFloor") == 10, "OwnedFloor")
 	noErrors()
