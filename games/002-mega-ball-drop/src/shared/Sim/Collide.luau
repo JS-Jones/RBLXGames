@@ -5,7 +5,9 @@
 	Sim/Collide: collision primitives and the broadphase for the 2D drop sim (adapted from 001's Sim/Collide:
 	capsules and circles only, no flippers or arcs). Owner: gameplay-engineer. Pure: no services.
 
-	Collide.compile(layout): Broadphase        flat collider records from Layout.Pegs / Kickers / Walls + a uniform grid
+	Collide.compile(layout): Broadphase        flat collider records from Layout.Pegs (slots: pegs and rev 8 elements,
+	                                           circles or capsules; `gone` slots skipped) / Kickers / Walls + a uniform grid
+	Rec.el: element code (Collide.El), Rec.pts, Rec.dir, Rec.trig (Portal / Vortex: no collision), Rec.ex / Rec.ey (exit)
 	Collide.candidates(bp, x, y): { Rec }      every static collider within MaxReach of (x, y)
 	Collide.recDistance(rec, x, y): (dist, nx, ny)   signed distance to the collider SURFACE + the unit normal
 	Collide.capsule(ax, ay, bx, by, r, x, y): (dist, nx, ny)   the same for an ad-hoc capsule (the moving cup walls)
@@ -30,6 +32,12 @@ export type Rec = {
 	maxx: number,
 	miny: number,
 	maxy: number,
+	el: number,
+	pts: number,
+	dir: number,
+	trig: boolean,
+	ex: number,
+	ey: number,
 }
 
 export type Broadphase = {
@@ -44,6 +52,7 @@ export type Broadphase = {
 
 Collide.MaxReach = 4
 Collide.Kind = { Peg = 1, Kicker = 2, Wall = 3, Divider = 4, Floor = 5 }
+Collide.El = { Peg = 0, Bumper = 1, Spinner = 2, BouncePad = 3, GoldPeg = 4, Splitter = 5, Portal = 6, CometPeg = 7, Vortex = 8 }
 local EMPTY: { Rec } = {}
 
 local function capsuleRec(id: number, kind: number, e: number, ax: number, ay: number, bx: number, by: number, r: number): Rec
@@ -63,28 +72,55 @@ local function capsuleRec(id: number, kind: number, e: number, ax: number, ay: n
 		maxx = math.max(ax, bx) + r,
 		miny = math.min(ay, by) - r,
 		maxy = math.max(ay, by) + r,
+		el = 0,
+		pts = 1,
+		dir = 1,
+		trig = false,
+		ex = 0,
+		ey = 0,
 	}
 end
 
 function Collide.compile(layout: any, restitution: { [string]: number }): Broadphase
 	local recs: { Rec } = {}
 	for _, p in layout.Pegs do
-		local r: Rec = {
-			t = 2,
-			id = p.id,
-			kind = 1,
-			e = restitution.Peg,
-			ax = p.x,
-			ay = p.y,
-			dx = 0,
-			dy = 0,
-			len2 = 0,
-			r = p.r,
-			minx = p.x - p.r,
-			maxx = p.x + p.r,
-			miny = p.y - p.r,
-			maxy = p.y + p.r,
-		}
+		if p.gone then
+			continue
+		end
+		local r: Rec
+		if p.shape == "capsule" then
+			r = capsuleRec(p.id, 1, restitution.Peg, p.ax, p.ay, p.bx, p.by, p.r)
+		else
+			r = {
+				t = 2,
+				id = p.id,
+				kind = 1,
+				e = restitution.Peg,
+				ax = p.x,
+				ay = p.y,
+				dx = 0,
+				dy = 0,
+				len2 = 0,
+				r = p.r,
+				minx = p.x - p.r,
+				maxx = p.x + p.r,
+				miny = p.y - p.r,
+				maxy = p.y + p.r,
+				el = 0,
+				pts = 1,
+				dir = 1,
+				trig = false,
+				ex = 0,
+				ey = 0,
+			}
+		end
+		r.el = Collide.El[p.el or "Peg"] or 0
+		r.pts = p.pts or 1
+		r.dir = p.dir or 1
+		r.trig = p.trig == true
+		if p.exit then
+			r.ex, r.ey = p.exit.x, p.exit.y
+		end
 		table.insert(recs, r)
 	end
 	for _, k in layout.Kickers do

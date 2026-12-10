@@ -16,7 +16,19 @@
 		100 + k missed). Markers never start a segment, so they can be re-scored without touching the path.
 	Sim.rescore(path, t0, machine, reach): BallPath   a copy with every RingPass re-tested against `machine`
 	Sim.compiled(layout, cfg): Collide.Broadphase      cached per layout table
-	Sim.Kinds   { Spawn 1, Peg 2, Wall 3, Kicker 4, RingPass 5, CupRim 6, Jackpot 7, Land 8, Nudge 9, Settle 10, Key 11, Cruise 12 }
+	Sim.Kinds   { Spawn 1, Peg 2, Wall 3, Kicker 4, RingPass 5, CupRim 6, Jackpot 7, Land 8, Nudge 9, Settle 10, Key 11, Cruise 12,
+	              rev 8 elements (id = the slot id): Bumper 13, Spinner 14, BouncePad 15, Split 16, Portal 17, CometPeg 18,
+	              VortexIn 19 (HOLD: the ball stays at x, y until VortexOut), VortexOut 20, GoldPeg 21 }
+	rev 8 elements (Layout slots, Config.Elements; all static, no clock): Bumper = fixed-speed kick along the normal;
+		Spinner = sideways fling (dir); BouncePad = launch (dir x Vx, Vy); GoldPeg / CometPeg = pegs (Comet: x Mult once);
+		Splitter = once per ball, never on a child: path.split = the child's start snapshot (vx mirrored; inherits pts,
+		hits, rings, ringMask, home, comet); Portal = trigger: the centre within r -> teleport below the exit (velocity
+		kept, one Portal event at the exit, rings jumped over count as missed); Vortex = trigger: VortexIn at the centre,
+		hold Hold s, VortexOut below it at Release studs/s down. Points: path.pts (sum of slot pts per counted hit).
+	Home ring: threading ring k == floor sets path.home (Formula: x HomeRing.Mult). A scripted element kicks one ball at
+	most Elements.MaxKicks times (separate contacts >= 0.15 s apart), then bounces it like a peg (no endless loops).
+	DropParams.from (a Splitter child): { t, x, y, vx, vy, pts, hits, rings, ringMask, home, comet, id } -> the path starts
+		at t with a Split event (id = the splitter) and never splits again (path.child = true).
 
 	DropParams = { floor, x, t0, seed, reach?, machine? (workspace-style attrs; nil = defaults), jackpot? (this ball
 		is the jackpot ball: the cup collides with it and its opening catches it), steer? }
@@ -33,8 +45,17 @@ local Motion = require(script.Parent.Motion)
 
 local Sim = {}
 
-Sim.Kinds = { Spawn = 1, Peg = 2, Wall = 3, Kicker = 4, RingPass = 5, CupRim = 6, Jackpot = 7, Land = 8, Nudge = 9, Settle = 10, Key = 11, Cruise = 12 }
+Sim.Kinds = {
+	Spawn = 1, Peg = 2, Wall = 3, Kicker = 4, RingPass = 5, CupRim = 6, Jackpot = 7, Land = 8, Nudge = 9, Settle = 10, Key = 11, Cruise = 12,
+	Bumper = 13, Spinner = 14, BouncePad = 15, Split = 16, Portal = 17, CometPeg = 18, VortexIn = 19, VortexOut = 20, GoldPeg = 21,
+}
 local K = Sim.Kinds
+local EL = Collide.El
+-- Collide.El code -> the event kind of a counted hit
+local EL_KIND = {
+	[EL.Peg] = K.Peg, [EL.Bumper] = K.Bumper, [EL.Spinner] = K.Spinner, [EL.BouncePad] = K.BouncePad,
+	[EL.GoldPeg] = K.GoldPeg, [EL.Splitter] = K.Split, [EL.CometPeg] = K.CometPeg,
+}
 Sim.MissBase = 100
 
 export type PathEvent = Motion.PathEvent
@@ -48,6 +69,7 @@ export type DropParams = {
 	machine: { [string]: any }?,
 	jackpot: boolean?,
 	steer: Steer?,
+	from: { [string]: any }?,
 }
 export type BallPath = {
 	events: { PathEvent },
@@ -65,6 +87,12 @@ export type BallPath = {
 	out: boolean,
 	rimT: number,
 	cruise: number,
+	pts: number,
+	comet: boolean,
+	home: boolean,
+	child: boolean,
+	floor: number,
+	split: { [string]: any }?,
 }
 
 local EMPTY_ATTRS: { [string]: any } = {}
@@ -114,12 +142,17 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		ringY[k] = layout.Rings[k].y
 	end
 
+	local from = p.from
 	local x = math.clamp(p.x, cfg.Rail.XMin, cfg.Rail.XMax)
 	local y = cfg.Floors[floor].SpawnY
 	local vx = (rng:NextNumber() * 2 - 1) * S.SpawnJitter
 	local vy = 0
 	local ax = 0
 	local t = 0
+	local E = cfg.Elements
+	if from then
+		x, y, vx, vy, t = from.x, from.y, from.vx, from.vy, from.t
+	end
 
 	local events: { PathEvent } = {}
 	local path: BallPath = {
@@ -138,7 +171,16 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		out = false,
 		rimT = 0,
 		cruise = 0,
+		pts = 0,
+		comet = false,
+		home = false,
+		child = from ~= nil,
+		floor = floor,
+		split = nil,
 	}
+	local trigUsed: { [number]: boolean } = {}
+	local kicks: { [number]: number } = {}
+	local kickT: { [number]: number } = {}
 	local analytic = true
 	local cruising = false
 	local lastEvT = 0
@@ -175,7 +217,21 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		return math.max(0.05, math.max(tf, dy / maxFall * 0.8))
 	end
 
-	emit(K.Spawn, floor)
+	if from then
+		-- a Splitter child: the parent's state at the split; rings above are behind it
+		path.pts, path.hits, path.rings, path.ringMask = from.pts or 0, from.hits or 0, from.rings or 0, from.ringMask or 0
+		path.home, path.comet = from.home == true, from.comet == true
+		for k = 1, floor do
+			ringDone[k] = ringY[k] >= y
+		end
+		lastHit[from.id] = t
+		ghost[from.id] = t + 0.2
+		lastEvT = t
+		emit(K.Split, from.id)
+	else
+		emit(K.Spawn, floor)
+	end
+	progressT = t
 
 	while true do
 		-- steering: ax changes only on SteerHz ticks
@@ -234,6 +290,9 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					ringDone[k] = true
 					if Motion.ringHit(m, k, t0 + t, x, reach) then
 						path.rings += 1
+						if k == floor then
+							path.home = true
+						end
 						path.ringMask = bit32.bor(path.ringMask, bit32.lshift(1, k - 1))
 						marker(k)
 					else
@@ -257,11 +316,19 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		local bestRec: Collide.Rec? = nil
 		local bestNy = 0
 		local cupHit = false
+		local trig: Collide.Rec? = nil
 		local cands = candidates(bp, x, y)
 		for _ = 1, 2 do
 			for i = 1, #cands do
 				local rec = cands[i]
 				local d, nx, ny = recDistance(rec, x, y)
+				if rec.trig then
+					-- Portal / Vortex: no collision; the ball's centre inside the ring/disc triggers it (once per ball)
+					if d <= 0 and not trigUsed[rec.id] then
+						trig = rec
+					end
+					continue
+				end
 				local pen = R - d
 				local g = ghost[rec.id]
 				if g then
@@ -295,6 +362,26 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 							local vn2 = vx * nx + vy * ny
 							local tx, ty = vx - vn2 * nx, vy - vn2 * ny
 							vx, vy = vn2 * nx + tx * pegKeep, vn2 * ny + ty * pegKeep
+						end
+						-- rev 8 scripted elements: a fixed response replaces the bounce (deterministic, no clock)
+						local el = rec.el
+						local scripted = el == EL.Bumper or el == EL.Spinner or el == EL.BouncePad
+						if scripted then
+							local lt = kickT[rec.id]
+							if lt == nil or t - lt > 0.15 then
+								kicks[rec.id] = (kicks[rec.id] or 0) + 1
+							end
+							kickT[rec.id] = t
+							if kicks[rec.id] > E.MaxKicks then
+								el = EL.Peg
+							end
+						end
+						if el == EL.Bumper then
+							vx, vy = nx * E.Bumper.Speed, ny * E.Bumper.Speed
+						elseif el == EL.Spinner then
+							vx, vy = rec.dir * E.Spinner.Kick, math.max(vy, E.Spinner.Up)
+						elseif el == EL.BouncePad then
+							vx, vy = rec.dir * E.BouncePad.Vx, E.BouncePad.Vy
 						end
 						if -vn > bestVn then
 							bestVn = -vn
@@ -341,6 +428,40 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			end
 		end
 
+		if trig then
+			local rec = trig :: Collide.Rec
+			trigUsed[rec.id] = true
+			path.hits += 1
+			path.pts += rec.pts
+			local oldY = y
+			if rec.el == EL.Portal then
+				-- teleport just below the exit (velocity kept)
+				x, y = rec.ex, rec.ey - (R + 1.2)
+				vy = math.min(vy, -2)
+				emit(K.Portal, rec.id)
+			else
+				-- Vortex: hold at the centre, then release straight down below the disc
+				local V = E.Vortex
+				x, y, vx, vy, ax = rec.ax, rec.ay, 0, 0, 0
+				emit(K.VortexIn, rec.id)
+				t += V.Hold
+				y = rec.ay - (rec.r + R + 0.6)
+				vy = -V.Release
+				emit(K.VortexOut, rec.id)
+			end
+			-- rings jumped over count as missed
+			for k = 1, floor do
+				if not ringDone[k] and ringY[k] < oldY and ringY[k] >= y then
+					ringDone[k] = true
+					marker(Sim.MissBase + k)
+				end
+			end
+			cruising = false
+			freeSteps = 0
+			progressT = t
+			minY = math.min(minY, y)
+			continue
+		end
 		if contact then
 			cruising = false
 		end
@@ -357,7 +478,8 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			local rec = bestRec :: Collide.Rec
 			local kind = K.Wall
 			if rec.kind == 1 or rec.kind == 2 then
-				if rec.kind == 1 then
+				local scripted = rec.el == EL.Bumper or rec.el == EL.Spinner or rec.el == EL.BouncePad
+				if rec.kind == 1 and not scripted then
 					if bestNy > split.MinNy then
 						local side = if rng:NextNumber() < 0.5 then -1 else 1
 						if y > split.ShaftAbove then
@@ -379,7 +501,20 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 				if last == nil or t - last >= S.HitCooldown then
 					lastHit[rec.id] = t
 					path.hits += 1
-					kind = if rec.kind == 1 then K.Peg else K.Kicker
+					path.pts += rec.pts
+					kind = if rec.kind == 1 then (EL_KIND[rec.el] or K.Peg) else K.Kicker
+					if rec.el == EL.CometPeg then
+						path.comet = true
+					elseif rec.el == EL.Splitter then
+						if path.child or path.split ~= nil or not cfg.Split then
+							kind = K.Peg -- a spent splitter (once per ball, never on a child) is a plain peg
+						else
+							path.split = {
+								t = t, x = x, y = y, vx = -vx, vy = vy, id = rec.id, pts = path.pts, hits = path.hits,
+								rings = path.rings, ringMask = path.ringMask, home = path.home, comet = path.comet,
+							}
+						end
+					end
 				end
 			end
 			emit(kind, rec.id)
@@ -454,6 +589,7 @@ function Sim.rescore(path: BallPath, t0: number, machine: { [string]: any }, rea
 	local evs = table.create(#path.events)
 	out.rings = 0
 	out.ringMask = 0
+	out.home = false
 	for i, e in path.events do
 		if e.kind == K.RingPass then
 			local k = if e.id > Sim.MissBase then e.id - Sim.MissBase else e.id
@@ -463,6 +599,9 @@ function Sim.rescore(path: BallPath, t0: number, machine: { [string]: any }, rea
 			if hit then
 				out.rings += 1
 				out.ringMask = bit32.bor(out.ringMask, bit32.lshift(1, k - 1))
+				if k == path.floor then
+					out.home = true
+				end
 			end
 			evs[i] = ne
 		else

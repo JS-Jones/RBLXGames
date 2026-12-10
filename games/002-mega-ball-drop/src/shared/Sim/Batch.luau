@@ -4,14 +4,18 @@
 	Game.SimulateDrops wraps Batch.drops; tests call these directly (they need only ReplicatedStorage.Shared).
 
 	Batch.drops(n, o): Stats      n single balls. o = { floor, x? (nil = uniform -50..50), seed?, reach?, golden? }
-		-> { n, avgBin, binHist, avgHits, avgRings, ringRate = { [k]: rate }, gold, nearMiss, avgFall, p95Fall,
-		     maxFall, avgEvents, maxEvents, nudges, settles, outs, msPerBall, bytesPerBall, avgCruise }
+		-> { n, avgBin, binHist, avgHits, avgRings, ringRate = { [k]: rate }, gold, nearMiss, avgFall, p50Fall, p95Fall,
+		     maxFall, avgEvents, p95Events, p99Events, maxEvents, nudges, settles, outs, msPerBall, bytesPerBall,
+		     avgCruise, homeRate, splitRate, elementHits = { [kind]: count } }
 	Batch.trips(n, o): TripStats  n whole drops on a moving rail. o = { floor, policy = "now" | "line", balls? (N, default 24),
 		seed?, reach?, golden?, upgrades? = { ballValue, pegBonus, binPower }, rate? (balls/s, default Config.Pour.Rate),
 		pause? (default Config.Pour.PauseRail: the rail stops while pouring, every ball drops from the start x) }
 		"now": pour at a random rail moment. "line": ride up to one leg (7.1 s) and pour at the first moment with
-		the most rings under the drop line (Motion.lineRings). One jackpot roll per drop (contract §1.5, counted, not steered).
-		-> { n, avgPay, avgPayNoJackpot, avgRings, maxRings, goldRate, jackpots, avgWait, avgLineRings }
+		the most rings under the drop line (Motion.lineRings). "home" (rev 8): within half a leg, start the sweep so the most
+		balls cross the home ring's lane. One jackpot roll per drop (contract §1.5, counted, not steered).
+		rev 8 options: railSpeed?, split? (simulate Splitter children and add their pay).
+		-> { n, avgPay, avgPayNoJackpot, avgRings, maxRings, goldRate, jackpots, avgWait, avgLineRings, homeRate, children }
+	Batch.arriveCached(floor): number   s from release to the home ring (Config.Fall.Arrive, else measured once)
 	Batch.measureArrive(floor, n, seed?): { number }   mean s from release to each ring's y, top ring first
 ]]
 
@@ -38,6 +42,8 @@ function Batch.drops(n: number, o: { [string]: any }): { [string]: any }
 	local hist = table.create(11, 0)
 	local ringHits = table.create(floor, 0)
 	local falls = table.create(n)
+	local evCounts = table.create(n)
+	local homes, splits, elHits = 0, 0, {} :: { [number]: number }
 	local s: { [string]: any } = { n = n, avgBin = 0, avgHits = 0, avgRings = 0, gold = 0, nearMiss = 0, avgFall = 0, maxFall = 0,
 		avgEvents = 0, maxEvents = 0, nudges = 0, settles = 0, outs = 0, avgCruise = 0, bytesPerBall = 0 }
 	local bytes = 0
@@ -71,6 +77,18 @@ function Batch.drops(n: number, o: { [string]: any }): { [string]: any }
 		falls[i] = path.landT
 		s.maxFall = math.max(s.maxFall, path.landT)
 		s.avgEvents += #path.events
+		evCounts[i] = #path.events
+		if path.home then
+			homes += 1
+		end
+		if path.split then
+			splits += 1
+		end
+		for _, e in path.events do
+			if e.kind >= 13 then
+				elHits[e.kind] = (elHits[e.kind] or 0) + 1
+			end
+		end
 		s.maxEvents = math.max(s.maxEvents, #path.events)
 		s.nudges += path.nudges
 		s.avgCruise += path.cruise
@@ -80,7 +98,10 @@ function Batch.drops(n: number, o: { [string]: any }): { [string]: any }
 		if path.out then
 			s.outs += 1
 		end
-		bytes += Wire.Header + Wire.Event * #path.events
+		bytes += Wire.Header
+		for _, e in path.events do
+			bytes += Wire.eventBytes(e)
+		end
 	end
 	s.msPerBall = (os.clock() - clock) * 1000 / n
 	s.avgBin /= n
@@ -92,6 +113,13 @@ function Batch.drops(n: number, o: { [string]: any }): { [string]: any }
 	s.bytesPerBall = bytes / n
 	table.sort(falls)
 	s.p95Fall = falls[math.max(1, math.floor(n * 0.95))]
+	s.p50Fall = falls[math.max(1, math.floor(n * 0.5))]
+	table.sort(evCounts)
+	s.p95Events = evCounts[math.max(1, math.floor(n * 0.95))]
+	s.p99Events = evCounts[math.max(1, math.floor(n * 0.99))]
+	s.homeRate = homes / n
+	s.splitRate = splits / n
+	s.elementHits = elHits
 	s.binHist = hist
 	local rate = {}
 	for k = 1, floor do
@@ -110,9 +138,18 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 	local weights = Formula.weights(o.balls or Config.Pour.Reps)
 	local pause = if o.pause == nil then Config.Pour.PauseRail else o.pause
 	local R = Config.Rail
-	local leg = (R.XMax - R.XMin) / R.Speed
+	local railSpeed = o.railSpeed or R.Speed
+	local leg = (R.XMax - R.XMin) / railSpeed
+	local rate = o.rate or Config.Pour.Rate
+	local function railAt(x0: number, dir: number, dt: number): number
+		local x = Motion.pingPong(x0, dir, railSpeed, dt, R.XMin, R.XMax)
+		return x
+	end
+	local arriveHome = Batch.arriveCached(floor)
+	local reachHome = Config.Rings.Radius + (o.reach or 0)
+	local splitOn = o.split == true
 	local s: { [string]: any } = { n = n, avgPay = 0, avgPayNoJackpot = 0, avgRings = 0, maxRings = 0, goldRate = 0, jackpots = 0,
-		avgWait = 0, avgLineRings = 0 }
+		avgWait = 0, avgLineRings = 0, homeRate = 0, children = 0 }
 	local balls = 0
 	for _ = 1, n do
 		local t0 = rng:NextNumber() * 3600
@@ -131,31 +168,71 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 			end
 			start = bestT
 			s.avgLineRings += best
+		elseif policy == "home" then
+			-- rev 8 aim: within half a leg, start the sweep so the most balls of the pour cross the HOME ring's lane
+			-- (where the ring under your deck will be when each ball gets there)
+			local best, bestT = -1, t0
+			local t = t0
+			while t <= t0 + leg / 2 do
+				local c = 0
+				for i = 1, #weights do
+					local tr = t + (i - 1) / rate
+					local xr = railAt(x0, dir, (if pause then t else tr) - t0)
+					local rx = Motion.ringX(floor, Motion.tau(m, tr + arriveHome))
+					if math.abs(xr - rx) <= reachHome then
+						c += 1
+					end
+				end
+				if c > best then
+					best, bestT = c, t
+				end
+				t += 0.1
+			end
+			start = bestT
+			s.avgLineRings += best
 		end
 		s.avgWait += start - t0
 		local u = rng:NextNumber()
 		local won = false
 		local pay = 0
 		for i, w in weights do
-			local tr = start + (i - 1) / (o.rate or Config.Pour.Rate)
+			local tr = start + (i - 1) / rate
 			local path = Sim.drop(Layout, Config, {
 				floor = floor,
-				x = Motion.railX(x0, dir, (if pause then start else tr) - t0),
+				x = railAt(x0, dir, (if pause then start else tr) - t0),
 				t0 = tr,
 				seed = rng:NextInteger(1, 2 ^ 30),
 				reach = o.reach,
 				machine = m,
 			})
+			if path.home then
+				s.homeRate += 1
+			end
 			local c = {
 				ballValue = up.ballValue or 1,
 				pegValue = up.pegBonus or 1,
 				hits = path.hits,
+				pts = path.pts,
+				home = path.home,
+				comet = path.comet,
 				bin = path.bin,
 				binPower = up.binPower or 1,
 				floor = floor,
 				rings = path.rings,
 				weight = w,
 			}
+			local split = path.split
+			if splitOn and split then
+				local child = Sim.drop(Layout, Config, {
+					floor = floor, x = split.x, t0 = tr, seed = rng:NextInteger(1, 2 ^ 30), reach = o.reach, machine = m, from = split,
+				})
+				s.children += 1
+				pay += Formula.ballPay({
+					ballValue = up.ballValue or 1, pegValue = up.pegBonus or 1, hits = child.hits, pts = child.pts,
+					home = child.home, comet = child.comet, bin = child.bin, binPower = up.binPower or 1, floor = floor,
+					rings = child.rings, weight = w,
+				})
+			end
 			local jp = 1
 			if o.golden then
 				jp = Config.Jackpot.Golden
@@ -184,7 +261,23 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 	s.avgLineRings /= n
 	s.avgRings /= balls
 	s.goldRate /= balls
+	s.homeRate /= balls
 	return s
+end
+
+local arriveCache: { [number]: number } = {}
+-- mean s from release to the floor's OWN ring (the home ring); the measured table if present
+function Batch.arriveCached(floor: number): number
+	local row = Config.Fall.Arrive[floor]
+	if row and row[1] then
+		return row[1]
+	end
+	local v = arriveCache[floor]
+	if not v then
+		v = Batch.measureArrive(floor, 200, 11)[1]
+		arriveCache[floor] = v
+	end
+	return v
 end
 
 function Batch.measureArrive(floor: number, n: number, seed: number?): { number }

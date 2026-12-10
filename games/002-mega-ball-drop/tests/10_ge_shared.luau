@@ -10,9 +10,13 @@ local Sim = require(RS.Shared.Sim)
 local Batch = require(RS.Shared.Sim.Batch)
 local Collide = require(RS.Shared.Sim.Collide)
 
-test("layout: 148 pegs, 24 kickers, 10 rings mid-gap, 10 decks", function()
-	expect(#Layout.Pegs == 148, "pegs " .. #Layout.Pegs)
-	expect(#Layout.Kickers == 24, "kickers " .. #Layout.Kickers)
+test("layout rev 8: 31 rows every 8 studs, rings mid-gap, 10 decks", function()
+	expect(Layout.PegRows == 31 and #Layout.Pegs >= 280, ("rows %d slots %d"):format(Layout.PegRows, #Layout.Pegs))
+	for r = 2, Layout.PegRows do
+		local gap = Layout.RowY[r] - Layout.RowY[r - 1]
+		expect(gap >= 8 - 1e-9 and gap <= 10 + 1e-9, ("row gap %d: %.1f"):format(r, gap))
+	end
+	expect(#Layout.Kickers >= 8, "kickers " .. #Layout.Kickers)
 	expect(#Layout.Rings == 10 and #Layout.Decks == 10, "rings/decks")
 	for _, r in Layout.Rings do
 		for _, p in Layout.Pegs do
@@ -22,7 +26,7 @@ test("layout: 148 pegs, 24 kickers, 10 rings mid-gap, 10 decks", function()
 	for k = 1, 10 do
 		expect(Layout.Rings[k].y < Config.Floors[k].SpawnY - 3, "ring above its floor's spawn " .. k)
 	end
-	expect(Layout.padPos(-1, 0) ~= nil and Layout.padPos(1, 10) ~= nil and #Layout.Stations == 12, "pads/stations")
+	expect(Layout.padPos(-1, 0) ~= nil and Layout.padPos(1, 10) ~= nil, "landing points (Carpet)")
 end)
 
 test("spawn: no floor spawn overlaps a collider (floors 1-10, x -50..50)", function()
@@ -32,6 +36,12 @@ test("spawn: no floor spawn overlaps a collider (floors 1-10, x -50..50)", funct
 		local y = Config.Floors[f].SpawnY
 		for x = -50, 50 do
 			for _, rec in bp.recs do
+				if rec.trig then
+					-- Portal / Vortex: triggers fire only with the centre inside; the spawn centre must stay outside
+					local d = Collide.recDistance(rec, x, y)
+					expect(d > 0.5, ("floor %d x %d inside trigger %d"):format(f, x, rec.id))
+					continue
+				end
 				local dist = Collide.recDistance(rec, x, y)
 				worst = math.min(worst, dist - Config.Ball.Radius)
 				expect(dist >= Config.Ball.Radius, ("floor %d x %d overlaps %d"):format(f, x, rec.id))
@@ -62,7 +72,7 @@ for floor = 1, 10 do
 			expect(c.avgBin >= 8 and c.avgBin <= 14, ("avg bin at x 0 %.2f outside 8-14 (M1 band)"):format(c.avgBin))
 		end
 		if floor == 10 then
-			expect(r.p95Fall <= 10, ("p95 fall %.2f s > 10"):format(r.p95Fall))
+			expect(r.p95Fall <= 16, ("p95 fall %.2f s > 16 (rev 8 dense shafts)"):format(r.p95Fall))
 			expect(r.msPerBall <= 4, ("%.2f ms/ball"):format(r.msPerBall))
 		end
 	end)
@@ -92,7 +102,9 @@ test("wire + replay: round trip at t0 ~1.8e9, sample continuity, Cruise", functi
 			-- continuity: just before each state event, the replayed position is close to the event's position
 			for j = 2, #back.events do
 				local e = back.events[j]
-				if e.kind ~= Sim.Kinds.RingPass and e.t > back.events[j - 1].t + 1e-3 then
+				local K = Sim.Kinds
+				local jump = e.kind == K.Portal or e.kind == K.VortexIn or e.kind == K.VortexOut -- intended teleports
+				if e.kind ~= K.RingPass and not jump and e.t > back.events[j - 1].t + 1e-3 then
 					local x, y = Motion.sample(back, t0 + e.t - 1e-4)
 					worstJump = math.max(worstJump, math.sqrt((x - e.x) ^ 2 + (y - e.y) ^ 2))
 				end
@@ -116,7 +128,7 @@ test("formula: pay, weights, jackpot p, split, costs, training", function()
 		for _, v in w do
 			sum += v
 		end
-		expect(sum == N and #w == math.min(N, 24), "weights " .. N)
+		expect(sum == N and #w == math.min(N, Config.Pour.Reps), "weights " .. N)
 	end
 	local J = Config.Jackpot
 	expect(Formula.jackpotP(0) == 0 and Formula.jackpotP(1) == J.Per and Formula.jackpotP(20) == J.Cap and Formula.jackpotP(20, 4) == J.CapBoosted, "jackpotP")

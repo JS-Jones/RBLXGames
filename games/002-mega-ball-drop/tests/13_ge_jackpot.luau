@@ -89,7 +89,7 @@ test("weighted pay: 24 reps x w within 5% of 200 individual balls (common seeds)
 	end
 end)
 
-test("fall bands: rim time leaves room for the dash; top floor p95 <= 10 s", function()
+test("fall bands: rim time leaves room for the dash; top floor p95 <= 16 s (rev 8)", function()
 	local prev = 0
 	for _, floor in { 1, 2, 4, 7, 10 } do
 		task.wait()
@@ -101,7 +101,7 @@ test("fall bands: rim time leaves room for the dash; top floor p95 <= 10 s", fun
 			expect(r.avgFall >= 1.5 and r.avgFall <= 6, ("Low avg fall %.2f outside 1.5-6"):format(r.avgFall))
 		end
 		if floor == 10 then
-			expect(r.p95Fall <= 10, ("p95 %.2f"):format(r.p95Fall))
+			expect(r.p95Fall <= 16, ("p95 %.2f"):format(r.p95Fall))
 		end
 	end
 end)

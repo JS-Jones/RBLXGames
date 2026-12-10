@@ -1,14 +1,20 @@
 --!strict
 --[[
 	Layout rev 4: all machine and plaza geometry as data (owner: gameplay-engineer; contract §5-§6). Pure.
-	FROZEN for 4B (contract §12 step 1): the world-builder builds the tower against these numbers.
+	FROZEN again for rev 8 (2026-12-10, after the step-2 measurements): the world-builder builds the tower, the dense
+	shaft rows and the element slots against these numbers.
 	Coordinates are WORLD space. The board is the plane z = Board.Z; board x = world X, board y = world Y.
 
 	Layout.Board        { XMin, XMax, YMin, YMax, Z, ZBack, ZGlass }
-	Layout.Pegs         { { id, row, col, x, y, r } }   148 pegs, id = row * 100 + col, rows numbered FROM THE BOTTOM:
-	                    rows 1-8 the bottom board (y 14..70), rows 9-24 the shafts (floor k: rows 2k+3 / 2k+4)
-	Layout.PegById      { [id]: peg }                  Layout.PegRows = 24
-	Layout.Kickers      { { id, ax, ay, bx, by, r } }   24 capsules, ids 9001+ (scored like pegs)
+	Layout.Pegs         { Slot }  rev 8: 31 rows every 8 studs (bottom 1-8 at y 14..70, then 80, 88, then Y_j + 1/9/17 for
+	                    j = 3..9), id = row * 100 + col, rows numbered FROM THE BOTTOM. A slot holds a peg or an element:
+	                    Slot = { id, row, col, x, y, r, el ("Peg" | "Bumper" | "Spinner" | "BouncePad" | "GoldPeg" |
+	                    "Splitter" | "Portal" | "CometPeg" | "Vortex"), pts, shaft (floor whose shaft it is in; 0 = bottom),
+	                    shape ("circle" | "capsule": ax, ay, bx, by), dir (+-1: Spinner / BouncePad kick side), trig (Portal,
+	                    Vortex: no collision), exit ({ x, y } Portal exit), gone (a slot cleared around a Vortex: skip) }
+	Layout.PegById      { [id]: slot }   Layout.PegRows   Layout.RowY   Layout.ShaftRows { [floor]: { row } }
+	Layout.Elements     { [el]: { slot } } (every non-peg slot, by element)
+	Layout.Kickers      { { id, ax, ay, bx, by, r } }   side capsules on every 9-peg row, ids 9001+ (scored like pegs)
 	Layout.Walls        side walls, floor and bin dividers (ids 9500+, never score)
 	Layout.Bins         { { index, x, x0, x1 } }        Layout.binAt(x): number
 	Layout.Rings        { { k, y } }                    ring centre heights (Golden 34, Emerald 58, then Y - 11)
@@ -32,7 +38,26 @@ local Layout = {}
 
 Layout.Board = { XMin = -55, XMax = 55, YMin = 0, YMax = 272, Z = -60, ZBack = -63, ZGlass = -57 }
 
-export type Peg = { id: number, row: number, col: number, x: number, y: number, r: number }
+export type Peg = {
+	id: number,
+	row: number,
+	col: number,
+	x: number,
+	y: number,
+	r: number,
+	el: string?,
+	pts: number?,
+	shaft: number?,
+	shape: string?,
+	ax: number?,
+	ay: number?,
+	bx: number?,
+	by: number?,
+	dir: number?,
+	trig: boolean?,
+	exit: { x: number, y: number }?,
+	gone: boolean?,
+}
 export type Capsule = { id: number, ax: number, ay: number, bx: number, by: number, r: number, kind: string }
 
 local pegs: { Peg } = {}
@@ -51,13 +76,154 @@ for row = 1, 8 do
 	local odd = row % 2 == 1
 	addRow(row, 14 + 8 * (row - 1), if odd then -45 else -40, 10, if odd then 10 else 9)
 end
--- shafts: floor k (3..10): lower row Y - 17 (x -40..40 step 20, 5 pegs), upper row Y - 5 (x -30..30, 4 pegs)
+-- shafts (rev 8, same density as the bottom board): rows every 8 studs, clear of each ring band (+-4) and of every
+-- spawn (>= 4 from Floors[k].SpawnY)
 local SH = Config.Shaft
-for k = 3, Config.FloorCount do
-	local y = Config.Floors[k].Y
-	addRow(2 * k + 3, y - SH.Lower, -40, SH.Step, 5)
-	addRow(2 * k + 4, y - SH.Upper, -30, SH.Step, 4)
+local shaftRows: { [number]: { number } } = {}
+local nRow = 8
+local function shaftRow(floor: number, y: number)
+	nRow += 1
+	local odd = nRow % 2 == 1
+	addRow(nRow, y, if odd then -45 else -40, 10, if odd then 10 else 9)
+	shaftRows[floor] = shaftRows[floor] or {}
+	table.insert(shaftRows[floor], nRow)
 end
+for _, y in SH.Low do
+	shaftRow(3, y)
+end
+for j = 3, Config.FloorCount - 1 do
+	for _, dy in SH.Rows do
+		shaftRow(j + 1, Config.Floors[j].Y + dy)
+	end
+end
+Layout.ShaftRows = shaftRows
+
+-- Elements (gdd §8): deterministic slot patterns (no RNG). Floor k's shaft: Share of its slots hold its New element,
+-- MixShare hold earlier elements (not Portal / Vortex). Portals: 2 pairs per portal shaft, entry in the middle row,
+-- exit in the lowest row (below the entry, above nothing that matters: rings sit above the middle row). Vortex: one,
+-- in the lowest row's centre of floor 10's shaft; the slots within 6 studs are cleared.
+local E = Config.Elements
+local ORDER = { "Bumper", "Spinner", "BouncePad", "GoldPeg", "Splitter", "Portal", "CometPeg", "Vortex" }
+local newAt: { [number]: string } = {}
+for _, el in ORDER do
+	newAt[E[el].New] = el
+end
+local elements: { [string]: { any } } = {}
+local function setEl(p: any, el: string, k: number, i: number)
+	local d = E[el]
+	p.el = el
+	p.pts = d.pts
+	p.r = d.r or p.r
+	p.dir = if (i + k) % 2 == 0 then 1 else -1
+	if el == "Spinner" then
+		p.shape = "capsule"
+		p.ax, p.ay, p.bx, p.by = p.x - d.Half, p.y, p.x + d.Half, p.y
+	elseif el == "BouncePad" then
+		p.shape = "capsule"
+		-- the wedge tilts so its low end faces the kick side
+		p.ax, p.ay = p.x - d.Half, p.y + p.dir * d.Tilt
+		p.bx, p.by = p.x + d.Half, p.y - p.dir * d.Tilt
+	end
+	if el == "Portal" or el == "Vortex" then
+		p.trig = true
+	end
+	elements[el] = elements[el] or {}
+	table.insert(elements[el], p)
+end
+for k = 3, Config.FloorCount do
+	local rows = shaftRows[k]
+	if not rows then
+		continue
+	end
+	local new = newAt[k]
+	local slots = {}
+	for _, row in rows do
+		for _, p in pegs do
+			if p.row == row then
+				table.insert(slots, p)
+			end
+		end
+	end
+	if new == "Portal" then
+		local mid, low = rows[#rows - 1], rows[1]
+		local pairs = { { 3, 7 }, { 8, 3 } } -- (entry col in the middle row, exit col in the lowest row)
+		for i, pr in pairs do
+			local a, b = pegById[mid * 100 + pr[1]], pegById[low * 100 + pr[2]]
+			if a and b then
+				setEl(a, "Portal", k, i)
+				a.exit = { x = b.x, y = b.y }
+				b.gone = true -- the exit is a blue ring, not a collider
+				b.el = "PortalExit"
+			end
+		end
+	elseif new == "Vortex" then
+		local low = rows[1]
+		local c: any = nil
+		for _, p in slots do
+			if p.row == low and (c == nil or math.abs(p.x) < math.abs(c.x)) then
+				c = p
+			end
+		end
+		if c then
+			for _, p in slots do
+				if p ~= c and (p.x - c.x) ^ 2 + (p.y - c.y) ^ 2 < 36 then
+					p.gone = true
+				end
+			end
+			setEl(c, "Vortex", k, 0)
+		end
+	end
+	local mixFrom = {}
+	for f = 3, k - 1 do
+		local el = newAt[f]
+		if el and el ~= "Portal" and el ~= "Vortex" then
+			table.insert(mixFrom, el)
+		end
+	end
+	local placeNew = new ~= nil and new ~= "Portal" and new ~= "Vortex"
+	-- an element never overlaps a ball spawning on any floor (rails reach x +-50)
+	local function fits(p: any, el: string): boolean
+		local r = E[el].r or 0.8
+		local tilt = if el == "BouncePad" then E.BouncePad.Tilt else 0
+		for _, f in Config.Floors do
+			if math.abs(f.SpawnY - p.y) < Config.Ball.Radius + r + tilt + 0.3 then
+				return false
+			end
+		end
+		return true
+	end
+	for i, p in slots do
+		-- never at a row end (next to the walls / kickers) or right beside another element in its row (no traps)
+		local left = pegById[p.row * 100 + p.col - 1]
+		if p.el ~= nil or p.gone or math.abs(p.x) >= 40 or (left and left.el ~= nil) then
+			continue
+		end
+		local u = (i * 7 + k * 3) % 20
+		if placeNew and u < 20 * E.Share then
+			if fits(p, new :: string) then
+				setEl(p, new :: string, k, i)
+			end
+		elseif #mixFrom > 0 and (i * 11 + k * 5) % 20 < 20 * E.MixShare then
+			local el = mixFrom[(i + k) % #mixFrom + 1]
+			if fits(p, el) then
+				setEl(p, el, k, i)
+			end
+		end
+	end
+end
+for _, p in pegs :: { any } do
+	p.el = p.el or "Peg"
+	p.pts = p.pts or E.Peg.pts
+	p.shape = p.shape or "circle"
+	local shaft = 0
+	for f, rows in shaftRows do
+		if table.find(rows, p.row) then
+			shaft = f
+		end
+	end
+	p.shaft = shaft
+end
+Layout.Elements = elements
 Layout.Pegs = pegs
 Layout.PegById = pegById
 Layout.PegRows = #rowY
@@ -76,8 +242,20 @@ do
 	for row = 2, 8, 2 do
 		pair(rowY[row], 47)
 	end
-	for k = 3, Config.FloorCount do
-		pair(rowY[2 * k + 4], 49)
+	-- shafts: every 9-peg row (x -40..40) that is >= 7 studs from every spawn height (the rail reaches x +-50)
+	for row = 9, #rowY do
+		if row % 2 == 0 then
+			local y = rowY[row]
+			local clear = true
+			for _, f in Config.Floors do
+				if math.abs(f.SpawnY - y) < 7 then
+					clear = false
+				end
+			end
+			if clear then
+				pair(y, 47)
+			end
+		end
 	end
 end
 Layout.Kickers = kickers

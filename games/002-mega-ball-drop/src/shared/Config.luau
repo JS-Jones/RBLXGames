@@ -36,8 +36,10 @@ Config.Floors = {
 -- rev 4-7: the Speed level that unlocked floor k. Used ONLY by the rev 5 save migration (floorsOwned) and mirrored as
 -- Floors[k].Speed (DEPRECATED: read by older client/world code until they move to Cost; nothing on the server).
 Config.LegacyFloorSpeed = { 1, 6, 9, 12, 17, 25, 35, 44, 54, 65 }
+-- rev 8 (dense shafts): the ball spawns 5 above the deck top (overhead release) so it clears the rows at Y + 1 and
+-- Y + 9; floor 1 keeps 2.5 (between the bottom board rows 38 and 46).
 for k, f in Config.Floors :: { any } do
-	f.SpawnY = f.Y + 2.5
+	f.SpawnY = f.Y + (if k == 1 then 2.5 else 5)
 	f.Speed = Config.LegacyFloorSpeed[k]
 end
 Config.FloorCount = #Config.Floors
@@ -46,7 +48,10 @@ Config.FirstVisit = { Share = 0.25 } -- the first drop from floor k pays Share x
 Config.Decks = Config.Floors
 
 -- Ring shafts above Mid: floor k (3..10) has a lower row at Y - Lower, an upper row at Y - Upper, and its ring at Y - Ring.
-Config.Shaft = { Lower = 17, Upper = 5, Ring = 11, Step = 20 }
+-- rev 8: dense shafts. Peg rows every 8 studs like the bottom board: 80 and 88 (floor 3's shaft), then Y_j + Rows
+-- for j = 3..9 (floor j + 1's shaft); alternate rows 10 pegs (x -45..45) / 9 pegs (x -40..40). Ring k >= 3 at Y_k - Ring
+-- (= Y_(k-1) + 13, 4 studs from the rows on each side, like Golden on the bottom board).
+Config.Shaft = { Ring = 11, Rows = { 1, 9, 17 }, Low = { 80, 88 } }
 
 Config.Rail = {
 	Speed = 14, -- studs/s, ping-pong over XMin..XMax (a 7.1 s leg)
@@ -59,9 +64,9 @@ Config.Rail = {
 Config.Pour = {
 	Rate = 16, -- balls per second while DROP is held (24 reps in 1.5 s; QA twist sweep: 8/s on a moving rail never pays for timing)
 	PauseRail = true, -- the rail stops while DROP is held, so the whole pour drops from the lit line (DESIGN ISSUE raised)
-	Reps = 24, -- M = min(N, Reps) representative balls per drop
-	PerPlayer = 24, -- live balls per player
-	PerServer = 120, -- live balls per server (round robin)
+	Reps = 16, -- M = min(N, Reps) representative balls per drop (rev 8, advisor #6)
+	PerPlayer = 16, -- live parent balls per player (Splitter children have their own allowance: Split.ChildCap)
+	PerServer = 200, -- live balls per server (round robin; children included)
 	BusyAfter = 1,
 	AfkAfter = 20,
 }
@@ -87,9 +92,11 @@ Config.Sim = {
 	NoProgress = 2,
 	KeySlowAfter = 60,
 	NudgeSpeed = 12,
-	SettleAt = 14,
-	MaxEvents = 120,
+	SettleAt = 25, -- rev 8: dense floors fall longer (Wire time limit 32.7 s)
+	MaxEvents = 240, -- rev 8 (u8 nEvents <= 255)
 	FrameBudgetMs = 4,
+	BusyBudgetMs = 8, -- the sim budget while more than BusyQueue jobs are queued (advisor #6)
+	BusyQueue = 20,
 	MaxJobsPerStep = 200,
 }
 
@@ -293,19 +300,40 @@ Config.Supersize = { Base = 250e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
 Config.Fall = {
+	-- rev 8 (dense shafts, Layout frozen 2026-12-10; tests/12_ge_arrive, 200 drops per floor)
 	Arrive = {
-		{ 0.59 },
-		{ 1.06, 2.63 },
-		{ 0.53, 1.47, 3.02 },
-		{ 0.53, 0.96, 1.93, 3.44 },
-		{ 0.53, 0.96, 1.41, 2.4, 4 },
-		{ 0.53, 0.96, 1.4, 1.83, 2.83, 4.4 },
-		{ 0.53, 0.96, 1.4, 1.83, 2.27, 3.26, 4.8 },
-		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.74, 5.34 },
-		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.12, 4.09, 5.6 },
-		{ 0.53, 0.96, 1.4, 1.83, 2.27, 2.69, 3.12, 3.55, 4.48, 6.06 },
+		{ 0.58 },
+		{ 1.18, 2.76 },
+		{ 0.82, 1.96, 3.5 },
+		{ 0.88, 1.77, 2.87, 4.42 },
+		{ 0.88, 2.03, 3.04, 4.13, 5.68 },
+		{ 0.69, 1.45, 2.63, 3.71, 4.82, 6.39 },
+		{ 0.63, 1.28, 1.98, 3.13, 4.12, 5.2, 6.76 },
+		{ 0.71, 1.22, 1.88, 2.61, 3.83, 4.89, 5.95, 7.49 },
+		{ 0.71, 1.3, 1.78, 2.43, 3.11, 4.26, 5.34, 6.41, 7.96 },
+		{ 0.61, 1.26, 1.84, 2.34, 2.99, 3.68, 4.78, 5.85, 6.92, 8.5 },
 	} :: { { number } },
 }
+
+-- rev 8 floor elements (gdd §8; contract §1.1). Static colliders with scripted responses (deterministic, no clock).
+-- pts = element points (x PegValue). New = the floor whose shaft introduces it (25% of its slots); Mix = 15% of slots
+-- in higher shafts draw from earlier elements (not Portal / Vortex).
+Config.Elements = {
+	Peg = { pts = 1 },
+	Bumper = { pts = 3, New = 3, r = 1.3, Speed = 30 },
+	Spinner = { pts = 2, New = 4, Half = 2, r = 0.4, Kick = 22, Up = 4 },
+	BouncePad = { pts = 2, New = 5, Half = 1.5, Tilt = 0.5, r = 0.4, Vx = 8, Vy = 20 },
+	GoldPeg = { pts = 5, New = 6, r = 0.8 },
+	Splitter = { pts = 0, New = 7, r = 1.0 },
+	Portal = { pts = 4, New = 8, r = 1.6 }, -- a trigger (no collision); exit one row lower, another column
+	CometPeg = { pts = 3, New = 9, r = 0.9, Mult = 1.5 },
+	Vortex = { pts = 10, New = 10, r = 2.5, Hold = 0.8, Release = 15 }, -- a trigger; one per shaft
+	Share = 0.25,
+	MixShare = 0.15,
+	MaxKicks = 3, -- a scripted element (Bumper / Spinner / BouncePad) kicks one ball at most this often; then it's a peg
+}
+Config.HomeRing = { Mult = 2 } -- HOME RING x2: threading the ring right under your deck doubles that ball (advisor #6: aim)
+Config.Split = { Enabled = false, ChildCap = 16 } -- Splitter children: own allowance per player; server off until step 4
 
 Config.Slam = {
 	Frac = 0.9,

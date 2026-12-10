@@ -5,18 +5,26 @@ Inputs: `owner-notes.md` (binding), `gdd.md` rev 5, `sheet.md`, `style.md`, `adv
 Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the server-time rail, Best via commitBest.
 
 ## 1. Key decisions
-### 1.1 Ten floors in one sim (kept: server pre-computes 2D paths, every client replays them)
-- **Board:** x −55..55, y 0..272, plane z −60 (channel −63..−57). A dense **bottom board** (8 rows) plus 8 **ring shafts**
-  (floors 3-10, 24 studs each, 2 sparse rows). Every floor spawns its balls at `Y + 2.5`, in the channel.
-- **Terminal speed:** free flight now caps at `Sim.MaxFall = 60` (advisor MaxSpeed 60). When vy reaches −60 the sim emits
-  a **Cruise** event (kind 12, replaces Kicked) and the ball moves linearly (no gravity) until its next contact.
-  `Motion.sample` treats kind 12 as `x + vx·dt, y + vy·dt`. Contacts still clamp speed at `MaxSpeed = 60`. **Shaft pegs**
-  (above y 74) kick 4-8 studs/s sideways and keep 70% of the fall speed, then ignore that ball until it separates
-  (no chatter). Measured: floor 10 avg 7.7 s, p95 8.75 s, 0 settles, 1.85 ms/ball, 658 B/ball.
-- **Budgets:** `MaxEvents 120` (then Settle), `NudgeAt 4` s stuck, `SettleAt 14` s alive. Target: fall from At the Top
-  p95 ≤ 10 s, top-floor sim ≤ 3 ms/ball on the server, `FrameBudgetMs 4` unchanged.
-- **Wire fix (real bug):** i16 positions at 1/200 stud overflow above y 163.8. New scales: **position 1/100 stud**
-  (±327), **time u16 at 1/2000 s** (32.7 s ≥ SettleAt, ±0.25 ms), velocity 1/200, accel 1/100. Header layout in §4.3.
+### 1.1 Ten floors in one sim, dense shafts + 8 elements (rev 8; server pre-computes 2D paths, every client replays them)
+- **Board:** x −55..55, y 0..272, plane z −60. **31 peg rows every 8 studs** (bottom 1-8 at y 14..70; 80, 88; then
+  `Y_j + 1/9/17` for j 3..9), alternating 10 / 9 slots. Ring k ≥ 3 at `Y_k − 11` sits 4 studs from the rows on each side.
+  Spawn `Y + 5` (floor 1: `Y + 2.5`), ≥ 3.5 studs from every row. Kickers on the 9-slot rows ≥ 7 studs from every spawn.
+- **Elements** (`Layout.Pegs` slots, `Config.Elements`, static and deterministic, no clock): floor k's shaft puts its new
+  element in 25% of its slots and earlier ones in 15%. Never at a row end, never beside another element, never closer
+  to a spawn than R + r + 0.3. Bumper (kick 30 along the normal, 3 pts), Spinner (sideways 22, 2), BouncePad (8 × dir, 20
+  up, 2), GoldPeg (5), Splitter (0 pts: once per ball, `path.split` = the child's start), Portal (trigger: teleport
+  below the exit one row down, 4), CometPeg (×1.5 once, 3), Vortex (trigger: hold 0.8 s, release down at 15, 10; one, on
+  floor 10). A scripted kick happens at most 3 times per ball, then the element acts as a peg (no loops).
+  `path.pts` is the sum of the points and drives pay (`Formula`: `BallValue + pts × PegValue`).
+- **Splitter child:** `Sim.drop{ from = path.split }` starts at the split (Split event first, vx mirrored) and inherits
+  pts, hits, rings, ringMask, home and comet. It never splits again. The server runs it behind `Config.Split.Enabled`
+  (step 4) with its own allowance (16 per player, the 200 server cap), and the slam waits for it.
+- **HOME RING ×2:** threading the ring right under your deck (k = floor) doubles that ball (`path.home`). This keeps
+  aiming worth it on a rail that never stops.
+- **Budgets:** `MaxEvents 240`, `SettleAt 25`, `NudgeAt 4`, sim budget 4 ms/frame (8 ms while > 20 jobs queued).
+  Measured v40 (120-150 drops per floor): F10 fall p50 9.9 / p95 12.5 / max 13.9 s; events avg 63 / p99 87 / max 93;
+  877 B/ball; 3.2 ms/ball (test server); 0 settles. F1 2.2 / 2.8 s. Aim (home sweep vs a random pour, rail 10/s, a ball
+  every 0.1 s, 16 balls): mean 1.37× (F2 1.33, F4 1.44, F6 1.19, F8 1.43, F10 1.44).
 
 ### 1.2 Machine time: one pure clock for every mover (rings, cup), with the server-wide time warp
 `Motion.tau(a, t) = (t − MachineT0) − WarpLost − (1 − SlowFactor) · clamp(t − SlowFrom, 0, SlowUntil − SlowFrom)`.
@@ -174,14 +182,14 @@ Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction =
   goal = { kind: "Upgrade"|"Floor"|"Ability"|"Supersize"|"Best", id: string?, progress: number, target: number } }
 ```
 
-### 4.3 `Balls` wire (`Shared/Wire`, little-endian; times are offsets from the ball's f64 t0)
-Header 56 B: f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss,
-8 split), u8 bin, f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight.
-Event 15 B: u16 t (1/2000 s), i16 x, y (1/100), i16 vx, vy (1/200), i16 ax (1/100), u8 kind, u16 id.
+### 4.3 `Balls` wire rev 5 (`Shared/Wire`, shared by client and server; little-endian; times are offsets from t0)
+Header 57 B: f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss, 8 split, 16 child,
+32 comet, 64 home), u8 bin, f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight, u8 skin, u8 trail.
+Event 13 B: u16 t (1/2000 s), i16 x, y (1/100), i16 vx, vy (1/100), u8 kind (bit 7 = an i16 ax at 1/100 follows: 15 B), u16 id.
 Kinds: 1 Spawn, 2 Peg, 3 Wall, 4 Kicker, 5 RingPass (marker; id k or 100 + k missed), 6 CupRim, 7 Jackpot, 8 Land(bin), 9 Nudge,
-10 Settle, 11 Key, **12 Cruise**. `pay` is the final pay (weight, split and all multipliers included), and Σ pay = the credit.
-`pegPts` = one hit's points at weight 1; the tally adds `pegPts × wNow` per hit (wNow doubles per hit when split, ≤ ×64),
-`× (1 + rings so far)`, and on Land replaces the ball's share with `pay`. Bytes: about 56 + 15 × events.
+10 Settle, 11 Key, 12 Cruise; rev 8: 13 Bumper, 14 Spinner, 15 BouncePad, 16 Split, 17 Portal (teleport: clear the
+trail), 18 CometPeg, 19 VortexIn (hold until 20), 20 VortexOut, 21 GoldPeg (id = the slot). A child is hidden until its
+first event. `pay` = the final pay (Σ = the credit). `pegPts` = one point at weight 1; the tally adds `pegPts × pts(id) × wNow`.
 
 ### 4.4 Events
 **GameEvent:** `State`; `LevelUp { stat, level, effect, milestone? }` (every 5th level: Tickets credited, rev 5); `SlideXp { strength, speed }`
@@ -225,29 +233,24 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
 `Models/SlidePath` (one helix, an entry per deck, exit by the Pile) and `buildSlide` are BACK (owner). The cup gets no lid: other balls pass behind it.
 
 ## 6. Locked geometry and numbers (`Layout` / `Config`)
-- **Floors** `Config.Floors[k] = { Name, Y, Mult, Speed, Gem }`, `SpawnY = Y + 2.5`, first-visit reward `500 × 4^(k−2)`:
-  Low 40 ×1 −, Mid 71.5 ×2 6, High 95 ×3 9, Extra High 119 ×5 14, Really High 143 ×8 20, Crazy High 167 ×12 27,
-  Sky High 191 ×18 35, Over the Moon 215 ×27 44, In Space 239 ×40 54, At the Top 263 ×60 65.
-- **Pegs** (`PegId = row·100 + col`, rows numbered **from the bottom**): rows 1-8 at y = 14 + 8(r−1) (14..70); odd rows
-  x −45..45 step 10 (10 pegs), even rows x −40..40 (9). Shaft rows for floor k = 3..10: lower at `Y−17`, x −40..40 step 20
-  (5 pegs); upper at `Y−5`, x −30..30 step 20 (4 pegs). That's 148 pegs. Every spawn has ≥ 4 studs of vertical clearance
-  (Mid 74 sits between 70 and 78, and the others 4.5 / 7.5 from their rows). Gaps: 8.4 in the bottom rows, 18.4 in the shafts.
-- **Kickers:** bottom even rows (±55, y+3)→(±47, y−1), r 0.6; each shaft upper row (±55, y+3)→(±49, y−1). That's 24,
-  ids 9001+, and they score like pegs.
+- **Floors** `Config.Floors[k] = { Name, Y, Mult, Cost, Gem }`, first visit `0.25 × Cost`: Tippy Toes 40 ×1 free, Treetops
+  71.5 ×2 1K, Rooftop Rush 95 ×3 15K, Cloud Hopper 119 ×5 200K, Cloud Nine 143 ×8 2.5M, Jet Stream 167 ×12 30M, Thin Air
+  191 ×18 400M, Edge of the Sky 215 ×27 6B, Moonwalk 239 ×40 100B, Star Summit 263 ×60 2T. Rings 3.0 + 1.2(k−1) studs/s.
+- **Slots** (`id = row·100 + col`, rows from the bottom): §1.1. **Layout re-frozen 2026-12-10 (v40).**
+- **Kickers:** (±55, y+3)→(±47, y−1), r 0.6, ids 9001+, scored like pegs (§1.1 rows).
 - **Rings** `Layout.Rings[k].Y`: Golden 34, Emerald 58 (mid-gap in the bottom board), floors 3-10 at `Y − 11`
   (84, 108 … 252: mid-gap in each shaft). The GDD's "Y − 12" would sit on peg rows, so geometry wins here.
   x −45..45; Ø 9 (draw 9 W × ≤ 5 H, tube ≤ 0.6); Golden Hour ×1.5.
 - **Bins:** 11, x −50..50, mult 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5; land below y 6. **Cup:** opening 7, outer 9, walls y 7..11,
   x −48..48, 2.4 studs/s in τ, `DashSpeed 60`, hold until 0.5 s after the jackpot ball lands, back at 60.
-- **Rail** x −50..50 at 14 studs/s, paused while pouring; Pour 16/s; AFK auto-pour after 20 s on the rail. **Sim:** Gravity 110, MaxSpeed 60,
-  MaxFall 60, Step 1/240, KeyHz 12, MaxEvents 120, NudgeAt 4, SettleAt 14 (the other M1 values kept; QA tunes).
+- **Rail** x −50..50 (step 3: 10 studs/s, never stops; a ball every 0.1 s); Reps 16, PerPlayer 16, PerServer 200; AFK
+  auto-pour after 20 s. **Sim:** Gravity 110, MaxSpeed 60, MaxFall 60, Step 1/240, KeyHz 12, MaxEvents 240, SettleAt 25.
 - **Training** (`Config.Training`): XP need `floor(20·L^1.15)`; `balls(L) = L + floor(L²/40)`; WalkSpeed
-  `min(50, 20 + 0.5(L−1))`; Strength XP/stud `1 + 0.01(N−1)` (max ×3); Speed XP 1/stud walked; Jump XP 15/floor;
-  no level caps. **Upgrades:** Ball Value 50·2.0^(L−1) max 100, Peg Bonus 200·2.1^(L−1) max 100, Bin Power +0.25/lvl
+  §1.7; Strength XP/stud `1 + 0.01(N−1)` (max ×3, N = baseCarry); Speed XP 1/stud walked; no level caps. **Upgrades:** Ball Value 50·2.0^(L−1) max 100, Peg Bonus 200·2.1^(L−1) max 100, Bin Power +0.25/lvl
   500·2.2^(L−1) max 100, Ring Reach +0.4 studs 5K·3^(L−1) max 11.
 - **Stairs, both sides** (world-builder `Models/Anchors`, mirrored into `Layout`): walking line to floor Y ≤ 2.1·Y studs
   (≤ 11 s at that floor's required Speed). `Layout.route(side, k)` and `Layout.walk(side, k)` are for QA.
-  `Layout.Decks[k].Bounce = { W, E }`, `Layout.Pile.Home`, `Layout.Pads`, `Layout.Stations`.
+  `Layout.Decks[k].Bounce = { W, E }`, `Layout.Pile.Home`, `Layout.Stations`.
 
 ## 7. Saved data (`data.game`; store `MegaBallDrop_v1` kept so playtest saves carry over)
 `upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed` = `{ level, xp }`, `supersize`, `visited`
@@ -378,23 +381,18 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
 13. **Load:** 5 fakes pouring 24 each on floor 10: ≤ 120 live, every drop slams, `Balls` < 20 KB/s per client
     (5 s window), the sim stays within 4 ms/frame. **World:** idempotent, ≤ 6,000 parts, every §5 anchor exists, stairs renders.
 
-## 12. Build order: three packages, each ending in a green `check.sh`, the engineer tests and a Saved publish
-**4B-1 Core redesign**, in five steps (advice #4); v28 stays the fallback until step 3 ships:
-1. The pure shared layer (Config, Layout, Sim + Cruise, Wire, Formula, Motion); tests require only `RS.Shared.*`.
-   Checkpoint: §11 tests 1, 2 and 4 in band, then **Layout is frozen**.
-2. In parallel, the world-builder: tower, 10 decks, shafts, rings, mirrored stairs, pads and stations (placed, inert).
-3. The server loop with the jackpot at p = 0 (weights, unlimited Strength, Ring Reach + BUY MAX, both stairs, both deck
-   ends, home, locks + unlock celebration + first visits + Floor leaderstat, save migration), with the ui-engineer in
-   lockstep (rings, bin labels, drop line). This is the first playable Saved build.
-4. The roll and the dash, with the client's "THE CUP IS COMING!" moment.
-5. Tutorial rev 4.
-**Deleted:** LINED UP, OpenChance/kick-out, Pay.Gold, StackBonus, trip 2-4 gates, the carry/stat caps, their M1 tests.
-**4B-2 (server built, GE 16):** Super Jump + pads, 12 stations + `Train`, Kit Shop skins/trails + 5 abilities, Hype/FEVER, the slide.
-**4B-3 (server built, GE 17):** Golden Hour (Rounds), Supersize, Daily, Social,
-NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally colours, music, store art.
+## 12. Build order (rev 8, advisor #6: each step a playable Saved build on slot 2)
+1. **Done (v37):** Jump removed, the Speed curve, `BuyFloor` + migration rev 5, ring speeds.
+2. **Done (v40):** the shared layer: dense rows + elements, Sim elements + Splitter child, Wire rev 5, Reps 16 / PerServer
+   200 / the busy sim budget, measurements (§1.1), the arrive table re-measured, **Layout frozen**.
+3. The pour with the rail always moving (10/s, a ball per 0.1 s); you're sent down at the slam or 8 s after the pour ends;
+   skins and trails in BallMsg; the client draws the elements and decodes the new kinds (hide until the first event, clear
+   the trail on Portal).
+4. The Splitter children on the server behind `Config.Split.Enabled`; the load test (8 fakes on floor 10: p95 release →
+   send ≤ 0.2 s, p99 < 220 events). 5. The GOALS board and claimable milestones, the height map data.
+Earlier packages 4B-1..4B-3 are built (v42); 4B-2's Super Jump and Jacks were removed in rev 8.
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
 3. **Jackpot:** the drop-open roll + cup **dash** (§1.5). 4. **Tutorial:** trips 1-2 hold the first ball ≤ 10 s (§8). 5. **Big numbers:** int64 sinks clamp at 2^53; the balance caps at 1e300.
-6. **Rail pause while pouring** (DESIGN ISSUE for game-designer, measured): on a moving rail (8/s) the pour sprays 42 studs
-   and timing never pays (line/now 0.9-1.3×). With the rail paused while DROP is held and 16/s: 1.38-1.82×, mean 1.56×.
+6. **Rail pause** (rev 4-7) is reversed by the owner (rev 8): the HOME RING ×2 keeps aiming at 1.37× on a moving rail.

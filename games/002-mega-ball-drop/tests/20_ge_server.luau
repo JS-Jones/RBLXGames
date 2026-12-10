@@ -68,7 +68,7 @@ test("trip: EAST stairs enter at x +50 heading west; both ends work on every unl
 	noErrors()
 end)
 
-test("weighted balls: Strength 40 = 80 balls as 24 reps, sum of w = N, pay sum = credit, rail stopped", function()
+test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pay sum = credit, rail stopped", function()
 	T.start()
 	local h = T.addFake("Weights")
 	T.setTutorial(h, 2) -- past the tutorial gate (tests 14)
@@ -88,12 +88,12 @@ test("weighted balls: Strength 40 = 80 balls as 24 reps, sum of w = N, pay sum =
 		x0 = x0 or sx
 		expect(math.abs(sx - (x0 :: number)) < 0.01, "every ball drops from the stopped rail x")
 	end
-	expect(#msgs == 24 and sumW == 80, ("reps %d, sum w %d"):format(#msgs, sumW))
+	expect(#msgs == Config.Pour.Reps and sumW == 80, ("reps %d, sum w %d"):format(#msgs, sumW))
 	T.run(15)
 	local slams = T.outbox(h, "Slam")
 	expect(#slams == 1, "one slam")
 	local s = slams[1]
-	expect(s.balls == 80 and s.reps == 24, "slam N/M")
+	expect(s.balls == 80 and s.reps == Config.Pour.Reps, "slam N/M")
 	expect(s.lines[1].amount == math.floor(sumPay), ("Drop line %d vs sum pay %d"):format(s.lines[1].amount, math.floor(sumPay)))
 	expect(Kit.Currency.balance(h) == s.total, "credit = total")
 	expect(T.P(h).deck == 0, "home after the slam")

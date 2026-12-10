@@ -30,7 +30,9 @@
 	Motion.sample(msg, t): (x, y, landed)   a Wire BallMsg at server time t:
 	  events are { t (offset from msg.t0), x, y, vx, vy, ax, kind, id }. RingPass (kind 5) is a MARKER: segments are
 	  taken from the last non-marker event. From a contact Key (kind 11, id 0): Hermite to the next non-marker event.
-	  From a Cruise (kind 12): linear, no gravity (x + vx dt + ax dt^2 / 2, y + vy dt). Otherwise the exact parabola.
+	  From a Cruise (kind 12): linear, no gravity (x + vx dt + ax dt^2 / 2, y + vy dt). From a VortexIn (kind 19): held
+	  at (x, y) until the next event. Portal (17) / Split (16) events start a new segment at their own state (a child
+	  ball is hidden until its first event: rel < first.t). Otherwise the exact parabola.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -42,6 +44,7 @@ local G = Config.Sim.Gravity
 local KIND_KEY = 11
 local KIND_CRUISE = 12
 local KIND_RING = 5
+local KIND_HOLD = 19 -- VortexIn: the ball stays put until the next event (VortexOut)
 
 function Motion.pingPong(x0: number, dir: number, speed: number, dt: number, xmin: number, xmax: number): (number, number)
 	local len = xmax - xmin
@@ -351,6 +354,9 @@ function Motion.sample(msg: any, t: number): (number, number, boolean)
 		lo -= 1
 	end
 	local e = evs[lo]
+	if e.kind == KIND_HOLD then
+		return e.x, e.y, false
+	end
 	if e.kind == KIND_KEY and e.id == 0 then
 		local j = lo + 1
 		while j <= n and evs[j].kind == KIND_RING do

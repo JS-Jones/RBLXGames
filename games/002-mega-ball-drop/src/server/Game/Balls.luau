@@ -88,6 +88,9 @@ function Balls.toMsg(path: any, job: any, owner: number, dropId: number, ballId:
 		fever = job.fever or 1,
 		friendPct = job.friendPct or 0,
 		boost = job.boost or 1,
+		pts = path.pts,
+		home = path.home,
+		comet = path.comet,
 	}
 	local pay = if path.jackpot then Formula.jackpotPay(c) else Formula.ballPay(c)
 	return {
@@ -100,6 +103,11 @@ function Balls.toMsg(path: any, job: any, owner: number, dropId: number, ballId:
 		jackpot = path.jackpot,
 		nearMiss = path.nearMiss,
 		split = job.split == true,
+		child = path.child == true,
+		comet = path.comet == true,
+		home = path.home == true,
+		skin = job.skin or 0,
+		trail = job.trail or 0,
 		bin = path.bin,
 		landT = path.landT,
 		pay = pay,
@@ -614,7 +622,8 @@ local function searchOne(): boolean
 end
 
 local function simStep()
-	local budget = Config.Sim.FrameBudgetMs / 1000
+	-- rev 8 (advisor #6): a bigger budget while the queue is long, so dense-floor sims keep up with the pour
+	local budget = (if #queue > Config.Sim.BusyQueue then Config.Sim.BusyBudgetMs else Config.Sim.FrameBudgetMs) / 1000
 	local start = os.clock()
 	local runs = 0
 	-- searches first (a dash deadline is waiting on them); at least one sim per frame
@@ -892,6 +901,8 @@ function Balls.rescoreLive(fromT: number?): number
 			msg.ringMask = r.ringMask
 			msg.gold = r.gold
 			msg.ctx.rings = r.rings
+			msg.ctx.home = r.home
+			msg.home = r.home == true
 			msg.pay = Formula.ballPay(msg.ctx)
 			msg.nearMiss = msg.gold and math.abs(msg.landX - Motion.cupX(m, msg.t0 + msg.landT)) <= Config.Cup.NearMiss
 			table.insert(changed, msg)

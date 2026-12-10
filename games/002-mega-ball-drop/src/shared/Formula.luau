@@ -7,7 +7,9 @@
 	Formula.binPower(level): number                   1 + 0.25 (level - 1)
 	Formula.mult(c): number                           floor x (1 + rings) x weight x split x Supersize x FEVER x friends
 	                                                  x boost (x2 Tickets, VIP, invite bonus; rev 7)
-	Formula.ballPay(c): number                        floor((BallValue + hits PegValue) x bin x BinPower x mult(c))
+	Formula.ballPay(c): number                        floor((BallValue + pts PegValue) x bin x BinPower x mult(c))
+	                                                  rev 8: pts = element points (default hits); mult adds the
+	                                                  home ring (x HomeRing.Mult) and Comet (x1.5)
 	  c = { ballValue, pegValue, hits, bin, binPower (LEVEL), floor, rings?, weight?, split?, supersize?, fever?, friendPct?, boost? }
 	Formula.jackpotPay(c): number                     as ballPay with Jackpot (1000) instead of the bin
 	Formula.pegPts(c): number                         one hit at weight 1 with no rings and no split (the tally step)
@@ -48,6 +50,9 @@ export type PayCtx = {
 	fever: number?,
 	friendPct: number?,
 	boost: number?,
+	pts: number?, -- rev 8: element points (default hits)
+	home: boolean?, -- rev 8: the home ring was threaded (x HomeRing.Mult)
+	comet: boolean?, -- rev 8: a Comet Peg (x Elements.CometPeg.Mult)
 }
 
 function Formula.binPower(level: number): number
@@ -74,6 +79,12 @@ function Formula.mult(c: PayCtx): number
 	local f = Config.Floors[c.floor]
 	local m = if f then f.Mult else 1
 	m *= 1 + (c.rings or 0)
+	if c.home then
+		m *= Config.HomeRing.Mult
+	end
+	if c.comet then
+		m *= Config.Elements.CometPeg.Mult
+	end
 	m *= c.weight or 1
 	if c.split then
 		m *= Formula.splitMult(c.hits)
@@ -86,12 +97,12 @@ function Formula.mult(c: PayCtx): number
 end
 
 function Formula.ballPay(c: PayCtx): number
-	local base = c.ballValue + c.hits * c.pegValue
+	local base = c.ballValue + (c.pts or c.hits) * c.pegValue
 	return math.floor(base * (Config.Bins.Mult[c.bin] or 0) * Formula.binPower(c.binPower) * Formula.mult(c))
 end
 
 function Formula.jackpotPay(c: PayCtx): number
-	local base = c.ballValue + c.hits * c.pegValue
+	local base = c.ballValue + (c.pts or c.hits) * c.pegValue
 	return math.floor(base * Config.Pay.Jackpot * Formula.binPower(c.binPower) * Formula.mult(c))
 end
 
