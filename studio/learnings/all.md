@@ -24,3 +24,13 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - [USER] Every hit should score and give feedback (pinball rule: every bumper/post/sling scores).
 - [USER] Power-ups should be rare enough to feel special; don't overtune their size or strength.
 - [USER] Danger must be real: the game shouldn't be too easy to survive. Main threats are visible and present.
+- [USER] The owner's own idea is the core: expand it, don't replace it. Listen for "simple is better".
+- [USER] Not every shared game is a competition: co-op simulators (shared machine, co-op meters, seeing others' balls) are fine. Ask before forcing PvP.
+- [USER] Simulators need AFK training stations, stats that visibly change you (speed actually faster), and a buy-to-unlock goal ladder ("reach the top").
+- [USER] Keep the player moving during actions (no freezing while releasing); no invisible walls on paths; never make players jump on a climb.
+- [USER] Show progress: a height/progress map, a clear Goals/quests board, and descriptions that stay on screen (hover/tap tooltips).
+- [USER] Make the world immersive as you progress (environment changes by height/stage), and give cosmetics (skins/trails) that others can see.
+- [USER] Monetization: the owner decides products; build a safe, idempotent receipt framework, and create products only with the owner's go-ahead.
+- Real-server headless tests can't see the client: get a human (owner) live check of new HUD before ship; pcall-guard every client module.
+- Roblox Glass hides semi-transparent parts behind it; keep gameplay parts solid behind glass panes.
+- Making an experience Public needs the owner's Maturity & Compliance questionnaire; the API PATCH returns 200 but stays PRIVATE. Verify the field.
