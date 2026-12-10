@@ -1,5 +1,12 @@
 # Round 1 combined review: Mega Ball Drop (Saved v56, slot 2)
 
+## Re-score (after F1-F10 and the rater-gap additions)
+- Stability **3 → 4**: 128/128 tests green on the fixed build, client modules pcall-guarded, no known softlocks. Not 5: the rev 8 HUD still hasn't had a recorded real-client session.
+- Twist 4 (F5's "Rings threaded / HOME / PERFECT SWEEP" makes the aiming payoff visible; it's still subtle in play). Fidelity 4 (the new store art shows the hook). Audio 4 (F6 pass). Onboarding 4. Polish 4. Core loop 4: jackpots are now in band (1 in 25-40), and unlimited Supersize plus the leaderboard walls help long-term pull.
+- **Average: 32 / 8 = 4.00**, which meets the ship bar. **Open BLOCKERs: none.** Every fix F1-F10 is closed.
+- Ruling: the 12 live Robux items are the owner's call (playtest #2, item 12), so this review doesn't score them.
+- Before ship: a 5-minute live check of the HUD on v-ship (spawn, 3 trips, buy F2, GOALS, tooltips, height map) is still recommended. It's the one thing headless tests can't see.
+
 Reviewer: creative-director. Sources: owner-notes.md (all sections, binding), sheet rev 8/9, gdd rev 9, style.md,
 audio.md, decisions.md, genre-checklist.md, round-4-qa.md (v51) plus the v55 measurements in decisions.md, the renders
 in `reviews/renders/` and `qa4/` (v51), and `src/` (Content, Fall/*, Rail, Abilities, Carry, SpeedFeel, Config).
