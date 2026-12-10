@@ -320,7 +320,6 @@ Theme.Stairs = {
 Theme.Stats = {
 	Strength = rgb(255, 64, 160),
 	Speed = rgb(255, 150, 50),
-	Jump = rgb(90, 230, 170), -- DEPRECATED (Jump removed, owner playtest #2); kept until client/Jump.luau and Gym are deleted
 }
 
 -- Shop sections
