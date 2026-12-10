@@ -375,7 +375,7 @@ local CONTENT_KEYS = {
 	"Robux", "Robux.Buy", "Robux.Passes", "Robux.StandSign", "Robux.Title",
 	"ShopDesc", "ShopItems", "ShopItems.ability_ringslow", "Signs", "Signs.Abilities", "Signs.BoardTitle",
 	"Signs.Booth", "Signs.BoothSub", "Signs.DeckLocked", "Signs.Floor", "Signs.Gym", "Signs.Hype", "Signs.Jackpot",
-	"Signs.Jacks", "Signs.Marquee", "Signs.Pile", "Signs.SupersizePad", "Signs.TrainingYard",
+	"Signs.Marquee", "Signs.Pile", "Signs.SupersizePad", "Signs.TrainingYard",
 	"Signs.Treadmill", "Store", "Supersize", "Supersize.Resets", "Tooltip", "Tooltip.Close", "Training",
 	"Training.FloorReward", "Training.FloorUnlocked", "Training.JumpLocked", "Training.Milestone", "Training.Pumped",
 	"Training.SkipTip", "Training.SlideXp", "Training.SpeedEffect", "Training.SpeedUp", "Training.StationBusy",
