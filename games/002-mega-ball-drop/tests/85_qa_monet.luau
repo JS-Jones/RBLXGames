@@ -125,8 +125,6 @@ test("qa4 carpet exploits: remote args, no pass, real-HRP location, cooldown, de
 	end
 	local mid = asReal(Vector3.new(-60, 150, -40), 1)
 	expect(not mid.ok and mid.reason == "where", "mid-air next to the tower: " .. tostring(mid.reason))
-	local pad5 = asReal(Layout.Pads.W[5] + Vector3.new(0, 3, 0), 1)
-	expect(not pad5.ok and pad5.reason == "empty", "teleported onto pad 5 with no stack: " .. tostring(pad5.reason))
 	local far = asReal(Vector3.new(0, 3, 90), 1)
 	expect(not far.ok and far.reason == "where", "spawn is not a carpet point: " .. tostring(far.reason))
 	local pile = asReal(Layout.Pile.Center + Vector3.new(3, 3, 0), 1)

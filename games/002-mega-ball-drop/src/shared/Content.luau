@@ -196,7 +196,6 @@ Content.Training = {
 	FloorReward = "First visit: +%s Tickets!", -- %s = reward
 	SpeedFloor = "SPEED %d! %s unlocked!", -- deprecated (rev 8: floors are bought)
 	FloorLocked = "That floor is locked!", -- rev 9 (F7)
-	JumpLocked = "That floor is locked!", -- deprecated alias: delete once Trips.luau uses Training.FloorLocked
 	StationBusy = "Someone's on it. Try the next one!",
 	-- rev 5
 	Milestone = "MILESTONE! +%s Tickets", -- %s = bonus, every 5th level of any stat
