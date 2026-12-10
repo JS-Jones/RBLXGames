@@ -427,6 +427,12 @@ local function onToast(p: any)
 		end
 		params = out
 	end
+	if string.sub(p.key, 1, 7) == "Invite." then
+		-- friend-joined / welcome gift: a gold reward toast with a sparkle
+		Feedback.toast(FallMath.fill(template, params), "gold", 4)
+		Audio.play("Sparkle", 1, 0.6)
+		return
+	end
 	Feedback.toast(FallMath.fill(template, params), "info")
 end
 
