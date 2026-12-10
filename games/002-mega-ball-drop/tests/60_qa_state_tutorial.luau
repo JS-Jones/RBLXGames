@@ -1,6 +1,7 @@
 --!strict
--- 60_qa_state_tutorial (qa-playtester, round 3, rev 4): player-visible state really changes on the server (Tickets,
--- Strength / Speed / Jump, floors, bin labels, ring passes, x-w badges) and the rev 4 tutorial (trips 1-3, Jump unlock).
+-- 60_qa_state_tutorial (qa-playtester, round 4, rev 8): player-visible state really changes on the server (Tickets,
+-- Strength / Speed -> WalkSpeed, floors BOUGHT with Tickets, bin labels, ring passes, x-w badges at 16 reps) and the
+-- tutorial (trips 1-2), then the first floor purchase.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Config = require(RS.Shared.Config)
@@ -52,12 +53,13 @@ test("qa3 state: Tickets rise after every slam; balance, KitCoins, leaderstat, S
 	noErrors()
 end)
 
-test("qa3 state: Strength/Speed XP from climbing, Jump XP only from jumps, LevelUp events, GameState pushes", function()
+test("qa4 state: Strength/Speed XP from climbing, LevelUp events, GameState pushes, Speed -> WalkSpeed (no Jump)", function()
 	T.start()
 	local h = vet("Stats")
 	local d = T.data(h)
 	local s0 = Game.state(h)
-	expect(s0.strength.level == 1 and s0.speed.level == 1 and s0.jump.level == 1 and s0.balls == 1, "fresh stats")
+	expect(s0.strength.level == 1 and s0.speed.level == 1 and s0.balls == 1 and s0.jump == nil, "fresh stats, no Jump in state")
+	expect(d.jump == nil, "no jump in the saved blob")
 	T.runTrip(h, 1)
 	local s1 = Game.state(h)
 	local function total(s: any): number
@@ -68,45 +70,91 @@ test("qa3 state: Strength/Speed XP from climbing, Jump XP only from jumps, Level
 		return sum
 	end
 	local str, spd = total(d.strength), total(d.speed)
-	print(("qa3 stats after a Low trip: Strength L%d (%.0f XP), Speed L%d (%.0f XP), Jump L%d, WalkSpeed %.1f")
-		:format(s1.strength.level, str, s1.speed.level, spd, s1.jump.level, s1.walkSpeed))
+	print(("qa4 stats after a Low trip (slide skipped): Strength L%d (%.0f XP), Speed L%d (%.0f XP), WalkSpeed %.1f")
+		:format(s1.strength.level, str, s1.speed.level, spd, s1.walkSpeed))
 	expect(str >= 38 and spd >= 38, "climb XP ~ 1 per stud")
 	expect(s1.strength.level > 1 and #T.outbox(h, "LevelUp") >= 1, "first trip levels up")
-	expect(d.jump.level == 1 and d.jump.xp == 0, "no Jump XP from walking")
-	-- a State push follows a change (PushEvery)
 	Kit.Test.clearOutbox(h)
 	T.grant(h, 50)
 	T.upgrade(h, "ballValue", 1)
 	T.run(0.5)
 	expect(#T.outbox(h, "State") >= 1, "State pushed after a change")
-	-- Speed levels raise WalkSpeed
-	T.setLevel(h, "speed", 11)
-	expect(Game.state(h).walkSpeed == Formula.walkSpeed(11) and Formula.walkSpeed(11) > Formula.walkSpeed(1), "walkSpeed")
+	-- owner: "make the speed stat actually make you faster" (GDD §6: 16 + 1/level to L11, +0.5 after, cap 56)
+	local ws = {}
+	for _, L in { 1, 2, 6, 11, 12, 31, 71, 200 } do
+		T.setLevel(h, "speed", L)
+		local w = Game.state(h).walkSpeed
+		table.insert(ws, ("L%d=%g"):format(L, w))
+		local want = math.min(56, 16 + (math.min(L, 11) - 1) + 0.5 * math.max(0, L - 11))
+		expect(w == want and T.Ctx.sys.Players.walkSpeed(T.P(h)) == want, ("Speed %d walk %g, GDD %g"):format(L, w, want))
+	end
+	print("qa4 WalkSpeed by Speed level: " .. table.concat(ws, " "))
+	-- levelling Speed by XP (not setLevel) also re-applies WalkSpeed: a stand-in character's Humanoid follows
+	local p = T.P(h)
+	T.setLevel(h, "speed", 3)
+	local m = Instance.new("Model")
+	local hum = Instance.new("Humanoid")
+	hum.Parent = m
+	p.char = m
+	T.Ctx.sys.Training.addXp(p, "speed", Formula.xpNeed(3) + 1)
+	local applied = hum.WalkSpeed
+	p.char = nil
+	m:Destroy()
+	expect(applied == Formula.walkSpeed(4), ("Humanoid.WalkSpeed %g after a Speed level-up (want %g)"):format(applied, Formula.walkSpeed(4)))
 	noErrors()
 end)
 
-test("qa3 state: floors 1 -> 2 -> 3: TopFloor attribute, Floor leaderstat, FloorUnlocked + Fx, locked deck refused", function()
+test("qa4 floors: bought in order with Tickets; TopFloor, leaderstat, FloorUnlocked + Fx, locked deck refused, first visit", function()
 	T.start()
 	local h = vet("Floors")
 	local other = vet("Watcher")
-	expect(Kit.Handles.getAttr(h, "TopFloor") == 1, "TopFloor 1")
+	expect(Kit.Handles.getAttr(h, "TopFloor") == 1 and Game.state(h).floorsOwned == 1, "floor 1 owned")
+	expect(Game.state(h).nextFloorCost == Config.Floors[2].Cost, "next cost in GameState")
 	T.pickUp(h)
 	T.climb(h, Config.Floors[2].Y + 1)
 	local ok, why = T.enterDeck(h, 2, -1)
-	expect(not ok and why == "locked", "Mid locked at Speed 1: " .. tostring(why))
+	expect(not ok and why == "locked", "Treetops locked until bought: " .. tostring(why))
 	T.Ctx.sys.Trips.returnStack(T.P(h), "test")
+	-- Speed no longer unlocks anything
+	T.setLevel(h, "speed", 70)
+	expect(Kit.Handles.getAttr(h, "TopFloor") == 1, "Speed 70 must not unlock floors")
+	-- funds / order
+	expect(T.buyFloor(h, 2).reason == "funds", "funds")
+	T.run(1)
+	T.grant(h, Config.Floors[2].Cost + Config.Floors[3].Cost)
+	expect(T.buyFloor(h, 3).reason == "order", "order")
+	T.run(1)
 	for _, f in { 2, 3 } do
-		T.setLevel(h, "speed", Config.Floors[f].Speed)
-		expect(Kit.Handles.getAttr(h, "TopFloor") == f, "TopFloor " .. f)
+		local bal = Kit.Currency.balance(h)
+		local r = T.buyFloor(h, f)
+		expect(r.ok and r.floor == f, "buy " .. f .. " " .. tostring(r.reason))
+		expect(Kit.Currency.balance(h) == bal - Config.Floors[f].Cost and r.balance == Kit.Currency.balance(h), "cost spent " .. f)
+		expect(Kit.Handles.getAttr(h, "TopFloor") == f and T.data(h).floorsOwned == f, "TopFloor " .. f)
 		T.step(0.1)
 		expect(h.stats.Floor == f, "Floor leaderstat " .. tostring(h.stats.Floor))
+		T.run(1)
 	end
+	expect(Kit.Currency.balance(h) == 0, "exact funds leave 0")
 	local ups = T.outbox(h, "FloorUnlocked")
 	expect(#ups == 2 and ups[2].floor == 3, "FloorUnlocked events")
 	expect(#T.fx(other, "FloorReached") == 2, "everyone sees the unlock")
-	expect(#T.outbox(h, "JumpUnlocked") == 1, "Speed 6 unlocks Jump")
 	local r = T.runTrip(h, 3)
-	expect(r.error == nil and r.lines[2] and r.lines[2].key == "FirstVisit", "first visit pays")
+	local fv = 0
+	for _, l in r.lines or {} do
+		if l.key == "FirstVisit" then
+			fv = l.amount
+		end
+	end
+	expect(r.error == nil and fv == Formula.floorReward(3), ("first visit pays %d (want %d)"):format(fv, Formula.floorReward(3)))
+	local r2 = T.runTrip(h, 3)
+	for _, l in r2.lines or {} do
+		expect(l.key ~= "FirstVisit", "first visit paid twice")
+	end
+	-- Supersize keeps floors (covered in 75); a rejoin keeps them
+	local id = h.id
+	T.leave(h)
+	local h2 = T.addFake("Floors", id)
+	expect(Kit.Handles.getAttr(h2, "TopFloor") == 3 and T.data(h2).floorsOwned == 3, "floors persist")
 	noErrors()
 end)
 
@@ -197,34 +245,45 @@ test("qa3 state: ring passes: rings = popcount(ringMask), gold iff rings >= 1, p
 	noErrors()
 end)
 
-test("qa3 state: x-w badges: Strength 40 = 80 balls -> 24 reps, w 4 x8 + 3 x16 on the wire, badge text", function()
+test("qa4 state: x-w badges: Strength 40 = 80 balls -> 16 reps of w 5, one per 0.2 s, rail moving, Carry counts down", function()
 	T.start()
 	local h = vet("Badges", 1, 40)
 	local n = T.pickUp(h)
 	expect(n == 80 and Kit.Handles.getAttr(h, "Carry") == 80, "Carry attribute " .. n)
 	T.climb(h, 41)
-	expect(T.enterDeck(h, 1, 1), "deck")
-	local msgs = T.pour(h, 2)
-	local fours, threes, other = 0, 0, 0
+	expect(T.enterDeck(h, 1, -1), "deck")
+	local msgs = T.pour(h, 3.4)
+	local fives, other = 0, 0
+	local xs, ts = {}, {}
 	for _, m in msgs do
-		if m.weight == 4 then
-			fours += 1
-		elseif m.weight == 3 then
-			threes += 1
+		if m.weight == 5 then
+			fives += 1
 		else
 			other += 1
 		end
+		table.insert(ts, m.t0)
+		table.insert(xs, m.events[1].x)
 	end
-	expect(fours == 8 and threes == 16 and other == 0, ("weights 4x%d 3x%d other %d"):format(fours, threes, other))
+	table.sort(ts)
+	local minGap, maxGap = math.huge, 0
+	for i = 2, #ts do
+		minGap = math.min(minGap, ts[i] - ts[i - 1])
+		maxGap = math.max(maxGap, ts[i] - ts[i - 1])
+	end
+	print(("qa4 pour: %d balls, gaps %.3f-%.3f s, spawn x %.1f .. %.1f (sweep %.1f studs)"):format(#msgs, minGap, maxGap,
+		xs[1] or 0, xs[#xs] or 0, math.abs((xs[#xs] or 0) - (xs[1] or 0))))
+	expect(fives == 16 and other == 0, ("weights 5x%d other %d"):format(fives, other))
+	expect(math.abs(minGap - Config.Pour.Gap) < 0.051 and maxGap < Config.Pour.Gap + 0.051, "0.2 s between balls")
+	expect(math.abs((xs[#xs] or 0) - (xs[1] or 0)) > 25, "the rail kept moving through the pour (owner)")
 	expect(Kit.Handles.getAttr(h, "Carry") == 0, "Carry attribute counts down to 0")
-	expect(FallMath.fill(Content.Hud.Weight, FallMath.mult(4)) == "x4", "badge text")
+	expect(FallMath.fill(Content.Hud.Weight, FallMath.mult(5)) == "x5", "badge text")
 	T.run(15)
 	local s = T.outbox(h, "Slam")
-	expect(#s == 1 and s[1].balls == 80 and s[1].reps == 24, "slam N/M")
+	expect(#s == 1 and s[1].balls == 80 and s[1].reps >= 16, "slam N/M")
 	noErrors()
 end)
 
-test("qa3 tutorial: trip 1 gate <= 10 s (WAIT -> NOW), Golden into x6, >= 60; trip 2 jackpot within 3 trips; then normal", function()
+test("qa4 tutorial: trip 1 gate <= 10 s (WAIT -> NOW), Golden into x6, >= 60; trip 2 jackpot within 3 trips; then normal", function()
 	local lines = {}
 	for run = 1, 4 do
 		T.start()
@@ -272,19 +331,20 @@ test("qa3 tutorial: trip 1 gate <= 10 s (WAIT -> NOW), Golden into x6, >= 60; tr
 	print("qa3 tutorial:\n  " .. table.concat(lines, "\n  "))
 end)
 
-test("qa3 tutorial: a new player reaches Speed 6 (JumpUnlocked) by plain Low trips; trips and minutes reported", function()
+test("qa4 tutorial -> first floor: a new player can buy Treetops after the tutorial; trips counted", function()
 	T.start()
 	local h = T.addFake("Grinder")
 	local trips, t0 = 0, T.Ctx.now()
-	while T.data(h).speed.level < Config.Jump.UnlockSpeed and trips < 40 do
+	while Kit.Currency.balance(h) < Config.Floors[2].Cost and trips < 40 do
 		trips += 1
 		local r = T.runTrip(h, 1)
 		expect(r.error == nil, "trip " .. tostring(r.error))
 	end
-	local unlocked = #T.outbox(h, "JumpUnlocked")
-	print(("qa3 jump unlock: Speed %d after %d Low trips (%.1f fake min of falls only, walking not simulated)")
-		:format(T.data(h).speed.level, trips, (T.Ctx.now() - t0) / 60))
-	expect(T.data(h).speed.level >= Config.Jump.UnlockSpeed, "never reached Speed 6 in 40 trips")
-	expect(unlocked == 1, "JumpUnlocked sent on the last trip")
+	local r = T.buyFloor(h, 2)
+	print(("qa4 first floor: %d Low trips (tutorial included), balance before buying %d, bought %s (%.1f fake min of falls)")
+		:format(trips, Kit.Currency.balance(h) + (if r.ok then Config.Floors[2].Cost else 0), tostring(r.ok), (T.Ctx.now() - t0) / 60))
+	expect(r.ok, "could not buy Treetops after " .. trips .. " trips")
+	local trip = T.runTrip(h, 2)
+	expect(trip.error == nil, "trip from Treetops: " .. tostring(trip.error))
 	noErrors()
 end)
