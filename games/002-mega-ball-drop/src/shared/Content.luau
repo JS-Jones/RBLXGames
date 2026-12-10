@@ -28,7 +28,6 @@ Content.Intro = {
 -- Input labels, picked from the last input type.
 Content.Input = {
 	Drop = { Touch = "HOLD", Keyboard = "HOLD E", Gamepad = "HOLD R2" },
-	Jump = { Touch = "TAP", Keyboard = "SPACE", Gamepad = "A" }, -- rev 4 Super Jump on a pad
 	Ability = { Touch = "TAP", Keyboard = "Q", Gamepad = "Y" }, -- rev 4
 }
 
@@ -41,7 +40,6 @@ Content.Buttons = {
 	Buy = "BUY",
 	Max = "MAX",
 	BuyMax = "BUY MAX", -- rev 4
-	SuperJump = "SUPER JUMP", -- rev 4
 	Ability = "ABILITY", -- rev 4 (shows the equipped ability's name when one is equipped)
 	Close = "Close",
 	Supersize = "SUPERSIZE",
@@ -69,9 +67,7 @@ Content.Signs = {
 	Floor = "%s\nx%s", -- %s = floor name (upper case), %s = floor multiplier ("60")
 	FloorLocked = "%s\nSPEED %d", -- %s = floor name, %d = Speed needed
 	Gym = "WEIGHT BENCH\nTrain Strength",
-	Jacks = "JUMPING JACKS\nTrain Jump",
 	TrainingYard = "TRAINING YARD\nTrain while you rest",
-	JumpPad = "SUPER JUMP",
 	Hype = "HYPE",
 }
 
@@ -102,8 +98,6 @@ Content.Hud = {
 	GoldenHourLeft = "GOLDEN HOUR %s", -- %s = "m:ss"
 	FeverLeft = "FEVER %s", -- %s = "m:ss"
 	Hype = "HYPE %d%%", -- %d = percent full
-	Jump = "Jump %d", -- rev 4, %d = level
-	JumpFloors = "Jump %d floors", -- rev 4, %d = floors per Super Jump
 	SweepBand = "YOUR POUR", -- rev 8b: label on the predicted 16-stud sweep band
 	HomeMarker = "HOME x3", -- rev 8b: label on the home ring's lane marker
 	Weight = "x%s", -- rev 4, %s = ball weight badge ("1.2K")
@@ -135,7 +129,6 @@ Content.Onboarding = {
 	UnlockTreetops = "Unlock TREETOPS!", -- rev 8
 	SpendJackpotMax = "Spend your jackpot! Try BUY MAX!",
 	TrainYard = "Train here while you rest!",
-	JumpUnlocked = "JUMP UNLOCKED! Stand on a pad!",
 	AbilityShop = "Abilities are in the SHOP!",
 	Wait = "WAIT...", -- the DROP button label during the trip 1-2 gate (rev 4b, <= 10 s)
 	Now = "NOW!", -- the DROP button label when it opens
@@ -197,13 +190,9 @@ Content.Training = {
 	DeckUnlocked = "%s UNLOCKED!", -- %s = deck name
 	DeckLocked = "Reach Speed %d to unlock!", -- %d = level
 	-- rev 4
-	JumpUp = "JUMP %d!", -- %d = new level
-	JumpEffect = "Jump %d floors!", -- %d = floors per Super Jump
-	JumpUnlocked = "JUMP UNLOCKED!",
 	FloorUnlocked = "%s UNLOCKED!", -- %s = floor name (upper case)
 	FloorReward = "First visit: +%s Tickets!", -- %s = reward
 	SpeedFloor = "SPEED %d! %s unlocked!", -- deprecated (rev 8: floors are bought)
-	-- Jump* keys above are deprecated (rev 8: Jump removed)
 	JumpLocked = "That floor is locked!",
 	StationBusy = "Someone's on it. Try the next one!",
 	-- rev 5
@@ -386,7 +375,7 @@ Content.Robux = {
 		DoubleTickets = { Name = "x2 Tickets", Desc = "Every drop pays double, forever" },
 		DoubleBalls = { Name = "x2 Balls", Desc = "Carry twice the balls on every pick-up" },
 		SpeedCoil = { Name = "Speed Coil", Desc = "Walk 25% faster (toggle on the HUD)" },
-		JumpCoil = { Name = "Jump Coil", Desc = "Jump higher and Super Jump +1 floor" },
+		JumpCoil = { Name = "Jump Coil", Desc = "Jump 1.5x higher" },
 		FlyingCarpet = { Name = "Flying Carpet", Desc = "Fly to any floor you've unlocked" },
 		AutoPour = { Name = "Auto-Pour", Desc = "Pours for you when your line glows on a ring" },
 		Vip = { Name = "VIP", Desc = "+10% Tickets, VIP tag, gold skin and trail" },
