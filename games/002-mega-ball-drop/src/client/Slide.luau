@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ctx = require(script.Parent.Ctx)
 local Audio = require(script.Parent.Fall.Audio)
+local FallMath = require(script.Parent.FallMath)
 local Fx = require(script.Parent.Fall.Fx)
 local Home = require(script.Parent.Home)
 local FallCam = require(script.Parent.Fall.Camera)
@@ -41,6 +42,8 @@ local lastPos: Vector3? = nil
 local look = Vector3.new(0, 0, -1)
 local linesAt = 0
 local skipBtn: TextButton? = nil
+local skipTip: TextLabel? = nil
+local xpSnap: { [string]: number }? = nil
 
 local function attr(name: string): any
 	return LocalPlayer:GetAttribute(name)
@@ -159,6 +162,7 @@ local function step(dt: number)
 		if not riding then
 			riding = true
 			lastPos = nil
+			xpSnap = nil
 			Audio.play("Whoosh", 0.9, 0.6)
 			Ctx.emit("Sliding", true)
 		end
@@ -180,10 +184,58 @@ local function step(dt: number)
 		local show = riding and skipRemote() ~= nil
 		if b.Visible ~= show then
 			b.Visible = show
+			local tip = skipTip
+			if tip then
+				tip.Visible = show
+			end
 			if show then
 				Feedback.pop(b, 1.2)
 			end
 		end
+	end
+end
+
+-- rev 5: the slide trains you. While riding, every XP gain in a pushed State pops "+N XP" over your head.
+local function total(s: any): { [string]: number }?
+	if type(s) ~= "table" then
+		return nil
+	end
+	local out = {}
+	for _, stat in { "strength", "speed", "jump" } do
+		local v = s[stat]
+		if type(v) == "table" then
+			-- level * 1e9 keeps a level-up from reading as a loss
+			out[stat] = (tonumber(v.level) or 0) * 1e9 + (tonumber(v.xp) or 0)
+		end
+	end
+	return out
+end
+
+local function onState(s: any)
+	local now = total(s)
+	if not riding or not now then
+		xpSnap = now
+		return
+	end
+	local prev = xpSnap
+	xpSnap = now
+	if not prev then
+		return
+	end
+	local gain = 0
+	for stat, v in now do
+		local d = v - (prev[stat] or v)
+		if d > 0 and d < 1e9 then
+			gain += d
+		elseif d >= 1e9 then
+			gain += (tonumber(s[stat] and s[stat].xp) or 0) -- levelled up: count the new level's XP
+		end
+	end
+	local char = LocalPlayer.Character
+	local headPart = char and char:FindFirstChild("Head")
+	if gain >= 1 and headPart and headPart:IsA("BasePart") then
+		local S = Theme.Stats or {}
+		Feedback.float(headPart.Position + Vector3.new(0, 2.5, 0), FallMath.fill(Content.Training.SlideXp, Ctx.Format.short(math.floor(gain + 0.5))), S.Speed or Theme.Colors.Gold)
 	end
 end
 
@@ -203,6 +255,14 @@ function Slide.Start()
 		Visible = false,
 	})
 	skipBtn = b
+	local tip = Widgets.text(gui, Content.Training.SkipTip, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -28 - UI.ButtonHeight - 6),
+		Size = UDim2.fromOffset(340, 26),
+		Visible = false,
+	}, { body = true, max = UI.TextSizes.Small, color = Theme.Colors.TextDim })
+	skipTip = tip
+	Ctx.on("State", onState)
 	RunService:BindToRenderStep("MBDSlide", Enum.RenderPriority.Camera.Value + 1, step)
 	-- Drive the rider before physics (like the Drop Rail), so the character never fights the path.
 	RunService.PreSimulation:Connect(function()

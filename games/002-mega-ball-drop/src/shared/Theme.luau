@@ -123,7 +123,7 @@ Theme.Materials = {
 -- Gem ring shape (advisor ruling): faces the camera, in the board plane. Width scales with the upgrade.
 Theme.Ring = { Width = 9, MaxHeight = 5, Tube = 0.6, Depth = 1, Segments = 12, MoveTime = 1.5, GuideTransparency = 0.8 }
 
--- DEPRECATED (Gate C: no slide). Kept only so Models/Climb builds until the world-builder deletes buildSlide.
+-- Slide (restored by the owner, 2026-12-09): east side, outside the east stairs; ends by the Pile.
 Theme.Slide = { Floor = rgb(255, 64, 160), Lip = rgb(255, 64, 160), CatchPad = rgb(255, 150, 50), RunOutMaxHeight = 1.5 }
 
 -- Gem rings, one per floor (style.md "The 10 gems"). Index = floor. Names are proposals; Content owns the shown names.
@@ -229,6 +229,14 @@ Theme.Abilities = { Header = rgb(170, 90, 255), Card = rgb(40, 26, 80), Ultimate
 -- Screen banners and transitions
 Theme.FloorBanner = { SlideIn = 0.15, Hold = 2.5, EdgeFlash = rgb(255, 255, 255) } -- colour = Theme.GemAccent(floor)
 Theme.Teleport = { Fade = 0.15, FadeColor = rgb(22, 20, 54), Burst = rgb(255, 255, 255) }
+-- Robux items (style.md model list). Icons: store/products/<id>.png; ImageIds holds uploaded ids (0 = not yet).
+Theme.Tools = {
+	SpeedCoil = { Coil = rgb(255, 150, 50), Grip = rgb(58, 40, 130), Cap = rgb(255, 200, 40), Rings = 6 },
+	JumpCoil = { Coil = rgb(90, 230, 170), Grip = rgb(58, 40, 130), Cap = rgb(255, 255, 255), Rings = 6 },
+	Carpet = { Body = rgb(255, 64, 160), Inner = rgb(170, 90, 255), Centre = rgb(255, 200, 40), Trim = rgb(255, 200, 40), BobAmp = 0.3, BobPeriod = 1.5 },
+}
+Theme.PassStand = { Counter = rgb(58, 40, 130), Trim = rgb(255, 200, 40), Awning = { rgb(255, 64, 160), rgb(255, 200, 40) } }
+Theme.Products = { PriceTag = rgb(90, 220, 120), Owned = rgb(90, 230, 170), Header = rgb(255, 200, 40) }
 Theme.BinLabel = { Pop = 1.4, FlashColor = rgb(255, 200, 40), FlashTime = 0.4 }
 
 Theme.GlassFront = { Transparency = 0.9, Color = rgb(120, 235, 255) }

@@ -11,11 +11,11 @@ feedback (§11), peg scoring, the bins, Tickets, the Ball Value / Peg Bonus / Bi
 | Kit part | Setting |
 |---|---|
 | `Currency` | **Tickets**, credited **per drop** at the slam (`Currency.credit(h, n, "drop")`). Round payout off. |
-| `Rounds` | **Golden Hour** only: `lobby = 240` (incl. countdown 5), `roundTime = 60`, `results = 5`, `minPlayers = 1`, `entry = "auto"`, `earlyEnd = "none"`, late join on. |
+| `Rounds` | **Server events** (§16, rotating each cycle): `lobby = 240` (incl. countdown 5), `roundTime = 60`, `results = 5`, `minPlayers = 1`, `entry = "auto"`, `earlyEnd = "none"`, late join on. |
 | `Lives`, `Podium`, `Collection` | **Off.** |
 | `Score` | leaderstats **Tickets**, **Best Drop** (best single drop, contract §1.4) and **Floor** (highest floor number). Top-10 **Biggest Drops** wall. No live round board (not a competition). |
-| `Shop` | Ball **skins**, ball **trails**, and **5 abilities** (§9). `abilityNeedsRound = false`. One ability equipped at a time (kit rule). **Tools: on hold** (owner: maybe Robux later); no tab. |
-| `Daily` | Streak + 3 challenges (§10). |
+| `Shop` | Ball **skins**, ball **trails**, and **5 abilities** (§9). `abilityNeedsRound = false`. One ability equipped at a time (kit rule). Coils and the carpet are **Robux passes** (§17), not Ticket items. |
+| `Daily` | Streak (scaled, §10) + 3 challenges. |
 | `Social` | Friend bonus 10% per friend, cap 30%, on every drop. |
 | `NextGoal` | Game sources first (§10). |
 | `UI.Format` | Every number: 1,234 under 10K, then 12.3K / 4.56M / 7.8B / 1.2T / 3.4Qa / 5.6Qi. |
@@ -151,8 +151,7 @@ Panel: level, effect now → next, cost, pulsing BUY; "BUY MAX" button buys as m
 - **The decision:** pour now or ride the rail until your drop line lights up over one or more rings. Higher floors
   have more rings to line up and more value, but each ring moves faster. Readable: rings glow, the drop line
   colours, and a small "ring lane" tick on the rail shows each ring below you.
-- **Golden Hour** (every 5 min, 60 s): all rings **Ø 13.5** (×1.5) and jackpot chance ×2. Sky turns sunset-gold.
-  Results banner: "Server jackpots this Golden Hour: N".
+- **Golden Hour** (one of the rotating server events, §16): all rings **Ø 13.5** (×1.5) and jackpot chance ×2.
 
 ## 8. The Jackpot Bin (×1,000)
 - A neon cup (7-stud opening) drifting continuously along the bottom (x = −48 … 48, 2.4 studs/s, no parking).
@@ -185,10 +184,13 @@ Abilities are shop items: kept through Supersize. Using one: the button flashes,
   Ruby, Emerald, Diamond, Rainbow). Name-tag badge "S3". Confirm dialog lists resets/keeps. Server toast.
 - **Hype Meter → FEVER (co-op):** each drop adds `1 + floor(M / 6)` points (max 5); target 12 × players (12-120).
   FEVER = 30 s, all Tickets ×2 for everyone, neon strobe, music layer, HUD "FEVER 0:24".
-- **Golden Hour:** §7. Countdown "GOLDEN HOUR IN 3:42" always on the HUD and the marquee.
+- **Server events:** §16. Countdown "BALL RAIN IN 3:42" always on the HUD and the marquee.
 - **Next goal (always one line on the HUD, tap = go there):** in order: an affordable upgrade ("BUY Ball Value 7!") →
   the next floor ("Speed 14 unlocks EXTRA HIGH: 72%") → the next ability ("Lucky Cup: 41%") → Supersize % → Best Drop.
-- **Daily (kit):** streak 1K / 5K / 25K / 100K / 500K / 2M / 10M. Challenges (3 per day from): `drops` 20 → 2K,
+- **Daily (kit, rev 7: scaled):** day d pays **max(fixed_d, k_d × your last-10 average drop)**, fixed 1K / 5K /
+  25K / 100K / 500K / 2M / 10M, k = 5 / 8 / 12 / 16 / 20 / 30 / 50 (the kit pays fixed; the game credits the top-up
+  in the same toast). The 7-day strip shows every day's amount at today's scale, day 7 as a big chest; the panel
+  opens once per session on join when claimable; the HUD gift button pulses until claimed. Missing a day restarts. Challenges (3 per day from): `drops` 20 → 2K,
   `pegs` 1,000 → 2K, `rings` 15 threads → 5K, `deep` a 3-ring ball → 10K, `fever` 1 → 5K, `afk` 120 s of station
   training → 2K, `topfloor` 5 drops from your highest floor → 10K.
 - **Shop cosmetics:** skins 500 Sky Blue, 2K Bubblegum, 10K Lime Glow, 50K Lava, 250K Galaxy, 1M Chrome,
@@ -269,3 +271,56 @@ Migration from rev 3 saves: `goldRing` → `ringReach` (same level); `deck` data
   "Spend your jackpot! Try BUY MAX!".
 - **Trip 3:** "Pour when your line glows on a ring!" (no gate from now on). **Trip 5+:** "Train here while you rest!".
 - **Speed 6:** "JUMP UNLOCKED! Stand on a pad!". First ability affordable: "Abilities are in the SHOP!".
+
+## 16. Server events (rev 7, owner: "server events"; co-op only, no ranking)
+Kit `Rounds` cycle: lobby 240 s (countdown on the HUD and marquee: "RING RUSH IN 3:42") → event 60 s → 5 s results
+banner. The event type **rotates in a fixed order**: Golden Hour → Ball Rain → Ring Rush → repeat (each every 15 min).
+| Event | Rule for 60 s (everyone) | Look | Results banner |
+|---|---|---|---|
+| **Golden Hour** | Rings Ø ×1.5; jackpot chance ×2 (boosted cap 0.16) | Sunset-gold sky | "Server jackpots: N" |
+| **Ball Rain** | Every pick-up carries ×2 balls; the tower top sprays decorative balls on the plaza | Blue sparkle sky, falling balls | "Balls dropped: N" |
+| **Ring Rush** | All rings and the cup move at 50% speed and are Ø ×1.25 | Rings pulse, speed lines reversed | "Rings threaded: N" |
+Stacking: Ring Rush × Ring Slow (0.4) = 0.2 speed; Ball Rain × Ball Burst × ×2 Balls = ×8 balls (max). Join mid-event:
+it applies at once. Solo: events run on schedule. Content: `Content.Events`.
+
+## 17. Robux store (rev 7, owner request; fair and family-friendly)
+**Rules:** no paid random rewards; nothing paid unlocks a floor (floors need Speed levels, which can't be bought);
+every floor is reachable free; passes multiply after Supersize, FEVER, events and friends; costs (upgrades,
+Supersize, abilities) never change for payers. Receipts: `ProcessReceipt` is idempotent (PurchaseId saved in the
+Store blob before granting; `PurchaseGranted` only after the save). Passes: `UserOwnsGamePassAsync` at join (cached)
++ `PromptGamePassPurchaseFinished` grants live.
+**Developer Products (Ticket packs scale with you; "avg" = last-10 average drop, the exact amount is shown first):**
+| Product | Robux | Grants |
+|---|---|---|
+| Ticket Handful | 19 | max(2K, 10 × avg) |
+| Ticket Bucket | 79 | max(10K, 50 × avg) |
+| Ticket Crate | 249 | max(50K, 200 × avg) |
+| Ticket Vault | 699 | max(250K, 700 × avg) |
+| Server FEVER | 49 | Starts FEVER for **everyone** now (or right after the current one): "Sam started FEVER for everyone!" |
+The amount is snapshotted when the prompt opens (kept 5 min) so the grant matches what was shown. Packs aren't
+doubled by ×2 Tickets.
+**Game Passes:**
+| Pass | Robux | Effect |
+|---|---|---|
+| **×2 Tickets** | 399 | Every drop payout ×2 (bins, pegs, jackpots), plus first-visit and milestone rewards. Not packs, daily or invites. |
+| **×2 Balls** | 349 | Balls carried ×2 at every pick-up (N × 2; weights, no extra physics). Training XP unchanged. |
+| **Speed Coil** | 99 | A glowing coil worn on the belt (hands hold the ball), toggled on the HUD: WalkSpeed ×1.25 (cap 62). No Speed XP, no floor unlocks. |
+| **Jump Coil** | 99 | Normal jumps 1.5× higher; **Super Jump +1 floor** (unlocked floors only; needs Jump, from Speed 6). |
+| **Flying Carpet** | 299 | CARPET button at the Pile or any landing: pick any **unlocked** floor, a 3 s flight to its deck. Strength XP for the height; no Speed XP. |
+| **Auto-Pour** | 149 | Toggle: DROP auto-holds when your drop line glows over ≥ 1 ring (or after 4 s on the rail). Off during the trip 1-2 gate. |
+| **VIP** | 199 | +10% Tickets, gold "VIP" name tag, VIP Gold ball skin and Gold Dust trail. |
+**Where:** a **STORE** button on the HUD (Robux icon, separate from the Ticket SHOP) with Passes / Tickets tabs, and a
+**Pass Stand** in the plaza beside the Booth with a 3D model of each pass. **Upsells (gentle):** at most one soft card
+per session, never in the first 10 min, never during a fall or the tutorial, always with a "No thanks"; triggers:
+the 3rd floor unlock (Flying Carpet) or the first 5-minute AFK session (×2 Balls). No timers, no "last chance".
+
+## 18. Invite friends (rev 7)
+- An **INVITE** button on the HUD (and on the Pass Stand): `SocialService:PromptGameInvite` with
+  `ExperienceInviteOptions.LaunchData = { inviter = UserId }`.
+- When a player joins whose `GetJoinData()` has `ReferredByPlayerId` (or LaunchData `inviter`), it's their **first
+  visit ever**, and they stay **3 minutes**: the inviter gets **max(25K, 100 × avg) Tickets** and a permanent
+  **+5% Tickets per invited friend (cap +25%)**; the new player gets a **5K welcome gift**. Each invitee counts once.
+  If the inviter is offline, the reward waits in a DataStore (`MBD_Invites_v1`, UpdateAsync) and pays on their next join.
+- Toasts: "Sam joined from your invite! +25K" / "Welcome! Your friend's gift: +5K". The existing friend-in-server bonus
+  (10% per friend, cap 30%) still applies.
+

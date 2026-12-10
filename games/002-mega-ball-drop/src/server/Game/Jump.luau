@@ -7,7 +7,8 @@
 	        are located by their HRP with Layout.padAt). Reasons: "locked" "pad" "top" "cooldown" "busy".
 	        Sets JumpT0 / JumpFrom / JumpTo / JumpSide; the owning client flies its HRP along Motion.jumpPos.
 	Jump.step(dt)       at JumpT0 + Jump.Time: PivotTo the target pad (authoritative), credit the climb (tripMaxY +
-	                    climbed, Strength XP for the height when carrying) and Jump XP (XpPerFloor x floors x bonus)
+	                    climbed, Strength XP for the height when carrying; only when tripMaxY reached the FROM pad, QA-19)
+	                    and Jump XP (XpPerFloor x floors x bonus). request() samples the HRP height first.
 	Jump.clear(P)       death / respawn mid-jump: the jump is dropped (Trips.returnStack calls it)
 	Jump.busy(P): boolean
 	GameEvent Jumped { from, to }.
@@ -60,6 +61,8 @@ function Jump.request(p: any, side: number?, from: number?): { [string]: any }
 		if not hrp then
 			return { ok = false, reason = "pad" }
 		end
+		-- QA-19: sample the climb first, so a teleport onto a high pad can't be credited by the jump
+		Ctx.sys.Trips.sample(p, hrp.Position.Y)
 		s, f = Layout.padAt(hrp.Position)
 	end
 	if s == nil or f == nil then
@@ -93,11 +96,14 @@ local function land(p: any, now: number)
 	local mult = Formula.bonus(if d then d.supersize or 0 else 0)
 	local J = Config.Jump
 	Ctx.sys.Training.addXp(p, "jump", J.XpPerFloor * (to - from) * mult)
-	if p.carry > 0 and p.deck == 0 then
-		-- a Super Jump credits its full height to the trip (deck entry) and Strength, never Speed
+	local fromY = Layout.padPos(side, from).Y + Layout.RiderHeight
+	if p.carry > 0 and p.deck == 0 and p.tripMaxY >= fromY - Config.Training.DeckSlack then
+		-- a Super Jump credits its height to the trip (deck entry) and Strength, never Speed, but only from a pad
+		-- the climb counter really reached (QA-19): gain = y - max(tripMaxY, from pad)
 		local y = pos.Y
-		if y > p.tripMaxY then
-			local gain = y - p.tripMaxY
+		local base = math.max(p.tripMaxY, fromY)
+		if y > base then
+			local gain = y - base
 			p.tripMaxY = y
 			p.climbed += gain
 			Ctx.sys.Training.addXp(p, "strength", Formula.strengthXp(gain, p.carry) * mult)

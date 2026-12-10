@@ -178,15 +178,34 @@ local function hypeStep()
 	end
 end
 
+-- QA-16: World.HypeMeter (world-builder, Models/Gym: Neon "Fill" 3 x 58 x 2, scaled from the bottom). Binds whenever it
+-- appears (built late, streamed in, or rebuilt), not only within the first 30 s.
+local function bindMeter(m: Instance)
+	local f = m:FindFirstChild("Fill", true)
+	if not f then
+		f = m:WaitForChild("Fill", 10)
+	end
+	if f and f:IsA("BasePart") and f ~= meterFill then
+		meterFill = f
+		meterBase = { size = f.Size, cf = f.CFrame }
+		lastHype = -1
+	end
+end
+
 local function findMeter()
 	task.spawn(function()
-		local world = workspace:WaitForChild("World", 60)
-		local m = world and world:WaitForChild("HypeMeter", 30)
-		local f = m and m:FindFirstChild("Fill", true)
-		if f and f:IsA("BasePart") then
-			meterFill = f
-			meterBase = { size = f.Size, cf = f.CFrame }
-			lastHype = -1
+		local world = workspace:WaitForChild("World", 120)
+		if not world then
+			return
+		end
+		world.ChildAdded:Connect(function(c: Instance)
+			if c.Name == "HypeMeter" then
+				task.spawn(bindMeter, c)
+			end
+		end)
+		local m = world:FindFirstChild("HypeMeter")
+		if m then
+			bindMeter(m)
 		end
 	end)
 end
