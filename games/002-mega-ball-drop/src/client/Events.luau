@@ -2,9 +2,11 @@
 --[[
 	Events (client): the server-wide co-op events (contract §1.10; GDD §10), all read from workspace attributes so a
 	late joiner sees the same thing.
-	- Golden Hour: "GOLDEN HOUR IN 3:42" always on the HUD (top right, under SHOP); "GOLDEN HOUR 0:45" in gold while it
-	  runs (GoldenFrom / GoldenUntil). A 10 s warning toast, a start banner + GoldenHourStart sound + a warm screen
-	  tint (Theme.Lighting.GoldenHour), and Fx GoldenEnd { jackpots } -> "Server jackpots: N". No winner screen.
+	- Rotating events (rev 7): Golden Hour -> Ball Rain -> Ring Rush, from EventKind / EventFrom / EventUntil (the
+	  current or NEXT window). A pill under SHOP: "RING RUSH IN 3:42", or "BALL RAIN 0:45" in the event colour while it
+	  runs, with the next event under it. A 10 s warning toast, a start banner + sound + edge flash + confetti, a
+	  screen grade per event (Golden warm, Rain blue, Rush violet), decorative falling balls during Ball Rain, and Fx
+	  EventEnd { kind, count } -> the results banner ("Rings threaded: 42"). Bus "ServerEvent" (kind?) on changes.
 	- Hype Meter: a thin bar under the Tickets counter ("HYPE 42%", Hype / HypeTarget) and the world meter's Fill
 	  part scaled to match (World.HypeMeter.Fill).
 	- FEVER (FeverEndsAt): "FEVER 0:24" timer, start banner + FeverStart sound, a pink/gold neon edge strobe, a hotter
@@ -13,6 +15,7 @@
 	Events.Start()
 ]]
 
+local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -46,6 +49,9 @@ local meterFill: BasePart? = nil
 local meterBase: { size: Vector3, cf: CFrame }? = nil
 
 local goldenOn = false
+local activeKind: string? = nil
+local nextLabel: TextLabel? = nil
+local eventPill: Frame? = nil
 local warned: number? = nil
 local feverOn = false
 local strobeAt = 0
@@ -74,45 +80,127 @@ local function setGrade()
 	elseif goldenOn and L.GoldenHour and L.GoldenHour.ColorCorrection then
 		target.TintColor = L.GoldenHour.ColorCorrection.TintColor or target.TintColor
 		target.Saturation = (L.GoldenHour.ColorCorrection.Saturation or 0) - (L.Base.ColorCorrection.Saturation or 0)
+	elseif activeKind == "BallRain" then
+		target.TintColor = Color3.new(1, 1, 1):Lerp(Theme.Colors.Peg, 0.12)
+		target.Saturation = 0.1
+	elseif activeKind == "RingRush" then
+		target.TintColor = Color3.new(1, 1, 1):Lerp(Theme.Colors.Violet, 0.12)
+		target.Saturation = 0.1
 	end
 	local tw = if feverOn then (L.Fever and L.Fever.Tween or 1) else (L.GoldenHour and L.GoldenHour.Tween or 3)
 	TweenService:Create(g, TweenInfo.new(tw), target):Play()
 end
 
-local function goldenStep(now: number)
-	local from, untilT = attr("GoldenFrom"), attr("GoldenUntil")
-	local l = goldenLabel
-	local on = type(from) == "number" and type(untilT) == "number" and now >= from and now < untilT
-	if on ~= goldenOn then
-		goldenOn = on
+local EV = Content.Events
+local EVENT_COLOR = { GoldenHour = Theme.Colors.Gold, BallRain = Theme.Colors.Peg, RingRush = Theme.Colors.Violet }
+
+local function evWords(kind: string?): any
+	local e = kind and EV[kind]
+	return if type(e) == "table" then e else { Name = tostring(kind or ""), Start = "", Result = "%s" }
+end
+
+local function evName(kind: string?): string
+	return string.upper(evWords(kind).Name or "")
+end
+
+local function nextKind(kind: string): string
+	local order = (Ctx.Config.Events and Ctx.Config.Events.Order) or { "GoldenHour", "BallRain", "RingRush" }
+	local i = table.find(order, kind) or 0
+	return order[(i % #order) + 1]
+end
+
+-- Ball Rain: decorative balls rain around you (client only, anchored, no collisions).
+local rainAt = 0
+local function rainStep()
+	if os.clock() - rainAt < 0.12 then
+		return
+	end
+	rainAt = os.clock()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local focus = cam.Focus.Position
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.one * (1.5 + math.random() * 1.5)
+	p.Material = Enum.Material.SmoothPlastic
+	local bins = Theme.Bins or { Theme.Colors.Peg }
+	p.Color = bins[math.random(1, #bins)]
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	local start = focus + Vector3.new(math.random(-50, 50), 45 + math.random() * 15, math.random(-50, 50))
+	p.Position = start
+	p.Parent = workspace
+	local t = 1.6 + math.random() * 0.6
+	TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = start - Vector3.new(0, 60, 0) }):Play()
+	Debris:AddItem(p, t)
+end
+
+local function eventStep(now: number)
+	local kind, from, untilT = attr("EventKind"), attr("EventFrom"), attr("EventUntil")
+	if type(kind) ~= "string" or type(from) ~= "number" or type(untilT) ~= "number" then
+		kind = nil
+	end
+	local on = kind ~= nil and now >= from and now < untilT
+	local active: string? = if on then kind else nil
+	if active ~= activeKind then
+		activeKind = active
+		goldenOn = active == "GoldenHour"
 		setGrade()
-		if on then
-			Feedback.banner(Content.Announce.GoldenHourStart, Theme.Colors.Gold, 2.6)
-			Audio.play("GoldenHourStart", 1, 0.7)
+		Ctx.emit("ServerEvent", active)
+		if active then
+			local color = EVENT_COLOR[active] or Theme.Colors.Gold
+			Feedback.banner(evWords(active).Start or evName(active), color, 2.8)
+			if active == "GoldenHour" then
+				Audio.play("GoldenHourStart", 1, 0.7)
+			else
+				Audio.play("AbilityActivate", if active == "BallRain" then 1.1 else 0.9, 0.7)
+				Audio.play("Fanfare", 1, 0.4)
+			end
+			Fx.edgeFlash(color, 0.6, 0.4)
 			local gui = Fx.screen
 			if gui then
-				HudKit.confetti(gui, 40, { Theme.Colors.Gold, Theme.Colors.Flash })
+				HudKit.confetti(gui, 40, { color, Theme.Colors.Flash })
 			end
 		end
 	end
-	if not l then
+	if active == "BallRain" then
+		rainStep()
+	end
+	local l, n, pill = goldenLabel, nextLabel, eventPill
+	if not l or not n or not pill then
 		return
 	end
-	if on then
-		l.Text = FallMath.fill(Content.Hud.GoldenHourLeft, clock((untilT :: number) - now))
-		l.TextColor3 = Theme.Colors.Gold
-		l.Visible = true
-	elseif type(from) == "number" and from > now then
-		local left = from - now
-		l.Text = FallMath.fill(Content.Hud.GoldenHourIn, clock(left))
-		l.TextColor3 = if left <= 10 then Theme.Colors.Gold else Theme.Colors.Flash
-		l.Visible = true
+	if active then
+		local color = EVENT_COLOR[active] or Theme.Colors.Gold
+		l.Text = string.format(EV.Left, evName(active), clock((untilT :: number) - now))
+		l.TextColor3 = Theme.Colors.Flash
+		pill.BackgroundColor3 = color:Lerp(Theme.Colors.Backboard, 0.35)
+		pill.Visible = true
+		local nk = nextKind(active)
+		local at = (untilT :: number) + Ctx.cfg("Golden.Results", 5) + Ctx.cfg("Golden.Lobby", 240)
+		n.Text = string.format(EV.Next, evName(nk), clock(at - now))
+		n.Visible = true
+	elseif kind and (from :: number) > now then
+		local left = (from :: number) - now
+		local color = EVENT_COLOR[kind] or Theme.Colors.Gold
+		l.Text = string.format(EV.Next, evName(kind), clock(left))
+		l.TextColor3 = if left <= 10 then color else Theme.Colors.Flash
+		pill.BackgroundColor3 = Theme.UI.PanelColor
+		pill.Visible = true
+		n.Visible = false
 		if left <= 10 and warned ~= from then
 			warned = from
-			Feedback.toast(Content.Announce.GoldenHourSoon, "gold", 3)
+			Feedback.toast(string.format(EV.Soon, evWords(kind).Name or ""), "gold", 3)
+			Audio.play("Click", 1.3, 0.5)
 		end
 	else
-		l.Visible = false
+		pill.Visible = false
+		n.Visible = false
 	end
 end
 
@@ -223,8 +311,36 @@ function Events.Start()
 		l.Font = UI.Font
 		return l
 	end
-	goldenLabel = timer(8 + 2 * (UI.ButtonHeight + 8))
-	local fl = timer(8 + 2 * (UI.ButtonHeight + 8) + 34)
+	-- The event line: a pill under SHOP ("RING RUSH IN 3:42" / "BALL RAIN 0:45" in the event colour), the next event
+	-- under it while one runs, then FEVER.
+	local y0 = 8 + 2 * (UI.ButtonHeight + 8)
+	local pill = Instance.new("Frame")
+	pill.Name = "EventPill"
+	pill.AnchorPoint = Vector2.new(1, 0)
+	pill.Position = UDim2.new(1, -12, 0, y0)
+	pill.Size = UDim2.fromOffset(250, 34)
+	pill.BackgroundColor3 = UI.PanelColor
+	pill.BackgroundTransparency = 0.15
+	pill.Visible = false
+	HudKit.corner(pill, 12)
+	pill.Parent = gui
+	eventPill = pill
+	local gl = Widgets.text(pill, "", {
+		Position = UDim2.fromOffset(10, 2),
+		Size = UDim2.new(1, -20, 1, -4),
+		TextXAlignment = Enum.TextXAlignment.Right,
+	}, { max = UI.TextSizes.Body })
+	gl.Font = UI.Font
+	goldenLabel = gl
+	local nl = timer(y0 + 36)
+	nl.Size = UDim2.fromOffset(250, 22)
+	nl.TextColor3 = Theme.Colors.TextDim or Theme.Colors.Metal
+	local ntc = nl:FindFirstChildOfClass("UITextSizeConstraint")
+	if ntc then
+		ntc.MaxTextSize = UI.TextSizes.Small
+	end
+	nextLabel = nl
+	local fl = timer(y0 + 60)
 	fl.TextColor3 = Theme.Colors.Pink
 	feverLabel = fl
 
@@ -248,9 +364,14 @@ function Events.Start()
 	grade = cc
 
 	findMeter()
-	Ctx.on("Fx:GoldenEnd", function(p: any)
-		local n = if type(p) == "table" then tonumber(p.jackpots) or 0 else 0
-		Feedback.banner(FallMath.fill(Content.Announce.GoldenHourEnd, n), Theme.Colors.Gold, 2.6)
+	Ctx.on("Fx:EventEnd", function(p: any)
+		if type(p) ~= "table" or type(p.kind) ~= "string" then
+			return
+		end
+		local n = tonumber(p.count) or 0
+		local color = EVENT_COLOR[p.kind] or Theme.Colors.Gold
+		Feedback.banner(string.format(evWords(p.kind).Result or "%s", Format.commas(n)), color, 3, evName(p.kind))
+		Audio.play("CoinRoll", 1, 0.5)
 	end)
 	Ctx.on("Fx:Supersize", function(p: any)
 		if type(p) == "table" and p.userId ~= LocalPlayer.UserId then
@@ -264,7 +385,7 @@ function Events.Start()
 		feverStep(now)
 		if acc >= 0.2 then
 			acc = 0
-			goldenStep(now)
+			eventStep(now)
 			hypeStep()
 		end
 	end)

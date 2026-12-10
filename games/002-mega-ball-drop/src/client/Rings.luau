@@ -3,8 +3,8 @@
 	Rings (client): renders the 10 moving gem rings from Shared/Motion every frame (contract §1.2-§1.3, style "Gem rings").
 	Uses the world-builder's Machine.Rings.Ring_<k> models (PrimaryPart "Ring", built at x 0); any ring that isn't in
 	the world gets a client-only stand-in so the game always reads. Rings are drawn at the balls' replay time, so a
-	ball visibly threads the ring the server scored. Ring Slow and Golden Hour come from workspace attributes
-	(Motion.tau / Motion.golden), so they need no extra wiring.
+	ball visibly threads the ring the server scored. Ring Slow and the events come from workspace attributes
+	(Motion.tau incl. the Ring Rush warp / Motion.ringRadius), so they need no extra wiring.
 
 	Rings.Start()
 	Rings.x(k, t?): number                  ring k's centre x at server time t (default: now)
@@ -366,9 +366,17 @@ local function step(_dt: number)
 	if not ok or type(tau) ~= "number" then
 		return
 	end
-	local golden = Motion.golden(a, t)
-	local gscale = if golden then (Ctx.Config.Rings and Ctx.Config.Rings.GoldenScale or 1.5) else 1
+	-- Event scale (Golden Hour x1.5, Ring Rush x1.25) straight from Motion.ringRadius, so it matches the server.
+	local baseR = Ctx.Config.Rings and Ctx.Config.Rings.Radius
+	local okR, rr = pcall(Motion.ringRadius, a, t)
+	local gscale = if okR and type(rr) == "number" and type(baseR) == "number" and baseR > 0 then rr / baseR else 1
+	local rush = Motion.event(a, t) == "RingRush"
+	if rush then
+		gscale *= 1 + 0.03 * math.sin(os.clock() * 6) -- Ring Rush: the rings pulse
+	end
 	local slow = Rings.slowed(t)
+	local glow = slow or rush
+	local glowColor = if slow then Theme.Colors.Peg else Theme.Colors.Violet
 	table.clear(moveParts)
 	table.clear(moveCFs)
 	for k, r in rings do
@@ -388,20 +396,21 @@ local function step(_dt: number)
 			table.insert(moveCFs, base * off)
 		end
 		-- Ring Slow: a calm cyan outline on every ring while the warp runs.
-		if slow and not r.slowHl and r.model then
+		if glow and not r.slowHl and r.model then
 			local h = Instance.new("Highlight")
 			h.Name = "SlowGlow"
 			h.FillTransparency = 1
-			h.OutlineColor = Theme.Colors.Peg
+			h.OutlineColor = glowColor
 			h.OutlineTransparency = 0.2
 			h.DepthMode = Enum.HighlightDepthMode.Occluded
 			h.Adornee = r.model
 			h.Parent = r.primary
 			r.slowHl = h
-		elseif not slow and r.slowHl then
+		elseif not glow and r.slowHl then
 			r.slowHl:Destroy()
 			r.slowHl = nil
-		elseif slow and r.slowHl then
+		elseif glow and r.slowHl then
+			r.slowHl.OutlineColor = glowColor
 			r.slowHl.OutlineTransparency = 0.2 + 0.3 * (0.5 + 0.5 * math.sin(os.clock() * 3))
 		end
 	end

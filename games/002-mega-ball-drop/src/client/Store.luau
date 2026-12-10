@@ -143,7 +143,7 @@ local function paintCard(key: string)
 	local id = idOf(key)
 	local d = def(key) or {}
 	if isPass(key) and Store.owns(key) then
-		c.price.Text = W.Owned .. " \u{2713}"
+		c.price.Text = W.Owned .. " ✓"
 		c.price.BackgroundColor3 = P.Owned
 		c.price.TextColor3 = UI.TextStroke
 		c.price.AutoButtonColor = false
@@ -532,6 +532,49 @@ local function standKey(prompt: Instance): (boolean, string?)
 	return isStand, key
 end
 
+-- The Pass Stand's display tiles: World.PassStand.Board.Pass_<Key>.PassGui...Icon (ImageLabel). ImageIds is keyed by
+-- the icon file name (pass_x2tickets), so the client fills each Icon from ICONS (the coloured tile stays behind it).
+local function dressStand(stand: Instance)
+	for _, d in stand:GetDescendants() do
+		if d:IsA("ImageLabel") and d.Name == "Icon" then
+			local cur: Instance? = d
+			local key: string? = nil
+			while cur and cur ~= stand do
+				local m = string.match(cur.Name, "^Pass_(%w+)$")
+				if m then
+					key = m
+					break
+				end
+				cur = cur.Parent
+			end
+			local id = key and imageIds[ICONS[key] or ""]
+			if type(id) == "number" and id > 0 and d.Image == "" then
+				d.Image = "rbxassetid://" .. id
+			end
+		end
+	end
+end
+
+local function watchStand()
+	task.spawn(function()
+		local world = workspace:WaitForChild("World", 120)
+		if not world then
+			return
+		end
+		local function try(c: Instance)
+			if c.Name == "PassStand" then
+				task.wait(1)
+				dressStand(c)
+			end
+		end
+		world.ChildAdded:Connect(try)
+		local s = world:FindFirstChild("PassStand", true)
+		if s then
+			dressStand(s)
+		end
+	end)
+end
+
 function Store.Start()
 	local mod = Ctx.Shared:FindFirstChild("ImageIds")
 	if mod and mod:IsA("ModuleScript") then
@@ -541,6 +584,7 @@ function Store.Start()
 		end
 	end
 	build()
+	watchStand()
 
 	-- HUD button: left, under the stats panel
 	local gui = Widgets.screen("MBDStoreHud", 7, false)

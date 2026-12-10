@@ -1,7 +1,8 @@
 --!strict
 --[[
 	App: wires the Mega Ball Drop client (ui-engineer). Main.client.luau only calls App.Start().
-	Order: sound + kit UI -> remotes (GameEvent, Fx) -> world/fall modules -> HUD -> tutorial -> GameSync.
+	Order: sound + kit UI -> remotes (GameEvent, Fx) -> world/fall modules -> HUD -> Robux store, tools, invite,
+	daily strip -> tutorial -> GameSync.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -35,6 +36,10 @@ local Rail = require(script.Parent.Rail)
 local Upgrades = require(script.Parent.Upgrades)
 local Hud = require(script.Parent.Hud)
 local Tutorial = require(script.Parent.Tutorial)
+local Store = require(script.Parent.Store)
+local Tools = require(script.Parent.Tools)
+local Invite = require(script.Parent.Invite)
+local DailyStrip = require(script.Parent.DailyStrip)
 
 local App = {}
 
@@ -143,9 +148,14 @@ function App.Start()
 	Slide.Start()
 	Events.Start()
 	Supersize.Start()
+	Store.Start()
+	Tools.Start()
+	Invite.Start()
+	DailyStrip.Start()
 	task.spawn(function()
-		-- Daily streak popup (opens itself once per session when a reward is claimable) and the Biggest Drops wall.
-		local okD, errD = pcall(KitDaily.Start, Ctx.kit, { autoOpen = true, autoOpenDelay = 8 })
+		-- Kit Daily only for its challenge/coin toasts; the streak panel itself is DailyStrip (auto-opens once).
+		-- Then the Biggest Drops wall.
+		local okD, errD = pcall(KitDaily.Start, Ctx.kit, { autoOpen = false })
 		if not okD then
 			warn("[MBD] Kit Daily: " .. tostring(errD))
 		end
