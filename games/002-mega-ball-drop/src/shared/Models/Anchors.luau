@@ -29,6 +29,7 @@
 	                                       pos = the Stand's top centre; every station faces north (-Z)
 	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
 	Anchors.Slide { Side "E", Center, Radius, Width, EntryZ, OpeningH, LipX, Entries { [1..10]: Vector3 }, UnderZ }
+	Anchors.SupersizePad, Anchors.HypeMeter: CFrame (base centre on the ground, facing the spawn)
 	Anchors.SlideExit: Vector3             the slide's step-off point by the Pile (Models/SlidePath has the path)
 ]]
 
@@ -210,6 +211,12 @@ Anchors.Slide = {
 	Entries = slideEntries,
 	UnderZ = { -50, -38 }, -- where the run-out passes under the east stairs (the outer barrier starts higher there)
 }
+-- Supersize pad (prestige landmark): east of the Upgrade booth's back, facing the spawn, clear of the spawn-to-Pile walk
+Anchors.SupersizePad = CFrame.lookAt(Vector3.new(-40, 0, 24), Vector3.new(0, 0, 70))
+-- Hype Meter: a free-standing 60-stud tube west of the west stairs (the tower fronts carry deck bridges at y 40),
+-- facing the spawn; it balances the slide on the east side
+Anchors.HypeMeter = CFrame.lookAt(Vector3.new(-97, 0, -25), Vector3.new(0, 0, 70))
+
 -- where a rider steps off: by the Ball Pile (about 10 studs from its centre), at the Pile Home side
 Anchors.SlideExit = Vector3.new(-72, 0, 15)
 

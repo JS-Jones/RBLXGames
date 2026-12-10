@@ -12,6 +12,9 @@
 	                           Jacks stations also carry a "Lock" part (client: hide once Jump unlocks).
 	  World.AbilityStand       Model (attributes KitAction = "Shop", Tab = "abilities"); its Counter holds
 	                           ProximityPrompt "KitPrompt" (same attributes). NeonSign "AbilitySign" on top.
+	  World.SupersizePad       Part (Gold disc; attribute KitAction = "Supersize") with ProximityPrompt "SupersizePrompt"
+	                           (KitAction = "Supersize"); the pedestal, pearl statue, halo and NeonSign are its children
+	  World.HypeMeter          Model: Plinth, Back, Rails, Neon "Fill" (client scales it), Cap, NeonSign "HypeSign"
 	  World.JumpSign_<W|E>     Kit NeonSign over each ground Jump Pad (Pad_<side>_0), UNLIT: a client may light it
 	                           once Jump unlocks.
 ]]
@@ -142,7 +145,48 @@ local function buildJumpSigns(world: Model)
 	end
 end
 
+local function buildSupersize(world: Model)
+	local m: Model = Models.buildSupersizePad(ANCHORED)
+	m:PivotTo(A.SupersizePad)
+	local pad = m.PrimaryPart :: BasePart
+	local title = Content.Signs.SupersizePad
+	local prompt = Util.prompt(pad, Content.Prompts.Supersize, firstLine(title), "Supersize", 12)
+	prompt.Name = "SupersizePrompt"
+	-- the contract anchor is a Part: the pad carries the name, the rest of the landmark hangs under it
+	pad.Name = "SupersizePad"
+	pad:SetAttribute("KitAction", "Supersize")
+	for _, child in m:GetChildren() do
+		if child ~= pad then
+			child.Parent = pad
+		end
+	end
+	pad.Parent = world
+	m:Destroy()
+	NeonSign.new(pad, A.SupersizePad * CFrame.new(0, 15, 0), title, {
+		name = "SupersizeSign",
+		width = 13,
+		height = 4,
+		color = C.Gold,
+		lit = true,
+	}, KT)
+end
+
+local function buildHype(world: Model)
+	local m: Model = Models.buildHypeMeter(ANCHORED)
+	m:PivotTo(A.HypeMeter)
+	NeonSign.new(m, A.HypeMeter * CFrame.new(0, 66, 0), Content.Signs.Hype, {
+		name = "HypeSign",
+		width = 9,
+		height = 3,
+		color = C.Pink,
+		lit = true,
+	}, KT)
+	m.Parent = world
+end
+
 function Gym.Build(world: Model)
+	buildSupersize(world)
+	buildHype(world)
 	buildYard(world)
 	buildAbilityStand(world)
 	buildJumpSigns(world)

@@ -21,6 +21,7 @@
 	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
 		buildTreadmill(opts?)  buildGymStation(opts?)  buildJacksMat(opts?)   PrimaryPart "Stand" (the user's feet)
 		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
+		buildSupersizePad(opts?)  buildHypeMeter(opts?)   the prestige pad / the 60-stud Hype tube (Fill)
 	Carry (client):
 		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
 		Pivot = the ball's bottom. Animation: none built in; the client sways the stack (Theme.Ball.Wobble*).
@@ -66,6 +67,8 @@ return {
 	buildGymStation = Gym.buildGymStation,
 	buildJacksMat = Gym.buildJacksMat,
 	buildAbilityStand = Gym.buildAbilityStand,
+	buildSupersizePad = Gym.buildSupersizePad,
+	buildHypeMeter = Gym.buildHypeMeter,
 	buildMegaBall = Ball.buildMegaBall,
 	buildCarryStack = Ball.buildCarryStack,
 	ballSize = Ball.size,

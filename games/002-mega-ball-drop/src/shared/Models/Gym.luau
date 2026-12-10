@@ -17,6 +17,12 @@
 	                         CounterTop, Kick, Violet Neon "Trim", posts, Back, two awning Wedges, and 5 "Pedestal"
 	                         Cylinders on the counter, each holding a gem-coloured "Orb" Ball. The prompt and the sign are
 	                         added by World (Kit NeonSign "ABILITIES").
+	buildSupersizePad(opts?) "SupersizePad" 12 O x ~11 H prestige landmark: PrimaryPart "Pad" (Gold disc, top y 0.8),
+	                         white Neon "Rim", Gold "Pedestal", a giant pearl Mega Ball "Statue" (O7) with a ring of 8 Gold
+	                         Neon "Halo" blocks. World renames the Pad to the contract's SupersizePad Part.
+	buildHypeMeter(opts?)    "HypeMeter"   4 W x 60 H x 4 D: Backboard "Plinth", "Back" panel and side "Rail"s, a Pink Neon
+	                         "Fill" (3 x 58 x 2, bottom at y 1.5; the client scales it from the bottom), Gold Neon "Cap".
+	                         PrimaryPart "Plinth". Front = local -Z.
 	opts: { anchored: boolean? }   Station glow parts are all named "Glow" (a client may brighten them while in use).
 ]]
 
@@ -181,6 +187,68 @@ function Gym.buildAbilityStand(opts: Opts?): Model
 	end
 	pivotAtOrigin(counter)
 	return Mk.finish(m, counter, opts)
+end
+
+-- Supersize pad (prestige) --------------------------------------------------------------------------------------------
+
+function Gym.buildSupersizePad(opts: Opts?): Model
+	local m = model("SupersizePad")
+	local pad = Util.cylinder(m, {
+		Name = "Pad",
+		Height = 0.8,
+		Diameter = 12,
+		CFrame = CFrame.new(0, 0.4, 0),
+		Color = C.Gold,
+		Material = M.Default,
+	}, true)
+	local rim = Util.cylinder(m, {
+		Name = "Rim",
+		Height = 0.5,
+		Diameter = 13,
+		CFrame = CFrame.new(0, 0.25, 0),
+		Color = C.Flash,
+		Material = M.Neon,
+	}, false)
+	rim.CastShadow = false
+	Util.cylinder(m, {
+		Name = "Pedestal",
+		Height = 3.4,
+		Diameter = 3,
+		CFrame = CFrame.new(0, 2.5, 0),
+		Color = C.Gold,
+		Material = M.Default,
+	}, true)
+	Mk.ball(m, "Statue", 7, CFrame.new(0, 7.6, 0), C.MegaBall, Theme.Ball.Material, false)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local h = Mk.neon(
+			m,
+			"Halo",
+			Vector3.new(2.6, 0.5, 0.5),
+			CFrame.new(0, 7.6, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -5) * CFrame.Angles(0, 0, 0),
+			C.Gold
+		)
+		h.CastShadow = false
+	end
+	pivotAtOrigin(pad)
+	return Mk.finish(m, pad, opts)
+end
+
+-- Hype Meter ------------------------------------------------------------------------------------------------------------
+
+function Gym.buildHypeMeter(opts: Opts?): Model
+	local m = model("HypeMeter")
+	local plinth = Mk.block(m, "Plinth", Vector3.new(6, 1.5, 6), CFrame.new(0, 0.75, 0), C.Backboard)
+	Mk.block(m, "Back", Vector3.new(4, 60, 1), CFrame.new(0, 31.5, 1.5), C.Backboard)
+	for _, sx in { -1, 1 } do
+		Mk.block(m, "Rail", Vector3.new(0.6, 60, 4), CFrame.new(sx * 2.3, 31.5, 0), C.Backboard)
+	end
+	local fill = Mk.neon(m, "Fill", Vector3.new(3, 58, 2), CFrame.new(0, 1.5 + 29, 0), C.Pink)
+	fill.CastShadow = false
+	local cap = Mk.neon(m, "Cap", Vector3.new(5.2, 1, 4.6), CFrame.new(0, 62, 0), C.Gold)
+	cap.CastShadow = false
+	pivotAtOrigin(plinth)
+	return Mk.finish(m, plinth, opts)
 end
 
 return Gym

@@ -53,3 +53,7 @@ I want to make the more addictive- do what you need to do to achieve this."
 - Developer Products: Ticket packs.
 - Game Passes: ×2 Tickets, ×2 Balls, Speed Coil, Jump Coil, Flying Carpet, and others the designer proposes.
 - Family-friendly and fair: no paid random rewards. Purchases are server-validated with an idempotent ProcessReceipt.
+
+## Owner request, 2026-12-09 (verbatim)
+"Make sure server events are also in, daily reward, inviting friends , etc"
+→ Already built: Golden Hour (every 5 min), the FEVER meter, Daily streak, the friend-in-server bonus. **To add:** an Invite Friends button (SocialService:PromptGameInvite), with a reward when an invited friend joins (Roblox's supported invite/referral flow), and **2-3 rotating server event types** (not only Golden Hour), each with a visible countdown and co-op only.
