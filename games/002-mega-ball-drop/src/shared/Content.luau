@@ -58,14 +58,14 @@ Content.Signs = {
 	DeckLow = "LOW DECK\nx1",
 	DeckMid = "MID DECK\nx2",
 	DeckTop = "TOP DECK\nx4",
-	DeckLocked = "SPEED %d", -- %d = Speed level needed
+	DeckLocked = "LOCKED", -- Producer glue: deprecated
 	LiftBench = "LIFT BENCH\nTrain Strength",
 	Treadmill = "TREADMILL\nTrain Speed",
 	SupersizePad = "SUPERSIZE\nBigger ball, more Tickets",
 	BoardTitle = "BIGGEST DROPS",
 	-- rev 4: floors (name signs at both landings), stations, pads. Deck* / LiftBench above are deprecated.
 	Floor = "%s\nx%s", -- %s = floor name (upper case), %s = floor multiplier ("60")
-	FloorLocked = "%s\nSPEED %d", -- %s = floor name, %d = Speed needed
+	FloorLocked = "%s\nLOCKED", -- Producer glue: floors are bought with Tickets (rev 8)
 	Gym = "WEIGHT BENCH\nTrain Strength",
 	TrainingYard = "TRAINING YARD\nTrain while you rest",
 	Hype = "HYPE",

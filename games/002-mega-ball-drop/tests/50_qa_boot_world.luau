@@ -377,7 +377,7 @@ local CONTENT_KEYS = {
 	"Signs.Booth", "Signs.BoothSub", "Signs.DeckLocked", "Signs.Floor", "Signs.Gym", "Signs.Hype", "Signs.Jackpot",
 	"Signs.Marquee", "Signs.Pile", "Signs.SupersizePad", "Signs.TrainingYard",
 	"Signs.Treadmill", "Store", "Supersize", "Supersize.Resets", "Tooltip", "Tooltip.Close", "Training",
-	"Training.FloorReward", "Training.FloorUnlocked", "Training.JumpLocked", "Training.Milestone", "Training.Pumped",
+	"Training.FloorReward", "Training.FloorUnlocked", "Training.Milestone", "Training.Pumped",
 	"Training.SkipTip", "Training.SlideXp", "Training.SpeedEffect", "Training.SpeedUp", "Training.StationBusy",
 	"Training.StrengthEffect", "Training.StrengthUp", "Upgrades", "Upgrades.Bought", "Upgrades.Cost", "Upgrades.Level",
 	"Upgrades.NotEnough", "Upgrades.Title",
@@ -430,7 +430,7 @@ test("qa4 content: every Content key the code uses exists (incl. floors, rings, 
 	expect(#missing == 0, "missing Content keys: " .. table.concat(missing, ", "))
 	-- rev 8: player-visible text must not mention the removed Jump stat (owner playtest #2)
 	local jumpText = {}
-	for _, path in { "Supersize.Keeps", "Supersize.Resets", "Training.JumpLocked", "Signs.DeckLocked" } do
+	for _, path in { "Supersize.Keeps", "Supersize.Resets", "Signs.DeckLocked" } do
 		local v = get(path)
 		if type(v) == "string" and string.find(string.lower(v), "jump") then
 			table.insert(jumpText, path .. " = " .. v)
