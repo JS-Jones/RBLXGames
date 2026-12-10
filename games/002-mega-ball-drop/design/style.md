@@ -31,12 +31,15 @@ Bins 1/11 `Bin1` 80, 140, 255 (blue) · 2/10 `Bin2` 60, 200, 230 (teal) · 3/9 `
 The **Jackpot Bin** is not on the ramp: `Gold` body, `Flash` white Neon rim, its own light.
 Values are the game-designer's; colours follow tier index, so a rebalance never needs a re-colour.
 
-## Materials (4)
+## Materials
 - **SmoothPlastic:** everything by default (low-poly toy look; no textures).
 - **Neon:** only for things that *mean something*: bin dividers, bin value strips, the gem rings, floor stripes, the drop line, the
   ×1,000 sign, the Hype Meter fill, a peg *while flashing*. Never more than ~10% of the visible frame at rest.
 - **Metal:** the Drop Rail tracks, stair handrails, Ball Pile bowl rim, gym bars.
-- **Glass:** the playfield front pane only (Transparency 0.9, `Peg` tint), so balls stay in and the camera sees through.
+- **No Glass material anywhere.** Roblox doesn't draw semi-transparent parts (rings, trails, particles) behind a Glass
+  part. The front pane and deck guards are **invisible colliders** (SmoothPlastic, Transparency 1); the playfield's
+  edge is shown by the solid `Pink` Neon trim frame and a solid Metal guard rail along each deck.
+- **Slate:** only the Moon Rock skin. **Foil-like shine** (Disco, Chrome) = SmoothPlastic with Reflectance.
 
 ## Lighting and atmosphere (preset `Theme.Lighting.Base`)
 ClockTime 14 · Brightness 2.6 · Ambient 110, 110, 135 · OutdoorAmbient 150, 150, 175 · EnvironmentDiffuseScale 0.5 ·
@@ -75,8 +78,8 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
   label pops 1.4→1, flashes `Gold` for 0.4 s and a small "▲" rises off it. Landing: the slab pulses Neon for 0.3 s.
 - **Gem Rings, one per floor:** the same model as the old Gold Ring: an oval that **faces the camera**, 9 W × ≤ 5 H,
   tube ≤ 0.6, depth 1, in the board plane, CanCollide off. Ring k sits in floor k's section (ring 1 at y 34; shaft rings
-  midway up their shaft, ≥ 3 studs clear of the kicker row). Each ping-pongs at its own speed. At rest: Neon at 0.25
-  transparency, a gem nameplate BillboardGui ("RUBY") under it. Ball passes: the ring flashes white 0.1 s and the ball
+  midway up their shaft, ≥ 3 studs clear of the kicker row). Each ping-pongs at its own speed. At rest: **solid Neon
+  (Transparency 0, never less opaque)**, a gem nameplate BillboardGui ("RUBY") under it. Ball passes: the ring flashes white 0.1 s and the ball
   turns Neon `Gold` (threaded ≥ 1 ring) with a Trail in the **last** ring's gem colour. The size upgrade widens rings.
 - **Drop line (client):** a 0.3-wide Neon part from the rail point straight down to the bins. White above the first
   ring it crosses; every ring whose span it currently crosses lights (Transparency 0, PointLight in its gem colour) and
@@ -88,34 +91,80 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
   colour. Locked decks show the **floor-unlock banner** (below). 100 studs of rail travel (x −50..50).
 - **Hype Meter:** a 60-stud tube on the east tower front at ground level: `Backboard` tube, Neon `Pink`→`Gold` fill.
 
-## Height bands: sky → clouds → moon → space → the top (`Theme.Floors[k].Band`)
-The client tweens Lighting (2 s) to the band of the floor the local player is on or above (by HRP y against `Layout`
-deck heights; back to `Sky` at the Pile). Events (Golden Hour, FEVER) only add their tint on top; the band owns ClockTime.
-| Band | Floors | Lighting | Part-built backdrop (world-builder, behind and around the machine) |
-|------|--------|----------|--------------------------------------------------------------------|
-| `Sky` | 1-3 Low, Mid, High | Base (ClockTime 14) | plaza, trees, hills, 6 low clouds |
-| `Clouds` | 4-5 Extra High, Really High | ClockTime 14, Atmosphere Density 0.1, Color 170, 210, 255 (deeper blue) | a **cloud deck** at y ≈ 140: 20-25 flat white low-poly Block/Wedge clusters in a ring 150-400 studs out; the machine pokes through it |
-| `High` | 6-7 Crazy High, Sky High | ClockTime 16.5, Density 0.05, Color 150, 170, 255, Saturation 0.25 | the cloud deck below you; 4 high wisps |
-| `Moon` | 8 Over the Moon | ClockTime 18.6, Brightness 1.6, Color 140, 120, 220, Tint 230, 220, 255 | **the Moon**: a 60-stud Ball (`Moon` 225, 225, 240, SmoothPlastic) with 5 crater Balls (`MoonShade`), 350 studs north-east at y ≈ 300, so it rises beside the cabinet |
-| `Space` | 9 In Space | ClockTime 0.5, Brightness 0.8, Ambient 90, 90, 140, Sky StarCount 5000, Atmosphere Density 0 | 60 small Neon star Balls (Ø1-2, white/`Peg`) on a dome 300-500 out above y 220, 2 ringed planets (Ball + flat Cylinder ring, `Violet`/`Pink`) |
-| `Top` | 10 At the Top | Space + Bloom 0.9, Tint 255, 240, 220 | the crown glows; a `Gold` Neon halo ring (16 Blocks) circles the crown |
-Built-in Sky only (default stars and moon are Roblox's own sky, no uploaded textures). Every backdrop piece is
-anchored, CanCollide/CanQuery off, and outside the playfield's camera line so it never hides balls.
+## The immersive climb (GDD rev 8 §4; owner playtest #2). Client-side, by camera height
+**Rule:** everything that changes with height is **client-side** (`Client/Environment`, ui-engineer), so each player
+sees their own altitude. Static scenery is world (world-builder). Lighting is **interpolated continuously** between the
+keyframes below by the camera's Y (linear, smoothed with a 1.5 s critically-damped follow). No snapping.
+| Key Y | Beat (floors) | ClockTime | Bright. | Ambient / OutdoorAmbient | Atmosphere Density / Haze / Color / Decay | CC Tint / Sat. | StarCount |
+|------:|------|------:|------:|------|------|------|------:|
+| 0 | Plaza, Tippy Toes, Treetops | 14 | 2.6 | 110,110,135 / 150,150,175 | 0.22 / 0.8 / 200,225,255 / 110,150,215 | white / 0.15 | 0 |
+| 95 | Rooftop Rush | 14 | 2.6 | same | 0.2 / 0.8 / 195,222,255 / 110,150,215 | white / 0.15 | 0 |
+| 125 | Cloud Hopper (inside the layer) | 14 | 2.8 | 130,130,150 / 175,175,195 | 0.32 / 2.0 / 230,238,255 / 160,190,235 | 250,252,255 / 0.05 | 0 |
+| 150 | Cloud Nine (above it) | 14.5 | 2.8 | 120,120,145 / 165,165,190 | 0.12 / 0.6 / 175,210,255 / 100,150,230 | white / 0.18 | 0 |
+| 167 | Jet Stream | 15 | 2.7 | 110,115,145 / 150,160,190 | 0.08 / 0.4 / 150,190,255 / 90,140,230 | 245,250,255 / 0.18 | 0 |
+| 191 | Thin Air (darkening starts) | 16.8 | 2.2 | 95,100,140 / 125,135,180 | 0.05 / 0.2 / 110,140,230 / 60,80,180 | 220,230,255 / 0.10 | 500 |
+| 215 | Edge of the Sky | 18.3 | 1.5 | 90,90,150 / 105,105,170 | 0.02 / 0 / 70,70,160 / 40,40,110 | 215,215,255 / 0.10 | 2,500 |
+| 239 | Moonwalk | 23.5 | 1.0 | 115,115,165 / 130,130,190 | 0 / 0 / 40,40,90 / 20,20,60 | 225,225,255 / 0.15 | 5,000 |
+| 263+ | Star Summit | 23.5 | 1.0 | 125,115,160 / 140,130,185 | 0 / 0 / 40,40,90 / 20,20,60 | 255,240,220 / 0.2, Bloom 0.9 | 5,000 |
+ClockTime interpolates upward only (14 → 23.5), so the sun sets as you climb. Ambient stays high enough at night that
+the board, rings and balls read at full colour (they're Neon or bright plastic). Events (Golden Hour, FEVER) layer
+their tint/saturation on top and never touch ClockTime above y 150. Sky = built-in default (its own stars and moon).
+**Beats, and who builds them** (all anchored, CanCollide/CanQuery/CanTouch off, never between the camera and the board):
+| Beat | Floors | Built by | Look | Parts |
+|------|--------|----------|------|------:|
+| Trees whose tops reach Treetops' rail, 3 circling birds (2 Wedges each, orbit 8 s) | 1-2 | trees: world; birds: client | `Grass`/`GrassDark` low-poly trees (Cylinder + 3 stacked Wedge crowns, 40-70 tall) west and east of the plaza | 40 + 6 |
+| Low-poly rooftops and water towers ringing the plaza 120-250 out, below Rooftop Rush; 4 balloons drift up and loop | 3 | roofs: world; balloons: client | Blocks + Wedge roofs in `Hill` blue-slate and `PlazaAlt`; water tower = Cylinder + Wedge cone on 4 posts; balloons = Ball + thin Cylinder string in Bin colours | 70 + 8 |
+| **Drifting cloud layer** y 110-140: 24 clusters (3-4 white Blocks/Wedges each) sliding sideways 4 studs/s and wrapping, some passing right past the decks (never inside the playfield x −60..60 in front of the glass) | 4-5 | client | `Cloud` white SmoothPlastic, solid (no transparency). From Cloud Nine you look down onto them | 90 |
+| Wind streaks (thin white Neon Blocks 12 × 0.2 sweeping past, 1 per 2 s), a toy jet (5 Blocks/Wedges, white with a Pink stripe) crossing every ~40 s with a white contrail Trail, 2 flags snapping on the tower | 5-6 | client (flags: world, animated by client) | as described | 15 |
+| Horizon curve: a huge `Hill`-blue Cylinder rim 2,000 wide, 600 below the plaza, visible only from y > 180 (client toggles it) | 7-8 | client | gives "the Earth below" | 1 |
+| Stars: 80 Neon Balls (Ø1-2.5, white / `Peg` / pale gold) on a dome 300-600 out, faded in by Y (Transparency 1 → 0 from y 200 to 240) | 8-10 | client | twinkle = random colour dips | 80 |
+| **The Moon**: Ball Ø70 `Moon` + 5 crater Balls `MoonShade`, 380 north-east at y 300; planets: 2 (Ball + flat ring Cylinder, `Violet`/`Pink`); shooting star every ~12 s (white Neon Block + Trail) | 9-10 | client (shown from y 200) | solid parts | 15 |
+| Crown arch over Star Summit and the golden **TOP beacon** (a vertical Neon Gold Cylinder 4 × 60 + Ball cap, slow pulse) | 10 | world (pulse: client) | `Cabinet` arch Blocks, `Gold` Neon | 12 |
+Client environment total ≤ 230 parts, pooled and created once.
 
-## The 10 gems (`Theme.Gems[k]`, floor k). Names are proposals; the game-designer's names win, colours stay by index.
+## The 10 gems (`Theme.Gems[k]`, floor k; GDD rev 8 names)
+**All rings are SOLID: Transparency 0 always** (semi-transparent parts behind the front pane don't render in Roblox;
+that was the "rings disappeared" bug). Variation comes from colour, never transparency.
 | k | Floor | Gem | Ring colour | Material / extra |
 |---|-------|-----|-------------|------------------|
-| 1 | Low | Golden | 255, 200, 40 | Neon |
-| 2 | Mid | Emerald | 40, 220, 110 | Neon |
-| 3 | High | Ruby | 240, 30, 70 | Neon |
-| 4 | Extra High | Obsidian | 30, 20, 45 body + 255, 70, 200 inner edge | SmoothPlastic body, Neon inner rim (two-tone so it reads on the dark board) |
-| 5 | Really High | Diamond | 215, 250, 255 | Neon + white Sparkles on the nameplate part |
-| 6 | Crazy High | Sapphire | 40, 110, 255 | Neon |
-| 7 | Sky High | Amethyst | 170, 80, 255 | Neon |
-| 8 | Over the Moon | Moonstone | 200, 210, 255 | Neon, slow pulse 0.1-0.35 transparency |
-| 9 | In Space | Stardust | 25, 20, 50 body + 150, 240, 255 inner edge | SmoothPlastic body, Neon cyan inner rim, white/cyan Sparkles twinkling on the rim |
-| 10 | At the Top | Rainbow | full hue cycle (3 s) | Neon, client colour tween; segments offset in hue so the ring shimmers |
-Each gem differs in hue *and* order of value, so the chain of tags on the drop line reads like a ladder.
+| 1 | Tippy Toes | Golden | 255, 200, 40 | Neon |
+| 2 | Treetops | Emerald | 40, 220, 110 | Neon |
+| 3 | Rooftop Rush | Ruby | 240, 30, 70 | Neon |
+| 4 | Cloud Hopper | Obsidian | 30, 20, 45 body + 255, 70, 200 inner edge | SmoothPlastic body, Neon inner rim |
+| 5 | Cloud Nine | Diamond | 215, 250, 255 | Neon + white Sparkles |
+| 6 | Jet Stream | Sapphire | 40, 110, 255 | Neon |
+| 7 | Thin Air | Amethyst | 170, 80, 255 | Neon |
+| 8 | Edge of the Sky | Moonstone | 200, 210, 255 | Neon, slow colour pulse to 150, 160, 230 (2 s) |
+| 9 | Moonwalk | Stardust | 25, 20, 50 body + 150, 240, 255 inner edge | SmoothPlastic body, Neon cyan inner rim, white/cyan Sparkles |
+| 10 | Star Summit | Rainbow | full hue cycle (3 s) | Neon, segments offset in hue |
+Lane indicators on the decks (owner likes them) stay as built.
+
+## Floor signs (`buildFloorBand(k)`)
+Each floor: a 1-stud Neon stripe in its gem colour across both tower fronts at deck height, and a sign on each tower
+face (14 × 4, `Backboard`, gem-colour Neon frame) reading **"1 · TIPPY TOES"** … **"10 · STAR SUMMIT"** in FredokaOne
+white with a 3 px `Backboard` stroke and the floor multiplier "×5" in Gold underneath. Signs are solid and face south.
+**Floor gate** (locked decks): a solid frame of 3 Neon `Gold` bars across the deck entry with a SurfaceGui
+"TREETOPS · 1K TICKETS" (name white, price Gold) and an UNLOCK prompt. Unlock: the bars burst into 12 Gold cubes that
+fly outward and fade (client), the sign switches to the gem colour, and the screen banner plays.
+
+## Board elements (GDD rev 8 §8). Same peg density on every floor
+- **Density look:** every floor's shaft has 3 rows at the same 10 × 8 grid as the bottom board (offset rows), so the
+  whole tower is one continuous field of cyan dots. Elements replace slots; they're bolder, bigger and colour-coded so a
+  glance tells you which floor you're on. Each shaft's top edge has its gem-colour stripe across the back panel (solid
+  Neon, 0.6 tall) so the floors read as bands. All elements are solid (no transparency), Ø ≤ 5 so clearances hold.
+| Element | Floor | Build (parts) | Colour / material | Hit feedback (client) |
+|---------|------:|---------------|-------------------|-----------------------|
+| Peg | 1 | Cylinder Ø1.6 × 6 | `Peg` cyan SmoothPlastic | white Neon flash 0.08 s |
+| **Bumper** | 3 | Cylinder Ø4 × 6 (red) + Cylinder Ø4.8 × 0.8 white Neon ring at the front face + Ø1.6 white cap | 240, 50, 60 SmoothPlastic | scale pop 1.15 (0.1 s), body flashes Neon, "+3" |
+| **Spinner** | 4 | Block bar 6 × 1 × 1 on a Ball pin Ø1.4, white Neon tip Blocks (2) | bar 250, 220, 60 yellow; pin `Backboard` | rotates 180°/s (client CFrame); tips flash |
+| **Bounce Pad** | 5 | Wedge 4 × 2 × 4 tilted 30° + 2 thin Metal Cylinders (spring) + Neon top strip | 90, 230, 120 green, strip 180, 255, 190 | squash 0.7 → 1 (0.15 s), strip flashes |
+| **Gold Peg** | 6 | Cylinder Ø2 × 6 + Sparkles (built-in) | `Gold` Neon | coin burst (4 gold squares), "+5" in Gold |
+| **Splitter** | 7 | Block 3 × 3 × 6 rotated 45° (a diamond) + white Neon Y-fork glyph (2 thin Blocks) on its face | 60, 160, 255 Neon | splits: 2 white puffs, "SPLIT!" pop |
+| **Portal** | 8 | entry: 12-Block Neon oval Ø5 + `Backboard` disc; exit: same | entry 255, 140, 40 orange; exit 60, 160, 255 blue | disc swirls (client rotation), a white flash at both on use |
+| **Comet Peg** | 9 | 4-point star: 2 crossed Blocks 3 × 0.8 × 6 rotated 45° + centre Ball | 255, 255, 235 Neon + cyan particle tail rising (Rate 6) | the ball gets a cyan streak, "×1.5" pop |
+| **Vortex** | 10 | Cylinder disc Ø7 × 0.6 facing camera + 3 curved arm Blocks + centre Ball | disc 70, 20, 120; arms 170, 70, 255 Neon; centre white Neon | arms spin 270°/s; captured ball spirals in, "+10" |
+Colour rule: elements use hues the gems don't (red-white, yellow, green, gold, mid-blue, orange/blue pair, white,
+purple-black) and each also has a unique **shape**, so they're readable even when the colour matches a nearby ring.
 
 ## Fall visual effects (client only; stages follow the pitch's fall)
 | Stage | Trigger | Vignette (ImageLabel-free: 4 edge Frames with UIGradient) | Screen / world |
@@ -157,17 +206,48 @@ Other players' storms get the peg flash only (no screen effects, no sparks) so y
 - HUD: Tickets top-centre (gold ticket shape: a Gold frame with notched ends via two small circles); Hype Meter as a
   thin bar under it; event countdown top-right. During the fall: the tally centre-top, the combo ladder on the left edge.
 - Numbers always abbreviated (1.2K, 3.4M) and pop-scale 1.25→1 on change.
-- **Stat colours** (bars, level-up pops, station glow): Strength `Pink`, Speed `Stairs` orange, Jump `Mint`.
-  Jump's bar shows a lock icon and "Speed N" until it unlocks.
+- **Stat colours** (bars, level-up pops, station glow): Strength `Pink`, Speed `Stairs` orange. (Jump is removed.)
 - **Floor-unlock banner (screen):** a full-width ribbon across the top third in the floor's gem colour, 0.15 s slide-in,
-  "FLOOR 4 UNLOCKED" (Big) over "EXTRA HIGH" (Slam), a white edge flash, holds 2.5 s. The world sign lights at once.
+  "FLOOR 4 UNLOCKED" (Big) over "CLOUD HOPPER" (Slam), a white edge flash, holds 2.5 s. The world sign lights at once.
 - **Abilities tab** in the shop: `Violet` header and cards; each card has a big glyph frame, the price in a Gold ticket
   pill, and an active-time ring that drains on the HUD ability button (56 px circles stacked above DROP). The final
   ability card gets a Rainbow (hue-cycling) stroke so its "millions" price reads as the ultimate goal.
-- **Passes / Ticket packs panel (ui-engineer):** a Shop tab "PASSES" with a `Gold` header; each card shows its 512 icon
+- **Passes / Ticket packs panel (owner-managed; ids 0 show "Soon"):** a Shop tab "PASSES" with a `Gold` header; each card shows its 512 icon
   (`ImageIds`, falling back to a coloured tile with the label text until moderation), the Robux price in a green
   `Good` pill with the Robux text glyph, and an "OWNED ✓" `Mint` ribbon once bought. Tools also get a HUD toggle button (56 px).
 - **Teleport to the Pile:** a 0.15 s `Backboard` fade out/in and a white ring burst on arrival at the Pile.
+
+## Height map HUD (ui-engineer; GDD §9)
+- A slim bar on the **right edge**, vertically centred, 60% of screen height (desktop 52%), 72 px wide, never over DROP
+  or the ability buttons (it sits above them on mobile).
+- Track: `Backboard` panel at 0.1, UICorner 14, UIStroke 3 `Cabinet`, with a **sky gradient** inside (UIGradient
+  bottom → top: 120, 190, 255 → 110, 140, 230 at 70% → 20, 18, 50 at 92% → 8, 6, 20), mirroring the climb.
+- 10 ticks: a 16 × 4 bar in the gem colour plus the short name (Small 14, white, stroke) on the left of the track.
+  Locked: the tick is grey 90, 90, 120 with a small lock glyph and the cost in Gold ("1K"). The next affordable floor's
+  tick pulses Gold. Your highest owned floor has a white outline. Each tick has a 44 px tap target → tooltip.
+- **YOU:** a 24 px circle in your skin colour, 3 px white stroke, a "YOU" tag (Small, Gold) to its left; it eases to
+  your height (0.2 s). **Others:** 12 px dots in their skin colour with initials (11 px), up to 24; dots on a deck snap
+  to that tick. The top has a Gold crown glyph and "TOP".
+
+## Goals board: Quests and Milestones (ui-engineer panel; world-builder plaza board; GDD §13)
+- **HUD GOALS button:** 56 px, `Gold` with a ticket glyph and "GOALS"; a 26 px `Pink` badge with the claimable count.
+- **Panel:** modal 88% × 86% (mobile) / 760 × 560 (desktop), `Backboard` 0.04, UICorner 18, UIStroke 4 `Gold`.
+  Header "GOALS" (Big, Gold). Tabs **DAILY** / **MILESTONES**: active tab `Pink` with white text, inactive `Cabinet`.
+  A × close button 56 px top-right.
+- **Streak strip** (Daily tab top): 7 chips 64 × 72: claimed `Mint` with ✓, today `Gold` pulsing, future `Cabinet`
+  dim with the reward in Small text.
+- **Rows** (72 px tall, 8 px gap, `Cabinet` 0.2 background, UICorner 12): a 48 px category icon tile on the left in
+  its colour (drops `Peg`, pegs cyan, rings `Gold`, jackpots `Pink`, floors gem colour, Strength `Pink`, Speed
+  orange, Supersize `Violet`); title (Body, white) and what-to-do (Small, TextDim); a progress bar (12 px, `Backboard`
+  track, fill in the category colour, "37 / 50" right-aligned); a reward pill on the right (`Gold` ticket pill with the
+  amount). Done: the row border turns `Mint` and a **CLAIM** button (`Mint`, 56 px, pulsing) replaces the pill;
+  claim = coin burst + the number flying to Tickets. Claimed rows grey out and slide to the bottom.
+- **Plaza GOALS board** (world-builder, `buildGoalsBoard`): a 30 × 18 billboard on 2 `Cabinet` posts on the west plaza
+  facing spawn, `Backboard` face with a SurfaceGui showing the same rows (read-only, top 6), a NeonSign "GOALS" in Gold
+  on top, and a prompt "Open GOALS".
+- **Tooltip card** (every (i), ability, event, floor tick, element): `Backboard` 0.04, UICorner 14, a 6 px top bar
+  in the item's colour, name (Big), 1-2 lines (Body), a numbers row (Small, Gold: cost, duration, cooldown), a 44 px ×.
+  It **stays** until tapped elsewhere or ×. Max width 360 px; it points at its source with a small triangle.
 
 ## Thumbnail concept
 Low camera from the plaza, looking up: a player bottom-left holding a 3-ball totem overhead, the giant violet tower
@@ -251,3 +331,5 @@ tweener), `Models/Scenery`.
 - **Backdrop:** trees and lamps ring the plaza; blue hills beyond; the cloud deck, moon, planets and stars sit around
   and above the tower (keep the strip in front of the board, x −70..70, clear of backdrop so the Fall Cam never hits them).
 - Keep a clear strip from z −38 to 0 in front of the bins (apart from the Pile): it's the viewing area.
+- **Goals board** on the west plaza facing spawn, beside the gym; the **stairs never have invisible walls** at corners
+  (owner): guard rails are visible Metal, and nothing invisible blocks a tread or landing.
