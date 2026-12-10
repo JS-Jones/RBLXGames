@@ -15,8 +15,10 @@
       "placeId": 135138318039747,
       "game": "002-mega-ball-drop",
       "name": "Mega Ball Drop",
-      "status": "reserved",
-      "testVersion": 65
+      "status": "published",
+      "testVersion": 65,
+      "version": 65,
+      "publishedAt": "2026-12-10T22:46:55+00:00"
     },
     {
       "universeId": 10782016553,
