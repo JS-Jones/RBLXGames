@@ -2,8 +2,8 @@
 --[[
 	Rail (client): drives YOUR character along the Drop Rail of your deck (both ends: the server starts you at the end you
 	walked in from) every PreSimulation, from the server's attributes (Deck, RailT0, RailX0, RailDir). The server never
-	trusts these positions: it pours at its own railX. Rev 8 (owner): the rail NEVER stops while you pour, so you keep
-	sliding as the balls release; it only rests when Carry is 0 (or if Config.Pour.PauseRail is ever turned back on).
+	trusts these positions: it pours at its own railX. Rev 8 (owner): the rail NEVER stops while you're on a deck
+	(Deck > 0, from RailT0/RailX0/RailDir), whatever Carry or Pouring say, so you keep sliding during and after the pour.
 
 	Also draws YOUR drop line (style "Drop line"), predicting with Motion.lineRings:
 	- a Neon line from the intake straight down to the bins: white above the first ring it crosses, Gold below it
@@ -74,14 +74,10 @@ function Rail.lit(): { number }
 	return litList
 end
 
-local function stopped(): boolean
-	if num("Carry") <= 0 then
-		return true
-	end
-	-- Rev 8 owner note: keep sliding while releasing. Only an explicit PauseRail config would hold the rail.
-	local P = Ctx.Config.Pour
-	return type(P) == "table" and P.PauseRail == true and attr("Pouring") == true
-end
+-- Rev 8 owner note: keep sliding while releasing. The server decrements Carry per released ball (contract §1.4), so
+-- Carry hits 0 at the end of every pour while you're still on the deck (until you're sent down). The rail therefore
+-- NEVER stops while Deck > 0: no Carry, Pouring or PauseRail check (computeX / railDir below).
+
 
 -- Seconds a full pour takes: Reps balls, one every Pour.Gap (0.2 s, owner) -> 3.2 s.
 local function pourSeconds(): number
@@ -97,9 +93,6 @@ local function computeX(): number?
 		return nil
 	end
 	local x0 = num("RailX0")
-	if stopped() then
-		return x0
-	end
 	local ok, x = pcall(Motion.railX, x0, attr("RailDir") or 1, Ctx.now() - t0)
 	if ok and type(x) == "number" then
 		return x
@@ -110,7 +103,7 @@ end
 local function railDir(): number
 	local Motion = Ctx.Motion
 	local t0 = attr("RailT0")
-	if not Motion or type(t0) ~= "number" or stopped() then
+	if not Motion or type(t0) ~= "number" or Rail.deck() <= 0 then
 		return 0
 	end
 	local ok, d = pcall(Motion.railDir, num("RailX0"), attr("RailDir") or 1, Ctx.now() - t0)
