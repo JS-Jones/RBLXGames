@@ -21,7 +21,7 @@ lawn. Daylight everywhere; the dark cabinet face is the only "night" so the neon
 
 Support tokens (scenery, never on gameplay pieces): `Grass` 110, 205, 120; `GrassDark` 80, 170, 105; `Hill` 130, 175,
 215 (distant, cool blue); `TreeTrunk` 150, 100, 70; `Cloud` 255, 255, 255; `Metal` 190, 200, 220; `Flash` 255, 255, 255; `Moon` 225, 225, 240; `MoonShade` 180, 180, 205; `Mint` 90, 230, 170
-(Jump); `Violet` 170, 90, 255 (Abilities); `StairsLanding` 225, 120, 40 (stair landings).
+(CLAIM, owned); `Violet` 170, 90, 255 (Abilities); `StairsLanding` 225, 120, 40 (stair landings).
 Rule (art-director lesson): scenery stays cool or neutral, so warm/neon colours only mean "gameplay".
 
 ### Prize Bin colours (11 bins, edge to centre, symmetric)
@@ -59,26 +59,24 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
 - Round things are only gameplay (balls, pegs, ring); everything structural is boxy. Players learn "round = play".
 - The cabinet reads as one shape from 300 studs: a tall violet box, a pink-trimmed crown, a bright bin row at its feet.
 
-## The giant machine (10 floors, Gate C)
+## The giant machine (10 floors, GDD rev 8)
 - **Cabinet:** 134 W outer (110 playfield + two 12-wide towers) × **about 263 H** to the top deck, plus the crown (~12)
   × 16 D, front facing the plaza (south). Towers in `Cabinet`, a 3-stud `Pink` Neon trim frame round the playfield, a
-  `Backboard` back panel. The **crown** sits on At the Top: a chunky wedge roof, `TitleSign` "MEGA BALL DROP" (Kit
+  `Backboard` back panel. The **crown** sits on Star Summit: a chunky wedge roof, `TitleSign` "MEGA BALL DROP" (Kit
   NeonSign, Gold text) and 6 chase bulbs (Balls, Neon, cycling Pink/Gold).
-- **Two sections:** the dense bottom board (8 peg rows, floors Low and Mid enter it), then eight **24-stud ring shafts**
-  for floors 3-10, each with **one sparse kicker row**. Exact y values come from `Layout` (advisor entry #3).
+- **Two sections, one density:** the bottom board (8 peg rows, Tippy Toes and Treetops enter it), then eight
+  24-stud shafts for floors 3-10, each with **3 peg rows at the same density** plus that floor's elements (below).
 - **Floor bands (how height reads from the plaza):** every floor has a 1-stud Neon stripe in **its gem colour** across
-  both tower fronts at deck height, and a floor sign on each tower face ("4 · EXTRA HIGH", FredokaOne, white on
-  `Backboard`). From spawn the machine reads as a colour-coded tower: gold at the bottom, rainbow at the top.
-- **Pegs:** Cylinders Ø1.6 × **6 long**, axis Z, `Peg` SmoothPlastic, 10 apart, rows 8 apart. Shaft kicker rows use the
-  same peg look. Hit: Neon `Flash` white for 0.08 s, then tween back over 0.25 s. In a combo of 25+ the flash takes the
+  both tower fronts at deck height, and a floor sign on each tower face ("4 · CLOUD HOPPER", see Floor signs). From spawn the machine reads as a colour-coded tower: gold at the bottom, rainbow at the top.
+- **Pegs:** Cylinders Ø1.6 × **6 long**, axis Z, `Peg` SmoothPlastic, 10 apart, rows 8 apart, on every floor. Hit: Neon `Flash` white for 0.08 s, then tween back over 0.25 s. In a combo of 25+ the flash takes the
   ball's trail colour.
 - **Prize Bins:** 11 slots, 10 wide: `BinN` floor slab, Neon `Pink` dividers (6 tall), and a **live value label**
-  (`Value` SurfaceGui on the front of each slab, plus a matching tilted label strip on the plinth below the glass,
+  (`Value` SurfaceGui on the front of each slab, plus a matching tilted label strip on the plinth below the board,
   readable from the plaza): "×2" in FredokaOne 90% height, white with a 3 px `Backboard` stroke. On an upgrade the
   label pops 1.4→1, flashes `Gold` for 0.4 s and a small "▲" rises off it. Landing: the slab pulses Neon for 0.3 s.
 - **Gem Rings, one per floor:** the same model as the old Gold Ring: an oval that **faces the camera**, 9 W × ≤ 5 H,
   tube ≤ 0.6, depth 1, in the board plane, CanCollide off. Ring k sits in floor k's section (ring 1 at y 34; shaft rings
-  midway up their shaft, ≥ 3 studs clear of the kicker row). Each ping-pongs at its own speed. At rest: **solid Neon
+  at y = deck − 11, between peg rows). Each ping-pongs at its own speed. At rest: **solid Neon
   (Transparency 0, never less opaque)**, a gem nameplate BillboardGui ("RUBY") under it. Ball passes: the ring flashes white 0.1 s and the ball
   turns Neon `Gold` (threaded ≥ 1 ring) with a Trail in the **last** ring's gem colour. The size upgrade widens rings.
 - **Drop line (client):** a 0.3-wide Neon part from the rail point straight down to the bins. White above the first
@@ -88,7 +86,7 @@ Threshold 1.4 (only Neon blooms). SunRays: Intensity 0.04. Sky: built-in default
 - **Jackpot Bin:** a cup with a **7 opening, 9 outer**, walls y 7..11, drifting along the bin row. `Gold` body, white
   Neon rim, a PointLight (Gold, range 14), a bobbing "×1,000" BillboardGui. The crown's "×1,000 JACKPOT" sign blinks.
 - **Decks and Drop Rails ×10:** each deck slab is `Cabinet` violet with a Metal track and a Neon front edge in its gem
-  colour. Locked decks show the **floor-unlock banner** (below). 100 studs of rail travel (x −50..50).
+  colour. Locked decks show the **floor gate** (see Floor signs). 100 studs of rail travel (x −50..50).
 - **Hype Meter:** a 60-stud tube on the east tower front at ground level: `Backboard` tube, Neon `Pink`→`Gold` fill.
 
 ## The immersive climb (GDD rev 8 §4; owner playtest #2). Client-side, by camera height
@@ -114,7 +112,7 @@ their tint/saturation on top and never touch ClockTime above y 150. Sky = built-
 |------|--------|----------|------|------:|
 | Trees whose tops reach Treetops' rail, 3 circling birds (2 Wedges each, orbit 8 s) | 1-2 | trees: world; birds: client | `Grass`/`GrassDark` low-poly trees (Cylinder + 3 stacked Wedge crowns, 40-70 tall) west and east of the plaza | 40 + 6 |
 | Low-poly rooftops and water towers ringing the plaza 120-250 out, below Rooftop Rush; 4 balloons drift up and loop | 3 | roofs: world; balloons: client | Blocks + Wedge roofs in `Hill` blue-slate and `PlazaAlt`; water tower = Cylinder + Wedge cone on 4 posts; balloons = Ball + thin Cylinder string in Bin colours | 70 + 8 |
-| **Drifting cloud layer** y 110-140: 24 clusters (3-4 white Blocks/Wedges each) sliding sideways 4 studs/s and wrapping, some passing right past the decks (never inside the playfield x −60..60 in front of the glass) | 4-5 | client | `Cloud` white SmoothPlastic, solid (no transparency). From Cloud Nine you look down onto them | 90 |
+| **Drifting cloud layer** y 110-140: 24 clusters (3-4 white Blocks/Wedges each) sliding sideways 4 studs/s and wrapping, some passing right past the decks (never inside the playfield x −60..60 in front of the board) | 4-5 | client | `Cloud` white SmoothPlastic, solid (no transparency). From Cloud Nine you look down onto them | 90 |
 | Wind streaks (thin white Neon Blocks 12 × 0.2 sweeping past, 1 per 2 s), a toy jet (5 Blocks/Wedges, white with a Pink stripe) crossing every ~40 s with a white contrail Trail, 2 flags snapping on the tower | 5-6 | client (flags: world, animated by client) | as described | 15 |
 | Horizon curve: a huge `Hill`-blue Cylinder rim 2,000 wide, 600 below the plaza, visible only from y > 180 (client toggles it) | 7-8 | client | gives "the Earth below" | 1 |
 | Stars: 80 Neon Balls (Ø1-2.5, white / `Peg` / pale gold) on a dome 300-600 out, faded in by Y (Transparency 1 → 0 from y 200 to 240) | 8-10 | client | twinkle = random colour dips | 80 |
@@ -194,8 +192,39 @@ Other players' storms get the peg flash only (no screen effects, no sparks) so y
   a soft PointLight in the trail colour that grows with N (Brightness 0.5 + 0.1 per 10 balls, max 2).
 - **Supersize tiers:** the carried ball grows 0.4 studs per level (cap 7 studs) and changes colour tier:
   0 `MegaBall` white → 1 `Bin3` green → 2 `Bin2` teal → 3 `Bin1` blue → 4 violet 170, 90, 255 → 5+ `Gold` with a Neon band.
-- **Dropped balls** are always 5 studs (physics stay fixed); they take the player's trail colour, SmoothPlastic, a short
-  Trail. Model: 1 Ball part (+1 Neon band on the carried ball only).
+- **Dropped balls** are always 5 studs (physics stay fixed) and wear the player's **skin and trail**, visible to everyone.
+
+## Ball skins and trails (GDD §11; client builds them on the pooled ball parts, everyone sees them)
+- **Parts:** the base Ball + at most 2 welded extra parts (bands/craters), all solid. LOD: other players' balls further
+  than 150 studs from the camera show the base Ball only. Particles: own balls full rate, others' at half rate.
+- Skins colour the carried stack too. Gold (ring-threaded) balls turn Neon `Gold` but keep their skin's extra parts and
+  trail; the gold sparkle goes on top.
+| Skin | Base Ball | Extra parts / particles |
+|------|-----------|-------------------------|
+| Classic Red | 230, 40, 50 SmoothPlastic, Reflectance 0.1 | — |
+| Sky Blue | 130, 200, 255 SmoothPlastic | — |
+| Beach Ball | 250, 250, 255 SmoothPlastic | 2 Cylinder bands (Ø × 1.01, 1 thick) crossing at 90°: red 230, 40, 50 and blue 40, 110, 255 |
+| Lime Glow | 120, 255, 80 Neon | — |
+| Watermelon | 60, 170, 70 SmoothPlastic | 1 equator band 255, 90, 120 Neon |
+| Lava | 255, 110, 30 Neon | 2 diagonal "crack" bands 60, 20, 10; ember emitter (orange, Rate 6, Lifetime 0.4, rises) |
+| Disco | 210, 210, 230 SmoothPlastic, Reflectance 0.5 | sparkle emitter (white, Rate 8, Lifetime 0.3) |
+| Galaxy | 90, 30, 160 Neon | star emitter LockedToPart (white tiny, Rate 8, Lifetime 0.5, Speed 0) |
+| Chrome | 200, 205, 215 SmoothPlastic, Reflectance 0.7 | — |
+| Neon Prism | Neon, client tween 90, 230, 255 ↔ 255, 60, 200 (2 s) | — |
+| Moon Rock | 150, 150, 160 **Slate** | 2 crater Balls (Ø 1.6, 110, 110, 120) half-sunk |
+| Black Hole | 10, 8, 15 SmoothPlastic | 1 equator band 170, 70, 255 Neon + PointLight 170, 70, 255 (Range 6, own balls only) |
+Trails (a Trail between 2 attachments ±1.2 on the ball; Lifetime 0.35, Width 1.5 → 0, LightEmission 0.6; others' trails
+at 50% opacity; they only render because there is no Glass in front, see Materials):
+| Trail | Look |
+|-------|------|
+| Sparkle | emitter only: white sparkles, Rate 20, Lifetime 0.35, Size 0.6 → 0 |
+| Cloud Puff | emitter: white soft puffs, Size 1.2 → 2.2, Transparency 0.2 → 1, Rate 12, Lifetime 0.5, Speed 0 |
+| Comet | Trail 90, 170, 255 → white, fading |
+| Rainbow | Trail with a 7-stop hue ColorSequence |
+| Lightning | Trail 255, 230, 60, LightEmission 1; client jitters one attachment ±0.6 every 0.05 s (zig-zag) |
+| Starfall | emitter: white and pale-gold stars, Rate 25, Lifetime 0.5, Acceleration (0, −10, 0), spin |
+| Rocket Flame | Trail 255, 140, 30 → 60, 120, 255, Width 2 → 0, LightEmission 1 + ember emitter (Rate 8) |
+Shop cards show a rotating 3D preview of the skin (ViewportFrame), or the trail behind a moving ball.
 
 ## UI look (chunky arcade, mobile first)
 - Fonts: `Enum.Font.FredokaOne` for every number and title; `Enum.Font.GothamBold` for small body text.
@@ -258,8 +287,8 @@ emerald "×2", "×3" tags), and one Neon gold ball dropping into the glowing Jac
 ## Model list (for the world-builder; **core** = the existing M1 builds, kept; **4B** = new for the full game)
 | Model | Function name | Size (studs) | Description | Parts budget |
 |-------|---------------|--------------|-------------|--------------|
-| **core** Cabinet (grown) | `buildCabinet` | 134 W × ~275 H (crown incl.) × 16 D | towers in ~4 stacked Blocks each, back panel per section, Neon trim frame, plinth, Wedge crown roof, 6 chase bulbs, Glass front | 60 |
-| **core** Peg field | `buildPegs` | 110 × board + shafts | dense 8-row board + 8 sparse kicker rows (1 Cylinder each), from `Layout` | 140 |
+| **core** Cabinet (grown) | `buildCabinet` | 134 W × ~275 H (crown incl.) × 16 D | towers in ~4 stacked Blocks each, back panel per section, Neon trim frame, plinth, Wedge crown roof, 6 chase bulbs; front pane = invisible collider (no Glass) | 60 |
+| **core** Peg field | `buildPegs` | 110 × board + shafts | 8-row bottom board + 3 rows per shaft (×8) at the same density, 1 Cylinder per peg; element slots left for `buildElement` | ~330 |
 | **core** Prize Bins + live labels | `buildBins` | 11 × (10 × 6 × 6) | floor Block + Neon divider + `Value` SurfaceGui; plinth label strip (1 Block, 11 labels) | 40 |
 | **core** Jackpot Bin | `buildJackpotBin` | 9 outer (7 opening) × 4 × 6 | Gold cup + white Neon rim + light + billboard | 10 |
 | **core** Gem Ring ×10 | `buildGemRing(k)` (was `buildGoldRing`) | 9 W × 5 H, tube 0.6 | 12 Neon Blocks oval in `Theme.Gems[k]`; Obsidian and Stardust add a 12-Block inner Neon rim; nameplate billboard | 13 (Obsidian, Stardust 25) → 154 |
@@ -269,29 +298,30 @@ emerald "×2", "×3" tags), and one Neon gold ball dropping into the glowing Jac
 | **core** Mega Ball / stack | `buildMegaBall(tier)`, `buildCarryStack(n, tier)` | 5 Ø | client-only, see above | 2 / 13 |
 | **core** Plaza | Kit `Lobby.Build` | 160 × 120 | **Reuse Kit.World.Lobby** (Collection/Podium/EntryPad off) | Kit (~200) |
 | **4B** Floor stripes + signs | `buildFloorBand(k)` | 134 × 1 + 2 signs 14 × 4 | Neon gem stripe across both towers, 2 `Backboard` sign Blocks with SurfaceGui | 3 each → 30 |
-| **4B** Floor-unlock banner | `buildFloorBanner(k)` | 14 × 5 at each deck's stair entries | **Kit NeonSign** "FLOOR k · NAME / SPEED N", gem colour, unlit while locked, + Pink lock bar | ~8 each → 72 |
+| **4B** Floor gate + sign | `buildFloorGate(k)` | 14 × 6 at each deck entry (both stair sides) | 3 Neon Gold bars + `Backboard` sign Block with SurfaceGui "NAME · COST", UNLOCK prompt; client bursts it on unlock | 5 each ×2 sides → 100 |
 | **4B** Treadmill (Speed) | `buildTreadmill` | 6 × 3 × 10 | `Backboard` deck, orange rails, Neon speed strip, `TrainPrompt` | 8 ×4 → 32 |
 | **4B** Gym station (Strength) | `buildGymStation` | 8 × 6 × 5 | bench Blocks, Metal Cylinder bar, 2 Pink Ball weights, `TrainPrompt` | 10 ×4 → 40 |
-| **4B** Jumping-jacks pad (Jump) | `buildJumpPad` | 6 × 1 × 6 | Mint Cylinder pad, white Neon ring, floating "JUMP" sign Block, `TrainPrompt`; locked look = 0.6 transparent + lock sign | 5 ×4 → 20 |
 | **4B** Abilities stand | `buildAbilityStand` | 14 × 9 × 8 | Kit `ShopStand` shape in `Violet`: counter, awning Wedges, 5 pedestal Cylinders each with a gem-coloured Ball, NeonSign "ABILITIES" | 18 |
 | **4B** Upgrade booth / Shop | Kit stands | Kit | **Reuse** (Gold / Pink) | Kit |
 | **4B** Hype Meter | `buildHypeMeter` | 4 × 60 × 4 | `Backboard` tube, Neon fill, label | 6 |
-| **4B** Cloud deck | `buildCloudDeck` | ring 150-400 out, y ≈ 140 | 22 low-poly clusters of 3 Blocks/Wedges | 66 |
-| **4B** Moon / planets | `buildMoon`, `buildPlanet(seed)` | 60 Ø / 30 Ø | Ball + 5 crater Balls; Ball + flat ring Cylinder | 6 / 2 ×2 |
-| **4B** Star field | `buildStars` | dome 300-500 out | 60 small Neon Balls | 60 |
+| **4B** Climb environment | `Client/Environment` (ui-engineer) | see "The immersive climb" | drifting clouds, birds, balloons, wind, jet, horizon, stars, moon, planets, shooting stars; client, pooled | ≤ 230 (client) |
 | **4B** Crown halo | `buildHalo` | 40 Ø | 16 Neon Gold Blocks | 16 |
+| **4B** Crown arch + TOP beacon | `buildSummit` (world) | 40 W arch, beacon 4 × 60 | `Cabinet` arch Blocks over Star Summit, Neon Gold beacon Cylinder + Ball cap (pulse: client) | 12 |
+| **4B** Rooftops ring | `buildRooftops(seed)` (world) | 120-250 out | 12 low-poly buildings + 4 water towers in `Hill`/`PlazaAlt`, under Rooftop Rush | 70 |
+| **4B** Board elements | `buildElement(kind, slot)` | ≤ 5 Ø, 6 deep | Bumper, Spinner, Bounce Pad, Gold Peg, Splitter, Portal pair, Comet Peg, Vortex (see Board elements) | 2-14 each, ~150 total |
+| **4B** Goals board | `buildGoalsBoard` (world) | 30 × 18 on 2 posts | `Backboard` face + SurfaceGui rows, NeonSign "GOALS", prompt | 8 |
 | Ticket fountain | `buildTicketFountain` | on the crown | 1 part + emitters | 2 |
-| Scenery | `buildTree`, `buildHill`, `buildCloud`, `buildLamp` | as before | trees ×20, hills ×6, low clouds ×6, lamps ×10 | 80 + 36 + 24 + 30 |
+| Scenery | `buildTree`, `buildHill`, `buildCloud`, `buildLamp` | as before | trees ×20 (tall ones reach Treetops), hills ×6, low clouds ×6, lamps ×10 | 80 + 36 + 24 + 30 |
 | **4B** Slide (restored, owner note 2026-12-09) | `buildSlide` | 12 W trough, top deck → ground, ends by the Pile | east side, **outside** the east stairs' lanes (x 89..101) so it never crosses a flight: straight Pink Block chute segments with low Wedge lips, a short level entry spur at every deck's east end, and the ground run-out to an orange catch pad ~12 studs from the Pile. Same "no crossing" render check as the stairs | ~120 |
-| **4B** Robux pass stand | `buildPassStand` (world-builder) | 16 × 10 × 8 | lobby, beside the Shop: `Cabinet` counter, `Gold` Neon top trim, Wedge awning in alternating `Pink`/`Gold`, 3 display pedestals (Speed Coil, Jump Coil, a mini carpet built by the same builders at 0.5 scale) and a NeonSign "PASSES" with a Gold ticket glyph. Prompt `KitAction = "Passes"` opens the ui-engineer's pass panel | 30 |
-| **4B** Speed Coil (held tool) | `buildSpeedCoil` (world-builder model, tool wiring by the gameplay-engineer) | 1.2 × 2.6 × 1.2 | Handle: `Cabinet` Cylinder grip; the coil = 6 stacked thin Neon Cylinder rings (Ø1.2 × 0.18) in `Stairs` orange with 0.25 gaps, a `Gold` Ball cap. Equipped: orange Trail on the feet. Iconic silhouette = the stacked rings | 9 |
-| **4B** Jump Coil (held tool) | `buildJumpCoil` | 1.2 × 2.6 × 1.2 | the same model in `Mint` with a `Flash` white Ball cap; on jump a Mint ring puff (one emitter burst) | 9 |
-| **4B** Flying Carpet (rideable) | `buildCarpet` (world-builder model, ride logic by the gameplay-engineer) | 6 W × 0.4 × 9 L | low-poly: a `Pink` Block body, a `Violet` inner Block, a `Gold` centre Block, a 0.3-stud `Gold` Neon trim edge (4 Blocks), 4 Gold Ball tassels on the corners, a gentle bob (±0.3, 1.5 s) and a short white sparkle Trail at the back | 14 |
+| (owner-managed) Robux pass stand | `buildPassStand` (world-builder) | 16 × 10 × 8 | lobby, beside the Shop: `Cabinet` counter, `Gold` Neon top trim, Wedge awning in alternating `Pink`/`Gold`, 3 display pedestals (Speed Coil, Jump Coil, a mini carpet built by the same builders at 0.5 scale) and a NeonSign "PASSES" with a Gold ticket glyph. Prompt `KitAction = "Passes"` opens the ui-engineer's pass panel | 30 |
+| (owner-managed) Speed Coil (held tool) | `buildSpeedCoil` (world-builder model, tool wiring by the gameplay-engineer) | 1.2 × 2.6 × 1.2 | Handle: `Cabinet` Cylinder grip; the coil = 6 stacked thin Neon Cylinder rings (Ø1.2 × 0.18) in `Stairs` orange with 0.25 gaps, a `Gold` Ball cap. Equipped: orange Trail on the feet. Iconic silhouette = the stacked rings | 9 |
+| (owner-managed) Jump Coil, a plain higher jump | `buildJumpCoil` | 1.2 × 2.6 × 1.2 | the same model in `Mint` with a `Flash` white Ball cap; on jump a Mint ring puff (one emitter burst) | 9 |
+| (owner-managed) Flying Carpet (rideable) | `buildCarpet` (world-builder model, ride logic by the gameplay-engineer) | 6 W × 0.4 × 9 L | low-poly: a `Pink` Block body, a `Violet` inner Block, a `Gold` centre Block, a 0.3-stud `Gold` Neon trim edge (4 Blocks), 4 Gold Ball tassels on the corners, a gentle bob (±0.3, 1.5 s) and a short white sparkle Trail at the back | 14 |
 | Product icons (ui-engineer shows them) | `store/products/<id>.png` | 512 × 512 | passes `pass_x2tickets`, `pass_x2balls`, `pass_speedcoil`, `pass_jumpcoil`, `pass_carpet`, `pass_autopour`, `pass_vip`; products `dp_handful`, `dp_bucket`, `dp_crate`, `dp_vault`, `dp_serverfever` (GDD rev 7 §16): one style (dark `Backboard` tile, sunburst in the item colour, thick colour frame, white-stroke caps) | — |
 
 ### Stair form (owner note: "broken up" above the first floor; render `reviews/renders/stairs.png`)
 One continuous, readable form, identical and mirrored on both sides (east = west with x negated):
-- **Floor 1 stays as it is:** the single straight run from the plaza to the Low deck, in the **outer lane**, running
+- **Floor 1 stays as it is:** the single straight run from the plaza to the Tippy Toes deck, in the **outer lane**, running
   north toward the machine. It's the owner's favourite: never change its angle or width.
 - **Above Low, one module per floor gap, stacked:** flight A rises half the gap in the **inner lane** (x −77..−67), running
   south from the deck landing to a **turn landing**; flight B rises the other half in the **outer lane** (x −87..−77),
@@ -309,8 +339,9 @@ One continuous, readable form, identical and mirrored on both sides (east = west
   (3/4 from the plaza). Pass = every flight one unbroken diagonal, no two flights overlapping except where they meet a
   landing, every deck landing level with its deck, and the east side matches (mirror the shots).
 
-**Part budget (static world):** about **1,800** (with the slide and pass stand) parts (machine and pegs ~420, stairs 480, rings/decks/bands/banners ~300,
-plaza Kit ~200, stations and stands ~120, backdrop and scenery ~330). That leaves > 4,000 under the 6,000 cap.
+**Part budget (static world, rev 8):** about **2,100**: machine and pegs ~600 (pegs ~330, elements ~150), stairs 480,
+rings/decks/bands/gates ~350, plaza Kit ~200, stations, stands and goals board ~110, slide ~120, rooftops, summit and
+scenery ~250. Jump pads are removed; stars, moon and clouds are client-side (≤ 230 client parts). That leaves > 4,000 under the 6,000 cap.
 Dynamic parts are **client-only and pooled**: rendered falling balls capped at 300 per client (the rest are skipped
 visually, never in payout), carry stacks ≤ 7 parts per player. Only the stairs are big; if a cut is ever needed, merge each
 flight's treads into one Wedge ramp + 3 stripe Blocks (≈ 120 per side).
@@ -325,11 +356,11 @@ tweener), `Models/Scenery`.
   drop (or take the restored east **slide** down; it runs outside the east stairs and never crosses them). Nothing
   blocks the stairs; each deck's banner faces the stairs at its entry.
 - Colour leads the eye: orange = the way up, gem colours = which floor and which ring, gold = value. Gold is only ever on value.
-- **Gym zone (west plaza, around (−70, 0, −10)):** a 2×2 cluster each of treadmills, gym stations and jump pads in three
-  short rows, colour-coded orange / pink / mint, with a NeonSign "GYM" facing spawn. Spaced 8 apart so AFK players
+- **Gym zone (west plaza, around (−70, 0, −10)):** 4 treadmills and 4 gym stations in two short rows, colour-coded
+  orange / pink (no jump pads), with a NeonSign "GYM" facing spawn. Spaced 8 apart so AFK players
   never overlap. Upgrade booth, Shop, **Abilities stand** and the **Robux pass stand** on the east-front plaza in a row facing south-west.
-- **Backdrop:** trees and lamps ring the plaza; blue hills beyond; the cloud deck, moon, planets and stars sit around
-  and above the tower (keep the strip in front of the board, x −70..70, clear of backdrop so the Fall Cam never hits them).
+- **Backdrop:** trees (the tall ones reach Treetops) and lamps ring the plaza; rooftops and water towers 120-250 out;
+  blue hills beyond; clouds, moon, planets and stars are client-side (see The immersive climb) (keep the strip in front of the board, x −70..70, clear of backdrop so the Fall Cam never hits them).
 - Keep a clear strip from z −38 to 0 in front of the bins (apart from the Pile): it's the viewing area.
 - **Goals board** on the west plaza facing spawn, beside the gym; the **stairs never have invisible walls** at corners
   (owner): guard rails are visible Metal, and nothing invisible blocks a tread or landing.
