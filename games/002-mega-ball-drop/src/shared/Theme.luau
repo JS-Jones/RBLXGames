@@ -17,6 +17,8 @@
 	Theme.Gems, Theme.GemAccent(k), Theme.Ring, Theme.DropLine   the 10 floor rings and the drop line
 	Theme.Floors, Theme.Bands, Theme.Backdrop   floor names/bands, height-band lighting, sky-to-space backdrop
 	Theme.Stairs, Theme.Stats, Theme.Abilities, Theme.FloorBanner, Theme.Teleport, Theme.BinLabel
+	Theme.SkyKeys, Theme.Environment   the immersive climb (client, by camera Y)
+	Theme.Elements, Theme.Skins, Theme.Trails, Theme.FloorGate, Theme.HeightMap, Theme.Goals, Theme.Tooltip   (rev 8)
 	Theme.UI             fonts, radius, stroke, padding, text sizes, button sizes
 	Theme.Font, Theme.FontBody, Theme.Radius   kit-compatible shortcuts
 ]]
@@ -109,7 +111,9 @@ Theme.Materials = {
 	Default = Enum.Material.SmoothPlastic,
 	Neon = Enum.Material.Neon,
 	Metal = Enum.Material.Metal,
-	Glass = Enum.Material.Glass,
+	-- No Glass material (owner playtest #2): Roblox hides semi-transparent parts behind Glass. Panes are invisible colliders.
+	Glass = Enum.Material.SmoothPlastic,
+	Slate = Enum.Material.Slate,
 	-- Kit World aliases
 	Floor = Enum.Material.SmoothPlastic,
 	Trim = Enum.Material.SmoothPlastic,
@@ -136,7 +140,7 @@ Theme.Gems = {
 	{ Name = "Diamond", Color = rgb(215, 250, 255), Material = Enum.Material.Neon, Sparkles = true },
 	{ Name = "Sapphire", Color = rgb(40, 110, 255), Material = Enum.Material.Neon },
 	{ Name = "Amethyst", Color = rgb(170, 80, 255), Material = Enum.Material.Neon },
-	{ Name = "Moonstone", Color = rgb(200, 210, 255), Material = Enum.Material.Neon, Pulse = { 0.1, 0.35, 2 } },
+	{ Name = "Moonstone", Color = rgb(200, 210, 255), Material = Enum.Material.Neon, ColorPulse = { to = rgb(150, 160, 230), period = 2 } },
 	{ Name = "Stardust", Color = rgb(25, 20, 50), Material = Enum.Material.SmoothPlastic, Inner = rgb(150, 240, 255), Sparkles = true, SparkleColors = { rgb(255, 255, 255), rgb(150, 240, 255) } },
 	{ Name = "Rainbow", Color = rgb(255, 80, 80), Material = Enum.Material.Neon, Cycle = { hue = true, period = 3, segmentOffset = true } },
 }
@@ -145,21 +149,22 @@ function Theme.GemAccent(k: number): Color3
 	local g = Theme.Gems[math.clamp(math.floor(k), 1, #Theme.Gems)]
 	return g.Inner or g.Color
 end
-Theme.RingRestTransparency = 0.25
+Theme.RingRestTransparency = 0 -- rings are ALWAYS solid (the "transparent rings" bug)
 Theme.DropLine = { Width = 0.3, Above = rgb(255, 255, 255), Below = rgb(255, 200, 40), LitLight = 1.5, LitRange = 10 }
 
--- Floors: Theme.Floors[k] = { Name, Band }. The client tweens Theme.Bands[band] for the local player's floor.
+-- Floors: Theme.Floors[k] = { Name, Band }. Content owns shown names; these mirror GDD rev 8.
+-- PREFERRED: Theme.SkyKeys (continuous by camera Y). Theme.Bands is the older per-floor stepped version, kept for compatibility.
 Theme.Floors = {
-	{ Name = "LOW", Band = "Sky" },
-	{ Name = "MID", Band = "Sky" },
-	{ Name = "HIGH", Band = "Sky" },
-	{ Name = "EXTRA HIGH", Band = "Clouds" },
-	{ Name = "REALLY HIGH", Band = "Clouds" },
-	{ Name = "CRAZY HIGH", Band = "High" },
-	{ Name = "SKY HIGH", Band = "High" },
-	{ Name = "OVER THE MOON", Band = "Moon" },
-	{ Name = "IN SPACE", Band = "Space" },
-	{ Name = "AT THE TOP", Band = "Top" },
+	{ Name = "TIPPY TOES", Band = "Sky" },
+	{ Name = "TREETOPS", Band = "Sky" },
+	{ Name = "ROOFTOP RUSH", Band = "Sky" },
+	{ Name = "CLOUD HOPPER", Band = "Clouds" },
+	{ Name = "CLOUD NINE", Band = "Clouds" },
+	{ Name = "JET STREAM", Band = "High" },
+	{ Name = "THIN AIR", Band = "High" },
+	{ Name = "EDGE OF THE SKY", Band = "Moon" },
+	{ Name = "MOONWALK", Band = "Space" },
+	{ Name = "STAR SUMMIT", Band = "Top" },
 }
 
 -- Height bands (style.md "Height bands"). Partial presets layered over Lighting.Base; Sky = Base. Tween 2 s.
@@ -194,6 +199,101 @@ Theme.Bands = {
 	},
 }
 
+-- The immersive climb (style.md): Lighting keyframes by CAMERA Y, interpolated linearly, followed with a 1.5 s smoothing.
+-- ClockTime only increases with Y. Events add tint/saturation on top. Fields: Y, Clock, Bright, Amb, Out, Dens, Haze,
+-- AtmColor, Decay, Tint, Sat, Stars (Sky.StarCount), Bloom.
+Theme.SkyFollow = 1.5
+Theme.SkyKeys = {
+	{ Y = 0, Clock = 14, Bright = 2.6, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.22, Haze = 0.8, AtmColor = rgb(200, 225, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0.15, Stars = 0, Bloom = 0.5 },
+	{ Y = 95, Clock = 14, Bright = 2.6, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.2, Haze = 0.8, AtmColor = rgb(195, 222, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0.15, Stars = 0, Bloom = 0.5 },
+	{ Y = 125, Clock = 14, Bright = 2.8, Amb = rgb(130, 130, 150), Out = rgb(175, 175, 195), Dens = 0.32, Haze = 2, AtmColor = rgb(230, 238, 255), Decay = rgb(160, 190, 235), Tint = rgb(250, 252, 255), Sat = 0.05, Stars = 0, Bloom = 0.5 },
+	{ Y = 150, Clock = 14.5, Bright = 2.8, Amb = rgb(120, 120, 145), Out = rgb(165, 165, 190), Dens = 0.12, Haze = 0.6, AtmColor = rgb(175, 210, 255), Decay = rgb(100, 150, 230), Tint = rgb(255, 255, 255), Sat = 0.18, Stars = 0, Bloom = 0.5 },
+	{ Y = 167, Clock = 15, Bright = 2.7, Amb = rgb(110, 115, 145), Out = rgb(150, 160, 190), Dens = 0.08, Haze = 0.4, AtmColor = rgb(150, 190, 255), Decay = rgb(90, 140, 230), Tint = rgb(245, 250, 255), Sat = 0.18, Stars = 0, Bloom = 0.55 },
+	{ Y = 191, Clock = 16.8, Bright = 2.2, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = 0.1, Stars = 500, Bloom = 0.6 },
+	{ Y = 215, Clock = 18.3, Bright = 1.5, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = 0.1, Stars = 2500, Bloom = 0.7 },
+	{ Y = 239, Clock = 23.5, Bright = 1, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.15, Stars = 5000, Bloom = 0.8 },
+	{ Y = 263, Clock = 23.5, Bright = 1, Amb = rgb(125, 115, 160), Out = rgb(140, 130, 185), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(255, 240, 220), Sat = 0.2, Stars = 5000, Bloom = 0.9 },
+}
+
+-- Client environment beats (ui-engineer, Client/Environment). ShowFrom/HideAbove are camera Y.
+Theme.Environment = {
+	Clouds = { Count = 24, YMin = 110, YMax = 140, Speed = 4, Color = rgb(255, 255, 255), KeepOutX = 60 },
+	Birds = { Count = 3, Color = rgb(60, 50, 90), Orbit = 8, HideAbove = 120 },
+	Balloons = { Count = 4, Colors = { rgb(255, 50, 90), rgb(250, 220, 60), rgb(60, 200, 230), rgb(90, 220, 120) }, ShowFrom = 60, HideAbove = 160 },
+	Wind = { Color = rgb(255, 255, 255), Every = 2, ShowFrom = 150, HideAbove = 200 },
+	Jet = { Body = rgb(250, 250, 255), Stripe = rgb(255, 64, 160), Every = 40, ShowFrom = 140 },
+	Horizon = { Color = rgb(130, 175, 215), ShowFrom = 180 },
+	Stars = { Count = 80, Colors = { rgb(255, 255, 255), rgb(120, 235, 255), rgb(255, 240, 190) }, FadeFrom = 200, FadeTo = 240 },
+	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 70, ShowFrom = 200 },
+	ShootingStarEvery = 12,
+	Beacon = rgb(255, 200, 40),
+}
+
+-- Board elements (style.md "Board elements"). All solid.
+Theme.Elements = {
+	Bumper = { Body = rgb(240, 50, 60), Ring = rgb(255, 255, 255), Pop = 1.15 },
+	Spinner = { Bar = rgb(250, 220, 60), Tips = rgb(255, 255, 255), Pin = rgb(22, 20, 54), DegPerSec = 180 },
+	BouncePad = { Body = rgb(90, 230, 120), Strip = rgb(180, 255, 190), Spring = rgb(190, 200, 220), Squash = 0.7 },
+	GoldPeg = { Body = rgb(255, 200, 40), Diameter = 2 },
+	Splitter = { Body = rgb(60, 160, 255), Glyph = rgb(255, 255, 255) },
+	Portal = { Entry = rgb(255, 140, 40), Exit = rgb(60, 160, 255), Disc = rgb(22, 20, 54) },
+	CometPeg = { Body = rgb(255, 255, 235), Tail = rgb(120, 235, 255) },
+	Vortex = { Disc = rgb(70, 20, 120), Arms = rgb(170, 70, 255), Core = rgb(255, 255, 255), DegPerSec = 270 },
+}
+Theme.ShaftStripe = 0.6 -- Neon gem-colour stripe height at each shaft's top edge
+
+-- Ball skins (GDD §11). Extra = up to 2 solid welded parts; Emit = particle settings; Cycle = client colour tween.
+Theme.Skins = {
+	ClassicRed = { Color = rgb(230, 40, 50), Material = Enum.Material.SmoothPlastic, Reflectance = 0.1 },
+	SkyBlue = { Color = rgb(130, 200, 255), Material = Enum.Material.SmoothPlastic },
+	BeachBall = { Color = rgb(250, 250, 255), Material = Enum.Material.SmoothPlastic, Extra = { { kind = "BandH", color = rgb(230, 40, 50) }, { kind = "BandV", color = rgb(40, 110, 255) } } },
+	LimeGlow = { Color = rgb(120, 255, 80), Material = Enum.Material.Neon },
+	Watermelon = { Color = rgb(60, 170, 70), Material = Enum.Material.SmoothPlastic, Extra = { { kind = "BandH", color = rgb(255, 90, 120), neon = true } } },
+	Lava = { Color = rgb(255, 110, 30), Material = Enum.Material.Neon, Extra = { { kind = "BandD1", color = rgb(60, 20, 10) }, { kind = "BandD2", color = rgb(60, 20, 10) } }, Emit = { color = rgb(255, 140, 40), rate = 6, life = 0.4, rise = 4 } },
+	Disco = { Color = rgb(210, 210, 230), Material = Enum.Material.SmoothPlastic, Reflectance = 0.5, Emit = { color = rgb(255, 255, 255), rate = 8, life = 0.3 } },
+	Galaxy = { Color = rgb(90, 30, 160), Material = Enum.Material.Neon, Emit = { color = rgb(255, 255, 255), rate = 8, life = 0.5, locked = true } },
+	Chrome = { Color = rgb(200, 205, 215), Material = Enum.Material.SmoothPlastic, Reflectance = 0.7 },
+	NeonPrism = { Color = rgb(90, 230, 255), Material = Enum.Material.Neon, Cycle = { a = rgb(90, 230, 255), b = rgb(255, 60, 200), period = 2 } },
+	MoonRock = { Color = rgb(150, 150, 160), Material = Enum.Material.Slate, Extra = { { kind = "Crater", color = rgb(110, 110, 120) }, { kind = "Crater", color = rgb(110, 110, 120) } } },
+	BlackHole = { Color = rgb(10, 8, 15), Material = Enum.Material.SmoothPlastic, Extra = { { kind = "BandH", color = rgb(170, 70, 255), neon = true } }, Light = { color = rgb(170, 70, 255), range = 6 } },
+}
+Theme.SkinLodDistance = 150
+
+-- Trails (GDD §11). Trail = ColorSequence stops; Emit = particle trail. Others' trails at OthersOpacity.
+Theme.TrailDefaults = { Lifetime = 0.35, Width0 = 1.5, Width1 = 0, LightEmission = 0.6, Attach = 1.2, OthersOpacity = 0.5 }
+Theme.Trails = {
+	Sparkle = { Emit = { color = rgb(255, 255, 255), rate = 20, life = 0.35, size = 0.6 } },
+	CloudPuff = { Emit = { color = rgb(255, 255, 255), rate = 12, life = 0.5, size = 1.2, sizeEnd = 2.2, speed = 0 } },
+	Comet = { Trail = { rgb(90, 170, 255), rgb(255, 255, 255) } },
+	Rainbow = { Trail = { rgb(255, 60, 60), rgb(255, 150, 40), rgb(250, 220, 60), rgb(90, 220, 120), rgb(60, 200, 230), rgb(60, 110, 255), rgb(170, 80, 255) } },
+	Lightning = { Trail = { rgb(255, 230, 60), rgb(255, 250, 180) }, LightEmission = 1, Jitter = 0.6, JitterEvery = 0.05 },
+	Starfall = { Emit = { color = rgb(255, 255, 255), color2 = rgb(255, 240, 190), rate = 25, life = 0.5, accel = -10, spin = true } },
+	RocketFlame = { Trail = { rgb(255, 140, 30), rgb(60, 120, 255) }, Width0 = 2, LightEmission = 1, Emit = { color = rgb(255, 160, 60), rate = 8, life = 0.3 } },
+}
+
+-- Floor gate (locked deck entry)
+Theme.FloorGate = { Bars = rgb(255, 200, 40), Sign = rgb(22, 20, 54), Name = rgb(255, 255, 255), Price = rgb(255, 200, 40), BurstCubes = 12 }
+
+-- Height map HUD (right edge)
+Theme.HeightMap = {
+	HeightScale = 0.6, HeightScaleDesktop = 0.52, Width = 72,
+	Sky = { { 0, rgb(120, 190, 255) }, { 0.7, rgb(110, 140, 230) }, { 0.92, rgb(20, 18, 50) }, { 1, rgb(8, 6, 20) } },
+	Locked = rgb(90, 90, 120), YouSize = 24, OtherSize = 12, MaxOthers = 24, TickHit = 44, Ease = 0.2,
+}
+
+-- Goals board (Quests and Milestones) and tooltip cards
+Theme.Goals = {
+	Button = rgb(255, 200, 40), Badge = rgb(255, 64, 160), Border = rgb(255, 200, 40),
+	TabOn = rgb(255, 64, 160), TabOff = rgb(58, 40, 130), Row = rgb(58, 40, 130), RowTransparency = 0.2, RowHeight = 72,
+	Claim = rgb(90, 230, 170), StreakDone = rgb(90, 230, 170), StreakToday = rgb(255, 200, 40), StreakFuture = rgb(58, 40, 130),
+	Categories = {
+		drops = rgb(120, 235, 255), pegs = rgb(60, 200, 230), rings = rgb(255, 200, 40), jackpots = rgb(255, 64, 160),
+		strength = rgb(255, 64, 160), speed = rgb(255, 150, 50), supersize = rgb(170, 90, 255), afk = rgb(255, 150, 50),
+		fever = rgb(255, 64, 160), topfloor = rgb(255, 200, 40),
+	},
+}
+Theme.Tooltip = { Panel = rgb(22, 20, 54), Transparency = 0.04, BarHeight = 6, MaxWidth = 360, Close = 44 }
+
 -- Backdrop (world-builder): cloud deck, moon, planets, stars, crown halo.
 Theme.Backdrop = {
 	CloudDeckY = 140,
@@ -220,7 +320,7 @@ Theme.Stairs = {
 Theme.Stats = {
 	Strength = rgb(255, 64, 160),
 	Speed = rgb(255, 150, 50),
-	Jump = rgb(90, 230, 170),
+	Jump = rgb(90, 230, 170), -- DEPRECATED (Jump removed, owner playtest #2); kept until client/Jump.luau and Gym are deleted
 }
 
 -- Shop sections
@@ -239,7 +339,7 @@ Theme.PassStand = { Counter = rgb(58, 40, 130), Trim = rgb(255, 200, 40), Awning
 Theme.Products = { PriceTag = rgb(90, 220, 120), Owned = rgb(90, 230, 170), Header = rgb(255, 200, 40) }
 Theme.BinLabel = { Pop = 1.4, FlashColor = rgb(255, 200, 40), FlashTime = 0.4 }
 
-Theme.GlassFront = { Transparency = 0.9, Color = rgb(120, 235, 255) }
+Theme.GlassFront = { Transparency = 1, Color = rgb(120, 235, 255) } -- invisible collider; the Pink trim frame shows the edge
 
 Theme.Lighting = {
 	Base = {
