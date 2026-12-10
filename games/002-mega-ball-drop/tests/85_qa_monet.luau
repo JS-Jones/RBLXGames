@@ -214,8 +214,10 @@ test("qa4 invites anti-abuse: garbage join data, stay across sessions, second in
 	local rb0 = Kit.Currency.balance(rich)
 	local alt = T.addFake("Alt", -8206)
 	T.invite(rich, alt, { secs = Config.Invite.Stay + 1 })
-	print(("qa4 invites: one 3-minute alt pays a 1M-average inviter %d Tickets (DailyCap %d/day)"):format(
-		Kit.Currency.balance(rich) - rb0, Config.Invite.DailyCap))
+	local altPay = Kit.Currency.balance(rich) - rb0
+	print(("qa4 invites: one 3-minute alt pays a 1M-average inviter %d Tickets (cap %s, DailyCap %d/day)"):format(
+		altPay, tostring(Config.Invite.RewardCap), Config.Invite.DailyCap))
+	expect(Config.Invite.RewardCap ~= nil and altPay <= Config.Invite.RewardCap, "QA-33: invite reward not capped")
 	noErrors()
 end)
 

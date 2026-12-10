@@ -9,10 +9,6 @@
 	buildGymStation(opts?)   "GymStation"  8 W x 7 H x 5 D overhead-press rack. PrimaryPart "Stand" = the mat (top y 0.4);
 	                         Pink uprights + crossbeam, a Metal "Bar" (y 6.2) on the uprights, 2 Pink Ball "Weight"s,
 	                         a Pink Neon "Glow" strip on the front edge.
-	buildJacksMat(opts?)     "JacksMat"    6 x 6 Mint disc. PrimaryPart "Stand" (top y 0.4), white Neon "Glow" ring,
-	                         a floating Mint "Sign" Block on its south side (text: Content.Signs.Jacks line 2) and a Pink "Lock" Block
-	                         ("SPEED n" = Jump's unlock level). Locked look (client): Stand 0.6 transparent, Lock shown;
-	                         unlocked: hide Lock (Transparency 1, its LockGui disabled).
 	buildAbilityStand(opts?) "AbilityStand" 14 W x 9.5 H x 8 D, the Kit ShopStand shape in Violet: PrimaryPart "Counter",
 	                         CounterTop, Kick, Violet Neon "Trim", posts, Back, two awning Wedges, and 5 "Pedestal"
 	                         Cylinders on the counter, each holding a gem-coloured "Orb" Ball. The prompt and the sign are
@@ -47,11 +43,6 @@ end
 
 local function pivotAtOrigin(primary: BasePart)
 	primary.PivotOffset = primary.CFrame:ToObjectSpace(CFrame.new())
-end
-
-local function line(s: string, i: number): string
-	local parts = string.split(s, "\n")
-	return parts[i] or parts[1]
 end
 
 -- Treadmill (Speed) -------------------------------------------------------------------------------------------------
@@ -96,41 +87,6 @@ function Gym.buildGymStation(opts: Opts?): Model
 	glow.CastShadow = false
 	pivotAtOrigin(mat)
 	return Mk.finish(m, mat, opts)
-end
-
--- Jumping-jacks mat (Jump) --------------------------------------------------------------------------------------------
-
-function Gym.buildJacksMat(opts: Opts?): Model
-	local m = model("JacksMat")
-	local mint = Theme.Stats.Jump
-	local pad = Util.cylinder(m, {
-		Name = "Stand",
-		Height = 0.4,
-		Diameter = 6,
-		CFrame = CFrame.new(0, 0.2, 0),
-		Color = mint,
-		Material = M.Default,
-	}, true)
-	local ring = Util.cylinder(m, {
-		Name = "Glow",
-		Height = 0.25,
-		Diameter = 6.6,
-		CFrame = CFrame.new(0, 0.125, 0),
-		Color = C.Flash,
-		Material = M.Neon,
-	}, false)
-	ring.CastShadow = false
-	-- the floating sign behind the user (south), readable from the plaza; text on both faces
-	local sign = Mk.block(m, "Sign", Vector3.new(4.6, 1.5, 0.4), CFrame.new(0, 6.6, 3.6), mint, M.Default, false)
-	local signText = string.upper(line(Content.Signs.Jacks, 2))
-	Util.text(sign, "Sign", signText, C.Text, Enum.NormalId.Back, Mk.KitTheme)
-	Util.text(sign, "SignFront", signText, C.Text, Enum.NormalId.Front, Mk.KitTheme)
-	local lock = Mk.block(m, "Lock", Vector3.new(3.6, 1, 0.3), CFrame.new(0, 5.3, 3.6), C.Pink, M.Default, false)
-	local lockText = string.format(Content.Signs.DeckLocked, Config.Floors[2].Speed)
-	Util.text(lock, "Lock", lockText, C.Text, Enum.NormalId.Back, Mk.KitTheme)
-	Util.text(lock, "LockFront", lockText, C.Text, Enum.NormalId.Front, Mk.KitTheme)
-	pivotAtOrigin(pad)
-	return Mk.finish(m, pad, opts)
 end
 
 -- Abilities stand ----------------------------------------------------------------------------------------------------
@@ -251,14 +207,15 @@ function Gym.buildHypeMeter(opts: Opts?): Model
 	return Mk.finish(m, plinth, opts)
 end
 
--- rev 8 (GDD §13.1, QA-32): the plaza GOALS board. A 30 x 18 Backboard face on 2 Cabinet posts with a Gold Neon frame,
+-- rev 8 (GDD §13.1, QA-32): the plaza GOALS board. A 30 x 18 Backboard face (y 14..32) on 2 Cabinet posts with a Gold Neon frame,
 -- a SurfaceGui "GoalsGui" (Title + Row_1..6, read-only: what you can work toward; the client may overwrite the rows)
 -- on the front. PrimaryPart "Face"; World adds the NeonSign "GOALS" on top and the prompt (KitAction = "Goals").
 -- Base on y = 0, front = local -Z.
 function Gym.buildGoalsBoard(opts: Opts?): Model
 	local m = Instance.new("Model")
 	m.Name = "GoalsBoard"
-	local W, H, y0 = 30, 18, 6
+	-- raised (face y 14..32) so the gym's low signs never cover it from the spawn
+	local W, H, y0 = 30, 18, 14
 	for _, s in { -1, 1 } do
 		Mk.block(m, "Post", Vector3.new(2, y0 + H, 2), CFrame.new(s * (W / 2 - 1), (y0 + H) / 2, 0.8), C.Cabinet)
 	end

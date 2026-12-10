@@ -20,7 +20,7 @@
 		buildBallPile(opts?)             at the origin; PivotTo(CFrame.new(Geo.PileCenter))
 		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc (alias buildJumpPad, the contract name)
 	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
-		buildTreadmill(opts?)  buildGymStation(opts?)  buildJacksMat(opts?)   PrimaryPart "Stand" (the user's feet)
+		buildTreadmill(opts?)  buildGymStation(opts?)   PrimaryPart "Stand" (the user's feet)
 		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
 		buildSpeedCoil / buildJumpCoil / buildCarpet (opts { scale, anchored }), carpetBob(t), buildPassStand  (Models/Robux)
 		buildSupersizePad(opts?)  buildHypeMeter(opts?)  buildGoalsBoard(opts?) (rev 8 plaza GOALS board)   the prestige pad / the 60-stud Hype tube (Fill)
@@ -69,7 +69,6 @@ return {
 	buildJumpPad = Climb.buildSuperJumpPad,
 	buildTreadmill = Gym.buildTreadmill,
 	buildGymStation = Gym.buildGymStation,
-	buildJacksMat = Gym.buildJacksMat,
 	buildAbilityStand = Gym.buildAbilityStand,
 	buildSupersizePad = Gym.buildSupersizePad,
 	buildHypeMeter = Gym.buildHypeMeter,

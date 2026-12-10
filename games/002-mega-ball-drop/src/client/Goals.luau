@@ -56,7 +56,7 @@ local FALLBACK: { Track } = {
 
 local ICON: { [string]: string } = {
 	strength = "💪", speed = "👟", floors = "▲", drops = "⬇", rings = "◎", jackpots = "★", supersize = "⭐",
-	pegs = "•", afk = "⏱", fever = "🔥", topfloor = "▲", deep = "◎", streak = "🎁",
+	pegs = "•", afk = "⏱", bestdrop = "🏆", fever = "🔥", topfloor = "▲", deep = "◎", streak = "🎁",
 }
 
 type Row = {
@@ -173,7 +173,7 @@ local function serverRows(rowsIn: { any }): { Row }
 		local step = tonumber(r.step) or 0
 		local fmt = W.Tracks[id] or "%s"
 		local title = if id == "floors" then string.format(fmt, string.upper(Ctx.floorName(math.clamp(step, 1, Ctx.floors()))))
-			elseif id == "drops" or id == "rings" or id == "jackpots" then string.format(fmt, Format.short(step))
+			elseif id == "drops" or id == "rings" or id == "jackpots" or id == "bestdrop" then string.format(fmt, Format.short(step))
 			else string.format(fmt, step)
 		local done = r.done == true
 		local progress = tonumber(r.progress) or 0

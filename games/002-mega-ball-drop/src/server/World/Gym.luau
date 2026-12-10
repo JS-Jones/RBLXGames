@@ -198,9 +198,10 @@ local function buildGoals(world: Model)
 	m:PivotTo(A.GoalsBoard)
 	local face = m.PrimaryPart :: BasePart
 	local G = Content.Goals
-	Util.prompt(face, G.OpenPrompt, G.Button, "Goals", 16)
+	-- the face hangs 14..32 up: the reach covers players standing below it
+	Util.prompt(face, G.OpenPrompt, G.Button, "Goals", 28)
 	m:SetAttribute("KitAction", "Goals")
-	NeonSign.new(m, A.GoalsBoard * CFrame.new(0, 27.6, 0), G.BoardSign, {
+	NeonSign.new(m, A.GoalsBoard * CFrame.new(0, 35.6, 0), G.BoardSign, {
 		name = "GoalsSign",
 		width = 18,
 		height = 4.4,

@@ -346,6 +346,82 @@ function Rings.burst(k: number, own: boolean, _n: number?)
 	Debris:AddItem(w, 0.4)
 end
 
+-- HOME RING (rev 9: x3, +2-stud catch): a wide glowing halo at the catch radius around the ring under your deck,
+-- plus a "HOME x3" tag, so the special ring reads from the rail and in the fall.
+local halo: { BasePart } = {}
+local haloOffs: { CFrame } = {}
+local haloTag: BillboardGui? = nil
+local haloK = 0
+
+local function buildHalo()
+	local R = Theme.Ring
+	local catch = Ctx.cfg("HomeRing.Catch", 2)
+	local n = 16
+	local a, b = R.Width / 2 + catch, R.MaxHeight / 2 + catch
+	local holder = Instance.new("Folder")
+	holder.Name = "MBDHomeHalo"
+	for i = 1, n do
+		local t0 = (i - 1) / n * math.pi * 2
+		local t1 = i / n * math.pi * 2
+		local p0 = Vector3.new(a * math.cos(t0), b * math.sin(t0), 0)
+		local p1 = Vector3.new(a * math.cos(t1), b * math.sin(t1), 0)
+		local seg = Instance.new("Part")
+		seg.Name = "HomeHalo"
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.CastShadow = false
+		seg.Material = Enum.Material.Neon
+		seg.Size = Vector3.new((p1 - p0).Magnitude + 0.25, 0.35, 0.4)
+		seg.Transparency = 1
+		seg.CFrame = CFrame.new(0, -500, 0)
+		seg.Parent = holder
+		table.insert(halo, seg)
+		table.insert(haloOffs, CFrame.new((p0 + p1) / 2 + Vector3.new(0, 0, 0.7)) * CFrame.Angles(0, 0, math.atan2(p1.Y - p0.Y, p1.X - p0.X)))
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "HomeTag"
+	bb.Size = UDim2.fromOffset(130, 40)
+	bb.StudsOffsetWorldSpace = Vector3.new(-(a + 4), 0, 0) -- beside the ring (its own x2/x3 line tag sits to the right)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Enabled = false
+	bb.Adornee = halo[1]
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = Theme.UI.Font
+	l.TextScaled = true
+	l.Text = Content.Hud.HomeMarker
+	l.TextColor3 = Theme.Colors.Gold
+	l.TextStrokeColor3 = Theme.UI.TextStroke
+	l.TextStrokeTransparency = 0
+	l.Parent = bb
+	bb.Parent = holder
+	haloTag = bb
+	holder.Parent = workspace
+end
+
+local function setHalo(k: number)
+	if k == haloK then
+		return
+	end
+	haloK = k
+	local color = if k > 0 then Ctx.gem(k) else Theme.Colors.Gold
+	for _, p in halo do
+		p.Transparency = if k > 0 then 0.35 else 1
+		p.Color = color
+		if k <= 0 then
+			p.CFrame = CFrame.new(0, -500, 0)
+		end
+	end
+	local t = haloTag
+	if t then
+		t.Enabled = k > 0 -- adorned to that ring's centre part in step()
+	end
+end
+
 -- Frame ------------------------------------------------------------------------------------------------------------
 local moveParts: { BasePart } = {}
 local moveCFs: { CFrame } = {}
@@ -421,6 +497,24 @@ local function step(_dt: number)
 			r.slowHl.OutlineTransparency = 0.2 + 0.3 * (0.5 + 0.5 * math.sin(os.clock() * 3))
 		end
 	end
+	-- the HOME RING halo follows the ring under your deck, pulsing gently
+	local deck = LocalPlayer:GetAttribute("Deck")
+	local hk = if type(deck) == "number" and rings[deck] then deck else 0
+	setHalo(hk)
+	local hr = rings[hk]
+	if hr and #halo > 0 then
+		local base = CFrame.new(hr.drawnX, hr.y, hr.z)
+		local pulse = 1 + 0.06 * math.sin(os.clock() * 4)
+		for i, p in halo do
+			local off = haloOffs[i]
+			table.insert(moveParts, p)
+			table.insert(moveCFs, base * CFrame.new(off.Position * Vector3.new(pulse * hr.scale, pulse * hr.scale, 1)) * off.Rotation)
+		end
+		local tag = haloTag
+		if tag and tag.Adornee ~= hr.primary then
+			tag.Adornee = hr.primary
+		end
+	end
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -455,6 +549,7 @@ function Rings.Start()
 		end
 		fillMissing()
 	end)
+	buildHalo()
 	RunService:BindToRenderStep("MBDRings", Enum.RenderPriority.Camera.Value - 25, step)
 	LocalPlayer:GetAttributeChangedSignal("Deck"):Connect(function()
 		if (LocalPlayer:GetAttribute("Deck") or 0) == 0 then

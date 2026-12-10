@@ -114,7 +114,7 @@ test("qa4 trips (measure): walking climb, slide vs SKIP trip times, fall times p
 	noErrors()
 end)
 
-test("qa4 aim (measure): HOME RING sweep vs a random pour on every floor (band 1.3-1.6x, mean >= 1.3)", function()
+test("qa4 aim (measure): HOME RING sweep vs a random pour on every floor (rev 9: >= 1.3 per floor; F6/F7 misses accepted)", function()
 	local sum, n, worst, rows = 0, 0, math.huge, {}
 	for f = 1, 10 do
 		task.wait()
@@ -132,7 +132,9 @@ test("qa4 aim (measure): HOME RING sweep vs a random pour on every floor (band 1
 		end
 	end
 	print(("qa4 aim ratio per floor: %s | mean F2-F10 %.2f, worst %.2f"):format(table.concat(rows, ", "), sum / n, worst))
+	-- rev 9 target >= 1.3 on every floor; decisions.md accepts F6 1.24 / F7 1.27, so the hard floor is mean >= 1.3, worst >= 1.2
 	expect(sum / n >= 1.3, ("mean aim ratio %.2f < 1.3"):format(sum / n))
+	expect(worst >= 1.2, ("worst floor %.2f < 1.2 (beyond the accepted misses)"):format(worst))
 end)
 
 test("qa4 difficulty (measure): live jackpot rate from your top floor, 16+ balls (target 1 in 15-40)", function()

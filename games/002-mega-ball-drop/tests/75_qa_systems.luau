@@ -484,7 +484,7 @@ test("qa4 daily: streak claim once, challenges count from real play and pay thei
 	noErrors()
 end)
 
-test("qa4 GOALS milestones: rows for every track, claim once per step, reward = Mult x avg, badge count, spam safe", function()
+test("qa4 GOALS milestones (rev 9: every 3 levels, Best Drop track): rows, claim once per step, reward = Mult x avg, badge count, spam safe", function()
 	T.start()
 	local h = vet("Goals", 1, 1, nil, 1)
 	T.data(h).last10 = { 4000 }
@@ -512,7 +512,7 @@ test("qa4 GOALS milestones: rows for every track, claim once per step, reward = 
 	expect(st.goals.claimable >= 2, "claimable count")
 	local avg = T.Ctx.sys.Milestones.avg(h)
 	local paid = {}
-	for _ = 1, 4 do
+	for _ = 1, 5 do
 		local b0 = Kit.Currency.balance(h)
 		local r = T.claim(h, "strength")
 		table.insert(paid, if r.ok then tostring(r.reward) else tostring(r.reason))
@@ -522,7 +522,7 @@ test("qa4 GOALS milestones: rows for every track, claim once per step, reward = 
 		end
 		T.run(0.5)
 	end
-	print("qa4 goals strength claims x4: " .. table.concat(paid, ","))
+	print("qa4 goals strength claims x5: " .. table.concat(paid, ","))
 	expect(paid[1] ~= "false" and paid[3] ~= nil, "claims")
 	local okCount = 0
 	for _, v in paid do
@@ -530,13 +530,14 @@ test("qa4 GOALS milestones: rows for every track, claim once per step, reward = 
 			okCount += 1
 		end
 	end
-	expect(okCount == 2, "Strength 10 pays steps 5 and 10 exactly once each, got " .. okCount)
+	-- rev 9: every 3 levels -> Strength 10 has steps 3, 6, 9 (one claim each, then notyet)
+	expect(okCount == 3, "Strength 10 pays steps 3, 6 and 9 exactly once each, got " .. okCount)
 	local d1 = T.claim(h, "drops")
 	expect(d1.ok and d1.reward == math.floor(Config.Goals.Drops.Mults[1] * avg), "drops step 10")
 	T.run(0.5)
 	expect(not T.claim(h, "drops").ok, "drops twice")
 	-- spam in one frame
-	T.setLevel(h, "speed", 5)
+	T.setLevel(h, "speed", 3)
 	local n = 0
 	for _ = 1, 10 do
 		local ok, r = Kit.Test.remote(h, "ClaimMilestone", "speed")
@@ -545,5 +546,13 @@ test("qa4 GOALS milestones: rows for every track, claim once per step, reward = 
 		end
 	end
 	expect(n == 1, "speed step paid " .. n .. " times in one frame")
+	-- rev 9 Best Drop x10 track: a row exists and pays once a step is reached
+	local hasBest = false
+	for _, r in Game.state(h).goals.milestones do
+		if r.track == "bestdrop" then
+			hasBest = true
+		end
+	end
+	expect(hasBest, "no bestdrop row")
 	noErrors()
 end)
