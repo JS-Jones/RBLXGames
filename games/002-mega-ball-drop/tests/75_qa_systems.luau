@@ -232,42 +232,69 @@ test("qa3 slide: ride from every deck ends by the Pile; SKIP mid-ride = Home; SK
 	noErrors()
 end)
 
-test("qa3 golden hour: every 305 s, rings x1.5 + jackpot x2, no winner screen data, no round payout", function()
+test("qa4 events: rotation Golden Hour -> Ball Rain -> Ring Rush (EventKind), each effect, next window published, no payout", function()
 	T.start()
-	local h = vet("Gold", 9, 20)
+	local h = vet("Eventer", 9, 10)
+	local Content = require(RS.Shared.Content) :: any
 	local t0 = T.Ctx.now()
-	local starts = {}
 	local bal0 = Kit.Currency.balance(h)
-	Kit.Test.clearOutbox(h)
-	for _ = 1, 2 do
+	local lines, starts, kinds = {}, {}, {}
+	for i = 1, 4 do
+		-- the NEXT window is published ahead (the client's "RING RUSH IN 3:42")
+		T.step(0.25)
+		local nk, nf = workspace:GetAttribute("EventKind"), workspace:GetAttribute("EventFrom")
+		expect(type(nk) == "string" and type(nf) == "number" and nf > T.Ctx.now(), ("round %d: next window not published (%s, %s)"):format(i, tostring(nk), tostring(nf)))
+		expect(workspace:GetAttribute("EventActive") ~= true, "inactive between windows")
+		expect(Content.Events[nk] and type(Content.Events[nk].Name) == "string", "Content.Events." .. tostring(nk))
 		local t = 0
 		while workspace:GetAttribute("KitPhase") ~= "Playing" and t < 400 do
 			T.step(0.25)
 			t += 0.25
 		end
-		table.insert(starts, T.Ctx.now() - t0)
-		expect(workspace:GetAttribute("GoldenHour") == true, "golden on")
-		expect(math.abs(Motion.ringRadius(M.attrs, T.Ctx.now(), 0) - Config.Rings.Radius * Config.Rings.GoldenScale) < 1e-6, "x1.5")
+		local now = T.Ctx.now()
+		local kind = workspace:GetAttribute("EventKind")
+		table.insert(kinds, kind)
+		table.insert(starts, now - t0)
+		expect(kind == nk, ("round %d: published %s but ran %s"):format(i, tostring(nk), tostring(kind)))
+		expect(workspace:GetAttribute("EventActive") == true and Motion.event(M.attrs, now) == kind, "active window")
+		expect(workspace:GetAttribute("EventUntil") - now > Config.Golden.Round - 1, "until")
+		local fx = T.fx(h, "EventStart")
+		expect(#fx >= 1 and fx[#fx].kind == kind, "Fx EventStart")
+		local r = Motion.ringRadius(M.attrs, now, 0) / Config.Rings.Radius
+		local note = ("ring x%.2f"):format(r)
+		if kind == "GoldenHour" then
+			expect(math.abs(r - Config.Rings.GoldenScale) < 1e-9, "Golden x1.5")
+			expect(workspace:GetAttribute("GoldenHour") == true, "legacy GoldenHour mirrored")
+		elseif kind == "BallRain" then
+			local n = T.pickUp(h)
+			note ..= (", carry %d (base %d)"):format(n, Formula.balls(10))
+			expect(n == Config.Events.RainBalls * Formula.balls(10), "Ball Rain x2 carry")
+			T.Ctx.sys.Trips.returnStack(T.P(h), "test")
+		elseif kind == "RingRush" then
+			local rate = Motion.tau(M.attrs, now + 2) - Motion.tau(M.attrs, now + 1)
+			note ..= (", tau rate %.2f"):format(rate)
+			expect(math.abs(r - Config.Events.RushScale) < 1e-9 and math.abs(rate - Config.Events.RushSpeed) < 1e-6, "Rush x1.25, rate 0.5")
+			expect(workspace:GetAttribute("GoldenHour") ~= true, "GoldenHour not mirrored for Rush")
+		end
+		table.insert(lines, kind .. " " .. note)
 		while workspace:GetAttribute("KitPhase") == "Playing" do
 			T.step(0.25)
 		end
+		local ends = T.fx(h, "EventEnd")
+		expect(#ends >= 1 and ends[#ends].kind == kind and type(ends[#ends].count) == "number", "Fx EventEnd")
+		expect(workspace:GetAttribute("EventActive") ~= true, "ended")
 	end
-	local kitEvents = {}
-	for _, m in h.outbox do
-		if m.name ~= "GameEvent" and m.name ~= "Fx" and m.name ~= "Balls" then
-			kitEvents[tostring(m.name)] = true
-		end
-	end
-	local names = {}
-	for k in kitEvents do
-		table.insert(names, k)
-	end
-	table.sort(names)
-	print(("qa3 golden hour starts at %.0f s and %.0f s (gap %.0f); balance change %d; kit events: %s")
-		:format(starts[1], starts[2], starts[2] - starts[1], Kit.Currency.balance(h) - bal0, table.concat(names, ", ")))
+	print(("qa4 events: %s | starts %s s | balance change %d"):format(table.concat(lines, " | "),
+		table.concat((function()
+			local o = {}
+			for _, s in starts do
+				table.insert(o, ("%.0f"):format(s))
+			end
+			return o
+		end)(), ","), Kit.Currency.balance(h) - bal0))
+	expect(kinds[1] == "GoldenHour" and kinds[2] == "BallRain" and kinds[3] == "RingRush" and kinds[4] == "GoldenHour", "order")
 	expect(math.abs((starts[2] - starts[1]) - (Config.Golden.Lobby + Config.Golden.Round + Config.Golden.Results)) <= 1, "305 s cycle")
-	expect(Kit.Currency.balance(h) == bal0, "a Golden Hour paid Tickets")
-	expect(#T.fx(h, "GoldenEnd") == 2, "GoldenEnd x2")
+	expect(Kit.Currency.balance(h) == bal0, "an event paid Tickets")
 	noErrors()
 end)
 
@@ -331,7 +358,7 @@ test("qa3 supersize: refusals (funds, carrying, deck, station), resets exactly, 
 	noErrors()
 end)
 
-test("qa3 supersize entry point: can a 50M player reach the Supersize panel? (NextGoal + world prompt)", function()
+test("qa4 supersize entry point (QA-15 regression): world prompt + next goal reach the panel", function()
 	T.start()
 	local goals = {}
 	for _, sp in { 20, 35, 65 } do
@@ -350,7 +377,8 @@ test("qa3 supersize entry point: can a 50M player reach the Supersize panel? (Ne
 		end
 	end
 	print("qa3 supersize entry: next goal with 50M Tickets: " .. table.concat(goals, " | ") .. " | world Supersize prompt: " .. tostring(pad))
-	-- informational: the client opens the panel only from that prompt or a "Supersize" next goal
+	expect(pad, "no KitAction=Supersize prompt in the world (QA-15)")
+	expect(string.find(table.concat(goals, " "), "Supersize") ~= nil, "the next goal never points at an affordable Supersize (QA-15)")
 	noErrors()
 end)
 

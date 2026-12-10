@@ -57,3 +57,45 @@ I want to make the more addictive- do what you need to do to achieve this."
 ## Owner request, 2026-12-09 (verbatim)
 "Make sure server events are also in, daily reward, inviting friends , etc"
 → Already built: Golden Hour (every 5 min), the FEVER meter, Daily streak, the friend-in-server bonus. **To add:** an Invite Friends button (SocialService:PromptGameInvite), with a reward when an invited friend joins (Roblox's supported invite/referral flow), and **2-3 rotating server event types** (not only Golden Hour), each with a visible countdown and co-op only.
+
+## Owner playtest #2, 2026-12-10 (verbatim; BINDING, overrides earlier notes)
+"i want you to get rid of the super jump and any sort of jump related exercise- it doesnt add anything to the game and is irrelevant.
+
+In the stair case as I walk up and about to turn the corner, there is always an invisible wall that you have to jump over- get rid of that invisible wall.
+
+The trails for the balls dont do anything yet. Lets also create ball skins that other players can see when you drop the balls.
+
+When a player releases the balls, lets add like a 0.1 seconds cooldown between each ball, and the player should still be sliding ascross while they drop - not stationary
+
+The whole point of the game is to reach the top of the dropper. For a player to access the next platform of the dropper, lets say that the player has to spend a certain amount of money to get on that floor. Lets do that instead of basing it off of speed.
+
+Lets make the speed stat actually make you faster.
+
+The rings on the each floors dont really show up anymore. they still exist, but are transparent for some reason. I like what you did for the indicators of where each ring is on the platform. Make sure rings are all movign at different speeds.
+
+Lets make sure the number of pegs on each floors is still the same or about the same, I think it makes it more satisfying to see it hit more elements on the way down. You can create different types of elements aside from pegs in higher floors.
+
+Lets have a height map at the right side of the players screen, which basically shows where they are  and others in relation to the top of the plinko and each floor.
+
+Lets have a clear spot where all the milestones and quests or whatever are laid out so players can read what they do/give.
+
+Lets also have a description (like a hover over text) for each of the ablility/ server event. i think the current desciriptsion fade away too fast that i cant read them.
+
+Dont worry about monetization, I will cover all of that myself.
+
+I want the floor names to be better and i want the environment to be immersive as people climb up, so maybe clouds pass by at a certain level, and maybe the sky turns darker client based at another level, etc."
+
+### What it means
+1. **Remove Jump completely:** the Jump stat, Super Jump, Jump Pads and jumping-jacks stations. The Jump Coil stays only as owner-managed monetization, a plain higher jump.
+2. **Stairs:** remove the invisible wall at the stair corners. You must never have to jump on the climb.
+3. **Ball cosmetics:** trails must work, and **ball skins** must be visible to everyone on dropped balls.
+4. **The pour:** a 0.1 s gap between balls, and the **rail keeps moving while you pour**. This reverses decisions.md, which paused the rail.
+5. **Floors are unlocked by spending Tickets**, not by Speed. Reaching the top is the goal.
+6. **Speed** visibly makes you faster.
+7. **Rings:** visible again (they're transparent now: a bug). Keep the lane indicators. Every ring moves at a distinct speed.
+8. **Pegs:** every floor has about the same peg density as the bottom board. Higher floors add new element types (bumpers, spinners and so on).
+9. **A height map HUD** on the right: you, other players, each floor, and the top.
+10. **A Quests and Milestones board:** one clear place listing what each gives.
+11. **Hover/tap tooltips** for every ability and server event; current descriptions fade too fast.
+12. **Monetization is out of scope:** the owner handles it. Leave the existing framework with ids 0 ("Soon") and do no more work on it.
+13. **Better floor names** and an **immersive climb:** clouds drift past at one height, and the sky darkens client-side higher up.
