@@ -37,7 +37,7 @@ local O = Content.Onboarding
 
 local Tutorial = {}
 
-local gate = { step = -1, gate = false, wait = false, server = false }
+local gate = { step = -1, gate = false, wait = false, server = false, left = nil :: number?, leftAt = 0 }
 local pressAt: number? = nil -- first DROP press this trip (the GateCap clock)
 local firstBall = false -- your first ball of this trip appeared: the gate is over
 local arrows: { [string]: { part: BasePart, gui: BillboardGui, label: TextLabel } } = {}
@@ -262,13 +262,21 @@ local function update()
 			open = gateOpen(tut)
 		end
 		gate.wait = not open
-		Hud.setDropMode(if open then "now" else "wait")
+		-- Seconds left on the gate's cap: the server's `left` (counted down locally), else our own GateCap clock.
+		local left: number? = nil
+		if gate.left then
+			left = math.max(0, gate.left - (os.clock() - gate.leftAt))
+		elseif pressAt then
+			left = math.max(0, Ctx.cfg("Tutorial.GateCap", 10) - (os.clock() - pressAt))
+		end
+		Hud.setDropMode(if open then "now" else "wait", left)
 	else
 		Hud.setDropMode(nil)
 		gate.wait = false
 		if carry == 0 then
 			gate.gate = false
 			gate.server = false
+			gate.left = nil
 			pressAt = nil
 			firstBall = false
 		end
@@ -420,6 +428,8 @@ function Tutorial.Start()
 			gate.server = true
 			gate.gate = p.gate == true
 			gate.wait = p.wait == true
+			gate.left = tonumber(p.left)
+			gate.leftAt = os.clock()
 		end
 		update()
 	end)

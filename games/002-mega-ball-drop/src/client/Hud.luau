@@ -10,7 +10,8 @@
 	  WAIT... / NOW!
 	- "Hold DROP to pour!" deck hint, "Machine busy!", server toasts (GameEvent Toast), level-ups, the floor-unlock
 	  ribbon (GameEvent FloorUnlocked: gem-coloured, slides in 0.15 s, holds 2.5 s) and others' Fx FloorReached toasts
-	Hud.Start()    Hud.setObjective(text?, color?)    Hud.setDropMode("wait" | "now" | nil)    Hud.dropButton
+	Hud.Start()    Hud.setObjective(text?, color?)    Hud.setDropMode("wait" | "now" | nil, left?)    Hud.dropButton
+	(left = seconds until the trip 1-2 gate opens anyway: the label reads "NOW in 7...")
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -58,6 +59,7 @@ local busyLabel: TextLabel? = nil
 local holding = 0
 local holdStart = 0
 local dropMode: string? = nil
+local dropLeft: number? = nil
 local pressedThisTrip = false
 local pourRemote: RemoteEvent? = nil
 local lastInput = "Keyboard"
@@ -112,7 +114,10 @@ local function refreshDropLabel()
 		return
 	end
 	if dropMode == "wait" then
-		s.Text = Content.Onboarding.Wait
+		-- rev 5: "NOW in 7..." when the server says how long the gate can still hold, else "WAIT..."
+		s.Text = if dropLeft and dropLeft > 0 and Content.Onboarding.NowIn
+			then FallMath.fill(Content.Onboarding.NowIn, math.ceil(dropLeft))
+			else Content.Onboarding.Wait
 		s.TextColor3 = Theme.Colors.Flash
 	elseif dropMode == "now" then
 		s.Text = Content.Onboarding.Now
@@ -123,10 +128,15 @@ local function refreshDropLabel()
 	end
 end
 
-function Hud.setDropMode(mode: string?)
+function Hud.setDropMode(mode: string?, left: number?)
 	if mode == dropMode then
+		if left ~= dropLeft then
+			dropLeft = left
+			refreshDropLabel()
+		end
 		return
 	end
+	dropLeft = left
 	local was = dropMode
 	dropMode = mode
 	refreshDropLabel()
@@ -596,9 +606,38 @@ function Hud.Start()
 			updateUpgradePulse()
 		end
 	end)
+	-- rev 5 milestones: every 5th level of any stat pays a bonus. The amount comes with LevelUp (milestone) or as
+	-- GameEvent Milestone { stat, level, amount }; shown once per stat level.
+	local milestoneShown: { [string]: boolean } = {}
+	local function milestone(stat: any, level: number, amount: number)
+		local k = tostring(stat) .. ":" .. level
+		if milestoneShown[k] or amount <= 0 then
+			return
+		end
+		milestoneShown[k] = true
+		task.delay(1.6, function()
+			Feedback.banner(FallMath.fill(Content.Training.Milestone, Format.short(amount)), Theme.Colors.Gold, 2.2)
+			Audio.play("Fanfare", 1.2, 0.7)
+			local fxGui = Fx.screen
+			if fxGui then
+				HudKit.confetti(fxGui, 40, { Theme.Colors.Gold, statColor(tostring(stat)), Theme.Colors.Flash })
+			end
+			Ctx.emit("TicketsArrive", nil)
+		end)
+	end
+	Ctx.on("GE:Milestone", function(p: any)
+		if type(p) == "table" then
+			milestone(p.stat, tonumber(p.level) or 0, tonumber(p.amount) or 0)
+		end
+	end)
 	Ctx.on("GE:LevelUp", function(p: any)
 		if type(p) ~= "table" then
 			return
+		end
+		local lv = tonumber(p.level) or 0
+		local bonus = tonumber(p.milestone) or tonumber(p.bonus)
+		if lv > 0 and lv % 5 == 0 and bonus then
+			milestone(p.stat, lv, bonus)
 		end
 		local level = tonumber(p.level) or 0
 		local row = statRows[p.stat]

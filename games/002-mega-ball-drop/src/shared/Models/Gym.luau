@@ -225,7 +225,7 @@ function Gym.buildSupersizePad(opts: Opts?): Model
 			m,
 			"Halo",
 			Vector3.new(2.6, 0.5, 0.5),
-			CFrame.new(0, 7.6, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -5) * CFrame.Angles(0, 0, 0),
+			CFrame.new(0, 7.6, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -5),
 			C.Gold
 		)
 		h.CastShadow = false

@@ -18,6 +18,7 @@
 	Trips.step(dt)                          real-player polling (10 Hz), the rail stop, AFK auto-pour, the HomeMax fallback
 	Player attributes: Carry, Deck, RailT0, RailX0, RailDir, Pouring, Busy, HomeAt, SlideDeck, SlideT0.
 	The owning client drives its HRP by Motion.slidePos; at SlideT0 + Motion.slideTime the server pivots it to the exit.
+	A full ride pays Slide.StrengthXp x deck Y Strength XP and Slide.SpeedXp x deck Y Speed XP (x Supersize bonus).
 	The rail is STOPPED while Pouring or Carry == 0 on a deck; each stop/restart rebases RailX0/RailT0.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -246,6 +247,12 @@ end
 local function endSlide(p: any, now: number)
 	local deck = p.slideDeck
 	Trips.clearSlide(p)
+	-- a full ride pays training XP (gdd rev 5); SKIP pays nothing
+	local d = Ctx.data(p.h)
+	local mult = Formula.bonus(if d then d.supersize or 0 else 0)
+	local y = Config.Floors[deck].Y
+	Ctx.sys.Training.addXp(p, "strength", Config.Slide.StrengthXp * y * mult)
+	Ctx.sys.Training.addXp(p, "speed", Config.Slide.SpeedXp * y * mult)
 	local pos = Motion.slidePos(deck, math.huge)
 	if pos then
 		local look = Vector3.new(Layout.Pile.Center.X, pos.Y, Layout.Pile.Center.Z)

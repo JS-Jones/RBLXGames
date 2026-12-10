@@ -6,7 +6,8 @@
 	Strength = balls(L); Speed = WalkSpeed + floor unlocks (Config.Floors[k].Speed); Jump unlocks at Speed 6.
 
 	Training.climb(P, studs)          climb XP (Trips.sample)
-	Training.addXp(P, stat, xp)       stat "strength" | "speed" | "jump"; LevelUp { stat, level, effect }
+	Training.addXp(P, stat, xp)       stat "strength" | "speed" | "jump"; LevelUp { stat, level, effect, milestone? }
+	                                  (every Milestone.Every-th level credits milestone Tickets: Mult x last-10 avg drop, >= Min)
 	Training.setLevel(P, stat, level) (tests)
 	Training.topFloor(P): number      highest unlocked floor
 	On a Speed change: FloorUnlocked { floor } to the player + Fx FloorReached { userId, name, floor } to everyone,
@@ -64,7 +65,20 @@ function Training.addXp(p: any, stat: string, xp: number)
 		guard += 1
 		s.xp -= Formula.xpNeed(s.level)
 		s.level += 1
-		Ctx.event(p.h, "LevelUp", { stat = stat, level = s.level, effect = effectOf(stat, s.level) })
+		local ev: { [string]: any } = { stat = stat, level = s.level, effect = effectOf(stat, s.level) }
+		local Mi = Config.Milestone
+		if s.level % Mi.Every == 0 then
+			-- MILESTONE (gdd rev 5): every 5th level of any stat pays Mult x the last-10 average drop (>= Min)
+			local sum, n = 0, 0
+			for _, v in d.last10 or {} do
+				sum += v
+				n += 1
+			end
+			local bonus = math.floor(math.max(Mi.Min, Mi.Mult * (if n > 0 then sum / n else 0)))
+			Ctx.credit(p.h, bonus, "milestone")
+			ev.milestone = bonus
+		end
+		Ctx.event(p.h, "LevelUp", ev)
 	end
 	if stat == "speed" and s.level ~= old then
 		onSpeedChanged(p, old, s.level)

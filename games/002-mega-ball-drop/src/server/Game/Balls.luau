@@ -701,7 +701,7 @@ local function slam(d: any, now: number)
 	local K = Ctx.Kit
 	local balance = K.Currency.balance(h)
 	if credit > 0 then
-		balance = K.Currency.credit(h, credit, "drop")
+		balance = Ctx.credit(h, credit, "drop")
 	end
 	local mega = false
 	if gd then
@@ -832,7 +832,7 @@ function Balls.onLeave(p: any)
 	p.drop = nil
 	p.live = 0
 	if credit > 0 then
-		Ctx.Kit.Currency.credit(p.h, credit, "drop")
+		Ctx.credit(p.h, credit, "drop")
 		Ctx.sys.Stats.onDrop(p, credit)
 	end
 end

@@ -223,7 +223,9 @@ function Abilities.Start()
 				Feedback.pop(btn, 1.3)
 			end
 		elseif p.state == "refused" then
-			local txt = if p.reason == "fever" then Content.AbilityUsed.RefusedFever else Content.AbilityUsed.Refused
+			-- One message per server reason (QA-20): active, fever, charged, pending, cooldown, none, else Default.
+			local R = Content.AbilityRefused or {}
+			local txt = R[tostring(p.reason)] or R.Default or Content.AbilityUsed.Refused
 			Feedback.toast(txt, "bad")
 			Audio.play("Deny", 1, 0.5)
 		end

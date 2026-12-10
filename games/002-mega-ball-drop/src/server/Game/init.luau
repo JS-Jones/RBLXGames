@@ -599,7 +599,7 @@ function Test.useAbility(h: any, id: string): (boolean, string?)
 		return false, "unknown"
 	end
 	if not Kit.Shop.owns(h, id) then
-		Kit.Currency.credit(h, item.price, "test")
+		Ctx.credit(h, item.price, "test")
 		local r = Kit.Test.action(h, "Buy", id)
 		if not r.ok then
 			return false, r.reason
@@ -645,7 +645,7 @@ function Test.upgrade(h: any, id: any, count: number?): { [string]: any }
 end
 
 function Test.grant(h: any, n: number)
-	Kit.Currency.credit(h, n, "test")
+	Ctx.credit(h, n, "test")
 end
 
 function Test.setLevel(h: any, stat: string, level: number)

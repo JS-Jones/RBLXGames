@@ -164,6 +164,9 @@ Other players' storms get the peg flash only (no screen effects, no sparks) so y
 - **Abilities tab** in the shop: `Violet` header and cards; each card has a big glyph frame, the price in a Gold ticket
   pill, and an active-time ring that drains on the HUD ability button (56 px circles stacked above DROP). The final
   ability card gets a Rainbow (hue-cycling) stroke so its "millions" price reads as the ultimate goal.
+- **Passes / Ticket packs panel (ui-engineer):** a Shop tab "PASSES" with a `Gold` header; each card shows its 512 icon
+  (`ImageIds`, falling back to a coloured tile with the label text until moderation), the Robux price in a green
+  `Good` pill with the Robux text glyph, and an "OWNED ✓" `Mint` ribbon once bought. Tools also get a HUD toggle button (56 px).
 - **Teleport to the Pile:** a 0.15 s `Backboard` fade out/in and a white ring burst on arrival at the Pile.
 
 ## Thumbnail concept
@@ -199,7 +202,12 @@ emerald "×2", "×3" tags), and one Neon gold ball dropping into the glowing Jac
 | **4B** Crown halo | `buildHalo` | 40 Ø | 16 Neon Gold Blocks | 16 |
 | Ticket fountain | `buildTicketFountain` | on the crown | 1 part + emitters | 2 |
 | Scenery | `buildTree`, `buildHill`, `buildCloud`, `buildLamp` | as before | trees ×20, hills ×6, low clouds ×6, lamps ×10 | 80 + 36 + 24 + 30 |
-| ~~Slide + run-out~~ | ~~`buildSlide`~~ | | **REMOVED** (owner Gate C). Delete the model, `Layout.Slides` visuals and pink run-out | 0 |
+| **4B** Slide (restored, owner note 2026-12-09) | `buildSlide` | 12 W trough, top deck → ground, ends by the Pile | east side, **outside** the east stairs' lanes (x 89..101) so it never crosses a flight: straight Pink Block chute segments with low Wedge lips, a short level entry spur at every deck's east end, and the ground run-out to an orange catch pad ~12 studs from the Pile. Same "no crossing" render check as the stairs | ~120 |
+| **4B** Robux pass stand | `buildPassStand` (world-builder) | 16 × 10 × 8 | lobby, beside the Shop: `Cabinet` counter, `Gold` Neon top trim, Wedge awning in alternating `Pink`/`Gold`, 3 display pedestals (Speed Coil, Jump Coil, a mini carpet built by the same builders at 0.5 scale) and a NeonSign "PASSES" with a Gold ticket glyph. Prompt `KitAction = "Passes"` opens the ui-engineer's pass panel | 30 |
+| **4B** Speed Coil (held tool) | `buildSpeedCoil` (world-builder model, tool wiring by the gameplay-engineer) | 1.2 × 2.6 × 1.2 | Handle: `Cabinet` Cylinder grip; the coil = 6 stacked thin Neon Cylinder rings (Ø1.2 × 0.18) in `Stairs` orange with 0.25 gaps, a `Gold` Ball cap. Equipped: orange Trail on the feet. Iconic silhouette = the stacked rings | 9 |
+| **4B** Jump Coil (held tool) | `buildJumpCoil` | 1.2 × 2.6 × 1.2 | the same model in `Mint` with a `Flash` white Ball cap; on jump a Mint ring puff (one emitter burst) | 9 |
+| **4B** Flying Carpet (rideable) | `buildCarpet` (world-builder model, ride logic by the gameplay-engineer) | 6 W × 0.4 × 9 L | low-poly: a `Pink` Block body, a `Violet` inner Block, a `Gold` centre Block, a 0.3-stud `Gold` Neon trim edge (4 Blocks), 4 Gold Ball tassels on the corners, a gentle bob (±0.3, 1.5 s) and a short white sparkle Trail at the back | 14 |
+| Product icons (ui-engineer shows them) | `store/products/<id>.png` | 512 × 512 | `pass_x2tickets`, `pass_x2balls`, `pass_speedcoil`, `pass_jumpcoil`, `pass_carpet`, `dp_tickets_s/m/l/xl`: one style (dark `Backboard` tile, sunburst in the item colour, thick colour frame, white-stroke caps) | — |
 
 ### Stair form (owner note: "broken up" above the first floor; render `reviews/renders/stairs.png`)
 One continuous, readable form, identical and mirrored on both sides (east = west with x negated):
@@ -221,7 +229,7 @@ One continuous, readable form, identical and mirrored on both sides (east = west
   (3/4 from the plaza). Pass = every flight one unbroken diagonal, no two flights overlapping except where they meet a
   landing, every deck landing level with its deck, and the east side matches (mirror the shots).
 
-**Part budget (static world):** about **1,650** parts (machine and pegs ~420, stairs 480, rings/decks/bands/banners ~300,
+**Part budget (static world):** about **1,800** (with the slide and pass stand) parts (machine and pegs ~420, stairs 480, rings/decks/bands/banners ~300,
 plaza Kit ~200, stations and stands ~120, backdrop and scenery ~330). That leaves > 4,000 under the 6,000 cap.
 Dynamic parts are **client-only and pooled**: rendered falling balls capped at 300 per client (the rest are skipped
 visually, never in payout), carry stacks ≤ 7 parts per player. Only the stairs are big; if a cut is ever needed, merge each
@@ -234,11 +242,12 @@ tweener), `Models/Scenery`.
   (0, 3, 70)** facing it: the bottom board, bins and the first floor stripes fill the opening view; tilt up to see the tower.
 - **The loop:** Ball Pile front-left at (−40, 0, −35) → **either stairs** (west x −87..−67 or east x 67..87, mirrored,
   orange treads, the stair form above) → a deck landing and bridge onto any unlocked deck → ride the Drop Rail and pour → **teleport back to the Pile** after the
-  drop. No slide. Nothing blocks the stairs; each deck's banner faces the stairs at its entry.
+  drop (or take the restored east **slide** down; it runs outside the east stairs and never crosses them). Nothing
+  blocks the stairs; each deck's banner faces the stairs at its entry.
 - Colour leads the eye: orange = the way up, gem colours = which floor and which ring, gold = value. Gold is only ever on value.
 - **Gym zone (west plaza, around (−70, 0, −10)):** a 2×2 cluster each of treadmills, gym stations and jump pads in three
   short rows, colour-coded orange / pink / mint, with a NeonSign "GYM" facing spawn. Spaced 8 apart so AFK players
-  never overlap. Upgrade booth, Shop and **Abilities stand** on the east-front plaza in a row facing south-west.
+  never overlap. Upgrade booth, Shop, **Abilities stand** and the **Robux pass stand** on the east-front plaza in a row facing south-west.
 - **Backdrop:** trees and lamps ring the plaza; blue hills beyond; the cloud deck, moon, planets and stars sit around
   and above the tower (keep the strip in front of the board, x −70..70, clear of backdrop so the Fall Cam never hits them).
 - Keep a clear strip from z −38 to 0 in front of the bins (apart from the Pile): it's the viewing area.

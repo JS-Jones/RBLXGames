@@ -14,6 +14,8 @@
 	                            e.g. "Onboarding.BuyFirst" or "Training.DeckLocked" with params { 5 })
 	Ctx.fxAll(name, payload)    Fx to everyone              Ctx.dirty(P)  (schedules a private State push)
 	Ctx.err(msg)                records + warns (Ctx.errors is read by tests)
+	Ctx.credit(h, amount, reason): number   EVERY game credit goes through here (QA-21): non-finite or negative
+	                            amounts are refused, and the amount is clamped so the balance stays <= Pay.BalanceCap
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -64,6 +66,20 @@ function Ctx.err(msg: string)
 		table.remove(Ctx.errors, 1)
 	end
 	warn("[Game] " .. msg)
+end
+
+function Ctx.credit(h: Handle, amount: number, reason: string): number
+	local C = Kit.Currency
+	local bal = C.balance(h)
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
+		return bal
+	end
+	local cap = require(game:GetService("ReplicatedStorage").Shared.Config).Pay.BalanceCap
+	local room = cap - bal
+	if room <= 0 then
+		return bal
+	end
+	return C.credit(h, math.min(amount, room), reason)
 end
 
 function Ctx.get(h: Handle): any?

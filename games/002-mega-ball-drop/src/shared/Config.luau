@@ -24,9 +24,9 @@ Config.Floors = {
 	{ Name = "Low", Y = 40, Mult = 1, Speed = 1, Gem = "Golden" },
 	{ Name = "Mid", Y = 71.5, Mult = 2, Speed = 6, Gem = "Emerald" },
 	{ Name = "High", Y = 95, Mult = 3, Speed = 9, Gem = "Ruby" },
-	{ Name = "Extra High", Y = 119, Mult = 5, Speed = 14, Gem = "Obsidian" },
-	{ Name = "Really High", Y = 143, Mult = 8, Speed = 20, Gem = "Diamond" },
-	{ Name = "Crazy High", Y = 167, Mult = 12, Speed = 27, Gem = "Sapphire" },
+	{ Name = "Extra High", Y = 119, Mult = 5, Speed = 12, Gem = "Obsidian" },
+	{ Name = "Really High", Y = 143, Mult = 8, Speed = 17, Gem = "Diamond" },
+	{ Name = "Crazy High", Y = 167, Mult = 12, Speed = 25, Gem = "Sapphire" },
 	{ Name = "Sky High", Y = 191, Mult = 18, Speed = 35, Gem = "Amethyst" },
 	{ Name = "Over the Moon", Y = 215, Mult = 27, Speed = 44, Gem = "Moonstone" },
 	{ Name = "In Space", Y = 239, Mult = 40, Speed = 54, Gem = "Stardust" },
@@ -131,9 +131,9 @@ Config.Cup = {
 }
 
 Config.Jackpot = {
-	Per = 0.01, -- p = Per * rings
-	Cap = 0.10,
-	CapBoosted = 0.20, -- with Golden Hour and/or Lucky Cup
+	Per = 0.02, -- p = Per * rings (QA-17: 0.01 left mid floors below 1 in 40)
+	Cap = 0.08,
+	CapBoosted = 0.16, -- with Golden Hour and/or Lucky Cup
 	Golden = 2,
 	Lucky = 2,
 	SteerGains = { 14, 24, 36, 48, 60 },
@@ -221,7 +221,7 @@ Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloo
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
-Config.Supersize = { Base = 50e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+Config.Supersize = { Base = 250e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
@@ -251,7 +251,13 @@ Config.Slam = {
 Config.Trip = { HomeMax = 14 }
 
 -- The slide (owner note: back as the default way down; SKIP = the Home teleport). Rider speed along Layout.slide(deck).
-Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2 }
+Config.Slide = { Speed = 48, MinTime = 2, SkipPerSec = 2, StrengthXp = 0.75, SpeedXp = 0.5 } -- XP x deck Y on a full ride (SKIP: none)
+
+-- Every Nth level of any stat pays a milestone bonus: Mult x the last-10 average drop (at least Min)
+Config.Milestone = { Every = 5, Mult = 3, Min = 100 }
+
+-- Game-side guard for kit credits (QA-21): the balance stays finite and <= Cap
+Config.Pay.BalanceCap = 1e300
 
 Config.Pile = {
 	Reach = 10,
