@@ -3,7 +3,7 @@
 	Game/Jump: the Jump stat's Super Jump between Jump Pads (owner: gameplay-engineer; contract §1.7, gdd §6).
 	Unlocked at Speed >= Config.Jump.UnlockSpeed. jumpFloors = Formula.jumpFloors(Jump level).
 
-	Jump.request(P, side?, from?): { ok, reason?, to? }   the SuperJump remote (side/from only from tests; real players
+	Jump.request(P, side?, from?): { ok, reason?, to? }   the SuperJump remote (Jump Coil: +1 floor, clamped to topFloor) (side/from only from tests; real players
 	        are located by their HRP with Layout.padAt). Reasons: "locked" "pad" "top" "cooldown" "busy".
 	        Sets JumpT0 / JumpFrom / JumpTo / JumpSide; the owning client flies its HRP along Motion.jumpPos.
 	Jump.step(dt)       at JumpT0 + Jump.Time: PivotTo the target pad (authoritative), credit the climb (tripMaxY +
@@ -48,7 +48,7 @@ function Jump.request(p: any, side: number?, from: number?): { [string]: any }
 	if speed < J.UnlockSpeed then
 		return { ok = false, reason = "locked" }
 	end
-	if p.jumpT0 ~= nil or p.deck > 0 or (p.station or 0) > 0 or (p.slideDeck or 0) > 0 then
+	if p.jumpT0 ~= nil or p.deck > 0 or (p.station or 0) > 0 or (p.slideDeck or 0) > 0 or Ctx.sys.Tools.flying(p) then
 		return { ok = false, reason = "busy" }
 	end
 	local now = Ctx.now()
@@ -69,7 +69,9 @@ function Jump.request(p: any, side: number?, from: number?): { [string]: any }
 		return { ok = false, reason = "pad" }
 	end
 	local top = Formula.topFloor(speed)
-	local to = math.min(f + Formula.jumpFloors(jump), top)
+	-- Jump Coil (rev 7): +1 floor, after the UnlockSpeed check, still clamped to the unlocked top floor
+	local bonus = if Ctx.sys.Robux.toolOn(p, "JumpCoil") then Config.Tools.SuperJumpBonus else 0
+	local to = math.min(f + Formula.jumpFloors(jump) + bonus, top)
 	if to <= f then
 		return { ok = false, reason = "top" }
 	end
@@ -106,7 +108,7 @@ local function land(p: any, now: number)
 			local gain = y - base
 			p.tripMaxY = y
 			p.climbed += gain
-			Ctx.sys.Training.addXp(p, "strength", Formula.strengthXp(gain, p.carry) * mult)
+			Ctx.sys.Training.addXp(p, "strength", Formula.strengthXp(gain, p.baseCarry or p.carry) * mult)
 		end
 	end
 	Ctx.event(p.h, "Jumped", { from = from, to = to })

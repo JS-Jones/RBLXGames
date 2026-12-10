@@ -26,7 +26,7 @@ local Batch = {}
 
 local function machine(golden: boolean?): { [string]: any }
 	if golden then
-		return { MachineT0 = 0, GoldenFrom = -1e9, GoldenUntil = 1e12 }
+		return { MachineT0 = 0, EventKind = "GoldenHour", EventFrom = -1e9, EventUntil = 1e12 }
 	end
 	return { MachineT0 = 0 }
 end

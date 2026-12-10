@@ -42,9 +42,10 @@ test("golden hour: window known ahead, rings x1.5 + jackpot x2 in the round, Gol
 	local h = vet("Gold", 9, 20)
 	T.step(0.1)
 	local now = T.Ctx.now()
-	local from = M.attrs.GoldenFrom
+	local from = M.attrs.EventFrom
+	expect(M.attrs.EventKind == "GoldenHour" and M.attrs.GoldenFrom == from, "Golden Hour first (legacy mirror)")
 	expect(type(from) == "number" and from > now + 200 and from <= now + Config.Golden.Lobby + 1, "window ahead " .. tostring(from))
-	expect(math.abs(M.attrs.GoldenUntil - from - Config.Golden.Round) < 0.01, "60 s round")
+	expect(math.abs(M.attrs.EventUntil - from - Config.Golden.Round) < 0.01, "60 s round")
 	expect(toPhase("Playing", 400), "round started")
 	now = T.Ctx.now()
 	expect(workspace:GetAttribute("GoldenHour") == true and Motion.golden(M.attrs, now), "golden on")
@@ -60,8 +61,8 @@ test("golden hour: window known ahead, rings x1.5 + jackpot x2 in the round, Gol
 	expect(workspace:GetAttribute("GoldenHour") == false and not Motion.golden(M.attrs, T.Ctx.now()), "golden off")
 	expect(Kit.Currency.balance(h) == bal + r.total, "no round payout (only the drop)")
 	T.step(0.1)
-	local nextFrom = M.attrs.GoldenFrom
-	expect(nextFrom > T.Ctx.now() + 200, "the next window is scheduled")
+	local nextFrom = M.attrs.EventFrom
+	expect(nextFrom > T.Ctx.now() + 200 and M.attrs.EventKind == "BallRain", "the next window (Ball Rain) is scheduled")
 	noErrors()
 end)
 

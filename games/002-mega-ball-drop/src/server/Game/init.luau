@@ -27,6 +27,10 @@
 	Test.jump(h, fromFloor, side?) Test.train(h, id, seconds) -> { xp, stopped } Test.useAbility(h, id) (buys + equips)
 	Test.skip(h) (SkipSlide) Test.setHype(n) Test.session(o) (Game/Session)
 	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
+	rev 7 (contract-monetization §7): Test.receipt(h, key, purchaseId) Test.failSaves(n) Test.failReceiptStore(n)
+	Test.lockReceipt(id, on) Test.quote(h, key) Test.setPass(h, key, on) Test.tool(h, key, on) Test.carpet(h, floor, where?)
+	Test.forceEvent(kind?, seconds?) Test.invite(inviterH?, inviteeH, { inviter?, launch?, friend?, secs? })
+	Test.inviteStore() Test.boost(h) Test.Robux Test.Invites Test.Tools
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -48,6 +52,9 @@ local Abilities = require(script.Abilities)
 local Goals = require(script.Goals)
 local Supersize = require(script.Supersize)
 local Boards = require(script.Boards)
+local Robux = require(script.Robux)
+local Tools = require(script.Tools)
+local Invites = require(script.Invites)
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -102,6 +109,17 @@ local function stateOf(h: any): { [string]: any }
 		best = Kit.Score.best(h),
 		goal = Goals.goal(h),
 		afk = if Ctx.players[h] then Ctx.players[h].afkSeconds or 0 else 0,
+		passes = if Ctx.players[h] then table.clone(Ctx.players[h].passes or {}) else {},
+		tools = if Ctx.players[h]
+			then {
+				SpeedCoil = Robux.toolOn(Ctx.players[h], "SpeedCoil"),
+				JumpCoil = Robux.toolOn(Ctx.players[h], "JumpCoil"),
+				AutoPour = Robux.toolOn(Ctx.players[h], "AutoPour"),
+			}
+			else {},
+		boost = if Ctx.players[h] then Robux.boost(Ctx.players[h]) else 1,
+		invites = { count = tonumber(d.invites) or 0, bonus = if Ctx.players[h] then Invites.percent(Ctx.players[h]) else 0 },
+		carpetReadyAt = if Ctx.players[h] then (Ctx.players[h].carpetLast or -math.huge) + Config.Tools.CarpetCooldown else 0,
 	}
 end
 Game.state = stateOf
@@ -122,6 +140,9 @@ Ctx.sys = {
 	Goals = Goals,
 	Supersize = Supersize,
 	Boards = Boards,
+	Robux = Robux,
+	Tools = Tools,
+	Invites = Invites,
 	state = stateOf,
 	warp = function(): (boolean, string?)
 		return Game.warp()
@@ -184,6 +205,26 @@ local function bindRemotes()
 			Trips.skip(p)
 		end
 	end)
+	Kit.Net.on("StoreQuote", function(h: any, key: string): any
+		local p = Ctx.players[h]
+		if not p or not p.ready then
+			return nil
+		end
+		return Robux.quote(p, key)
+	end)
+	Kit.Net.on("Tool", function(h: any, key: string, on: boolean)
+		local p = Ctx.players[h]
+		if p and p.ready then
+			Robux.setTool(p, key, on)
+		end
+	end)
+	Kit.Net.on("Carpet", function(h: any, floor: number): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "busy" }
+		end
+		return Tools.carpet(p, floor)
+	end)
 	Kit.Net.on("GameSync", function(h: any): any
 		if not Ctx.players[h] then
 			return nil
@@ -223,6 +264,9 @@ function Game.Step(dt: number)
 	run("Stations", Stations.step, dt)
 	run("Events", Events.step, dt)
 	run("Boards", Boards.step, dt)
+	run("Tools", Tools.step, dt)
+	run("Robux", Robux.step, dt)
+	run("Invites", Invites.step, dt)
 	run("Trips", Trips.step, dt)
 	run("Balls", Balls.step, dt)
 	run("Stats", Stats.step, dt)
@@ -243,6 +287,8 @@ function Game.Start()
 	Events.reset()
 	Stations.bindPrompts()
 	Supersize.bindPad()
+	Robux.start()
+	Invites.start()
 	RunService.Heartbeat:Connect(Game.Step)
 end
 
@@ -302,6 +348,8 @@ function Test.reset()
 	Boards.reset()
 	Machine.start(Ctx.now())
 	Events.reset()
+	Robux.resetTest()
+	Invites.resetTest()
 end
 
 function Test.step(dt: number?)
@@ -544,10 +592,7 @@ function Test.warp(lead: number?, duration: number?, factor: number?): (boolean,
 end
 
 function Test.golden(on: boolean)
-	local now = Ctx.now()
 	Events.override(on)
-	Machine.set("GoldenFrom", if on then now - 1 else nil)
-	Machine.set("GoldenUntil", if on then now + 1e6 else nil)
 end
 
 function Test.shiftMachine(dt: number)
@@ -669,6 +714,90 @@ end
 
 function Test.liveBalls(): number
 	return Balls.liveCount()
+end
+
+-- rev 7: Robux, tools, events, invites (contract-monetization §7) ----------------------------------------------------
+Test.Robux = Robux
+Test.Invites = Invites
+Test.Tools = Tools
+
+function Test.receipt(h: any, key: string, purchaseId: string): string
+	return Robux.processCore(h, key, purchaseId)
+end
+
+function Test.failSaves(n: number)
+	Robux.failSaves(n)
+end
+
+function Test.failReceiptStore(n: number)
+	Robux.failReceiptStore(n)
+end
+
+function Test.lockReceipt(id: string, on: boolean)
+	Robux.lock(id, on)
+end
+
+function Test.quote(h: any, key: string): any
+	local ok, r = Kit.Test.remote(h, "StoreQuote", key)
+	return if ok then r else nil
+end
+
+function Test.setPass(h: any, key: string, on: boolean)
+	local p = Ctx.players[h]
+	if p then
+		if on then
+			Robux.grantPass(p, key)
+		else
+			Robux.revokePass(p, key)
+		end
+	end
+end
+
+function Test.tool(h: any, key: string, on: boolean): boolean
+	local ok = Kit.Test.remote(h, "Tool", key, on)
+	return ok
+end
+
+function Test.carpet(h: any, floor: number, where: string?): { [string]: any }
+	local p = Ctx.players[h]
+	if not p then
+		return { ok = false, reason = "busy" }
+	end
+	return Tools.carpet(p, floor, where)
+end
+
+function Test.forceEvent(kind: string?, seconds: number?)
+	Events.force(kind, seconds)
+end
+
+-- o = { inviter? (id; default inviterH.id), launch? (use LaunchData instead of ReferredByPlayerId), friend?, secs? }
+function Test.invite(inviterH: any?, inviteeH: any, o: { [string]: any }?): boolean
+	local opts = o or {}
+	local p = Ctx.players[inviteeH]
+	if not p then
+		return false
+	end
+	local id = opts.inviter or (inviterH and inviterH.id) or 0
+	local jd = if opts.launch
+		then { LaunchData = game:GetService("HttpService"):JSONEncode({ inviter = id }) }
+		else { ReferredByPlayerId = id }
+	local ok = Invites.fromJoinData(p, jd, function(_id: number): boolean
+		return opts.friend == true
+	end)
+	Invites.claim(p)
+	if opts.secs and opts.secs > 0 then
+		Test.run(opts.secs, 1)
+	end
+	return ok
+end
+
+function Test.inviteStore(): { [string]: any }
+	return Invites.memory
+end
+
+function Test.boost(h: any): number
+	local p = Ctx.players[h]
+	return if p then Robux.boost(p) else 1
 end
 
 return Game

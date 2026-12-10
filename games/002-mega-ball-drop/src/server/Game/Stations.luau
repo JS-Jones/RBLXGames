@@ -71,6 +71,9 @@ function Stations.start(p: any, id: number): (boolean, string?)
 	if who ~= nil and who ~= p and Ctx.players[who.h] == who then
 		return false, "occupied"
 	end
+	if Ctx.sys.Tools.flying(p) then
+		return false, "busy"
+	end
 	if p.carry > 0 then
 		return false, "carrying"
 	end

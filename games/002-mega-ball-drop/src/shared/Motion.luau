@@ -7,10 +7,15 @@
 
 	Motion.pingPong(x0, dir, speed, dt, xmin, xmax): (x, dir)
 	Motion.railX(x0, dir, dt) / Motion.railDir(x0, dir, dt)       the Drop Rail (14 studs/s over x -50..50)
-	Motion.tau(a, t): number          MACHINE time: (t - MachineT0) - WarpLost - (1 - SlowFactor) * overlap(t, Slow window)
+	Motion.tau(a, t): number          MACHINE time: (t - MachineT0) - WarpLost - RushLost - (1 - fs) S(t) - (1 - fr) R(t)
+	                                  + (1 - fs)(1 - fr) SR(t); S/R/SR = time of [.., t] inside the Ring Slow window, the
+	                                  Ring Rush window (EventKind "RingRush" only) and both (rates multiply: 0.4 x 0.5)
+	Motion.overlap(a0, a1, b0, b1): number   length of [a0, a1] n [b0, b1] (>= 0)
 	Motion.ringX(k, tau): number      ring k's centre x (ping-pong at Config.Rings.List[k].Speed in machine time)
-	Motion.golden(a, t): boolean      GoldenFrom <= t < GoldenUntil
-	Motion.ringRadius(a, t, reach?): number   pass radius at time t (Golden Hour x1.5) + reach
+	Motion.event(a, t): string?       EventKind when EventFrom <= t < EventUntil ("GoldenHour" | "BallRain" | "RingRush")
+	Motion.golden(a, t) / Motion.rain(a, t) / Motion.rush(a, t): boolean
+	Motion.ringRadius(a, t, reach?): number   pass radius at time t (Golden Hour x1.5, Ring Rush x1.25) + reach
+	Motion.carpetPos(from, dest, dt): (Vector3, boolean)   the Flying Carpet (Tools.CarpetTime s, an arc of CarpetArc)
 	Motion.ringHit(a, k, t, x, reach?): boolean   a ball at x crossing ring k's y at time t threads it
 	Motion.cupBase(a, t): number      the cup's drift (machine time)
 	Motion.cupX(a, t): number         the cup including a dash (wall time; attrs CupDashT0/T1/X/Hold/Back)
@@ -67,12 +72,25 @@ function Motion.railDir(x0: number, dir: number, dt: number): number
 end
 
 -- Machine time ------------------------------------------------------------------------------------------------------
+function Motion.overlap(a0: number, a1: number, b0: number, b1: number): number
+	return math.max(0, math.min(a1, b1) - math.max(a0, b0))
+end
+
 function Motion.tau(a: { [string]: any }, t: number): number
-	local tau = t - (a.MachineT0 or 0) - (a.WarpLost or 0)
+	local tau = t - (a.MachineT0 or 0) - (a.WarpLost or 0) - (a.RushLost or 0)
 	local from, untilT = a.SlowFrom, a.SlowUntil
-	if type(from) == "number" and type(untilT) == "number" and untilT > from then
-		local f = a.SlowFactor or Config.Warp.Factor
-		tau -= (1 - f) * math.clamp(t - from, 0, untilT - from)
+	local slow = type(from) == "number" and type(untilT) == "number" and untilT > from
+	local ls = if slow then 1 - (a.SlowFactor or Config.Warp.Factor) else 0
+	if slow then
+		tau -= ls * math.clamp(t - from, 0, untilT - from)
+	end
+	local rf, ru = a.EventFrom, a.EventUntil
+	if a.EventKind == "RingRush" and type(rf) == "number" and type(ru) == "number" and ru > rf then
+		local lr = 1 - Config.Events.RushSpeed
+		tau -= lr * math.clamp(t - rf, 0, ru - rf)
+		if slow then
+			tau += ls * lr * Motion.overlap(from, math.min(t, untilT), rf, math.min(t, ru))
+		end
 	end
 	return tau
 end
@@ -84,18 +102,48 @@ function Motion.ringX(k: number, tau: number): number
 	return x
 end
 
+function Motion.event(a: { [string]: any }, t: number): string?
+	local from, untilT = a.EventFrom, a.EventUntil
+	if type(from) == "number" and type(untilT) == "number" and t >= from and t < untilT then
+		local k = a.EventKind
+		return if type(k) == "string" then k else nil
+	end
+	return nil
+end
+
 function Motion.golden(a: { [string]: any }, t: number): boolean
-	local from, untilT = a.GoldenFrom, a.GoldenUntil
-	return type(from) == "number" and type(untilT) == "number" and t >= from and t < untilT
+	return Motion.event(a, t) == "GoldenHour"
+end
+
+function Motion.rain(a: { [string]: any }, t: number): boolean
+	return Motion.event(a, t) == "BallRain"
+end
+
+function Motion.rush(a: { [string]: any }, t: number): boolean
+	return Motion.event(a, t) == "RingRush"
 end
 
 function Motion.ringRadius(a: { [string]: any }, t: number, reach: number?): number
 	local R = Config.Rings
 	local r = R.Radius
-	if Motion.golden(a, t) then
+	local ev = Motion.event(a, t)
+	if ev == "GoldenHour" then
 		r *= R.GoldenScale
+	elseif ev == "RingRush" then
+		r *= Config.Events.RushScale
 	end
 	return r + (reach or 0)
+end
+
+function Motion.carpetPos(from: Vector3, dest: Vector3, dt: number): (Vector3, boolean)
+	local T = Config.Tools
+	if dt >= T.CarpetTime then
+		return dest, true
+	end
+	local f = math.clamp(dt / T.CarpetTime, 0, 1)
+	local e = f * f * (3 - 2 * f)
+	local p = from:Lerp(dest, e)
+	return p + Vector3.new(0, 4 * f * (1 - f) * T.CarpetArc, 0), false
 end
 
 function Motion.ringHit(a: { [string]: any }, k: number, t: number, x: number, reach: number?): boolean

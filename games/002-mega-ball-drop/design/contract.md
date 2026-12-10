@@ -1,6 +1,7 @@
 # Tech contract rev 4 (4B full game): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
 
 Inputs: `owner-notes.md` (binding), `gdd.md` rev 5, `sheet.md`, `style.md`, `advice.md`. Numbers: `Shared/Config`; geometry: `Shared/Layout`.
+**Rev 7 (gdd §16-18):** Robux store, tools, rotating events (replace Golden-only §1.10) and invites: `contract-monetization.md`.
 Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the server-time rail, Best via commitBest.
 
 ## 1. Key decisions
@@ -394,7 +395,6 @@ NextGoal, the Biggest Drops wall, height-band lighting and backdrop, the tally c
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
-3. **Jackpot:** the drop-open roll + cup **dash** (§1.5). 4. **Tutorial:** trips 1-2 hold the first ball ≤ 10 s (§8).
-5. **Big numbers:** int64 sinks clamp at 2^53 (§1.12); the balance caps at 1e300; Format goes to Qi.
+3. **Jackpot:** the drop-open roll + cup **dash** (§1.5). 4. **Tutorial:** trips 1-2 hold the first ball ≤ 10 s (§8). 5. **Big numbers:** int64 sinks clamp at 2^53; the balance caps at 1e300.
 6. **Rail pause while pouring** (DESIGN ISSUE for game-designer, measured): on a moving rail (8/s) the pour sprays 42 studs
    and timing never pays (line/now 0.9-1.3×). With the rail paused while DROP is held and 16/s: 1.38-1.82×, mean 1.56×.

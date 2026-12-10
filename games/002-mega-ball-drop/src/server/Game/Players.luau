@@ -7,7 +7,11 @@
 	Players.onLeave(h)           Kit onLeave hook: credits landed balls (Balls.onLeave), writes Best, forgets P
 	Players.onCharacter(h, char) Kit onCharacter hook: WalkSpeed, the "Players" collision group, death returns the stack
 	Players.migrate(d): boolean  rev < 4 -> rev 4 (goldRing -> ringReach, tutorial 0/1-3/4 -> 0/1/2, old deck data dropped)
-	Players.applyWalk(P)         WalkSpeed from the Speed level
+	Players.applyWalk(P)         THE only WalkSpeed / JumpHeight writer: walkSpeed(P); JumpHeight x Tools.JumpMult with
+	                             the Jump Coil on (rev 7)
+	Players.walkSpeed(P): number the effective WalkSpeed: Formula.walkSpeed(Speed), x Tools.SpeedMult (cap SpeedCap) with
+	                             the Speed Coil on. Trips.sample's climb cap uses it.
+	P.wasNew                     the blob was never saved before (no rev, no drops, no Tickets; set before migrate)
 	Players.levels(P): (strength, speed, jump)
 	Players.hrp(P): BasePart?    Players.pivot(P, cf): boolean   (moves a real character; fakes record P.lastPivot)
 	Players.setAttr(P, key, value)   a public player attribute (Carry, Deck, RailT0, ...)
@@ -84,6 +88,17 @@ function Players.equipLook(h: any, item: any?, kind: string)
 	end
 end
 
+function Players.walkSpeed(p: any): number
+	local _, speed = Players.levels(p)
+	local w = Formula.walkSpeed(speed)
+	local R = Ctx.sys.Robux
+	if R and R.toolOn(p, "SpeedCoil") then
+		local T = Config.Tools
+		w = math.max(w, math.min(T.SpeedCap, w * T.SpeedMult))
+	end
+	return w
+end
+
 function Players.applyWalk(p: any)
 	local char = p.char
 	if not char or not p.ready then
@@ -91,8 +106,11 @@ function Players.applyWalk(p: any)
 	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then
-		local _, speed = Players.levels(p)
-		hum.WalkSpeed = Formula.walkSpeed(speed)
+		hum.WalkSpeed = Players.walkSpeed(p)
+		local R = Ctx.sys.Robux
+		local T = Config.Tools
+		hum.UseJumpPower = false
+		hum.JumpHeight = if R and R.toolOn(p, "JumpCoil") then T.BaseJumpHeight * T.JumpMult else T.BaseJumpHeight
 	end
 end
 
@@ -187,7 +205,7 @@ local function bindCharacter(p: any, char: Model)
 	Players.applyWalk(p)
 	local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 10)
 	if hum and hum:IsA("Humanoid") then
-		hum.WalkSpeed = Formula.walkSpeed(select(2, Players.levels(p)))
+		Players.applyWalk(p)
 		hum.Died:Connect(function()
 			if Ctx.players[p.h] == p and p.char == char then
 				Ctx.sys.Trips.returnStack(p, "death")
@@ -209,13 +227,20 @@ end
 
 function Players.onJoin(h: any)
 	local d = Ctx.data(h)
+	local wasNew = false
 	if d then
+		local blob = Ctx.Kit.Store.get(h)
+		wasNew = d.rev == nil
+			and (type(d.stats) ~= "table" or (d.stats.drops or 0) == 0)
+			and (blob == nil or (blob.coins or 0) == 0)
+			and Ctx.Kit.Store.canSave(h)
 		Players.migrate(d)
 		if type(d.last10) ~= "table" then
 			d.last10 = {}
 		end
 	end
 	local p = newRecord(h)
+	p.wasNew = wasNew
 	Ctx.players[h] = p
 	table.insert(Ctx.order, p)
 	local _, speed = Players.levels(p)
@@ -247,7 +272,9 @@ function Players.onJoin(h: any)
 		Players.equipLook(h, if tr then Shop.item(tr) else nil, "trail")
 	end
 	Ctx.sys.Stats.onJoin(p)
+	Ctx.sys.Robux.onJoin(p)
 	p.ready = true
+	Ctx.sys.Invites.onJoin(p)
 	Ctx.sys.Boards.update(p)
 	local char = pendingChars[h]
 	pendingChars[h] = nil
@@ -272,6 +299,9 @@ function Players.onLeave(h: any)
 	p.ready = false
 	local ok, err = pcall(function()
 		Ctx.sys.Stations.stop(p, "leave")
+		Ctx.sys.Tools.clear(p)
+		Ctx.sys.Invites.onLeave(p)
+		Ctx.sys.Robux.onLeave(p)
 		Ctx.sys.Balls.onLeave(p)
 		Ctx.sys.Stats.onLeave(p)
 	end)

@@ -2,7 +2,8 @@
 --[[
 	Game/Machine rev 4: the shared machine clock (owner: gameplay-engineer; contract §1.2, §1.3, §1.5, §4.1).
 	Rings and the cup are pure functions of server time and these workspace attributes (Shared/Motion):
-		MachineT0, WarpLost, SlowFrom, SlowUntil, SlowFactor, GoldenFrom, GoldenUntil,
+		MachineT0, WarpLost, RushLost, SlowFrom, SlowUntil, SlowFactor, EventKind, EventFrom, EventUntil,
+		(legacy mirror for the client, Golden Hour windows only: GoldenFrom, GoldenUntil),
 		CupX0, CupDir, CupSpeed, CupDashT0, CupDashT1, CupDashX, CupDashHold, CupDashBack; LiveBalls (set by Balls)
 	Machine.attrs                 the server's copy (the sim reads it); mirrored to workspace on every change
 	Machine.start(now)            MachineT0 = now, the cup somewhere on its drift
@@ -12,6 +13,9 @@
 	Machine.cupFree(now): boolean no dash planned/running and no jackpot search holding the cup
 	Machine.reserve(on)           a jackpot search holds the cup (one dash at a time per server)
 	Machine.commitDash(plan)      writes CupDashT0/T1/X/Hold/Back (wall time; Motion.cupX)
+	Machine.setEvent(kind?, from?, untilT?, now)   the event window (Motion.event). A replaced RingRush window is cut at
+	                              now and folded into RushLost (with its Ring Slow cross term), so tau stays continuous
+	Machine.endEvent(now)         EventUntil = min(EventUntil, now)
 	Machine.set(k, v)             one attribute (tests, later systems)
 	Machine.ringX(k, t) / Machine.cupX(t)   convenience wrappers over Motion
 	Machine.seed(s)
@@ -43,6 +47,7 @@ function Machine.start(now: number)
 	local C = Config.Cup
 	Machine.set("MachineT0", now)
 	Machine.set("WarpLost", 0)
+	Machine.set("RushLost", 0)
 	Machine.set("CupX0", C.XMin + rng:NextNumber() * (C.XMax - C.XMin))
 	Machine.set("CupDir", if rng:NextNumber() < 0.5 then -1 else 1)
 	Machine.set("CupSpeed", C.Speed)
@@ -70,8 +75,14 @@ function Machine.warp(now: number, lead: number?, duration: number?, factor: num
 		return false, "active"
 	end
 	if type(from) == "number" and type(untilT) == "number" and untilT > from then
-		-- fold the finished slow into WarpLost so tau stays continuous
-		Machine.set("WarpLost", (a.WarpLost or 0) + (1 - (a.SlowFactor or W.Factor)) * (untilT - from))
+		-- fold the finished slow into WarpLost so tau stays continuous (minus its overlap with a Ring Rush window,
+		-- which Motion.tau keeps adding back while that window is current)
+		local ls = 1 - (a.SlowFactor or W.Factor)
+		local cross = 0
+		if a.EventKind == "RingRush" and type(a.EventFrom) == "number" and type(a.EventUntil) == "number" then
+			cross = ls * (1 - Config.Events.RushSpeed) * Motion.overlap(from, untilT, a.EventFrom, a.EventUntil)
+		end
+		Machine.set("WarpLost", (a.WarpLost or 0) + ls * (untilT - from) - cross)
 	end
 	local f = math.clamp(factor or W.Factor, 0.05, 1)
 	local s = now + math.max(0, lead or W.Lead)
@@ -79,6 +90,43 @@ function Machine.warp(now: number, lead: number?, duration: number?, factor: num
 	Machine.set("SlowFrom", s)
 	Machine.set("SlowUntil", s + math.max(0.1, duration or W.Duration))
 	return true, nil
+end
+
+local function mirrorGolden()
+	local a = Machine.attrs
+	local golden = a.EventKind == "GoldenHour"
+	Machine.set("GoldenFrom", if golden then a.EventFrom else nil)
+	Machine.set("GoldenUntil", if golden then a.EventUntil else nil)
+end
+
+function Machine.endEvent(now: number)
+	local u = Machine.attrs.EventUntil
+	if type(u) == "number" and u > now then
+		Machine.set("EventUntil", now)
+		mirrorGolden()
+	end
+end
+
+function Machine.setEvent(kind: string?, from: number?, untilT: number?, now: number)
+	local a = Machine.attrs
+	local rf, ru = a.EventFrom, a.EventUntil
+	if a.EventKind == "RingRush" and type(rf) == "number" and type(ru) == "number" and rf < now then
+		-- fold the elapsed part of the old Rush window (cut at now) into RushLost
+		ru = math.min(ru, now)
+		if ru > rf then
+			local lr = 1 - Config.Events.RushSpeed
+			local lost = lr * (ru - rf)
+			local sf, su = a.SlowFrom, a.SlowUntil
+			if type(sf) == "number" and type(su) == "number" and su > sf then
+				lost -= (1 - (a.SlowFactor or Config.Warp.Factor)) * lr * Motion.overlap(sf, su, rf, ru)
+			end
+			Machine.set("RushLost", (a.RushLost or 0) + lost)
+		end
+	end
+	Machine.set("EventKind", kind)
+	Machine.set("EventFrom", if kind then from else nil)
+	Machine.set("EventUntil", if kind then untilT else nil)
+	mirrorGolden()
 end
 
 function Machine.step(_dt: number)

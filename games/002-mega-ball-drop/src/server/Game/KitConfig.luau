@@ -3,7 +3,8 @@
 	Game/KitConfig rev 4: the Kit.Start config (owner: gameplay-engineer; contract §2-§3).
 	KitConfig.build(hooks): cfg     hooks = { onJoin, onLeave, onCharacter }
 	Remotes (ReplicatedStorage.Remotes): Pour (in, bool), Upgrade (function, enum id, count?), GameSync (function),
-	SuperJump (function), Train (event, int 0..12), SkipSlide (event), GameEvent / Balls / Fx (out). The kit adds
+	SuperJump (function), Train (event, int 0..12), SkipSlide (event), GameEvent / Balls / Fx (out); rev 7: StoreQuote
+	(function, product key), Tool (event, tool key, bool), Carpet (function, int 1..#Floors). The kit adds
 	KitAction / KitEvent. Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
 	saveDefaults has NO `rev`: Store.fill would stamp it onto old blobs and skip their migration (Players.migrate).
 ]]
@@ -38,10 +39,14 @@ function KitConfig.shopItems(): { any }
 	for _, a in Abilities.items() do
 		table.insert(items, a)
 	end
+	-- VIP pass rewards (Game/Robux grants them): never buyable with Tickets (price = inf); the UI hides unowned ones
+	table.insert(items, { id = "skin_vipgold", kind = "skin", price = math.huge, vip = true, look = { color = Color3.fromRGB(255, 196, 40), material = Enum.Material.Neon } })
+	table.insert(items, { id = "trail_golddust", kind = "trail", price = math.huge, vip = true, look = { color = Color3.fromRGB(255, 215, 90) } })
 	return items
 end
 
 KitConfig.UpgradeIds = { "ballValue", "pegBonus", "binPower", "ringReach" }
+KitConfig.ProductKeys = { "TicketHandful", "TicketBucket", "TicketCrate", "TicketVault", "ServerFever" }
 
 function KitConfig.saveDefaults(): { [string]: any }
 	return {
@@ -74,6 +79,24 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
 			SkipSlide = { kind = "event", args = {}, perSec = 2, burst = 2 },
 			Supersize = { kind = "function", args = { "bool" }, perSec = 1, burst = 2 },
+			StoreQuote = {
+				kind = "function",
+				args = { { t = "enum", values = KitConfig.ProductKeys } },
+				perSec = 2,
+				burst = 4,
+			},
+			Tool = {
+				kind = "event",
+				args = { { t = "enum", values = { "SpeedCoil", "JumpCoil", "AutoPour" } }, "bool" },
+				perSec = 2,
+				burst = 4,
+			},
+			Carpet = {
+				kind = "function",
+				args = { { t = "int", min = 1, max = #Config.Floors } },
+				perSec = 1,
+				burst = 2,
+			},
 			GameEvent = { kind = "event", dir = "out" },
 			Balls = { kind = "event", dir = "out" },
 			Fx = { kind = "event", dir = "out" },

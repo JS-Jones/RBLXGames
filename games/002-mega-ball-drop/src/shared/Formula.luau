@@ -6,8 +6,9 @@
 	Formula.binMult(bin, binPowerLevel?): number      bin x BinPower (the label on each bin)
 	Formula.binPower(level): number                   1 + 0.25 (level - 1)
 	Formula.mult(c): number                           floor x (1 + rings) x weight x split x Supersize x FEVER x friends
+	                                                  x boost (x2 Tickets, VIP, invite bonus; rev 7)
 	Formula.ballPay(c): number                        floor((BallValue + hits PegValue) x bin x BinPower x mult(c))
-	  c = { ballValue, pegValue, hits, bin, binPower (LEVEL), floor, rings?, weight?, split?, supersize?, fever?, friendPct? }
+	  c = { ballValue, pegValue, hits, bin, binPower (LEVEL), floor, rings?, weight?, split?, supersize?, fever?, friendPct?, boost? }
 	Formula.jackpotPay(c): number                     as ballPay with Jackpot (1000) instead of the bin
 	Formula.pegPts(c): number                         one hit at weight 1 with no rings and no split (the tally step)
 	Formula.splitMult(hits): number                   2^min(SplitMax, hits)
@@ -46,6 +47,7 @@ export type PayCtx = {
 	supersize: number?,
 	fever: number?,
 	friendPct: number?,
+	boost: number?,
 }
 
 function Formula.binPower(level: number): number
@@ -79,6 +81,7 @@ function Formula.mult(c: PayCtx): number
 	m *= Formula.bonus(c.supersize)
 	m *= c.fever or 1
 	m *= 1 + (c.friendPct or 0) / 100
+	m *= c.boost or 1
 	return m
 end
 
@@ -95,6 +98,7 @@ end
 function Formula.pegPts(c: PayCtx): number
 	local f = Config.Floors[c.floor]
 	local m = (if f then f.Mult else 1) * Formula.bonus(c.supersize) * (c.fever or 1) * (1 + (c.friendPct or 0) / 100)
+		* (c.boost or 1)
 	return c.pegValue * m
 end
 

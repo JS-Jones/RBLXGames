@@ -3,9 +3,12 @@
 	Game/Trips rev 4: pick-up -> climb (either staircase) -> deck rail -> pour -> teleport home (owner: gameplay-engineer;
 	contract §1.6). No slide.
 
-	Trips.pickUp(P, y?): number             Carry = balls(Strength) if not carrying and not on a deck; starts a trip
+	Trips.pickUp(P, y?): number             Carry = Robux.carry(P, balls(Strength)) if not carrying and not on a deck
+	                                        (Ball Burst, Ball Rain, x2 Balls; P.baseCarry = before x2 Balls); starts a trip
 	Trips.sample(P, y)                      one climb sample at HRP height y (new max height this trip only; each gain
-	                                        capped at SampleEvery * WalkSpeed + 1, so teleports don't count)
+	                                        capped at SampleEvery * Players.walkSpeed(P) + 1, so teleports don't count;
+	                                        never during a Flying Carpet flight)
+	Trips.openDrops(P): boolean             a drop is open, unslammed or has pending balls
 	Trips.enterDeck(P, floor, x?): (ok, reason?)   reasons: "bad" "empty" "busy" "locked" "climb"
 	Trips.railX(P, t?): number              the server's rail position (stopped -> RailX0)
 	Trips.pour(P, on): true | reason        the Pour remote: "loading" "deck" "empty"
@@ -112,7 +115,9 @@ function Trips.pickUp(p: any, y: number?): number
 	end
 	local strength = Ctx.sys.Players.levels(p)
 	Ctx.sys.Stations.stop(p, "pickUp")
-	setCarry(p, Ctx.sys.Abilities.onPickUp(p, Formula.balls(strength)))
+	local n, base = Ctx.sys.Robux.carry(p, Ctx.sys.Abilities.onPickUp(p, Formula.balls(strength)), Formula.balls(strength))
+	p.baseCarry = base
+	setCarry(p, n)
 	p.tripMaxY = y or 3
 	p.climbed = 0
 	local gd = Ctx.data(p.h)
@@ -123,13 +128,12 @@ function Trips.pickUp(p: any, y: number?): number
 end
 
 function Trips.sample(p: any, y: number)
-	if p.carry <= 0 or p.deck > 0 then
+	if p.carry <= 0 or p.deck > 0 or Ctx.sys.Tools.flying(p) then
 		return
 	end
 	if y > p.tripMaxY then
-		local _, speed = Ctx.sys.Players.levels(p)
 		local T = Config.Training
-		local cap = T.SampleEvery * Formula.walkSpeed(speed) + T.SampleCapBase
+		local cap = T.SampleEvery * Ctx.sys.Players.walkSpeed(p) + T.SampleCapBase
 		local gain = math.min(y - p.tripMaxY, cap)
 		p.tripMaxY = y
 		p.climbed += gain
@@ -186,6 +190,7 @@ function Trips.returnStack(p: any, why: string)
 	end
 	Trips.clearSlide(p)
 	if why == "death" or why == "respawn" then
+		Ctx.sys.Tools.clear(p)
 		Ctx.sys.Jump.clear(p)
 		Ctx.sys.Stations.stop(p, why)
 	end
@@ -291,6 +296,7 @@ local function openDrops(p: any): boolean
 	end
 	return Ctx.sys.Balls.hasPending(p)
 end
+Trips.openDrops = openDrops
 
 function Trips.onSlam(p: any)
 	if p.deck > 0 and p.carry <= 0 and not openDrops(p) then
@@ -331,6 +337,9 @@ local function poll(p: any, now: number)
 		return
 	end
 	local pos = hrp.Position
+	if Ctx.sys.Tools.flying(p) then
+		return
+	end
 	if p.deck == 0 then
 		if p.carry == 0 then
 			local c = Layout.Pile.Center
@@ -401,7 +410,7 @@ function Trips.step(dt: number)
 				end
 			else
 				local afk = now - p.railEnterT >= Config.Pour.AfkAfter and Ctx.sys.Tutorial.allowAfk(p)
-				local want = p.intent or afk
+				local want = p.intent or afk or Ctx.sys.Tools.autoPour(p, now)
 				setPouring(p, want and Ctx.sys.Tutorial.gateOpen(p), now)
 			end
 		end

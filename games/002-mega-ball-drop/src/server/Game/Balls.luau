@@ -87,6 +87,7 @@ function Balls.toMsg(path: any, job: any, owner: number, dropId: number, ballId:
 		supersize = supersize,
 		fever = job.fever or 1,
 		friendPct = job.friendPct or 0,
+		boost = job.boost or 1,
 	}
 	local pay = if path.jackpot then Formula.jackpotPay(c) else Formula.ballPay(c)
 	return {
@@ -277,6 +278,7 @@ local function release(p: any, now: number)
 		split = d.split,
 		fever = Ctx.sys.Events.fever(now),
 		friendPct = if Ctx.Kit.Social.enabled() then Ctx.Kit.Social.bonusPercent(p.h) else 0,
+		boost = Ctx.sys.Robux.boost(p),
 	}
 	p.sendNow = false
 	d.released += 1
@@ -691,7 +693,7 @@ local function slam(d: any, now: number)
 		local bit = bit32.lshift(1, d.floor - 1)
 		if not bit32.btest(gd.visited, bit) then
 			gd.visited = bit32.bor(gd.visited, bit)
-			local reward = Formula.floorReward(d.floor)
+			local reward = math.floor(Formula.floorReward(d.floor) * Ctx.sys.Robux.boost(p))
 			if reward > 0 then
 				credit += reward
 				table.insert(lines, { key = "FirstVisit", amount = reward })
@@ -725,7 +727,7 @@ local function slam(d: any, now: number)
 		end
 	end
 	local newBest = Ctx.sys.Stats.onDrop(p, total)
-	Ctx.sys.Events.onSlam(#d.msgs)
+	Ctx.sys.Events.onSlam(#d.msgs, d.N, d.rings)
 	Ctx.sys.Goals.onSlam(p, d)
 	Ctx.event(h, "Slam", {
 		dropId = d.id,
@@ -860,10 +862,10 @@ end
 
 -- Ring Slow (contract §1.2): live balls whose ring crossings fall after SlowFrom are re-tested against the warped
 -- rings; their pay is recomputed in place (the slam sums msg.pay) and the changed ones are re-sent by ballId.
-function Balls.rescoreLive(): number
+function Balls.rescoreLive(fromT: number?): number
 	local now = Ctx.now()
 	local m = Ctx.sys.Machine.attrs
-	local from = m.SlowFrom
+	local from = fromT or m.SlowFrom
 	if type(from) ~= "number" then
 		return 0
 	end

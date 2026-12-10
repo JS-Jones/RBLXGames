@@ -216,6 +216,64 @@ Config.Daily = {
 
 Config.Social = { PerFriend = 10, Cap = 30 }
 
+-- rev 7 (gdd §16): the rotating server events ride on the Golden kit rounds (one event per round, in this order).
+Config.Events = { Order = { "GoldenHour", "BallRain", "RingRush" }, RainBalls = 2, RushSpeed = 0.5, RushScale = 1.25 }
+
+-- rev 7 (gdd §17, contract-monetization §2): Robux. id 0 = not created yet (inert; the store shows "Soon").
+-- tools/create_products.py writes the real ids here. Pack grants = max(base, avg x the last-10 average drop), raw.
+Config.Monetization = {
+	Products = {
+		TicketHandful = { id = 0, robux = 19, base = 2e3, avg = 10 },
+		TicketBucket = { id = 0, robux = 79, base = 10e3, avg = 50 },
+		TicketCrate = { id = 0, robux = 249, base = 50e3, avg = 200 },
+		TicketVault = { id = 0, robux = 699, base = 250e3, avg = 700 },
+		ServerFever = { id = 0, robux = 49 },
+	},
+	Passes = {
+		DoubleTickets = { id = 0, robux = 399 },
+		DoubleBalls = { id = 0, robux = 349 },
+		SpeedCoil = { id = 0, robux = 99 },
+		JumpCoil = { id = 0, robux = 99 },
+		FlyingCarpet = { id = 0, robux = 299 },
+		AutoPour = { id = 0, robux = 149 },
+		Vip = { id = 0, robux = 199 },
+	},
+	QuoteTtl = 300,
+	PassRetry = 60,
+	Ledger = 100,
+	ReceiptStore = "MBD_Receipts_v1",
+	VipBonus = 0.10,
+	CarryMax = 8, -- carry multiplier cap (Ball Rain x Ball Burst x x2 Balls)
+}
+
+-- rev 7: pass tools (Speed Coil, Jump Coil, Flying Carpet, Auto-Pour)
+Config.Tools = {
+	SpeedMult = 1.25,
+	SpeedCap = 62,
+	JumpMult = 1.5,
+	BaseJumpHeight = 7.2,
+	SuperJumpBonus = 1,
+	CarpetTime = 3,
+	CarpetCooldown = 8,
+	CarpetArc = 12,
+	AutoPourAfter = 4,
+}
+
+-- rev 7 (gdd §18): invite rewards
+Config.Invite = {
+	Base = 25e3,
+	AvgMult = 100,
+	Gift = 5e3,
+	PerFriend = 5,
+	Cap = 25,
+	Stay = 180,
+	Window = 86400,
+	DailyCap = 10,
+	Store = "MBD_Invites_v1",
+	Topic = "MBD_Invite",
+	Names = 5,
+}
+
 -- Extra all-time boards (Game/Boards; Best Drop is the kit's Score top)
 Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloor_v1", Supersize = "MBD_Supersize_v1" }
 

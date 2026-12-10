@@ -74,7 +74,7 @@ function Training.addXp(p: any, stat: string, xp: number)
 				sum += v
 				n += 1
 			end
-			local bonus = math.floor(math.max(Mi.Min, Mi.Mult * (if n > 0 then sum / n else 0)))
+			local bonus = math.floor(math.max(Mi.Min, Mi.Mult * (if n > 0 then sum / n else 0)) * Ctx.sys.Robux.boost(p))
 			Ctx.credit(p.h, bonus, "milestone")
 			ev.milestone = bonus
 		end
@@ -91,7 +91,7 @@ function Training.climb(p: any, studs: number)
 		return
 	end
 	local mult = Formula.bonus((Ctx.data(p.h) or {}).supersize or 0)
-	Training.addXp(p, "strength", Formula.strengthXp(studs, p.carry) * mult)
+	Training.addXp(p, "strength", Formula.strengthXp(studs, p.baseCarry or p.carry) * mult)
 	Training.addXp(p, "speed", studs * mult)
 end
 
