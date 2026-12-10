@@ -8,7 +8,7 @@
 --           rings to the bins
 --   Jackpot the x1,000 cup lit: Neon gold body, white rim, a spray of gold cubes above it, parked under the stream
 -- and points the hero camera (World HeroCamera) at it: a low poster angle from the plaza's front-left.
--- Extra shots: --shot icon:6,52,-30:0,46,-56:1024x1024 (the totem and the gold balls), --shot bin:...
+-- Extra shots: --shot icon:-2,80,-34:-14,77,-53:1024x1024 (the avatar and its totem, close)
 -- Text ("MEGA BALL DROP", "x1,000 JACKPOT") is overlaid by store_art.py; the renderer can't draw SurfaceGuis.
 
 local RS = game:GetService("ReplicatedStorage")
@@ -92,12 +92,21 @@ local function along(t: number): Vector2
 	return keys[i]:Lerp(keys[i + 1], u)
 end
 local rng = Random.new(1000)
-for i = 1, 16 do
-	local t = (i - 0.5) / 16
-	local p = along(t)
-	local jx = rng:NextNumber(-1.2, 1.2)
-	local threaded = p.Y < 58 -- below the first ring every ball is gold (it threaded a ring)
-	local ball = part(storm, "Ball", Vector3.new(d, d, d), CFrame.new(p.X + jx, p.Y, Z), if threaded then gold else cyan, if threaded then Enum.Material.Neon else Enum.Material.SmoothPlastic)
+-- 4 balls sit exactly on the stream through the rings (2 per ring); the other 12 scatter round it like a storm
+local spots = {
+	{ 0.5, 0, 0 }, { 0.58, 1.5, 0 }, -- through ring 1 (Golden, y 34)
+	{ 0.333, 0, 0 }, { 0.27, -1.4, 0 }, -- through ring 2 (Emerald, y 58)
+}
+for i = 1, 12 do
+	local t = (i - 0.5) / 12
+	table.insert(spots, { t, rng:NextNumber(-16, 16) * (0.5 + t * 0.6), rng:NextNumber(-3, 3) })
+end
+for _, sp in spots do
+	local p = along(sp[1])
+	local x, y = p.X + sp[2], p.Y + sp[3]
+	-- gold Neon below the first ring (it threaded one); cyan above it and for a few strays
+	local threaded = y < 56 and math.abs(sp[2]) < 10
+	local ball = part(storm, "Ball", Vector3.new(d, d, d), CFrame.new(x, y, Z), if threaded then gold else cyan, if threaded then Enum.Material.Neon else Enum.Material.SmoothPlastic)
 	ball.Shape = Enum.PartType.Ball
 	ball.CastShadow = false
 end
@@ -134,6 +143,6 @@ end
 part(spray, "Burst", Vector3.new(16, 0.6, 0.6), CFrame.new(cupX, 12, Z + 2.6), C.Flash, Enum.Material.Neon)
 
 -- The poster camera: low from the plaza's front-left, looking up the stream to the avatar
-local eye = Vector3.new(-48, 22, 30)
-local target = Vector3.new(-2, 44, -58)
+local eye = Vector3.new(-62, 30, 66)
+local target = Vector3.new(-4, 46, -58)
 world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
