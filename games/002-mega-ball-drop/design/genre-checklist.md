@@ -24,7 +24,7 @@ Copied from `studio/genres/simulator.md`. Section numbers refer to `design/gdd.m
 ## Difficulty and fail states
 - [x] Pacing targets for QA (§2) from the EV sim (§14).
 - [x] Exponential costs vs growing balls, floors, rings and Supersize (§4, §5.8, §14).
-- [x] Jackpot rare per drop: one roll, ≤ 8% (§7).
+- [x] Jackpot rare per drop: one roll, p = min(0.06, 0.005 × sum of rings), boosted cap 0.12 (§7).
 - N/A Fail states: the owner ruled out hazards, PvP and lives; tension is the sweep timing and the jackpot chase.
 
 ## Multiplayer in this genre

@@ -193,7 +193,8 @@ Content.Training = {
 	FloorUnlocked = "%s UNLOCKED!", -- %s = floor name (upper case)
 	FloorReward = "First visit: +%s Tickets!", -- %s = reward
 	SpeedFloor = "SPEED %d! %s unlocked!", -- deprecated (rev 8: floors are bought)
-	JumpLocked = "That floor is locked!",
+	FloorLocked = "That floor is locked!", -- rev 9 (F7)
+	JumpLocked = "That floor is locked!", -- deprecated alias: delete once Trips.luau uses Training.FloorLocked
 	StationBusy = "Someone's on it. Try the next one!",
 	-- rev 5
 	Milestone = "MILESTONE! +%s Tickets", -- %s = bonus, every 5th level of any stat
@@ -382,6 +383,16 @@ Content.Robux = {
 	},
 	Toggle = { On = "ON", Off = "OFF" },
 	Carpet = "CARPET",
+	Soon = "SOON", -- F10: store rows whose id is 0
+	CarpetRefused = { -- F10: Carpet remote reasons
+		pass = "You need the Flying Carpet pass.",
+		bad = "Pick a floor first!",
+		locked = "Unlock that floor first!",
+		where = "Stand at the Pile or a landing to fly.",
+		busy = "Already flying!",
+		cooldown = "Carpet recharging!",
+		empty = "Grab your balls first!",
+	},
 	CarpetPick = "Fly to which floor?",
 	ServerFeverAnnounce = "%s started FEVER for everyone!", -- %s = name
 	Upsell = {
