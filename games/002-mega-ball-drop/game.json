@@ -1,0 +1,38 @@
+{
+ "name": "Mega Ball Drop",
+ "tagline": "Carry giant balls. Pour the storm.",
+ "features": [
+  "Lift a growing tower of giant balls and climb 10 floors to Star Summit in space",
+  "Pour through moving gem rings and bumpers for stacking multipliers and a x1,000 JACKPOT",
+  "Train, unlock floors, Supersize, collect ball skins and trails, and team up for FEVER and server events"
+ ],
+ "description": "Lift a GIANT stack of balls over your head and climb a 10-floor ball-drop tower, from Tippy Toes past the clouds all the way to Star Summit in space! Pour your balls in: every peg, bumper, spinner and splitter pays Tickets, and the Prize Bins multiply it all. Sweep your pour through moving gem rings (Golden, Emerald, Ruby, Diamond and more). Every ring stacks a bigger multiplier and a chance at the x1,000 JACKPOT! Train Strength for unlimited balls and Speed to climb faster, spend Tickets to unlock higher floors, show off ball skins and trails, and team up for FEVER and server events. Can you reach the top?",
+ "accent": "#FF40A0",
+ "created": "2026-12-09",
+ "roll": {
+  "goal": "Keep everyone happy",
+  "setting": "Under the ocean",
+  "genre": "Obby",
+  "art_style": "Chalkboard",
+  "twist": "You can't stop moving",
+  "bonus": "A museum of your achievements",
+  "mode": "King of the hill"
+ },
+ "queued": "Here is an idea that i want you to expand on. there is a giant Plinko machine. players pick up a ball and carry the ball up stair to the top of the machine, then they drop it. the ball falls down the pinball (where the camera spans to watch it fall). it should land on some sort of value multiplier as seen on a plinko machine and those times the value of the ball are the points that the player gets. the player can use the points to upgrade either the multiplier at the bottom of the machine or the value of the ball that falls down. Player can also train stenght to carry more balls at a time, or speed to see how fast they can climb up. there can be other upgrades. There should be a prestige as well.",
+ "used": [
+  "Under the ocean -> replaced by owner (low-poly arcade machine outside)",
+  "You can't stop moving (always-moving Drop Rail)",
+  "Keep everyone happy (co-op Hype Meter / FEVER)"
+ ],
+ "dropped": [
+  "Obby (fights carrying on mobile)",
+  "Chalkboard (low contrast)",
+  "Museum of achievements (new long-term system)",
+  "King of the hill (owner: not a competition)"
+ ],
+ "scores": {
+  "idea": 8,
+  "build": 8,
+  "rubric": 3.88
+ }
+}
