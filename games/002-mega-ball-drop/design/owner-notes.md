@@ -103,3 +103,7 @@ I want the floor names to be better and i want the environment to be immersive a
 ## Owner note, 2026-12-10 (verbatim)
 "player is still stationary when they are releasing the balls. We should have the player continue to slide as they release. Lets also add a little more of a delay between each ball's release."
 → The player's CHARACTER keeps riding the rail while pouring; the rail and the player must never stop. The release gap goes from 0.1 s to **0.2 s** (Producer decision).
+
+## Owner patch request, 2026-12-11 (verbatim)
+"this is good, have this as a save state. Some quick edits: please make sure that every peg is collidable with the ball. Some of the balls just phase through some pegs which i dont want. After you do that I think you can make the surrounding environment a little bit better- still simple, but more filled in. It is slighly too vibrant so lower the brightness a bit."
+→ Save state: git tag `save/002-v65-shipped` (Roblox Published v65). Fixes: (1) EVERY visible peg and element must collide in the sim, (2) a fuller but still simple environment, (3) slightly lower brightness and saturation.
