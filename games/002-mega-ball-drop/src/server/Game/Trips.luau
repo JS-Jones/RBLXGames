@@ -151,8 +151,7 @@ function Trips.enterDeck(p: any, floor: number, x: number?): (boolean, string?)
 	if p.deck > 0 or (p.slideDeck or 0) > 0 then
 		return false, "busy"
 	end
-	local _, speed = Ctx.sys.Players.levels(p)
-	if Formula.topFloor(speed) < floor then
+	if Ctx.sys.Floors.owned(p) < floor then
 		return false, "locked"
 	end
 	if p.climbed < Config.Floors[floor].Y - Config.Training.DeckSlack then
@@ -191,7 +190,6 @@ function Trips.returnStack(p: any, why: string)
 	Trips.clearSlide(p)
 	if why == "death" or why == "respawn" then
 		Ctx.sys.Tools.clear(p)
-		Ctx.sys.Jump.clear(p)
 		Ctx.sys.Stations.stop(p, why)
 	end
 end
@@ -323,9 +321,8 @@ function Trips.pour(p: any, on: boolean): any
 end
 
 local function bounceBack(p: any, floor: number, x: number)
-	local _, speed = Ctx.sys.Players.levels(p)
-	if Formula.topFloor(speed) < floor then
-		Ctx.toast(p.h, "Training.DeckLocked", { Config.Floors[floor].Speed })
+	if Ctx.sys.Floors.owned(p) < floor then
+		Ctx.toast(p.h, "Training.JumpLocked") -- "That floor is locked!" (the gate shows the price)
 	end
 	local b = Layout.Decks[floor].Bounce
 	Ctx.sys.Players.pivot(p, CFrame.new(if x < 0 then b.W else b.E))

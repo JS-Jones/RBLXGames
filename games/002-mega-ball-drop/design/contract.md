@@ -1,4 +1,4 @@
-# Tech contract rev 4 (4B full game): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
+# Tech contract rev 5 (rev 8 build; step 1 done): Mega Ball Drop (owner: gameplay-engineer; at most 400 lines)
 
 Inputs: `owner-notes.md` (binding), `gdd.md` rev 5, `sheet.md`, `style.md`, `advice.md`. Numbers: `Shared/Config`; geometry: `Shared/Layout`.
 **Rev 7 (gdd §16-18):** Robux store, tools, rotating events (replace Golden-only §1.10) and invites: `contract-monetization.md`.
@@ -62,11 +62,11 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
 
 ### 1.6 Trips: pick-up, both staircases, decks, rail, teleport home (the slide is deleted)
 - **Pick-up:** HRP within `Pile.Reach` of `Layout.Pile.Center`, below `Pile.MaxY`, Carry 0, not on a deck, not jumping,
-  not on a station → `Carry = N`. This starts a new trip and resets the climb counter `tripMaxY`.
+  not on a station → `Carry = N`. (rev 8: no Jump.) This starts a new trip and resets the climb counter `tripMaxY`.
 - **Climb counter:** a 10 Hz HRP sample. Only new max height this trip counts, and each 0.1 s gain is capped at
-  `0.1 · WalkSpeed + 1`. A Super Jump credits its full height (§1.7).
-- **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor beyond your Speed →
-  toast "SPEED 14" + PivotTo that side's landing `Bounce[side]`. Unlocked and `tripMaxY ≥ Y − DeckSlack` → on the rail:
+  `0.1 · Players.walkSpeed + 1` (the effective speed).
+- **Deck entry:** HRP inside `Layout.Decks[k].zone` (x −57..57, so both ends) with Carry > 0. A floor you don't OWN (§1.7) →
+  toast + PivotTo that side's landing `Bounce[side]`. Owned and `tripMaxY ≥ Y − DeckSlack` → on the rail:
   `Deck = k`, `RailX0 = ±50` (the entry end), `RailDir` toward the centre, `RailT0 = now`.
 - **Pour / rail stop:** the server pours at its own rail x. The rail is **stopped** while `Pouring` is true or `Carry` is 0
   (watching the fall); each stop and restart rebases `RailX0`/`RailT0` (`RailDir` kept). Clients: stopped → x = `RailX0`,
@@ -76,19 +76,18 @@ Kept from M1 (proven at Gate C): server sim + client replay, the carry pose, the
   (`Layout.slide(deck)` = `Models/SlidePath.build`, `Config.Slide.Speed 48`); at `T0 + Motion.slideTime(deck)` the server PivotTos
   to the exit + `HomeAt` + `Home { at, slide = true }`. **SKIP** = remote `SkipSlide` → the Home teleport to `Layout.Pile.Home`.
 
-### 1.7 Super Jump (Jump stat)
-- Unlocked at Speed ≥ `Floors[2].Speed` (6); the Jump level starts at 1. `jumpFloors = min(9, 1 + floor(J/5))`.
-- **Pads:** `Layout.Pads[side][f]` for side W/E and f 0..10 (0 = the stair foot). The `SuperJump` remote: the server checks
-  that the HRP is on a pad right now, target `to = min(f + jumpFloors, topUnlocked)` > f, 0.8 s since the last jump, and not
-  on a rail, a station or mid-jump. It sets `JumpT0/JumpFrom/JumpTo/JumpSide`. The owning client flies its own HRP along
-  `Motion.jumpPos(side, from, to, dt)` (a 1.0 s arc); at T0 + 1.0 the server PivotTos it onto the target pad
-  (authoritative) and credits `tripMaxY`, Jump XP `15 × floors`, and Strength XP for the height if carrying.
-  No Speed XP. A death mid-jump clears it (respawn at the plaza; the stack returns).
+### 1.7 Floors are bought (rev 8; Game/Floors) — Jump is REMOVED (stat, Super Jump, pads, Jacks)
+- `data.game.floorsOwned` (1..10). Remote `BuyFloor(k)`: only `k = owned + 1`; the cost `Config.Floors[k].Cost` is spent in
+  one Kit `Currency.spend` (atomic). Reasons: loading, max, order, funds. Success: attributes `TopFloor`/`OwnedFloor`,
+  GameEvent `FloorUnlocked { floor }`, Fx `FloorReached`, Floor board + leaderstat. Supersize keeps it. First drop from a
+  floor pays `0.25 × Cost` once (`game.visited` bitset). `GameState.topFloor = floorsOwned` (+ `floorsOwned`, `nextFloorCost`).
+- Speed is only WalkSpeed: `16 + (L−1)` to L 11, then `+0.5`/level, cap 56 (`Formula.walkSpeed`).
+- Deprecated shims until the client/world drop them: `Config.Jump`, `Config.Floors[k].Speed` (= `LegacyFloorSpeed`),
+  `Motion.jumpPos`, `Layout.Pads/padAt` (the Carpet's landing check). Nothing on the server reads them.
 
-### 1.8 AFK stations (Treadmill = Speed, Weight Bench = Strength, Jumping Jacks = Jump)
-- 12 stations (`Layout.Stations[id]`, ids 1-12, kind "Run" | "Lift" | "Jacks"). Start: the station's `TrainPrompt`
-  (server `Triggered`, HoldDuration 0.5) or `Train(id)`. Refused if occupied, carrying, on a deck, or Jacks while Jump is
-  locked. The server PivotTos the HRP to the station's `Stand` and sets `Station`/`StationId`. Clients pose it
+### 1.8 AFK stations (Treadmill = Speed, Weight Bench = Strength)
+- Stations `Layout.Stations[id]`, kind "Run" | "Lift" (a leftover "Jacks" is refused "bad"). Start: the station's `TrainPrompt`
+  (server `Triggered`, HoldDuration 0.5) or `Train(id)`. Refused if occupied, carrying, on a deck. The server PivotTos the HRP to the station's `Stand` and sets `Station`/`StationId`. Clients pose it
   (`Shared/StationPose`). Stop: `Train(0)`, moving more than 3 studs from `Stand` (1 Hz check), a pick-up, or death.
 - XP: `max(2, topFloorY / 40) × (1 + 0.5·S)` per second, credited each second. No Tickets. Daily `afk` counts the seconds.
 
@@ -139,9 +138,9 @@ World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
 ## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig`)
 | Name | Kind / dir | Args | Validation / limits |
 |---|---|---|---|
-| `Pour` | event in | `bool` | Loaded, Deck > 0 and on the rail, Carry > 0, not jumping. 10/s, burst 12 |
+| `Pour` | event in | `bool` | Loaded, Deck > 0 and on the rail, Carry > 0. 10/s, burst 12 |
 | `Upgrade` | function in | `{enum ballValue/pegBonus/binPower/ringReach}`, `{int 1..1000}` | Buys up to `count` levels it can afford (1000 = BUY MAX); at least one must fit. 6/s, burst 10. → `{ ok, reason?, level, bought, balance }` |
-| `SuperJump` | function in | none | §1.7. 4/s, burst 4. → `{ ok, reason?, to? }`. Reasons: locked, pad, top, cooldown, busy |
+| `BuyFloor` | function in | `{int 1..10}` | §1.7. 2/s, burst 3. → `{ ok, reason?, floor, balance }` |
 | `Train` | event in | `{int 0..12}` | 0 = stop; else §1.8. 2/s, burst 4 |
 | `SkipSlide` | event in | none | only while riding (SlideDeck > 0) → Home teleport. 2/s, burst 2 |
 | `Supersize` | function in | `bool` | `false` = preview (cost, keeps). 1/s, burst 2 |
@@ -251,12 +250,13 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
   `Layout.Decks[k].Bounce = { W, E }`, `Layout.Pile.Home`, `Layout.Pads`, `Layout.Stations`.
 
 ## 7. Saved data (`data.game`; store `MegaBallDrop_v1` kept so playtest saves carry over)
-`upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed`, `jump` = `{ level, xp }` (all start
-`{1, 0}`), `supersize = 0`, `visited = 1` (bitset; Low is free), `tutorial = 0` (0 trip 1 next, 1 trip 2 next, 2 done),
-`stats { drops, balls, jackpots, rings }`, `last10 = {}`. Kit: `coins`, `best`, `shop`, `daily`.
-**Migration in `Players.onJoin`** (before `ready`), only when `data.game.rev < 4` (then stamp `rev = 4`): `goldRing` →
-`ringReach`; the old tutorial 0 → 0, 1-3 → 1, 4 → 2; any old `deck` data is dropped. `rev` is NOT in saveDefaults (Store.fill would stamp old blobs), so a fresh blob runs
-the (no-op) migration once. Saved on leave and every 60 s (Store autosave).
+`upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed` = `{ level, xp }`, `supersize`, `visited`
+(bitset), `tutorial` (0/1/2), `stats`, `last10`; rev 5: `floorsOwned`, `milestones { strength, speed }` (last claimed
+step). Kit: `coins`, `best`, `shop`, `daily`. `rev`, `floorsOwned`, `milestones` are NOT in saveDefaults (fill would stamp them).
+**Migration (`Players.migrate`, onJoin before `ready`, idempotent):** rev < 4 → goldRing → ringReach, tutorial 0/1-3/4 →
+0/1/2, deck data dropped. rev < 5 → `floorsOwned = legacyTopFloor(speed)` unless set; `visited |=` floors 1..owned (no
+first-visit windfall); `milestones[stat] = max(claimed, floor(level/5)·5)`; `jump` dropped; `rev = 5`.
+`Players.cleanShop` drops owned/equipped `ability_*` ids the shop no longer has. Saved on leave and every 60 s.
 
 ## 8. Tutorial rev 4 (`Game/Tutorial`, steering through `Sim` steer)
 - **Trip 1 (tutorial 0):** "Climb to LOW!" → "Hold DROP!". The FIRST ball's release waits until the rail is within

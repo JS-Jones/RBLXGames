@@ -2,13 +2,14 @@
 --[[
 	Game/Session: the headless pacing bot behind Test.session (owner: gameplay-engineer; contract §10, §11 test 12).
 	TESTS ONLY. One fresh fake plays a first run on the fake Clock: pick up -> walk (simulated time) -> deck -> pour ->
-	slam -> buy upgrades (cheapest first, BUY MAX) -> repeat, from its top floor. Optional Super Jumps and AFK training.
+	slam -> buy the next floor when affordable (saving for it once it's within SaveDrops drops) -> else upgrades (cheapest
+	first, BUY MAX) -> repeat, from its top OWNED floor. Optional AFK training (Run / Lift only). rev 8: no Jump.
 	Wall clock stays under o.wallMax (default 50 s; must-fix: < 60 s): it stops early and sets `truncated`.
 
-	Session.run(Test, o) -> { unlockAt = { [floor]: min }, upgradeAt = { min }, supersizeAt = nil, jumpAt = min?,
+	Session.run(Test, o) -> { unlockAt = { [floor]: min }, upgradeAt = { min }, supersizeAt = nil,
 		trips = { [floor]: n }, tripSec = { [floor]: avg s }, jackpots, levelUps = { min }, newEvery (max gap s),
 		minutes (simulated), wall (s), truncated }
-	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, jump?, afkShare? (0..0.9), policy?, wallMax?,
+	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, afkShare? (0..0.9), policy?, wallMax?,
 	      ride? (default true: ride the slide down, the default way home; false = SKIP),
 	      supersize? (default true: stop upgrading once Supersize is within SaveDrops drops' income, then prestige) }
 	upgradeAt has one entry per LEVEL bought; supersizeAt = minutes at the first Supersize.
@@ -24,6 +25,7 @@ local Layout = require(Shared.Layout)
 local Session = {}
 
 Session.SaveDrops = 25
+Session.FloorSaveDrops = 4 -- save for the next floor only when it's this many drops away (upgrades first otherwise)
 
 local function walkSeconds(p: any, floor: number, o: any): number
 	local _, speed = Ctx.sys.Players.levels(p)
@@ -53,7 +55,7 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 	local p = T.P(h)
 	local K = Ctx.Kit
 	local t0 = Ctx.now()
-	local res: { [string]: any } = { unlockAt = { [1] = 0 }, upgradeAt = {}, supersizeAt = nil, jumpAt = nil, trips = {},
+	local res: { [string]: any } = { unlockAt = { [1] = 0 }, upgradeAt = {}, supersizeAt = nil, trips = {},
 		tripSec = {}, jackpots = 0, levelUps = {}, newEvery = 0, truncated = false }
 	local lastNew = 0
 	local function mark(at: number)
@@ -71,29 +73,11 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 			task.wait() -- the engine's no-yield script timeout (tests only)
 			lastYield = os.clock()
 		end
-		local _, speed = Ctx.sys.Players.levels(p)
-		local floor = Formula.topFloor(speed)
+		local floor = Ctx.sys.Floors.owned(p)
 		local tripStart = Ctx.now()
 		K.Test.clearOutbox(h)
 		T.pickUp(h)
-		local jumped = false
-		if o.jump and speed >= Config.Jump.UnlockSpeed then
-			res.jumpAt = res.jumpAt or (Ctx.now() - t0) / 60
-			local f, guard = 0, 0
-			while f < floor and guard < 12 do
-				guard += 1
-				local r = T.jump(h, f, -1)
-				if not r.ok then
-					break
-				end
-				f = r.to
-				T.run(Config.Jump.Cooldown, 0.2)
-			end
-			jumped = f >= floor
-		end
-		if not jumped then
-			T.run(walkSeconds(p, floor, o), 0.5)
-		end
+		T.run(walkSeconds(p, floor, o), 0.5)
 		local r = T.runTrip(h, floor, { policy = o.policy or "line", ride = o.ride ~= false })
 		if r.error then
 			T.run(1)
@@ -111,14 +95,24 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 			table.insert(res.levelUps, now / 60)
 			mark(now)
 		end
-		for _, e in T.outbox(h, "FloorUnlocked") do
-			res.unlockAt[e.floor] = res.unlockAt[e.floor] or now / 60
-			mark(now)
+		-- floors: buy the next one when affordable; save for it once it's within SaveDrops drops of income
+		local nextCost = Formula.floorCost(Ctx.sys.Floors.owned(p) + 1)
+		local saving = false
+		if nextCost then
+			if K.Currency.balance(h) >= nextCost then
+				local fr = T.buyFloor(h, Ctx.sys.Floors.owned(p) + 1)
+				if fr.ok then
+					res.unlockAt[fr.floor] = res.unlockAt[fr.floor] or now / 60
+					mark(now)
+				end
+			end
+			nextCost = Formula.floorCost(Ctx.sys.Floors.owned(p) + 1)
+			saving = nextCost ~= nil and (nextCost - K.Currency.balance(h)) <= Session.FloorSaveDrops * math.max(1, r.total or 0)
 		end
 		-- Supersize: save once it's within SaveDrops drops of income, then prestige as soon as it's affordable
 		local gd = Ctx.data(h)
 		local ssCost = Formula.supersizeCost(gd.supersize or 0)
-		local saving = o.supersize ~= false and (ssCost - K.Currency.balance(h)) <= Session.SaveDrops * math.max(1, r.total or 0)
+		saving = saving or (o.supersize ~= false and (ssCost - K.Currency.balance(h)) <= Session.SaveDrops * math.max(1, r.total or 0))
 		if o.supersize ~= false and K.Currency.balance(h) >= ssCost then
 			local sr = T.supersize(h, true)
 			if sr.ok then
@@ -156,8 +150,7 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 		if share > 0 then
 			local rest = sec * share / (1 - share)
 			station = (station % #Layout.Stations) + 1
-			local st = Layout.Stations[station]
-			if st.kind == "Jacks" and speed < Config.Jump.UnlockSpeed then
+			if Layout.Stations[station].kind ~= "Run" and Layout.Stations[station].kind ~= "Lift" then
 				station = 1
 			end
 			T.train(h, station, rest)

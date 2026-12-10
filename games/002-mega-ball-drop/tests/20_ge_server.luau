@@ -28,8 +28,9 @@ test("boot: remotes, machine attributes, a fresh GameState", function()
 	local ok, st = Kit.Test.remote(h, "GameSync")
 	expect(ok and type(st) == "table", "GameSync")
 	expect(st.balls == 1 and st.topFloor == 1 and st.binMult[6] == 25 and st.costs.ballValue == 50, "fresh state")
-	expect(st.ringReach == 0 and st.jump.level == 1 and st.jumpUnlocked == false and st.goal ~= nil, "fresh state 2")
-	expect(T.data(h).rev == 4, "fresh blob stamped rev 4")
+	expect(st.ringReach == 0 and st.jump == nil and st.floorsOwned == 1 and st.nextFloorCost == 1e3 and st.goal ~= nil, "fresh state 2")
+	expect(T.data(h).rev == 5 and T.data(h).floorsOwned == 1 and T.data(h).jump == nil, "fresh blob stamped rev 5")
+	expect((remotes :: Instance):FindFirstChild("BuyFloor") ~= nil and (remotes :: Instance):FindFirstChild("SuperJump") == nil, "BuyFloor, no SuperJump")
 	noErrors()
 end)
 
@@ -52,6 +53,7 @@ test("trip: EAST stairs enter at x +50 heading west; both ends work on every unl
 	T.start()
 	local h = T.addFake("East")
 	T.setLevel(h, "speed", 9)
+	T.setFloors(h, 3)
 	for _, f in { 1, 2, 3 } do
 		for _, side in { -1, 1 } do
 			T.pickUp(h)
@@ -122,29 +124,83 @@ test("rail: stops while pouring (RailX0 rebased), restarts on release", function
 	noErrors()
 end)
 
-test("floors: Speed unlocks, events, locks, first-visit reward once", function()
+test("floors: bought in order with Tickets (atomic, rate limited), events, locks, first-visit 25% once", function()
 	T.start()
 	local h = T.addFake("Floors")
-	T.setLevel(h, "speed", 9)
+	local function buy(k: number): any
+		T.run(0.6) -- BuyFloor is rate limited (2/s)
+		return T.buyFloor(h, k)
+	end
+	expect(buy(3).reason == "order", "in order only")
+	expect(buy(2).reason == "funds", "funds")
+	T.grant(h, 1e3 + 15e3 - 1)
+	local b = buy(2)
+	expect(b.ok and b.floor == 2 and Kit.Currency.balance(h) == 15e3 - 1, "bought Treetops")
+	expect(buy(2).reason == "order", "already owned")
+	expect(buy(3).reason == "funds" and T.data(h).floorsOwned == 2, "one short: nothing spent")
 	local ups = T.outbox(h, "FloorUnlocked")
-	expect(#ups == 2 and ups[1].floor == 2 and ups[2].floor == 3, "FloorUnlocked 2, 3")
-	expect(#T.fx(h, "FloorReached") == 2, "Fx FloorReached")
-	expect(#T.outbox(h, "JumpUnlocked") == 1, "JumpUnlocked at Speed 6")
+	expect(#ups == 1 and ups[1].floor == 2 and #T.fx(h, "FloorReached") == 1, "events")
+	expect(Kit.Handles.getAttr(h, "OwnedFloor") == 2 and h.stats.Floor == 2, "attribute + leaderstat")
+	T.grant(h, 1)
+	expect(buy(3).ok, "Rooftop Rush")
+	-- spam is rate limited by Kit Net (never errors)
+	local limited = 0
+	for _ = 1, 10 do
+		local ok, why = Kit.Test.remote(h, "BuyFloor", 4)
+		if not ok and why == "limited" then
+			limited += 1
+		end
+	end
+	expect(limited > 0, "rate limited")
 	T.pickUp(h)
 	T.climb(h, Config.Floors[4].Y + 1)
 	local ok, why = T.enterDeck(h, 4, 1)
-	expect(not ok and why == "locked", "floor 4 locked at Speed 9")
+	expect(not ok and why == "locked", "floor 4 not owned")
 	require(SSS.Server.Game.Trips).returnStack(T.P(h), "test")
-	T.setLevel(h, "speed", 9)
+	T.run(1)
 	local r1 = T.runTrip(h, 3, { side = 1 })
 	expect(r1.error == nil, "trip " .. tostring(r1.error))
-	expect(#r1.lines == 2 and r1.lines[2].key == "FirstVisit" and r1.lines[2].amount == 2000, "first visit 2K")
+	expect(#r1.lines == 2 and r1.lines[2].key == "FirstVisit" and r1.lines[2].amount == 0.25 * 15e3, "first visit 25%")
 	local r2 = T.runTrip(h, 3, { side = -1 })
 	expect(#r2.lines == 1, "no second first-visit reward")
-	print(("High trips: %d then %d; fall slam at %.1f"):format(r1.total, r2.total, r2.slamAt))
+	print(("Rooftop trips: %d then %d; fall slam at %.1f"):format(r1.total, r2.total, r2.slamAt))
 	noErrors()
 end)
 
+test("migration rev 5: floors from the old Speed, visited, milestones, jump dropped; idempotent; Supersize keeps", function()
+	local Floors = T.Ctx.sys.Floors
+	local d = { rev = 4, speed = { level = 26, xp = 3 }, strength = { level = 17, xp = 0 }, jump = { level = 8, xp = 1 },
+		visited = 1, upgrades = { ballValue = 3, pegBonus = 1, binPower = 1, ringReach = 1 } }
+	expect(Players.migrate(d) == true and d.rev == 5, "migrates")
+	expect(d.floorsOwned == 6 and d.jump == nil, "floors from Speed 26 = 6")
+	expect(d.visited == 63 and d.milestones.speed == 25 and d.milestones.strength == 15, "visited 1-6, milestones claimed")
+	local copy = table.clone(d)
+	expect(Players.migrate(d) == false and d.floorsOwned == copy.floorsOwned and d.visited == 63, "idempotent")
+	local fresh = { upgrades = {}, tutorial = 0 }
+	Players.migrate(fresh)
+	expect(fresh.rev == 5 and fresh.floorsOwned == 1 and fresh.visited == 1, "fresh / rev < 4")
+	T.start()
+	local h = T.addFake("Legacy", -4300)
+	local gd = T.data(h)
+	gd.rev, gd.floorsOwned, gd.speed, gd.jump = 4, nil, { level = 40, xp = 0 }, { level = 3, xp = 0 }
+	gd.visited, gd.milestones = 1, nil
+	local blob = Kit.Store.get(h)
+	blob.shop.owned.ability_superjump = true
+	blob.shop.equipped.ability = "ability_superjump"
+	T.leave(h)
+	h = T.addFake("Legacy", -4300)
+	gd = T.data(h)
+	expect(gd.rev == 5 and Floors.owned(h) == 7 and gd.jump == nil, "rejoin migrated: floor 7")
+	blob = Kit.Store.get(h)
+	expect(blob.shop.owned.ability_superjump == nil and blob.shop.equipped.ability == nil, "removed ability dropped")
+	-- no first-visit windfall on migrated floors
+	T.setTutorial(h, Config.Tutorial.Done)
+	local r = T.runTrip(h, 7)
+	expect(r.error == nil and #r.lines == 1, "no FirstVisit on an old floor")
+	T.grant(h, Config.Supersize.Base)
+	expect(T.supersize(h, true).ok and Floors.owned(h) == 7, "Supersize keeps floorsOwned")
+	noErrors()
+end)
 test("climb check: a deck can't be entered without climbing", function()
 	T.start()
 	local h = T.addFake("NoClimb")
@@ -157,7 +213,7 @@ end)
 test("migration: rev < 4 blobs migrate once; saves persist across leave + rejoin", function()
 	local old = { upgrades = { ballValue = 7, pegBonus = 3, binPower = 2, goldRing = 5 }, tutorial = 4, deck = 2 }
 	expect(Players.migrate(old) == true, "migrates")
-	expect(old.upgrades.ringReach == 5 and old.upgrades.goldRing == nil and old.tutorial == 2 and old.rev == 4 and old.deck == nil, "mapped")
+	expect(old.upgrades.ringReach == 5 and old.upgrades.goldRing == nil and old.tutorial == 2 and old.rev == 5 and old.deck == nil, "mapped (rev 4 + rev 5)")
 	expect(Players.migrate(old) == false, "only once")
 	local mid = { upgrades = {}, tutorial = 2 }
 	Players.migrate(mid)
@@ -194,6 +250,7 @@ test("load: 6 fakes x 80 balls on the top floor never exceed 120 live; every dro
 		local h = T.addFake("Load" .. i)
 		T.setLevel(h, "strength", 40)
 		T.setLevel(h, "speed", 65)
+		T.setFloors(h, Config.FloorCount)
 		T.pickUp(h)
 		T.climb(h, 264)
 		expect(T.enterDeck(h, 10, if i % 2 == 0 then 1 else -1), "enter top " .. i)

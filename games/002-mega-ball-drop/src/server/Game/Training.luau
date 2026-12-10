@@ -1,17 +1,16 @@
 --!strict
 --[[
-	Game/Training rev 4: climb XP, Strength / Speed / Jump levels and floor unlocks (owner: gameplay-engineer; gdd §6,
-	contract §1.6-§1.8). Unlimited levels. XP need from L: floor(20 L^1.15). All XP x Formula.bonus(Supersize).
-	Climbing while carrying: per stud of NEW max height this trip, 1 Speed XP and strengthXp(studs, N) Strength XP.
-	Strength = balls(L); Speed = WalkSpeed + floor unlocks (Config.Floors[k].Speed); Jump unlocks at Speed 6.
+	Game/Training rev 8: climb XP, Strength / Speed levels (owner: gameplay-engineer; gdd rev 8 §6, contract §1.6).
+	Jump is removed; floors are bought (Game/Floors). Unlimited levels. XP need from L: floor(20 L^1.15). All XP x
+	Formula.bonus(Supersize). Climbing while carrying: per stud of NEW max height this trip, 1 Speed XP and
+	strengthXp(studs, baseCarry) Strength XP. Strength = balls(L); Speed = WalkSpeed (Formula.walkSpeed, visible).
 
 	Training.climb(P, studs)          climb XP (Trips.sample)
-	Training.addXp(P, stat, xp)       stat "strength" | "speed" | "jump"; LevelUp { stat, level, effect, milestone? }
-	                                  (every Milestone.Every-th level credits milestone Tickets: Mult x last-10 avg drop, >= Min)
+	Training.addXp(P, stat, xp)       stat "strength" | "speed"; LevelUp { stat, level, effect, milestone? }
+	                                  (every Milestone.Every-th level above game.milestones[stat] credits milestone
+	                                  Tickets: Mult x last-10 avg drop, >= Min; the step is recorded as claimed)
 	Training.setLevel(P, stat, level) (tests)
-	Training.topFloor(P): number      highest unlocked floor
-	On a Speed change: FloorUnlocked { floor } to the player + Fx FloorReached { userId, name, floor } to everyone,
-	attribute TopFloor, the Floor leaderstat; JumpUnlocked when Speed reaches Config.Jump.UnlockSpeed.
+	Training.topFloor(P): number      the highest OWNED floor (Floors.owned)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,28 +24,12 @@ local Training = {}
 local function effectOf(stat: string, level: number): number
 	if stat == "strength" then
 		return Formula.balls(level)
-	elseif stat == "speed" then
-		return Formula.walkSpeed(level)
 	end
-	return Formula.jumpFloors(level)
+	return Formula.walkSpeed(level)
 end
 
-local function onSpeedChanged(p: any, old: number, new: number)
+local function onSpeedChanged(p: any, _old: number, _new: number)
 	Ctx.sys.Players.applyWalk(p)
-	local before, after = Formula.topFloor(old), Formula.topFloor(new)
-	for f = before + 1, after do
-		Ctx.event(p.h, "FloorUnlocked", { floor = f })
-		Ctx.fxAll("FloorReached", { userId = p.h.id, name = p.h.name, floor = f })
-	end
-	if after ~= before then
-		Ctx.sys.Boards.update(p)
-		Ctx.sys.Players.setAttr(p, "TopFloor", after)
-		Ctx.sys.Stats.refresh(p.h)
-	end
-	local J = Config.Jump.UnlockSpeed
-	if old < J and new >= J then
-		Ctx.event(p.h, "JumpUnlocked", {})
-	end
 end
 
 function Training.addXp(p: any, stat: string, xp: number)
@@ -67,8 +50,12 @@ function Training.addXp(p: any, stat: string, xp: number)
 		s.level += 1
 		local ev: { [string]: any } = { stat = stat, level = s.level, effect = effectOf(stat, s.level) }
 		local Mi = Config.Milestone
-		if s.level % Mi.Every == 0 then
-			-- MILESTONE (gdd rev 5): every 5th level of any stat pays Mult x the last-10 average drop (>= Min)
+		if type(d.milestones) ~= "table" then
+			d.milestones = {}
+		end
+		if s.level % Mi.Every == 0 and s.level > (tonumber(d.milestones[stat]) or 0) then
+			-- MILESTONE (gdd rev 5/8, lifetime): every 5th level of a stat, once, pays Mult x the last-10 average drop
+			d.milestones[stat] = s.level
 			local sum, n = 0, 0
 			for _, v in d.last10 or {} do
 				sum += v
@@ -111,8 +98,7 @@ function Training.setLevel(p: any, stat: string, level: number)
 end
 
 function Training.topFloor(p: any): number
-	local _, speed = Ctx.sys.Players.levels(p)
-	return Formula.topFloor(speed)
+	return Ctx.sys.Floors.owned(p)
 end
 
 return Training

@@ -2,7 +2,7 @@
 --[[
 	App: wires the Mega Ball Drop client (ui-engineer). Main.client.luau only calls App.Start().
 	Order: sound + kit UI -> remotes (GameEvent, Fx) -> world/fall modules -> HUD -> Robux store, tools, invite,
-	daily strip -> tutorial -> GameSync.
+	daily strip, GOALS board, floor buying, height map, the climb environment -> tutorial -> GameSync.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -17,7 +17,6 @@ local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 local Machine = require(script.Parent.Machine)
 local Rings = require(script.Parent.Rings)
 local Home = require(script.Parent.Home)
-local Jump = require(script.Parent.Jump)
 local Stations = require(script.Parent.Stations)
 local Abilities = require(script.Parent.Abilities)
 local Slide = require(script.Parent.Slide)
@@ -40,6 +39,10 @@ local Store = require(script.Parent.Store)
 local Tools = require(script.Parent.Tools)
 local Invite = require(script.Parent.Invite)
 local DailyStrip = require(script.Parent.DailyStrip)
+local Environment = require(script.Parent.Environment)
+local FloorBuy = require(script.Parent.FloorBuy)
+local HeightMap = require(script.Parent.HeightMap)
+local Goals = require(script.Parent.Goals)
 
 local App = {}
 
@@ -142,7 +145,6 @@ function App.Start()
 	Rail.Start()
 	Upgrades.Start()
 	Hud.Start()
-	Jump.Start()
 	Stations.Start()
 	Abilities.Start()
 	Slide.Start()
@@ -152,6 +154,10 @@ function App.Start()
 	Tools.Start()
 	Invite.Start()
 	DailyStrip.Start()
+	Goals.Start()
+	FloorBuy.Start()
+	HeightMap.Start()
+	Environment.Start()
 	task.spawn(function()
 		-- Kit Daily only for its challenge/coin toasts; the streak panel itself is DailyStrip (auto-opens once).
 		-- Then the Biggest Drops wall.

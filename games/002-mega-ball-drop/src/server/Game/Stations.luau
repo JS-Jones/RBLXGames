@@ -1,10 +1,11 @@
 --!strict
 --[[
-	Game/Stations: the 12 AFK training stations (owner: gameplay-engineer; contract §1.8, gdd §6).
-	Layout.Stations[id] = { id, kind = "Run" (Speed) | "Lift" (Strength) | "Jacks" (Jump), pos }.
+	Game/Stations rev 8: the AFK training stations (owner: gameplay-engineer; contract §1.8, gdd rev 8 §6).
+	Layout.Stations[id] = { id, kind = "Run" (Speed) | "Lift" (Strength), pos }. "Jacks" (Jump) is removed: a Jacks
+	station left in the world is refused ("bad").
 
 	Stations.start(P, id): (ok, reason?)   the Train remote / TrainPrompt. Reasons: "bad" "occupied" "carrying" "busy"
-	                                       "locked" (Jacks before Jump unlocks). PivotTo the Stand; Station / StationId.
+	                                       PivotTo the Stand; Station / StationId.
 	Stations.stop(P, why)                  Train(0), a pick-up, death, moving > Stations.Reach from the Stand (1 Hz)
 	Stations.step(dt)                      XP each second: Formula.afkXp(top floor Y, Supersize) to the station's stat
 	Stations.bindPrompts()                 connects every workspace.World.Gym TrainPrompt (attribute StationId)
@@ -21,7 +22,7 @@ local Layout = require(Shared.Layout)
 
 local Stations = {}
 
-local STAT = { Run = "speed", Lift = "strength", Jacks = "jump" }
+local STAT = { Run = "speed", Lift = "strength" }
 local occupied: { [number]: any } = {}
 local checkAcc = 0
 local bound = false
@@ -61,7 +62,7 @@ function Stations.start(p: any, id: number): (boolean, string?)
 		return true, nil
 	end
 	local st = Layout.Stations[id]
-	if not st then
+	if not st or STAT[st.kind] == nil then
 		return false, "bad"
 	end
 	if p.station == id then
@@ -77,12 +78,8 @@ function Stations.start(p: any, id: number): (boolean, string?)
 	if p.carry > 0 then
 		return false, "carrying"
 	end
-	if p.deck > 0 or (p.slideDeck or 0) > 0 or p.jumpT0 ~= nil then
+	if p.deck > 0 or (p.slideDeck or 0) > 0 then
 		return false, "busy"
-	end
-	local _, speed = Ctx.sys.Players.levels(p)
-	if st.kind == "Jacks" and speed < Config.Jump.UnlockSpeed then
-		return false, "locked"
 	end
 	Stations.stop(p, "switch")
 	occupied[id] = p

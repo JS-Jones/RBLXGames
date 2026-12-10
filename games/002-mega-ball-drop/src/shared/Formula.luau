@@ -15,8 +15,7 @@
 	Formula.jackpotP(n, mult?): number                min(cap, Per x n x mult); cap 0.10, or 0.20 when mult > 1
 	Formula.weights(N, M?): { number }                M = min(N, Reps) weights summing to N
 	Formula.balls(strength): number                   L + floor(L^2 / 40)
-	Formula.walkSpeed(speed): number                  min(50, 20 + 0.5 (L - 1))
-	Formula.jumpFloors(jump): number                  min(9, 1 + floor(J / 5))
+	Formula.walkSpeed(speed): number                  min(56, 16 + (L - 1)) to L 11, then + 0.5 / level
 	Formula.xpNeed(level): number                     floor(20 L^1.15)
 	Formula.strengthXp(studs, N): number              studs x min(3, 1 + 0.01 (N - 1))
 	Formula.cost(id, level): number?                  level -> level + 1; nil at max or unknown
@@ -25,8 +24,9 @@
 	Formula.afkXp(topY, S): number                    max(2, topY / 40) x bonus(S) per second
 	Formula.hypeGain(M): number                       min(5, 1 + floor(M / 6))
 	Formula.supersizeCost(S): number                  50M x 5^S        Formula.bonus(S): number   1 + 0.5 S
-	Formula.floorReward(k): number                    500 x 4^(k - 2) (0 for Low)
-	Formula.topFloor(speed): number                   highest floor unlocked at that Speed level
+	Formula.floorReward(k): number                    FirstVisit.Share x Floors[k].Cost (0 for floor 1)
+	Formula.floorCost(k): number?                     Tickets to buy floor k (rev 8)
+	Formula.legacyTopFloor(speed): number             rev 4-7 Speed unlocks (migration only)
 	Formula.sink(v): number                           clamp for int64 sinks (IntValues, ODS); never for the balance
 ]]
 
@@ -133,12 +133,9 @@ end
 
 function Formula.walkSpeed(speed: number): number
 	local T = Config.Training
-	return math.min(T.WalkMax, T.WalkBase + T.WalkPer * (math.max(1, speed) - 1))
-end
-
-function Formula.jumpFloors(jump: number): number
-	local J = Config.Jump
-	return math.min(J.MaxFloors, 1 + math.max(0, math.floor(jump)) // J.Per)
+	local L = math.max(1, speed)
+	local w = T.WalkBase + T.WalkPer * (math.min(L, T.WalkKnee) - 1) + T.WalkPer2 * math.max(0, L - T.WalkKnee)
+	return math.min(T.WalkMax, w)
 end
 
 function Formula.xpNeed(level: number): number
@@ -196,17 +193,23 @@ function Formula.supersizeCost(S: number): number
 end
 
 function Formula.floorReward(k: number): number
-	if k < 2 then
+	local f = Config.Floors[k]
+	if not f or k < 2 then
 		return 0
 	end
-	local F = Config.FirstVisit
-	return F.Base * F.Growth ^ (k - 2)
+	return math.floor(Config.FirstVisit.Share * f.Cost)
 end
 
-function Formula.topFloor(speed: number): number
+function Formula.floorCost(k: number): number?
+	local f = Config.Floors[k]
+	return if f then f.Cost else nil
+end
+
+-- rev 4-7 only: the highest floor a Speed level unlocked (the rev 5 migration)
+function Formula.legacyTopFloor(speed: number): number
 	local top = 1
-	for k, f in Config.Floors do
-		if speed >= f.Speed then
+	for k, need in Config.LegacyFloorSpeed do
+		if speed >= need then
 			top = k
 		end
 	end

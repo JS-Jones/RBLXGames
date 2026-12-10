@@ -61,10 +61,9 @@ function Goals.goal(h: any): { [string]: any }
 	if best then
 		return best
 	end
-	local speed = d.speed.level
-	local top = Formula.topFloor(speed)
+	local top = Ctx.sys.Floors.owned(h)
 	if top < Config.FloorCount then
-		return { kind = "Floor", id = tostring(top + 1), progress = speed, target = Config.Floors[top + 1].Speed }
+		return { kind = "Floor", id = tostring(top + 1), progress = balance, target = Config.Floors[top + 1].Cost }
 	end
 	local Shop = K.Shop
 	if Shop.enabled() then

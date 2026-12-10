@@ -34,7 +34,6 @@ local Stations = {}
 local KINDS: { [string]: { stat: string, sound: string, rep: number } } = {
 	Run = { stat = "speed", sound = "Treadmill", rep = 0.36 },
 	Lift = { stat = "strength", sound = "Lift", rep = 1.1 },
-	Jacks = { stat = "jump", sound = "JumpingJack", rep = 0.6 },
 }
 
 local card: Frame? = nil
@@ -48,7 +47,7 @@ local stopSent = 0
 local pose: any = nil
 
 local function statName(stat: string): string
-	local fmt = if stat == "strength" then Content.Hud.Strength elseif stat == "speed" then Content.Hud.Speed else Content.Hud.Jump
+	local fmt = if stat == "strength" then Content.Hud.Strength else Content.Hud.Speed
 	return (string.gsub(fmt, "%s*%%d", ""))
 end
 
@@ -181,6 +180,56 @@ local function step(dt: number)
 	end
 end
 
+-- rev 8 (owner playtest #2): Jump is gone. Until the world drops them, the Jumping Jacks stations' prompts and any
+-- Jump Pad prompts are switched off on this client, so no Jump UI ever shows.
+local function muteJump(inst: Instance)
+	for _, d in inst:GetDescendants() do
+		if d:IsA("ProximityPrompt") then
+			d.Enabled = false
+		end
+	end
+	if inst:IsA("ProximityPrompt") then
+		inst.Enabled = false
+	end
+end
+
+local function isJumpThing(inst: Instance): boolean
+	if inst:GetAttribute("Kind") == "Jacks" then
+		return true
+	end
+	local n = inst.Name
+	return string.sub(n, 1, 4) == "Pad_" or string.sub(n, 1, 9) == "JumpSign_"
+end
+
+local function hideJumpPrompts()
+	task.spawn(function()
+		local world = workspace:WaitForChild("World", 60)
+		if not world then
+			return
+		end
+		local function scan(root: Instance)
+			for _, d in root:GetDescendants() do
+				if (d:IsA("Model") or d:IsA("BasePart")) and isJumpThing(d) then
+					muteJump(d)
+				end
+			end
+		end
+		scan(world)
+		world.DescendantAdded:Connect(function(d: Instance)
+			if d:IsA("ProximityPrompt") then
+				local a: Instance? = d.Parent
+				while a and a ~= world do
+					if isJumpThing(a) then
+						d.Enabled = false
+						return
+					end
+					a = a.Parent
+				end
+			end
+		end)
+	end)
+end
+
 function Stations.Start()
 	local gui = Widgets.screen("MBDStations", 7, false)
 	local c = Widgets.panel(gui, {
@@ -233,6 +282,7 @@ function Stations.Start()
 		end
 	end)
 	RunService.PreSimulation:Connect(step)
+	hideJumpPrompts()
 end
 
 return Stations

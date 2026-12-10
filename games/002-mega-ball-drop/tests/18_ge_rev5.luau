@@ -20,6 +20,7 @@ local function vet(name: string, speed: number?, strength: number?): any
 	T.setTutorial(h, Config.Tutorial.Done)
 	if speed then
 		T.setLevel(h, "speed", speed)
+		T.setFloors(h, Formula.legacyTopFloor(speed)) -- rev 8: floors are bought
 	end
 	if strength then
 		T.setLevel(h, "strength", strength)
@@ -36,8 +37,9 @@ local function xpTotal(d: any, stat: string): number
 	return sum
 end
 
-test("rev 5 numbers: floor Speeds, Supersize base, jackpot Per/Cap", function()
-	expect(Config.Floors[4].Speed == 12 and Config.Floors[5].Speed == 17 and Config.Floors[6].Speed == 25, "floor speeds")
+test("rev 5/8 numbers: floor costs, Supersize base, jackpot Per/Cap", function()
+	expect(Config.Floors[2].Cost == 1e3 and Config.Floors[5].Cost == 2.5e6 and Config.Floors[10].Cost == 2e12, "floor costs")
+	expect(Config.LegacyFloorSpeed[4] == 12 and Config.LegacyFloorSpeed[6] == 25, "legacy speeds (migration)")
 	expect(Config.Supersize.Base == 250e6 and Formula.supersizeCost(0) == 250e6, "supersize base")
 	expect(Config.Jackpot.Per == 0.02 and Config.Jackpot.Cap == 0.08 and Config.Jackpot.CapBoosted == 0.16, "jackpot")
 	expect(Formula.jackpotP(3) == 0.06 and Formula.jackpotP(5) == 0.08 and Formula.jackpotP(5, 2) == 0.16, "jackpotP")
@@ -90,15 +92,20 @@ test("milestone: every 5th level of any stat pays 3 x the last-10 average drop (
 	local m = ups[#ups]
 	expect(m.level == 5 and m.milestone == 6000, "milestone " .. tostring(m.milestone))
 	expect(Kit.Currency.balance(h) == bal + 6000, "credited")
-	-- level 6: none; jump 9 -> 10 with no drops yet: the minimum
+	-- level 6: none; speed 9 -> 10 with no drops yet: the minimum; a milestone pays once (lifetime)
 	Training.addXp(P, "strength", Formula.xpNeed(5))
 	ups = T.outbox(h, "LevelUp")
 	expect(ups[#ups].level == 6 and ups[#ups].milestone == nil, "only every 5th")
 	d.last10 = {}
-	T.setLevel(h, "jump", 9)
-	Training.addXp(P, "jump", Formula.xpNeed(9))
+	T.setLevel(h, "speed", 9)
+	Training.addXp(P, "speed", Formula.xpNeed(9))
 	ups = T.outbox(h, "LevelUp")
-	expect(ups[#ups].stat == "jump" and ups[#ups].milestone == Config.Milestone.Min, "minimum 100")
+	expect(ups[#ups].stat == "speed" and ups[#ups].milestone == Config.Milestone.Min, "minimum 100")
+	expect(d.milestones.speed == 10 and d.milestones.strength == 5, "claimed steps recorded")
+	T.setLevel(h, "speed", 9)
+	Training.addXp(P, "speed", Formula.xpNeed(9))
+	ups = T.outbox(h, "LevelUp")
+	expect(ups[#ups].level == 10 and ups[#ups].milestone == nil, "lifetime: once")
 	noErrors()
 end)
 
@@ -112,35 +119,6 @@ test("QA-15: the goal points to Supersize as soon as it's affordable", function(
 		local pre = T.supersize(h, false)
 		expect(pre.ok and pre.cost == 250e6, "preview")
 	end
-	noErrors()
-end)
-
-test("QA-19: a jump from a pad the climb never reached credits nothing; deck stays locked to the climb", function()
-	T.start()
-	local h = vet("Hacker", 35, 10)
-	T.setLevel(h, "jump", 5) -- 2 floors per jump
-	local p = T.P(h)
-	T.pickUp(h)
-	-- 'teleported' onto pad W4 (tripMaxY still at the pile), then SuperJump 4 -> 6
-	local r = T.jump(h, 4, -1)
-	expect(r.ok and r.to == 6, "the jump itself is allowed")
-	expect(p.climbed < Config.Floors[6].Y - Config.Training.DeckSlack, ("climbed %.1f credited"):format(p.climbed))
-	local ok, why = T.enterDeck(h, 6, -1)
-	expect(not ok and why == "climb", "deck 6 without climbing: " .. tostring(why))
-	-- the honest path: pad 0 -> 2 -> 4 -> 6 enters
-	Kit.Test.remote(h, "Pour", false)
-	T.Ctx.sys.Trips.returnStack(p, "test")
-	T.run(1)
-	T.pickUp(h)
-	local f = 0
-	while f < 6 do
-		local j = T.jump(h, f, -1)
-		expect(j.ok, "chain " .. tostring(j.reason))
-		f = j.to
-		T.run(Config.Jump.Cooldown + 0.1)
-	end
-	local ok2, why2 = T.enterDeck(h, 6, -1)
-	expect(ok2, "chained jumps enter deck 6: " .. tostring(why2))
 	noErrors()
 end)
 

@@ -22,6 +22,7 @@ local function veteran(name: string, floor: number, strength: number): any
 	local h = T.addFake(name)
 	T.setTutorial(h, Config.Tutorial.Done)
 	T.setLevel(h, "speed", Config.Floors[floor].Speed)
+	T.setFloors(h, floor) -- rev 8: floors are bought
 	T.setLevel(h, "strength", strength)
 	return h
 end

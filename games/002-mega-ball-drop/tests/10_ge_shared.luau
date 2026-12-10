@@ -122,16 +122,18 @@ test("formula: pay, weights, jackpot p, split, costs, training", function()
 	expect(Formula.jackpotP(0) == 0 and Formula.jackpotP(1) == J.Per and Formula.jackpotP(20) == J.Cap and Formula.jackpotP(20, 4) == J.CapBoosted, "jackpotP")
 	expect(Formula.splitMult(3) == 8 and Formula.splitMult(40) == 64, "split")
 	expect(Formula.balls(1) == 1 and Formula.balls(10) == 12 and Formula.balls(20) == 30 and Formula.balls(100) == 350, "balls")
-	expect(Formula.walkSpeed(1) == 20 and Formula.walkSpeed(200) == 50 and Formula.jumpFloors(10) == 3 and Formula.jumpFloors(500) == 9, "speed/jump")
+	expect(Formula.walkSpeed(1) == 16 and Formula.walkSpeed(11) == 26 and Formula.walkSpeed(13) == 27 and Formula.walkSpeed(71) == 56
+		and Formula.walkSpeed(500) == 56, "rev 8 walk curve")
 	expect(Formula.cost("ballValue", 1) == 50 and Formula.cost("ringReach", 11) == nil, "costs")
 	local lv, c = Formula.buyMax("ballValue", 1, 350)
 	expect(lv == 3 and c == 350, "buyMax " .. lv .. " " .. c)
-	expect(Formula.topFloor(1) == 1 and Formula.topFloor(14) == 4 and Formula.topFloor(99) == 10, "topFloor")
-	expect(Formula.floorReward(2) == 500 and Formula.floorReward(10) == 500 * 4 ^ 8, "rewards")
+	expect(Formula.legacyTopFloor(1) == 1 and Formula.legacyTopFloor(14) == 4 and Formula.legacyTopFloor(99) == 10, "legacy floors")
+	expect(Formula.floorCost(2) == 1e3 and Formula.floorCost(10) == 2e12 and Formula.floorCost(11) == nil, "floor costs")
+	expect(Formula.floorReward(1) == 0 and Formula.floorReward(2) == 250 and Formula.floorReward(10) == 0.5e12, "rewards 25%")
 	expect(Formula.sink(2 ^ 60) == 2 ^ 53, "sink")
 end)
 
-test("motion: warp, rings, cup dash, jump, lineRings", function()
+test("motion: warp, rings, cup dash, lineRings", function()
 	local a = { MachineT0 = 100 }
 	expect(math.abs(Motion.tau(a, 150) - 50) < 1e-9, "tau")
 	local w = { MachineT0 = 0, SlowFrom = 10, SlowUntil = 30, SlowFactor = 0.4 }
@@ -139,6 +141,7 @@ test("motion: warp, rings, cup dash, jump, lineRings", function()
 	for k = 1, 10 do
 		local x = Motion.ringX(k, 1234.5)
 		expect(x >= -45 and x <= 45, "ring range")
+		expect(math.abs(Config.Rings.List[k].Speed - (3.0 + 1.2 * (k - 1))) < 1e-9, "rev 8 ring speed " .. k)
 	end
 	-- the dash: lands where asked, refuses when too late, blends back
 	local c = { MachineT0 = 0, CupX0 = -40, CupDir = 1, CupSpeed = 2.4 }
@@ -154,9 +157,6 @@ test("motion: warp, rings, cup dash, jump, lineRings", function()
 	expect(Motion.cupBusy(c, p.CupDashHold) and not Motion.cupBusy(c, p.CupDashBack + 0.1), "busy window")
 	local mid = Motion.cupX(c, (p.CupDashHold + p.CupDashBack) / 2)
 	expect(mid > math.min(40, Motion.cupBase(c, p.CupDashHold)) - 1, "blend")
-	local j0 = Motion.jumpPos(-1, 0, 3, 0)
-	local j1, done = Motion.jumpPos(-1, 0, 3, 1.0)
-	expect(done and j1.Y > j0.Y + 80, "jump arc")
 	local lit = Motion.lineRings(10, 0, 500, { MachineT0 = 0 }, 0)
 	expect(type(lit) == "table", "lineRings")
 end)

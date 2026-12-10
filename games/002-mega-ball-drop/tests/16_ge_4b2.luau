@@ -21,6 +21,7 @@ local function vet(name: string, speed: number?, strength: number?): any
 	T.setTutorial(h, Config.Tutorial.Done)
 	if speed then
 		T.setLevel(h, "speed", speed)
+		T.setFloors(h, Formula.legacyTopFloor(speed)) -- rev 8: floors are bought
 	end
 	if strength then
 		T.setLevel(h, "strength", strength)
@@ -28,32 +29,7 @@ local function vet(name: string, speed: number?, strength: number?): any
 	return h
 end
 
-test("jump: locked below Speed 6, pad-only, capped at the top floor, cooldown, busy, XP and climb credit", function()
-	T.start()
-	local h = vet("Jumper")
-	expect(T.jump(h, 0, -1).reason == "locked", "locked before Speed 6")
-	T.setLevel(h, "speed", 20) -- top floor 5
-	local ok, r = Kit.Test.remote(h, "SuperJump")
-	expect(ok and r.ok == false and r.reason == "pad", "a fake has no HRP on a pad: " .. tostring(r and r.reason))
-	expect(T.jump(h, 5, 1).reason == "top", "no jump past the top floor")
-	local d = T.data(h)
-	local jx = d.jump.xp
-	T.pickUp(h)
-	local j = T.jump(h, 0, -1)
-	expect(j.ok and j.to == 1, "0 -> 1")
-	expect(T.P(h).jumpT0 == nil, "landed")
-	expect(d.jump.xp - jx >= Config.Jump.XpPerFloor - 1e-6 or d.jump.level > 1, "jump XP")
-	expect(T.jump(h, 1, -1).reason == "cooldown", "cooldown")
-	T.run(Config.Jump.Cooldown)
-	local ok2, why = T.enterDeck(h, 1, -1)
-	expect(ok2, "deck entry after a jump: " .. tostring(why))
-	expect(T.jump(h, 1, -1).reason == "busy", "busy on the rail")
-	T.setLevel(h, "jump", 10) -- 3 floors per jump
-	expect(Formula.jumpFloors(10) == 3, "jumpFloors")
-	noErrors()
-end)
-
-test("stations: start/stop, occupied, carrying, Jacks locked, XP/s = afkXp", function()
+test("stations: start/stop, occupied, carrying, Jacks refused (rev 8), XP/s = afkXp", function()
 	T.start()
 	local a = vet("Runner")
 	local b = vet("Other")
@@ -65,7 +41,7 @@ test("stations: start/stop, occupied, carrying, Jacks locked, XP/s = afkXp", fun
 			jacks = s.id
 		end
 	end
-	expect(run > 0 and jacks > 0 and #Layout.Stations == 12, "12 stations")
+	expect(run > 0, "a Run station")
 	local r = T.train(a, run, 10)
 	local per = Formula.afkXp(Config.Floors[1].Y, 0)
 	print(("station: %.1f XP in 10 s (afkXp %.2f/s)"):format(r.xp, per))
@@ -73,7 +49,9 @@ test("stations: start/stop, occupied, carrying, Jacks locked, XP/s = afkXp", fun
 	expect(T.P(a).station == run, "still training")
 	local occ = T.train(b, run, 1)
 	expect(occ.stopped and T.P(b).station == 0, "occupied")
-	expect(T.train(b, jacks, 1).stopped, "Jacks locked before Jump")
+	if jacks > 0 then
+		expect(T.train(b, jacks, 1).stopped, "Jacks refused (Jump removed)")
+	end
 	Kit.Test.remote(a, "Train", 0)
 	expect(T.P(a).station == 0, "Train(0) stops")
 	T.pickUp(b)
@@ -185,7 +163,7 @@ test("slide: after the slam you ride from your deck (SlideDeck/SlideT0), end by 
 end)
 
 test("session: a 30-minute first run in < 60 s wall", function()
-	local r = T.session({ minutes = 30, seed = 3, jump = true, afkShare = 0.1 })
+	local r = T.session({ minutes = 30, seed = 3, afkShare = 0.1 })
 	local un = {}
 	for f = 1, 10 do
 		if r.unlockAt[f] then
@@ -196,10 +174,10 @@ test("session: a 30-minute first run in < 60 s wall", function()
 	for f, n in r.trips do
 		table.insert(trips, ("F%d x%d %.0fs"):format(f, n, r.tripSec[f]))
 	end
-	print(("session: %.1f min in %.1f s wall%s | unlocks %s | trips %s | upgrades %d, level-ups %d, jackpots %d, jumpAt %s, max gap %.0f s")
+	print(("session: %.1f min in %.1f s wall%s | unlocks %s | trips %s | upgrades %d, level-ups %d, jackpots %d, max gap %.0f s")
 		:format(r.minutes, r.wall, if r.truncated then " (TRUNCATED)" else "", table.concat(un, ", "), table.concat(trips, ", "),
-			#r.upgradeAt, #r.levelUps, r.jackpots, tostring(r.jumpAt), r.newEvery))
+			#r.upgradeAt, #r.levelUps, r.jackpots, r.newEvery))
 	expect(r.wall < 60, "wall " .. r.wall)
-	expect(r.unlockAt[2] ~= nil, "Mid never unlocked")
+	expect(r.unlockAt[2] ~= nil, "Treetops never bought")
 	noErrors()
 end)

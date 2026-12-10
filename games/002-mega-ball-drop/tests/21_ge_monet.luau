@@ -22,6 +22,7 @@ local function vet(name: string, speed: number?, strength: number?, id: number?)
 	T.setTutorial(h, Config.Tutorial.Done)
 	if speed then
 		T.setLevel(h, "speed", speed)
+		T.setFloors(h, Formula.legacyTopFloor(speed)) -- rev 8: floors are bought
 	end
 	if strength then
 		T.setLevel(h, "strength", strength)
@@ -153,7 +154,7 @@ test("stacking: boost in pay and pegPts; x2 Balls carry and baseCarry XP; cap x8
 	noErrors()
 end)
 
-test("coils: effective WalkSpeed + climb cap, toggle; Super Jump +1 clamped to topFloor", function()
+test("coils: effective WalkSpeed + climb cap, toggle; Jump Coil toggle", function()
 	T.start()
 	local h = vet("Coil", 60, 3)
 	local p = T.P(h)
@@ -171,19 +172,9 @@ test("coils: effective WalkSpeed + climb cap, toggle; Super Jump +1 clamped to t
 	local cap = Config.Training.SampleEvery * Pl.walkSpeed(p) + Config.Training.SampleCapBase
 	expect(math.abs(p.climbed - cap) < 1e-6, "climb cap uses the effective speed")
 	T.Ctx.sys.Trips.returnStack(p, "test")
-	-- Jump Coil
-	local j = vet("Jumper", Config.Jump.UnlockSpeed, 3)
-	local top = Formula.topFloor(Config.Jump.UnlockSpeed)
-	T.setPass(j, "JumpCoil", true)
-	local r = T.jump(j, 1, -1)
-	expect(r.ok and r.to == math.min(1 + Formula.jumpFloors(1) + 1, top), "+1 floor, clamped: " .. tostring(r.to))
-	local k = vet("Jumper2", 60, 3)
-	T.setPass(k, "JumpCoil", true)
-	local r2 = T.jump(k, 1, 1)
-	expect(r2.ok and r2.to == 1 + Formula.jumpFloors(1) + 1, "+1 floor")
-	local q = vet("NoCoil", 60, 3)
-	local r3 = T.jump(q, 1, 1)
-	expect(r3.ok and r3.to == 1 + Formula.jumpFloors(1), "no coil")
+	-- Jump Coil (rev 8: a plain higher jump; no Super Jump)
+	T.setPass(h, "JumpCoil", true)
+	expect(T.Ctx.sys.Robux.toolOn(p, "JumpCoil"), "jump coil on")
 	noErrors()
 end)
 
@@ -191,7 +182,7 @@ test("carpet: validation, flight blocks sampling, landing on the deck with Stren
 	T.start()
 	local h = vet("Flyer", 9, 3)
 	local p = T.P(h)
-	local top = Formula.topFloor(9)
+	local top = T.Ctx.sys.Floors.owned(h)
 	expect(T.carpet(h, 2, "pile").reason == "pass", "pass")
 	T.setPass(h, "FlyingCarpet", true)
 	expect(T.carpet(h, top + 1, "pile").reason == (if top < Config.FloorCount then "locked" else "bad"), "locked")

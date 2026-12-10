@@ -18,25 +18,30 @@ Config.Bins = {
 	LandY = 6,
 }
 
--- The 10 floors (gdd §4). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
--- Speed = Speed level that unlocks it; Gem = the ring hanging just below it.
+-- The 10 floors (gdd rev 8 §4). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
+-- Cost = Tickets to buy it (in order, kept forever; rev 8: floors are BOUGHT, not unlocked by Speed);
+-- Gem = the ring hanging just below it.
 Config.Floors = {
-	{ Name = "Low", Y = 40, Mult = 1, Speed = 1, Gem = "Golden" },
-	{ Name = "Mid", Y = 71.5, Mult = 2, Speed = 6, Gem = "Emerald" },
-	{ Name = "High", Y = 95, Mult = 3, Speed = 9, Gem = "Ruby" },
-	{ Name = "Extra High", Y = 119, Mult = 5, Speed = 12, Gem = "Obsidian" },
-	{ Name = "Really High", Y = 143, Mult = 8, Speed = 17, Gem = "Diamond" },
-	{ Name = "Crazy High", Y = 167, Mult = 12, Speed = 25, Gem = "Sapphire" },
-	{ Name = "Sky High", Y = 191, Mult = 18, Speed = 35, Gem = "Amethyst" },
-	{ Name = "Over the Moon", Y = 215, Mult = 27, Speed = 44, Gem = "Moonstone" },
-	{ Name = "In Space", Y = 239, Mult = 40, Speed = 54, Gem = "Stardust" },
-	{ Name = "At the Top", Y = 263, Mult = 60, Speed = 65, Gem = "Rainbow" },
+	{ Name = "Tippy Toes", Y = 40, Mult = 1, Cost = 0, Gem = "Golden" },
+	{ Name = "Treetops", Y = 71.5, Mult = 2, Cost = 1e3, Gem = "Emerald" },
+	{ Name = "Rooftop Rush", Y = 95, Mult = 3, Cost = 15e3, Gem = "Ruby" },
+	{ Name = "Cloud Hopper", Y = 119, Mult = 5, Cost = 200e3, Gem = "Obsidian" },
+	{ Name = "Cloud Nine", Y = 143, Mult = 8, Cost = 2.5e6, Gem = "Diamond" },
+	{ Name = "Jet Stream", Y = 167, Mult = 12, Cost = 30e6, Gem = "Sapphire" },
+	{ Name = "Thin Air", Y = 191, Mult = 18, Cost = 400e6, Gem = "Amethyst" },
+	{ Name = "Edge of the Sky", Y = 215, Mult = 27, Cost = 6e9, Gem = "Moonstone" },
+	{ Name = "Moonwalk", Y = 239, Mult = 40, Cost = 100e9, Gem = "Stardust" },
+	{ Name = "Star Summit", Y = 263, Mult = 60, Cost = 2e12, Gem = "Rainbow" },
 }
-for _, f in Config.Floors :: { any } do
+-- rev 4-7: the Speed level that unlocked floor k. Used ONLY by the rev 5 save migration (floorsOwned) and mirrored as
+-- Floors[k].Speed (DEPRECATED: read by older client/world code until they move to Cost; nothing on the server).
+Config.LegacyFloorSpeed = { 1, 6, 9, 12, 17, 25, 35, 44, 54, 65 }
+for k, f in Config.Floors :: { any } do
 	f.SpawnY = f.Y + 2.5
+	f.Speed = Config.LegacyFloorSpeed[k]
 end
 Config.FloorCount = #Config.Floors
-Config.FirstVisit = { Base = 500, Growth = 4 } -- floor k pays Base * Growth^(k - 2) on the first drop from it
+Config.FirstVisit = { Share = 0.25 } -- the first drop from floor k pays Share x its Cost (rev 8)
 -- Older modules (world-builder Anchors) read Config.Decks: the same table.
 Config.Decks = Config.Floors
 
@@ -100,7 +105,7 @@ Config.Rings = {
 for k = 1, 10 do
 	table.insert(Config.Rings.List, {
 		Name = Config.Floors[k].Gem,
-		Speed = 4 + 0.6 * (k - 1),
+		Speed = 3.0 + 1.2 * (k - 1), -- rev 8: ten distinct speeds 3.0 .. 13.8
 		X0 = -45 + (k * 37) % 90,
 		Dir = if k % 2 == 0 then -1 else 1,
 	})
@@ -165,9 +170,11 @@ Config.Upgrades = {
 Config.Training = {
 	XpBase = 20,
 	XpExp = 1.15,
-	WalkBase = 20,
-	WalkPer = 0.5,
-	WalkMax = 50,
+	WalkBase = 16, -- rev 8: WalkSpeed = 16 + 1.0 (L - 1) up to WalkKnee, then + 0.5 per level, cap 56
+	WalkPer = 1.0,
+	WalkKnee = 11,
+	WalkPer2 = 0.5,
+	WalkMax = 56,
 	StrengthPerBall = 0.01, -- Strength XP per stud = 1 + this * (N - 1), at most StrengthXpMax
 	StrengthXpMax = 3,
 	BallsDiv = 40, -- balls(L) = L + floor(L^2 / BallsDiv)
@@ -177,6 +184,8 @@ Config.Training = {
 	PushEvery = 0.25,
 }
 
+-- DEPRECATED (rev 8: Jump removed). Kept only for the client's old Jump module and Layout.padAt (the Carpet's
+-- "landing" check) until the ui-engineer deletes client/Jump.luau. Nothing on the server reads it otherwise.
 Config.Jump = {
 	UnlockSpeed = 6,
 	Per = 5, -- jumpFloors = 1 + floor(J / Per)
@@ -328,7 +337,7 @@ Config.Tutorial = {
 	GateCap = 10, -- then releases anyway
 	Trip1Pay = 60,
 	Trip1Bins = { 5, 7 }, -- the x6 bins
-	MaxSearch = 32,
+	MaxSearch = 64, -- rev 8: slower Golden (3.0 studs/s) needs a wider search for the x6 thread
 	Gains = { 14, 24, 36, 50, 70, 90 },
 	RimEst = 1.6, -- s from a Low release to the rim, conservative (the pre-dash keeps >= DashLeadMin before it)
 	PreHold = 5, -- s a pre-dashed cup waits past the predicted release

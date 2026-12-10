@@ -18,19 +18,20 @@
 	Test.runTrip(h, floor, { side?, maxSeconds?, policy? ("line": ride until the drop line is over a ring),
 		ride? (ride the slide down; default: SKIP it) }?) -> TripResult
 		TripResult = { balls, reps, total, hits, rings, gold, jackpot, lines, slamAt, homeAt, home (CFrame?),
-		               xp = { strength, speed, jump }, tickets, error? }
+		               xp = { strength, speed }, tickets, error? }
 	Test.upgrade(h, id, count?) Test.grant(h, n) Test.setLevel(h, stat, level) Test.setTutorial(h, n)
 	Test.leave(h) Test.liveBalls() Test.outbox(h, name?) Test.fx(h, name?) Test.balls(h) Test.ballBytes(h)
 	Test.setCup(x, dir) (base drift; clears a dash)  Test.busyCup(seconds) (a dummy dash holds the cup)
 	Test.warp(lead, duration, factor): (ok, reason?, rescored)   Test.golden(on)   Test.shiftMachine(dt) (ring phases)
 	TripResult also has `waited` (tutorial gate s) and `pending` (held jackpots)
-	Test.jump(h, fromFloor, side?) Test.train(h, id, seconds) -> { xp, stopped } Test.useAbility(h, id) (buys + equips)
+	Test.train(h, id, seconds) -> { xp, stopped } Test.useAbility(h, id) (buys + equips)
 	Test.skip(h) (SkipSlide) Test.setHype(n) Test.session(o) (Game/Session)
 	Test.data(h) (the saved game blob)   Test.Ctx   Test.Wire   Test.Machine
 	rev 7 (contract-monetization §7): Test.receipt(h, key, purchaseId) Test.failSaves(n) Test.failReceiptStore(n)
 	Test.lockReceipt(id, on) Test.quote(h, key) Test.setPass(h, key, on) Test.tool(h, key, on) Test.carpet(h, floor, where?)
 	Test.forceEvent(kind?, seconds?) Test.invite(inviterH?, inviteeH, { inviter?, launch?, friend?, secs? })
 	Test.inviteStore() Test.boost(h) Test.Robux Test.Invites Test.Tools
+	rev 8 step 1: Test.buyFloor(h, k) (the BuyFloor remote) Test.setFloors(h, k) Test.migrate(blob) (Players.migrate)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -45,7 +46,7 @@ local Training = require(script.Training)
 local Upgrades = require(script.Upgrades)
 local Tutorial = require(script.Tutorial)
 local Stats = require(script.Stats)
-local Jump = require(script.Jump)
+local Floors = require(script.Floors)
 local Stations = require(script.Stations)
 local Events = require(script.Events)
 local Abilities = require(script.Abilities)
@@ -74,7 +75,7 @@ local function stateOf(h: any): { [string]: any }
 	if not d then
 		return {}
 	end
-	local strength, speed, jump = d.strength, d.speed, d.jump
+	local strength, speed = d.strength, d.speed
 	local binMult = {}
 	for i = 1, #Config.Bins.Mult do
 		binMult[i] = Formula.binMult(i, d.upgrades.binPower)
@@ -86,14 +87,13 @@ local function stateOf(h: any): { [string]: any }
 		maxBuy = Upgrades.maxBuy(h),
 		strength = { level = strength.level, xp = strength.xp, need = Formula.xpNeed(strength.level) },
 		speed = { level = speed.level, xp = speed.xp, need = Formula.xpNeed(speed.level) },
-		jump = { level = jump.level, xp = jump.xp, need = Formula.xpNeed(jump.level) },
 		balls = Formula.balls(strength.level),
 		walkSpeed = Formula.walkSpeed(speed.level),
-		jumpUnlocked = speed.level >= Config.Jump.UnlockSpeed,
-		jumpFloors = Formula.jumpFloors(jump.level),
 		ringReach = Formula.ringReach(d.upgrades.ringReach or 1),
 		binMult = binMult,
-		topFloor = Formula.topFloor(speed.level),
+		topFloor = Floors.owned(h), -- = floorsOwned (kept for older client code)
+		floorsOwned = Floors.owned(h),
+		nextFloorCost = Formula.floorCost(Floors.owned(h) + 1),
 		visited = d.visited,
 		tutorial = d.tutorial,
 		supersize = S,
@@ -133,7 +133,7 @@ Ctx.sys = {
 	Upgrades = Upgrades,
 	Tutorial = Tutorial,
 	Stats = Stats,
-	Jump = Jump,
+	Floors = Floors,
 	Stations = Stations,
 	Events = Events,
 	Abilities = Abilities,
@@ -176,12 +176,12 @@ local function bindRemotes()
 		end
 		return Upgrades.buy(p, id, count)
 	end)
-	Kit.Net.on("SuperJump", function(h: any): any
+	Kit.Net.on("BuyFloor", function(h: any, k: number): any
 		local p = Ctx.players[h]
 		if not p then
-			return { ok = false, reason = "busy" }
+			return { ok = false, reason = "loading", floor = 0, balance = 0 }
 		end
-		return Jump.request(p)
+		return Floors.buy(p, k)
 	end)
 	Kit.Net.on("Train", function(h: any, id: number)
 		local p = Ctx.players[h]
@@ -260,7 +260,6 @@ end
 function Game.Step(dt: number)
 	run("Machine", Machine.step, dt)
 	run("Tutorial", Tutorial.step, dt)
-	run("Jump", Jump.step, dt)
 	run("Stations", Stations.step, dt)
 	run("Events", Events.step, dt)
 	run("Boards", Boards.step, dt)
@@ -537,7 +536,7 @@ function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 	if not slam then
 		return { error = "noSlam" }
 	end
-	local strength, speed, jump = Players.levels(p)
+	local strength, speed = Players.levels(p)
 	local homes = Test.outbox(h, "Home")
 	return {
 		balls = slam.balls,
@@ -551,7 +550,7 @@ function Test.runTrip(h: any, floor: number, o: { [string]: any }?): any
 		slamAt = slam.at,
 		homeAt = if #homes > 0 then homes[#homes].at else nil,
 		home = p.lastPivot,
-		xp = { strength = strength, speed = speed, jump = jump },
+		xp = { strength = strength, speed = speed },
 		tickets = Kit.Currency.balance(h),
 		waited = p.gateWaited,
 		pending = p.pendingJackpot,
@@ -600,18 +599,6 @@ function Test.shiftMachine(dt: number)
 end
 
 -- 4B-2 hooks ------------------------------------------------------------------------------------------------------
-function Test.jump(h: any, fromFloor: number, side: number?): { [string]: any }
-	local p = Ctx.players[h]
-	if not p then
-		return { ok = false, reason = "busy" }
-	end
-	local r = Jump.request(p, side or -1, fromFloor)
-	if r.ok then
-		Test.run(Config.Jump.Time + 0.05)
-	end
-	return r
-end
-
 function Test.train(h: any, stationId: number, seconds: number): { [string]: any }
 	local p = Ctx.players[h]
 	local d = Ctx.data(h)
@@ -624,7 +611,7 @@ function Test.train(h: any, stationId: number, seconds: number): { [string]: any
 	end
 	local function total(): number
 		local sum = 0
-		for _, k in { "strength", "speed", "jump" } do
+		for _, k in { "strength", "speed" } do
 			local s = d[k]
 			for l = 1, s.level - 1 do
 				sum += Formula.xpNeed(l)
@@ -793,6 +780,25 @@ end
 
 function Test.inviteStore(): { [string]: any }
 	return Invites.memory
+end
+
+function Test.buyFloor(h: any, k: number): { [string]: any }
+	local ok, r = Kit.Test.remote(h, "BuyFloor", k)
+	if not ok then
+		return { ok = false, reason = r }
+	end
+	return r
+end
+
+function Test.setFloors(h: any, k: number)
+	local p = Ctx.players[h]
+	if p then
+		Floors.set(p, k)
+	end
+end
+
+function Test.migrate(d: { [string]: any }): boolean
+	return Players.migrate(d)
 end
 
 function Test.boost(h: any): number

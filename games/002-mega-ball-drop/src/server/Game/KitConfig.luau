@@ -3,7 +3,7 @@
 	Game/KitConfig rev 4: the Kit.Start config (owner: gameplay-engineer; contract §2-§3).
 	KitConfig.build(hooks): cfg     hooks = { onJoin, onLeave, onCharacter }
 	Remotes (ReplicatedStorage.Remotes): Pour (in, bool), Upgrade (function, enum id, count?), GameSync (function),
-	SuperJump (function), Train (event, int 0..12), SkipSlide (event), GameEvent / Balls / Fx (out); rev 7: StoreQuote
+	BuyFloor (function, int 1..#Floors; rev 8, SuperJump removed), Train (event, int 0..12), SkipSlide (event), GameEvent / Balls / Fx (out); rev 7: StoreQuote
 	(function, product key), Tool (event, tool key, bool), Carpet (function, int 1..#Floors). The kit adds
 	KitAction / KitEvent. Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
 	saveDefaults has NO `rev`: Store.fill would stamp it onto old blobs and skip their migration (Players.migrate).
@@ -53,7 +53,6 @@ function KitConfig.saveDefaults(): { [string]: any }
 		upgrades = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 },
 		strength = { level = 1, xp = 0 },
 		speed = { level = 1, xp = 0 },
-		jump = { level = 1, xp = 0 },
 		supersize = 0,
 		visited = 1,
 		tutorial = 0,
@@ -75,7 +74,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 				burst = 10,
 			},
 			GameSync = { kind = "function", args = {}, perSec = 2, burst = 4 },
-			SuperJump = { kind = "function", args = {}, perSec = 4, burst = 4 },
+			BuyFloor = { kind = "function", args = { { t = "int", min = 1, max = #Config.Floors } }, perSec = 2, burst = 3 },
 			Train = { kind = "event", args = { { t = "int", min = 0, max = 12 } }, perSec = 2, burst = 4 },
 			SkipSlide = { kind = "event", args = {}, perSec = 2, burst = 2 },
 			Supersize = { kind = "function", args = { "bool" }, perSec = 1, burst = 2 },

@@ -113,7 +113,7 @@ function Boards.update(p: any)
 		return
 	end
 	local id = p.h.id
-	local vals = { Floor = Formula.topFloor(d.speed.level), Supersize = d.supersize or 0 }
+	local vals = { Floor = Ctx.sys.Floors.owned(p), Supersize = d.supersize or 0 }
 	local now = Ctx.now()
 	for _, n in NAMES do
 		local e = mem[n][id]

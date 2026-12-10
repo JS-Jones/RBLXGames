@@ -6,13 +6,17 @@
 	Players.onJoin(h)            Kit onJoin hook: migrates the save, builds the P record; P.ready = true last
 	Players.onLeave(h)           Kit onLeave hook: credits landed balls (Balls.onLeave), writes Best, forgets P
 	Players.onCharacter(h, char) Kit onCharacter hook: WalkSpeed, the "Players" collision group, death returns the stack
-	Players.migrate(d): boolean  rev < 4 -> rev 4 (goldRing -> ringReach, tutorial 0/1-3/4 -> 0/1/2, old deck data dropped)
+	Players.migrate(d): boolean  rev < 4 -> rev 4 (goldRing -> ringReach, tutorial 0/1-3/4 -> 0/1/2, old deck data dropped);
+	                             rev < 5 -> rev 5 (idempotent; contract §7): floorsOwned = legacyTopFloor(Speed) unless set,
+	                             visited |= floors 1..floorsOwned (no first-visit windfall), milestones { strength, speed }
+	                             = the last Milestone.Every step reached (marked claimed), `jump` dropped
+	Players.cleanShop(blob)      drops owned / equipped ability ids that no longer exist (rev 5)
 	Players.applyWalk(P)         THE only WalkSpeed / JumpHeight writer: walkSpeed(P); JumpHeight x Tools.JumpMult with
 	                             the Jump Coil on (rev 7)
 	Players.walkSpeed(P): number the effective WalkSpeed: Formula.walkSpeed(Speed), x Tools.SpeedMult (cap SpeedCap) with
 	                             the Speed Coil on. Trips.sample's climb cap uses it.
 	P.wasNew                     the blob was never saved before (no rev, no drops, no Tickets; set before migrate)
-	Players.levels(P): (strength, speed, jump)
+	Players.levels(P): (strength, speed)
 	Players.hrp(P): BasePart?    Players.pivot(P, cf): boolean   (moves a real character; fakes record P.lastPivot)
 	Players.setAttr(P, key, value)   a public player attribute (Carry, Deck, RailT0, ...)
 
@@ -53,9 +57,9 @@ end
 function Players.levels(p: any): (number, number, number)
 	local d = Ctx.data(p.h)
 	if not d then
-		return 1, 1, 1
+		return 1, 1
 	end
-	return d.strength.level, d.speed.level, d.jump.level
+	return d.strength.level, d.speed.level
 end
 
 function Players.hrp(p: any): BasePart?
@@ -115,10 +119,7 @@ function Players.applyWalk(p: any)
 end
 
 -- Save migration (contract §7). Returns true when it changed the blob.
-function Players.migrate(d: { [string]: any }): boolean
-	if (tonumber(d.rev) or 0) >= 4 then
-		return false
-	end
+local function migrate4(d: { [string]: any })
 	local up = d.upgrades
 	if type(up) == "table" then
 		if type(up.goldRing) == "number" then
@@ -134,7 +135,66 @@ function Players.migrate(d: { [string]: any }): boolean
 		d.visited = 1
 	end
 	d.rev = 4
+end
+
+local function migrate5(d: { [string]: any })
+	local speed = if type(d.speed) == "table" then tonumber(d.speed.level) or 1 else 1
+	if type(d.floorsOwned) ~= "number" then
+		d.floorsOwned = Formula.legacyTopFloor(speed)
+	end
+	d.floorsOwned = math.clamp(math.floor(d.floorsOwned), 1, Config.FloorCount)
+	local v = if type(d.visited) == "number" then d.visited else 1
+	for k = 1, d.floorsOwned do
+		v = bit32.bor(v, bit32.lshift(1, k - 1))
+	end
+	d.visited = v
+	if type(d.milestones) ~= "table" then
+		d.milestones = {}
+	end
+	local every = Config.Milestone.Every
+	for _, stat in { "strength", "speed" } do
+		local lvl = if type(d[stat]) == "table" then tonumber(d[stat].level) or 1 else 1
+		local reached = (lvl // every) * every
+		d.milestones[stat] = math.max(tonumber(d.milestones[stat]) or 0, reached)
+	end
+	d.jump = nil
+	d.rev = 5
+end
+
+function Players.migrate(d: { [string]: any }): boolean
+	local rev = tonumber(d.rev) or 0
+	if rev >= 5 then
+		return false
+	end
+	if rev < 4 then
+		migrate4(d)
+	end
+	migrate5(d)
 	return true
+end
+
+function Players.cleanShop(blob: { [string]: any }?)
+	local shop = blob and blob.shop
+	if type(shop) ~= "table" then
+		return
+	end
+	local Shop = Ctx.Kit.Shop
+	if not (Shop and Shop.enabled()) then
+		return
+	end
+	if type(shop.owned) == "table" then
+		for id in shop.owned do
+			if type(id) == "string" and string.sub(id, 1, 8) == "ability_" and not Shop.item(id) then
+				shop.owned[id] = nil
+			end
+		end
+	end
+	if type(shop.equipped) == "table" then
+		local a = shop.equipped.ability
+		if a ~= nil and not Shop.item(a) then
+			shop.equipped.ability = nil
+		end
+	end
 end
 
 local function newRecord(h: any): any
@@ -181,7 +241,6 @@ local function newRecord(h: any): any
 		slideDeck = 0,
 		slideT0 = 0,
 		-- 4B-2
-		jumpT0 = nil, jumpFrom = 0, jumpTo = 0, jumpSide = 0, lastJump = -math.huge,
 		station = 0, stationAcc = 0,
 		burst = false, split = false,
 	}
@@ -235,6 +294,7 @@ function Players.onJoin(h: any)
 			and (blob == nil or (blob.coins or 0) == 0)
 			and Ctx.Kit.Store.canSave(h)
 		Players.migrate(d)
+		Players.cleanShop(blob)
 		if type(d.last10) ~= "table" then
 			d.last10 = {}
 		end
@@ -243,7 +303,6 @@ function Players.onJoin(h: any)
 	p.wasNew = wasNew
 	Ctx.players[h] = p
 	table.insert(Ctx.order, p)
-	local _, speed = Players.levels(p)
 	-- public attributes
 	Players.setAttr(p, "Carry", 0)
 	Players.setAttr(p, "Deck", 0)
@@ -255,14 +314,12 @@ function Players.onJoin(h: any)
 	Players.setAttr(p, "HomeAt", 0)
 	Players.setAttr(p, "SlideDeck", 0)
 	Players.setAttr(p, "SlideT0", 0)
-	Players.setAttr(p, "JumpT0", 0)
-	Players.setAttr(p, "JumpFrom", 0)
-	Players.setAttr(p, "JumpTo", 0)
-	Players.setAttr(p, "JumpSide", 0)
 	Players.setAttr(p, "Station", "")
 	Players.setAttr(p, "StationId", 0)
 	Players.setAttr(p, "Lucky", false)
-	Players.setAttr(p, "TopFloor", Formula.topFloor(speed))
+	local owned = Ctx.sys.Floors.owned(p)
+	Players.setAttr(p, "TopFloor", owned)
+	Players.setAttr(p, "OwnedFloor", owned)
 	Players.setAttr(p, "Supersize", if d then d.supersize or 0 else 0)
 	Players.setAttr(p, "BallTier", math.min(if d then d.supersize or 0 else 0, Config.Supersize.MaxTier))
 	local Shop = Ctx.Kit.Shop

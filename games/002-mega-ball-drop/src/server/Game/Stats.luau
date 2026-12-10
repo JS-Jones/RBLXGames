@@ -59,8 +59,7 @@ function Stats.refresh(h: any)
 	end
 	setStat(h, NAMES[1], Ctx.Kit.Currency.balance(h))
 	setStat(h, NAMES[2], Stats.best(h))
-	local d = Ctx.data(h)
-	setStat(h, NAMES[3], Formula.topFloor(if d then d.speed.level else 1))
+	setStat(h, NAMES[3], Ctx.sys.Floors.owned(h))
 end
 
 function Stats.onJoin(p: any)

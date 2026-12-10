@@ -30,6 +30,7 @@ local function vet(name: string, speed: number?, strength: number?): any
 	T.setTutorial(h, Config.Tutorial.Done)
 	if speed then
 		T.setLevel(h, "speed", speed)
+		T.setFloors(h, Formula.legacyTopFloor(speed)) -- rev 8: floors are bought
 	end
 	if strength then
 		T.setLevel(h, "strength", strength)
@@ -69,7 +70,6 @@ end)
 test("supersize: preview, refusals, resets/keeps exactly, x1.5 Tickets, attributes and Fx", function()
 	T.start()
 	local h = vet("Prestige", 20, 30)
-	T.setLevel(h, "jump", 7)
 	local d = T.data(h)
 	local pre = T.supersize(h, false)
 	expect(pre.ok and pre.cost == Config.Supersize.Base and pre.level == 0, "preview")
@@ -81,12 +81,12 @@ test("supersize: preview, refusals, resets/keeps exactly, x1.5 Tickets, attribut
 	T.pickUp(h)
 	expect(T.supersize(h, true).reason == "carrying", "carrying")
 	T.P(h).carry = 0
-	local visited, speed, best = d.visited, d.speed.level, Kit.Score.best(h)
+	local visited, speed, best, owned = d.visited, d.speed.level, Kit.Score.best(h), d.floorsOwned
 	local r = T.supersize(h, true)
 	expect(r.ok and r.level == 1, "supersized " .. tostring(r.reason))
 	expect(Kit.Currency.balance(h) == 0, "whole balance spent")
 	expect(d.upgrades.ballValue == 1 and d.strength.level == 1, "resets")
-	expect(d.speed.level == speed and d.jump.level == 7 and d.visited == visited and Kit.Score.best(h) == best, "keeps")
+	expect(d.speed.level == speed and d.floorsOwned == owned and owned >= 3 and d.visited == visited and Kit.Score.best(h) == best, "keeps")
 	expect(Kit.Handles.getAttr(h, "Supersize") == 1 and Kit.Handles.getAttr(h, "BallTier") == 1, "attributes")
 	expect(#T.fx(h, "Supersize") == 1, "Fx")
 	T.runTrip(h, 3)
@@ -128,10 +128,10 @@ test("next goal: upgrade -> floor -> ability, in the GDD order", function()
 	local function goal()
 		return Game.state(h).goal
 	end
-	expect(goal().kind == "Floor" and goal().target == Config.Floors[2].Speed, "fresh: the next floor")
+	expect(goal().kind == "Floor" and goal().target == Config.Floors[2].Cost, "fresh: the next floor (its cost)")
 	T.grant(h, 60)
 	expect(goal().kind == "Upgrade" and goal().id == "ballValue", "affordable upgrade first")
-	T.setLevel(h, "speed", 99)
+	T.setFloors(h, Config.FloorCount)
 	T.upgrade(h, "ballValue", 1)
 	local g = goal()
 	expect(g.kind == "Ability" and g.id == "ability_ringslow", "then the next ability: " .. tostring(g.kind))
@@ -146,7 +146,7 @@ test("boards: Highest Floor and Supersize top lists (GameBoards), Floor leaderst
 	local f = RS:FindFirstChild("GameBoards")
 	expect(f ~= nil and f:FindFirstChild("Floor") ~= nil and f:FindFirstChild("Supersize") ~= nil, "GameBoards")
 	local top = HttpService:JSONDecode((f :: any).Floor.Value)
-	expect(#top >= 2 and top[1].id == b.id and top[1].score == Formula.topFloor(30), "floor board order")
+	expect(#top >= 2 and top[1].id == b.id and top[1].score == Formula.legacyTopFloor(30), "floor board order")
 	T.grant(b, Config.Supersize.Base)
 	expect(T.supersize(b, true).ok, "supersize")
 	T.step(0.1)
@@ -156,7 +156,7 @@ test("boards: Highest Floor and Supersize top lists (GameBoards), Floor leaderst
 	noErrors()
 end)
 
-test("first visit: a new floor's first drop pays 500 x 4^(k-2) once; the friend bonus adds 10%", function()
+test("first visit: a new floor's first drop pays 25% of its cost once; the friend bonus adds 10%", function()
 	T.start()
 	local h = vet("Visit", 9, 5)
 	local r1 = T.runTrip(h, 2)
@@ -184,7 +184,7 @@ test("first visit: a new floor's first drop pays 500 x 4^(k-2) once; the friend 
 end)
 
 test("pacing: a 60-minute first run (walking, no AFK, no Jump) against GDD §2", function()
-	local r = T.session({ minutes = 60, seed = 5, walk = "anchors", jump = false, afkShare = 0 })
+	local r = T.session({ minutes = 60, seed = 5, walk = "anchors", afkShare = 0 })
 	local misses = {}
 	local function band(name: string, v: number?, lo: number, hi: number)
 		local ok = v ~= nil and v >= lo and v <= hi
@@ -195,16 +195,16 @@ test("pacing: a 60-minute first run (walking, no AFK, no Jump) against GDD §2",
 	end
 	print(("pacing: %.1f min in %.1f s wall, %d upgrades, %d level-ups, %d jackpots, max gap %.0f s"):format(
 		r.minutes, r.wall, #r.upgradeAt, #r.levelUps, r.jackpots, r.newEvery))
-	band("Mid unlock", r.unlockAt[2], 1.5, 3)
-	band("High unlock", r.unlockAt[3], 3, 6)
-	band("Extra unlock", r.unlockAt[4], 8, 12)
-	band("Really unlock", r.unlockAt[5], 15, 22)
-	band("Crazy unlock", r.unlockAt[6], 28, 38)
-	band("Sky unlock", r.unlockAt[7], 45, 60)
+	band("F2 bought", r.unlockAt[2], 1, 2)
+	band("F3 bought", r.unlockAt[3], 2, 4)
+	band("F4 bought", r.unlockAt[4], 4, 7)
+	band("F5 bought", r.unlockAt[5], 8, 12)
+	band("F6 bought", r.unlockAt[6], 16, 24)
+	band("F7 bought", r.unlockAt[7], 35, 50)
 	band("10th upgrade", r.upgradeAt[10], 0, 3)
 	band("20th upgrade", r.upgradeAt[20], 0, 8)
 	band("1st Supersize", r.supersizeAt, 35, 50)
-	band("max gap (s)", r.newEvery, 0, 60)
+	band("max gap (s)", r.newEvery, 0, 75)
 	local trips = {}
 	for f, n in r.trips do
 		table.insert(trips, ("F%d x%d %.1fs"):format(f, n, r.tripSec[f]))

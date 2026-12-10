@@ -267,7 +267,7 @@ local function buildDrop(gui: ScreenGui)
 	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonR2)
 end
 
-local STATS = { "strength", "speed", "jump" }
+local STATS = { "strength", "speed" } -- rev 8: Jump removed (owner playtest #2)
 local function statColor(stat: string): Color3
 	local S = Theme.Stats or {}
 	if stat == "strength" then
@@ -275,7 +275,7 @@ local function statColor(stat: string): Color3
 	elseif stat == "speed" then
 		return S.Speed or Theme.Colors.Peg
 	end
-	return S.Jump or Theme.Colors.Mint
+	return Theme.Colors.Mint
 end
 
 -- Stats -----------------------------------------------------------------------------------------------------------
@@ -283,7 +283,7 @@ local function buildStats(gui: ScreenGui)
 	local panel = Widgets.panel(gui, {
 		Name = "Stats",
 		Position = UDim2.fromOffset(12, 8),
-		Size = UDim2.fromOffset(210, 164),
+		Size = UDim2.fromOffset(210, 112),
 	})
 	panel.BackgroundColor3 = UI.PanelColor
 	panel.BackgroundTransparency = UI.PanelTransparency
@@ -328,25 +328,9 @@ local function applyStats(s: any)
 		local level = tonumber(v.level) or 1
 		local xp = tonumber(v.xp) or 0
 		local need = math.max(tonumber(v.need) or 1, 1)
-		local fmt = if stat == "strength" then Content.Hud.Strength elseif stat == "speed" then Content.Hud.Speed else Content.Hud.Jump
+		local fmt = if stat == "strength" then Content.Hud.Strength else Content.Hud.Speed
 		row.label.Text = FallMath.fill(fmt, level)
 		row.setBar(xp / need)
-		if stat == "jump" then
-			-- Locked until Speed reaches Mid's requirement: "SPEED 6" instead of the bar's extra.
-			local unlocked = s.jumpUnlocked == true
-			row.bar.Visible = unlocked
-			row.label.TextTransparency = if unlocked then 0 else 0.45
-			if unlocked then
-				row.extra.Text = FallMath.fill(Content.Hud.JumpFloors, tonumber(s.jumpFloors) or 1)
-				row.extra.TextColor3 = Theme.Colors.TextDim
-			else
-				row.extra.Text = FallMath.fill(Content.Signs.DeckLocked, Ctx.cfg("Jump.UnlockSpeed", 6))
-				row.extra.TextColor3 = Theme.Colors.Warn
-			end
-			lastXp[stat] = xp
-			lastLevel[stat] = level
-			continue
-		end
 		local pumped = s.pumped and tonumber(s.pumped[stat]) or 0
 		if pumped > 0 then
 			row.extra.Text = FallMath.fill(Content.Hud.Pumped, pumped)
@@ -650,9 +634,8 @@ function Hud.Start()
 		if p.stat == "strength" then
 			local sub = FallMath.fill(Content.Training.StrengthEffect, tonumber(p.effect) or level)
 			Feedback.banner(FallMath.fill(Content.Training.StrengthUp, level), Theme.Colors.Pink, 2, sub)
-		elseif p.stat == "jump" then
-			local sub = FallMath.fill(Content.Training.JumpEffect, tonumber(p.effect) or 1)
-			Feedback.banner(FallMath.fill(Content.Training.JumpUp, level), statColor("jump"), 2, sub)
+		elseif p.stat ~= "speed" then
+			return -- rev 8: only Strength and Speed level up
 		else
 			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2, Content.Training.SpeedEffect)
 			Fx.speedLines()
@@ -673,10 +656,6 @@ function Hud.Start()
 				Audio.play("Fanfare", 1, 0.6)
 			end
 		end
-	end)
-	Ctx.on("GE:JumpUnlocked", function()
-		Feedback.banner(Content.Training.JumpUnlocked, Theme.Stats and Theme.Stats.Jump or Theme.Colors.Mint, 2.2, Content.Onboarding.JumpUnlocked)
-		Audio.play("Unlock", 1.1, 0.8)
 	end)
 	Ctx.on("Fx:FloorReached", function(p: any)
 		if type(p) ~= "table" or p.userId == LocalPlayer.UserId or type(p.floor) ~= "number" then

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Game/Tools rev 7: the Flying Carpet and the Auto-Pour rule (owner: gameplay-engineer; contract-monetization §3-§5).
-	The Speed and Jump Coils live in Players.applyWalk / Players.walkSpeed and Jump.request (Robux.toolOn).
+	The Speed and Jump Coils live in Players.applyWalk / Players.walkSpeed (Robux.toolOn; rev 8: no Super Jump).
 
 	Tools.carpet(P, floor, where?): { ok, reason? }   the Carpet remote. Reasons: "pass" "bad" "locked" "where" "busy"
 	        "cooldown" "empty". `where` ("pile" | "pad") is for fakes only (no HRP); real players are located by their
@@ -77,11 +77,10 @@ function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }
 	if type(floor) ~= "number" or floor % 1 ~= 0 or not Config.Floors[floor] then
 		return { ok = false, reason = "bad" }
 	end
-	local _, speed = Ctx.sys.Players.levels(p)
-	if floor > Formula.topFloor(speed) then
+	if floor > Ctx.sys.Floors.owned(p) then
 		return { ok = false, reason = "locked" }
 	end
-	if Tools.flying(p) or Ctx.sys.Jump.busy(p) or (p.slideDeck or 0) > 0 or (p.station or 0) > 0 or p.deck > 0
+	if Tools.flying(p) or (p.slideDeck or 0) > 0 or (p.station or 0) > 0 or p.deck > 0
 		or Ctx.sys.Trips.openDrops(p) then
 		return { ok = false, reason = "busy" }
 	end
