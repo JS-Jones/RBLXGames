@@ -111,15 +111,21 @@ test("Rooftop Rush (QA-28): Bumpers take every free slot of the short shaft", fu
 	expect(n >= 4, "at least 4 Bumpers, got " .. n)
 end)
 
-test("Supersize UNLIMITED: cost monotonic, finite, <= 2^52; bonus grows; tier 6+ works; public Supersize attribute", function()
-	local prev = 0
-	for S = 0, 200 do
-		local c = Formula.supersizeCost(S)
-		expect(c == c and c < math.huge and c >= prev and c <= 2 ^ 52 and c % 1 == 0, "cost S " .. S .. " = " .. tostring(c))
-		prev = c
+test("Supersize UNLIMITED: cost x5 in doubles, cost/bonus never decreases, MAX past BalanceCap; tier 6+ works; public Supersize attribute", function()
+	-- every reachable tier: cost x5, cost / bonus never decreases, nothing inf / NaN; then MAX for good
+	local prevC, prevR, S = 0, 0, 0
+	while not Formula.supersizeMaxed(S) do
+		local c, b = Formula.supersizeCost(S), Formula.bonus(S + 1)
+		expect(c == c and c < math.huge and b == b and b < math.huge, "finite at S " .. S)
+		expect(c > prevC and c / b >= prevR, ("cost / bonus decreased at S %d"):format(S))
+		prevC, prevR = c, c / b
+		S += 1
 	end
-	expect(Formula.supersizeCost(0) == 5e9 and Formula.supersizeCost(1) == 25e9, "scales from 5e9")
-	expect(Formula.supersizeCost(1e9) == 2 ^ 52 and Formula.supersizeCost(0 / 0) == 5e9, "huge / NaN tier safe")
+	print(("supersize: %d reachable tiers, last cost %.3g"):format(S, prevC))
+	expect(S > 400 and prevC <= Config.Pay.BalanceCap, "hundreds of tiers before MAX")
+	expect(Formula.supersizeMaxed(S + 1) and Formula.supersizeMaxed(1e9), "MAX stays MAX")
+	expect(Formula.supersizeCost(0) == 5e9 and Formula.supersizeCost(1) == 25e9 and Formula.supersizeCost(9) > 2 ^ 53, "x5 past 2^53")
+	expect(Formula.supersizeCost(0 / 0) == 5e9, "NaN tier safe")
 	expect(Formula.bonus(10) == 6 and Formula.bonus(100) > Formula.bonus(99), "bonus keeps growing")
 	T.start()
 	local h = vet("Prestige9", 10, 1)
@@ -130,5 +136,8 @@ test("Supersize UNLIMITED: cost monotonic, finite, <= 2^52; bonus grows; tier 6+
 	expect(Kit.Handles.getAttr(h, "Supersize") == r.level, "Supersize attribute = tier")
 	expect(Kit.Handles.getAttr(h, "BallTier") == Config.Supersize.MaxTier, "BallTier colour capped")
 	expect(Kit.Handles.getAttr(h, "OwnedFloor") == 10, "OwnedFloor")
+	T.data(h).supersize = S
+	local m = T.supersize(h, true)
+	expect(not m.ok and m.reason == "max" and m.max and Game.state(h).supersizeMax == true and Game.state(h).supersizeCost == 0, "MAX tier")
 	noErrors()
 end)

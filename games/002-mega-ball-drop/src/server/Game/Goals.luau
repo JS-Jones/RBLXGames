@@ -102,7 +102,7 @@ function Goals.goal(h: any): { [string]: any }
 	end
 	local S = d.supersize or 0
 	local cost = Formula.supersizeCost(S)
-	if balance < cost then
+	if balance < cost and not Formula.supersizeMaxed(S) then
 		return { kind = "Supersize", progress = balance, target = cost }
 	end
 	return { kind = "Best", progress = 0, target = K.Score.best(h) + 1 }

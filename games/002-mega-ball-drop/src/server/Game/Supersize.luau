@@ -2,10 +2,11 @@
 --[[
 	Game/Supersize: prestige (owner: gameplay-engineer; contract §1.11, gdd §10).
 	Supersize.request(P, confirm): { ok, reason?, level?, cost, keeps, resets, bonus }   the Supersize remote
-		false = preview. true: loaded, not carrying, on no deck / station / slide, balance >= Formula.supersizeCost(S) (unlimited tiers, cost clamped to 2^52). Spends the
+		false = preview. true: loaded, not carrying, on no deck / station / slide, balance >= Formula.supersizeCost(S) (unlimited tiers; a tier past Pay.BalanceCap is
+		MAX: reason "max", max = true, cost 0). Spends the
 		WHOLE balance, resets the 4 upgrades to 1 and Strength to { 1, 0 }; S += 1. Keeps Speed, floorsOwned, visited
 		flags, shop, abilities, Best and the streak. Bonus 1 + 0.5 S on Tickets (Formula.mult) and training XP.
-		Reasons: "loading" "busy" "carrying" "funds". Public attributes Supersize = S (the tier, unlimited), BallTier = min(S, MaxTier) (colour);
+		Reasons: "loading" "max" "busy" "carrying" "funds". Public attributes Supersize = S (the tier, unlimited), BallTier = min(S, MaxTier) (colour);
 		OwnedFloor (Players / Floors). Fx Supersize.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,6 +55,9 @@ function Supersize.request(p: any, confirm: boolean): { [string]: any }
 		return { ok = false, reason = "loading", cost = 0, keeps = KEEPS, resets = RESETS }
 	end
 	local S = d.supersize or 0
+	if Formula.supersizeMaxed(S) then
+		return { ok = false, reason = "max", max = true, cost = 0, keeps = KEEPS, resets = RESETS, level = S, bonus = Formula.bonus(S) }
+	end
 	local cost = Formula.supersizeCost(S)
 	local out = { ok = true, cost = cost, keeps = KEEPS, resets = RESETS, level = S, bonus = Formula.bonus(S + 1) }
 	if not confirm then

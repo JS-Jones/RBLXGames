@@ -101,7 +101,8 @@ local function stateOf(h: any): { [string]: any }
 		visited = d.visited,
 		tutorial = d.tutorial,
 		supersize = S,
-		supersizeCost = Formula.supersizeCost(S),
+		supersizeCost = if Formula.supersizeMaxed(S) then 0 else Formula.supersizeCost(S),
+		supersizeMax = Formula.supersizeMaxed(S), -- the client shows MAX
 		bonus = { tickets = Formula.bonus(S), xp = Formula.bonus(S) },
 		charges = {
 			lucky = if Ctx.players[h] then Ctx.players[h].lucky or 0 else 0,
