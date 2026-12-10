@@ -1,7 +1,7 @@
 # Catalog: 002-mega-ball-drop
 
-**Mega Ball Drop**: Carry giant balls. Pour the storm.
-Roll: Keep everyone happy / Under the ocean / Obby / Chalkboard / You can't stop moving / A museum of your achievements / King of the hill
+**Mega Ball Drop** (published v65): carry a giant ball stack up a 10-floor peg tower, pour it through moving rings, buy floors to reach the top. Co-op simulator.
+Concept: owner idea (queued). Roll spice (mostly dropped): Keep everyone happy / Under the ocean / Obby / Chalkboard / You can't stop moving / A museum of your achievements / King of the hill
 
 Reuse tags: **Kit** (already in lib/Kit), **Adaptable** (copy and adjust), **Game-specific**.
 Paths are relative to the game folder.
@@ -10,126 +10,126 @@ Paths are relative to the game folder.
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/server/Game/Abilities.luau` | 98 | Game/Abilities: the 5 Ticket abilities, Kit Shop items of kind "ability" (owner: gameplay-engineer; contract §1.9, | ? |
-| `src/server/Game/Balls.luau` | 1013 | Game/Balls rev 4: the pour scheduler, weighted representatives, caps, sim jobs, the Balls stream, slams and leaving | ? |
-| `src/server/Game/Boards.luau` | 180 | Game/Boards: the all-time Highest Floor and Supersize top 10s (owner: gameplay-engineer; contract §1.12). Best Drop | ? |
-| `src/server/Game/Ctx.luau` | 89 | Game/Ctx: shared server state and helpers for the Game systems (owner: gameplay-engineer). No logic of its own, | ? |
-| `src/server/Game/Events.luau` | 244 | Game/Events rev 7: the co-op Hype Meter -> FEVER, Server FEVER, and the rotating server events (owner: | ? |
-| `src/server/Game/Floors.luau` | 80 | Game/Floors rev 8: floors are BOUGHT with Tickets, in order, and kept forever (owner playtest #2; gdd rev 8 §4; | ? |
-| `src/server/Game/Goals.luau` | 111 | Game/Goals: the NextGoal line and the Daily counters (owner: gameplay-engineer; contract §2, §4.2, gdd §10). | ? |
-| `src/server/Game/Invites.luau` | 274 | Game/Invites rev 7: invite rewards (owner: gameplay-engineer; contract-monetization §5.11, gdd §18). | ? |
-| `src/server/Game/KitConfig.luau` | 143 | Game/KitConfig rev 4: the Kit.Start config (owner: gameplay-engineer; contract §2-§3). | ? |
-| `src/server/Game/Machine.luau` | 153 | Game/Machine rev 4: the shared machine clock (owner: gameplay-engineer; contract §1.2, §1.3, §1.5, §4.1). | ? |
-| `src/server/Game/Milestones.luau` | 165 | Game/Milestones rev 9: the GOALS board data and claims (owner: gameplay-engineer; gdd rev 8 §13.1, contract §1.13). | ? |
-| `src/server/Game/Players.luau` | 391 | Game/Players rev 4: per-player runtime records, characters, loading and save migration (owner: gameplay-engineer; | ? |
-| `src/server/Game/Robux.luau` | 503 | Game/Robux rev 7: developer products, game passes, the receipt ledger and the durable save (owner: gameplay-engineer; | ? |
-| `src/server/Game/Session.luau` | 183 | Game/Session: the headless pacing bot behind Test.session (owner: gameplay-engineer; contract §10, §11 test 12). | ? |
-| `src/server/Game/Stations.luau` | 163 | Game/Stations rev 8: the AFK training stations (owner: gameplay-engineer; contract §1.8, gdd rev 8 §6). | ? |
-| `src/server/Game/Stats.luau` | 114 | Game/Stats rev 4: the "Tickets", "Best Drop" and "Floor" leaderstats and Best Drop via Kit Score (owner: | ? |
-| `src/server/Game/Supersize.luau` | 93 | Game/Supersize: prestige (owner: gameplay-engineer; contract §1.11, gdd §10). | ? |
-| `src/server/Game/Tools.luau` | 173 | Game/Tools rev 7: the Flying Carpet and the Auto-Pour rule (owner: gameplay-engineer; contract-monetization §3-§5). | ? |
-| `src/server/Game/Training.luau` | 91 | Game/Training rev 8: climb XP, Strength / Speed levels (owner: gameplay-engineer; gdd rev 8 §6, contract §1.6). | ? |
-| `src/server/Game/Trips.luau` | 394 | Game/Trips rev 4: pick-up -> climb (either staircase) -> deck rail -> pour -> teleport home (owner: gameplay-engineer; | ? |
-| `src/server/Game/Tutorial.luau` | 124 | Game/Tutorial rev 4 (owner: gameplay-engineer; contract §8, gdd §15). Trips 1-2 (saved `tutorial` 0 and 1) hold the | ? |
-| `src/server/Game/Upgrades.luau` | 67 | Game/Upgrades rev 4: buying upgrades with Tickets (owner: gameplay-engineer; gdd §5.9, contract §3). The Upgrade remote. | ? |
-| `src/server/Game/init.luau` | 838 | Game rev 4: the Mega Ball Drop server (owner: gameplay-engineer; contract §10). Built on Lib.Kit.Server. | ? |
+| `src/server/Game/Abilities.luau` | 98 | Ticket-bought timed abilities as Kit Shop items, with server-wide (co-op) buffs | Adaptable |
+| `src/server/Game/Balls.luau` | 1013 | Pour scheduler: weighted representative balls (one sim ball stands for N), caps, sim jobs, path stream, slams, credit on leave | Adaptable |
+| `src/server/Game/Boards.luau` | 180 | All-time top 10s (Highest Floor, Supersize, Best Drop) for world boards | Adaptable |
+| `src/server/Game/Ctx.luau` | 89 | Shared server state and helpers for the Game systems | Game-specific |
+| `src/server/Game/Events.luau` | 244 | Co-op Hype Meter → FEVER, plus 3 rotating 5-min server events (Golden Hour, Ball Rain, Ring Rush) on Kit Rounds | Adaptable |
+| `src/server/Game/Floors.luau` | 80 | Buy-to-unlock floor ladder: ordered, funds-checked, idempotent, kept through prestige | Adaptable |
+| `src/server/Game/Goals.luau` | 111 | NextGoal line sources and Daily counters | Kit |
+| `src/server/Game/Invites.luau` | 274 | Invite rewards with anti-alt rule (stay 10 min + 10 drops) and a capped, avg-scaled payout | Adaptable |
+| `src/server/Game/KitConfig.luau` | 143 | The Kit.Start config for this game | Game-specific |
+| `src/server/Game/Machine.luau` | 153 | Shared machine clock (server time drives rings and cup for every client) | Adaptable |
+| `src/server/Game/Milestones.luau` | 165 | GOALS data: stepped milestones with rewards and idempotent CLAIM | Adaptable |
+| `src/server/Game/Players.luau` | 391 | Per-player records, characters, loading and versioned save migration | Adaptable |
+| `src/server/Game/Robux.luau` | 503 | Developer products and passes with an idempotent ProcessReceipt ledger and durable save | Adaptable |
+| `src/server/Game/Session.luau` | 183 | Headless pacing bot (Test.session) for QA time-to-X measurements | Adaptable |
+| `src/server/Game/Stations.luau` | 163 | AFK training stations (treadmill / bench) with server-paced reps | Adaptable |
+| `src/server/Game/Stats.luau` | 114 | Leaderstats (Tickets, Best Drop, Floor) via Kit Score | Kit |
+| `src/server/Game/Supersize.luau` | 93 | Lean prestige: cost curve, reset/keep lists, permanent multiplier | Adaptable |
+| `src/server/Game/Tools.luau` | 173 | Pass tools (Flying Carpet) and the Auto-Pour rule | Game-specific |
+| `src/server/Game/Training.luau` | 91 | Climb-distance XP into Strength / Speed levels; Speed sets WalkSpeed | Adaptable |
+| `src/server/Game/Trips.luau` | 394 | Trip state machine: pick-up → climb (anti-teleport) → rail → pour → home | Game-specific |
+| `src/server/Game/Tutorial.luau` | 124 | Scripted first trips with a guaranteed early jackpot | Adaptable |
+| `src/server/Game/Upgrades.luau` | 67 | Leveled Ticket upgrades with BUY / BUY MAX | Adaptable |
+| `src/server/Game/init.luau` | 838 | Server wiring on Lib.Kit.Server, remotes and Test hooks | Game-specific |
 
 ## World and level
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/server/World/Backdrop.luau` | 29 | World/Backdrop: the height bands' part-built scenery (owner: world-builder; style.md "Height bands"). | ? |
-| `src/server/World/Gym.luau` | 223 | World/Gym: the training yard, the Abilities stand and the plaza stands (owner: world-builder). | ? |
-| `src/server/World/Machine.luau` | 74 | World/Machine rev 4: assembles workspace.World.Machine from the Models builders (owner: world-builder). | ? |
-| `src/server/World/Plaza.luau` | 119 | World/Plaza: the sunny plaza (owner: world-builder). Reuses Kit.World.Lobby (contract §2): origin (0, 0, 10), | ? |
-| `src/server/World/Scenery.luau` | 184 | World/Scenery: the park around the plaza (owner: world-builder). rev 8 adds TallTrees (crowns at y 40-70, beside | ? |
-| `src/server/World/Sky.luau` | 64 | World/Sky: applies Theme.Lighting.Base (owner: world-builder; adapted from 001's World/Sky). | ? |
-| `src/server/World/init.luau` | 118 | World rev 8: builds Mega Ball Drop's playable space (owner: world-builder). design/contract.md §5 anchors. | ? |
+| `src/server/World/Backdrop.luau` | 29 | Places the height-band scenery | Game-specific |
+| `src/server/World/Gym.luau` | 223 | Training yard, Abilities stand, plaza stands | Game-specific |
+| `src/server/World/Machine.luau` | 74 | Assembles the machine from Models builders | Game-specific |
+| `src/server/World/Plaza.luau` | 119 | Plaza on Kit.World.Lobby | Kit |
+| `src/server/World/Scenery.luau` | 184 | Low-poly park and tall trees around the plaza | Adaptable |
+| `src/server/World/Sky.luau` | 64 | Applies Theme lighting (from 001) | Adaptable |
+| `src/server/World/init.luau` | 118 | World.Build (idempotent) for this game | Game-specific |
 
 ## Models
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/shared/Models/Anchors.luau` | 255 | Models/Anchors rev 4: the climb-loop anchors and the stair plan (owner: world-builder). Pure (needs only Config), | ? |
-| `src/shared/Models/Backdrop.luau` | 197 | Models/Backdrop: the height scenery, sky -> clouds -> moon -> space (owner: world-builder; style.md "Height bands"). | ? |
-| `src/shared/Models/Ball.luau` | 122 | Models/Ball: the carried Mega Ball and the carry stack (owner: world-builder). The CLIENT builds these. | ? |
-| `src/shared/Models/Climb.luau` | 354 | Models/Climb rev 4: the trip-loop pieces (owner: world-builder). Built IN PLACE in world space from Models/Anchors. | ? |
-| `src/shared/Models/Elements.luau` | 201 | Models/Elements rev 8: the board elements (owner: world-builder; style.md "Board elements", GDD rev 8 §8). | ? |
-| `src/shared/Models/Geo.luau` | 85 | Models/Geo rev 4: the world geometry every model builder reads (owner: world-builder). Thin wrapper over the | ? |
-| `src/shared/Models/Gym.luau` | 276 | Models/Gym rev 4: the training-yard stations and the Abilities stand (owner: world-builder). style.md model list. | ? |
-| `src/shared/Models/Machine.luau` | 513 | Models/Machine rev 4: the 10-floor arcade tower and every piece on its board (owner: world-builder). | ? |
-| `src/shared/Models/Mk.luau` | 135 | Models/Mk: tiny shared helpers for the model builders (internal; use Models/init). | ? |
-| `src/shared/Models/Robux.luau` | 276 | Models/Robux: the Robux pass items and the Pass Stand (owner: world-builder). style.md model list, Theme.Tools, | ? |
-| `src/shared/Models/Scenery.luau` | 169 | Models/Scenery: low-poly park pieces (owner: world-builder; adapted from 001's Models/Scenery seeded kit). | ? |
-| `src/shared/Models/SlidePath.luau` | 127 | Models/SlidePath rev 4: the ONE shared slide every deck rides (owner: world-builder). Pure (needs Config and | ? |
-| `src/shared/Models/init.luau` | 96 | Models rev 4: every model builder for Mega Ball Drop (owner: world-builder). Names follow design/contract.md §5 | ? |
+| `src/shared/Models/Anchors.luau` | 255 | Climb-loop anchors and the stair plan as pure data | Game-specific |
+| `src/shared/Models/Backdrop.luau` | 197 | Height scenery: sky → clouds → moon → space | Adaptable |
+| `src/shared/Models/Ball.luau` | 122 | Carried giant ball and overhead stack (client-built) | Adaptable |
+| `src/shared/Models/Climb.luau` | 354 | Continuous straight stairs with landings, no corner barriers, deck rails | Adaptable |
+| `src/shared/Models/Elements.luau` | 201 | Board elements: bumper, spinner, bounce pad, gold peg, splitter, portal, comet, vortex | Adaptable |
+| `src/shared/Models/Geo.luau` | 85 | World geometry wrapper the builders read | Game-specific |
+| `src/shared/Models/Gym.luau` | 276 | Treadmill, weight bench and Abilities stand models | Adaptable |
+| `src/shared/Models/Machine.luau` | 513 | The 10-floor neon peg tower, bins, cup and decks | Adaptable |
+| `src/shared/Models/Mk.luau` | 135 | Tiny part-builder helpers | Adaptable |
+| `src/shared/Models/Robux.luau` | 276 | Pass items and the Pass Stand models | Adaptable |
+| `src/shared/Models/Scenery.luau` | 169 | Low-poly trees, rooftops and park pieces (seeded, from 001) | Adaptable |
+| `src/shared/Models/SlidePath.luau` | 127 | One spiral slide path with an entry per deck | Adaptable |
+| `src/shared/Models/init.luau` | 96 | Model builder index | Game-specific |
 
 ## Shared logic, config and content
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/shared/AudioIds.luau` | 46 | Audio asset IDs for Mega Ball Drop (owner: audio-composer; design/audio.md). Group-owned, original synth audio. | ? |
-| `src/shared/CarryPose.luau` | 40 | CarryPose: the two-arm overhead carry as Motor6D Transform CFrames (owner: gameplay-engineer; contract §1.2). Pure. | ? |
-| `src/shared/Config.luau` | 426 | Config: every tunable number in Mega Ball Drop, rev 4 (owner: gameplay-engineer). Pure data; every agent reads it. | ? |
-| `src/shared/Content.luau` | 566 | Content: every player-facing string in Mega Ball Drop (owner: game-designer). Rules: design/gdd.md. | ? |
-| `src/shared/Formula.luau` | 254 | Formula rev 4: pure payout, cost and training maths (owner: gameplay-engineer; gdd §5-§13, contract §1, §10). | ? |
-| `src/shared/ImageIds.luau` | 16 | Producer glue: uploaded product icons (group-owned Image assets). Generated from store/products/*.png. | ? |
-| `src/shared/Layout.luau` | 382 | Layout rev 4: all machine and plaza geometry as data (owner: gameplay-engineer; contract §5-§6). Pure. | ? |
-| `src/shared/Motion.luau` | 357 | Motion rev 4: pure time -> position functions shared by the server, every client and QA (owner: gameplay-engineer; | ? |
-| `src/shared/Sim/Batch.luau` | 312 | Sim/Batch: pure batch measurements on the drop sim (owner: gameplay-engineer; contract §10-§11). No services. | ? |
-| `src/shared/Sim/Collide.luau` | 217 | Sim/Collide: collision primitives and the broadphase for the 2D drop sim (adapted from 001's Sim/Collide: | ? |
-| `src/shared/Sim/init.luau` | 617 | Sim rev 4: the pure, deterministic 2D drop sim (contract §1.1-§1.5; adapted from 001's Sim + Sim/Collide). | ? |
-| `src/shared/StationPose.luau` | 112 | StationPose: the AFK station poses as Motor6D Transform CFrames (owner: ui-engineer, client-only visual; contract §1.8). | ? |
-| `src/shared/Theme.luau` | 467 | Theme: every visual token for Mega Ball Drop (owner: art-director). Mirrors design/style.md. | ? |
-| `src/shared/Wire.luau` | 211 | Wire rev 5: the `Balls` remote's buffer format (owner: gameplay-engineer; contract §4.3). Pure. Client and server | ? |
+| `src/shared/AudioIds.luau` | 46 | Audio asset IDs | Game-specific |
+| `src/shared/CarryPose.luau` | 40 | Two-arm overhead carry pose as Motor6D transforms | Adaptable |
+| `src/shared/Config.luau` | 426 | Every tunable number | Game-specific |
+| `src/shared/Content.luau` | 566 | Every player-facing string | Game-specific |
+| `src/shared/Formula.luau` | 254 | Pure payout, cost and training maths | Adaptable |
+| `src/shared/ImageIds.luau` | 16 | Uploaded product icon IDs | Game-specific |
+| `src/shared/Layout.luau` | 382 | Machine and plaza geometry as data | Game-specific |
+| `src/shared/Motion.luau` | 357 | Pure time → position functions (rings, cup, rail) shared by server, clients and QA | Adaptable |
+| `src/shared/Sim/Batch.luau` | 312 | Pure batch measurements on the drop sim (aim, jackpot, pacing) | Adaptable |
+| `src/shared/Sim/Collide.luau` | 217 | 2D collision primitives and broadphase (from 001) | Adaptable |
+| `src/shared/Sim/init.luau` | 617 | Deterministic 2D path-replay drop sim: server simulates, clients replay paths | Adaptable |
+| `src/shared/StationPose.luau` | 112 | AFK station poses as Motor6D transforms | Adaptable |
+| `src/shared/Theme.luau` | 467 | Every visual token | Game-specific |
+| `src/shared/Wire.luau` | 211 | Compact buffer wire format for the ball path stream | Adaptable |
 
 ## Client and UI
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/client/Abilities.luau` | 376 | Abilities (client): the Kit UI Shop (skins, trails and the Abilities tab; contract §1.9, §2) plus the HUD ability | ? |
-| `src/client/App.luau` | 221 | App: wires the Mega Ball Drop client (ui-engineer). Main.client.luau only calls App.Start(). | ? |
-| `src/client/Carry.luau` | 368 | Carry: the two-arm overhead carry pose (Shared/CarryPose) and the client-side Mega Ball stack for EVERY | ? |
-| `src/client/Cosmetics.luau` | 336 | Cosmetics (client): ball skins and trails for EVERY player's dropped balls (GDD §11; contract §4.3 Wire rev 5). | ? |
-| `src/client/Ctx.luau` | 203 | Ctx: shared client context for Mega Ball Drop (ui-engineer). Every client module requires this. | ? |
-| `src/client/DailyStrip.luau` | 260 | DailyStrip (client): the daily streak panel (GDD §10; Content.DailyStrip), replacing the kit's popup layout. | ? |
-| `src/client/Elements.luau` | 492 | Elements (client): the 8 board elements (GDD rev 8 §8; style.md "Board elements"; contract §1.1, Wire rev 5). | ? |
-| `src/client/Environment.luau` | 709 | Environment (client): the immersive climb (style.md "The immersive climb"; GDD rev 8 §4; owner playtest #2). | ? |
-| `src/client/Events.luau` | 513 | Events (client): the server-wide co-op events (contract §1.10; GDD §10), all read from workspace attributes so a | ? |
-| `src/client/Fall/Audio.luau` | 159 | Fall/Audio: every fall sound, through lib/Sfx by AudioIds.Sfx name. Silent-safe: a missing ID plays nothing. | ? |
-| `src/client/Fall/Balls.luau` | 610 | Fall/Balls: replays EVERY player's balls from the server's path events (contract §1.1, §4.2, §8). | ? |
-| `src/client/Fall/Camera.luau` | 238 | Fall/Camera: the Fall Cam (GDD §10). Driven by YOUR balls only. | ? |
-| `src/client/Fall/Drop.luau` | 507 | Fall/Drop: the brain of YOUR fall. Listens to Fall/Balls signals and GameEvent "Slam", and drives the | ? |
-| `src/client/Fall/Fx.luau` | 351 | Fall/Fx: the screen and world effects of YOUR fall (style.md "Fall visual effects", Theme.Fall). | ? |
-| `src/client/Fall/Tally.luau` | 355 | Fall/Tally: the live tally (top centre, rolls like a ticket counter), the hits ticker under it, and the | ? |
-| `src/client/FallMath.luau` | 155 | FallMath: PURE helpers for the fall feedback and HUD (no services, no Instances). QA can require it headlessly. | ? |
-| `src/client/FloorBuy.luau` | 347 | FloorBuy (client): buying floors with Tickets (GDD rev 8 §4; owner playtest #2). The client only sends the intent; | ? |
-| `src/client/Goals.luau` | 588 | Goals (client): the GOALS board, one clear place for every quest and milestone (GDD rev 8 §13.1; style.md "Goals | ? |
-| `src/client/HeightMap.luau` | 403 | HeightMap (client): the tower at a glance on the right side of the screen (GDD rev 8 §9; style.md "Height map HUD"). | ? |
-| `src/client/Home.luau` | 238 | Home (client): the trip back to the Ball Pile (contract §1.6). The server PivotTos your character to | ? |
-| `src/client/Hud.luau` | 739 | Hud: the always-on HUD (mobile first; built on Kit Widgets/Feedback and lib/HudKit). | ? |
-| `src/client/Invite.luau` | 139 | Invite (client): invite friends (GDD §18, contract-monetization §3, §6). | ? |
-| `src/client/Machine.luau` | 514 | Machine (client): moves the shared Jackpot Bin from Motion.cupX every frame (drift in machine time + the jackpot | ? |
-| `src/client/Main.client.luau` | 8 | Mega Ball Drop client bootstrap: everything lives in modules (App wires them, each Start under pcall). | ? |
-| `src/client/Rail.luau` | 457 | Rail (client): drives YOUR character along the Drop Rail of your deck (both ends: the server starts you at the end you | ? |
-| `src/client/Rings.luau` | 561 | Rings (client): renders the 10 moving gem rings from Shared/Motion every frame (contract §1.2-§1.3, style "Gem rings"). | ? |
-| `src/client/Slide.luau` | 282 | Slide (client): the ride down the east-tower spiral after your drop (decisions.md, owner's slide note). | ? |
-| `src/client/SpeedFeel.luau` | 113 | SpeedFeel (client): makes the Speed stat FEEL fast (GDD rev 8 §6; QA-30). Reads your Humanoid's WalkSpeed (set by | ? |
-| `src/client/Stations.luau` | 288 | Stations (client): the AFK training yard (contract §1.8). The world's TrainPrompt (or the TRAIN button here) starts | ? |
-| `src/client/Store.luau` | 690 | Store (client): the ROBUX store (contract-monetization §6, GDD §17). Separate from the Ticket SHOP. | ? |
-| `src/client/Supersize.luau` | 256 | Supersize (client): the prestige panel (contract §1.11, GDD §10). Opens from the Supersize Pad prompt | ? |
-| `src/client/Tags.luau` | 117 | Tags (client): one small overhead tag per player (build rating gap 4), drawn by every client for everyone. | ? |
-| `src/client/Tools.luau` | 598 | Tools (client): the pass tools (contract-monetization §3, §4, §6; GDD §17). | ? |
-| `src/client/Tooltip.luau` | 207 | Tooltip (client): hover (PC) and tap (mobile) descriptions that STAY until the pointer leaves or the player taps | ? |
-| `src/client/Tutorial.luau` | 525 | Tutorial: the intro card, the always-visible objective line, floating world arrows and the DROP button's | ? |
-| `src/client/Upgrades.luau` | 249 | Upgrades: the upgrade panel (Ball Value, Peg Bonus, Bin Power, Ring Reach). Opens from the HUD UPGRADES button or the Upgrade Booth prompt ( | ? |
-| `src/client/WorldBoards.luau` | 189 | WorldBoards (client): the plaza leaderboard wall (build rating gap 4). Three all-time top 10 columns on the | ? |
+| `src/client/Abilities.luau` | 376 | Kit Shop tabs plus ability cards with descriptions and the HUD ability button | Adaptable |
+| `src/client/App.luau` | 221 | Client wiring; each module Start under pcall | Adaptable |
+| `src/client/Carry.luau` | 368 | Overhead carry pose and stack for every player | Adaptable |
+| `src/client/Cosmetics.luau` | 336 | Skins and trails on every player's dropped balls | Adaptable |
+| `src/client/Ctx.luau` | 203 | Shared client context | Game-specific |
+| `src/client/DailyStrip.luau` | 260 | Daily streak panel | Adaptable |
+| `src/client/Elements.luau` | 492 | Element hit animations and effects | Adaptable |
+| `src/client/Environment.luau` | 709 | Environment by camera height: clouds, darkening sky, stars, moon (client-side) | Adaptable |
+| `src/client/Events.luau` | 513 | Server-event chips, banners and countdowns from workspace attributes | Adaptable |
+| `src/client/Fall/Audio.luau` | 159 | Fall sounds: pitch-climbing plink chain, combo chimes, bin chords (silent-safe) | Adaptable |
+| `src/client/Fall/Balls.luau` | 610 | Replays every player's balls from server path events; jackpot freeze | Adaptable |
+| `src/client/Fall/Camera.luau` | 238 | Swarm-framing fall camera | Adaptable |
+| `src/client/Fall/Drop.luau` | 507 | Fall director: rungs, last rows, slam, jackpot sequence | Adaptable |
+| `src/client/Fall/Fx.luau` | 351 | Screen juice: vignette stages, flashes, sparks, shake, freeze, speed lines | Adaptable |
+| `src/client/Fall/Tally.luau` | 355 | Live ticket-counter tally, hits ticker and slam card | Adaptable |
+| `src/client/FallMath.luau` | 155 | Pure helpers for fall feedback (testable) | Adaptable |
+| `src/client/FloorBuy.luau` | 347 | Floor gates and buy prompts | Adaptable |
+| `src/client/Goals.luau` | 588 | GOALS panel: quests, streak, milestones with rewards and CLAIM | Adaptable |
+| `src/client/HeightMap.luau` | 403 | Right-edge progress map: floors, locks and costs, you and other players | Adaptable |
+| `src/client/Home.luau` | 238 | Return-home flow and SKIP | Game-specific |
+| `src/client/Hud.luau` | 739 | Always-on HUD on Kit Widgets / HudKit | Adaptable |
+| `src/client/Invite.luau` | 139 | Invite button (SocialService) and reward toasts | Adaptable |
+| `src/client/Machine.luau` | 514 | Moving jackpot cup, bin labels, dash siren | Game-specific |
+| `src/client/Main.client.luau` | 8 | Client bootstrap | Game-specific |
+| `src/client/Rail.luau` | 457 | Moving rail that never stops, sweep-band preview, home marker | Adaptable |
+| `src/client/Rings.luau` | 561 | Moving gem rings and lane markers | Adaptable |
+| `src/client/Slide.luau` | 282 | Slide ride down with speed lines | Adaptable |
+| `src/client/SpeedFeel.luau` | 113 | Makes the Speed stat felt: dust, speed lines, FOV | Adaptable |
+| `src/client/Stations.luau` | 288 | AFK station UI and poses | Adaptable |
+| `src/client/Store.luau` | 690 | Robux store panel | Adaptable |
+| `src/client/Supersize.luau` | 256 | Prestige panel | Adaptable |
+| `src/client/Tags.luau` | 117 | Overhead player tags | Adaptable |
+| `src/client/Tools.luau` | 598 | Pass tools client side (coils, carpet) | Adaptable |
+| `src/client/Tooltip.luau` | 207 | Hover / tap tooltips that stay until dismissed | Adaptable |
+| `src/client/Tutorial.luau` | 525 | Intro card, objective line, world arrows | Adaptable |
+| `src/client/Upgrades.luau` | 249 | Upgrade panel now → next, BUY MAX | Adaptable |
+| `src/client/WorldBoards.luau` | 189 | Plaza leaderboard wall (3 top 10 columns) | Adaptable |
 
 ## Server bootstrap
 
 | Element | Lines | What it does | Reuse |
 |---|---|---|---|
-| `src/server/Main.server.luau` | 7 | Mega Ball Drop server bootstrap: build the world, then start the game (contract §7). | ? |
+| `src/server/Main.server.luau` | 7 | Server bootstrap | Game-specific |
 
 ## Audio assets (group-owned, reusable by ID)
 
@@ -164,10 +164,10 @@ Paths are relative to the game folder.
 | Siren | 85752112226465 |
 | RingPass | 128528933853601 |
 | FloorUnlock | 89586449532942 |
-| JumpPad | 85300075794000 |
+| JumpPad (unused) | 85300075794000 |
 | Treadmill | 120784592826658 |
 | Lift | 71407231379675 |
-| JumpingJack | 88775139893330 |
+| JumpingJack (unused) | 88775139893330 |
 | AbilityActivate | 137226921688887 |
 | FeverStart | 118901304895829 |
 | GoldenHourStart | 101911481544661 |
