@@ -127,7 +127,7 @@ local function standIn(k: number, parent: Instance): Model
 		seg.CastShadow = false
 		seg.Material = gem.Material
 		seg.Color = gem.Color
-		seg.Transparency = Theme.RingRestTransparency or 0.25
+		seg.Transparency = 0 -- solid: the cabinet's Glass front hides any semi-transparent part behind it
 		seg.Size = Vector3.new((p1 - p0).Magnitude + R.Tube * 0.6, R.Tube, R.Depth or 1)
 		local mid = (p0 + p1) / 2
 		seg.CFrame = CFrame.new(0, y, Ctx.BoardZ) * CFrame.new(mid) * CFrame.Angles(0, 0, math.atan2(p1.Y - p0.Y, p1.X - p0.X))
@@ -171,6 +171,13 @@ local function adopt(k: number, model: Instance)
 	local list = model:GetDescendants()
 	for _, d in list do
 		if d:IsA("BasePart") then
+			-- Roblox never draws a semi-transparent part behind a Glass-material part, and the cabinet's front pane is
+			-- Glass: a ring at its 0.25 "rest" transparency vanished from every view. The gem body is drawn solid.
+			if d ~= primary and (d.Name == "Segment" or d.Name == "Inner") then
+				d.Transparency = 0
+				d.LocalTransparencyModifier = 0
+				d.CastShadow = false
+			end
 			table.insert(parts, { part = d, offset = pivot:ToObjectSpace(d.CFrame), size = d.Size, transparency = d.Transparency })
 		end
 	end

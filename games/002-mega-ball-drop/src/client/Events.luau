@@ -25,6 +25,7 @@ local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Audio = require(script.Parent.Fall.Audio)
 local Fx = require(script.Parent.Fall.Fx)
+local Tooltip = require(script.Parent.Tooltip)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
@@ -57,6 +58,9 @@ local feverOn = false
 local strobeAt = 0
 local strobeFlip = false
 local lastHype = -1
+local BANNER_SECONDS = 5 -- owner playtest #2: event banners stay on screen long enough to read
+type Chip = { button: TextButton, label: TextLabel }
+local chips: { [string]: Chip } = {}
 
 local function attr(name: string): any
 	return workspace:GetAttribute(name)
@@ -101,6 +105,26 @@ end
 
 local function evName(kind: string?): string
 	return string.upper(evWords(kind).Name or "")
+end
+
+-- The full description of an event (Content.Events[k].Desc when the narrative adds one, else its start line).
+local function evDesc(kind: string?): string
+	local w = evWords(kind)
+	return w.Desc or w.Start or ""
+end
+
+local function feverName(): string
+	return (string.gsub(FallMath.fill(Content.Hud.FeverLeft, ""), "%s+$", ""))
+end
+
+local function ringSlowName(): string
+	local n = Content.ShopItems and Content.ShopItems.ability_ringslow
+	return string.upper(if type(n) == "string" then n else "")
+end
+
+local function ringSlowDesc(): string
+	local d = Content.AbilityDesc and Content.AbilityDesc.ability_ringslow
+	return if type(d) == "string" then d else ""
 end
 
 local function nextKind(kind: string): string
@@ -154,7 +178,8 @@ local function eventStep(now: number)
 		Ctx.emit("ServerEvent", active)
 		if active then
 			local color = EVENT_COLOR[active] or Theme.Colors.Gold
-			Feedback.banner(evWords(active).Start or evName(active), color, 2.8)
+			local w = evWords(active)
+			Feedback.banner(w.Start or evName(active), color, BANNER_SECONDS, w.Desc)
 			if active == "GoldenHour" then
 				Audio.play("GoldenHourStart", 1, 0.7)
 			else
@@ -211,7 +236,7 @@ local function feverStep(now: number)
 		feverOn = on
 		setGrade()
 		if on then
-			Feedback.banner(Content.Announce.FeverStart, Theme.Colors.Pink, 2.4)
+			Feedback.banner(Content.Announce.FeverStart, Theme.Colors.Pink, BANNER_SECONDS)
 			Audio.play("FeverStart", 1, 0.8)
 			pcall(Sfx.SetMusic, { speed = 1.08, fade = 0.5 })
 			local gui = Fx.screen
@@ -235,6 +260,28 @@ local function feverStep(now: number)
 		strobeAt = os.clock()
 		strobeFlip = not strobeFlip
 		Fx.edgeFlash(if strobeFlip then Theme.Colors.Pink else Theme.Colors.Gold, 0.85, 0.2)
+	end
+end
+
+-- Persistent effect chips: one small icon per running server-wide effect, each with its hover/tap description.
+local function chipsStep(now: number)
+	local ev = chips.Event
+	if ev then
+		ev.button.Visible = activeKind ~= nil
+		if activeKind then
+			local color = EVENT_COLOR[activeKind] or Theme.Colors.Gold
+			ev.label.Text = evName(activeKind)
+			ev.button.BackgroundColor3 = color:Lerp(Theme.Colors.Backboard, 0.35)
+		end
+	end
+	local fc = chips.Fever
+	if fc then
+		fc.button.Visible = feverOn
+	end
+	local rs = chips.RingSlow
+	if rs then
+		local from, untilT = attr("SlowFrom"), attr("SlowUntil")
+		rs.button.Visible = type(from) == "number" and type(untilT) == "number" and now >= from and now < untilT
 	end
 end
 
@@ -343,6 +390,77 @@ function Events.Start()
 	local fl = timer(y0 + 60)
 	fl.TextColor3 = Theme.Colors.Pink
 	feverLabel = fl
+	-- Hover / tap the event pill: what the running (or next) event does.
+	Tooltip.attach(pill, function()
+		local kind = activeKind or attr("EventKind")
+		if type(kind) ~= "string" then
+			return nil, nil
+		end
+		return evWords(kind).Name, evDesc(kind)
+	end)
+
+	-- Effect chips (right edge, under the FEVER timer): stay while the effect runs.
+	local tray = Instance.new("Frame")
+	tray.Name = "EffectChips"
+	tray.BackgroundTransparency = 1
+	tray.AnchorPoint = Vector2.new(1, 0)
+	tray.Position = UDim2.new(1, -12, 0, y0 + 90)
+	tray.Size = UDim2.fromOffset(250, UI.MinTouch)
+	local lay = Instance.new("UIListLayout")
+	lay.FillDirection = Enum.FillDirection.Horizontal
+	lay.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	lay.SortOrder = Enum.SortOrder.LayoutOrder
+	lay.Padding = UDim.new(0, 6)
+	lay.Parent = tray
+	tray.Parent = gui
+	local function chip(id: string, order: number, text: string, color: Color3, get: () -> (string?, string?))
+		local b = Instance.new("TextButton")
+		b.Name = "Chip_" .. id
+		b.AutoButtonColor = false
+		b.Text = ""
+		b.LayoutOrder = order
+		b.Size = UDim2.fromOffset(0, UI.MinTouch)
+		b.AutomaticSize = Enum.AutomaticSize.X
+		b.BackgroundColor3 = color:Lerp(Theme.Colors.Backboard, 0.35)
+		b.BackgroundTransparency = 0.1
+		b.Visible = false
+		HudKit.corner(b, UI.MinTouch // 2)
+		local st = HudKit.stroke(b, color, 2, 0)
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 12)
+		pad.PaddingRight = UDim.new(0, 12)
+		pad.Parent = b
+		local l = Instance.new("TextLabel")
+		l.Name = "Text"
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(0, 1)
+		l.AutomaticSize = Enum.AutomaticSize.X
+		l.Font = UI.Font
+		l.TextSize = UI.TextSizes.Small
+		l.TextColor3 = Theme.Colors.Flash
+		l.Text = text
+		local ts = Instance.new("UIStroke")
+		ts.Color = UI.TextStroke
+		ts.Thickness = 1.5
+		ts.Parent = l
+		l.Parent = b
+		b.Parent = tray
+		Tooltip.attach(b, get)
+		chips[id] = { button = b, label = l }
+	end
+	chip("Event", 1, "", Theme.Colors.Gold, function()
+		if not activeKind then
+			return nil, nil
+		end
+		return evWords(activeKind).Name, evDesc(activeKind)
+	end)
+	chip("Fever", 2, feverName(), Theme.Colors.Pink, function()
+		return feverName(), Content.Announce.FeverStart
+	end)
+	chip("RingSlow", 3, ringSlowName(), Theme.Colors.Peg, function()
+		return ringSlowName(), ringSlowDesc()
+	end)
 
 	-- Hype bar under the Tickets counter
 	local bar, setBar = HudKit.bar(gui, {
@@ -370,7 +488,7 @@ function Events.Start()
 		end
 		local n = tonumber(p.count) or 0
 		local color = EVENT_COLOR[p.kind] or Theme.Colors.Gold
-		Feedback.banner(string.format(evWords(p.kind).Result or "%s", Format.commas(n)), color, 3, evName(p.kind))
+		Feedback.banner(string.format(evWords(p.kind).Result or "%s", Format.commas(n)), color, BANNER_SECONDS, evName(p.kind))
 		Audio.play("CoinRoll", 1, 0.5)
 	end)
 	Ctx.on("Fx:Supersize", function(p: any)
@@ -386,6 +504,7 @@ function Events.Start()
 		if acc >= 0.2 then
 			acc = 0
 			eventStep(now)
+			chipsStep(now)
 			hypeStep()
 		end
 	end)

@@ -35,6 +35,9 @@ local Climb = {}
 -- every short invisible barrier on the stairs is this tall: above the Jump Coil's 10.8-stud jump with margin
 local BARRIER_H = 16
 Climb.BarrierHeight = BARRIER_H
+-- the divider barrier's depth (perpendicular to the flight): low edge ~5 above the tread line, end corner >= 8 above
+-- the landing it leans over
+local DIVIDER_H = 9
 
 local function model(name: string): Model
 	local m = Instance.new("Model")
@@ -82,13 +85,22 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 		local b = Vector3.new(f.x, f.y0 + f.rise, z1)
 		local str = Mk.beam(flights, "Stringer", a, b, LW, 2.2, ST.Landing, M.Default, false)
 		str.CastShadow = true
-		-- the divider-side balustrade (solid: nobody drops onto the flight beside it)
+		-- the divider-side balustrade (solid: nobody drops onto the flight beside it). A sloped box's top end face
+		-- leans forward by h * tan(slope) past its end, so the rail stops that much short: nothing pokes out onto
+		-- the landing where players turn the corner (owner playtest #2: "invisible wall at the corner").
+		local tanA = f.rise / f.run
+		local slope = (b - a).Unit
 		local xr = xDiv - sx * (if f.lane == "I" then 0.25 else -0.25)
-		Mk.beam(flights, "Balustrade", a + Vector3.new(xr - f.x, 3, 0), b + Vector3.new(xr - f.x, 3, 0), 0.5, 2.6, ST.Rail, M.Metal, true)
-		-- an invisible wall over the divider, BARRIER_H above this flight's tread line, so a coil jump (10.8) can't hop
-		-- between the two lanes of a module and skip the climb
+		local balH = 2.6
+		local bBal = b - slope * (balH * tanA)
+		Mk.beam(flights, "Balustrade", a + Vector3.new(xr - f.x, 3, 0), bBal + Vector3.new(xr - f.x, 3, 0), 0.5, balH, ST.Rail, M.Metal, true)
+		-- an invisible wall over the divider so a coil jump (10.8) can't hop between the two lanes of a module. Its top
+		-- runs BARRIER_H above the tread line and it is only DIVIDER_H deep (bottom ~5 above the line, just over the
+		-- balustrade), so the corner of its sloped end hangs >= 8 studs over the landing: never in a walker's way.
+		-- (rev 4 made it BARRIER_H + 2 deep: its end face swept 10 studs across every turn and deck landing at
+		-- 1.4 studs up, the invisible wall the owner had to jump over at every corner.)
 		local dx = Vector3.new(xDiv - f.x, BARRIER_H, 0)
-		invisible(Mk.beam(flights, "Barrier", a + dx, b + dx, 0.5, BARRIER_H + 2, ST.Rail, M.Default, true))
+		invisible(Mk.beam(flights, "Barrier", a + dx, b + dx, 0.5, DIVIDER_H, ST.Rail, M.Default, true))
 	end
 
 	-- landings

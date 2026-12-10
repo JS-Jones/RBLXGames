@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Audio = require(script.Parent.Fall.Audio)
+local Tooltip = require(script.Parent.Tooltip)
 local KitUI = Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI")
 local KitClient = require(KitUI:WaitForChild("Client")) :: any
 local KitShop = require(KitUI:WaitForChild("Shop")) :: any
@@ -55,6 +56,11 @@ local function abilityName(id: string?): string
 	end
 	local n = Content.ShopItems[key(id)]
 	return if type(n) == "string" then n else Content.Buttons.Ability
+end
+
+local function abilityDesc(id: string?): string?
+	local d = id and (Content.AbilityDesc or {})[key(id)]
+	return if type(d) == "string" then d else nil
 end
 
 local function equipped(): string?
@@ -115,7 +121,9 @@ local function refreshButton()
 	wasReady = ready
 end
 
-local function buffBanner(fmt: string, p: any)
+local BANNER_SECONDS = 5 -- owner playtest #2: server-wide banners stay long enough to read
+
+local function buffBanner(fmt: string, p: any, abilityId: string)
 	if type(p) ~= "table" then
 		return
 	end
@@ -123,7 +131,12 @@ local function buffBanner(fmt: string, p: any)
 	if you then
 		return -- your own use already got its banner from GameEvent Ability
 	end
-	Feedback.banner(FallMath.fill(fmt, Format.name(tostring(p.name or ""), 12)), Theme.Abilities and Theme.Abilities.Header or Theme.Colors.Violet, 2.2)
+	Feedback.banner(
+		FallMath.fill(fmt, Format.name(tostring(p.name or ""), 12)),
+		Theme.Abilities and Theme.Abilities.Header or Theme.Colors.Violet,
+		BANNER_SECONDS,
+		abilityDesc(abilityId)
+	)
 	Audio.play("AbilityActivate", 1, 0.6)
 end
 
@@ -188,6 +201,14 @@ function Abilities.Start()
 	b.Activated:Connect(use)
 	b.Parent = gui
 	button = b
+	-- Hover (PC) / tap (mobile): the equipped ability's full description, until the pointer leaves or a tap elsewhere.
+	Tooltip.attach(b, function()
+		local id = equipped()
+		if not id then
+			return nil, nil
+		end
+		return abilityName(id), abilityDesc(id)
+	end)
 
 	ContextActionService:BindAction("MBDAbility", function(_name, state, _input)
 		if state == Enum.UserInputState.Begin and equipped() then
@@ -216,7 +237,7 @@ function Abilities.Start()
 		end
 		if p.state == "used" then
 			local words = Content.AbilityUsed[key(p.id)]
-			Feedback.banner(if type(words) == "string" then words else abilityName(p.id), Theme.Colors.Violet, 1.8)
+			Feedback.banner(if type(words) == "string" then words else abilityName(p.id), Theme.Colors.Violet, 3.5, abilityDesc(p.id))
 			Audio.play("AbilityActivate", 1, 0.7)
 			local btn = button
 			if btn then
@@ -231,10 +252,10 @@ function Abilities.Start()
 		end
 	end)
 	Ctx.on("Fx:RingSlow", function(p: any)
-		buffBanner(Content.Announce.RingSlow, p)
+		buffBanner(Content.Announce.RingSlow, p, "ab_ringslow")
 	end)
 	Ctx.on("Fx:HypeSpark", function(p: any)
-		buffBanner(Content.Announce.HypeSpark, p)
+		buffBanner(Content.Announce.HypeSpark, p, "ab_hypespark")
 	end)
 	Ctx.on("RingSlow", function(on: boolean)
 		if not on then
