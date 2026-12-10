@@ -3,9 +3,9 @@
 - **Hook:** Carry a GIANT stack up a 10-floor ball tower, pour it through moving gem rings, and buy your way to the top.
 - **Goal:** reach **Star Summit** (floor 10). Floors are **bought with Tickets**, in order, kept forever.
 - **Core loop:** walk into the Ball Pile (auto pick-up, both arms overhead) → climb either staircase (no invisible
-  walls, never a forced jump) → the Drop Rail carries you at 10 studs/s and **never stops** → hold DROP: **1 ball per
-  0.1 s**, the moving rail sweeps the pour across the board → rings, pegs and floor elements → slam → slide down
-  (+XP) or SKIP. **Skill:** start the sweep so it crosses the ring lane markers.
+  walls, never a forced jump) → the Drop Rail carries you at 10 studs/s and **never stops** → hold DROP: **16 balls,
+  1 per 0.1 s** (a 1.6 s, 16-stud sweep) → rings, pegs and floor elements → slam → slide down
+  (+XP) or SKIP. **Skill:** the **HOME RING** (under your deck) counts ×2; start the pour when the sweep band covers its marker (aimed ≈ 1.47×). Sent down at the slam or 8 s after the pour.
 - **Floors (cost / × / ring / new element):** Tippy Toes free ×1 Golden pegs · Treetops 1K ×2 Emerald · Rooftop Rush
   15K ×3 Ruby Bumpers · Cloud Hopper 200K ×5 Obsidian Spinners · Cloud Nine 2.5M ×8 Diamond Bounce Pads · Jet Stream
   30M ×12 Sapphire Gold Pegs · Thin Air 400M ×18 Amethyst Splitters · Edge of the Sky 6B ×27 Moonstone Portals ·
@@ -16,7 +16,7 @@
 - **Environment:** sunny plaza and trees → rooftops → **clouds drift past at floors 4-5** → wind and jets (6) → **sky
   darkens from floor 7** → indigo and first stars (8) → **black starry space, moon, planets (9-10)**. Client-side by camera height.
 - **Rings:** opaque neon Ø 9, distinct speeds 3.0, 4.2 … 13.8 studs/s; ×(1 + rings threaded); ≥ 1 = gold.
-  Jackpot: one roll per drop p = min(0.08, 0.02 × n); the cup DASHES to catch it; ×1,000.
+  Home ring counts 2. Jackpot: one roll per drop p = min(0.08, 0.02 × n); the cup DASHES to catch it; ×1,000.
 - **Per ball:** `(BallValue + elementPoints × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`.
 - **Training (no Jump):** Strength = balls L + floor(L²/40); Speed = WalkSpeed 16 + 1/lvl to 26, then +0.5/lvl, cap 56
   (dust, speed lines, FOV whoosh). XP 20 × L^1.15 from climbing, the slide and AFK Treadmills / Weight Benches.

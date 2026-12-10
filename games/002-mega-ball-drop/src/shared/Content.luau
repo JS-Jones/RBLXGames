@@ -104,6 +104,8 @@ Content.Hud = {
 	Hype = "HYPE %d%%", -- %d = percent full
 	Jump = "Jump %d", -- rev 4, %d = level
 	JumpFloors = "Jump %d floors", -- rev 4, %d = floors per Super Jump
+	SweepBand = "YOUR POUR", -- rev 8b: label on the predicted 16-stud sweep band
+	HomeMarker = "HOME x2", -- rev 8b: label on the home ring's lane marker
 	Weight = "x%s", -- rev 4, %s = ball weight badge ("1.2K")
 	RingMult = "x%d", -- rev 4, %d = 1 + rings threaded (gold ball badge)
 	AbilityReady = "READY",
@@ -129,6 +131,7 @@ Content.Onboarding = {
 	ClimbLow = "Climb to LOW!",
 	PourOnRing = "Pour when your line glows on a ring!",
 	SweepTip = "Start pouring so your sweep crosses the ring markers!", -- rev 8
+	HomeRingTip = "Pour when the band covers your HOME RING: x2!", -- rev 8b
 	UnlockTreetops = "Unlock TREETOPS!", -- rev 8
 	SpendJackpotMax = "Spend your jackpot! Try BUY MAX!",
 	TrainYard = "Train here while you rest!",
@@ -148,6 +151,7 @@ Content.Fall = {
 	GoldShotMissed = "Gold shot missed the ring!", -- rev 4: the first LINED UP ball missed
 	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
+	HomeRing = "HOME RING x2!", -- rev 8b: a ball threads the ring under your deck
 	CupComing = "THE CUP IS COMING!", -- rev 4b jackpot dash (everyone sees it)
 	Ring = "%s! x%d", -- rev 4, %s = ring name upper case ("EMERALD"), %d = 1 + rings threaded
 	Split = "SPLIT! x%s", -- rev 4 Mega Split, %s = new weight
@@ -444,13 +448,13 @@ Content.HeightMap = {
 Content.Elements = {
 	peg = { Name = "Pegs", Tip = "Every hit pays Peg Value." },
 	bumper = { Name = "Bumpers", Tip = "BUMPERS kick balls away! +3 per hit." },
-	spinner = { Name = "Spinners", Tip = "SPINNERS fling balls sideways! +2 per hit." },
+	spinner = { Name = "Spinners", Tip = "SPINNERS whirl balls off sideways! +2 per hit." },
 	pad = { Name = "Bounce Pads", Tip = "BOUNCE PADS launch balls up for more hits! +2." },
 	gold = { Name = "Gold Pegs", Tip = "GOLD PEGS pay big! +5 per hit." },
 	splitter = { Name = "Splitters", Tip = "SPLITTERS turn one ball into TWO!" },
 	portal = { Name = "Portals", Tip = "Orange in, blue out! +4 per warp." },
 	comet = { Name = "Comet Pegs", Tip = "COMET PEGS: +3, and that ball is worth 1.5x!" },
-	vortex = { Name = "Vortex", Tip = "The VORTEX swirls balls around! +10." },
+	vortex = { Name = "Vortex", Tip = "The VORTEX holds a ball, spins it, then drops it! +10." },
 	Pop = "+%s", -- %s = points (x PegValue, formatted)
 	Split = "SPLIT!",
 	Warp = "WARP!",

@@ -24,15 +24,15 @@ Every number is in the balance table (§14) and `src/shared/Config.luau`. QA tun
 |---|---|
 | Stairs | **No invisible walls, never a forced jump**, continuous flights and landings to the top (owner) |
 | Walking climb to the newest floor you can afford (typical Speed then) | ≤ 12 s |
-| Trip with the slide / with SKIP | Low 17-24 s / 9-12 s; At the Top 38-48 s / 25-32 s |
+| Trip with the slide / with SKIP (rev 8b: sent down at the slam or 8 s after the pour ends, whichever first) | Low 17-24 s / 11-15 s; Star Summit 40-50 s / 24-30 s |
 | Fresh account: 1st / 10th / 20th upgrade | trip 1 / ≤ 3 min / ≤ 8 min |
 | Floor purchases, first run (no Supersize) | F2 1-2 min, F3 2-4, F4 4-7, F5 8-12, F6 16-24, F7 35-50 min |
 | With Supersize and AFK | F8 ~1.5 h, F9 ~2-2.5 h, **the Top 2.5-4 h** of play |
 | First Supersize | 35-50 min |
-| Aimed vs unaimed pours (same floor and stack): Tickets per drop | aimed ≥ 1.3× |
-| Jackpots per drop from your highest floor (balls ≥ 24) | 1 in 15-40 |
+| Aimed (sweep over the HOME RING) vs unaimed pours, same floor and stack: Tickets per drop | ≈ 1.47× (band 1.3-1.6×) |
+| Jackpots per drop from your highest floor (balls ≥ 16) | 1 in 15-40 |
 | Something new (level, milestone, floor, upgrade, ability, FEVER, quest) | longest gap ≤ 75 s, median ≤ 40 s |
-| Live representative balls per server | ≤ 120 |
+| Live representative balls per server | ≤ 200 |
 
 ## 3. Loops
 - **Trip:** walk into the **Ball Pile** → the stack jumps onto your head → climb either staircase to any floor you
@@ -84,15 +84,18 @@ overhead pose; up to 6 balls shown, then "×N". The carried top ball wears your 
 **5.2 Climb.** Two identical straight staircases, one each side, 35°, 10 wide, a landing at every floor. **No
 invisible walls; no corner lip or collision box may stop walking** (owner bug). Each stud climbed while carrying
 trains Strength and Speed (§6). Each landing shows its floor's name sign; locked decks show their gate.
-**5.3 Drop Rail and the pour (rev 8, owner: the rail keeps moving).** On an owned deck the rail carries you
-ping-pong across the board at **10 studs/s** (an 11 s leg) and **never stops**, also while you pour. Hold DROP
-(mobile button, hold E / click, R2): **one ball every 0.1 s** from the rail's current x, so a pour of M balls sweeps
-**1 stud per ball** (24 balls = a 24-stud sweep). Release pauses the pour. AFK: auto-pour after 20 s on the rail.
-**The skill:** the drop line shows your entry point; **lane markers** on the rail edge show where each ring below
-you will be when your ball gets there (in each ring's gem colour, kept from rev 4). Start the pour so the sweep
-crosses the markers, and pour in the rail direction that moves *with* a ring to stay on it longer.
-**5.4 Unlimited balls.** Carrying N pours M = min(N, 24) balls; each carries weight w (the first N mod M get +1),
-shown as a "×w" badge. Every payout × w. Pour ≤ 2.4 s at any N.
+**5.3 Drop Rail and the pour (rev 8b, advisor #6).** On an owned deck the rail carries you ping-pong across the
+board at **10 studs/s** and **never stops**, also while you pour. Hold DROP (mobile button, hold E / click, R2):
+**one ball every 0.1 s**; every pour is **16 balls** (reps, §5.4), so it takes **1.6 s and sweeps 16 studs**.
+Release pauses the pour. AFK: auto-pour after 20 s on the rail.
+**The skill: the HOME RING ×2.** The ring hanging directly under your deck (floor k's ring) is your **home ring**:
+balls that thread it count it **double** (it adds 2 to n instead of 1). The rail shows each ring's lane marker (gem
+colour); the home marker is bigger, and next to it a translucent **16-stud sweep band** predicts where your pour
+would land if you started now. Start pouring when the band covers the home marker and ride it. Target: aimed ≈ 1.47×.
+**After the pour** you're sent down (slide, or SKIP) at the slam or **8 s after the pour ends**, whichever comes
+first; the slam still credits wherever you are, and the fall camera still plays.
+**5.4 Unlimited balls.** Carrying N pours M = min(N, 16) balls (rev 8b); each carries weight w (the first N mod M get +1),
+shown as a "×w" badge. Every payout × w. Pour ≤ 1.6 s at any N.
 **5.5 Payout per ball.**
 `pay = (BallValue + elementPoints × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`
 `elementPoints` = the sum of points from every peg and element hit (§8). Credited at the slam. Jackpot §7.
@@ -132,7 +135,7 @@ shown as a "×w" badge. Every payout × w. Pour ≤ 2.4 s at any N.
 | 3 | Ruby | 5.4 | 8 | Moonstone | 11.4 |
 | 4 | Obsidian | 6.6 | 9 | Stardust | 12.6 |
 | 5 | Diamond | 7.8 | 10 | Rainbow | 13.8 |
-- **Rings stack:** each ring a ball threads → ×(1 + n). ≥ 1 ring = **gold** ball (sparkle in the last gem's
+- **Rings stack:** each ring a ball threads adds 1 to n (**the home ring adds 2**, §5.3) → ×(1 + n). ≥ 1 ring = **gold** ball (sparkle in the last gem's
   colour), "EMERALD! ×3" pop and a gem chime rising per ring.
 - **Jackpot Bin (×1,000):** a neon cup drifting along the bottom at 2.4 studs/s. One roll per drop at drop open:
   `p = min(0.08, 0.02 × n)` (n = most rings on one ball; Golden Hour and Lucky Cup ×2, boosted cap 0.16). The cup
@@ -146,13 +149,13 @@ move), have a bold distinct shape and colour, and each hit pops its points.
 |---|---|---|---|---|---|
 | Peg | 1 | small cylinder | normal bounce | 1 | pentatonic plink chain |
 | **Bumper** | 3 | fat red cylinder with a white ring | kicks the ball away at 30 studs/s, flashes | 3 | "boing" |
-| **Spinner** | 4 | a 6-stud bar rotating 180°/s on a pin | flings the ball sideways in its spin direction | 2 | whirr-tick |
+| **Spinner** | 4 | a spinning pinwheel (visual only) around a static round collider | a scripted tangential fling (12 studs/s sideways in the spin direction) | 2 | whirr-tick |
 | **Bounce Pad** | 5 | angled green wedge with a spring | launches the ball up-and-sideways (20 studs/s up) for extra hits | 2 | spring "sproing" |
 | **Gold Peg** | 6 | gold neon cylinder, sparkle | normal bounce, big points | 5 | bright coin "ting" |
 | **Splitter** | 7 | blue diamond wedge | **once per ball: splits it into 2 balls, each keeping w** (doubling that ball's value); at the server cap it doubles w instead | 0 (+1 ball) | glassy "pop-pop" |
 | **Portal** | 8 | an orange ring and a blue ring in the same shaft | enter orange → exit blue (same speed, a different column) | 4 | warp "vwoom" |
 | **Comet Peg** | 9 | white star-shaped peg with a trail | once per ball: that ball's value ×1.5 | 3 | shimmering chime |
-| **Vortex** | 10 | a swirling purple disc (one per shaft, slow drift) | captures the ball, swirls it 0.8 s, releases it downward | 10 | rising swirl whoosh |
+| **Vortex** | 10 | a swirling purple disc at a fixed spot (static collider) | holds the ball at its centre 0.8 s (it spins in place), then drops it straight down | 10 | rising swirl whoosh |
 Readability: a floor's new element is introduced with a one-time tooltip on first unlock ("BUMPERS: kick balls,
 +3 each!"). Splitter children count as rep balls for the 120 cap; Mega Split doublings and Splitters stack (w cap
 ×64 per ball from Mega Split; splitters add balls, max one split per ball).
@@ -239,7 +242,9 @@ abilities, Best Drop, streak.** Tickets and XP ×(1 + 0.5 × S). Bigger carried 
 | Bins (base) | 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5 | Aiming matters; shown × BinPower |
 | Floor costs | 0 / 1K / 15K / 200K / 2.5M / 30M / 400M / 6B / 100B / 2T | Sim: F2 1.5, F3 2.7, F4 4.6, F5 8.6, F6 19, F7 42 min first run |
 | Floor × | 1 / 2 / 3 / 5 / 8 / 12 / 18 / 27 / 40 / 60 | Each floor clearly better |
-| Rail / pour | 10 studs/s, never stops / 1 ball per 0.1 s | Sweep = 1 stud per ball |
+| Rail / pour | 10 studs/s, never stops / 1 ball per 0.1 s, 16 reps | 1.6 s, 16-stud sweep |
+| Home ring | ring under your deck counts 2 rings | Aimed ≈ 1.47× unaimed |
+| Send-down | at the slam or pour end + 8 s | Long falls don't stall trips |
 | Rings | Ø 9, speeds 3.0 + 1.2(k−1), ×(1 + n) | Ten distinct speeds |
 | Jackpot | p = min(0.08, 0.02 n), ×1,000 | 1 in 15-40 drops at the top floor |
 | Elements | §8 points 1-10; Splitter +1 ball; Comet ×1.5 | Higher floors hit more, bigger |
@@ -257,7 +262,7 @@ F8 without Supersize, so Supersize becomes the path to the top (target 2.5-4 h).
 ## 15. Players and edge cases
 - Solo: everything works; Hype target 12; events on schedule.
 - Join/leave: join into any event; a leaver's landed balls are credited; joiners receive all live balls.
-- Ball cap: ≤ 24 reps per player (splitter children included), 120 per server, shared round-robin ("Machine busy!").
+- Ball cap (rev 8b): 16 reps per pour, splitter children on their own allowance, 200 per server, shared round-robin ("Machine busy!").
 - Stuck ball: nudge at 6 s, settle at 10-15 s. Vortex release and portals never create loops (exit always below entry).
 - Floor purchase while carrying: allowed; buying never moves you.
 - Death/reset while carrying: stack returns to the Pile.
