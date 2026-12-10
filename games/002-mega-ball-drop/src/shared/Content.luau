@@ -19,7 +19,7 @@ Content.Intro = {
 	Lines = {
 		"Carry GIANT balls up the tower!",
 		"Pour them through the moving rings!",
-		"More rings = more Tickets. x1,000!",
+		"Buy floors and reach the TOP!",
 	},
 	Skip = "Tap to skip",
 	WelcomeBack = "Welcome back, %s!", -- %s = display name
@@ -128,6 +128,8 @@ Content.Onboarding = {
 	-- rev 4 onboarding (no waits)
 	ClimbLow = "Climb to LOW!",
 	PourOnRing = "Pour when your line glows on a ring!",
+	SweepTip = "Start pouring so your sweep crosses the ring markers!", -- rev 8
+	UnlockTreetops = "Unlock TREETOPS!", -- rev 8
 	SpendJackpotMax = "Spend your jackpot! Try BUY MAX!",
 	TrainYard = "Train here while you rest!",
 	JumpUnlocked = "JUMP UNLOCKED! Stand on a pad!",
@@ -183,6 +185,7 @@ Content.Training = {
 	StrengthEffect = "Carry %d balls!", -- %d = balls
 	SpeedUp = "SPEED %d!",
 	SpeedEffect = "You climb faster!",
+	SpeedWalk = "Walk speed %d -> %d!", -- rev 8, %d = old WalkSpeed, %d = new
 	StrengthMax = "Max Strength!", -- deprecated (unlimited in rev 4)
 	SpeedMax = "Max Speed!",
 	Pumped = "PUMPED! 2x XP for 2 trips!",
@@ -195,7 +198,8 @@ Content.Training = {
 	JumpUnlocked = "JUMP UNLOCKED!",
 	FloorUnlocked = "%s UNLOCKED!", -- %s = floor name (upper case)
 	FloorReward = "First visit: +%s Tickets!", -- %s = reward
-	SpeedFloor = "SPEED %d! %s unlocked!", -- %d = level, %s = floor name
+	SpeedFloor = "SPEED %d! %s unlocked!", -- deprecated (rev 8: floors are bought)
+	-- Jump* keys above are deprecated (rev 8: Jump removed)
 	JumpLocked = "That floor is locked!",
 	StationBusy = "Someone's on it. Try the next one!",
 	-- rev 5
@@ -206,8 +210,14 @@ Content.Training = {
 
 -- rev 4: the 10 floors (index = floor number) and their rings (same index). Upper-case them for banners.
 Content.Floors = {
-	"Low", "Mid", "High", "Extra High", "Really High",
-	"Crazy High", "Sky High", "Over the Moon", "In Space", "At the Top",
+	-- rev 8 (owner: better names)
+	"Tippy Toes", "Treetops", "Rooftop Rush", "Cloud Hopper", "Cloud Nine",
+	"Jet Stream", "Thin Air", "Edge of the Sky", "Moonwalk", "Star Summit",
+}
+-- rev 8: short names for the height map ticks (<= 8 chars).
+Content.FloorShort = {
+	"Toes", "Trees", "Roofs", "Clouds", "Nine",
+	"Jet", "Thin Air", "Edge", "Moon", "Summit",
 }
 Content.Rings = {
 	"Golden", "Emerald", "Ruby", "Obsidian", "Diamond",
@@ -250,6 +260,14 @@ Content.Supersize = {
 
 -- Shop items (ids match the Shop config).
 Content.ShopItems = {
+	-- rev 8 skins and trails
+	skin_beachball = "Beach Ball",
+	skin_watermelon = "Watermelon",
+	skin_disco = "Disco",
+	skin_moonrock = "Moon Rock",
+	skin_blackhole = "Black Hole",
+	trail_cloudpuff = "Cloud Puff Trail",
+	trail_rocketflame = "Rocket Flame Trail",
 	skin_classic = "Classic Red",
 	skin_sky = "Sky Blue",
 	skin_bubblegum = "Bubblegum",
@@ -330,9 +348,13 @@ Content.Events = {
 	Next = "%s IN %s", -- %s = event name upper case, %s = "m:ss"
 	Left = "%s %s", -- %s = event name upper case, %s = "m:ss" left
 	Soon = "%s in 10 seconds!", -- %s = event name
-	GoldenHour = { Name = "Golden Hour", Start = "GOLDEN HOUR! Big rings, 2x jackpots!", Result = "Server jackpots: %s" },
-	BallRain = { Name = "Ball Rain", Start = "BALL RAIN! 2x balls per pick-up!", Result = "Balls dropped: %s" },
-	RingRush = { Name = "Ring Rush", Start = "RING RUSH! Slow, wide rings!", Result = "Rings threaded: %s" },
+	GoldenHour = { Name = "Golden Hour", Start = "GOLDEN HOUR! Big rings, 2x jackpots!", Result = "Server jackpots: %s",
+		Tip = "For 60 s every ring is 1.5x wider and jackpots are twice as likely. For everyone!" },
+	BallRain = { Name = "Ball Rain", Start = "BALL RAIN! 2x balls per pick-up!", Result = "Balls dropped: %s",
+		Tip = "For 60 s every pick-up carries twice the balls. Grab a stack and go!" },
+	RingRush = { Name = "Ring Rush", Start = "RING RUSH! Slow, wide rings!", Result = "Rings threaded: %s",
+		Tip = "For 60 s all rings and the cup move at half speed and are 25% wider." },
+	Fever = { Name = "FEVER", Tip = "Every drop fills the Hype Meter. When it's full: 2x Tickets for everyone, 30 s." },
 }
 
 -- rev 7: Robux store (ids match Config.Monetization). Desc lines <= 60 chars.
@@ -395,6 +417,92 @@ Content.DailyStrip = {
 	Reset = "Miss a day and the streak restarts",
 }
 
+-- rev 8: floor gates and unlocks (bought with Tickets, in order).
+Content.FloorGate = {
+	Sign = "%s\n%s Tickets", -- %s = floor name upper case, %s = cost
+	Prompt = "Unlock",
+	Button = "UNLOCK",
+	NeedPrev = "Unlock %s first!", -- %s = previous floor name
+	NotEnough = "Need %s more Tickets", -- %s = shortfall
+	Unlocked = "%s UNLOCKED!", -- %s = floor name upper case
+	Owned = "Owned",
+	FirstVisit = "First drop here: +%s!", -- %s = first-visit bonus
+	Top = "YOU REACHED THE TOP!",
+	TopAnnounce = "%s reached STAR SUMMIT!", -- %s = name
+}
+
+-- rev 8: height map HUD (right edge).
+Content.HeightMap = {
+	You = "YOU",
+	Top = "TOP",
+	Tip = "%s  x%s\n%s", -- %s = floor name, %s = floor multiplier, %s = "Owned" or the cost line
+	Cost = "Unlock: %s Tickets", -- %s = cost
+	Element = "New here: %s", -- %s = element name
+}
+
+-- rev 8: floor elements (ids match Config). Tip shows once on first unlock and in tooltips.
+Content.Elements = {
+	peg = { Name = "Pegs", Tip = "Every hit pays Peg Value." },
+	bumper = { Name = "Bumpers", Tip = "BUMPERS kick balls away! +3 per hit." },
+	spinner = { Name = "Spinners", Tip = "SPINNERS fling balls sideways! +2 per hit." },
+	pad = { Name = "Bounce Pads", Tip = "BOUNCE PADS launch balls up for more hits! +2." },
+	gold = { Name = "Gold Pegs", Tip = "GOLD PEGS pay big! +5 per hit." },
+	splitter = { Name = "Splitters", Tip = "SPLITTERS turn one ball into TWO!" },
+	portal = { Name = "Portals", Tip = "Orange in, blue out! +4 per warp." },
+	comet = { Name = "Comet Pegs", Tip = "COMET PEGS: +3, and that ball is worth 1.5x!" },
+	vortex = { Name = "Vortex", Tip = "The VORTEX swirls balls around! +10." },
+	Pop = "+%s", -- %s = points (x PegValue, formatted)
+	Split = "SPLIT!",
+	Warp = "WARP!",
+}
+
+-- rev 8: tooltips (stay until dismissed).
+Content.Tooltip = {
+	Info = "i",
+	Close = "x",
+	Cooldown = "Cooldown: %ds", -- %d = seconds
+	Duration = "Lasts: %ds", -- %d = seconds
+	Price = "Price: %s Tickets", -- %s = price
+	Abilities = {
+		ability_ringslow = "All rings and the cup slow to 40% for 20 s, for EVERYONE on the server.",
+		ability_hypespark = "Instantly adds 25% to the server's Hype Meter. Not during FEVER.",
+		ability_luckycup = "Your next 3 drops have double the jackpot chance.",
+		ability_ballburst = "Your next pick-up carries twice as many balls.",
+		ability_megasplit = "Your next drop: every hit doubles a ball's value badge, up to x64.",
+	},
+	Upgrades = {
+		BallValue = "Base Tickets every ball is worth.",
+		PegBonus = "Tickets for every peg or element hit (x its points).",
+		BinPower = "Multiplies every Prize Bin. Watch the bins change!",
+		RingReach = "Your balls catch rings from a little farther away.",
+	},
+}
+
+-- rev 8: the GOALS board (daily quests, streak, milestones).
+Content.Goals = {
+	Button = "GOALS",
+	Title = "Goals",
+	TabDaily = "Daily Quests",
+	TabMilestones = "Milestones",
+	Claim = "CLAIM",
+	Claimed = "Done!",
+	Reward = "Reward: %s", -- %s = Tickets
+	Progress = "%s / %s", -- %s = progress, %s = target
+	ResetsIn = "New quests in %s", -- %s = "h:mm"
+	BoardSign = "GOALS\nQuests and milestones",
+	OpenPrompt = "Open GOALS",
+	ClaimTip = "Open GOALS to claim!",
+	Tracks = {
+		strength = "Reach Strength %d", -- %d = level
+		speed = "Reach Speed %d",
+		floors = "Unlock %s", -- %s = floor name
+		drops = "Drop %s times", -- %s = count
+		rings = "Thread %s rings",
+		jackpots = "Win %s jackpots",
+		supersize = "Supersize to S%d",
+	},
+}
+
 -- Overrides merged into the kit's default Content.
 Content.Kit = {
 	Currency = "Tickets",
@@ -438,13 +546,12 @@ Content.NextGoal = {
 -- Store page (Roblox description, <= 1,000 chars).
 Content.Store = {
 	Name = "Mega Ball Drop",
-	Description = "Lift a GIANT stack of balls over your head and climb a 10-floor ball-drop tower, from Low all the way to "
-		.. "In Space and At the Top! Pour your balls in: every peg pays Tickets and the Prize Bins multiply it all. "
-		.. "Time your drop through moving gem rings (Golden, Emerald, Ruby, Diamond and more). Every ring stacks a bigger "
-		.. "multiplier and a chance at the x1,000 JACKPOT! Train Strength for unlimited balls, Speed to unlock higher floors, "
-		.. "and Jump to Super Jump past floors, even while you rest at the training yard. Buy abilities like Ring Slow "
-		.. "and Mega Split, fill the Hype Meter together for FEVER, catch Golden Hour every 5 minutes, and Supersize "
-		.. "for permanent boosts. How big can your drop get?",
+	Description = "Lift a GIANT stack of balls over your head and climb a 10-floor ball-drop tower, from Tippy Toes past "
+		.. "the clouds all the way to Star Summit in space! Pour your balls in: every peg, bumper, spinner and splitter pays "
+		.. "Tickets, and the Prize Bins multiply it all. Sweep your pour through moving gem rings (Golden, Emerald, Ruby, "
+		.. "Diamond and more). Every ring stacks a bigger multiplier and a chance at the x1,000 JACKPOT! Train Strength for "
+		.. "unlimited balls and Speed to climb faster, spend Tickets to unlock higher floors, show off ball skins and trails, "
+		.. "and team up for FEVER and server events. Can you reach the top?",
 }
 
 return Content

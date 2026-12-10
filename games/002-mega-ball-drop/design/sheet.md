@@ -1,43 +1,34 @@
-# Game sheet: Mega Ball Drop, rev 4 (full game; most agents read only this. Details: design/gdd.md)
+# Game sheet: Mega Ball Drop, rev 8 (most agents read only this. Details: design/gdd.md)
 
-- **Hook:** Carry a GIANT stack up a 10-floor ball machine, pour it through stacking gem rings, and hit the ×1,000 Jackpot.
-- **Core loop (10-28 s):** walk into the Ball Pile (auto pick-up, both arms overhead) → climb either staircase or
-  **Super Jump** pad-to-pad → the Drop Rail carries you (14 studs/s) → **hold DROP** (8 balls/s) → the fall threads
-  moving rings, every peg pays, bins multiply → slam → ride the **slide** down (8-14 s, trains +0.75×Y Strength / +0.5×Y Speed XP) or **SKIP** to teleport (rev 5).
-- **Floors (Y / × / Speed to unlock / ring):** Low 40 ×1 – Golden (rings hang mid-gap: 34, 58, then Y − 11) · Mid 71.5 ×2 6 Emerald · High 95 ×3 9 Ruby ·
-  Extra High 119 ×5 12 Obsidian · Really High 143 ×8 17 Diamond · Crazy High 167 ×12 25 Sapphire · Sky High 191 ×18 35
-  Amethyst · Over the Moon 215 ×27 44 Moonstone · In Space 239 ×40 54 Stardust · At the Top 263 ×60 65 Rainbow.
-  Each floor drops straight in at its own height. First visit pays 500 × 4^(k−2), with a big unlock celebration.
-- **Twist as a rule:** every ring moves continuously (4 + 0.6(k−1) studs/s). Each ring a ball threads: ×(1 + n).
-  ≥ 1 ring = gold. One jackpot roll per drop, p = min(0.08, 0.02 × most rings threaded) (rev 6); win = the cup DASHES to catch that ball ("THE CUP IS COMING!"), ×1,000.
-  Your drop line glows in a ring's colour when it's over that ring: pour now or wait to line up more rings.
-- **Per ball:** `(BallValue + hits × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`.
-  Bins 0.5/1/2/3/6/25/6/3/2/1/0.5, **shown on each bin × your Bin Power**.
-- **Unlimited balls:** Strength L carries L + floor(L²/40); poured as M = min(N, 24) balls, each with a "×w" badge.
-- **Training (unlimited levels, XP 20 × L^1.15):** Strength = balls; Speed = WalkSpeed 20 + 0.5/lvl (cap 50) + floor
-  unlocks; **Jump** (from Speed 6) = 1 + floor(J/5) floors per Super Jump. Climbing trains Strength + Speed, jumping
-  trains Jump. **AFK stations:** Treadmill / Weight Bench / Jumping Jacks, XP/s = max(2, highestFloorY / 40).
-- **Upgrades:** Ball Value 50×2.0^(L−1), Peg Bonus 200×2.1^(L−1), Bin Power (+25%/lvl) 500×2.2^(L−1), Ring Reach
-  (+0.4 studs) 5K×3^(L−1). BUY MAX.
-- **Abilities (shop, equip one):** Ring Slow 5K (co-op, all rings and cup 40% speed for 20 s, cd 120) · Hype Spark 75K
-  (co-op, +25% Hype, cd 180) · Lucky Cup 750K (jackpot ×2 for 3 drops, cd 150) · Ball Burst 5M (×2 balls next pick-up,
-  cd 90) · Mega Split 50M (every peg hit doubles the ball's ×w, max ×64, cd 600). Coils/carpet are Robux passes.
-- **Supersize:** 250M × 5^S (rev 5); resets Tickets, upgrades, Strength; keeps Speed, Jump, floors, shop; ×(1 + 0.5S) Tickets and XP.
-- **Server events (rotate every 5 min, 60 s each):** Golden Hour (rings ×1.5 wide, jackpot ×2) → Ball Rain (×2 balls
-  per pick-up) → Ring Rush (rings + cup 50% speed, ×1.25 wide). Countdown on HUD + marquee; co-op results banner.
-- **Robux (fair, no paid randomness, no floor walls):** packs 19/79/249/699 R$ = max(2K/10K/50K/250K, 10/50/200/700 ×
-  last-10 avg drop); Server FEVER 49. Passes: ×2 Tickets 399, ×2 Balls 349, Speed Coil 99 (×1.25 walk), Jump Coil 99
-  (+1 Super Jump floor), Flying Carpet 299 (fly to any unlocked floor), Auto-Pour 149, VIP 199 (+10%, cosmetics).
-  HUD STORE button + Pass Stand; ≤ 1 gentle upsell per session.
-- **Invite:** HUD INVITE → PromptGameInvite; a first-time invitee who stays 3 min gives the inviter max(25K, 100 × avg)
-  + permanent +5% Tickets (cap +25%); invitee gets 5K. Daily streak scales: max(fixed, 5…50 × avg drop).
-- **Co-op meter:** Hype Meter (1 + M/6 per drop, target 12 × players) → FEVER 30 s ×2 Tickets.
-- **PvP:** none. No hazards, lives or losing. Everyone's balls visible; jackpot fountains and unlock toasts for all.
-- **Hooks:** next-goal line always on the HUD, floor unlock banners, daily streak + 3 challenges, big-number tally that
-  changes colour per suffix, level-ups every few trips, a MILESTONE bonus every 5th stat level (3 × last-10 avg drop), BUY MAX. Gap ≤ 75 s.
-- **Targets:** walking climb at unlock ≤ 11 s; trips with slide Low 17-24 s … Top 33-42 s (SKIP: 9-12 … 23-28 s); 1st upgrade trip 1; Extra High 8-12 min;
-  first Supersize 35-50 min; At the Top 2.5-4 h; jackpot 1 in 15-40 drops from your top floor; ≤ 120 balls/server.
-- **Look:** sunny plaza → clouds → moon → space as the tower rises. Neon gem rings, a tower cabinet, two staircases,
-  Jump Pads, a training yard, Booth, Supersize Pad.
-- **Onboarding:** trip 1 steered through Golden into ×6 (60 Tickets, buy Ball Value 50); trips 1-2 a ≤ 10 s "WAIT… NOW!" gate over the Golden Ring; trip 2 a forced jackpot with the cup dash
-  (≈ 12K, BUY MAX); trip 3 "pour when your line glows"; Speed 6 "JUMP UNLOCKED!".
+- **Hook:** Carry a GIANT stack up a 10-floor ball tower, pour it through moving gem rings, and buy your way to the top.
+- **Goal:** reach **Star Summit** (floor 10). Floors are **bought with Tickets**, in order, kept forever.
+- **Core loop:** walk into the Ball Pile (auto pick-up, both arms overhead) → climb either staircase (no invisible
+  walls, never a forced jump) → the Drop Rail carries you at 10 studs/s and **never stops** → hold DROP: **1 ball per
+  0.1 s**, the moving rail sweeps the pour across the board → rings, pegs and floor elements → slam → slide down
+  (+XP) or SKIP. **Skill:** start the sweep so it crosses the ring lane markers.
+- **Floors (cost / × / ring / new element):** Tippy Toes free ×1 Golden pegs · Treetops 1K ×2 Emerald · Rooftop Rush
+  15K ×3 Ruby Bumpers · Cloud Hopper 200K ×5 Obsidian Spinners · Cloud Nine 2.5M ×8 Diamond Bounce Pads · Jet Stream
+  30M ×12 Sapphire Gold Pegs · Thin Air 400M ×18 Amethyst Splitters · Edge of the Sky 6B ×27 Moonstone Portals ·
+  Moonwalk 100B ×40 Stardust Comet Pegs · Star Summit 2T ×60 Rainbow Vortex. Deck Y 40, 71.5, 95, then +24 to 263.
+- **Board:** every floor has peg density like the bottom board (rows every 8, pegs every 10); from floor 3 up, 25% of a
+  shaft's slots are its new element (+15% earlier ones). Points × PegValue: peg 1, bumper 3, spinner 2, bounce pad 2,
+  gold peg 5, splitter (+1 ball), portal 4, comet 3 (×1.5 once), vortex 10.
+- **Environment:** sunny plaza and trees → rooftops → **clouds drift past at floors 4-5** → wind and jets (6) → **sky
+  darkens from floor 7** → indigo and first stars (8) → **black starry space, moon, planets (9-10)**. Client-side by camera height.
+- **Rings:** opaque neon Ø 9, distinct speeds 3.0, 4.2 … 13.8 studs/s; ×(1 + rings threaded); ≥ 1 = gold.
+  Jackpot: one roll per drop p = min(0.08, 0.02 × n); the cup DASHES to catch it; ×1,000.
+- **Per ball:** `(BallValue + elementPoints × PegValue) × bin × BinPower × floor × (1 + rings) × w × Supersize × FEVER × friends`.
+- **Training (no Jump):** Strength = balls L + floor(L²/40); Speed = WalkSpeed 16 + 1/lvl to 26, then +0.5/lvl, cap 56
+  (dust, speed lines, FOV whoosh). XP 20 × L^1.15 from climbing, the slide and AFK Treadmills / Weight Benches.
+- **Upgrades:** Ball Value 50×2^(L−1), Peg Bonus 200×2.1^(L−1), Bin Power 500×2.2^(L−1), Ring Reach 5K×3^(L−1); BUY MAX.
+- **Abilities (Tickets, tooltips):** Ring Slow 5K (co-op) · Hype Spark 75K (co-op) · Lucky Cup 750K · Ball Burst 5M · Mega Split 50M.
+- **Skins (visible to all, on dropped balls):** Classic Red, Sky Blue 500, Beach Ball 2K, Lime Glow 10K, Watermelon 25K,
+  Lava 50K, Disco 250K, Galaxy 1M, Chrome 5M, Neon Prism 25M, Moon Rock 100M, Black Hole 1B. **Trails (working, on every
+  dropped ball):** Sparkle 1K, Cloud Puff 10K, Comet 25K, Rainbow 150K, Lightning 750K, Starfall 5M, Rocket Flame 25M.
+- **HUD:** right-edge **height map** (floors, locks + costs, YOU, other players' dots, TOP); **GOALS** board (daily quests,
+  streak, milestones with rewards and CLAIM); **(i) tooltips** that stay until dismissed; next-goal line.
+- **Co-op:** server events every 5 min (Golden Hour, Ball Rain, Ring Rush), Hype → FEVER ×2, jackpot fountains, unlock toasts.
+- **Supersize:** 250M × 5^S; resets Tickets, upgrades, Strength; keeps floors and Speed; ×(1 + 0.5S).
+- **Targets:** F2 1-2 min … F7 35-50 min first run; the Top in 2.5-4 h; aimed ≥ 1.3× unaimed; gap ≤ 75 s.
+- **Monetization:** owner-managed; framework stays as built (ids 0).
+- **PvP:** none. No hazards, lives or losing.

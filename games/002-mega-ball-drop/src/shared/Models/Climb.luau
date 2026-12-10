@@ -96,11 +96,13 @@ function Climb.buildStairs(side: any, opts: Opts?): Model
 		Mk.beam(flights, "Balustrade", a + Vector3.new(xr - f.x, 3, 0), bBal + Vector3.new(xr - f.x, 3, 0), 0.5, balH, ST.Rail, M.Metal, true)
 		-- an invisible wall over the divider so a coil jump (10.8) can't hop between the two lanes of a module. Its top
 		-- runs BARRIER_H above the tread line and it is only DIVIDER_H deep (bottom ~5 above the line, just over the
-		-- balustrade), so the corner of its sloped end hangs >= 8 studs over the landing: never in a walker's way.
-		-- (rev 4 made it BARRIER_H + 2 deep: its end face swept 10 studs across every turn and deck landing at
-		-- 1.4 studs up, the invisible wall the owner had to jump over at every corner.)
+		-- balustrade). Like the balustrade it stops DIVIDER_H * tan short of the flight's top, so its leaning end face
+		-- ends exactly over the flight's last tread with its low corner ~8.7 above the landing: nothing over a landing
+		-- a walker crosses. (rev 4 made it BARRIER_H + 2 deep and full length: its end face swept 10 studs across every
+		-- turn and deck landing from 1.4 studs up, the invisible wall the owner had to jump over at every corner.)
 		local dx = Vector3.new(xDiv - f.x, BARRIER_H, 0)
-		invisible(Mk.beam(flights, "Barrier", a + dx, b + dx, 0.5, DIVIDER_H, ST.Rail, M.Default, true))
+		local bBar = b - slope * (DIVIDER_H * tanA)
+		invisible(Mk.beam(flights, "Barrier", a + dx, bBar + dx, 0.5, DIVIDER_H, ST.Rail, M.Default, true))
 	end
 
 	-- landings

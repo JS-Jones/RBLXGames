@@ -38,10 +38,18 @@ test("wb stairs: every route up both sides to floor 10 walks with no jump and no
 		return pts
 	end
 
+	-- an exact-geometry probe (GetPartBoundsInBox would use the sloped parts' axis-aligned bounds)
+	local probe = Instance.new("Part")
+	probe.Anchored = true
+	probe.CanCollide = false
+	probe.CanQuery = false
+	probe.Transparency = 1
+	probe.Size = Vector3.new(1.6, 4.9, 1.6)
+	probe.Parent = workspace
 	local fails: { string } = {}
 	local samples, maxStep = 0, 0
 	for _, sx in { -1, 1 } do
-		for _, v in { { 2.5, 2.5, 0.8 }, { 1.5, 1.5, 1.2 }, { 5, 5, 5 }, { 8, 8, 9 }, { 2.5, 7, 3 } } do
+		for _, v in { { 2.5, 2.5, 0.8 }, { 1.5, 1.5, 1.2 }, { 5, 5, 5 }, { 8, 8, 8 }, { 2.5, 7, 3 } } do
 			local pts = path(sx, v[1], v[2], v[3])
 			local y = 0
 			for i = 2, #pts do
@@ -64,10 +72,10 @@ test("wb stairs: every route up both sides to floor 10 walks with no jump and no
 					end
 					y = gy
 					samples += 1
-					-- the walker's body: 2 wide, from 1.1 above the floor (a step's worth) to 5.4 (head)
-					local box = CFrame.new(at.X, gy + 3.25, at.Z)
-					for _, part in workspace:GetPartBoundsInBox(box, Vector3.new(1.6, 4.3, 1.6), op) do
-						table.insert(fails, string.format("blocked by %s (T=%.1f) %s", part:GetFullName(), part.Transparency, tag))
+					-- the walker's body: 2 wide, from 1.1 above the floor (a step's worth) to 6.0 (head, with margin)
+					probe.CFrame = CFrame.new(at.X, gy + 3.55, at.Z)
+					for _, part in workspace:GetPartsInPart(probe, op) do
+						table.insert(fails, string.format("blocked by %s (T=%.1f, at %s, size %s) %s", part:GetFullName(), part.Transparency, tostring(part.Position), tostring(part.Size), tag))
 					end
 				end
 				if #fails > 12 then
@@ -76,7 +84,7 @@ test("wb stairs: every route up both sides to floor 10 walks with no jump and no
 			end
 		end
 	end
+	probe:Destroy()
 	print(string.format("[stair walk] %d samples, biggest step %.2f, %d problems", samples, maxStep, #fails))
 	expect(#fails == 0, table.concat(fails, "\n", 1, math.min(#fails, 12)))
-	-- the top of each side reached floor 10's deck
 end)
