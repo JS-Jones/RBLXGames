@@ -27,7 +27,7 @@
 	Anchors.FootX, Anchors.FootZ           the west foot (Layout's pad fallback)
 	Anchors.Stations { { kind = "Run" | "Lift", pos } } x 8, ids = index (1-4 Run, 5-8 Lift; rev 8: the Jacks row is gone);
 	                                       pos = the Stand's top centre; every station faces north (-Z)
-	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
+	Anchors.GymRows                        the yard rows { kind, z, top, xs }    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
 	Anchors.Slide { Side "E", Center, Radius, Width, EntryZ, OpeningH, LipX, Entries { [1..10]: Vector3 }, UnderZ }
 	Anchors.SupersizePad, Anchors.HypeMeter, Anchors.PassStand: CFrame (base centre on the ground, facing the spawn)
 	Anchors.SlideExit: Vector3             the slide's step-off point by the Pile (Models/SlidePath has the path)
@@ -156,28 +156,34 @@ function Anchors.landings(side: any?): { Landing }
 end
 
 
--- Training yard (front-west plaza, south of the Pile and clear of the spawn-to-Pile walk): three rows of 4 stations,
--- 10 apart in x, every station facing north (the machine). Row order from the north: Run, Lift (rev 8: Jacks removed).
--- pos = the top centre of the station's Stand (where the feet go); the Stand's LookVector is the facing.
-local GYM_X = { -84, -74, -64, -54 }
+-- Plaza layout rev 9 (owner 2026-12-11: "spread the upgrade and shops throughout the plaza, its all crowded in the
+-- left"). WEST, on the loop (Pile -> stairs -> slide -> Pile): the Upgrade booth and the Abilities stand, either side of
+-- the spawn-to-Pile walk. EAST: the skins Shop, the Pass stand and the leaderboard wall. SOUTH (the back, either side
+-- of the spawn): the training yard, treadmills west and benches east. The Supersize pad stands east of centre. Nothing
+-- enters the spawn's view wedge (spawn (0, 70) to the board corners (+-70, -60)) or the bins' viewing strip.
+
+-- Training yard: 2 rows of 4 stations, 10 apart in x, every station facing north (the machine). ids 1-4 Run (west),
+-- 5-8 Lift (east). pos = the top centre of the station's Stand (where the feet go); the Stand's LookVector is the facing.
 local GYM_ROWS = {
-	{ kind = "Run", z = 51, top = 1.0 },
-	{ kind = "Lift", z = 61, top = 0.4 },
+	{ kind = "Run", z = 62, top = 1.0, xs = { -64, -54, -44, -34 } },
+	{ kind = "Lift", z = 62, top = 0.4, xs = { 34, 44, 54, 64 } },
 }
 local stations: { { kind: string, pos: Vector3 } } = {}
 for _, row in GYM_ROWS do
-	for _, x in GYM_X do
+	for _, x in row.xs do
 		table.insert(stations, { kind = row.kind, pos = Vector3.new(x, row.top, row.z) })
 	end
 end
 Anchors.Stations = stations
 Anchors.GymRows = GYM_ROWS
-Anchors.GymX = GYM_X
 
--- Abilities stand: just south of the Pile, facing it and the Pile Home (beside the Upgrade booth, which faces it from
--- the east). Base centre on the ground; the stand's front (customers' side) is its LookVector.
-local ABILITY_POS = Vector3.new(-71, 0, 37)
-Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-72, 0, 17))
+-- Abilities stand: west, south of the spawn-to-Pile walk, facing the Pile Home (the Upgrade booth faces it across the
+-- walk). Base centre on the ground; the stand's front (customers' side) is its LookVector.
+local ABILITY_POS = Vector3.new(-58, 0, 44)
+Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-66, 0, 24))
+-- the Kit skins Shop and the leaderboard wall (east), facing the spawn
+Anchors.ShopStand = CFrame.lookAt(Vector3.new(54, 0, 18), Vector3.new(0, 0, 70))
+Anchors.BoardWall = CFrame.lookAt(Vector3.new(80, 0, 30), Vector3.new(0, 0, 70))
 
 -- The slide (owner note 2026-12-09; path in Models/SlidePath): a helix EAST of the east stairs. Each deck's mouth is in
 -- the north half (z -61..-55) of its east deck landing's outer edge, off the stair route (flight B arrives at the
@@ -198,11 +204,10 @@ Anchors.Slide = {
 	Entries = slideEntries,
 	UnderZ = { -50, -38 }, -- where the run-out passes under the east stairs (the outer barrier starts higher there)
 }
--- Supersize pad (prestige landmark): east of the Upgrade booth's back, facing the spawn, clear of the spawn-to-Pile walk
-Anchors.SupersizePad = CFrame.lookAt(Vector3.new(-40, 0, 24), Vector3.new(0, 0, 70))
--- Robux Pass Stand: the shop corner, north of the Upgrade booth and Supersize pad (south of the bins' viewing strip),
--- facing the spawn so it reads on join
-Anchors.PassStand = CFrame.lookAt(Vector3.new(-44, 0, 8), Vector3.new(0, 0, 70))
+-- Supersize pad (prestige landmark): east of centre, just outside the spawn's view wedge, facing the spawn
+Anchors.SupersizePad = CFrame.lookAt(Vector3.new(28, 0, 46), Vector3.new(0, 0, 70))
+-- Robux Pass Stand: east, beside the skins Shop, facing the spawn so it reads on join
+Anchors.PassStand = CFrame.lookAt(Vector3.new(56, 0, 40), Vector3.new(0, 0, 70))
 -- Hype Meter: a free-standing 60-stud tube west of the west stairs (the tower fronts carry deck bridges at y 40),
 -- facing the spawn; it balances the slide on the east side
 -- rev 8 (QA-32): the GOALS board just off the west plaza edge beside the gym, facing the spawn (front = LookVector)

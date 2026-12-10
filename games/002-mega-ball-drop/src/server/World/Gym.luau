@@ -85,13 +85,13 @@ local function buildYard(world: Model)
 	signs.Name = "Signs"
 	signs.Parent = gym
 	local spawnAt = Vector3.new(0, 0, 75)
-	-- one plaque at each row's east end, angled at the spawn
-	local east = A.GymX[#A.GymX] + 8
-	for _, row in A.GymRows do
-		if row.kind == "Jacks" then
-			continue
-		end
-		local pos = Vector3.new(east, 3.6, row.z)
+	-- rev 9: two yards either side of the spawn (Run west, Lift east). A plaque at each row's inner end (toward the
+	-- spawn) and the yard title high over each row's north edge (walk under it), angled at the spawn.
+	for i, row in A.GymRows do
+		local xs = row.xs
+		local x0, x1 = math.min(xs[1], xs[#xs]), math.max(xs[1], xs[#xs])
+		local inner = if math.abs(x0) < math.abs(x1) then x0 - 8 * math.sign(x1) else x1 + 8 * math.sign(-x0)
+		local pos = Vector3.new(inner, 3.6, row.z)
 		NeonSign.new(signs, CFrame.lookAt(pos, Vector3.new(spawnAt.X, pos.Y, spawnAt.Z)), KINDS[row.kind].sign, {
 			name = "RowSign_" .. row.kind,
 			width = 8,
@@ -100,19 +100,16 @@ local function buildYard(world: Model)
 			postHeight = 2.2,
 			lit = true,
 		}, KT)
+		local tpos = Vector3.new((x0 + x1) / 2, 12.5, row.z - 7.5)
+		NeonSign.new(signs, CFrame.lookAt(tpos, Vector3.new(tpos.X * 0.6, tpos.Y, spawnAt.Z + 20)), Content.Signs.TrainingYard, {
+			name = if i == 1 then "YardSign" else "YardSign_" .. row.kind,
+			width = 18,
+			height = 4.4,
+			color = C.Peg,
+			postHeight = 10.3,
+			lit = true,
+		}, KT)
 	end
-	-- the yard title, high over the yard's north edge (walk under it), facing the plaza
-	local x0, x1 = A.GymX[1], A.GymX[#A.GymX]
-	local north = A.GymRows[1].z - 7.5
-	local pos = Vector3.new((x0 + x1) / 2, 12.5, north)
-	NeonSign.new(signs, CFrame.lookAt(pos, Vector3.new(pos.X + 20, pos.Y, spawnAt.Z)), Content.Signs.TrainingYard, {
-		name = "YardSign",
-		width = 18,
-		height = 4.4,
-		color = C.Peg,
-		postHeight = 10.3,
-		lit = true,
-	}, KT)
 	gym.Parent = world
 end
 

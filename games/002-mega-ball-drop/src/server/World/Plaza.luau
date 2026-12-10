@@ -5,8 +5,8 @@
 	the scatter is ours). Then:
 	  - CollectionStand -> World.UpgradeBooth at Geo.Booth (east of the Pile, where the teleport drops you), facing
 	    the Pile, recoloured Gold (gold = value); its sign moves with it; KitPrompt + model get KitAction = "Upgrades".
-	  - ShopStand (skins) moves to the east-front plaza (clear of the east stairs), facing the spawn.
-	  - BoardWall faces the spawn from the plaza's south-east.
+	  - ShopStand (skins) moves to Anchors.ShopStand (east plaza), facing the spawn.
+	  - BoardWall moves to Anchors.BoardWall (east edge), facing the spawn.
 	Plaza.Build(world): Model (KitLobby)
 ]]
 
@@ -100,8 +100,9 @@ function Plaza.Build(world: Model): Model
 	-- the skins shop, east-front (the east stair foot is at x 82, z 7)
 	local shop = lobby:FindFirstChild("ShopStand")
 	if shop and shop:IsA("Model") then
-		local pos = Vector3.new(50, 2, 24)
-		moveWith(shop, sign("ShopSign"), facing(pos, Vector3.new(0, 2, 70)))
+		local at = Geo.Anchors.ShopStand
+		local pos = at.Position + Vector3.new(0, 2, 0)
+		moveWith(shop, sign("ShopSign"), facing(pos, pos + at.LookVector))
 	end
 
 	-- the leaderboard wall on the south-east, facing the spawn
@@ -109,8 +110,9 @@ function Plaza.Build(world: Model): Model
 	if board and board:IsA("Model") then
 		local face = board.PrimaryPart
 		if face then
-			local pos = Vector3.new(66, face.Position.Y, 42)
-			moveWith(board, {}, facing(pos, Vector3.new(0, face.Position.Y, 62)))
+			local at = Geo.Anchors.BoardWall
+			local pos = Vector3.new(at.Position.X, face.Position.Y, at.Position.Z)
+			moveWith(board, {}, facing(pos, pos + at.LookVector))
 		end
 	end
 	return lobby
