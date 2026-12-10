@@ -140,7 +140,107 @@ local function buffBanner(fmt: string, p: any, abilityId: string)
 	Audio.play("AbilityActivate", 1, 0.6)
 end
 
+-- QA-27: the Kit Shop's ability cards (lib/Kit/UI/Shop names each card Frame after its item id) get the description on
+-- the card itself, plus an (i) button with the full hover / tap tooltip (description, cooldown, price), BEFORE purchase.
+local function longDesc(id: string): string?
+	local T = Content.Tooltip and Content.Tooltip.Abilities
+	local d = type(T) == "table" and T[key(id)]
+	return if type(d) == "string" then d else abilityDesc(id)
+end
+
+local function itemOf(id: string): any
+	local ok, cat = pcall(KitClient.catalog)
+	if ok and type(cat) == "table" then
+		local list = cat.items or cat
+		if type(list) == "table" then
+			for _, it in list do
+				if type(it) == "table" and it.id == id then
+					return it
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function decorateCard(card: Frame)
+	local id = card.Name
+	if not (string.match(id, "^ability_") or string.match(id, "^ab_")) or card:FindFirstChild("MBDDesc") then
+		return
+	end
+	local desc = abilityDesc(id)
+	if not desc then
+		return
+	end
+	-- the kit's cooldown line sits at y 0.6; the description takes its place and the cooldown moves to the tooltip
+	for _, ch in card:GetChildren() do
+		if ch:IsA("TextLabel") and ch.Name ~= "ItemName" and math.abs(ch.Position.Y.Scale - 0.6) < 0.01 then
+			ch.Visible = false
+		end
+	end
+	local l = Instance.new("TextLabel")
+	l.Name = "MBDDesc"
+	l.BackgroundTransparency = 1
+	l.Position = UDim2.fromScale(0.05, 0.58)
+	l.Size = UDim2.new(0.9, 0, 0.42, -58)
+	l.Font = UI.FontBody
+	l.TextScaled = true
+	l.TextWrapped = true
+	l.Text = desc
+	l.TextColor3 = Theme.Colors.TextDim or Theme.Colors.Flash
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = 16
+	c.MinTextSize = 10
+	c.Parent = l
+	l.Parent = card
+	local info = Instance.new("TextButton")
+	info.Name = "MBDInfo"
+	info.AnchorPoint = Vector2.new(1, 0)
+	info.Position = UDim2.new(1, -2, 0, 2)
+	info.Size = UDim2.fromOffset(UI.MinTouch, UI.MinTouch)
+	info.BackgroundTransparency = 1
+	info.Text = ""
+	info.ZIndex = 5
+	local dot = Instance.new("TextLabel")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(26, 26)
+	dot.BackgroundColor3 = (Theme.Abilities and Theme.Abilities.Header) or Theme.Colors.Violet
+	dot.Font = UI.Font
+	dot.TextSize = 18
+	dot.Text = Content.Tooltip.Info
+	dot.TextColor3 = Theme.Colors.Flash
+	dot.ZIndex = 5
+	HudKit.corner(dot, 13)
+	dot.Parent = info
+	info.Parent = card
+	Tooltip.attach(info, function()
+		local lines = { longDesc(id) or desc }
+		local it = itemOf(id)
+		local cd = it and tonumber(it.cooldown)
+		if cd then
+			table.insert(lines, string.format(Content.Tooltip.Cooldown, cd))
+		end
+		local price = it and tonumber(it.price)
+		if price and price < math.huge then
+			table.insert(lines, string.format(Content.Tooltip.Price, Format.short(price)))
+		end
+		return abilityName(id), table.concat(lines, "\n")
+	end)
+end
+
+local function watchShopCards()
+	local pg = LocalPlayer:WaitForChild("PlayerGui")
+	pg.DescendantAdded:Connect(function(d: Instance)
+		if d:IsA("Frame") and d.Parent and d.Parent:IsA("ScrollingFrame") then
+			task.defer(decorateCard, d)
+		end
+	end)
+end
+
 function Abilities.Start()
+	watchShopCards()
 	-- Kit Shop panel
 	task.spawn(function()
 		local ok, err = pcall(function()

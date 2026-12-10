@@ -637,7 +637,17 @@ function Hud.Start()
 		elseif p.stat ~= "speed" then
 			return -- rev 8: only Strength and Speed level up
 		else
-			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2, Content.Training.SpeedEffect)
+			-- QA-30: "Walk speed 26 -> 27!" (Formula.walkSpeed, the server's own curve)
+			local sub = Content.Training.SpeedEffect
+			local F = Ctx.Formula
+			if F and type(F.walkSpeed) == "function" and Content.Training.SpeedWalk and level > 1 then
+				local ok1, a = pcall(F.walkSpeed, level - 1)
+				local ok2, b = pcall(F.walkSpeed, level)
+				if ok1 and ok2 and type(a) == "number" and type(b) == "number" then
+					sub = string.format(Content.Training.SpeedWalk, math.floor(a + 0.5), math.floor(b + 0.5))
+				end
+			end
+			Feedback.banner(FallMath.fill(Content.Training.SpeedUp, level), Theme.Colors.Peg, 2.5, sub)
 			Fx.speedLines()
 		end
 		if row then

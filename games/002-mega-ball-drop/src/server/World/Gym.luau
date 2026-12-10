@@ -14,6 +14,8 @@
 	                           ProximityPrompt "KitPrompt" (same attributes). NeonSign "AbilitySign" on top.
 	  World.SupersizePad       Part (Gold disc; attribute KitAction = "Supersize") with ProximityPrompt "SupersizePrompt"
 	                           (KitAction = "Supersize"); the pedestal, pearl statue, halo and NeonSign are its children
+	  World.GoalsBoard         Model (KitAction = "Goals"): Face with SurfaceGui "GoalsGui" and ProximityPrompt "KitPrompt"
+	                           (KitAction "Goals", "Open GOALS"), NeonSign "GoalsSign"; west plaza, facing the spawn
 	  World.HypeMeter          Model: Plinth, Back, Rails, Neon "Fill" (client scales it), Cap, NeonSign "HypeSign"
 	  World.PassStand          Model (KitAction = "Passes"): Counter with ProximityPrompt "KitPrompt" (KitAction "Passes"),
 	                           Pass_<Key> display tiles (attributes Pass, KitAction), the 3 item pedestals, NeonSign "PassSign"
@@ -190,7 +192,26 @@ local function buildPassStand(world: Model)
 	m.Parent = world
 end
 
+-- rev 8 (QA-32): the plaza GOALS board; its prompt (KitAction = "Goals") opens the client's Goals panel
+local function buildGoals(world: Model)
+	local m: Model = Models.buildGoalsBoard(ANCHORED)
+	m:PivotTo(A.GoalsBoard)
+	local face = m.PrimaryPart :: BasePart
+	local G = Content.Goals
+	Util.prompt(face, G.OpenPrompt, G.Button, "Goals", 16)
+	m:SetAttribute("KitAction", "Goals")
+	NeonSign.new(m, A.GoalsBoard * CFrame.new(0, 27.6, 0), G.BoardSign, {
+		name = "GoalsSign",
+		width = 18,
+		height = 4.4,
+		color = C.Gold,
+		lit = true,
+	}, KT)
+	m.Parent = world
+end
+
 function Gym.Build(world: Model)
+	buildGoals(world)
 	buildPassStand(world)
 	buildSupersize(world)
 	buildHype(world)

@@ -105,7 +105,7 @@ Content.Hud = {
 	Jump = "Jump %d", -- rev 4, %d = level
 	JumpFloors = "Jump %d floors", -- rev 4, %d = floors per Super Jump
 	SweepBand = "YOUR POUR", -- rev 8b: label on the predicted 16-stud sweep band
-	HomeMarker = "HOME x2", -- rev 8b: label on the home ring's lane marker
+	HomeMarker = "HOME x3", -- rev 8b: label on the home ring's lane marker
 	Weight = "x%s", -- rev 4, %s = ball weight badge ("1.2K")
 	RingMult = "x%d", -- rev 4, %d = 1 + rings threaded (gold ball badge)
 	AbilityReady = "READY",
@@ -131,7 +131,7 @@ Content.Onboarding = {
 	ClimbLow = "Climb to LOW!",
 	PourOnRing = "Pour when your line glows on a ring!",
 	SweepTip = "Start pouring so your sweep crosses the ring markers!", -- rev 8
-	HomeRingTip = "Pour when the band covers your HOME RING: x2!", -- rev 8b
+	HomeRingTip = "Centre your pour on your HOME RING: x3!", -- rev 8b
 	UnlockTreetops = "Unlock TREETOPS!", -- rev 8
 	SpendJackpotMax = "Spend your jackpot! Try BUY MAX!",
 	TrainYard = "Train here while you rest!",
@@ -151,7 +151,7 @@ Content.Fall = {
 	GoldShotMissed = "Gold shot missed the ring!", -- rev 4: the first LINED UP ball missed
 	NoGold = "Pour while LINED UP for gold!", -- toast once per session when an untimed pour crosses the ring
 	SoClose = "SO CLOSE!",
-	HomeRing = "HOME RING x2!", -- rev 8b: a ball threads the ring under your deck
+	HomeRing = "HOME RING x3!", -- rev 8b: a ball threads the ring under your deck
 	CupComing = "THE CUP IS COMING!", -- rev 4b jackpot dash (everyone sees it)
 	Ring = "%s! x%d", -- rev 4, %s = ring name upper case ("EMERALD"), %d = 1 + rings threaded
 	Split = "SPLIT! x%s", -- rev 4 Mega Split, %s = new weight
@@ -257,7 +257,7 @@ Content.Supersize = {
 	Gain = "+50% Tickets and +50% XP, forever", -- plain text, never passed to string.format
 	Multiplier = "x%s TICKETS FOREVER", -- rev 4, %s = 1 + 0.5 x next level ("2.5")
 	Resets = "Resets: Tickets, upgrades, Strength", -- rev 4
-	Keeps = "Keeps: Speed, Jump, floors, shop, abilities", -- rev 4
+	Keeps = "Keeps: Speed, floors, shop, abilities", -- rev 9 (QA-29: no Jump)
 	Done = "SUPERSIZED! S%d", -- %d = new level
 	Tiers = { "Silver", "Gold", "Ruby", "Emerald", "Diamond", "Rainbow" },
 }
@@ -409,6 +409,7 @@ Content.Invite = {
 	Welcome = "Welcome! Your friend's gift: +%s", -- %s = gift
 	Bonus = "Invite bonus: +%d%% Tickets", -- %d = percent (5 per friend, max 25)
 	Pending = "Invite rewards waiting: +%s", -- %s = total paid on join
+	Rule = "Your friend plays 10 min and drops 10 times: you both get Tickets!", -- rev 9 (QA-33)
 }
 
 -- rev 7: daily streak panel.
@@ -504,6 +505,7 @@ Content.Goals = {
 		rings = "Thread %s rings",
 		jackpots = "Win %s jackpots",
 		supersize = "Supersize to S%d",
+		bestdrop = "Best drop of %s", -- rev 9, %s = threshold (1K, 10K, ...)
 	},
 }
 

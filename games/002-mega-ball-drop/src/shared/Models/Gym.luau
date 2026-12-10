@@ -251,4 +251,69 @@ function Gym.buildHypeMeter(opts: Opts?): Model
 	return Mk.finish(m, plinth, opts)
 end
 
+-- rev 8 (GDD §13.1, QA-32): the plaza GOALS board. A 30 x 18 Backboard face on 2 Cabinet posts with a Gold Neon frame,
+-- a SurfaceGui "GoalsGui" (Title + Row_1..6, read-only: what you can work toward; the client may overwrite the rows)
+-- on the front. PrimaryPart "Face"; World adds the NeonSign "GOALS" on top and the prompt (KitAction = "Goals").
+-- Base on y = 0, front = local -Z.
+function Gym.buildGoalsBoard(opts: Opts?): Model
+	local m = Instance.new("Model")
+	m.Name = "GoalsBoard"
+	local W, H, y0 = 30, 18, 6
+	for _, s in { -1, 1 } do
+		Mk.block(m, "Post", Vector3.new(2, y0 + H, 2), CFrame.new(s * (W / 2 - 1), (y0 + H) / 2, 0.8), C.Cabinet)
+	end
+	local face = Mk.block(m, "Face", Vector3.new(W, H, 1), CFrame.new(0, y0 + H / 2, 0), C.Backboard)
+	for _, dy in { -H / 2, H / 2 } do
+		local f = Mk.neon(m, "Frame", Vector3.new(W + 0.6, 0.6, 1.2), CFrame.new(0, y0 + H / 2 + dy, 0), C.Gold)
+		f.CastShadow = false
+	end
+	for _, dx in { -W / 2, W / 2 } do
+		local f = Mk.neon(m, "Frame", Vector3.new(0.6, H, 1.2), CFrame.new(dx, y0 + H / 2, 0), C.Gold)
+		f.CastShadow = false
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "GoalsGui"
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0
+	gui.Brightness = 2
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.Parent = face
+	local function text(name: string, t: string, y: number, h: number, color: Color3): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.BackgroundTransparency = 1
+		l.Position = UDim2.fromScale(0.05, y)
+		l.Size = UDim2.fromScale(0.9, h)
+		l.Font = Theme.UI.Font
+		l.TextScaled = true
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.Text = t
+		l.TextColor3 = color
+		local st = Instance.new("UIStroke")
+		st.Color = C.Backboard
+		st.Thickness = 3
+		st.Parent = l
+		l.Parent = gui
+		return l
+	end
+	local G = Content.Goals
+	text("Title", string.upper(G.TabDaily) .. " + " .. string.upper(G.TabMilestones), 0.04, 0.13, C.Gold)
+	local T = G.Tracks
+	local floor2 = string.upper(Content.Floors[2] or Config.Floors[2].Name)
+	local rows = {
+		{ string.format(T.drops, "100"), C.Peg },
+		{ string.format(T.rings, "50"), C.Gold },
+		{ string.format(T.floors, floor2), Theme.GemAccent(2) },
+		{ string.format(T.strength, 10), C.Pink },
+		{ string.format(T.speed, 10), C.Stairs },
+		{ string.format(T.jackpots, "1"), C.Pink },
+	}
+	for i, r in rows do
+		text("Row_" .. i, "•  " .. r[1], 0.2 + (i - 1) * 0.125, 0.105, r[2])
+	end
+	face.PivotOffset = face.CFrame:ToObjectSpace(CFrame.new())
+	return Mk.finish(m, face, opts)
+end
+
 return Gym

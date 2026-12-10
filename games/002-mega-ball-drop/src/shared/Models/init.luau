@@ -23,7 +23,7 @@
 		buildTreadmill(opts?)  buildGymStation(opts?)  buildJacksMat(opts?)   PrimaryPart "Stand" (the user's feet)
 		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
 		buildSpeedCoil / buildJumpCoil / buildCarpet (opts { scale, anchored }), carpetBob(t), buildPassStand  (Models/Robux)
-		buildSupersizePad(opts?)  buildHypeMeter(opts?)   the prestige pad / the 60-stud Hype tube (Fill)
+		buildSupersizePad(opts?)  buildHypeMeter(opts?)  buildGoalsBoard(opts?) (rev 8 plaza GOALS board)   the prestige pad / the 60-stud Hype tube (Fill)
 	Carry (client):
 		buildMegaBall(tier?, opts?)      buildCarryStack(n, tier?, opts?)    ballSize(tier)    ballColor(tier)
 		Pivot = the ball's bottom. Animation: none built in; the client sways the stack (Theme.Ball.Wobble*).
@@ -73,6 +73,7 @@ return {
 	buildAbilityStand = Gym.buildAbilityStand,
 	buildSupersizePad = Gym.buildSupersizePad,
 	buildHypeMeter = Gym.buildHypeMeter,
+	buildGoalsBoard = Gym.buildGoalsBoard,
 	buildSpeedCoil = Robux.buildSpeedCoil,
 	buildJumpCoil = Robux.buildJumpCoil,
 	buildCarpet = Robux.buildCarpet,

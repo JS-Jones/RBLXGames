@@ -12,6 +12,8 @@
 	Cosmetics.animate(part, skin, now)           colour cycles (Neon Prism); cheap, call per frame for live balls
 	Cosmetics.skinId(index) / trailId(index): string?    Cosmetics.skinIndex(id) / trailIndex(id): number
 	Cosmetics.look(id): { Color, Material, ... }?        for previews (Carry stack, shop swatches)
+	Cosmetics.carryTrail(part, trail, own)       the equipped trail on a carried stack's top ball (trail = index or id;
+	                                             nil / 0 / unknown = no trail). Builds the Trail + emitter once.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -237,6 +239,63 @@ function Cosmetics.apply(part: BasePart, skin: number?, trail: number?, own: boo
 			tr.Enabled = own or (gem ~= nil and gem > 0)
 		end
 	end
+end
+
+function Cosmetics.carryTrail(part: BasePart, trail: any, own: boolean)
+	local id: string? = if type(trail) == "number" then Cosmetics.trailId(trail) elseif type(trail) == "string" and trail ~= "" then trail else nil
+	local tl = trailLook(id)
+	local tr = part:FindFirstChild("CarryTrail")
+	local fx = part:FindFirstChild("TrailFx")
+	if not tl then
+		if tr and tr:IsA("Trail") then
+			tr.Enabled = false
+		end
+		if fx and fx:IsA("ParticleEmitter") then
+			fx.Enabled = false
+		end
+		return
+	end
+	if not tr then
+		local half = part.Size.X * 0.3
+		local a0 = Instance.new("Attachment")
+		a0.Name = "TrailA0"
+		a0.Position = Vector3.new(-half, 0, 0)
+		a0.Parent = part
+		local a1 = Instance.new("Attachment")
+		a1.Name = "TrailA1"
+		a1.Position = Vector3.new(half, 0, 0)
+		a1.Parent = part
+		local t = Instance.new("Trail")
+		t.Name = "CarryTrail"
+		t.Attachment0 = a0
+		t.Attachment1 = a1
+		t.FaceCamera = true
+		t.Parent = part
+		tr = t
+	end
+	if not fx then
+		fx = emitter(part, "TrailFx")
+	end
+	local TD = Theme.TrailDefaults or {}
+	local t = tr :: Trail
+	local stops = tl.Trail
+	if type(stops) == "table" and #stops > 0 then
+		local kps = {}
+		for i, c in stops do
+			table.insert(kps, ColorSequenceKeypoint.new(if #stops == 1 then 0 else (i - 1) / (#stops - 1), c))
+		end
+		if #kps == 1 then
+			table.insert(kps, ColorSequenceKeypoint.new(1, stops[1]))
+		end
+		t.Color = ColorSequence.new(kps)
+		t.Lifetime = (TD.Lifetime or 0.35) * 1.5
+		t.LightEmission = tl.LightEmission or TD.LightEmission or 0.6
+		t.Transparency = NumberSequence.new(if own then 0.2 else 0.6, 1)
+		t.Enabled = true
+	else
+		t.Enabled = false
+	end
+	setEmit(fx, tl.Emit, not own)
 end
 
 function Cosmetics.clear(part: BasePart)

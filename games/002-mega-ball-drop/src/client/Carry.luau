@@ -7,7 +7,7 @@
 	Carry.predictPop()      your DROP press pops the top ball at once (input feels instant); the Carry attribute
 	                        catches up a moment later
 	Stack: up to Theme.Ball.StackVisible (6) balls at 0.9x each, a spring sway that grows with height, a "x N" badge
-	on the top ball beyond 6 and a soft PointLight that grows with N. Supersize tier (BallTier) recolours and grows
+	on the top ball beyond 6, the owner's equipped trail (BallTrail) on the top ball, and a soft PointLight that grows with N. Supersize tier (BallTier) recolours and grows
 	the base ball.
 ]]
 
@@ -19,6 +19,7 @@ local Debris = game:GetService("Debris")
 local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Audio = require(script.Parent.Fall.Audio)
+local Cosmetics = require(script.Parent.Cosmetics)
 
 local Theme = Ctx.Theme
 local B = Theme.Ball
@@ -218,6 +219,11 @@ local function rebuild(plr: Player, r: Rec, n: number)
 			r.light:Destroy()
 			r.light = nil
 		end
+	end
+	-- QA-31: the equipped trail streams from the top ball of the carried stack (everyone sees it)
+	local top = r.balls[#r.balls]
+	if top then
+		Cosmetics.carryTrail(top, plr:GetAttribute("BallTrail"), plr == LocalPlayer)
 	end
 	r.shown = n
 end
