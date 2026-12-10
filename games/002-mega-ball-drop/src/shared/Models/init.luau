@@ -18,7 +18,6 @@
 		buildStairs(side, opts?)         side "W" | "E" (or -1 | 1): mirrored straight switchbacks to floor 10
 		buildSlide(opts?)                the pink helix east of the east stairs + run-out to the Pile (Models/SlidePath)
 		buildBallPile(opts?)             at the origin; PivotTo(CFrame.new(Geo.PileCenter))
-		buildSuperJumpPad(opts?)         at the origin, the Jump Pad disc (alias buildJumpPad, the contract name)
 	Training yard and stands (Models/Gym; built at the origin, base y = 0, front = local -Z):
 		buildTreadmill(opts?)  buildGymStation(opts?)   PrimaryPart "Stand" (the user's feet)
 		buildAbilityStand(opts?)         the Kit ShopStand shape in Violet, PrimaryPart "Counter"
@@ -65,8 +64,6 @@ return {
 	buildStairs = Climb.buildStairs,
 	buildBallPile = Climb.buildBallPile,
 	buildSlide = Climb.buildSlide,
-	buildSuperJumpPad = Climb.buildSuperJumpPad,
-	buildJumpPad = Climb.buildSuperJumpPad,
 	buildTreadmill = Gym.buildTreadmill,
 	buildGymStation = Gym.buildGymStation,
 	buildAbilityStand = Gym.buildAbilityStand,

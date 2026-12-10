@@ -15,8 +15,6 @@
 	        bar), CatchPad by the Pile. PrimaryPart Column; pivot = the column foot.
 	buildBallPile(opts?): Model "BallPile"      orange ring + metal rim + 8 heaped Mega Balls (non-colliding, so you
 	        walk into the pile). Built at the origin: PivotTo(CFrame.new(Geo.PileCenter)).
-	buildSuperJumpPad(opts?): Model "SuperJumpPad"   a Mint Neon disc (O7) with a white ring; PrimaryPart "Pad",
-	        built at the origin, top at y = 0.4. World makes the contract's Pads.Pad_<side>_<f> Parts from it.
 	opts: { anchored: boolean? }
 ]]
 
@@ -351,31 +349,6 @@ function Climb.buildBallPile(opts: Opts?): Model
 	end
 	ring.PivotOffset = ring.CFrame:ToObjectSpace(CFrame.new())
 	return Mk.finish(m, ring, opts)
-end
-
--- Super Jump pad -----------------------------------------------------------------------------------------------------
-
-function Climb.buildSuperJumpPad(opts: Opts?): Model
-	local m = model("SuperJumpPad")
-	local pad = Mk.Util.cylinder(m, {
-		Name = "Pad",
-		Height = 0.3,
-		Diameter = 7,
-		CFrame = CFrame.new(0, 0.15, 0),
-		Color = C.Mint,
-		Material = M.Default,
-	}, false)
-	local ring = Mk.Util.cylinder(m, {
-		Name = "PadRing",
-		Height = 0.4,
-		Diameter = 7.6,
-		CFrame = CFrame.new(0, 0.1, 0),
-		Color = C.Mint,
-		Material = M.Neon,
-	}, false)
-	ring.CastShadow = false
-	pad.PivotOffset = pad.CFrame:ToObjectSpace(CFrame.new())
-	return Mk.finish(m, pad, opts)
 end
 
 return Climb

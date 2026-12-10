@@ -137,6 +137,8 @@ Content.Onboarding = {
 
 -- Fall and payout feedback (banners <= 40 chars).
 Content.Fall = {
+	HomeBalls = "HOME ×3: %d balls", -- Producer glue (review F5)
+	PerfectSweep = "PERFECT SWEEP!", -- Producer glue (review F5)
 	Gold = "GOLD!",
 	Jackpot = "JACKPOT x1,000!",
 	JackpotPay = "+%s TICKETS!", -- %s = jackpot payout

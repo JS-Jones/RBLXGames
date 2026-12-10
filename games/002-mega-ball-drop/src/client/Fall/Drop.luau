@@ -55,6 +55,7 @@ type Session = {
 	ringPopAt: { [number]: number },
 	ringSoundAt: number,
 	splitShown: boolean,
+	homeBalls: number,
 }
 
 local session: Session? = nil
@@ -90,6 +91,7 @@ local function begin(deck: number, x: number): Session
 		ringPopAt = {},
 		ringSoundAt = 0,
 		splitShown = false,
+		homeBalls = 0,
 	}
 	session = ns
 	Camera.begin(deck, x)
@@ -179,6 +181,9 @@ local function ownLand(b: any, bin: number)
 	local s = sessionFor(b)
 	s.landed += 1
 	s.lastLand = os.clock()
+	if b.msg.home == true then
+		s.homeBalls += 1
+	end
 	-- Replace this ball's peg share with its final pay.
 	local pay = tonumber(b.msg.pay) or 0
 	s.tally += pay - (b.share or 0)
@@ -298,9 +303,30 @@ local function doSlam(s: Session, p: any)
 	Fx.shake(S.Shake, 0.3)
 	Audio.play("Slam", 1, 0.9)
 	Audio.play("CoinRoll", 1, 0.6)
+	-- Review F5: show the aim payoff on the slam card: rings threaded and the balls that threaded HOME (x3).
+	local slamLines: { string } = {}
+	local ringsN = tonumber(p.rings) or 0
+	local RR = Content.Events.RingRush
+	if ringsN > 0 and type(RR) == "table" and type(RR.Result) == "string" then
+		table.insert(slamLines, string.format(RR.Result, Format.commas(ringsN)))
+	end
+	local reps = math.max(tonumber(p.reps) or s.spawned, 1)
+	if s.homeBalls > 0 then
+		local fmt = Content.Fall.HomeBalls
+		table.insert(slamLines, if type(fmt) == "string" then string.format(fmt, s.homeBalls) else Content.Hud.HomeMarker .. ": " .. s.homeBalls .. " / " .. reps)
+	end
 	Tally.slam(total, Ctx.ticketsGui, function()
 		Ctx.emit("TicketsArrive", p.balance)
-	end)
+	end, slamLines)
+	-- "Perfect sweep!": at least half the pour threaded your HOME ring (the band was centred on it).
+	if s.homeBalls >= math.max(2, math.ceil(reps * 0.5)) then
+		task.delay(0.6, function()
+			local words = Content.Fall.PerfectSweep or Content.Fall.HomeRing
+			Feedback.banner(words, Theme.Colors.Gold, 1.6)
+			Audio.ringPass(3)
+			Audio.ringPass(5)
+		end)
+	end
 	-- First visit to a floor: its one-time reward line gets its own moment after the slam.
 	if type(p.lines) == "table" then
 		for _, line in p.lines do

@@ -8,7 +8,8 @@
 	Tally.set(value)                the target value; the label rolls toward it
 	Tally.hits(n)                   the ticker ("x37 HITS")
 	Tally.light(rung)               light a rung (index into FallMath.Rungs), with a pop
-	Tally.slam(total, target: GuiObject?, onArrive: () -> ())   fly to centre (1.6 -> 1), then burst tickets into target
+	Tally.slam(total, target: GuiObject?, onArrive: () -> (), lines: { string }?)   fly to centre (1.6 -> 1), then burst
+	                                tickets into target; `lines` (review F5: rings threaded, HOME x3 balls) under the total
 	Tally.label: TextLabel?
 ]]
 
@@ -32,6 +33,7 @@ Tally.label = nil :: TextLabel?
 local gui: ScreenGui? = nil
 local holder: Frame? = nil
 local label: TextLabel? = nil
+local linesLabel: TextLabel? = nil
 local scaleObj: UIScale? = nil
 local ticker: TextLabel? = nil
 local ladder: Frame? = nil
@@ -158,6 +160,10 @@ function Tally.show()
 	target = 0
 	local h = holder
 	local l = label
+	local ll = linesLabel
+	if ll then
+		ll.Visible = false
+	end
 	if h and l then
 		h.Visible = true
 		h.Position = UDim2.fromScale(0.5, 0.16)
@@ -292,7 +298,7 @@ local function burst(from: Vector2, to: GuiObject?, onArrive: () -> ())
 	end
 end
 
-function Tally.slam(total: number, targetGui: GuiObject?, onArrive: () -> ())
+function Tally.slam(total: number, targetGui: GuiObject?, onArrive: () -> (), lines: { string }?)
 	visible = true
 	target = total
 	shown = total
@@ -301,6 +307,31 @@ function Tally.slam(total: number, targetGui: GuiObject?, onArrive: () -> ())
 	if not h or not l then
 		onArrive()
 		return
+	end
+	if lines and #lines > 0 then
+		local ll = linesLabel
+		if not ll or ll.Parent ~= h then
+			local n = Instance.new("TextLabel")
+			n.Name = "SlamLines"
+			n.BackgroundTransparency = 1
+			n.AnchorPoint = Vector2.new(0.5, 0)
+			n.Position = UDim2.new(0.5, 0, 1, 4)
+			n.Size = UDim2.fromOffset(380, 52)
+			n.Font = UI.FontBody
+			n.TextSize = UI.TextSizes.Small + 2
+			n.TextColor3 = Theme.Colors.Flash
+			n.TextStrokeColor3 = UI.TextStroke
+			n.TextStrokeTransparency = 0
+			n.TextWrapped = true
+			n.ZIndex = 5
+			n.Parent = h
+			linesLabel = n
+			ll = n
+		end
+		local lab = ll :: TextLabel
+		lab.Text = table.concat(lines, "\n")
+		lab.Visible = true
+		HudKit.pop(lab, 1.2)
 	end
 	l.Text = FallMath.fill(Content.Fall.Slam, Format.short(total))
 	l.TextColor3 = Theme.Colors.Gold

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Models/Anchors rev 4: the climb-loop anchors and the stair plan (owner: world-builder). Pure (needs only Config),
-	so Shared/Layout can mirror it (Layout.Pile = Anchors.Pile, Layout.Pads = Anchors.Pads, ...) and the visual world
+	so Shared/Layout can mirror it (Layout.Pile = Anchors.Pile, Layout.Stations = Anchors.Stations, ...) and the visual world
 	and the server agree. Stair form: design/style.md "Stair form" (owner note: no broken-up flights).
 
 	Two mirrored staircases, one per side of the machine (W: x < -67, E = W with x negated). Each is 20 wide:
@@ -23,9 +23,9 @@
 	Anchors.route(side, floor) / route(floor): { Vector3 }   the walking line (inside line of each U-turn) from the
 	                                       stair foot (= the Pile's north edge on W) to the deck zone edge (|x| 57)
 	Anchors.walk(side, floor) / walk(floor): number   its horizontal length (contract: <= 2.1 * Y)
-	Anchors.Pile { Center, Radius }  Anchors.UpgradeBooth  Anchors.Pads { W/E = { [0..10]: Vector3 } }
+	Anchors.Pile { Center, Radius }  Anchors.UpgradeBooth   (rev 8: the Jump Pads and the Jacks row are gone)
 	Anchors.FootX, Anchors.FootZ           the west foot (Layout's pad fallback)
-	Anchors.Stations { { kind = "Run" | "Lift" | "Jacks", pos } } x 12, ids = index (1-4 Run, 5-8 Lift, 9-12 Jacks);
+	Anchors.Stations { { kind = "Run" | "Lift" | "Jacks", pos } } x 12, ids = index (1-4 Run, 5-8 Lift; rev 8: no Jacks);
 	                                       pos = the Stand's top centre; every station faces north (-Z)
 	Anchors.GymRows, Anchors.GymX          the yard grid    Anchors.AbilityStand: CFrame (base centre, facing the Pile)
 	Anchors.Slide { Side "E", Center, Radius, Width, EntryZ, OpeningH, LipX, Entries { [1..10]: Vector3 }, UnderZ }
@@ -155,27 +155,14 @@ function Anchors.landings(side: any?): { Landing }
 	return out
 end
 
--- Jump Pads: floor 0 beside the foot (inner lane footprint, on the ground), floors 1-10 on the deck landing's inner
--- lane, north of where flight A leaves (z -56), so nothing walks into a pad on the way up.
-local pads = { W = {} :: { [number]: Vector3 }, E = {} :: { [number]: Vector3 } }
-for _, s in { "W", "E" } do
-	local sx = Anchors.sideSign(s)
-	local xc = sx * (X_TOWER + X_DIV) / 2
-	pads[s][0] = Vector3.new(xc, 0, FOOT_Z - 5)
-	for k = 1, Config.FloorCount do
-		pads[s][k] = Vector3.new(xc, deckY(k), -56)
-	end
-end
-Anchors.Pads = pads
 
 -- Training yard (front-west plaza, south of the Pile and clear of the spawn-to-Pile walk): three rows of 4 stations,
--- 10 apart in x, every station facing north (the machine). Row order from the north: Run, Lift, Jacks.
+-- 10 apart in x, every station facing north (the machine). Row order from the north: Run, Lift (rev 8: Jacks removed).
 -- pos = the top centre of the station's Stand (where the feet go); the Stand's LookVector is the facing.
 local GYM_X = { -84, -74, -64, -54 }
 local GYM_ROWS = {
 	{ kind = "Run", z = 51, top = 1.0 },
 	{ kind = "Lift", z = 61, top = 0.4 },
-	{ kind = "Jacks", z = 70, top = 0.4 },
 }
 local stations: { { kind: string, pos: Vector3 } } = {}
 for _, row in GYM_ROWS do
