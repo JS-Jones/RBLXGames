@@ -219,7 +219,7 @@ Anchors.PassStand = CFrame.lookAt(Vector3.new(-44, 0, 8), Vector3.new(0, 0, 70))
 -- Hype Meter: a free-standing 60-stud tube west of the west stairs (the tower fronts carry deck bridges at y 40),
 -- facing the spawn; it balances the slide on the east side
 -- rev 8 (QA-32): the GOALS board just off the west plaza edge beside the gym, facing the spawn (front = LookVector)
-Anchors.GoalsBoard = CFrame.lookAt(Vector3.new(-98, 0, 50), Vector3.new(0, 0, 70))
+Anchors.GoalsBoard = CFrame.lookAt(Vector3.new(-98, 0, 64), Vector3.new(0, 0, 70))
 Anchors.HypeMeter = CFrame.lookAt(Vector3.new(-97, 0, -25), Vector3.new(0, 0, 70))
 
 -- where a rider steps off: by the Ball Pile (about 10 studs from its centre), at the Pile Home side

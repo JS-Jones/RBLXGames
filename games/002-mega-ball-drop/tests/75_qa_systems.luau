@@ -423,7 +423,7 @@ test("qa4 supersize entry point (QA-15 regression): world prompt + next goal rea
 		local g = Game.state(h).goal
 		table.insert(goals, ("Speed %d -> %s %s"):format(sp, g.kind, tostring(g.id)))
 	end
-	local world = workspace:FindFirstChild("World")
+	local world = require(SSS.Server.World).Build()
 	local pad = false
 	if world then
 		for _, dsc in world:GetDescendants() do

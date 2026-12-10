@@ -149,7 +149,7 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 	lamps.Name = "Lamps"
 	lamps.Parent = root
 	for _, p in {
-		Vector2.new(-92, 74),
+		Vector2.new(-92, 86), -- rev 8: south of the GOALS board, out of its view from the spawn
 		Vector2.new(-30, 77),
 		Vector2.new(30, 77),
 		Vector2.new(92, 74),
