@@ -4,7 +4,7 @@
 -- 1. First run without Supersize: floor PURCHASE times F2..F7, upgrades, longest gap with nothing new.
 -- 2. First run with Supersize allowed: the first Supersize.
 -- 3. Trip times per floor (slide and SKIP), walking climb to each floor at a typical Speed, fall times per floor.
--- 4. Aim: HOME RING sweep vs a random pour, every floor (Batch.trips, live Config: rail 10/s, gap 0.2 s, 16 reps).
+-- 4. Aim lives in 81_qa_aim (run on its own: 200 trips per floor).
 -- 5. Difficulty: live jackpot rate from your top floor (balls >= 16).
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
@@ -112,29 +112,6 @@ test("qa4 trips (measure): walking climb, slide vs SKIP trip times, fall times p
 	end
 	print("qa4 deck -> home, without the walk up (GDD with walk: Low 17-24 / 11-15 s, Summit 40-50 / 24-30 s): " .. table.concat(rows, ", "))
 	noErrors()
-end)
-
-test("qa4 aim (measure): HOME RING sweep vs a random pour on every floor (rev 9: >= 1.3 per floor; F6/F7 misses accepted)", function()
-	local sum, n, worst, rows = 0, 0, math.huge, {}
-	for f = 1, 10 do
-		task.wait()
-		local o = { floor = f, balls = Config.Pour.Reps, seed = 500 + f, policy = "now" }
-		local now = Batch.trips(60, o)
-		task.wait()
-		o.policy = "home"
-		local aim = Batch.trips(60, o)
-		local ratio = aim.avgPayNoJackpot / math.max(1, now.avgPayNoJackpot)
-		table.insert(rows, ("F%d %.2f"):format(f, ratio))
-		if f >= 2 then
-			sum += ratio
-			n += 1
-			worst = math.min(worst, ratio)
-		end
-	end
-	print(("qa4 aim ratio per floor: %s | mean F2-F10 %.2f, worst %.2f"):format(table.concat(rows, ", "), sum / n, worst))
-	-- rev 9 target >= 1.3 on every floor; decisions.md accepts F6 1.24 / F7 1.27, so the hard floor is mean >= 1.3, worst >= 1.2
-	expect(sum / n >= 1.3, ("mean aim ratio %.2f < 1.3"):format(sum / n))
-	expect(worst >= 1.2, ("worst floor %.2f < 1.2 (beyond the accepted misses)"):format(worst))
 end)
 
 test("qa4 difficulty (measure): live jackpot rate from your top floor, 16+ balls (target 1 in 15-40)", function()
