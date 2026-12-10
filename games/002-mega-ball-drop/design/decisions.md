@@ -17,3 +17,4 @@
   - Home ring pays ×3 on the ball. The invite cap is `Invite.RewardCap` (1e6).
 - 2026-12-10, Producer: **aim gate = mean ≥ 1.3 across floors and each floor ≥ 1.15**, measured over ≥ 200 trips per floor; 60-trip runs were too noisy (F10 1.10 at 60 trips vs 1.32-1.50 at 300).
 - 2026-12-10, game-designer (F9 / QA-28): **Rooftop Rush keeps 19 element slots (2 rows plus extra Bumpers).** Ring clearance blocks a third row there. Accepted; the other floors stay at 28-38 slots.
+- 2026-12-10, Producer (owner bug: balls phased through pegs): **every collision is solid.** The sim's 0.15 s shaft-peg ghost window and the Splitter child's ghost are removed (balls roll off peg tops), and the Spinner's collider is the round disc its spinning bar sweeps (r 2). Accepted: F10 falls about 2 s slower (more hits). One retune: HOME RING ×4 (was ×3) to restore aim ≥ 1.3. The load test's event bound is now p99 < MaxEvents (240), the Wire/sim cap, instead of 220 (measured p99 229).

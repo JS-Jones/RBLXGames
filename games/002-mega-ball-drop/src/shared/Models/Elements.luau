@@ -70,18 +70,20 @@ local builders: { [string]: (slot: any, parent: Instance) -> BasePart } = {}
 
 builders.Bumper = function(slot, parent)
 	local d = E.Bumper.r * 2
-	local body = cyl(parent, "Body", DEPTH, d, at(slot), T.Bumper.Body)
-	-- a white Neon halo disc just behind the body (reads as a glowing ring round the red face) and a white cap
-	cyl(body, "Ring", 0.6, d + 1.2, at(slot, -DEPTH / 2 + 0.3), T.Bumper.Ring, M.Neon)
+	-- the red body is a little smaller than the collider; the white Neon disc behind it fills the collider's edge, so
+	-- the art never reaches past what the balls bounce off
+	local body = cyl(parent, "Body", DEPTH, d - 0.6, at(slot), T.Bumper.Body)
+	cyl(body, "Ring", 0.6, d, at(slot, -DEPTH / 2 + 0.3), T.Bumper.Ring, M.Neon)
 	cyl(body, "Cap", 0.4, 1.2, at(slot, DEPTH / 2 + 0.2), T.Bumper.Ring, M.Neon)
 	return body
 end
 
 builders.Spinner = function(slot, parent)
 	local half: number = E.Spinner.Half
-	local body = blk(parent, "Bar", Vector3.new(half * 2, 0.8, DEPTH - 1), at(slot), T.Spinner.Bar)
+	-- inside the round collider (r = Half) at every angle of the client's spin
+	local body = blk(parent, "Bar", Vector3.new(half * 2 - 0.2, 0.8, DEPTH - 1), at(slot), T.Spinner.Bar)
 	for _, s in { -1, 1 } do
-		blk(body, "Tip", Vector3.new(0.8, 1, DEPTH - 0.8), at(slot) * CFrame.new(s * (half - 0.4), 0, 0), T.Spinner.Tips, M.Neon)
+		blk(body, "Tip", Vector3.new(0.8, 0.8, DEPTH - 0.8), at(slot) * CFrame.new(s * (half - 0.5), 0, 0), T.Spinner.Tips, M.Neon)
 	end
 	ball(body, "Pin", 1.4, at(slot, DEPTH / 2 - 0.4), T.Spinner.Pin)
 	body:SetAttribute("Spin", T.Spinner.DegPerSec)
@@ -94,27 +96,17 @@ builders.BouncePad = function(slot, parent)
 	local mid = (a + b) / 2
 	local tilt = math.atan2(b.Y - a.Y, b.X - a.X)
 	local cf = CFrame.new(mid) * CFrame.Angles(0, 0, tilt)
-	local len = (b - a).Magnitude + E.BouncePad.r * 2
-	local body = blk(parent, "Pad", Vector3.new(len, 0.8, DEPTH), cf, T.BouncePad.Body)
-	-- the Neon strip runs along the top's front edge (the green body reads from above, the glow from the plaza)
-	blk(body, "Strip", Vector3.new(len, 0.3, 0.8), cf * CFrame.new(0, 0.3, DEPTH / 2 - 0.3), T.BouncePad.Strip, M.Neon)
-	for _, s in { -1, 1 } do
-		-- the springs under the pad
-		local p = Mk.Util.cylinder(body, {
-			Name = "Spring",
-			Height = 1.2,
-			Diameter = 0.5,
-			CFrame = cf * CFrame.new(s * len * 0.3, -1, DEPTH / 2 - 0.6),
-			Color = T.BouncePad.Spring,
-			Material = M.Metal,
-		}, false)
-		quiet(p)
-	end
+	-- exactly the capsule's core: a+b long, 2r thick (no springs: they hung 1.2 studs below the collider)
+	local r: number = E.BouncePad.r
+	local len = (b - a).Magnitude
+	local body = blk(parent, "Pad", Vector3.new(len, r * 2, DEPTH), cf, T.BouncePad.Body)
+	-- the Neon strip along the top's front edge, inside the pad's thickness
+	blk(body, "Strip", Vector3.new(len, r, 0.8), cf * CFrame.new(0, r / 2 + 0.01, DEPTH / 2 - 0.3), T.BouncePad.Strip, M.Neon)
 	return body
 end
 
 builders.GoldPeg = function(slot, parent)
-	local body = cyl(parent, "Body", DEPTH, E.GoldPeg.r * 2 + 0.2, at(slot), T.GoldPeg.Body, M.Neon)
+	local body = cyl(parent, "Body", DEPTH, E.GoldPeg.r * 2, at(slot), T.GoldPeg.Body, M.Neon)
 	local sp = Instance.new("Sparkles")
 	sp.SparkleColor = T.GoldPeg.Body
 	sp.Parent = body
@@ -126,9 +118,9 @@ builders.Splitter = function(slot, parent)
 	local body = blk(parent, "Diamond", Vector3.new(s, s, DEPTH), at(slot) * CFrame.Angles(0, 0, math.rad(45)), T.Splitter.Body, M.Neon)
 	-- a white "Y" fork on the front face
 	local f = at(slot, DEPTH / 2 + 0.1)
-	blk(body, "Glyph", Vector3.new(0.3, 0.8, 0.2), f * CFrame.new(0, -0.35, 0), T.Splitter.Glyph, M.Neon)
+	blk(body, "Glyph", Vector3.new(0.25, 0.6, 0.2), f * CFrame.new(0, -0.28, 0), T.Splitter.Glyph, M.Neon)
 	for _, d in { -1, 1 } do
-		blk(body, "Glyph", Vector3.new(0.3, 0.8, 0.2), f * CFrame.new(d * 0.28, 0.25, 0) * CFrame.Angles(0, 0, -d * math.rad(35)), T.Splitter.Glyph, M.Neon)
+		blk(body, "Glyph", Vector3.new(0.25, 0.6, 0.2), f * CFrame.new(d * 0.22, 0.2, 0) * CFrame.Angles(0, 0, -d * math.rad(35)), T.Splitter.Glyph, M.Neon)
 	end
 	return body
 end
@@ -149,7 +141,8 @@ builders.CometPeg = function(slot, parent)
 	local r: number = E.CometPeg.r
 	local body = ball(parent, "Core", r * 1.2, at(slot, DEPTH / 2 - 0.5), T.CometPeg.Body, M.Neon)
 	for _, a in { 45, -45 } do
-		blk(body, "Point", Vector3.new(r * 2.2, 0.6, DEPTH), at(slot) * CFrame.Angles(0, 0, math.rad(a)), T.CometPeg.Body, M.Neon)
+		-- corner distance sqrt(0.83^2 + 0.3^2) < r: the star stays inside the round collider
+		blk(body, "Point", Vector3.new(1.66, 0.6, DEPTH), at(slot) * CFrame.Angles(0, 0, math.rad(a)), T.CometPeg.Body, M.Neon)
 	end
 	local pe = Instance.new("ParticleEmitter")
 	pe.Name = "Tail"

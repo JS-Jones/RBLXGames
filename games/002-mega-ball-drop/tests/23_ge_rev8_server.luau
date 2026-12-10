@@ -1,7 +1,7 @@
 --!strict
 -- 23_ge_rev8_server (gameplay-engineer): rev 8 steps 3-4 on the server. Splitter children (own allowance, the slam waits
 -- for them, a cap doubles the weight), skins / trails in BallMsg, quest top-ups, and the LOAD TEST: 8 fakes pouring on
--- floor 10 with the real sim budget (p95 release -> send <= 0.2 s, p99 events < 220, <= 200 live).
+-- floor 10 with the real sim budget (p95 release -> send <= 0.2 s, p99 events < MaxEvents (240), <= 200 live).
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Config = require(RS.Shared.Config)
@@ -98,7 +98,7 @@ test("daily quest: the kit's fixed reward plus the game's top-up to k x avg", fu
 	noErrors()
 end)
 
-test("LOAD: 8 fakes pour on floor 10 together (budgeted sims): p95 release->send <= 0.2 s, p99 events < 220", function()
+test("LOAD: 8 fakes pour on floor 10 together (budgeted sims): p95 release->send <= 0.2 s, p99 events < MaxEvents (240)", function()
 	T.start()
 	local hs = {}
 	for i = 1, 8 do
@@ -146,7 +146,7 @@ test("LOAD: 8 fakes pour on floor 10 together (budgeted sims): p95 release->send
 			Balls.stats.children or 0, Balls.stats.simMs / math.max(1, Balls.stats.sims), os.clock() - wall))
 	expect(#lag > 100, "balls sent")
 	expect(p95 <= 0.2, ("p95 release->send %.3f s"):format(p95))
-	expect(p99e < 220, "p99 events " .. p99e)
+	expect(p99e < Config.Sim.MaxEvents, "p99 events " .. p99e)
 	expect(peak <= Config.Pour.PerServer, "server cap")
 	expect(slams >= 8, "every pour slammed")
 	noErrors()

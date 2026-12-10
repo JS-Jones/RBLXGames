@@ -373,6 +373,15 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 						elseif el == EL.BouncePad then
 							vx, vy = rec.dir * E.BouncePad.Vx, E.BouncePad.Vy
 						end
+						if scripted then
+							-- a fixed kick must never drive the ball INTO the element (it pinned balls against the round
+							-- Spinner, one bounce event per step, until the event cap settled them): drop the inward part
+							local vn3 = vx * nx + vy * ny
+							if vn3 < 0 then
+								vx -= vn3 * nx
+								vy -= vn3 * ny
+							end
+						end
 						if -vn > bestVn then
 							bestVn = -vn
 							bestRec = rec

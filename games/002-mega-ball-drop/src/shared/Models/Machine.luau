@@ -220,7 +220,7 @@ function Machine.buildKickers(opts: Opts?): Model
 		local a, b = Vector3.new(k.ax, k.ay, Geo.BoardZ), Vector3.new(k.bx, k.by, Geo.BoardZ)
 		local d = b - a
 		local cf = CFrame.new((a + b) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X))
-		local part = Mk.block(m, "Kicker_" .. k.id, Vector3.new(d.Magnitude + k.r * 2, k.r * 2, 6), cf, C.Peg, M.Default, false)
+		local part = Mk.block(m, "Kicker_" .. k.id, Vector3.new(d.Magnitude, k.r * 2, 6), cf, C.Peg, M.Default, false)
 		part:SetAttribute("PegId", k.id)
 		first = first or part
 	end
