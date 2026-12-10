@@ -14,6 +14,7 @@ The Producer writes each game's file in Phase 8: run `python3 scripts/catalog.py
 | Game | Genre | Notable reusable elements |
 |---|---|---|
 | [001 Be the Pinball](001-be-the-pinball.md) | Pinball + collection | 2D pinball sim and bot, ball PvP and knockouts, hidden-enemy reveal with rarity tiers, size potions, crown steal, neon signs, 20 original audio tracks, primitive dinosaur models |
+| [002 Mega Ball Drop](002-mega-ball-drop.md) | Co-op simulator / incremental (owner idea) | Path-replay drop sim (server simulates, clients replay) + `Wire` buffer stream; weighted-representative pours (unlimited balls, capped cost); moving rings and cup on a shared clock (`Motion`); fall juice and pitch-chain audio; Robux receipt ledger (idempotent ProcessReceipt); invites with anti-alt rewards; right-edge height map; GOALS board with claims; client environment-by-height (clouds, dark sky, space); sticky hover/tap tooltips; AFK stations, overhead carry pose, buy-to-unlock floor ladder, 37 original audio assets (music + SFX) |
 
 ## The Standard Game Kit (`lib/Kit`, BUILT)
 

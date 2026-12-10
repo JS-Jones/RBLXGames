@@ -71,7 +71,9 @@
     "Turn the whole map your colour",
     "Grow your town into a city",
     "Defeat the boss with only the environment",
-    "Win the race without touching the ground"
+    "Win the race without touching the ground",
+    "Reach the top of a giant machine",
+    "Fill a server-wide meter together to unlock a reward for everyone"
   ],
   "setting": [
     "A desert",
@@ -147,7 +149,9 @@
     "A desert oasis bazaar",
     "A garden gnome battlefield",
     "Inside a video game console",
-    "A storm-chasers' camp"
+    "A storm-chasers' camp",
+    "A giant arcade machine standing in a park",
+    "A tower that climbs from the park into outer space"
   ],
   "genre": [
     "Upgrades survival",
@@ -226,7 +230,8 @@
     "Gardening",
     "Robot building",
     "Zipline racing",
-    "Sports management"
+    "Sports management",
+    "Carry-and-drop simulator (carry loot up, drop it for multipliers)"
   ],
   "art_style": [
     "Cute and pastel",
@@ -301,7 +306,8 @@
     "Robot scrapyard",
     "Fairy-light village at dusk",
     "Arctic aurora",
-    "Mosaic tiles"
+    "Mosaic tiles",
+    "Neon arcade cabinet on a sunny low-poly day"
   ],
   "twist": [
     "You can't fight",
@@ -375,7 +381,9 @@
     "One button does everything",
     "The rules are hidden and must be discovered",
     "You can rewind 5 seconds once per round",
-    "Enemies only move when you jump"
+    "Enemies only move when you jump",
+    "Everything you collect must be carried on your head",
+    "The floor you stand on never stops moving"
   ],
   "bonus": [
     "A pet follows you and helps",
@@ -448,7 +456,9 @@
     "A pet that evolves with your score",
     "Secret shortcuts for experts",
     "A season pass with free rewards",
-    "A lobby obby with a prize at the top"
+    "A lobby obby with a prize at the top",
+    "A height map showing where every player is on the climb",
+    "A jackpot freeze-frame the whole server sees"
   ],
   "mode": [
     "Solo campaign",
@@ -501,6 +511,8 @@
     "Defend the core together",
     "Hide the treasure, then hunt it",
     "Simon-says elimination",
-    "Build phase, then battle phase"
+    "Build phase, then battle phase",
+    "Shared-machine co-op: everyone feeds one giant machine",
+    "Rotating 5-minute co-op server events"
   ]
 }
