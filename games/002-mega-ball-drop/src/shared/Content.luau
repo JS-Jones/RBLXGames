@@ -269,6 +269,16 @@ Content.ShopItems = {
 	ability_luckycup = "Lucky Cup",
 	ability_ballburst = "Ball Burst",
 	ability_megasplit = "Mega Split",
+	-- rev 7: VIP pass items (granted by the VIP pass, never sold for Tickets)
+	skin_vipgold = "VIP Gold",
+	trail_golddust = "Gold Dust Trail",
+}
+
+-- rev 7: shop item descriptions (items without an entry show no description line).
+Content.ShopDesc = {
+	skin_vipgold = "A shining gold Mega Ball. VIP only!",
+	trail_golddust = "Golden sparkles behind every ball. VIP only!",
+	VipOnly = "Get the VIP pass to unlock", -- the shop row's button text for VIP items you don't own
 }
 
 -- rev 4: ability descriptions for the shop (ids match the Shop config).
