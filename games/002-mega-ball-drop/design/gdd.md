@@ -258,6 +258,7 @@ Rev 5 (live v40 with slide: Extra 12.8, Really 24.4, Crazy 37.3): Speed reqs 14/
 `stats = { drops, balls, jackpots, rings }`. Ability cooldowns and pending Lucky Cup/Ball Burst/Mega Split charges
 are not saved (cooldowns reset on rejoin; pending charges are lost). Saved on leave + every 60 s.
 Migration from rev 3 saves: `goldRing` → `ringReach` (same level); `deck` data ignored.
+Rev 7: `receipts` (last 50 PurchaseIds), `invites = { count, paidIds }`, `coilOn`, `autoPourOn`, `welcomeGift`.
 
 ## 15. Onboarding (rev 4b: a short gate teaches the rings)
 - **Spawn:** facing the tower as storms rain through the rings; the ×1,000 cup blinks. Intro (3 lines, 6 s).

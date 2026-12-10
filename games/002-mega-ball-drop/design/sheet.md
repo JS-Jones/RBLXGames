@@ -21,9 +21,17 @@
   (+0.4 studs) 5K×3^(L−1). BUY MAX.
 - **Abilities (shop, equip one):** Ring Slow 5K (co-op, all rings and cup 40% speed for 20 s, cd 120) · Hype Spark 75K
   (co-op, +25% Hype, cd 180) · Lucky Cup 750K (jackpot ×2 for 3 drops, cd 150) · Ball Burst 5M (×2 balls next pick-up,
-  cd 90) · Mega Split 50M (every peg hit doubles the ball's ×w, max ×64, cd 600). Tools: on hold.
+  cd 90) · Mega Split 50M (every peg hit doubles the ball's ×w, max ×64, cd 600). Coils/carpet are Robux passes.
 - **Supersize:** 250M × 5^S (rev 5); resets Tickets, upgrades, Strength; keeps Speed, Jump, floors, shop; ×(1 + 0.5S) Tickets and XP.
-- **Co-op events:** Hype Meter (1 + M/6 per drop, target 12 × players) → FEVER 30 s ×2 Tickets. Golden Hour every
+- **Server events (rotate every 5 min, 60 s each):** Golden Hour (rings ×1.5 wide, jackpot ×2) → Ball Rain (×2 balls
+  per pick-up) → Ring Rush (rings + cup 50% speed, ×1.25 wide). Countdown on HUD + marquee; co-op results banner.
+- **Robux (fair, no paid randomness, no floor walls):** packs 19/79/249/699 R$ = max(2K/10K/50K/250K, 10/50/200/700 ×
+  last-10 avg drop); Server FEVER 49. Passes: ×2 Tickets 399, ×2 Balls 349, Speed Coil 99 (×1.25 walk), Jump Coil 99
+  (+1 Super Jump floor), Flying Carpet 299 (fly to any unlocked floor), Auto-Pour 149, VIP 199 (+10%, cosmetics).
+  HUD STORE button + Pass Stand; ≤ 1 gentle upsell per session.
+- **Invite:** HUD INVITE → PromptGameInvite; a first-time invitee who stays 3 min gives the inviter max(25K, 100 × avg)
+  + permanent +5% Tickets (cap +25%); invitee gets 5K. Daily streak scales: max(fixed, 5…50 × avg drop).
+- **Co-op meter:** Hype Meter (1 + M/6 per drop, target 12 × players) → FEVER 30 s ×2 Tickets. Golden Hour every
   5 min for 60 s: rings ×1.5 wide, jackpot ×2. Visible countdowns.
 - **PvP:** none. No hazards, lives or losing. Everyone's balls visible; jackpot fountains and unlock toasts for all.
 - **Hooks:** next-goal line always on the HUD, floor unlock banners, daily streak + 3 challenges, big-number tally that
