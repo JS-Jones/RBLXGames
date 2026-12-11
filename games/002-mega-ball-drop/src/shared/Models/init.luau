@@ -35,6 +35,8 @@
 	Surround (owner 2026-12-11, Models/Surround; built at the origin, base y = 0, front = local -Z):
 		buildShop(seed, kind?)  buildHouse(seed)  buildPine  buildBush  buildBench  buildFlowerBed  buildFountain
 		buildPicnic  buildCart(kind)  buildBin  buildSkyline(seed)
+	Offers (rev 10 plaza purchase pieces, Models/Offers; front = local -Z, PrimaryPart "Face"/"Counter" holds the prompt):
+		buildPassSign(key)  buildTicketBooth  buildDealBoard  buildStarterKiosk  buildCarpetSign  buildVipRope
 	Geo: the shared geometry reader. Anchors: the stair plan, Pile, booth and pads (Layout mirrors it).
 	Client animation hooks: Ring_<k> (Moonstone pulse, Rainbow hue: per "Segment", attribute Seg), Cabinet ChaseBulb
 	(attribute Chase 1..6), the Lock_* parts (hide when unlocked), FloorSign_* (Kit NeonSign, SetLit).
@@ -45,6 +47,7 @@ local Climb = require(script.Climb)
 local Ball = require(script.Ball)
 local Scenery = require(script.Scenery)
 local Surround = require(script.Surround)
+local Offers = require(script.Offers)
 local Backdrop = require(script.Backdrop)
 local Gym = require(script.Gym)
 local Robux = require(script.Robux)
@@ -102,6 +105,12 @@ return {
 	buildCart = Surround.buildCart,
 	buildBin = Surround.buildBin,
 	buildSkyline = Surround.buildSkyline,
+	buildPassSign = Offers.buildPassSign,
+	buildTicketBooth = Offers.buildTicketBooth,
+	buildDealBoard = Offers.buildDealBoard,
+	buildStarterKiosk = Offers.buildStarterKiosk,
+	buildCarpetSign = Offers.buildCarpetSign,
+	buildVipRope = Offers.buildVipRope,
 	buildWaterTower = Scenery.buildWaterTower,
 	Elements = require(script.Elements),
 	buildTree = Scenery.buildTree,

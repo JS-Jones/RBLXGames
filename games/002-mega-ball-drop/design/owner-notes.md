@@ -139,3 +139,7 @@ Lets also take another look at the bottom levels/ early game. Make sure they pro
    - never in the first 2 min of a player's first session
    - within Roblox's rules, never misleading
 8. **Early pacing:** fast up to about floor 5 of 10. Targets: F2 in about 1-2 min, the middle in about 10-12 min, slower after that, first Supersize around 30+ min. Report a before/after table of time per floor.
+
+## Owner note, 2026-12-11 (verbatim)
+"Move first super size to about 15 min fo gameplay"
+→ The first Supersize lands at about 15 minutes of play. This overrides the "30+ min" target in the relayed reading above. Supersize.Base gets retuned and measured.

@@ -139,14 +139,14 @@ end
 -- Pass stand -------------------------------------------------------------------------------------------------------------
 
 -- display order and tile colours (item colours from Theme)
-local PASS_ORDER = { "DoubleTickets", "DoubleBalls", "SpeedCoil", "JumpCoil", "FlyingCarpet", "AutoPour", "Vip" }
+-- (Auto-Pour is off sale: no tile)
+local PASS_ORDER = { "DoubleTickets", "DoubleBalls", "SpeedCoil", "JumpCoil", "FlyingCarpet", "Vip" }
 local PASS_COLOR = {
 	DoubleTickets = C.Gold,
 	DoubleBalls = C.MegaBall,
 	SpeedCoil = TT.SpeedCoil.Coil,
 	JumpCoil = TT.JumpCoil.Coil,
 	FlyingCarpet = TT.Carpet.Body,
-	AutoPour = C.Peg,
 	Vip = C.Violet,
 }
 Robux.PassOrder = PASS_ORDER

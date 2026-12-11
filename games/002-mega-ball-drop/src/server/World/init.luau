@@ -12,6 +12,8 @@
 		  UpgradeBooth   the kit CollectionStand, moved and renamed (KitPrompt KitAction = "Upgrades")
 		  Gym            Station_<1..12> (Stand + TrainPrompt) and the yard signs (World/Gym)
 		  AbilityStand   Violet Kit-style stand beside the booth (KitPrompt KitAction = "Shop", Tab = "abilities")
+		  Offers         rev 10 plaza purchase pieces (World/Offers): pass signs, Ticket Booth, Daily Deal, Starter kiosk,
+		                 Carpet sign, VIP rope; each a prompt with KitAction = "Passes" (+ Pass / PassKey / ProductKey / Tab)
 		  KitLobby       the kit plaza: Spawn, ShopStand, BoardWall.BoardFace
 		  Scenery        lawn, edge barriers, trees (tall ones reach Treetops), lamps, hills, low clouds, Rooftops
 		  Backdrop       Halo, Summit (crown arch + TOP Beacon); Moon, planets, stars and clouds are client-side (rev 8)
@@ -35,6 +37,7 @@ local Plaza = require(script.Plaza)
 local Scenery = require(script.Scenery)
 local Backdrop = require(script.Backdrop)
 local Gym = require(script.Gym)
+local Offers = require(script.Offers)
 
 local Geo = Models.Geo
 local C = Theme.Colors
@@ -101,6 +104,7 @@ function World.Build(): Model
 	Models.buildSlide(ANCHORED).Parent = world
 	buildPile(world)
 	Gym.Build(world)
+	Offers.Build(world)
 	Backdrop.Build(world)
 
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))

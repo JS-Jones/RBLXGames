@@ -181,6 +181,25 @@ Anchors.GymRows = GYM_ROWS
 -- walk). Base centre on the ground; the stand's front (customers' side) is its LookVector.
 local ABILITY_POS = Vector3.new(-58, 0, 44)
 Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-66, 0, 24))
+-- rev 10 plaza purchase pieces (style.md "Plaza purchase signs"; every one opens a purchase only from its prompt).
+-- Pass signs in a column east of the Pass Stand; the Ticket Booth (+ its Daily Deal board on its west side) south-east
+-- of the Upgrade booth beside the Pile loop; the Starter kiosk 12 east of the spawn; the Carpet sign by the east stair
+-- foot; the VIP rope between the skins Shop and the leaderboard wall. All outside the spawn's view wedge.
+local TICKET_BOOTH = CFrame.lookAt(Vector3.new(-42, 0, 4), Vector3.new(-20, 0, 60))
+Anchors.Offers = {
+	PassSigns = {
+		DoubleTickets = CFrame.lookAt(Vector3.new(84, 0, 46), Vector3.new(0, 0, 70)),
+		DoubleBalls = CFrame.lookAt(Vector3.new(84, 0, 54), Vector3.new(0, 0, 70)),
+		SpeedCoil = CFrame.lookAt(Vector3.new(84, 0, 62), Vector3.new(0, 0, 70)),
+		JumpCoil = CFrame.lookAt(Vector3.new(84, 0, 70), Vector3.new(0, 0, 70)),
+	},
+	TicketBooth = TICKET_BOOTH,
+	DealBoard = TICKET_BOOTH * CFrame.new(9.2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+	StarterKiosk = CFrame.lookAt(Vector3.new(12, 0, 70), Vector3.new(0, 0, 70)),
+	CarpetSign = CFrame.lookAt(Vector3.new(70, 0, 4), Vector3.new(0, 0, 70)),
+	VipRope = CFrame.lookAt(Vector3.new(71, 0, 29), Vector3.new(0, 0, 70)),
+}
+
 -- the Kit skins Shop and the leaderboard wall (east), facing the spawn
 Anchors.ShopStand = CFrame.lookAt(Vector3.new(54, 0, 18), Vector3.new(0, 0, 70))
 Anchors.BoardWall = CFrame.lookAt(Vector3.new(80, 0, 30), Vector3.new(0, 0, 70))
