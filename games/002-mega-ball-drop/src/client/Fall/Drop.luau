@@ -56,6 +56,7 @@ type Session = {
 	ringSoundAt: number,
 	splitShown: boolean,
 	homeBalls: number,
+	bestRings: number,
 }
 
 local session: Session? = nil
@@ -92,6 +93,7 @@ local function begin(deck: number, x: number): Session
 		ringSoundAt = 0,
 		splitShown = false,
 		homeBalls = 0,
+		bestRings = 0,
 	}
 	session = ns
 	Camera.begin(deck, x)
@@ -137,9 +139,9 @@ local function sessionFor(b: any): Session
 	return begin(tonumber(b.msg.deck) or 1, if ev then ev.x else b.x)
 end
 
--- One hit's tally points right now: pegPts x the ball's live weight x (1 + rings so far) (contract §4.3).
+-- One hit's tally points right now: pegPts x the ball's live weight x 2^(rings so far) (owner patch 3).
 local function ballPegPts(b: any): number
-	return (tonumber(b.msg.pegPts) or 0) * (tonumber(b.w) or 1) * (1 + (tonumber(b.rings) or 0))
+	return (tonumber(b.msg.pegPts) or 0) * (tonumber(b.w) or 1) * FallMath.ringMult(tonumber(b.rings) or 0)
 end
 
 -- Own peg hit -------------------------------------------------------------------------------------------------------
@@ -177,6 +179,25 @@ local function ownPeg(b: any, ev: any, mult: number?)
 	end
 end
 
+-- owner patch 3 (75 balls per pour): per-second caps on the per-ball landing / pour effects
+local rateLog: { [string]: { number } } = {}
+local function allow(key: string, perSec: number): boolean
+	local now = os.clock()
+	local l = rateLog[key]
+	if not l then
+		l = {}
+		rateLog[key] = l
+	end
+	while l[1] and now - l[1] > 1 do
+		table.remove(l, 1)
+	end
+	if #l >= perSec then
+		return false
+	end
+	table.insert(l, now)
+	return true
+end
+
 local function ownLand(b: any, bin: number)
 	local s = sessionFor(b)
 	s.landed += 1
@@ -191,14 +212,18 @@ local function ownLand(b: any, bin: number)
 	Tally.set(s.tally)
 	Machine.flashBin(bin)
 	local color = Theme.Bins[bin] or Theme.Colors.Flash
-	Fx.edgeFlash(color, Theme.Fall.BinReveal.FlashT, Theme.Fall.BinReveal.FlashTime)
 	local tier = Theme.BinTier(bin)
-	Audio.binChord(tier)
+	if allow("edge", 6) or tier >= 6 then
+		Fx.edgeFlash(color, Theme.Fall.BinReveal.FlashT, Theme.Fall.BinReveal.FlashTime)
+	end
+	if allow("chord", 10) or tier >= 6 then
+		Audio.binChord(tier)
+	end
 	if tier >= 6 then
 		Machine.beam(bin)
 	end
 	local gui = Fx.screen
-	if gui then
+	if gui and (allow("landText", 8) or tier >= 6) then
 		local txt = Machine.binText(bin)
 		if txt and txt ~= "" then
 			HudKit.floatText(gui, Machine.binPos(bin) + Vector3.new(0, 6, 0), txt, color)
@@ -219,6 +244,7 @@ end
 -- A ball threaded ring k (n = its rings so far): burst, "EMERALD! x3", gem chime one step up per ring.
 local function ownRing(b: any, k: number, n: number)
 	local s = sessionFor(b)
+	s.bestRings = math.max(s.bestRings, n)
 	local color = Ctx.gem(k)
 	local now = os.clock()
 	Rings.burst(k, true, n)
@@ -308,7 +334,9 @@ local function doSlam(s: Session, p: any)
 	local ringsN = tonumber(p.rings) or 0
 	local RR = Content.Events.RingRush
 	if ringsN > 0 and type(RR) == "table" and type(RR.Result) == "string" then
-		table.insert(slamLines, string.format(RR.Result, Format.commas(ringsN)))
+		-- owner patch 3: the best ball's ring multiplier (x2^n) next to the count
+		local best = if s.bestRings > 0 then "  " .. FallMath.fill(Content.Hud.RingMult, FallMath.ringMult(s.bestRings)) else ""
+		table.insert(slamLines, string.format(RR.Result, Format.commas(ringsN)) .. best)
 	end
 	local reps = math.max(tonumber(p.reps) or s.spawned, 1)
 	if s.homeBalls > 0 then
@@ -411,7 +439,9 @@ function Drop.Start()
 		end
 		local s = sessionFor(b)
 		s.spawned += 1
-		Audio.play("Glug", FallMath.pourPitch(s.spawned), 0.5)
+		if allow("glug", 14) then
+			Audio.play("Glug", FallMath.pourPitch(s.spawned), 0.5)
+		end
 	end)
 	Balls.on("Peg", function(b: any, ev: any, own: boolean)
 		if own then

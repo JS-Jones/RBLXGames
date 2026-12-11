@@ -16,9 +16,9 @@
 		Names: stats store invite daily goals starter tickets hype objective upgrades shop
 		       eventPill eventNext fever chips toggles map mapFoot ability drop dropHint busy
 		       carpet skip skipTip stations   (+ zones thumb, jump when touch)
-		group: "deck" (only on a deck: drop, dropHint, busy) and "ground" (never on a deck: toggles, carpet, skip,
-		       skipTip, stations); "slot" members (carpet, skip, skipTip, stations) are exclusive with each other
-		       (Pile / slide / station never at once).
+		group: "deck" (only on a deck: drop, dropHint, busy) and "ground" (never on a deck: skip, skipTip, stations);
+		       "slot" members (skip, skipTip, stations) are exclusive with each other (slide / station never at once).
+		       The coil toggles and CARPET (directly under them, owner patch 3) are always on screen for owners.
 	HudLayout.overlaps(L): { string }   every pair that can be on screen together and intersects ("a x b"),
 	                                    including touch-control zones; empty = clean
 	HudLayout.bind(obj, name, apply?)   client only: places obj at the rect (AnchorPoint 0,0) now and whenever its
@@ -127,12 +127,13 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		local xr = mapLeft - M
 		toggleVertical = true
 		r.toggles = R(xr - 76, r.upgrades.y + r.upgrades.h + M, 76, 2 * 52 + 4)
-		r.ability = R(xr - 56, r.toggles.y + r.toggles.h + 4, 56, 56)
+		r.carpet = R(xr - 76, r.toggles.y + r.toggles.h + 4, 76, 48) -- owner patch 3: right under the coils
+		r.ability = R(r.toggles.x - M - 56, r.toggles.y + 54, 56, 56)
 		r.drop = R(xr - 96, g - 8 - 96, 96, 96)
 		-- the centre stack under the objective
-		local pw = 210
 		local y0 = r.hype.y + r.hype.h + 4 + 32 + 6
-		local px = math.max(cx - pw / 2, if r.thumb then r.thumb.x + r.thumb.w + M else 0)
+		local px = math.max(cx - 105, if r.thumb then r.thumb.x + r.thumb.w + M else 0)
+		local pw = math.min(210, r.ability.x - M - px)
 		r.eventPill = R(px, y0, pw, 34)
 		r.eventNext = R(px, y0 + 36, pw, 20)
 		r.fever = R(px, y0 + 58, pw, 30)
@@ -149,6 +150,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		r.fever = R(xr - pw, y0 + 60, pw, 32)
 		r.chips = R(xr - pw, y0 + 94, pw, 44)
 		r.toggles = R(xr - (2 * 76 + 6), y0 + 144, 2 * 76 + 6, 56)
+		r.carpet = R(r.toggles.x, r.toggles.y + r.toggles.h + 6, r.toggles.w, 56) -- owner patch 3: right under the coils
 		-- DROP: the bottom-right corner, under the map and clear of the jump button
 		local ds = 132
 		local dx = w - 40 - ds
@@ -167,8 +169,9 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		r.drop = R(dx, dy, ds, ds)
 		local ar = math.min(r.drop.x + r.drop.w, mapLeft - M)
 		r.ability = R(ar - 72, r.drop.y - 12 - 72, 72, 72)
-		r.dropHint = R(ar - 260, r.ability.y - 6 - 36, 260, 36)
-		r.busy = R(ar - 260, r.dropHint.y - 4 - 32, 260, 32)
+		-- the deck hints sit left of DROP, along its bottom
+		r.dropHint = R(r.drop.x - M - 260, r.drop.y + r.drop.h - 36, 260, 36)
+		r.busy = R(r.drop.x - M - 260, r.dropHint.y - 4 - 32, 260, 32)
 	end
 
 	-- The objective line: centred under the Hype bar, as wide as the neighbours allow (240..520)
@@ -205,7 +208,6 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		end
 		local sw2 = math.min(380, hi - lo)
 		r.stations = R(mid - sw2 / 2, g - 8 - 72, sw2, 72)
-		r.carpet = R(mid - 85, g - (if small then 8 else 28) - 56, 170, 56)
 		r.skip = R(mid - 75, g - (if small then 8 else 28) - 56, 150, 56)
 		local tw = math.min(340, hi - lo)
 		local tx = mid - tw / 2
@@ -220,7 +222,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	for _, n in { "drop", "dropHint", "busy" } do
 		group[n] = "deck"
 	end
-	for _, n in { "toggles", "carpet", "skip", "skipTip", "stations" } do
+	for _, n in { "skip", "skipTip", "stations" } do
 		group[n] = "ground"
 	end
 	return {
@@ -235,7 +237,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	}
 end
 
-local SLOT = { carpet = true, skip = true, skipTip = true, stations = true }
+local SLOT = { skip = true, skipTip = true, stations = true }
 
 -- Pairs that can be on screen together and intersect (and anything leaving the screen).
 function HudLayout.overlaps(L: Layout): { string }

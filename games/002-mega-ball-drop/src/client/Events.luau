@@ -488,6 +488,31 @@ function Events.Start()
 	grade = cc
 
 	findMeter()
+	-- owner patch 3: every jackpot goes to chat for everyone (each client posts the server's broadcast locally).
+	-- REQUEST for game-designer: Content.Announce.JackpotChat ("%s" name, "%s" amount); fallback below.
+	Ctx.on("Fx:Jackpot", function(p: any)
+		if type(p) ~= "table" then
+			return
+		end
+		local fmt = (Content.Announce :: any).JackpotChat or "💥 JACKPOT! %s just hit x1,000 for %s Tickets!"
+		local name = Format.name(tostring(p.name or ""), 20)
+		local amount = Format.short(tonumber(p.amount) or 0)
+		local ok, text = pcall(string.format, fmt, name, amount)
+		if not ok then
+			return
+		end
+		task.spawn(function()
+			pcall(function()
+				local TextChatService = game:GetService("TextChatService")
+				local channels = TextChatService:FindFirstChild("TextChannels")
+				local sys = channels and channels:FindFirstChild("RBXSystem")
+				if sys and sys:IsA("TextChannel") then
+					local gold = Theme.Colors.Gold
+					sys:DisplaySystemMessage(string.format('<font color="#%s"><b>%s</b></font>', gold:ToHex(), text))
+				end
+			end)
+		end)
+	end)
 	Ctx.on("Fx:EventEnd", function(p: any)
 		if type(p) ~= "table" or type(p.kind) ~= "string" then
 			return

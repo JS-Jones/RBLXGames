@@ -3,7 +3,8 @@
 	Game/Balls rev 4: the pour scheduler, weighted representatives, caps, sim jobs, the Balls stream, slams and leaving
 	(owner: gameplay-engineer; contract §1.1, §1.4, §1.5, §4.3).
 
-	Balls.step(dt)              releases balls from pouring players (one per Pour.Gap = 0.2 s; PerPlayer 16 live per
+	Balls.step(dt)              releases balls from pouring players (owner patch 3: Formula.gapAfter, 0.2 s then
+	                            compressed to <= 6 s for 75; M = Balls.repsFor (the dynamic cap); PerPlayer 80 live per
 	                            player, PerServer 200 per server incl. Splitter children, round robin), runs queued sims within FrameBudgetMs (all of them in tests), lands
 	                            balls, flushes the Balls batch every 0.1 s, slams finished drops
 	Balls.simulate(params, owner?, up?, supersize?): BallMsg   pure (Sim.drop + Formula), for SimulateDrop
@@ -27,7 +28,8 @@
 	Tutorial (step 5, contract §8): the trip's first ball on trip 1 is searched (<= Tutorial.MaxSearch) to thread Golden
 	into a x6 bin; on trip 2 to thread Golden near the cup, with the roll forced. Searches run over frames within
 	FrameBudgetMs (all at once in tests).
-	A drop opens at its first ball with weights = Formula.weights(Carry): M = min(N, 24) balls, each Carry -= w.
+	A drop opens at its first ball with weights = Formula.weights(Carry, Balls.repsFor): M = min(N, 75) balls, fewer
+	when the live / sim / bandwidth budgets are tight (never below Pour.RepsMin 16); each Carry -= w.
 	Slam: when the drop is closed, nothing is queued and every ball has landed (or Slam.Grace s after 90% have):
 	credit floor(sum of pay) + a FirstVisit line (first drop from that floor, lifetime), Best, stats, then
 	GameEvent Slam { dropId, total, balls (N), reps (M), hits, rings, gold, jackpot, newBest, mega, balance, lines, at }
@@ -73,6 +75,41 @@ Balls.stats = newStats()
 Balls.dashLog = {} :: { any } -- committed dashes (tests): { at, plan, t0, rimT, landT, rings, n, floor, user }
 
 local DEFAULT_UP = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 }
+
+-- owner patch 3, the dynamic cap: measured costs (EMAs) and the reps a new drop gets
+Balls.load = { msPerBall = 2.5, bytesPerBall = 900, lastM = 0 }
+
+local function pourers(except: any?): number
+	local n = 0
+	for _, q in Ctx.order do
+		if q ~= except and (q.drop ~= nil or (q.pouring and q.deck > 0 and q.carry > 0)) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- the largest M in RepsMin..min(N, Reps) whose ball rate fits every budget, shared with the drops pouring now
+function Balls.repsFor(p: any, N: number): number
+	local P = Config.Pour
+	local top = math.min(N, P.Reps)
+	if top <= P.RepsMin then
+		return top
+	end
+	local k = pourers(p) + 1
+	local L = Balls.load
+	local bw = P.BytesPerClient / math.max(100, L.bytesPerBall) / k -- balls/s for this drop (every client gets all)
+	local sim = P.SimMsPerFrame * 60 / math.max(0.05, L.msPerBall) / k
+	local rate = math.min(bw, sim)
+	local room = (P.PerServer - Balls.liveCount()) / k
+	for M = top, P.RepsMin + 1, -1 do
+		local T = Formula.releaseT(M, M) + P.Gap
+		if M <= room and M / T <= rate then
+			return M
+		end
+	end
+	return math.min(top, P.RepsMin)
+end
 
 -- rev 8: the equipped skin / trail as a Wire index (Config.Cosmetics; 0 = default / none), so everyone sees them
 function Balls.cosmetic(h: any, kind: string): number
@@ -167,6 +204,7 @@ local function send(msgs: { any }, to: any?)
 	end
 	local buf = Wire.encode(msgs)
 	local n = buffer.len(buf)
+	Balls.load.bytesPerBall = Balls.load.bytesPerBall * 0.9 + (n / #msgs) * 0.1
 	local K = Ctx.Kit
 	if to then
 		K.Net.fire(to, "Balls", buf)
@@ -249,7 +287,7 @@ local function newDrop(p: any): any
 		h = p.h,
 		floor = p.deck,
 		N = p.carry,
-		weights = Formula.weights(p.carry),
+		weights = Formula.weights(p.carry, Balls.repsFor(p, p.carry)),
 		msgs = {},
 		released = 0,
 		pending = 0,
@@ -265,6 +303,7 @@ local function newDrop(p: any): any
 		slammed = false,
 	}
 	table.insert(p.drops, d)
+	Balls.load.lastM = #d.weights
 	return d
 end
 
@@ -323,7 +362,10 @@ local function pourStep(dt: number, now: number)
 	local wanting = {}
 	for _, p in Ctx.order do
 		if p.ready and p.pouring and p.carry > 0 and p.deck > 0 then
-			p.pourAcc = math.min(p.pourAcc + dt * P.Rate, 1) -- rev 8b: never a burst; one ball per Pour.Gap
+			-- owner patch 3: the drop's schedule (0.2 s for the first 16, then compressed to <= 6 s); never a burst
+			local d = p.drop
+			local gap = if d then Formula.gapAfter(#d.weights, d.released) else P.Gap
+			p.pourAcc = math.min(p.pourAcc + dt / gap, math.max(1, dt / gap)) -- a step longer than the gap may release 2+
 			if p.pourAcc >= 1 then
 				table.insert(wanting, p)
 			end
@@ -703,7 +745,9 @@ local function simStep()
 		local job = table.remove(queue, 1)
 		local t = os.clock()
 		runJob(job)
-		Balls.stats.simMs += (os.clock() - t) * 1000
+		local ms = (os.clock() - t) * 1000
+		Balls.load.msPerBall = Balls.load.msPerBall * 0.95 + ms * 0.05
+		Balls.stats.simMs += ms
 		Balls.stats.sims += 1
 		runs += 1
 	end

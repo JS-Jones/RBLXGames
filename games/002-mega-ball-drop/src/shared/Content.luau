@@ -164,6 +164,7 @@ Content.Fall = {
 
 -- Server-wide announcements (everyone sees them).
 Content.Announce = {
+	JackpotChat = "💥 JACKPOT! %s just hit x1,000 for %s Tickets!", -- Producer glue (patch 3): %s = player, %s = amount
 	Jackpot = "%s hit the JACKPOT!", -- %s = player name
 	Supersized = "%s SUPERSIZED to S%d!", -- %s = name, %d = level
 	FeverStart = "FEVER! All Tickets x2!",
@@ -394,6 +395,10 @@ Content.Robux = {
 	Carpet = "CARPET",
 	Soon = "SOON", -- F10: store rows whose id is 0
 	CarpetRefused = { -- F10: Carpet remote reasons
+		rail = "Hop off the rail first!", -- Producer glue (patch 3)
+		slide = "Finish your slide first!",
+		station = "Leave the station first!",
+		air = "Land first, then fly!",
 		pass = "You need the Flying Carpet pass.",
 		bad = "Pick a floor first!",
 		locked = "Unlock that floor first!",

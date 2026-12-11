@@ -78,7 +78,7 @@ test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pa
 	T.climb(h, 41)
 	expect(T.enterDeck(h, 1, -1), "enter")
 	T.run(1.3) -- let the rail move first
-	local msgs = T.pour(h, Config.Pour.Reps * Config.Pour.Gap + 0.3)
+	local msgs = T.pour(h, Config.Pour.MaxPourTime + 0.5)
 	local sumW, sumPay = 0, 0
 	for _, m in msgs do
 		if not m.child then
@@ -110,7 +110,7 @@ test("rail rev 8: never stops (pouring or watching); a ball every Pour.Gap from 
 	local p = T.P(h)
 	local Trips = require(SSS.Server.Game.Trips)
 	local x0, t0 = p.railX0, p.railT0
-	local msgs = T.pour(h, Config.Pour.Reps * Config.Pour.Gap + 0.3)
+	local msgs = T.pour(h, Config.Pour.MaxPourTime + 0.5)
 	expect(p.railX0 == x0 and p.railT0 == t0, "never rebased")
 	local parents = {}
 	for _, m in msgs do
@@ -123,10 +123,13 @@ test("rail rev 8: never stops (pouring or watching); a ball every Pour.Gap from 
 	table.sort(msgs, function(a, b)
 		return a.t0 < b.t0
 	end)
-	for i = 2, #msgs do
+	-- owner patch 3: 0.2 s for the first 16, then compressed so 75 balls leave within MaxPourTime
+	for i = 2, math.min(#msgs, Config.Pour.GapFirst) do
 		local dt = msgs[i].t0 - msgs[i - 1].t0
 		expect(dt >= Config.Pour.Gap - 0.11, ("gap %.2f"):format(dt))
 	end
+	local dur = msgs[#msgs].t0 - msgs[1].t0
+	expect(dur <= Config.Pour.MaxPourTime + 0.15, ("75 balls in %.2f s"):format(dur))
 	local spread = math.abs(msgs[#msgs].events[1].x - msgs[1].events[1].x)
 	expect(spread > 10, ("the sweep moved %.1f studs"):format(spread))
 	local xa = Trips.railX(p)

@@ -13,7 +13,7 @@
 	FallMath.fitDistance(halfW, halfH, fovDeg, aspect): number   camera distance to frame a box
 	FallMath.lerp(a, b, t), FallMath.damp(a, b, rate, dt)
 	FallMath.mult(n): string               "0.5", "7.5", "25", "1.2K" (bin labels, weight badges)
-	FallMath.ringMult(rings): number       1 + rings threaded
+	FallMath.ringMult(rings): number       2^rings (owner patch 3; Formula.ringMult when set via FallMath.formula)
 	FallMath.upgradeValues(id, level): (now: string, next: string)   effect text values for the panel
 	FallMath.fill(template, params): string  string.format with a params array/map, never errors
 ]]
@@ -110,9 +110,19 @@ function FallMath.mult(n: number): string
 	return s
 end
 
--- 1 + rings threaded (the ring multiplier shown as "x3")
+-- owner patch 3: rings DOUBLE per ring: x2^n ("x2", "x4", "x8" ... "x1024"). Formula.ringMult wins when the shared
+-- Formula has it (the server's number); this module stays pure (no requires) for headless tests.
+FallMath.formula = nil :: any
 function FallMath.ringMult(rings: number): number
-	return 1 + math.max(0, math.floor(rings))
+	local n = math.max(0, math.floor(rings))
+	local F = FallMath.formula
+	if type(F) == "table" and type(F.ringMult) == "function" then
+		local ok, v = pcall(F.ringMult, n)
+		if ok and type(v) == "number" then
+			return v
+		end
+	end
+	return 2 ^ n
 end
 
 local function num(n: number): string

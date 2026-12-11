@@ -3,9 +3,9 @@
 	Tools (client): the pass tools (contract-monetization §3, §4, §6; GDD §17).
 	- Toggles (Speed Coil, Jump Coil): 76 x 56 buttons placed by HudLayout ("toggles"; a column on phones), shown
 	  only while Pass_<Key> is true; tap -> the Tool remote (key, on). Lit from Tool_<Key> (server-confirmed).
-	- CARPET (Flying Carpet pass): a bottom-centre button, shown at the Pile or on a Jump Pad (Layout.padAt) while not
-	  on a deck, sliding or flying; "CARPET 5s" while cooling down (state.carpetReadyAt / GameEvent Carpet). Tap -> a
-	  floor picker (unlocked floors only: state.topFloor) -> Carpet(floor) RemoteFunction; refusals toast by reason.
+	- CARPET (Flying Carpet pass, owner patch 3): always shown, directly under the coil toggles (HudLayout "carpet");
+	  greyed on the rail, the slide, a station, in the air, mid-flight or cooling down ("CARPET 5s"; tap = the reason
+	  toast). Tap -> a floor picker (unlocked floors only: state.topFloor) -> Carpet(floor) RemoteFunction; refusals toast by reason.
 	- Flight: while CarpetT0 > 0 this client drives its HRP by Motion.carpetPos(CarpetFrom, CarpetDest, now - T0)
 	  (the server pivots it at the end); a chase camera (FOV 82, speed lines) and a low-poly carpet (Theme.Tools.Carpet)
 	  under every flying player, for everyone. GameEvent CarpetLanded { floor } -> a gem banner + a puff.
@@ -41,7 +41,6 @@ local Tools = {}
 local TOGGLES = { "SpeedCoil", "JumpCoil" }
 local TOGGLE_COLOR = { SpeedCoil = C.Stairs, JumpCoil = C.Mint }
 local toggleBtns: { [string]: TextButton } = {}
-local toggleRow: Frame? = nil
 local pending: { [string]: { on: boolean, at: number } } = {}
 
 local carpetBtn: TextButton? = nil
@@ -80,11 +79,6 @@ local function toolOn(key: string): boolean
 end
 
 local function paintToggles()
-	local row = toggleRow
-	if row then
-		local d = attr("Deck")
-		row.Visible = not (type(d) == "number" and d > 0)
-	end
 	local n = 0
 	for _, key in TOGGLES do
 		local b = toggleBtns[key]
@@ -134,10 +128,9 @@ local function buildToggles(gui: ScreenGui)
 	row.BackgroundTransparency = 1
 	row.Size = UDim2.fromOffset(2 * 82, 56)
 	row.Parent = gui
-	toggleRow = row
 	local l = HudKit.list(row, 6, true)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	-- HudLayout: a row (desktop / tablet) or a column (phones) left of the height map; hidden on a deck (DROP's spot)
+	-- HudLayout: a row (desktop / tablet) or a column (phones) left of the height map, CARPET right under it
 	HudLayout.bind(row, "toggles", function(obj: GuiObject, rect: any, L: any)
 		obj.AnchorPoint = Vector2.zero
 		obj.Position = UDim2.fromOffset(rect.x, rect.y)
@@ -186,36 +179,39 @@ local function hrpOf(plr: Player): BasePart?
 	return if h and h:IsA("BasePart") then h else nil
 end
 
-local function atLaunch(): boolean
+-- Owner patch 3: the carpet launches from any grounded spot. Why it can't right now (nil = it can); the server
+-- re-checks everything.
+local BLOCK_FALLBACK = { -- REQUEST for game-designer: Content.Robux.CarpetRefused.rail / slide / station / air
+	rail = "Get off the rail first!",
+	slide = "Not while sliding!",
+	station = "Stop training first!",
+	air = "Land first!",
+}
+local function blockReason(): string?
 	local hrp = hrpOf(LocalPlayer)
 	if not hrp then
-		return false
+		return "busy"
+	end
+	if flying then
+		return "busy"
 	end
 	local deck, slide = attr("Deck"), attr("SlideDeck")
-	if (type(deck) == "number" and deck > 0) or (type(slide) == "number" and slide > 0) then
-		return false
+	if type(deck) == "number" and deck > 0 then
+		return "rail"
 	end
-	local t0 = attr("JumpT0")
-	if type(t0) == "number" and t0 > 0 then
-		return false
+	if type(slide) == "number" and slide > 0 then
+		return "slide"
 	end
-	local pos = hrp.Position
-	local L = Ctx.Layout
-	local pile = L.Pile
-	if pile and typeof(pile.Center) == "Vector3" then
-		local r = (pile.Radius or 8) + Ctx.cfg("Pile.Reach", 10)
-		local dx, dz = pos.X - pile.Center.X, pos.Z - pile.Center.Z
-		if dx * dx + dz * dz <= r * r and pos.Y < Ctx.cfg("Pile.MaxY", 14) then
-			return true
-		end
+	local st, sid = attr("Station"), attr("StationId")
+	if (type(st) == "string" and st ~= "") or (type(sid) == "number" and sid > 0) then
+		return "station"
 	end
-	if type(L.padAt) == "function" then
-		local ok, side = pcall(L.padAt, pos)
-		if ok and side ~= nil then
-			return true
-		end
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and hum.FloorMaterial == Enum.Material.Air then
+		return "air"
 	end
-	return false
+	return nil
 end
 
 local function topFloor(): number
@@ -225,7 +221,9 @@ end
 
 local function refuse(reason: string?)
 	local R = (W :: any).CarpetRefused
-	local text = (type(R) == "table" and R[reason or ""]) or Content.AbilityRefused[reason or ""] or Content.AbilityRefused.Default
+	local key = reason or ""
+	local text = (type(R) == "table" and R[key]) or BLOCK_FALLBACK[key] or Content.AbilityRefused[key]
+		or Content.AbilityRefused.Default
 	Feedback.toast(text, "error", 2.5)
 	Audio.play("Deny", 1, 0.6)
 end
@@ -295,7 +293,14 @@ local function openPicker()
 	if not picker or asking then
 		return
 	end
-	if Ctx.now() < readyAt then
+	local why = blockReason()
+	if why then
+		refuse(why)
+		return
+	end
+	local s = Ctx.state
+	local ra = math.max(readyAt, if type(s) == "table" then tonumber(s.carpetReadyAt) or 0 else 0)
+	if Ctx.now() < ra then
 		refuse("cooldown")
 		return
 	end
@@ -328,28 +333,28 @@ local function buildCarpetUi(gui: ScreenGui)
 	close.Name = "Close"
 end
 
-local lastShow = false
 local function paintCarpet()
 	local b = carpetBtn
 	if not b then
 		return
 	end
-	local show = attr("Pass_FlyingCarpet") == true and not flying and atLaunch()
-	if show ~= lastShow then
-		lastShow = show
-		b.Visible = show
-		if show then
-			HudKit.pop(b, 1.2)
-		elseif picker and picker.isOpen() and not asking then
-			picker.close()
-		end
+	-- owner patch 3: always shown for pass owners, under the coil toggles; greyed while it can't fly (tap = why)
+	local owned = attr("Pass_FlyingCarpet") == true
+	if b.Visible ~= owned then
+		b.Visible = owned
 	end
-	if show then
-		local s = Ctx.state
-		local ra = math.max(readyAt, if type(s) == "table" then tonumber(s.carpetReadyAt) or 0 else 0)
-		local left = ra - Ctx.now()
-		b.Text = if left > 0 then W.Carpet .. " " .. math.ceil(left) .. "s" else W.Carpet
-		b.BackgroundTransparency = if left > 0 then 0.4 else 0
+	if not owned then
+		return
+	end
+	local s = Ctx.state
+	local ra = math.max(readyAt, if type(s) == "table" then tonumber(s.carpetReadyAt) or 0 else 0)
+	local left = ra - Ctx.now()
+	local blocked = blockReason() ~= nil
+	b.Text = if left > 0 then W.Carpet .. " " .. math.ceil(left) .. "s" else W.Carpet
+	b.BackgroundTransparency = if left > 0 or blocked then 0.55 else 0
+	b.TextTransparency = if left > 0 or blocked then 0.35 else 0
+	if blocked and picker and picker.isOpen() and not asking then
+		picker.close()
 	end
 end
 

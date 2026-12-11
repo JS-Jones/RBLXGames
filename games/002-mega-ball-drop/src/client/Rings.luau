@@ -274,7 +274,7 @@ end
 function Rings.setLit(list: { number })
 	local want: { [number]: number } = {}
 	for i, k in list do
-		want[k] = i + 1
+		want[k] = FallMath.ringMult(i) -- x2, x4, x8 ... (owner patch 3)
 	end
 	for k, r in rings do
 		local n = want[k] or 0

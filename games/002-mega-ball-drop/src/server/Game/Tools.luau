@@ -4,10 +4,10 @@
 	The Speed and Jump Coils live in Players.applyWalk / Players.walkSpeed (Robux.toolOn; rev 8: no Super Jump).
 
 	Tools.carpet(P, floor, where?): { ok, reason? }   the Carpet remote. Reasons: "pass" "bad" "locked" "where" "busy"
-	        "cooldown" "empty". `where` ("pile") is for fakes only (no HRP); real players are located by their
-	        HRP: within Pile.Radius + Pile.Reach of the Pile (below Pile.MaxY). Review F7: Jump Pads are gone.
-	        Not while jumping, sliding, at a station, on a deck, flying, or with a drop open. At the Pile with no balls
-	        it picks the stack up first. Sets CarpetT0 / CarpetTo / CarpetFrom / CarpetDest; GameEvent Carpet.
+	        "cooldown" "empty". `where` ("pile" | "ground") is for fakes only (no HRP). Owner patch 3: real players
+	        launch from ANY grounded spot (Humanoid.FloorMaterial ~= Air; else "where"). Refused on a rail / deck,
+	        on the slide, at a station, mid-flight, or while their balls fall. With no balls it picks the stack up
+	        first (anywhere). Sets CarpetT0 / CarpetTo / CarpetFrom / CarpetDest; GameEvent Carpet.
 	Tools.step(dt)      at CarpetT0 + Tools.CarpetTime: pivot onto the rail end, tripMaxY, climbed = max(climbed + gain,
 	                    deck Y), Strength XP once (strengthXp(gain, baseCarry) x Supersize bonus; no Speed XP), then
 	                    Trips.enterDeck. GameEvent CarpetLanded { floor }.
@@ -38,25 +38,25 @@ function Tools.clear(p: any)
 	end
 end
 
+-- owner patch 3: the carpet launches from ANY grounded spot (fakes: where = "pile" | "ground"; nil = not located)
 local function located(p: any, where: string?): (string?, Vector3?)
 	if p.h.fake then
 		if where == "pile" then
 			return "pile", Layout.Pile.Home
+		elseif where == "ground" then
+			return "ground", Vector3.new(30, Layout.RiderHeight, 60)
 		end
 		return nil, nil
 	end
 	local hrp = Ctx.sys.Players.hrp(p)
-	if not hrp then
+	local hum = p.char and p.char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum then
 		return nil, nil
 	end
-	local pos = hrp.Position
-	local c = Layout.Pile.Center
-	local dx, dz = pos.X - c.X, pos.Z - c.Z
-	local r = Layout.Pile.Radius + Config.Pile.Reach
-	if dx * dx + dz * dz <= r * r and pos.Y < Config.Pile.MaxY then
-		return "pile", pos
+	if hum.FloorMaterial == Enum.Material.Air then
+		return "air", hrp.Position -- mid-jump or falling: not grounded
 	end
-	return nil, pos
+	return "ground", hrp.Position
 end
 
 function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }
@@ -84,10 +84,11 @@ function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }
 	if not at or not pos then
 		return { ok = false, reason = "where" }
 	end
+	if at == "air" then
+		return { ok = false, reason = "where" }
+	end
 	if p.carry <= 0 then
-		if at ~= "pile" then
-			return { ok = false, reason = "empty" }
-		end
+		-- empty-handed anywhere: the carpet swoops by the Pile for your stack (owner patch 3)
 		Ctx.sys.Trips.pickUp(p, pos.Y)
 		if p.carry <= 0 then
 			return { ok = false, reason = "empty" }

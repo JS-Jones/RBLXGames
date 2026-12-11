@@ -65,9 +65,20 @@ Config.Pour = {
 	Rate = 5, -- rev 8b (owner note): one ball every Gap = 0.2 s while DROP is held (16 reps = 3.2 s, a 32-stud sweep)
 	Gap = 0.2,
 	PauseRail = false, -- rev 8 (owner): the rail keeps moving while you pour
-	Reps = 16, -- M = min(N, Reps) representative balls per drop (rev 8, advisor #6)
-	PerPlayer = 16, -- live parent balls per player (Splitter children have their own allowance: Split.ChildCap)
-	PerServer = 200, -- live balls per server (round robin; children included)
+	-- owner patch 3: one REAL ball per ball up to Reps = 75 per pour (above: M = 75 weighted reps). Gap 0.2 s for the
+	-- first GapFirst balls, then compressed so the last ball leaves by MaxPourTime s (never below GapMin).
+	Reps = 75,
+	RepsMin = 16, -- the dynamic cap never goes below this (the rev 8 weighted pour)
+	GapFirst = 16,
+	MaxPourTime = 6,
+	GapMin = 0.05,
+	PerPlayer = 80, -- live parent balls per player (Splitter children have their own allowance: Split.ChildCap)
+	PerServer = 700, -- live balls per server (round robin; children included)
+	-- the dynamic cap: a new drop gets the largest M (RepsMin..Reps) whose ball rate fits the room left under
+	-- PerServer, the sim budget (SimMsPerFrame x 60 per s at the measured ms/ball) and BytesPerClient (every client
+	-- receives every ball), shared among the drops pouring now
+	SimMsPerFrame = 8,
+	BytesPerClient = 25000,
 	BusyAfter = 1,
 	AfkAfter = 20,
 }

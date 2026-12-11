@@ -5,7 +5,7 @@
 
 	Formula.binMult(bin, binPowerLevel?): number      bin x BinPower (the label on each bin)
 	Formula.binPower(level): number                   1 + 0.25 (level - 1)
-	Formula.mult(c): number                           floor x (1 + rings) x weight x split x Supersize x FEVER x friends
+	Formula.mult(c): number                           floor x 2^rings x weight x split x Supersize x FEVER x friends
 	                                                  x boost (x2 Tickets, VIP, invite bonus; rev 7)
 	Formula.ballPay(c): number                        floor((BallValue + pts PegValue) x bin x BinPower x mult(c))
 	                                                  rev 8: pts = element points (default hits); mult adds the
@@ -18,6 +18,7 @@
 	                                                  S = the running sum of Formula.ringCount over the drop's balls)
 	Formula.ringCount(rings, home?): number           rings + (HomeRing.Count - 1) if the home ring was threaded
 	Formula.weights(N, M?): { number }                M = min(N, Reps) weights summing to N
+	Formula.releaseT(M, i) / gapAfter(M, i) / pourGap2(M)   the pour schedule (owner patch 3: <= 6 s for 75)
 	Formula.balls(strength): number                   L + floor(L^2 / 40)
 	Formula.walkSpeed(speed): number                  min(56, 16 + (L - 1)) to L 11, then + 0.5 / level
 	Formula.xpNeed(level): number                     floor(20 L^1.15)
@@ -81,7 +82,7 @@ end
 function Formula.mult(c: PayCtx): number
 	local f = Config.Floors[c.floor]
 	local m = if f then f.Mult else 1
-	m *= 1 + (c.rings or 0)
+	m *= 2 ^ math.max(0, c.rings or 0) -- owner patch 3: every ring DOUBLES the ball (x2, x4 ... x1024)
 	if c.home then
 		m *= Config.HomeRing.Mult
 	end
@@ -131,6 +132,26 @@ function Formula.jackpotP(n: number, mult: number?): number
 	end
 	local mm = mult or 1
 	return math.min(if mm > 1 then J.CapBoosted else J.Cap, J.Per * n * mm)
+end
+
+-- owner patch 3: the release schedule of a pour of M balls. Ball i (1-based) leaves releaseT(M, i) s after the first:
+-- Pour.Gap for the first GapFirst, then the gap that ends the pour by MaxPourTime (>= GapMin).
+function Formula.pourGap2(M: number): number
+	local P = Config.Pour
+	if M <= P.GapFirst then
+		return P.Gap
+	end
+	return math.max(P.GapMin, (P.MaxPourTime - P.GapFirst * P.Gap) / (M - P.GapFirst))
+end
+
+function Formula.releaseT(M: number, i: number): number
+	local P = Config.Pour
+	return (math.min(i, P.GapFirst) - 1) * P.Gap + math.max(0, i - P.GapFirst) * Formula.pourGap2(M)
+end
+
+-- the gap after ball i of M (before ball i + 1)
+function Formula.gapAfter(M: number, i: number): number
+	return if i < Config.Pour.GapFirst then Config.Pour.Gap else Formula.pourGap2(M)
 end
 
 function Formula.weights(N: number, M: number?): { number }

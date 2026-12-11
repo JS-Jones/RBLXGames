@@ -28,6 +28,10 @@
 	Balls.freeze(seconds)            holds render time (jackpot freeze), then catches up at 2.5x
 	Balls.partOf(ball): BasePart?
 	Balls.renderTime(): number       the replay clock (rings are drawn on it too)
+	Balls.othersHidden(): boolean    owner patch 3: true while YOUR drop is falling (first ball .. last landed); other
+	                                 players' balls are then invisible on your screen and their signals muted (except
+	                                 Jackpot). Up to 75 real balls per pour: the part pool grows to PerServer + 80, your
+	                                 balls' particle rates scale down past 24 in the air, others' trails go past 120.
 
 	Rendering: render time = GetServerTimeNow() - Config.Net.RenderDelay - freezeLag. A path that arrives late
 	plays from event 0 and catches up to render time within 0.3 s (time-scaled), never skipping. Motion.sample is
@@ -70,9 +74,19 @@ export type Ball = {
 	clearTrail: boolean,
 	vortexAt: number?,
 	cycle: boolean,
+	hidden: boolean,
 }
 
-local POOL_SIZE = 220 -- PerServer 200 + lingering landed balls
+-- owner patch 3: up to 75 REAL balls per pour (Config.Balls.Reps) and PerServer live balls. The pool starts at 220
+-- parts and grows on demand up to PerServer + lingering landed balls, so nothing is ever drawn without a part.
+local POOL_SIZE = 220
+local POOL_MAX = math.max(POOL_SIZE, Ctx.cfg("Balls.PerServer", 200) + 80)
+local created = 0
+local poolFolder: Folder? = nil
+-- Effects load: with many of YOUR balls in the air, each ball's particle rates are scaled so the total stays about
+-- what OWN_FX_FULL balls would emit (trails stay: they're cheap); others' trails turn off above OTHER_TRAIL_MAX live.
+local OWN_FX_FULL = 24
+local OTHER_TRAIL_MAX = 120
 local CATCHUP = 0.3
 local LAND_LINGER = 0.8
 
@@ -105,7 +119,20 @@ function Balls.on(name: string, fn: (...any) -> ()): () -> ()
 	end
 end
 
+-- owner patch 3: while YOUR drop is falling (first ball spawned .. last ball landed / settled), other players' balls
+-- are hidden on your screen (and their signals muted, except the server-wide Jackpot catch).
+local ownActive = false
+function Balls.othersHidden(): boolean
+	return ownActive
+end
+
 local function fire(name: string, ...: any)
+	if ownActive and name ~= "Jackpot" then
+		local b = select(1, ...)
+		if type(b) == "table" and b.own == false then
+			return
+		end
+	end
 	local list = signals[name]
 	if not list then
 		return
@@ -182,8 +209,26 @@ local function makePart(i: number): BasePart
 	return p
 end
 
+local makePartRef: (number) -> BasePart
+
+local function muteFx(p: BasePart)
+	for _, e in p:GetDescendants() do
+		if e:IsA("ParticleEmitter") or e:IsA("Trail") or e:IsA("PointLight") or e:IsA("Highlight") then
+			(e :: any).Enabled = false
+		elseif e:IsA("BillboardGui") then
+			e.Enabled = false
+		end
+	end
+end
+
 local function takePart(): BasePart?
-	return table.remove(pool)
+	local p = table.remove(pool)
+	if not p and created < POOL_MAX and poolFolder then
+		created += 1
+		p = makePartRef(created)
+		p.Parent = poolFolder
+	end
+	return p
 end
 
 local function releasePart(b: Ball)
@@ -215,6 +260,35 @@ local function styleBall(b: Ball)
 	-- Skin + trail from the header (everyone's balls); a gold ball sparkles in its last ring's colour.
 	Cosmetics.apply(p, tonumber(b.msg.skin), tonumber(b.msg.trail), b.own, if b.golden then b.gem else nil)
 	b.cycle = Cosmetics.hasCycle(tonumber(b.msg.skin))
+	-- load scaling (owner patch 3: 75 balls per pour)
+	local own, others = 0, 0
+	for _, o in live do
+		if o.spawned and not o.landed then
+			if o.own then
+				own += 1
+			else
+				others += 1
+			end
+		end
+	end
+	if b.own and own > OWN_FX_FULL then
+		local f = OWN_FX_FULL / own
+		for _, n in { "SkinFx", "TrailFx", "GoldFx" } do
+			local e = p:FindFirstChild(n)
+			if e and e:IsA("ParticleEmitter") then
+				e.Rate *= f
+			end
+		end
+	end
+	if not b.own then
+		local tr = p:FindFirstChildOfClass("Trail")
+		if tr and others > OTHER_TRAIL_MAX then
+			tr.Enabled = false
+		end
+		if b.hidden then
+			muteFx(p)
+		end
+	end
 end
 
 local function setBadge(b: Ball, pop: string?)
@@ -227,7 +301,7 @@ local function setBadge(b: Ball, pop: string?)
 	local rl = bb:FindFirstChild("Ring") :: TextLabel?
 	local showW = b.w > 1.0001
 	local showR = b.rings > 0
-	bb.Enabled = showW or showR
+	bb.Enabled = (showW or showR) and not b.hidden
 	-- Other players' badges stay smaller so a busy machine doesn't drown in numbers.
 	bb.Size = if b.own then UDim2.fromScale(7, 3.2) else UDim2.fromScale(5, 2.2)
 	if wl then
@@ -351,6 +425,7 @@ local function add(msg: any)
 		clearTrail = false,
 		vortexAt = nil,
 		cycle = false,
+		hidden = false,
 	}
 	-- A child starts mid-path: its replay clock starts at its first event.
 	b.vt = b.firstT
@@ -489,6 +564,15 @@ local function step(dt: number)
 	local z = Ctx.BoardZ
 	table.clear(parts)
 	table.clear(cframes)
+	-- your drop is falling while any of your balls is spawned and not yet landed / settled
+	local active = false
+	for _, b in live do
+		if b.own and not b.landed then
+			active = true
+			break
+		end
+	end
+	ownActive = active
 	for id, b in live do
 		local t: number
 		if b.catching then
@@ -536,6 +620,35 @@ local function step(dt: number)
 			end
 		end
 		local p = b.part
+		if p and not b.own then
+			if active ~= b.hidden then
+				b.hidden = active
+				p.Transparency = if active then 1 else 0
+				local bb = p:FindFirstChild("Badge")
+				if bb and bb:IsA("BillboardGui") then
+					bb.Enabled = false
+				end
+				if active then
+					muteFx(p)
+				else
+					local tr = p:FindFirstChildOfClass("Trail")
+					if tr then
+						tr:Clear()
+					end
+					styleBall(b)
+					setBadge(b)
+					jackpotGlow(b)
+					for _, h in p:GetChildren() do
+						if h:IsA("Highlight") then
+							h.Enabled = true
+						end
+					end
+				end
+			end
+			if active then
+				continue -- hidden: no move (cheap)
+			end
+		end
 		if p then
 			local dx, dy = 0, 0
 			local va = b.vortexAt
@@ -588,11 +701,14 @@ function Balls.Start()
 	local f = Instance.new("Folder")
 	f.Name = "ClientBalls"
 	f.Parent = workspace
+	poolFolder = f
+	makePartRef = makePart
 	for i = 1, POOL_SIZE do
 		local p = makePart(i)
 		p.Parent = f
 		table.insert(pool, p)
 	end
+	created = POOL_SIZE
 	RunService:BindToRenderStep("MBDBalls", Enum.RenderPriority.Camera.Value - 20, step)
 	Players.PlayerRemoving:Connect(function(plr)
 		dropOwner(plr.UserId)

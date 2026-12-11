@@ -8,7 +8,7 @@
 		     maxFall, avgEvents, p95Events, p99Events, maxEvents, nudges, settles, outs, msPerBall, bytesPerBall,
 		     avgCruise, homeRate, splitRate, elementHits = { [kind]: count } }
 	Batch.trips(n, o): TripStats  n whole drops on a moving rail. o = { floor, policy = "now" | "line", balls? (N, default 24),
-		seed?, reach?, golden?, upgrades? = { ballValue, pegBonus, binPower }, rate? (balls/s, default Config.Pour.Rate),
+		seed?, reach?, golden?, upgrades? = { ballValue, pegBonus, binPower }, rate? (balls/s; default the live schedule Formula.releaseT),
 		pause? (default Config.Pour.PauseRail: the rail stops while pouring, every ball drops from the start x) }
 		"now": pour at a random rail moment. "line": ride up to one leg (7.1 s) and pour at the first moment with
 		the most rings under the drop line (Motion.lineRings). "home" (rev 8): within half a leg, start the sweep so the most
@@ -140,7 +140,10 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 	local R = Config.Rail
 	local railSpeed = o.railSpeed or R.Speed
 	local leg = (R.XMax - R.XMin) / railSpeed
-	local rate = o.rate or Config.Pour.Rate
+	local M = #weights
+	local function relT(i: number): number -- owner patch 3: the live schedule, or a fixed o.rate (balls/s)
+		return if o.rate then (i - 1) / o.rate else Formula.releaseT(M, i)
+	end
 	local function railAt(x0: number, dir: number, dt: number): number
 		local x = Motion.pingPong(x0, dir, railSpeed, dt, R.XMin, R.XMax)
 		return x
@@ -176,7 +179,7 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 			while t <= t0 + leg / 2 do
 				local c = 0
 				for i = 1, #weights do
-					local tr = t + (i - 1) / rate
+					local tr = t + relT(i)
 					local xr = railAt(x0, dir, (if pause then t else tr) - t0)
 					local rx = Motion.ringX(floor, Motion.tau(m, tr + arriveHome))
 					if math.abs(xr - rx) <= reachHome then
@@ -197,7 +200,7 @@ function Batch.trips(n: number, o: { [string]: any }): { [string]: any }
 		local S = 0
 		local pay = 0
 		for i, w in weights do
-			local tr = start + (i - 1) / rate
+			local tr = start + relT(i)
 			local path = Sim.drop(Layout, Config, {
 				floor = floor,
 				x = railAt(x0, dir, (if pause then start else tr) - t0),

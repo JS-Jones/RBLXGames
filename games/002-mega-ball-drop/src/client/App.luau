@@ -132,6 +132,7 @@ local function listen()
 end
 
 function App.Start()
+	require(script.Parent.FallMath).formula = Ctx.Formula -- the server's ring multiplier (x2^n) when present
 	Sfx.Init(if type(Ctx.AudioIds) == "table" then Ctx.AudioIds else {})
 	local kitCtx = {
 		theme = Ctx.KitTheme,
