@@ -197,6 +197,8 @@ Anchors.Offers = {
 	DealBoard = TICKET_BOOTH * CFrame.new(9.2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
 	StarterKiosk = CFrame.lookAt(Vector3.new(12, 0, 70), Vector3.new(0, 0, 70)),
 	CarpetSign = CFrame.lookAt(Vector3.new(70, 0, 4), Vector3.new(0, 0, 70)),
+	-- rev 10b: the All Floors pass sign beside the Carpet sign, toward the east stair foot
+	AllFloorsSign = CFrame.lookAt(Vector3.new(58, 0, 6), Vector3.new(0, 0, 70)),
 	VipRope = CFrame.lookAt(Vector3.new(71, 0, 29), Vector3.new(0, 0, 70)),
 }
 

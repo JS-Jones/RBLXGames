@@ -7,6 +7,7 @@
 	  pass signs        Pass = PassKey = "<PassKey>"            (DoubleTickets, DoubleBalls, SpeedCoil, JumpCoil)
 	  CarpetSign        Pass = PassKey = "FlyingCarpet"
 	  VipRope           Pass = PassKey = "Vip"
+	  PassSign_AllFloors (Anchors.Offers.AllFloorsSign)  Pass = PassKey = "AllFloors"
 	  TicketBooth       Tab = "tickets"                          (the Ticket packs)
 	  DealBoard         Tab = "tickets", Deal = true             (today's pack is the client's / server's to pick)
 	  StarterKiosk      Pass = ProductKey = "StarterBundle", Starter = true (the client hides the kiosk outside the
@@ -61,6 +62,7 @@ function Offers.Build(world: Model): Model
 		offer(root, Models.buildPassSign(key, ANCHORED), at, info and info.Name or key, { Pass = key, PassKey = key })
 	end
 	offer(root, Models.buildCarpetSign(ANCHORED), A.CarpetSign, R.Passes.FlyingCarpet.Name, { Pass = "FlyingCarpet", PassKey = "FlyingCarpet" })
+	offer(root, Models.buildPassSign("AllFloors", ANCHORED), A.AllFloorsSign, R.Passes.AllFloors.Name, { Pass = "AllFloors", PassKey = "AllFloors" })
 	offer(root, Models.buildVipRope(ANCHORED), A.VipRope, R.Passes.Vip.Name, { Pass = "Vip", PassKey = "Vip" })
 	offer(root, Models.buildTicketBooth(ANCHORED), A.TicketBooth, first(R.Signs.TicketBooth), { Tab = "tickets" })
 	offer(root, Models.buildDealBoard(ANCHORED), A.DealBoard, R.Deal.Title, { Tab = "tickets", Deal = true })
