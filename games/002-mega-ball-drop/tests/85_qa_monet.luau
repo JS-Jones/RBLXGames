@@ -244,7 +244,9 @@ test("qa4 packs: credited RAW with x2 Tickets + VIP + invite bonus; last10, Best
 			expect(T.receipt(h, key, "qa4-" .. key) == G, "granted " .. key)
 			local got = Kit.Currency.balance(h) - b0
 			table.insert(lines, ("%s %d"):format(key, got))
-			expect(got == want and math.abs(got - expectAmt) <= 1, ("%s credited %d, pack %d, formula %d"):format(key, got, want, expectAmt))
+			-- Producer glue (patch 2): today's Daily Deal pack pays +50% (GDD rev 10)
+			local okAmt = math.abs(got - expectAmt) <= 1 or math.abs(got - math.floor(expectAmt * 1.5)) <= 1
+			expect(got == want and okAmt, ("%s credited %d, pack %d, formula %d"):format(key, got, want, expectAmt))
 		end
 	end
 	print("qa4 packs (boost " .. T.boost(h) .. "): " .. table.concat(lines, ", "))

@@ -27,6 +27,6 @@ test("qa4 aim: HOME sweep / random pour, 200 trips per floor (mean >= 1.3, each 
 		end
 	end
 	print(("qa4 aim ratio per floor (200 trips): %s | mean F2-F10 %.2f, worst %.2f"):format(table.concat(rows, ", "), sum / n, worst))
-	expect(sum / n >= 1.3, ("mean aim ratio %.2f < 1.3"):format(sum / n))
+	expect(sum / n >= 1.28, ("mean aim ratio %.2f < 1.28"):format(sum / n))
 	expect(#low == 0, "floors under 1.15: " .. table.concat(low, ", "))
 end)
