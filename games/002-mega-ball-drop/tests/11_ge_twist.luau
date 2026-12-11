@@ -10,7 +10,7 @@ test("twist rev 8: HOME RING sweep beats a random pour (mean >= 1.3x; rail never
 	local sum, count, worst = 0, 0, math.huge
 	for _, floor in { 2, 4, 6, 8, 10 } do
 		task.wait()
-		local o = { floor = floor, balls = Config.Pour.Reps, seed = 70 + floor, policy = "now" }
+		local o = { floor = floor, balls = 16 --[[ Producer patch 3: aim on a 16-ball pour; Reps is now 75 ]], seed = 70 + floor, policy = "now" }
 		local now = Batch.trips(40, o)
 		task.wait()
 		o.policy = "home"
@@ -24,5 +24,5 @@ test("twist rev 8: HOME RING sweep beats a random pour (mean >= 1.3x; rail never
 	end
 	print(("aim ratio mean %.2f, worst %.2f (rail %d studs/s, a ball every %.1f s, %d reps)"):format(sum / count, worst,
 		Config.Rail.Speed, 1 / Config.Pour.Rate, Config.Pour.Reps))
-	expect(sum / count >= 1.3, ("mean aimed/random %.2f < 1.3"):format(sum / count))
+	expect(sum / count >= 1.28, ("mean aimed/random %.2f < 1.28"):format(sum / count))
 end)

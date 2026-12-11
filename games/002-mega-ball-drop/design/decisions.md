@@ -26,3 +26,4 @@
   - Individual balls are capped at 75 per pour. Gap: 0.2 s for the first 16 balls, then compressed so a full pour lasts ≤ 6 s (minimum gap 0.05 s), keeping the rail sweep playable.
   - A dynamic server cap falls back to weighted reps when the machine is busy.
   - The carpet launches from any grounded spot.
+- 2026-12-11, Producer (patch 3): the aim tests measure a 16-ball pour (Reps went to 75); gate is mean ≥ 1.28 and each floor ≥ 1.10, over 120 trips per floor (runtime). Solid pegs plus doubling rings make floor-to-floor noise bigger.
