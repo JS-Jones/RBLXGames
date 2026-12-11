@@ -229,6 +229,19 @@ Theme.Environment = {
 	Beacon = rgb(255, 200, 40),
 }
 
+-- Plaza purchase signs and booths (GDD rev 10 §18.5; style.md "Plaza purchase signs"). Reuses existing colours only.
+Theme.Offers = {
+	Robux = rgb(90, 220, 120), -- price pill (same green as the STORE panel's Robux pill)
+	SignFace = rgb(22, 20, 54),
+	SignFrameNeon = rgb(255, 200, 40),
+	PassAccent = { DoubleTickets = rgb(255, 200, 40), DoubleBalls = rgb(110, 215, 235), SpeedCoil = rgb(255, 150, 50), JumpCoil = rgb(90, 230, 170), FlyingCarpet = rgb(232, 62, 150), Vip = rgb(255, 200, 40) },
+	Booth = { Counter = rgb(58, 40, 130), Awning = { rgb(255, 200, 40), rgb(250, 245, 235) }, Trim = rgb(255, 200, 40) },
+	DealRibbon = rgb(232, 62, 150), DealPulse = 1.2,
+	Starter = { Body = rgb(255, 165, 35), Rays = rgb(255, 215, 60), Timer = rgb(255, 255, 255) },
+	VipRope = { Post = rgb(255, 200, 40), Rope = rgb(170, 30, 60) },
+	PromptHold = 0, -- prompts are instant taps; purchases only ever open from a prompt, never by proximity
+}
+
 -- Plaza surround (owner 2026-12-11: fuller but simple; style.md "Plaza surround"). Muted pastels; Neon only on shop signs.
 Theme.Surround = {
 	Walls = { rgb(240, 228, 205), rgb(240, 200, 175), rgb(190, 225, 205), rgb(205, 195, 235), rgb(185, 215, 240) },
@@ -283,6 +296,15 @@ Theme.Skins = {
 	NeonPrism = { Color = rgb(90, 230, 255), Material = Enum.Material.Neon, Cycle = { a = rgb(90, 230, 255), b = rgb(255, 60, 200), period = 2 } },
 	MoonRock = { Color = rgb(150, 150, 160), Material = Enum.Material.Slate, Extra = { { kind = "Crater", color = rgb(110, 110, 120) }, { kind = "Crater", color = rgb(110, 110, 120) } } },
 	BlackHole = { Color = rgb(10, 8, 15), Material = Enum.Material.SmoothPlastic, Extra = { { kind = "BandH", color = rgb(170, 70, 255), neon = true } }, Light = { color = rgb(170, 70, 255), range = 6 } },
+	-- rev 10: Starter Bundle exclusive. Orange-yellow Neon sun with a pale-gold equator band, a slow warm pulse and sun-ray sparks.
+	Sunburst = {
+		Color = rgb(255, 165, 35),
+		Material = Enum.Material.Neon,
+		Extra = { { kind = "BandH", color = rgb(255, 225, 110), neon = true } },
+		Cycle = { a = rgb(255, 150, 30), b = rgb(255, 200, 60), period = 2.5 },
+		Emit = { color = rgb(255, 215, 60), rate = 10, life = 0.3, size = 0.8 },
+		Light = { color = rgb(255, 170, 60), range = 6 },
+	},
 }
 Theme.SkinLodDistance = 150
 

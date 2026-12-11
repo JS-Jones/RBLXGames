@@ -221,6 +221,7 @@ Other players' storms get the peg flash only (no screen effects, no sparks) so y
 | Neon Prism | Neon, client tween 90, 230, 255 ↔ 255, 60, 200 (2 s) | — |
 | Moon Rock | 150, 150, 160 **Slate** | 2 crater Balls (Ø 1.6, 110, 110, 120) half-sunk |
 | Black Hole | 10, 8, 15 SmoothPlastic | 1 equator band 170, 70, 255 Neon + PointLight 170, 70, 255 (Range 6, own balls only) |
+| **Sunburst** (Starter Bundle only, rev 10) | 255, 165, 35 **Neon**, slow pulse 255,150,30 ↔ 255,200,60 (2.5 s) | 1 equator band 255, 225, 110 Neon; sun-ray spark emitter (255, 215, 60, Rate 10, Lifetime 0.3); PointLight (own balls only) |
 Trails (a Trail between 2 attachments ±1.2 on the ball; Lifetime 0.35, Width 1.5 → 0, LightEmission 0.6; others' trails
 at 50% opacity; they only render because there is no Glass in front, see Materials):
 | Trail | Look |
@@ -355,6 +356,23 @@ visually, never in payout), carry stacks ≤ 7 parts per player. Only the stairs
 flight's treads into one Wedge ramp + 3 stripe Blocks (≈ 120 per side).
 **Reuse:** Kit `World.Lobby`, `NeonSign`, `Util`; from 001 `World/Sky.luau`, `UI/LightingFx.luau` (now the height-band
 tweener), `Models/Scenery`.
+
+## Plaza purchase signs (GDD rev 10 §18.5). World-builder builds; existing UI is not restyled
+Rule: every purchase opens **only from a ProximityPrompt tap** (never by walking past). Same arcade kit: `Cabinet`
+bodies, `Backboard` sign faces with SurfaceGuis (FredokaOne, white with a `Backboard` stroke), one Neon frame each,
+the Robux price in a green `Theme.Offers.Robux` pill (same as the STORE panel). Colours in `Theme.Offers`.
+| Piece | Function name | Size (studs) | Look | Parts |
+|-------|---------------|--------------|------|------:|
+| Pass signs | `buildPassSign(passKey)` | 6 W × 8 H on a post | a `Backboard` board on a `Cabinet` post, Neon frame in the pass accent (`Offers.PassAccent`); a SurfaceGui with the pass icon art (falls back to a coloured glyph tile), the name, one-line perk and the price pill; a 3D model on a small pedestal in front (coil, carpet, gold ball) slowly turning; prompt "Buy". Owned → a `Mint` "OWNED ✓" ribbon, prompt hidden | 8 |
+| Ticket Booth | `buildTicketBooth` | 16 W × 11 H × 8 D | beside the Upgrade Booth: `Cabinet` counter, Wedge awning in Gold/cream stripes, Gold Neon roof trim, a 4-slot menu board (Handful, Bucket, Crate, Vault) with live amounts and price pills; the Daily Deal slot carries a tilted `Pink` "DEAL +50%" ribbon that pulses (1.2 s) and a countdown; a pile of 3 gold ticket Blocks on the counter | 22 |
+| Daily Deal board | `buildDealBoard` | 10 W × 6 H, on the booth's side | `Backboard` face, `Pink` Neon frame, "DAILY DEAL" header, today's pack icon, "+50%" in Gold, "Ends in 05:12:33", prompt "Get deal" | 6 |
+| Starter kiosk | `buildStarterKiosk` | 5 W × 9 H | near spawn, visible only during the 24 h window: a round `Cabinet` Cylinder plinth, a 3-Ball Sunburst ball on top (orange Neon + band) with 6 Gold ray Wedges around it, a sign "STARTER BUNDLE · EARLY BIRD" with the live "Ends in" timer and price pill; prompt "Open". Bought/expired → removed | 14 |
+| Carpet sign | `buildCarpetSign` | 7 W × 5 H at the stair foot | a `Pink` framed board "SKIP THE STAIRS!" with a hovering half-scale carpet model bobbing above it; prompt "Buy Flying Carpet" | 18 |
+| VIP rope | `buildVipRope` | 10 W | 3 Gold Cylinder posts with Ball caps and 2 `VipRope` red rope Blocks around a small gold-carpet patch by the Booth, a Gold Neon "VIP" sign | 10 |
+Total ≈ 6 pass signs × 8 + 22 + 6 + 14 + 18 + 10 ≈ **120 parts**. Placement: Pass signs in a short row beside the
+existing Pass Stand (east plaza), never in the spawn → machine sightline; the booth and Deal board by the Upgrade Booth;
+the kiosk 12 studs east of spawn facing it. Neon is limited to the frames (toned-down palette), so the signs invite
+without out-glowing the machine.
 
 ## Plaza surround (owner 2026-12-11: "a little bit better, still simple, but more filled in")
 Same low-poly kit (Blocks, Wedges, Balls, Cylinders), muted pastels from `Theme.Surround`, Neon only on a few shop signs.
