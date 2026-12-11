@@ -179,6 +179,9 @@ local function computePack(gd: { [string]: any }?, key: string): number
 end
 
 function Robux.packAmount(p: any, key: string): number
+	if key == "StarterBundle" then
+		return Ctx.sys.Offers.starterAmount(p)
+	end
 	local q = p.quotes and p.quotes[key]
 	if q and Ctx.now() - q.t <= M.QuoteTtl then
 		return q.amount
@@ -187,10 +190,20 @@ function Robux.packAmount(p: any, key: string): number
 end
 
 function Robux.quote(p: any, key: string): { [string]: any }
+	local now = Ctx.now()
+	if key == "StarterBundle" then
+		-- rev 10: the Starter Bundle's Tickets (snapshotted like a pack, so the grant pays what the card shows)
+		if p.quotes then
+			p.quotes.StarterBundle = nil
+		end
+		local amt = Ctx.sys.Offers.starterAmount(p)
+		p.quotes = p.quotes or {}
+		p.quotes.StarterBundle = { amount = amt, t = now }
+		return { amount = amt, expires = now + M.QuoteTtl }
+	end
 	if not PACKS[key] then
 		return { amount = 0, expires = 0 }
 	end
-	local now = Ctx.now()
 	local amount = computePack(Ctx.data(p.h), key)
 	p.quotes = p.quotes or {}
 	p.quotes[key] = { amount = amount, t = now }

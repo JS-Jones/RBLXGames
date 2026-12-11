@@ -56,7 +56,7 @@ function KitConfig.shopItems(): { any }
 end
 
 KitConfig.UpgradeIds = { "ballValue", "pegBonus", "binPower", "ringReach" }
-KitConfig.ProductKeys = { "TicketHandful", "TicketBucket", "TicketCrate", "TicketVault", "ServerFever" }
+KitConfig.ProductKeys = { "TicketHandful", "TicketBucket", "TicketCrate", "TicketVault", "ServerFever", "StarterBundle" }
 
 function KitConfig.saveDefaults(): { [string]: any }
 	return {

@@ -5,7 +5,7 @@
 
 	Offers.onJoin(P)          data.game.firstJoin = now if unset (saved server time); P.sessionStart; first session =
 	                          P.wasNew (a never-saved blob). Attributes BoostLeft (s) and StarterEnds (0 = gone).
-	Offers.starter(P): { available, endsAt, bought }   early bird: not bought, id > 0 and now < firstJoin + EarlyBird
+	Offers.starter(P): { available, endsAt, bought, amount }   early bird: not bought, id > 0 and now < firstJoin + EarlyBird
 	Offers.deal(now?): { key, bonus, endsAt }          today's pack (UTC day index mod #Deal.Order), +Bonus until the
 	                          next UTC midnight (the same for everyone)
 	Offers.dealMult(key, now?): number                 1 + Bonus for today's deal pack, else 1
@@ -56,13 +56,23 @@ local function avgDrop(gd: any): number
 	return if n > 0 then sum / n else 0
 end
 
+-- the Starter Bundle's Tickets: max(base, avg x last-10 average); a fresh StoreQuote snapshot wins (what the card showed)
+function Offers.starterAmount(p: any): number
+	local q = p.quotes and p.quotes.StarterBundle
+	if q and Ctx.now() - q.t <= M.QuoteTtl then
+		return q.amount
+	end
+	local def = M.Products.StarterBundle
+	return math.floor(math.max(def.base, def.avg * avgDrop(Ctx.data(p.h))))
+end
+
 function Offers.starter(p: any): { [string]: any }
 	local gd = Ctx.data(p.h)
 	local first = gd and tonumber(gd.firstJoin) or Ctx.now()
 	local endsAt = first + O.EarlyBird
 	local bought = gd ~= nil and gd.starterBought == true
 	local available = not bought and M.Products.StarterBundle.id > 0 and Ctx.now() < endsAt
-	return { available = available, endsAt = endsAt, bought = bought }
+	return { available = available, endsAt = endsAt, bought = bought, amount = Offers.starterAmount(p) }
 end
 
 function Offers.deal(now: number?): { [string]: any }
@@ -104,8 +114,10 @@ function Offers.grantStarter(p: any): number
 	if not gd then
 		return 0
 	end
-	local def = M.Products.StarterBundle
-	local amount = math.floor(math.max(def.base, def.avg * avgDrop(gd)))
+	local amount = Offers.starterAmount(p)
+	if p.quotes then
+		p.quotes.StarterBundle = nil
+	end
 	Ctx.credit(p.h, amount, "robux")
 	gd.boostLeft = (tonumber(gd.boostLeft) or 0) + O.BoostSecs
 	gd.starterBought = true

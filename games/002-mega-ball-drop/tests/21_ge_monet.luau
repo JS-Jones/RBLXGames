@@ -92,12 +92,13 @@ test("quote snapshot vs fallback; Server FEVER extends", function()
 	local h = vet("Quoter")
 	local d = T.data(h)
 	d.last10 = { 10000 }
+	local dm = T.Offers.dealMult("TicketCrate") -- rev 10: +50% on the Daily Deal day
 	local q = T.quote(h, "TicketCrate")
-	expect(q and q.amount == 2e6, "quote = 200 x avg: " .. tostring(q and q.amount))
+	expect(q and q.amount == math.floor(2e6 * dm), "quote = 200 x avg: " .. tostring(q and q.amount))
 	d.last10 = { 1 }
 	local b0 = bal(h)
-	expect(T.receipt(h, "TicketCrate", "q1") == G and bal(h) == b0 + 2e6, "snapshot honoured")
-	expect(T.receipt(h, "TicketCrate", "q2") == G and bal(h) == b0 + 2e6 + 50e3, "fallback from last10")
+	expect(T.receipt(h, "TicketCrate", "q1") == G and bal(h) == b0 + math.floor(2e6 * dm), "snapshot honoured")
+	expect(T.receipt(h, "TicketCrate", "q2") == G and bal(h) == b0 + math.floor(2e6 * dm) + math.floor(50e3 * dm), "fallback from last10")
 	local now = T.Ctx.now()
 	expect(T.receipt(h, "ServerFever", "f1") == G, "fever 1")
 	local e1 = workspace:GetAttribute("FeverEndsAt")

@@ -323,6 +323,8 @@ test("offers: early-bird window from firstJoin, boost counts down only in game, 
 		T.run(1, 0.5)
 		expect(Offers.boostMult(T.P(h2)) == 1, "boost over")
 		expect(Kit.Shop.owns(h2, Config.Offers.Skin), "Sunburst owned")
+		local qs = T.quote(h2, "StarterBundle")
+		expect(qs and qs.amount == math.max(M.Products.StarterBundle.base, 0) and Offers.starter(T.P(h2)).amount == qs.amount, "StoreQuote StarterBundle amount")
 		-- the Daily Deal: rotates by UTC day, +50%, ends at the next midnight
 		local day = 86400 * 20000
 		local a, b = Offers.deal(day + 10), Offers.deal(day + 86400 + 10)
@@ -349,9 +351,10 @@ test("can't-afford: smallest covering pack after 0.5 s, guardrails server-enforc
 		T.grant(h, 10e6)
 		expect(T.cantAfford(h, "floor:2").reason == "affordable", "affordable")
 		Kit.Currency.spend(h, Kit.Currency.balance(h))
+		T.run(3, 0.5) -- the CantAfford remote's own rate limit (2/s, burst 3)
 		local r = T.cantAfford(h, "floor:2")
 		-- a new account (avg 0): Handful = 2K < 3K, so the Bucket (10K) is the smallest that covers it
-		expect(r.ok and r.pack == "TicketBucket" and r.delay == 0.5 and r.amount >= r.need, "smallest pack covering 3K: " .. tostring(r.pack))
+		expect(r.ok and r.pack == "TicketBucket" and r.delay == 0.5 and r.amount >= r.need, "smallest pack covering 3K: " .. tostring(r.pack) .. " / " .. tostring(r.reason))
 		expect(#Offers.prompts == 1 and Offers.prompts[1].key == "TicketBucket", "server prompt scheduled")
 		T.run(1)
 		expect(T.cantAfford(h, "upgrade:ballValue").reason == "limited", "once per 60 s")
