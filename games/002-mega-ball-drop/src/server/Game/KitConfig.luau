@@ -73,7 +73,7 @@ end
 
 function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 	return {
-		storeName = "MegaBallDrop_v1",
+		storeName = "MegaBallDrop_v2", -- owner reset 2026-12-11 (v1 kept on Roblox)
 		saveDefaults = KitConfig.saveDefaults(),
 		remotes = {
 			Pour = { kind = "event", args = { "bool" }, perSec = 10, burst = 12 },
@@ -116,7 +116,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 		score = {
 			leaderstats = {},
 			live = false,
-			top = { store = "MBD_BestDrop_v1", size = 10, refresh = 60, writeEvery = 30 },
+			top = { store = "MBD_BestDrop_v2", size = 10, refresh = 60, writeEvery = 30 },
 		},
 		-- Golden Hour rides on the kit's rounds (Game/Events): no score, no payout, no winner screen.
 		rounds = {

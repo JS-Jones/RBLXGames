@@ -41,7 +41,7 @@ local Motion = require(Shared.Motion)
 local Robux = {}
 
 local M = Config.Monetization
-local STORE_NAME = "MegaBallDrop_v1" -- KitConfig.storeName (Lib.Data key = tostring(UserId))
+local STORE_NAME = "MegaBallDrop_v2" -- KitConfig.storeName (Lib.Data key = tostring(UserId))
 local TOOL_KEYS = { SpeedCoil = true, JumpCoil = true } -- rev 10: Auto-Pour removed
 local PACKS = { TicketHandful = true, TicketBucket = true, TicketCrate = true, TicketVault = true }
 

@@ -28,3 +28,4 @@
   - The carpet launches from any grounded spot.
 - 2026-12-11, Producer (patch 3): the aim tests measure a 16-ball pour (Reps went to 75); gate is mean ≥ 1.28 and each floor ≥ 1.10, over 120 trips per floor (runtime). Solid pegs plus doubling rings make floor-to-floor noise bigger.
 - 2026-12-11, Producer (patch 3): the full suite is run per file (one combined task exceeds Roblox's script time). Test 10 samples are reduced (300/120 drops) and the ms/ball budget is ≤ 7 (measured 2.0 on F10; the load test passes).
+- 2026-12-11, Producer (owner: "reset all player stat in the game"): reset by moving to fresh stores: MegaBallDrop_v2, MBD_BestDrop_v2, MBD_TopFloor_v2, MBD_Supersize_v2, MBD_Invites_v2. The v1 stores are untouched on Roblox, so it can be undone by reverting the names. MBD_Receipts_v1 is KEPT (purchase idempotency). Game passes are Roblox-owned and unaffected. Live after the next Publish; Saved v96 uses v2 now.

@@ -297,13 +297,13 @@ Config.Invite = {
 	Stay = 600,
 	Window = 86400,
 	DailyCap = 10,
-	Store = "MBD_Invites_v1",
+	Store = "MBD_Invites_v2",
 	Topic = "MBD_Invite",
 	Names = 5,
 }
 
 -- Extra all-time boards (Game/Boards; Best Drop is the kit's Score top)
-Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloor_v1", Supersize = "MBD_Supersize_v1" }
+Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloor_v2", Supersize = "MBD_Supersize_v2" }
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
