@@ -60,3 +60,40 @@
 ## Needs you
 1. **Make it Public:** in Creator Hub → Mega Ball Drop → **Maturity & Compliance questionnaire**, complete it, then set Privacy to Public. Our API call returns success, but Roblox keeps the game Private until the questionnaire is done. Afterwards, you can rerun `python3 scripts/store_page.py 002-mega-ball-drop` (it now checks the result) or flip it yourself.
 2. **Optional:** a 5-minute live check of version 65. Do 3 trips, buy Treetops, open GOALS, try the (i) tooltips, watch the height map.
+
+## Update, 2026-12-11: owner patches 1-2 (Saved v83, NOT published)
+The owner asked for Saved uploads only. The live Published version is still **v65**. To ship v83, publish it from Studio or run `python3 scripts/publish.py 002-mega-ball-drop`.
+
+**Tests:** 145/145 real-server tests pass on v83.
+
+**Save states:** branch `save/002-v65-shipped` (the published build) and branch `save/002-v83`.
+
+### Patch 1
+- **Solid pegs:** every peg is solid. A 0.15 s "ghost" window on peg tops was removed, and spinners now have round colliders. A new test checks every visible part against the physics.
+- **Plaza:** fuller, with shops, houses, trees, benches, a fountain and a skyline. Brightness, saturation and bloom are turned down. The stations are spread around the plaza instead of crowded on the left.
+
+### Patch 2
+- **Monetization works end to end.** All 7 passes are checked at join, on a join retry and on a mid-session purchase, and all 6 products grant exactly once. These were tested with stubbed ownership and fake receipts; a real purchase hasn't been tested. Flying Carpet passes end to end.
+- **Auto-Pour removed:** gone from the game, and the pass is off sale on Roblox but not deleted.
+- **New products:**
+  - **All Floors** pass (999 R$, id 2116640319): unlocks every floor.
+  - **Starter Bundle** (79 R$, id 3743199659): one-time, during the player's first 24 h.
+  - **Daily Deal:** +50% on one Ticket pack per UTC day, with a real expiry.
+- **Spending prompts:**
+  - interactive plaza purchase signs and booths
+  - a guardrailed "Not enough Tickets" prompt that offers the smallest covering pack, at most once per 60 s, with a 5-min cooldown after a decline and nothing in the first 2 min or during a fall
+- **UI layout:** no overlaps at 1920×1080, 1366×768, 1024×768, 844×390 and 932×430. Very narrow phones (667×375) still overlap a little. Nothing was restyled.
+- **Height map:** flush to the right edge, centred vertically.
+- **Supersize:** in the player list and above every player's head.
+- **Pacing (minutes):**
+
+  | | F2 | F3 | F4 | F5 | F6 | F7 | 1st Supersize |
+  |---|---|---|---|---|---|---|---|
+  | v76 | 0.4 | 0.9 | 1.9 | 5.0 | 13.4 | never | 26.9 |
+  | v83 | 0.4 | 0.9 | 2.4 | 6.7 | 15.1 | 35.8 | 13.4 |
+
+### Known limits
+- **No combined review round** was run on the patch-2 UI and monetization changes.
+- **Never on a live client:** nothing has run on a real Roblox client, purchases included.
+- **Aim:** a 1.29× ratio is accepted, slightly down because of the solid pegs.
+- **Not yet Public:** the Maturity & Compliance questionnaire is still pending in Creator Hub.
