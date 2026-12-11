@@ -341,19 +341,10 @@ Layout.route = Anchors.route -- (side, floor): the stair walking line (QA, Test.
 Layout.walk = Anchors.walk -- (side, floor): its horizontal length
 
 
--- AFK stations (12): Anchors.Stations if defined, else a 3 x 4 yard on the front-west plaza.
+-- AFK stations: exactly the world-builder's Anchors.Stations (v74: Run 1-4 west, Lift 5-8 east, z 62); no fallback grid
 local stations = {}
-if Anchors.Stations then
-	for i, s in Anchors.Stations do
-		table.insert(stations, { id = i, kind = s.kind, pos = s.pos })
-	end
-else
-	local kinds = { "Run", "Lift", "Jacks" }
-	for r, kind in kinds do
-		for c = 1, 4 do
-			table.insert(stations, { id = (r - 1) * 4 + c, kind = kind, pos = Vector3.new(-52 + 8 * (c - 1), 0, 40 + 8 * (r - 1)) })
-		end
-	end
+for i, s in Anchors.Stations do
+	table.insert(stations, { id = i, kind = s.kind, pos = s.pos })
 end
 Layout.Stations = stations
 

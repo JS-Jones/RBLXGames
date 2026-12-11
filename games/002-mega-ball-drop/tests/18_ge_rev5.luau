@@ -44,7 +44,7 @@ test("rev 9 numbers: floor costs, Supersize base, jackpot Per/Cap, home ring", f
 	expect(Config.Jackpot.Per == 0.005 and Config.Jackpot.Cap == 0.06 and Config.Jackpot.CapBoosted == 0.12, "jackpot")
 	expect(math.abs(Formula.jackpotP(6) - 0.03) < 1e-12 and Formula.jackpotP(20) == 0.06 and Formula.jackpotP(20, 2) == 0.12, "jackpotP")
 	expect(Formula.ringCount(0, false) == 0 and Formula.ringCount(2, false) == 2 and Formula.ringCount(2, true) == 4, "ringCount (home = 3)")
-	expect(Config.HomeRing.Mult == 4 and Config.HomeRing.Catch == 2, "home ring x4 (solid-peg retune), +2 studs")
+	expect(Config.HomeRing.Mult == 4 and Config.HomeRing.Catch == 2.5, "home ring x4, +2.5 studs (solid-peg retune)")
 end)
 
 test("slide XP: a full ride pays 0.75 x deckY Strength + 0.5 x deckY Speed in chunks; SKIP pays none", function()

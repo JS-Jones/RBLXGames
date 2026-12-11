@@ -85,7 +85,8 @@ function Stations.start(p: any, id: number): (boolean, string?)
 	occupied[id] = p
 	p.station = id
 	p.stationAcc = 0
-	Ctx.sys.Players.pivot(p, CFrame.new(standOf(id)))
+	local at = standOf(id)
+	Ctx.sys.Players.pivot(p, CFrame.lookAt(at, at + Vector3.new(0, 0, -1))) -- every station faces north (the machine)
 	setAttr(p, "Station", st.kind)
 	setAttr(p, "StationId", id)
 	Ctx.event(p.h, "Station", { id = id, on = true })

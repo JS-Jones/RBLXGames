@@ -326,7 +326,7 @@ Config.Elements = {
 }
 -- HOME RING (rev 9, QA-22): threading the ring right under your deck pays that ball x Mult, the home ring catches
 -- Catch studs wider than the others, and it counts as Count rings in the jackpot sum S.
-Config.HomeRing = { Mult = 4, Catch = 2, Count = 3 } -- Mult 4: solid pegs (v69) cut aim to 1.23; retuned once
+Config.HomeRing = { Mult = 4, Catch = 2.5, Count = 3 } -- the one solid-peg retune: x4, +2.5 studs (v69 aim fell to 1.23)
 Config.Split = { Enabled = true, ChildCap = 16 } -- Splitter children: own allowance per player (16 live), the server cap 200
 
 -- rev 8 GOALS board (gdd §13.1). avg = max(AvgMin, the last-10 average drop). Levels: every Every-th level, Mult x avg.

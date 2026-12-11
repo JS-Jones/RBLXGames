@@ -111,3 +111,31 @@ I want the floor names to be better and i want the environment to be immersive a
 ## Owner request, 2026-12-11 (verbatim)
 "can we spread the upgrade and shops throughout the plaza, its all crowded in the left"
 → Spread the booths and stations evenly around the plaza and keep them near the walking loop.
+
+## Owner request, 2026-12-11, relayed by the studio lead (verbatim). Monetization is IN SCOPE again (reverses playtest #2 note 12)
+"please make sure all the monetization works like the flying carpet and VIP. Get rid of auto pour. Please re organize the Ui so they dont overlap each other without changing them because i like how they look. Move the tower map all the way to the edge of the screen whether on the right side middle. Supersize should be listed in leaderboards and visible to everyone. I also want monetization prompts be present to incite players to spend money - so anything from signs with interactive features that activate the purchase sequence, or special offers, early bird offers, etc. If a player can afford something, then it automatically says not enough, waits 0.5 sec and then sends a purchase sequence for the robux ticket amount- make sure this isn't too crazy.
+Lets also take another look at the bottom levels/ early game. Make sure they progress through the first couple of levels pretty fast till about the middle of the tower."
+
+### Binding reading (as told to the owner by the studio lead)
+1. **Every pass and product works end to end:**
+   - Flying Carpet and VIP especially.
+   - Ownership at join, and a mid-session purchase granted at once.
+   - Each ProcessReceipt grants exactly once.
+   - Each perk is visible and usable.
+   - Tested with stubs and fake receipts; no live-purchase claims.
+2. **Remove Auto-Pour** everywhere. Take the pass off sale through the API if possible (don't delete it); otherwise give the owner the Creator Hub step.
+3. **UI layout only:** no overlaps at 1920×1080, 1366×768, phone landscape (about 844×390, with the top bar and touch controls) and tablet. Don't restyle anything.
+4. **Height map** flush to the RIGHT edge, centred vertically.
+5. **Supersize** in the player list (leaderstats) and above the head, visible to everyone.
+6. **Honest spending prompts:**
+   - interactive plaza signs and booths that open purchases
+   - a special offer and an early-bird or starter bundle (a NEW dev product)
+   - any timer or "limited" claim must be real and server-tracked
+7. **"Can't afford" → Robux:** on clicking Buy without enough Tickets, show "Not enough Tickets", then after 0.5 s prompt the smallest pack that covers the shortfall. Guardrails:
+   - only on a click
+   - never during a drop or fall
+   - at most once per 60 s
+   - after a decline, not again for the same item for 5 min
+   - never in the first 2 min of a player's first session
+   - within Roblox's rules, never misleading
+8. **Early pacing:** fast up to about floor 5 of 10. Targets: F2 in about 1-2 min, the middle in about 10-12 min, slower after that, first Supersize around 30+ min. Report a before/after table of time per floor.
