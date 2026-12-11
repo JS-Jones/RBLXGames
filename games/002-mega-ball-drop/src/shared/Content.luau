@@ -387,6 +387,8 @@ Content.Robux = {
 		JumpCoil = { Name = "Jump Coil", Desc = "Jump 1.5x higher" },
 		FlyingCarpet = { Name = "Flying Carpet", Desc = "Fly to any floor you've unlocked" },
 		Vip = { Name = "VIP", Desc = "+10% Tickets, VIP tag, gold skin and trail" },
+		AllFloors = { Name = "All Floors", Desc = "Unlock all 10 floors instantly, up to Star Summit!",
+			Card = "Skip the climb: every floor, right now" }, -- rev 10b (owner)
 	},
 	Toggle = { On = "ON", Off = "OFF" },
 	Carpet = "CARPET",
@@ -402,6 +404,7 @@ Content.Robux = {
 	},
 	CarpetPick = "Fly to which floor?",
 	ServerFeverAnnounce = "%s started FEVER for everyone!", -- %s = name
+	AllFloorsGranted = "ALL FLOORS UNLOCKED! Go to the top!", -- rev 10b
 	-- rev 10: Starter Bundle (early bird: first 24 h after your first join, once). Timers are real (server time).
 	Starter = {
 		Title = "STARTER BUNDLE",
@@ -432,6 +435,7 @@ Content.Robux = {
 		TicketBooth = "TICKET BOOTH\nTop up your Tickets",
 		CarpetSign = "SKIP THE STAIRS!\nFlying Carpet",
 		VipRope = "VIP\n+10% Tickets and gold style",
+		AllFloors = "ALL FLOORS\nUnlock the whole tower", -- rev 10b
 	},
 	Prompts = { Buy = "Buy", Look = "Look" },
 	Upsell = {

@@ -29,9 +29,9 @@
   streak, milestones with rewards and CLAIM); **(i) tooltips** that stay until dismissed; next-goal line.
 - **Co-op:** server events every 5 min (Golden Hour, Ball Rain, Ring Rush), Hype → FEVER ×2, jackpot fountains, unlock toasts.
 - **Supersize:** 15B × 5^S (rev 10; leaderstat + overhead "S3" badge for everyone); resets Tickets, upgrades, Strength; keeps floors and Speed; ×(1 + 0.5S).
-- **Targets (rev 10):** F2 1-2 min, F5 10-12 min, F7 30-40 min first run, first Supersize 30-40 min; the Top in 2.5-4 h; aimed ≥ 1.3× unaimed; gap ≤ 75 s.
+- **Targets (rev 10):** F2 1-2 min, F5 10-12 min, F7 30-40 min first run, first Supersize ~15 min (owner); the Top in 2.5-4 h; aimed ≥ 1.3× unaimed; gap ≤ 75 s.
 - **Monetization (rev 10, honest):** packs 19/79/249/699 R$ (scale with avg drop), Server FEVER 49; passes ×2 Tickets 399,
-  ×2 Balls 349, Speed Coil 99, Jump Coil 99, Flying Carpet 299, VIP 199 (**Auto-Pour removed**). **Starter Bundle** 79 R$,
+  ×2 Balls 349, Speed Coil 99, Jump Coil 99, Flying Carpet 299, VIP 199, **All Floors 999** (unlocks all 10 floors) (**Auto-Pour removed**). **Starter Bundle** 79 R$,
   first 24 h after first join, once: max(100K, 100 × avg) + 30 min ×2 boost + Sunburst skin. **Daily Deal:** one pack
   +50% per UTC day (Bucket → Crate → Vault), real countdown. **Can't afford:** toast, 0.5 s, smallest covering pack;
   click only, never in a pour/fall, ≤ 1 per 60 s, 5 min per item after a decline, not in the first 2 min. Pass Stand,

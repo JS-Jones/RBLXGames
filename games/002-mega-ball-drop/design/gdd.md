@@ -28,7 +28,7 @@ Every number is in the balance table (§14) and `src/shared/Config.luau`. QA tun
 | Fresh account: 1st / 10th / 20th upgrade | trip 1 / ≤ 3 min / ≤ 8 min |
 | Floor purchases, first run (rev 10: fast to the middle) | F2 1-2 min, F3 ~3, F4 ~5-6, F5 10-12, F6 17-22, F7 30-40 min, then slower |
 | With Supersize and AFK | F8 ~1.5 h, F9 ~2-2.5 h, **the Top 2.5-4 h** of play |
-| First Supersize (rev 10) | 30-40 min |
+| First Supersize (rev 10b, owner) | ~15 min (owner-set Supersize.Base) |
 | Aimed (sweep over the HOME RING) vs unaimed pours, same floor and stack: Tickets per drop | ≥ 1.3× on every floor (rev 9) |
 | Jackpots per drop from your highest floor (balls ≥ 16) | 1 in 15-40 |
 | Something new (level, milestone, floor, upgrade, ability, FEVER, quest) | longest gap ≤ 75 s, median ≤ 40 s |
@@ -262,7 +262,7 @@ abilities, Best Drop, streak.** Tickets and XP ×(1 + 0.5 × S). Bigger carried 
 | Slide XP | Strength 0.75 × Y, Speed 0.5 × Y | Slide trains |
 | AFK XP/s | max(2, highestFloorY / 40) | ~half of active |
 | Upgrades | §5.8 | Trip 1 (60) buys the first (50) |
-| Supersize (rev 10) | 15B × 5^S; ×(1 + 0.5S) | 5B measured 26.9 min (v56); ×3 → ~30-35 min |
+| Supersize (rev 10b) | Base owner-set (Config), × 5^S; ×(1 + 0.5S) | Owner target: first at ~15 min |
 | Milestone filler (rev 9) | stat every 3 levels, denser drops/rings, Best Drop ×10 steps | Gap ≤ 75 s (was 120 s) |
 | Events / FEVER | 60 s every 300 s / ×2 30 s | Co-op peaks |
 Sim note (scratch EV model, rev 8): with the floor costs above, the first run reaches F7 at ~42 min and stalls near
@@ -281,6 +281,7 @@ F8 without Supersize, so Supersize becomes the path to the top (target 2.5-4 h).
 `stats = { drops, balls, jackpots, rings }`, `milestones` (claimed step per track), `quests` (via Kit Daily),
 `skin`/`trail` (Kit Shop). Migration from rev 7: `jump` is dropped; `floorsOwned` = the highest floor the old Speed
 level had unlocked (nobody loses a floor).
+Rev 10b: the All Floors pass sets `floorsOwned = 10` (saved, so it survives a failed pass check).
 Rev 10: `firstJoin` (server time), `starter = { bought }`, `boostLeft` (seconds of ×2 Tickets), `upsell = { lastAt,
 declined = { [item] = time } }` (session memory is enough for the 60 s / 5 min rules; `firstJoin` gates the first 2 min).
 
@@ -293,12 +294,16 @@ declined = { [item] = time } }` (session memory is enough for the 60 s / 5 min r
 - First new element: its tooltip. First claimable goal: "Open GOALS to claim!".
 
 ## 18. Monetization (rev 10: in scope again; honest and within Roblox's rules)
-**Rules:** no paid random rewards; nothing paid unlocks a floor; every timer and "limited" claim is real and
+**Rules:** no paid random rewards; floors are earned with Tickets **except the owner's All Floors pass** (rev 10b); every timer and "limited" claim is real and
 server-tracked; prompts only open from a player's own click, except the can't-afford flow (18.4), which follows a
 Buy click. Receipts grant exactly once (ledger); pass ownership at join and on mid-session purchase.
 **18.1 Catalogue.** Ticket packs (scale with your last-10 average drop, the exact amount shown first): Handful 19 R$,
 Bucket 79, Crate 249, Vault 699; Server FEVER 49. Passes: ×2 Tickets 399, ×2 Balls 349, Speed Coil 99 (walk ×1.25),
 Jump Coil 99 (jump 1.5× higher), Flying Carpet 299 (fly to any owned floor), VIP 199 (+10%, tag, gold skin and trail).
+**All Floors pass (rev 10b, owner): 999 R$.** Owning it unlocks all 10 floors at once (at join, or instantly on
+purchase: `floorsOwned = 10`, every gate opens, the height map shows all ticks owned). First-visit bonuses still pay
+only on a real first drop from that floor; Floor milestones count as visits happen. It's the biggest pass (it skips the
+whole climb), so it's priced above ×2 Tickets.
 **Auto-Pour is removed** (rev 10, owner): off sale, no toggle, no text.
 **18.2 Starter Bundle (new dev product, 79 R$, once per account).** Contents: **max(100K, 100 × avg) Tickets**, a
 **30-minute ×2 Tickets boost** (counts down only while you're in the game, saved), and the exclusive **Sunburst**
