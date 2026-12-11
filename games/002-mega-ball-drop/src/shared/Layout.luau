@@ -335,7 +335,7 @@ Layout.Pile = {
 	Home = Anchors.Pile.Home or (pileC + Vector3.new(pileR + Config.Pile.Reach - 6, 3, 0)),
 }
 Layout.UpgradeBooth = Anchors.UpgradeBooth
-Layout.Spawn = Vector3.new(0, 3, 70)
+Layout.Spawn = (Anchors :: any).Spawn or Vector3.new(0, 3, 70)
 Layout.Stairs = Anchors.Stairs
 Layout.route = Anchors.route -- (side, floor): the stair walking line (QA, Test.session)
 Layout.walk = Anchors.walk -- (side, floor): its horizontal length

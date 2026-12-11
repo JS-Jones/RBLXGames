@@ -125,9 +125,19 @@ test("qa4 carpet exploits: remote args, no pass, real-HRP location, cooldown, de
 	end
 	local mid = asReal(Vector3.new(-60, 150, -40), 1)
 	expect(not mid.ok and mid.reason == "where", "mid-air next to the tower: " .. tostring(mid.reason))
+	-- owner patch 3: the carpet launches from ANY grounded spot (the spawn plaza included)
+	local floor0 = Instance.new("Part") -- the plaza ground under the spawn (this test doesn't build the world)
+	floor0.Anchored = true
+	floor0.Size = Vector3.new(400, 1, 400)
+	floor0.Position = Vector3.new(0, -0.5, 0)
+	floor0.Parent = workspace
 	local far = asReal(Vector3.new(0, 3, 90), 1)
-	expect(not far.ok and far.reason == "where", "spawn is not a carpet point: " .. tostring(far.reason))
+	expect(far.ok, "spawn plaza is a carpet point now: " .. tostring(far.reason))
+	T.Ctx.sys.Tools.clear(p)
+	p.carpetLast = nil
+	require(game:GetService("ServerScriptService").Server.Game.Trips).returnStack(p, "test")
 	local pile = asReal(Layout.Pile.Center + Vector3.new(3, 3, 0), 1)
+	floor0:Destroy()
 	expect(pile.ok and p.carry > 0, "at the Pile: picks up and flies: " .. tostring(pile.reason))
 	expect(Kit.Handles.getAttr(h, "CarpetT0") > 0 and Kit.Handles.getAttr(h, "CarpetTo") == 1, "Carpet attrs")
 	-- death mid-flight: no landing afterwards, stack returned, attrs cleared

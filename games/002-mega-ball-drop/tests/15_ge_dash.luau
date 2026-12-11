@@ -111,37 +111,37 @@ test("dash: a busy cup holds the jackpot; it's delivered once the cup is free", 
 	noErrors()
 end)
 
-test("rates: server drops win about the expected Σ p(max rings) (Golden Hour, floor 10)", function()
+test("rates: server drops win about the expected Σ p(S) (rev 9 ring sum; Golden Hour, floor 10)", function()
 	T.start()
-	local h = veteran("Rate", 10, 20)
+	local h = veteran("Rate", 10, 12) -- 15 balls per drop: inside the execution budget
 	T.golden(true)
 	local expected, won = 0, 0
 	local held0 = Balls.stats.held
-	for _ = 1, 40 do
+	for _ = 1, 24 do -- patch 3: bigger pours cost more; 24 drops keep the file inside the execution budget
 		local before = {}
 		for _, b in T.balls(h) do
 			before[b.ballId] = true
 		end
 		local r = T.runTrip(h, 10, { policy = "line" })
 		expect(r.error == nil, "trip " .. tostring(r.error))
-		local top = 0
+		local S = 0
 		for _, b in T.balls(h) do
-			if not before[b.ballId] then
-				top = math.max(top, b.rings)
+			if not before[b.ballId] and not b.child then
+				S += Formula.ringCount(b.rings, b.home)
 			end
 		end
-		expected += Formula.jackpotP(top, Config.Jackpot.Golden)
+		expected += Formula.jackpotP(S, Config.Jackpot.Golden)
 		T.run(3)
 	end
 	won = Balls.stats.held - held0
-	print(("F10 golden: %d rolls won, expected %.1f over 40 drops; dashes %d fails %d"):format(won, expected, Balls.stats.dashes, Balls.stats.dashFails))
+	print(("F10 golden: %d rolls won, expected %.1f over 24 drops; dashes %d fails %d"):format(won, expected, Balls.stats.dashes, Balls.stats.dashFails))
 	expect(math.abs(won - expected) <= 3 * math.sqrt(expected) + 1, "win count off")
 	noErrors()
 end)
 
 test("Ring Slow: live balls re-scored against the warped rings, re-sent by ballId; second slow refused", function()
 	T.start()
-	local h = veteran("Slow", 10, 20)
+	local h = veteran("Slow", 10, 12) -- 15 balls: keeps the re-score test inside the execution budget
 	local changedTotal = 0
 	for attempt = 1, 4 do
 		local p = T.P(h)

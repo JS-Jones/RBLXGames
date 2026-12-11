@@ -187,7 +187,7 @@ test("qa3 state: bin labels = GameState.binMult, follow Bin Power, and format as
 	noErrors()
 end)
 
-test("qa3 state: ring passes: rings = popcount(ringMask), gold iff rings >= 1, pay x(1 + n), floor-k thread only k..1", function()
+test("qa3 state: ring passes: rings = popcount(ringMask), gold iff rings >= 1, pay x2^n (owner patch 3), floor-k thread only k..1", function()
 	T.start()
 	local Sim = require(RS.Shared.Sim) :: any
 	local now = T.Ctx.now()
@@ -219,8 +219,9 @@ test("qa3 state: ring passes: rings = popcount(ringMask), gold iff rings >= 1, p
 				local c0 = table.clone(m.ctx)
 				c0.rings = 0
 				local base = Formula.ballPay(c0)
-				if math.abs(m.pay - base * (1 + m.rings)) > 1 + m.rings then
-					table.insert(bad, ("pay %d vs %d x %d"):format(m.pay, base, 1 + m.rings))
+				local mult = 2 ^ m.rings -- owner patch 3: every ring doubles
+				if math.abs(m.pay - base * mult) > mult then
+					table.insert(bad, ("pay %d vs %d x %d"):format(m.pay, base, mult))
 				end
 			end
 			local passes = 0
@@ -245,18 +246,18 @@ test("qa3 state: ring passes: rings = popcount(ringMask), gold iff rings >= 1, p
 	noErrors()
 end)
 
-test("qa4 state: x-w badges: Strength 40 = 80 balls -> 16 reps of w 5, one per 0.2 s, rail moving, Carry counts down", function()
+test("qa4 state: x-w badges: Strength 40 = 80 balls -> 75 real balls (5 of w 2), 0.2 s then compressed, rail moving, Carry counts down", function()
 	T.start()
 	local h = vet("Badges", 1, 40)
 	local n = T.pickUp(h)
 	expect(n == 80 and Kit.Handles.getAttr(h, "Carry") == 80, "Carry attribute " .. n)
 	T.climb(h, 41)
 	expect(T.enterDeck(h, 1, -1), "deck")
-	local msgs = T.pour(h, 3.4)
-	local fives, other = 0, 0
+	local msgs = T.pour(h, Config.Pour.MaxPourTime + 0.5)
+	local fives, other = 0, 0 -- owner patch 3: "fives" now counts w = 2 (80 balls over M = 75 reps)
 	local xs, ts = {}, {}
 	for _, m in msgs do
-		if m.weight == 5 then
+		if m.weight == 2 then
 			fives += 1
 		else
 			other += 1
@@ -266,20 +267,21 @@ test("qa4 state: x-w badges: Strength 40 = 80 balls -> 16 reps of w 5, one per 0
 	end
 	table.sort(ts)
 	local minGap, maxGap = math.huge, 0
-	for i = 2, #ts do
+	for i = 2, math.min(#ts, Config.Pour.GapFirst) do -- the first 16 keep the 0.2 s gap
 		minGap = math.min(minGap, ts[i] - ts[i - 1])
 		maxGap = math.max(maxGap, ts[i] - ts[i - 1])
 	end
 	print(("qa4 pour: %d balls, gaps %.3f-%.3f s, spawn x %.1f .. %.1f (sweep %.1f studs)"):format(#msgs, minGap, maxGap,
 		xs[1] or 0, xs[#xs] or 0, math.abs((xs[#xs] or 0) - (xs[1] or 0))))
-	expect(fives == 16 and other == 0, ("weights 5x%d other %d"):format(fives, other))
+	expect(fives == 5 and other == 70, ("weights 2x%d 1x%d"):format(fives, other))
+	expect((ts[#ts] or 0) - (ts[1] or 0) <= Config.Pour.MaxPourTime + 0.15, "75 balls within 6 s")
 	expect(math.abs(minGap - Config.Pour.Gap) < 0.051 and maxGap < Config.Pour.Gap + 0.051, "0.2 s between balls")
 	expect(math.abs((xs[#xs] or 0) - (xs[1] or 0)) > 25, "the rail kept moving through the pour (owner)")
 	expect(Kit.Handles.getAttr(h, "Carry") == 0, "Carry attribute counts down to 0")
-	expect(FallMath.fill(Content.Hud.Weight, FallMath.mult(5)) == "x5", "badge text")
+	expect(FallMath.fill(Content.Hud.Weight, FallMath.mult(2)) == "x2", "badge text")
 	T.run(15)
 	local s = T.outbox(h, "Slam")
-	expect(#s == 1 and s[1].balls == 80 and s[1].reps >= 16, "slam N/M")
+	expect(#s == 1 and s[1].balls == 80 and s[1].reps >= 75, "slam N/M")
 	noErrors()
 end)
 

@@ -53,10 +53,19 @@ local function located(p: any, where: string?): (string?, Vector3?)
 	if not hrp or not hum then
 		return nil, nil
 	end
-	if hum.FloorMaterial == Enum.Material.Air then
-		return "air", hrp.Position -- mid-jump or falling: not grounded
+	-- grounded: the Humanoid stands on something, or there is ground within 6 studs below the HRP (a raycast that
+	-- ignores the character; robust to a FloorMaterial that lags a frame)
+	local pos = hrp.Position
+	if hum.FloorMaterial ~= Enum.Material.Air then
+		return "ground", pos
 	end
-	return "ground", hrp.Position
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { p.char }
+	if workspace:Raycast(pos, Vector3.new(0, -6, 0), rp) then
+		return "ground", pos
+	end
+	return "air", pos -- mid-jump or falling: not grounded
 end
 
 function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }

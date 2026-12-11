@@ -93,7 +93,8 @@ test("weighted balls: Strength 40 = 80 balls as Pour.Reps reps, sum of w = N, pa
 	local s = slams[1]
 	expect(s.balls == 80 and s.reps >= Config.Pour.Reps, "slam N/M")
 	expect(s.lines[1].amount == math.floor(sumPay), ("Drop line %d vs sum pay %d"):format(s.lines[1].amount, math.floor(sumPay)))
-	expect(Kit.Currency.balance(h) == s.total, "credit = total")
+	-- owner patch 3: 75 real balls thread 15+ rings, so the Kit daily "rings" quest may pay on top of the drop
+	expect(Kit.Currency.balance(h) >= s.total, "credit >= total")
 	expect(T.P(h).deck == 0, "home after the slam")
 	noErrors()
 end)
@@ -266,7 +267,7 @@ test("upgrades: BUY MAX buys in order, unknown ids and funds are rejected", func
 	noErrors()
 end)
 
-test("load: 6 fakes x 80 balls on the top floor never exceed 120 live; every drop slams; leave mid-drop", function()
+test("load: 6 fakes x 80 balls on the top floor never exceed Pour.PerServer live; every drop slams; leave mid-drop", function()
 	T.start()
 	local hs = {}
 	for i = 1, 6 do
@@ -296,7 +297,7 @@ test("load: 6 fakes x 80 balls on the top floor never exceed 120 live; every dro
 	end
 	local b = Game.Test.Ctx.sys.Balls.stats
 	print(("load: peak live %d, slams %d/5, sims %d at %.2f ms avg, wall %.1f s"):format(peak, slams, b.sims, b.simMs / math.max(1, b.sims), os.clock() - t0))
-	expect(peak <= 120, "peak " .. peak)
+	expect(peak <= Config.Pour.PerServer, "peak " .. peak)
 	expect(slams == 5, "slams " .. slams)
 	expect(T.liveBalls() == 0, "nothing left in flight")
 	noErrors()
