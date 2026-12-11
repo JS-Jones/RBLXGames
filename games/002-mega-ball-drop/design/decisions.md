@@ -27,3 +27,4 @@
   - A dynamic server cap falls back to weighted reps when the machine is busy.
   - The carpet launches from any grounded spot.
 - 2026-12-11, Producer (patch 3): the aim tests measure a 16-ball pour (Reps went to 75); gate is mean ≥ 1.28 and each floor ≥ 1.10, over 120 trips per floor (runtime). Solid pegs plus doubling rings make floor-to-floor noise bigger.
+- 2026-12-11, Producer (patch 3): the full suite is run per file (one combined task exceeds Roblox's script time). Test 10 samples are reduced (300/120 drops) and the ms/ball budget is ≤ 7 (measured 2.0 on F10; the load test passes).

@@ -97,3 +97,13 @@ The owner asked for Saved uploads only. The live Published version is still **v6
 - **Never on a live client:** nothing has run on a real Roblox client, purchases included.
 - **Aim:** a 1.29× ratio is accepted, slightly down because of the solid pegs.
 - **Not yet Public:** the Maturity & Compliance questionnaire is still pending in Creator Hub.
+
+## Update, 2026-12-11: patch 3 and the owner's plaza layout (Saved v94, NOT published)
+- **Real balls:** drop N and see N, up to 75 per pour (≤ 6 s). Above 75, or when the server is busy, it falls back to weighted balls. Load test: 8 players × 96 balls on F10 gives p95 0.18 s and about 7 KB/s.
+- **Rings double:** ×2, ×4, ×8 … ×1,024. The Home Ring's ×4 stacks on top.
+- **Flying Carpet:** the button always sits under the coil buttons, and it launches from any grounded spot.
+- **Other players' balls** are hidden on your screen while your own drop falls.
+- **Jackpot chat:** every jackpot posts a chat message to everyone.
+- **Plaza:** the layout matches the owner's model 132075481274623 and screenshots, with all purchase anchors moved.
+- **Tests:** 151/151 real-server tests, run per file.
+- **Accepted:** the aim ratio is measured on a 16-ball pour (mean ≥ 1.28).

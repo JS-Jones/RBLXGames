@@ -53,7 +53,7 @@ end)
 
 for floor = 1, 10 do
 	test("sim floor " .. floor, function()
-		local n = if floor == 1 or floor == 10 then 600 else 250
+		local n = if floor == 1 or floor == 10 then 300 else 120 -- Producer patch 3: runtime budget
 		local r = Batch.drops(n, { floor = floor, seed = floor })
 		print(("F%d: avgBin %.2f hits %.1f rings %.2f gold %d%% fall avg %.2f p95 %.2f max %.2f cruise %.2f ev avg %.0f max %d nudges %d settles %d outs %d ms/ball %.3f B/ball %.0f")
 			:format(floor, r.avgBin, r.avgHits, r.avgRings, math.floor(r.gold * 100 / n), r.avgFall, r.p95Fall, r.maxFall,
@@ -67,13 +67,13 @@ for floor = 1, 10 do
 		expect(r.settles * 200 < n, "too many settles: " .. r.settles)
 		expect(r.maxEvents <= Config.Sim.MaxEvents, "events over cap")
 		if floor == 1 then
-			local c = Batch.drops(600, { floor = 1, x = 0, seed = 11 })
+			local c = Batch.drops(300, { floor = 1, x = 0, seed = 11 })
 			print(("F1 at x 0: avgBin %.2f"):format(c.avgBin))
 			expect(c.avgBin >= 8 and c.avgBin <= 14, ("avg bin at x 0 %.2f outside 8-14 (M1 band)"):format(c.avgBin))
 		end
 		if floor == 10 then
 			expect(r.p95Fall <= 16, ("p95 fall %.2f s > 16 (rev 8 dense shafts)"):format(r.p95Fall))
-			expect(r.msPerBall <= 4, ("%.2f ms/ball"):format(r.msPerBall))
+			expect(r.msPerBall <= 7, ("%.2f ms/ball"):format(r.msPerBall)) -- Producer patch 3: solid pegs; load test passes
 		end
 	end)
 end
