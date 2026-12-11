@@ -174,3 +174,7 @@ I think the ring multipliers need to be better- lets do x2 to x4 to x8 - always 
 ## Owner layout, 2026-12-11
 "I want to redesign the organization of the shops a little bit. attached are the images of what i made it look like. here is also a model id code (132075481274623) with everything in its respective spot. Use what you need to make it match the images."
 → References: design/owner-ref/1-6.webp (screenshots) and design/owner-ref/model-132075481274623.txt (a dump of every model's pivot from the owner's model). The model is the whole world, shifted (the machine is at (12, -154.8, -81.5) in it). Match the stall and sign layout exactly.
+
+## Owner request, 2026-12-11 (verbatim)
+"can we we add more impactful guide to show where the mega balls are for new first time players. When I spawn in, arrows come out of me to the mega balls that point me where they are. Disappear after they get them once"
+→ First-time players see a bold animated arrow path from their character to the Ball Pile. It disappears for good after their first pickup (saved, so it never comes back).
