@@ -107,6 +107,21 @@ function World.Build(): Model
 	Offers.Build(world)
 	Backdrop.Build(world)
 
+	-- the owner's plaza layout (Models/Anchors.OwnerPivots): set every listed model's pivot exactly (parents first)
+	local pivots = Geo.Anchors.OwnerPivots
+	local function setPivot(name: string)
+		local inst = world:FindFirstChild(name, true)
+		if inst and (inst:IsA("Model") or inst:IsA("BasePart")) then
+			(inst :: any):PivotTo(pivots[name])
+		end
+	end
+	setPivot("BallPile")
+	for name in pivots do
+		if name ~= "BallPile" then
+			setPivot(name)
+		end
+	end
+
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
 	world:SetAttribute("PartCount", Util.countParts(world))
 

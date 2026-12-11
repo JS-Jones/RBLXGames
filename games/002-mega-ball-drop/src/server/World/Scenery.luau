@@ -223,7 +223,7 @@ function Scenery.Build(world: Model, keepClear: { Vector3 }?): Model
 	for _, z in { 28, 96 } do
 		place(Models.buildLamp(A), lamps, CFrame.new(-100, 0, z))
 	end
-	place(Models.buildLamp(A), lamps, CFrame.new(-93, 0, 20)) -- by the Pile
+	place(Models.buildLamp(A), lamps, CFrame.new(-99.4, -0.1, 11.1)) -- by the Pile (the owner's spot)
 	local benches = folder(sur, "Benches")
 	local bins = folder(sur, "Bins")
 	for i, x in { -80, -50, -18, 18, 48, 80 } do

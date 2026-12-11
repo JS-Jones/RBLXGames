@@ -84,7 +84,7 @@ Anchors.FootX = -(X_DIV + X_OUT) / 2 -- -82: the Low flight runs up the outer la
 
 -- the Ball Pile sits 2 studs south of the west foot
 Anchors.Pile = { Center = Vector3.new(Anchors.FootX, 0, FOOT_Z + 2 + 8), Radius = 8 }
-Anchors.UpgradeBooth = Vector3.new(-56, 0, FOOT_Z + 15)
+Anchors.UpgradeBooth = Vector3.new(-58.3, 0, 28.3) -- rev 11: the owner's layout (OwnerPivots.UpgradeBooth has its yaw)
 
 -- turn landing north edge (where flight A ends) for the gap below floor k (k >= 2)
 local function turnZ(k: number): number
@@ -179,32 +179,13 @@ Anchors.GymRows = GYM_ROWS
 
 -- Abilities stand: west, south of the spawn-to-Pile walk, facing the Pile Home (the Upgrade booth faces it across the
 -- walk). Base centre on the ground; the stand's front (customers' side) is its LookVector.
-local ABILITY_POS = Vector3.new(-58, 0, 44)
-Anchors.AbilityStand = CFrame.lookAt(ABILITY_POS, Vector3.new(-66, 0, 24))
+-- (rev 11: the Abilities stand, shops, booths and signs follow the owner's layout: see "Owner layout" at the end)
 -- rev 10 plaza purchase pieces (style.md "Plaza purchase signs"; every one opens a purchase only from its prompt).
 -- Pass signs in a column east of the Pass Stand; the Ticket Booth (+ its Daily Deal board on its west side) south-east
 -- of the Upgrade booth beside the Pile loop; the Starter kiosk 12 east of the spawn; the Carpet sign by the east stair
 -- foot; the VIP rope between the skins Shop and the leaderboard wall. All outside the spawn's view wedge.
-local TICKET_BOOTH = CFrame.lookAt(Vector3.new(-42, 0, 4), Vector3.new(-20, 0, 60))
-Anchors.Offers = {
-	PassSigns = {
-		DoubleTickets = CFrame.lookAt(Vector3.new(84, 0, 46), Vector3.new(0, 0, 70)),
-		DoubleBalls = CFrame.lookAt(Vector3.new(84, 0, 54), Vector3.new(0, 0, 70)),
-		SpeedCoil = CFrame.lookAt(Vector3.new(84, 0, 62), Vector3.new(0, 0, 70)),
-		JumpCoil = CFrame.lookAt(Vector3.new(84, 0, 70), Vector3.new(0, 0, 70)),
-	},
-	TicketBooth = TICKET_BOOTH,
-	DealBoard = TICKET_BOOTH * CFrame.new(9.2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
-	StarterKiosk = CFrame.lookAt(Vector3.new(12, 0, 70), Vector3.new(0, 0, 70)),
-	CarpetSign = CFrame.lookAt(Vector3.new(70, 0, 4), Vector3.new(0, 0, 70)),
-	-- rev 10b: the All Floors pass sign beside the Carpet sign, toward the east stair foot
-	AllFloorsSign = CFrame.lookAt(Vector3.new(58, 0, 6), Vector3.new(0, 0, 70)),
-	VipRope = CFrame.lookAt(Vector3.new(71, 0, 29), Vector3.new(0, 0, 70)),
-}
 
 -- the Kit skins Shop and the leaderboard wall (east), facing the spawn
-Anchors.ShopStand = CFrame.lookAt(Vector3.new(54, 0, 18), Vector3.new(0, 0, 70))
-Anchors.BoardWall = CFrame.lookAt(Vector3.new(80, 0, 30), Vector3.new(0, 0, 70))
 
 -- The slide (owner note 2026-12-09; path in Models/SlidePath): a helix EAST of the east stairs. Each deck's mouth is in
 -- the north half (z -61..-55) of its east deck landing's outer edge, off the stair route (flight B arrives at the
@@ -226,9 +207,7 @@ Anchors.Slide = {
 	UnderZ = { -50, -38 }, -- where the run-out passes under the east stairs (the outer barrier starts higher there)
 }
 -- Supersize pad (prestige landmark): east of centre, just outside the spawn's view wedge, facing the spawn
-Anchors.SupersizePad = CFrame.lookAt(Vector3.new(28, 0, 46), Vector3.new(0, 0, 70))
 -- Robux Pass Stand: east, beside the skins Shop, facing the spawn so it reads on join
-Anchors.PassStand = CFrame.lookAt(Vector3.new(56, 0, 40), Vector3.new(0, 0, 70))
 -- Hype Meter: a free-standing 60-stud tube west of the west stairs (the tower fronts carry deck bridges at y 40),
 -- facing the spawn; it balances the slide on the east side
 -- rev 8 (QA-32): the GOALS board just off the west plaza edge beside the gym, facing the spawn (front = LookVector)
@@ -277,5 +256,65 @@ function Anchors.walk(a: any, b: any?): number
 	end
 	return len
 end
+
+-- Owner layout (owner 2026-12-11, design/owner-ref: the owner arranged the plaza in Studio; model 132075481274623) ------
+-- The owner's copy is the whole world shifted by OWNER_SHIFT (their Machine pivot (12, -154.8, -81.5) = ours (0, 0, -60)).
+-- own(x, y, z, yaw) converts one of their model pivots (position + yaw in degrees) into our world.
+local OWNER_SHIFT = Vector3.new(12, -154.8, -21.5)
+local function own(x: number, y: number, z: number, yaw: number): CFrame
+	return CFrame.new(Vector3.new(x, y, z) - OWNER_SHIFT) * CFrame.Angles(0, math.rad(yaw), 0)
+end
+Anchors.OwnerShift = OWNER_SHIFT
+-- every model pivot World.Build sets to the owner's value (by name, the first match under workspace.World); the
+-- anchors below are the same CFrames, so the server, the client and the world agree
+Anchors.OwnerPivots = {
+	AbilityStand = own(-4.4, -154.8, -27.6, -148),
+	ShopStand = own(29.7, -152.8, -26.2, 142),
+	PassStand = own(40.9, -154.8, -1.7, 90),
+	UpgradeBooth = own(-46.3, -152.8, 6.8, 90),
+	BoardWall = own(106, -146.1, 38.3, 90),
+	StarterKiosk = own(42, -154.8, 11.5, 90),
+	DealBoard = own(-18, -154.8, 1.2, -180),
+	TicketBooth = own(-18, -154.8, -8, -90),
+	VipRope = own(-18.5, -154.8, 10.9, -90),
+	CarpetSign = own(-59.7, -154.8, -16.6, -180),
+	PassSign_AllFloors = own(-73.6, -59.8, -81, 180), -- ON the Rooftop Rush deck landing (W), beside the floor sign
+	PassSign_DoubleBalls = own(-83.6, -154.8, 11.2, -90),
+	PassSign_DoubleTickets = own(41, -154.8, -18.5, 120),
+	PassSign_JumpCoil = own(88, -154.8, 34.9, 90),
+	PassSign_SpeedCoil = own(-61.6, -154.8, 34.9, -90),
+	YardSign = own(-68.3, -142.2, 42.9, -90),
+	YardSign_Lift = own(67.4, -142.2, 27.2, 154),
+	-- unchanged by the owner (listed so the match is exact)
+	BallPile = own(-70, -154.8, -4.5, 0),
+	PileSign = own(-81, -143.8, -2.5, -119),
+	GoalsBoard = own(-86, -154.8, 42.5, -94),
+	HypeMeter = own(-85, -154.8, -46.5, -134),
+	RowSign_Run = own(-14, -151.1, 40.5, -117),
+	RowSign_Lift = own(38, -151.1, 40.5, 117),
+}
+local P = Anchors.OwnerPivots
+Anchors.AbilityStand = P.AbilityStand
+Anchors.ShopStand = P.ShopStand
+Anchors.PassStand = P.PassStand
+Anchors.BoardWall = P.BoardWall
+Anchors.GoalsBoard = P.GoalsBoard
+Anchors.HypeMeter = P.HypeMeter
+-- the Supersize pad is a Part (the dump gives its centre): the plaza centre, facing the spawn
+Anchors.SupersizePad = own(12, -154.8, -13.5, 180)
+Anchors.Offers = {
+	PassSigns = {
+		DoubleTickets = P.PassSign_DoubleTickets,
+		DoubleBalls = P.PassSign_DoubleBalls,
+		SpeedCoil = P.PassSign_SpeedCoil,
+		JumpCoil = P.PassSign_JumpCoil,
+	},
+	AllFloorsSign = P.PassSign_AllFloors,
+	TicketBooth = P.TicketBooth,
+	DealBoard = P.DealBoard,
+	StarterKiosk = P.StarterKiosk,
+	CarpetSign = P.CarpetSign,
+	VipRope = P.VipRope,
+}
 
 return Anchors

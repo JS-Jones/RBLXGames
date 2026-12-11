@@ -77,7 +77,7 @@ Balls.dashLog = {} :: { any } -- committed dashes (tests): { at, plan, t0, rimT,
 local DEFAULT_UP = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 }
 
 -- owner patch 3, the dynamic cap: measured costs (EMAs) and the reps a new drop gets
-Balls.load = { msPerBall = 2.5, bytesPerBall = 900, lastM = 0, hist = {} :: { string } }
+Balls.load = { msPerBall = 2.5, bytesPerBall = 900, lastM = 0, hist = {} :: { string }, byFloor = {} :: { [number]: number } }
 
 local function pourers(except: any?): number
 	local n = 0
@@ -98,11 +98,12 @@ function Balls.repsFor(p: any, N: number): number
 	end
 	local k = pourers(p) + 1
 	local L = Balls.load
-	local bw = P.BytesPerClient / math.max(100, L.bytesPerBall) / k -- balls/s for this drop (every client gets all)
+	-- bytes per ball measured on THIS floor (EMA per floor; until measured: 300 + 70 x floor, ~1 KB on floor 10)
+	local bpb = L.byFloor[p.deck] or (300 + 70 * math.max(1, p.deck))
+	local bw = P.BytesPerClient / math.max(100, bpb) / k -- balls/s for this drop (every client gets all)
 	local sim = P.SimMsPerFrame * 60 / math.max(0.05, L.msPerBall) / k
 	local rate = math.min(bw, sim)
 	local room = (P.PerServer - Balls.liveCount()) / k
-	L.why = ("k%d bw%.1f sim%.1f room%.0f"):format(k, bw, sim, room)
 	for M = top, P.RepsMin + 1, -1 do
 		local T = Formula.releaseT(M, M) + P.Gap
 		if M <= room and M / T <= rate then
@@ -205,7 +206,13 @@ local function send(msgs: { any }, to: any?)
 	end
 	local buf = Wire.encode(msgs)
 	local n = buffer.len(buf)
-	Balls.load.bytesPerBall = Balls.load.bytesPerBall * 0.9 + (n / #msgs) * 0.1
+	local L = Balls.load
+	L.bytesPerBall = L.bytesPerBall * 0.9 + (n / #msgs) * 0.1
+	for _, m in msgs do
+		local f = m.floor or 1
+		local b = Wire.Header + Wire.Event * #m.events
+		L.byFloor[f] = if L.byFloor[f] then L.byFloor[f] * 0.95 + b * 0.05 else b
+	end
 	local K = Ctx.Kit
 	if to then
 		K.Net.fire(to, "Balls", buf)
@@ -305,7 +312,7 @@ local function newDrop(p: any): any
 	}
 	table.insert(p.drops, d)
 	Balls.load.lastM = #d.weights
-	table.insert(Balls.load.hist, ("%d[%s]"):format(#d.weights, tostring(Balls.load.why)))
+	table.insert(Balls.load.hist, ("%d/k%d"):format(#d.weights, pourers(p) + 1))
 	if #Balls.load.hist > 32 then
 		table.remove(Balls.load.hist, 1)
 	end
