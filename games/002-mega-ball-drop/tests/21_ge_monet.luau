@@ -206,20 +206,12 @@ test("carpet: validation, flight blocks sampling, landing on the deck with Stren
 	noErrors()
 end)
 
-test("auto-pour: pours after 4 s on the rail with the pass, not without", function()
+test("auto-pour removed (rev 10): no pass, no tool key, no toggle", function()
 	T.start()
 	local a = vet("Auto", 1, 4)
-	local b = vet("Manual", 1, 4)
-	T.setPass(a, "AutoPour", true)
-	for _, h in { a, b } do
-		T.pickUp(h)
-		T.climb(h, Config.Floors[1].Y + 1)
-		local ok = T.enterDeck(h, 1)
-		expect(ok, "deck")
-	end
-	T.run(Config.Tools.AutoPourAfter + 0.5)
-	expect(T.P(a).pouring or T.P(a).carry < T.P(b).carry, "auto-pour poured")
-	expect(not T.P(b).pouring and T.P(b).carry > 0, "manual waits")
+	expect(Config.Monetization.Passes.AutoPour == nil and Config.Tools.AutoPourAfter == nil, "config")
+	expect(not T.tool(a, "AutoPour", true), "Tool remote refuses AutoPour")
+	expect(Game.state(a).tools.AutoPour == nil, "no AutoPour in GameState")
 	noErrors()
 end)
 

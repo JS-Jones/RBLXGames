@@ -18,17 +18,17 @@ Config.Bins = {
 	LandY = 6,
 }
 
--- The 10 floors (gdd rev 9 §4, §14: costs retuned for QA-23). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
+-- The 10 floors (gdd rev 10 §4, §14: fast to the middle of the tower). Y = deck top; SpawnY = ball spawn centre (mid-gap); Mult = floor multiplier;
 -- Cost = Tickets to buy it (in order, kept forever; rev 8: floors are BOUGHT, not unlocked by Speed);
 -- Gem = the ring hanging just below it.
 Config.Floors = {
 	{ Name = "Tippy Toes", Y = 40, Mult = 1, Cost = 0, Gem = "Golden" },
 	{ Name = "Treetops", Y = 71.5, Mult = 2, Cost = 3e3, Gem = "Emerald" },
-	{ Name = "Rooftop Rush", Y = 95, Mult = 3, Cost = 40e3, Gem = "Ruby" },
-	{ Name = "Cloud Hopper", Y = 119, Mult = 5, Cost = 1e6, Gem = "Obsidian" },
-	{ Name = "Cloud Nine", Y = 143, Mult = 8, Cost = 25e6, Gem = "Diamond" },
-	{ Name = "Jet Stream", Y = 167, Mult = 12, Cost = 1e9, Gem = "Sapphire" },
-	{ Name = "Thin Air", Y = 191, Mult = 18, Cost = 50e9, Gem = "Amethyst" },
+	{ Name = "Rooftop Rush", Y = 95, Mult = 3, Cost = 150e3, Gem = "Ruby" },
+	{ Name = "Cloud Hopper", Y = 119, Mult = 5, Cost = 1.5e6, Gem = "Obsidian" },
+	{ Name = "Cloud Nine", Y = 143, Mult = 8, Cost = 15e6, Gem = "Diamond" },
+	{ Name = "Jet Stream", Y = 167, Mult = 12, Cost = 300e6, Gem = "Sapphire" },
+	{ Name = "Thin Air", Y = 191, Mult = 18, Cost = 10e9, Gem = "Amethyst" },
 	{ Name = "Edge of the Sky", Y = 215, Mult = 27, Cost = 250e9, Gem = "Moonstone" },
 	{ Name = "Moonwalk", Y = 239, Mult = 40, Cost = 5e12, Gem = "Stardust" },
 	{ Name = "Star Summit", Y = 263, Mult = 60, Cost = 100e12, Gem = "Rainbow" },
@@ -232,6 +232,8 @@ Config.Monetization = {
 		TicketCrate = { id = 3742745224, robux = 249, base = 50e3, avg = 200 },
 		TicketVault = { id = 3742745250, robux = 699, base = 250e3, avg = 700 },
 		ServerFever = { id = 3742745272, robux = 49 },
+		-- rev 10 §18.2: once per account, offered only in the first Offers.EarlyBird s after firstJoin (id 0 = not created)
+		StarterBundle = { id = 0, robux = 79, base = 100e3, avg = 100 },
 	},
 	Passes = {
 		DoubleTickets = { id = 2116717516, robux = 399 },
@@ -239,8 +241,8 @@ Config.Monetization = {
 		SpeedCoil = { id = 2117521352, robux = 99 },
 		JumpCoil = { id = 2118409449, robux = 99 },
 		FlyingCarpet = { id = 2117053412, robux = 299 },
-		AutoPour = { id = 2117701315, robux = 149 },
 		Vip = { id = 2118265419, robux = 199 },
+		AllFloors = { id = 0, robux = 999 }, -- owner 2026-12-11: owns all 10 floors at once (no first-visit windfall)
 	},
 	QuoteTtl = 300,
 	PassRetry = 60,
@@ -250,7 +252,18 @@ Config.Monetization = {
 	CarryMax = 8, -- carry multiplier cap (Ball Rain x Ball Burst x x2 Balls)
 }
 
--- rev 7: pass tools (Speed Coil, Jump Coil, Flying Carpet, Auto-Pour)
+-- rev 10 offers (gdd §18.2-18.4): Starter Bundle early-bird window, its x2 boost and skin, the Daily Deal, can't-afford
+Config.Offers = {
+	EarlyBird = 86400, -- s after data.game.firstJoin (saved server time)
+	BoostSecs = 1800, -- the Starter Bundle's x2 Tickets: counts down only while in game (saved)
+	BoostMult = 2,
+	Skin = "skin_sunburst", -- exclusive (never sold for Tickets)
+	Deal = { Order = { "TicketBucket", "TicketCrate", "TicketVault" }, Bonus = 0.5 }, -- one pack per UTC day, +50%
+	Packs = { "TicketHandful", "TicketBucket", "TicketCrate", "TicketVault" }, -- smallest first
+	Afford = { Delay = 0.5, Every = 60, DeclineCooldown = 300, FirstSession = 120 },
+}
+
+-- rev 7: pass tools (Speed Coil, Jump Coil, Flying Carpet)
 Config.Tools = {
 	SpeedMult = 1.25,
 	SpeedCap = 62,
@@ -259,7 +272,6 @@ Config.Tools = {
 	CarpetTime = 3,
 	CarpetCooldown = 8,
 	CarpetArc = 12,
-	AutoPourAfter = 4,
 }
 
 -- rev 7 (gdd §18): invite rewards
@@ -355,7 +367,7 @@ Config.Goals = {
 -- rev 8: ball skins and trails as Wire indices (append-only; 0 = default / none). BallMsg.skin / .trail.
 Config.Cosmetics = {
 	Skins = { "skin_classic", "skin_sky", "skin_bubblegum", "skin_lime", "skin_lava", "skin_galaxy", "skin_chrome", "skin_prism",
-		"skin_beachball", "skin_watermelon", "skin_disco", "skin_moonrock", "skin_blackhole", "skin_vipgold" },
+		"skin_beachball", "skin_watermelon", "skin_disco", "skin_moonrock", "skin_blackhole", "skin_vipgold", "skin_sunburst" },
 	Trails = { "trail_sparkle", "trail_comet", "trail_rainbow", "trail_lightning", "trail_starfall", "trail_cloudpuff",
 		"trail_rocketflame", "trail_golddust" },
 }

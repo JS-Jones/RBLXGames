@@ -86,6 +86,7 @@ function Supersize.request(p: any, confirm: boolean): { [string]: any }
 	Ctx.sys.Players.setAttr(p, "BallTier", math.min(d.supersize, Config.Supersize.MaxTier))
 	Ctx.fxAll("Supersize", { userId = p.h.id, name = p.h.name, level = d.supersize })
 	Ctx.sys.Boards.update(p)
+	Ctx.sys.Stats.refresh(p.h) -- the Supersize leaderstat (rev 10)
 	Ctx.dirty(p)
 	return out
 end

@@ -50,6 +50,8 @@ function KitConfig.shopItems(): { any }
 	-- VIP pass rewards (Game/Robux grants them): never buyable with Tickets (price = inf); the UI hides unowned ones
 	table.insert(items, { id = "skin_vipgold", kind = "skin", price = math.huge, vip = true, look = { color = Color3.fromRGB(255, 196, 40), material = Enum.Material.Neon } })
 	table.insert(items, { id = "trail_golddust", kind = "trail", price = math.huge, vip = true, look = { color = Color3.fromRGB(255, 215, 90) } })
+	-- rev 10: the Starter Bundle's exclusive skin (Game/Offers grants it; never sold for Tickets; hidden until owned)
+	table.insert(items, { id = "skin_sunburst", kind = "skin", price = math.huge, exclusive = true, look = { color = Color3.fromRGB(255, 170, 30), material = Enum.Material.Neon } })
 	return items
 end
 
@@ -95,10 +97,11 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			},
 			Tool = {
 				kind = "event",
-				args = { { t = "enum", values = { "SpeedCoil", "JumpCoil", "AutoPour" } }, "bool" },
+				args = { { t = "enum", values = { "SpeedCoil", "JumpCoil" } }, "bool" },
 				perSec = 2,
 				burst = 4,
 			},
+			CantAfford = { kind = "function", args = { { t = "str", len = 64 } }, perSec = 2, burst = 3 }, -- rev 10 §18.4
 			Carpet = {
 				kind = "function",
 				args = { { t = "int", min = 1, max = #Config.Floors } },

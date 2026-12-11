@@ -57,6 +57,7 @@ local Supersize = require(script.Supersize)
 local Boards = require(script.Boards)
 local Robux = require(script.Robux)
 local Tools = require(script.Tools)
+local Offers = require(script.Offers)
 local Invites = require(script.Invites)
 
 local Shared = ReplicatedStorage.Shared
@@ -115,11 +116,11 @@ local function stateOf(h: any): { [string]: any }
 		goal = Goals.goal(h),
 		afk = if Ctx.players[h] then Ctx.players[h].afkSeconds or 0 else 0,
 		passes = if Ctx.players[h] then table.clone(Ctx.players[h].passes or {}) else {},
+		offers = if Ctx.players[h] then Offers.view(Ctx.players[h]) else nil, -- rev 10 §18.2-18.3
 		tools = if Ctx.players[h]
 			then {
 				SpeedCoil = Robux.toolOn(Ctx.players[h], "SpeedCoil"),
 				JumpCoil = Robux.toolOn(Ctx.players[h], "JumpCoil"),
-				AutoPour = Robux.toolOn(Ctx.players[h], "AutoPour"),
 			}
 			else {},
 		boost = if Ctx.players[h] then Robux.boost(Ctx.players[h]) else 1,
@@ -148,6 +149,7 @@ Ctx.sys = {
 	Boards = Boards,
 	Robux = Robux,
 	Tools = Tools,
+	Offers = Offers,
 	Invites = Invites,
 	state = stateOf,
 	warp = function(): (boolean, string?)
@@ -231,6 +233,13 @@ local function bindRemotes()
 			Robux.setTool(p, key, on)
 		end
 	end)
+	Kit.Net.on("CantAfford", function(h: any, item: string): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "loading" }
+		end
+		return Offers.cantAfford(p, item)
+	end)
 	Kit.Net.on("Carpet", function(h: any, floor: number): any
 		local p = Ctx.players[h]
 		if not p then
@@ -279,6 +288,7 @@ function Game.Step(dt: number)
 	run("Boards", Boards.step, dt)
 	run("Tools", Tools.step, dt)
 	run("Robux", Robux.step, dt)
+	run("Offers", Offers.step, dt)
 	run("Invites", Invites.step, dt)
 	run("Trips", Trips.step, dt)
 	run("Balls", Balls.step, dt)
@@ -362,6 +372,7 @@ function Test.reset()
 	Machine.start(Ctx.now())
 	Events.reset()
 	Robux.resetTest()
+	Offers.resetTest()
 	Invites.resetTest()
 end
 
@@ -741,6 +752,13 @@ end
 function Test.quote(h: any, key: string): any
 	local ok, r = Kit.Test.remote(h, "StoreQuote", key)
 	return if ok then r else nil
+end
+
+Test.Offers = Offers
+
+function Test.cantAfford(h: any, item: string): { [string]: any }
+	local ok, r = Kit.Test.remote(h, "CantAfford", item)
+	return if ok then r else { ok = false, reason = r }
 end
 
 function Test.setPass(h: any, key: string, on: boolean)

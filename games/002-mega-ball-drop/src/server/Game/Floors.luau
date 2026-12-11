@@ -9,6 +9,7 @@
 	        "order" (k ~= owned + 1) "funds". On success: floorsOwned = k, attributes TopFloor / OwnedFloor, GameEvent
 	        FloorUnlocked { floor }, Fx FloorReached { userId, name, floor }, the Floor board and leaderstat.
 	Floors.set(P, k)                   tests and migration (no spend, no Fx)
+	Floors.grantAll(P)                 the All Floors pass (rev 10): floorsOwned = 10, granted floors marked visited
 	Supersize keeps floorsOwned. The first drop from a floor pays Formula.floorReward(k) once (Balls, game.visited).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +44,29 @@ function Floors.set(p: any, k: number)
 	if d then
 		d.floorsOwned = math.clamp(math.floor(k), 1, Config.FloorCount)
 		publish(p, d.floorsOwned)
+	end
+end
+
+-- the All Floors pass: owns every floor at once (and on every join). Floors it grants are marked VISITED, so their
+-- first-visit bonus (25% of a price nobody paid) never pays; floors bought with Tickets and not yet visited keep theirs.
+function Floors.grantAll(p: any)
+	local d = Ctx.data(p.h)
+	if not d then
+		return
+	end
+	local owned = Floors.owned(p)
+	if owned >= Config.FloorCount then
+		return
+	end
+	local v = if type(d.visited) == "number" then d.visited else 1
+	for k = owned + 1, Config.FloorCount do
+		v = bit32.bor(v, bit32.lshift(1, k - 1))
+	end
+	d.visited = v
+	d.floorsOwned = Config.FloorCount
+	publish(p, Config.FloorCount)
+	if p.ready then
+		Ctx.event(p.h, "FloorUnlocked", { floor = Config.FloorCount, pass = true })
 	end
 end
 

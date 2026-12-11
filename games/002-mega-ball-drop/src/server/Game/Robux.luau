@@ -15,13 +15,17 @@
 	Robux.packAmount(P, key): number   the quote snapshot (< QuoteTtl) or max(base, avg x mean(last10)); RAW
 	Robux.quote(P, key): { amount, expires }   the StoreQuote remote
 	Robux.owns(P, key): boolean   Robux.toolOn(P, key): boolean (owned and its toggle not off)
-	Robux.setTool(P, key, on): boolean   the Tool remote (SpeedCoil / JumpCoil / AutoPour), saved in data.game.tools
+	Robux.setTool(P, key, on): boolean   the Tool remote (SpeedCoil / JumpCoil), saved in data.game.tools
 	Robux.grantPass(P, key)     attributes Pass_<Key> (+ VIP), effects (walk, VIP skin/trail), GameEvent Purchase
 	Robux.boost(P): number      (DoubleTickets 2) x (Vip 1 + VipBonus) x (1 + invite percent / 100)
 	Robux.carry(P, n, base): (carry, baseCarry)   n (after Ball Burst) x Ball Rain = baseCarry; x DoubleBalls;
 	                            capped at CarryMax x base
 	Robux.onJoin(P) / Robux.onLeave(P) / Robux.step(dt)   pass checks in a task (never block); failed -> retry PassRetry s
-	Robux.start()               binds ProcessReceipt and PromptGamePassPurchaseFinished (real servers only)
+	Robux.start()               binds ProcessReceipt, PromptGamePassPurchaseFinished (-> onPassPurchased) and
+	                            PromptProductPurchaseFinished (-> Offers.finished: can't-afford declines); real servers only
+	Robux.onPassPurchased(h, passId, purchased): boolean   grants at once      Robux.setOwnership(fn?) (tests: stub)
+	rev 10: StarterBundle -> Offers.grantStarter; packs x Offers.dealMult; boost x Offers.boostMult; AllFloors ->
+	Floors.grantAll (at join too); Auto-Pour removed.
 	Tests: Robux.failSaves(n), Robux.failReceiptStore(n), Robux.resetTest() (clears the memory receipt store)
 ]]
 local DataStoreService = game:GetService("DataStoreService")
@@ -38,7 +42,7 @@ local Robux = {}
 
 local M = Config.Monetization
 local STORE_NAME = "MegaBallDrop_v1" -- KitConfig.storeName (Lib.Data key = tostring(UserId))
-local TOOL_KEYS = { SpeedCoil = true, JumpCoil = true, AutoPour = true }
+local TOOL_KEYS = { SpeedCoil = true, JumpCoil = true } -- rev 10: Auto-Pour removed
 local PACKS = { TicketHandful = true, TicketBucket = true, TicketCrate = true, TicketVault = true }
 
 local inflight: { [string]: boolean } = {}
@@ -170,7 +174,8 @@ local function computePack(gd: { [string]: any }?, key: string): number
 	if not def or not PACKS[key] then
 		return 0
 	end
-	return math.floor(math.max(def.base, def.avg * avgDrop(gd)))
+	-- rev 10 Daily Deal: today's pack pays +50% (Offers.deal; a quote snapshots it for QuoteTtl)
+	return math.floor(math.max(def.base, def.avg * avgDrop(gd)) * Ctx.sys.Offers.dealMult(key))
 end
 
 function Robux.packAmount(p: any, key: string): number
@@ -248,6 +253,8 @@ function Robux.grantPass(p: any, key: string)
 				d.shop.owned[id] = true
 			end
 		end)
+	elseif key == "AllFloors" then
+		Ctx.sys.Floors.grantAll(p) -- every join re-applies it (grantPass runs on each ownership check)
 	end
 	applyEffects(p)
 	if p.ready then
@@ -270,15 +277,27 @@ function Robux.revokePass(p: any, key: string)
 	applyEffects(p)
 end
 
+-- ownership lookup (tests swap it: Robux.setOwnership(fn(userId, passId) -> owned | error))
+local ownership: ((number, number) -> boolean)? = nil
+function Robux.setOwnership(fn: ((number, number) -> boolean)?)
+	ownership = fn
+end
+
 local function checkPasses(p: any)
 	local h = p.h
-	if h.fake or not h.player then
+	if (h.fake and not ownership) or (not h.fake and not h.player) then
+		p.passChecking = false
 		return
 	end
 	local failed = false
 	for key, def in M.Passes do
 		if def.id > 0 and not Robux.owns(p, key) then
-			local ok, owned = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, h.id, def.id)
+			local ok, owned
+			if ownership then
+				ok, owned = pcall(ownership :: any, h.id, def.id)
+			else
+				ok, owned = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, h.id, def.id)
+			end
 			if not ok then
 				failed = true
 			elseif owned and Ctx.players[h] == p then
@@ -300,9 +319,17 @@ function Robux.onJoin(p: any)
 		Ctx.Kit.Handles.setAttr(p.h, "Tool_" .. key, false)
 	end
 	Ctx.Kit.Handles.setAttr(p.h, "VIP", false)
-	if not p.h.fake then
+	local gd = Ctx.data(p.h)
+	if gd and type(gd.tools) == "table" then
+		gd.tools.AutoPour = nil -- rev 10: Auto-Pour removed
+	end
+	if not p.h.fake or ownership then
 		p.passChecking = true
-		task.spawn(checkPasses, p)
+		if Ctx.manual then
+			checkPasses(p)
+		else
+			task.spawn(checkPasses, p)
+		end
 	end
 end
 
@@ -316,7 +343,11 @@ function Robux.step(_dt: number)
 		if p.passRetryAt and now >= p.passRetryAt and not p.passChecking then
 			p.passChecking = true
 			p.passRetryAt = nil
-			task.spawn(checkPasses, p)
+			if Ctx.manual then
+				checkPasses(p)
+			else
+				task.spawn(checkPasses, p)
+			end
 		end
 	end
 end
@@ -334,6 +365,7 @@ function Robux.boost(p: any): number
 	if inv then
 		b *= 1 + inv.percent(p) / 100
 	end
+	b *= Ctx.sys.Offers.boostMult(p) -- rev 10: the Starter Bundle's 30-min x2
 	return b
 end
 
@@ -358,6 +390,10 @@ local function grant(p: any, key: string): boolean
 			p.quotes[key] = nil
 		end
 		Ctx.credit(h, amount, "robux")
+		Ctx.event(h, "Purchase", { key = key, amount = amount })
+		return true
+	elseif key == "StarterBundle" then
+		local amount = Ctx.sys.Offers.grantStarter(p)
 		Ctx.event(h, "Purchase", { key = key, amount = amount })
 		return true
 	elseif key == "ServerFever" then
@@ -462,20 +498,29 @@ function Robux.start()
 	started = true
 	MarketplaceService.ProcessReceipt = Robux.process
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
-		if not purchased then
-			return
-		end
-		local h = Ctx.Kit.Handles.of(player)
-		local p = h and Ctx.players[h]
-		if not p then
-			return
-		end
-		for key, def in M.Passes do
-			if def.id > 0 and def.id == passId then
-				Robux.grantPass(p, key)
-			end
+		Robux.onPassPurchased(Ctx.Kit.Handles.of(player), passId, purchased)
+	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, productId: number, purchased: boolean)
+		local h = Ctx.Kit.Handles.get(userId)
+		if h then
+			Ctx.sys.Offers.finished(h, productId, purchased)
 		end
 	end)
+end
+
+-- a mid-session pass purchase: granted at once (PromptGamePassPurchaseFinished; tests call it directly)
+function Robux.onPassPurchased(h: any?, passId: number, purchased: boolean): boolean
+	local p = h and Ctx.players[h]
+	if not purchased or not p or type(passId) ~= "number" or passId <= 0 then
+		return false
+	end
+	for key, def in M.Passes do
+		if def.id == passId then
+			Robux.grantPass(p, key)
+			return true
+		end
+	end
+	return false
 end
 
 -- Tests -----------------------------------------------------------------------------------------------------------------
@@ -496,6 +541,7 @@ function Robux.resetTest()
 	table.clear(memReceipts)
 	failSaves = 0
 	failReceipts = 0
+	ownership = nil
 end
 
 Robux.receipts = memReceipts

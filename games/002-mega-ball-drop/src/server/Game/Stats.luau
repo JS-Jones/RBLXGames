@@ -19,7 +19,7 @@ local Formula = require(ReplicatedStorage.Shared.Formula)
 
 local Stats = {}
 
-local NAMES = { "Tickets", "Best Drop", "Floor" }
+local NAMES = { "Tickets", "Best Drop", "Floor", "Supersize" } -- rev 10 (owner): Supersize in the player list
 
 local function intValue(h: any, name: string): IntValue?
 	local plr = h.player
@@ -60,6 +60,8 @@ function Stats.refresh(h: any)
 	setStat(h, NAMES[1], Ctx.Kit.Currency.balance(h))
 	setStat(h, NAMES[2], Stats.best(h))
 	setStat(h, NAMES[3], Ctx.sys.Floors.owned(h))
+	local d = Ctx.data(h)
+	setStat(h, NAMES[4], if d then tonumber(d.supersize) or 0 else 0)
 end
 
 function Stats.onJoin(p: any)

@@ -341,6 +341,7 @@ function Players.onJoin(h: any)
 		Players.equipLook(h, if tr then Shop.item(tr) else nil, "trail")
 	end
 	Ctx.sys.Stats.onJoin(p)
+	Ctx.sys.Offers.onJoin(p)
 	Ctx.sys.Robux.onJoin(p)
 	p.ready = true
 	Ctx.sys.Invites.onJoin(p)

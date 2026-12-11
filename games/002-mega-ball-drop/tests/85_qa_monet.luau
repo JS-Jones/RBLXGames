@@ -74,7 +74,7 @@ test("qa4 passes/tools state: Pass_ + Tool_ attributes, GameState, boost, VIP it
 		n += 1
 	end
 	expect(n == 7, "GameState.passes " .. n)
-	expect(st.tools and st.tools.SpeedCoil == true and st.tools.JumpCoil == true and st.tools.AutoPour == true, "tools default ON")
+	expect(st.tools and st.tools.SpeedCoil == true and st.tools.JumpCoil == true and st.tools.AutoPour == nil, "tools default ON (rev 10: no Auto-Pour)")
 	expect(Kit.Handles.getAttr(h, "Tool_SpeedCoil") == true and Kit.Handles.getAttr(h, "VIP") == true, "Tool_ + VIP attrs")
 	expect(Kit.Shop.owns(h, "skin_vipgold") and Kit.Shop.owns(h, "trail_golddust"), "VIP items")
 	expect(math.abs(T.boost(h) - 2 * 1.1) < 1e-9 and math.abs((st.boost or 0) - 2.2) < 1e-9, "boost 2.2: " .. tostring(st.boost))

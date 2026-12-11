@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Game/Tools rev 7: the Flying Carpet and the Auto-Pour rule (owner: gameplay-engineer; contract-monetization §3-§5).
+	Game/Tools rev 10: the Flying Carpet (Auto-Pour removed, owner 2026-12-11) (owner: gameplay-engineer; contract-monetization §3-§5).
 	The Speed and Jump Coils live in Players.applyWalk / Players.walkSpeed (Robux.toolOn; rev 8: no Super Jump).
 
 	Tools.carpet(P, floor, where?): { ok, reason? }   the Carpet remote. Reasons: "pass" "bad" "locked" "where" "busy"
@@ -12,8 +12,6 @@
 	                    deck Y), Strength XP once (strengthXp(gain, baseCarry) x Supersize bonus; no Speed XP), then
 	                    Trips.enterDeck. GameEvent CarpetLanded { floor }.
 	Tools.flying(P): boolean     Tools.clear(P) (death / respawn / leave)
-	Tools.autoPour(P, now): boolean   Auto-Pour pass + toggle, tutorial done, on a deck with balls: true while the
-	                    drop line is over >= 1 ring, and always after Tools.AutoPourAfter s on the rail
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,7 +20,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Formula = require(Shared.Formula)
 local Layout = require(Shared.Layout)
-local Motion = require(Shared.Motion)
 
 local Tools = {}
 
@@ -153,21 +150,6 @@ function Tools.step(_dt: number)
 			land(p)
 		end
 	end
-end
-
-function Tools.autoPour(p: any, now: number): boolean
-	if p.deck <= 0 or p.carry <= 0 or not Ctx.sys.Robux.toolOn(p, "AutoPour") then
-		return false
-	end
-	local gd = Ctx.data(p.h)
-	if not gd or (gd.tutorial or 0) < Config.Tutorial.Done then
-		return false
-	end
-	if now - p.railEnterT >= Config.Tools.AutoPourAfter then
-		return true
-	end
-	local reach = Formula.ringReach(gd.upgrades.ringReach or 1)
-	return #Motion.lineRings(p.deck, Ctx.sys.Trips.railX(p, now), now, Ctx.sys.Machine.attrs, reach) > 0
 end
 
 return Tools

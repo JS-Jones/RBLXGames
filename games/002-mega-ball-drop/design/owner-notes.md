@@ -147,3 +147,7 @@ Lets also take another look at the bottom levels/ early game. Make sure they pro
 ## Owner note, 2026-12-11 (verbatim)
 "Make sure flying carpet works, and maybe a pass that immediately unlocks all the floors"
 → The Flying Carpet gets a verified end-to-end test plus a live-check note. A NEW game pass, **All Floors**, instantly unlocks every floor. This overrides the earlier "paying never unlocks floors" rule. It's created on Roblox with create_products.py.
+
+## Owner note, 2026-12-11 (verbatim)
+"No need to publish the game just make sure the latest game is pushed to Roblox"
+→ No live Publish for this patch. Upload every passing build as a **Saved** version (publish.py --saved). The live Published version stays v65 until the owner publishes.

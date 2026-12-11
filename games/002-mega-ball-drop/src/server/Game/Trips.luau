@@ -380,7 +380,7 @@ function Trips.step(dt: number)
 				end
 			else
 				local afk = now - p.railEnterT >= Config.Pour.AfkAfter and Ctx.sys.Tutorial.allowAfk(p)
-				local want = p.intent or afk or Ctx.sys.Tools.autoPour(p, now)
+				local want = p.intent or afk
 				setPouring(p, want and Ctx.sys.Tutorial.gateOpen(p), now)
 			end
 		end
