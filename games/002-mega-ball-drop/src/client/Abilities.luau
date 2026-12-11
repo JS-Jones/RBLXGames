@@ -164,8 +164,24 @@ local function itemOf(id: string): any
 	return nil
 end
 
+-- rev 10: `exclusive` items (skin_sunburst, the Starter Bundle's) are never sold for Tickets: their card stays hidden
+-- in the Ticket SHOP until you own one (then it's a normal equip card).
+local function ownsItem(id: string): boolean
+	local st = KitClient.state()
+	local owned = type(st) == "table" and type(st.shop) == "table" and st.shop.owned
+	return type(owned) == "table" and table.find(owned, id) ~= nil
+end
+
+local function hideExclusive(card: Frame)
+	local it = itemOf(card.Name)
+	if type(it) == "table" and it.exclusive == true then
+		card.Visible = ownsItem(card.Name)
+	end
+end
+
 local function decorateCard(card: Frame)
 	local id = card.Name
+	hideExclusive(card)
 	if not (string.match(id, "^ability_") or string.match(id, "^ab_")) or card:FindFirstChild("MBDDesc") then
 		return
 	end
@@ -237,6 +253,16 @@ local function watchShopCards()
 		if d:IsA("Frame") and d.Parent and d.Parent:IsA("ScrollingFrame") then
 			task.defer(decorateCard, d)
 		end
+	end)
+	-- the kit re-shows cards on repaint: keep exclusive ones hidden until owned
+	KitClient.on(KitClient.Protocol.Events.State, function()
+		task.defer(function()
+			for _, d in pg:GetDescendants() do
+				if d:IsA("Frame") and d.Name == "skin_sunburst" and d.Parent and d.Parent:IsA("ScrollingFrame") then
+					hideExclusive(d)
+				end
+			end
+		end)
 	end)
 end
 
