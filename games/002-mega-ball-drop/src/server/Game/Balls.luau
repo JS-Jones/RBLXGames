@@ -77,7 +77,7 @@ Balls.dashLog = {} :: { any } -- committed dashes (tests): { at, plan, t0, rimT,
 local DEFAULT_UP = { ballValue = 1, pegBonus = 1, binPower = 1, ringReach = 1 }
 
 -- owner patch 3, the dynamic cap: measured costs (EMAs) and the reps a new drop gets
-Balls.load = { msPerBall = 2.5, bytesPerBall = 900, lastM = 0 }
+Balls.load = { msPerBall = 2.5, bytesPerBall = 900, lastM = 0, hist = {} :: { string } }
 
 local function pourers(except: any?): number
 	local n = 0
@@ -102,6 +102,7 @@ function Balls.repsFor(p: any, N: number): number
 	local sim = P.SimMsPerFrame * 60 / math.max(0.05, L.msPerBall) / k
 	local rate = math.min(bw, sim)
 	local room = (P.PerServer - Balls.liveCount()) / k
+	L.why = ("k%d bw%.1f sim%.1f room%.0f"):format(k, bw, sim, room)
 	for M = top, P.RepsMin + 1, -1 do
 		local T = Formula.releaseT(M, M) + P.Gap
 		if M <= room and M / T <= rate then
@@ -304,6 +305,10 @@ local function newDrop(p: any): any
 	}
 	table.insert(p.drops, d)
 	Balls.load.lastM = #d.weights
+	table.insert(Balls.load.hist, ("%d[%s]"):format(#d.weights, tostring(Balls.load.why)))
+	if #Balls.load.hist > 32 then
+		table.remove(Balls.load.hist, 1)
+	end
 	return d
 end
 

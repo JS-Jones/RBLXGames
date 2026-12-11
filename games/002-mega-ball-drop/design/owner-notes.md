@@ -170,3 +170,7 @@ I think the ring multipliers need to be better- lets do x2 to x4 to x8 - always 
 3. **While your own balls are falling**, other players' balls are hidden on YOUR screen. They come back once your drop has landed.
 4. **A jackpot chat message** for everyone, exciting, with the player's name and amount.
 5. **Rings double per ring:** pay ×2^n (×2, ×4, ×8, … ×1024 for 10). Everything else, reach values included, is unchanged. The owner accepts the inflation.
+
+## Owner layout, 2026-12-11
+"I want to redesign the organization of the shops a little bit. attached are the images of what i made it look like. here is also a model id code (132075481274623) with everything in its respective spot. Use what you need to make it match the images."
+→ References: design/owner-ref/1-6.webp (screenshots) and design/owner-ref/model-132075481274623.txt (a dump of every model's pivot from the owner's model). The model is the whole world, shifted (the machine is at (12, -154.8, -81.5) in it). Match the stall and sign layout exactly.

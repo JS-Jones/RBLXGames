@@ -147,6 +147,7 @@ test("LOAD: 8 fakes each pour 96 on floor 10 (budgeted): ms/ball, p95 release->s
 	local clients = math.max(1, #Kit.Handles.all())
 	local bps = (Balls.stats.bytes - b0) / clients / secs
 	local sims = Balls.stats.sims - sims0
+	print("load96 M/k at open: " .. table.concat(Balls.load.hist, " "))
 	print(("load96: reps per drop %s | %d sims, %.2f ms/ball | p95 release->send %.3f s | %.0f B/s per client over %.0f s | peak live %d | B/ball %.0f")
 		:format(table.concat(reps, ","), sims, (Balls.stats.simMs - ms0) / math.max(1, sims), p95, bps, secs, peak, Balls.load.bytesPerBall))
 	expect(#reps == 8, "every drop slammed: " .. #reps)
