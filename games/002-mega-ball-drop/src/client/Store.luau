@@ -12,7 +12,7 @@
 	- Upsells (one per session at most, never in the first 10 min, a fall or the tutorial; always "No thanks"):
 	  the 3rd floor unlock -> Flying Carpet; 5 min of AFK training -> x2 Balls. Only for passes that exist (id ~= 0).
 	- An INVITE button in the store footer (the Pass Stand's invite, GDD §18) via Ctx.emit("Invite").
-	- rev 10 (GDD §18): an Offers tab (Starter Bundle while its early-bird window is open, SOON while its id is 0;
+	- rev 10 (GDD §18): an Offers tab (Starter Bundle while the server says its early-bird window is open;
 	  the Daily Deal with today's pack, +50% badge in the Tickets tab). Every timer is the server's (GameState.offers:
 	  starter { available, endsAt, bought, amount? }, deal { key, endsAt, amount }; attributes StarterEnds, BoostLeft).
 	  The HUD "starter" slot shows the open offer with "Ends in h:mm:ss", or the boost's "2x TICKETS m:ss".
@@ -84,7 +84,7 @@ local TILE = {
 	ServerFever = C.Pink,
 }
 local P = Theme.Products or { PriceTag = C.Mint, Owned = C.Mint, Header = C.Gold }
-local SOON = W.Soon or "SOON" -- REQUEST for game-designer: Content.Robux.Soon
+local SOON = W.Soon -- any product whose id is still 0
 
 local modal: any = nil
 local selectTab: ((string) -> ())? = nil
@@ -359,7 +359,7 @@ local function ms(sec: number): string
 	return string.format("%d:%02d", sec // 60, sec % 60)
 end
 
--- The Starter Bundle exists for this player: not bought, inside its early-bird window (id 0 -> shown as SOON)
+-- The Starter Bundle is open for this player: the server's offers.starter.available (not bought, inside the window)
 local function starterState(): (string, any)
 	local o = offersView()
 	local st = o and o.starter
@@ -370,10 +370,7 @@ local function starterState(): (string, any)
 	if ends <= Ctx.now() then
 		return "gone", st
 	end
-	if st.available == true then
-		return "open", st
-	end
-	return if idOf("StarterBundle") == 0 then "soon" else "gone", st
+	return if st.available == true then "open" else "gone", st
 end
 
 local function starterAmount(st: any): number?
@@ -484,7 +481,7 @@ local function paintOffers()
 		if state ~= "gone" then
 			sc.line.Text = starterLines(st) .. "\n" .. W.Starter.Once
 			sc.timer.Text = string.format(W.Starter.EndsIn, hms((tonumber(st.endsAt) or now) - now))
-			setPrice(sc.price, "StarterBundle", state == "soon")
+			setPrice(sc.price, "StarterBundle", false)
 		end
 	end
 	-- Daily Deal card + the +50% badge on today's pack in the Tickets tab
@@ -598,7 +595,7 @@ local function build()
 	selectTab = Widgets.tabs(body, {
 		{ key = "passes", label = W.TabPasses },
 		{ key = "tickets", label = W.TabTickets },
-		{ key = "offers", label = W.TabOffers or "Offers" },
+		{ key = "offers", label = W.TabOffers },
 	}, function(k: string)
 		tab = k
 		for name, l in lists do

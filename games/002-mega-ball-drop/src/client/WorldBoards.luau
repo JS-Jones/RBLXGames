@@ -31,11 +31,10 @@ local LocalPlayer = Players.LocalPlayer
 local WorldBoards = {}
 
 local ROWS = 10
--- REQUEST for game-designer: Content.Signs.BoardFloor / BoardSupersize (fallbacks below until they exist)
 local TITLES = {
 	Drops = Content.Signs.BoardTitle,
-	Floor = (Content.Signs :: any).BoardFloor or "HIGHEST FLOOR",
-	Supersize = (Content.Signs :: any).BoardSupersize or "SUPERSIZE",
+	Floor = Content.Signs.BoardFloor,
+	Supersize = Content.Signs.BoardSupersize,
 }
 local ACCENT = { Drops = C.Gold, Floor = C.Mint, Supersize = C.Pink }
 

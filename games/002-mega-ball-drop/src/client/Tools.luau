@@ -224,7 +224,7 @@ local function topFloor(): number
 end
 
 local function refuse(reason: string?)
-	local R = (W :: any).CarpetRefused -- REQUEST for game-designer: Content.Robux.CarpetRefused[reason]
+	local R = (W :: any).CarpetRefused
 	local text = (type(R) == "table" and R[reason or ""]) or Content.AbilityRefused[reason or ""] or Content.AbilityRefused.Default
 	Feedback.toast(text, "error", 2.5)
 	Audio.play("Deny", 1, 0.6)
