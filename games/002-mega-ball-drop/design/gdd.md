@@ -1,4 +1,4 @@
-# Game design: Mega Ball Drop, rev 9 (QA round 4) (at most 400 lines; keep design/sheet.md in sync)
+# Game design: Mega Ball Drop, rev 10 (owner 2026-12-11: monetization, early pacing) (at most 400 lines; keep design/sheet.md in sync)
 
 Binding: `design/owner-notes.md` (all sections; **Owner playtest #2** overrides earlier notes), advisor #3-#4.
 Co-op simulator: **no PvP, no hazards, no lives, no losing.** One shared tower; everyone's balls are visible.
@@ -12,7 +12,7 @@ Every number is in the balance table (§14) and `src/shared/Config.luau`. QA tun
 | `Currency` | **Tickets**, credited per drop at the slam. Round payout off. |
 | `Rounds` | **Server events** (§12): `lobby = 240` (incl. countdown 5), `roundTime = 60`, `results = 5`, `minPlayers = 1`, `entry = "auto"`, `earlyEnd = "none"`. |
 | `Lives`, `Podium`, `Collection` | Off. |
-| `Score` | leaderstats **Tickets**, **Best Drop**, **Floor**. Top-10 Biggest Drops wall. No round board. |
+| `Score` | leaderstats **Tickets**, **Best Drop**, **Floor**, **Supersize** (rev 10: "S2", or "-" at 0). Top-10 Biggest Drops wall. No round board. |
 | `Shop` | Ball **skins** and **trails** (§11) and **5 abilities** (§10). One ability equipped. `abilityNeedsRound = false`. |
 | `Daily` | Scaled streak + 3 daily quests (§13). |
 | `Social` | Friend bonus 10% per friend, cap 30%. |
@@ -26,9 +26,9 @@ Every number is in the balance table (§14) and `src/shared/Config.luau`. QA tun
 | Walking climb to the newest floor you can afford (typical Speed then) | ≤ 12 s |
 | Trip with the slide / with SKIP (rev 8b: sent down at the slam or 8 s after the pour ends, whichever first) | Low 17-24 s / 11-15 s; Star Summit 40-50 s / 24-30 s |
 | Fresh account: 1st / 10th / 20th upgrade | trip 1 / ≤ 3 min / ≤ 8 min |
-| Floor purchases, first run (no Supersize) | F2 1-2 min, F3 2-4, F4 4-7, F5 8-12, F6 16-24, F7 35-50 min |
+| Floor purchases, first run (rev 10: fast to the middle) | F2 1-2 min, F3 ~3, F4 ~5-6, F5 10-12, F6 17-22, F7 30-40 min, then slower |
 | With Supersize and AFK | F8 ~1.5 h, F9 ~2-2.5 h, **the Top 2.5-4 h** of play |
-| First Supersize | 35-50 min |
+| First Supersize (rev 10) | 30-40 min |
 | Aimed (sweep over the HOME RING) vs unaimed pours, same floor and stack: Tickets per drop | ≥ 1.3× on every floor (rev 9) |
 | Jackpots per drop from your highest floor (balls ≥ 16) | 1 in 15-40 |
 | Something new (level, milestone, floor, upgrade, ability, FEVER, quest) | longest gap ≤ 75 s, median ≤ 40 s |
@@ -52,18 +52,18 @@ its own height.** A ball from floor k passes every row, ring and element below k
 |---|---|---|---|---|---|---|
 | 1 | **Tippy Toes** | 40 | ×1 | free | Golden | pegs |
 | 2 | **Treetops** | 71.5 | ×2 | 3K | Emerald | pegs |
-| 3 | **Rooftop Rush** | 95 | ×3 | 40K | Ruby | Bumpers |
-| 4 | **Cloud Hopper** | 119 | ×5 | 1M | Obsidian | Spinners |
-| 5 | **Cloud Nine** | 143 | ×8 | 25M | Diamond | Bounce Pads |
-| 6 | **Jet Stream** | 167 | ×12 | 1B | Sapphire | Gold Pegs |
-| 7 | **Thin Air** | 191 | ×18 | 50B | Amethyst | Splitters |
+| 3 | **Rooftop Rush** | 95 | ×3 | 150K | Ruby | Bumpers |
+| 4 | **Cloud Hopper** | 119 | ×5 | 1.5M | Obsidian | Spinners |
+| 5 | **Cloud Nine** | 143 | ×8 | 15M | Diamond | Bounce Pads |
+| 6 | **Jet Stream** | 167 | ×12 | 300M | Sapphire | Gold Pegs |
+| 7 | **Thin Air** | 191 | ×18 | 10B | Amethyst | Splitters |
 | 8 | **Edge of the Sky** | 215 | ×27 | 250B | Moonstone | Portals |
 | 9 | **Moonwalk** | 239 | ×40 | 5T | Stardust | Comet Pegs |
 | 10 | **Star Summit** | 263 | ×60 | 100T | Rainbow | Vortex |
 - **Buying a floor:** a glowing **gate** across the deck entry shows "TREETOPS · 1K Tickets". Prompt / tap "UNLOCK"
   (or the height map, §9). Server checks funds and order (floors are bought **in order**). Floors are **kept
-  forever** (Supersize doesn't remove them). Cost curve (rev 9, QA-23): ×13-50 up to Thin Air, then a flatter ×5 to Edge of the Sky (QA-25) and ×20
-  after; the trip-2 jackpot (~36K) buys Treetops but not Rooftop Rush. Each new floor takes longer
+  forever** (Supersize doesn't remove them). Cost curve (rev 10, owner: fast to the middle): ×10 per floor up to Cloud Nine, then ×20-35 (Jet Stream,
+  Thin Air), ×25 to Edge of the Sky and ×20 after; the trip-2 jackpot (~36K) buys Treetops at once. Each new floor takes longer
   but pays a bigger floor multiplier.
 - **Unlock moment:** the gate shatters, full-screen "CLOUD NINE UNLOCKED!", confetti, the floor's ring flashes, a
   server toast "Sam reached CLOUD NINE!". First drop from a new floor pays a **first-visit bonus = 25% of its cost**.
@@ -89,9 +89,9 @@ trains Strength and Speed (§6). Each landing shows its floor's name sign; locke
 board at **10 studs/s** and **never stops**, also while you pour. Hold DROP (mobile button, hold E / click, R2):
 **one ball every 0.2 s**; every pour is **16 balls** (reps, §5.4), so it takes **3.2 s and sweeps 32 studs**.
 Release pauses the pour. AFK: auto-pour after 20 s on the rail.
-**The skill: the HOME RING ×3 (rev 9, QA-22).** The ring hanging directly under your deck (floor k's ring) is your
-**home ring**: a ball that threads it counts it as **3 rings** (adds 3 to n), and the home ring **catches balls
-within +2 studs** of its rim (Ø 9 → effective 13 for the home ring only; it glows wider to show it). The rail shows
+**The skill: the HOME RING ×4 (decisions.md, solid collisions).** The ring hanging directly under your deck (floor k's ring) is your
+**home ring**: a ball that threads it counts it as **4 rings** (adds 4 to n), and the home ring **catches balls
+within +2.5 studs** of its rim (Ø 9 → effective 14 for the home ring only; it glows wider to show it). The rail shows
 each ring's lane marker (gem colour); the home marker is bigger, and next to it a translucent **32-stud sweep band**
 predicts where your pour would land if you started now. Start pouring when the band's centre is on the home marker.
 Target: aimed ≥ 1.3× on **every** floor (≈ 1.45 mean); QA re-measures.
@@ -138,7 +138,7 @@ shown as a "×w" badge. Every payout × w. Pour ≤ 3.2 s at any N.
 | 3 | Ruby | 5.4 | 8 | Moonstone | 11.4 |
 | 4 | Obsidian | 6.6 | 9 | Stardust | 12.6 |
 | 5 | Diamond | 7.8 | 10 | Rainbow | 13.8 |
-- **Rings stack:** each ring a ball threads adds 1 to n (**the home ring adds 3**, §5.3) → ×(1 + n). ≥ 1 ring = **gold** ball (sparkle in the last gem's
+- **Rings stack:** each ring a ball threads adds 1 to n (**the home ring adds 4**, §5.3) → ×(1 + n). ≥ 1 ring = **gold** ball (sparkle in the last gem's
   colour), "EMERALD! ×3" pop and a gem chime rising per ring.
 - **Jackpot Bin (×1,000):** a neon cup drifting along the bottom at 2.4 studs/s. One roll per drop (rev 9, QA-26:
   **sum of rings**): u is drawn at drop open; `p = min(0.06, 0.005 × S)` where **S = the total ring count of every
@@ -240,16 +240,18 @@ press ×**. Event start banners stay 4 s and leave the chip with its (i).
 **13.4 Daily streak:** day d pays max(fixed_d, k_d × avg), fixed 1K / 5K / 25K / 100K / 500K / 2M / 10M, k = 5 / 8 /
 12 / 16 / 20 / 30 / 50; shown on the GOALS board and auto-opened once per session when claimable.
 **13.5 Supersize:** cost **5B × 5^S** (rev 9, QA-24). Resets Tickets, upgrades, Strength. **Keeps floors, Speed, shop items,
-abilities, Best Drop, streak.** Tickets and XP ×(1 + 0.5 × S). Bigger carried ball and tier colour; badge "S3".
+abilities, Best Drop, streak.** Tickets and XP ×(1 + 0.5 × S). Bigger carried ball and tier colour. **Rev 10 (owner):** the
+  Supersize level is a leaderstat and an **overhead badge visible to everyone** (BillboardGui above the head, "S3" in
+  the tier colour, max distance 80 studs; hidden at S0; sits above the VIP tag).
 
 ## 14. Balance table
 | Value | Number | Why |
 |---|---|---|
 | Bins (base) | 0.5, 1, 2, 3, 6, 25, 6, 3, 2, 1, 0.5 | Aiming matters; shown × BinPower |
-| Floor costs (rev 9) | 0 / 3K / 40K / 1M / 25M / 1B / 50B / 250B / 5T / 100T | v40 measured 2× fast (F7 20 min at 400M); extrapolated from the measured growth rate: F2 ~1, F4 ~5, F5 ~10, F6 ~20, F7 ~37 min |
+| Floor costs (rev 10) | 0 / 3K / 150K / 1.5M / 15M / 300M / 10B / 250B / 5T / 100T | Interpolated from the rev 8 run (15K@1.2, 200K@2.8, 2.5M@6.9, 30M@12, 400M@20.2 min): F2 ~1, F3 ~2.7, F4 ~5.5, F5 ~10.5, F6 ~19, F7 ~34 min |
 | Floor × | 1 / 2 / 3 / 5 / 8 / 12 / 18 / 27 / 40 / 60 | Each floor clearly better |
 | Rail / pour | 10 studs/s, never stops / 1 ball per 0.2 s, 16 reps | 3.2 s, 32-stud sweep (owner's gap) |
-| Home ring (rev 9) | counts 3 rings; catch radius +2 studs | Measured 1.20 at ×2; target ≥ 1.3 every floor |
+| Home ring | counts 4 rings; catch radius +2.5 studs | Measured 1.20 at ×2; target ≥ 1.3 every floor |
 | Send-down | at the slam or pour end + 8 s | Long falls don't stall trips |
 | Rings | Ø 9, speeds 3.0 + 1.2(k−1), ×(1 + n) | Ten distinct speeds |
 | Jackpot (rev 9) | p = min(0.06, 0.005 × sum of rings in the drop), ×1,000 | Mid floors were 1 in 50-80; 1 in 15-40 on every floor |
@@ -260,7 +262,7 @@ abilities, Best Drop, streak.** Tickets and XP ×(1 + 0.5 × S). Bigger carried 
 | Slide XP | Strength 0.75 × Y, Speed 0.5 × Y | Slide trains |
 | AFK XP/s | max(2, highestFloorY / 40) | ~half of active |
 | Upgrades | §5.8 | Trip 1 (60) buys the first (50) |
-| Supersize (rev 9) | 5B × 5^S; ×(1 + 0.5S) | Measured 18 min at 250M; ~35-45 min |
+| Supersize (rev 10) | 15B × 5^S; ×(1 + 0.5S) | 5B measured 26.9 min (v56); ×3 → ~30-35 min |
 | Milestone filler (rev 9) | stat every 3 levels, denser drops/rings, Best Drop ×10 steps | Gap ≤ 75 s (was 120 s) |
 | Events / FEVER | 60 s every 300 s / ×2 30 s | Co-op peaks |
 Sim note (scratch EV model, rev 8): with the floor costs above, the first run reaches F7 at ~42 min and stalls near
@@ -279,6 +281,8 @@ F8 without Supersize, so Supersize becomes the path to the top (target 2.5-4 h).
 `stats = { drops, balls, jackpots, rings }`, `milestones` (claimed step per track), `quests` (via Kit Daily),
 `skin`/`trail` (Kit Shop). Migration from rev 7: `jump` is dropped; `floorsOwned` = the highest floor the old Speed
 level had unlocked (nobody loses a floor).
+Rev 10: `firstJoin` (server time), `starter = { bought }`, `boostLeft` (seconds of ×2 Tickets), `upsell = { lastAt,
+declined = { [item] = time } }` (session memory is enough for the 60 s / 5 min rules; `firstJoin` gates the first 2 min).
 
 ## 17. Onboarding
 - Spawn facing the tower as storms rain through the rings. Intro (3 lines). Arrow to the Pile.
@@ -288,9 +292,33 @@ level had unlocked (nobody loses a floor).
 - Trip 3: "Start pouring so your sweep crosses the ring markers!". Trip 5+: "Train here while you rest!".
 - First new element: its tooltip. First claimable goal: "Open GOALS to claim!".
 
-## 18. Monetization (owner-managed)
-The Robux framework stays as built (contract-monetization.md, ids 0 = "Soon"). No further design work; the owner
-handles products, passes and prices. The Jump Coil is only a plain higher jump. Invite Friends stays as built, with the rev 9 anti-alt rule:
-**Invite reward (rev 9, QA-33):** the invitee must stay **10 min and make 10 drops**; the inviter gets
-`min(max(25K, 10 × avg), 1M)` (flat cap 1M) and +5% Tickets per friend (cap +25%); invitee gift 5K; 10 per day.
-An alt is worth at most 1M once, which is trivial for a rich player.
+## 18. Monetization (rev 10: in scope again; honest and within Roblox's rules)
+**Rules:** no paid random rewards; nothing paid unlocks a floor; every timer and "limited" claim is real and
+server-tracked; prompts only open from a player's own click, except the can't-afford flow (18.4), which follows a
+Buy click. Receipts grant exactly once (ledger); pass ownership at join and on mid-session purchase.
+**18.1 Catalogue.** Ticket packs (scale with your last-10 average drop, the exact amount shown first): Handful 19 R$,
+Bucket 79, Crate 249, Vault 699; Server FEVER 49. Passes: ×2 Tickets 399, ×2 Balls 349, Speed Coil 99 (walk ×1.25),
+Jump Coil 99 (jump 1.5× higher), Flying Carpet 299 (fly to any owned floor), VIP 199 (+10%, tag, gold skin and trail).
+**Auto-Pour is removed** (rev 10, owner): off sale, no toggle, no text.
+**18.2 Starter Bundle (new dev product, 79 R$, once per account).** Contents: **max(100K, 100 × avg) Tickets**, a
+**30-minute ×2 Tickets boost** (counts down only while you're in the game, saved), and the exclusive **Sunburst**
+skin (orange-yellow neon, not sold for Tickets). **Early-bird condition:** offered only during the first **24 h after
+the account's first join** (`firstJoin`, saved server time; accounts without it get it set on their next join, so
+the 24 h is true for everyone). A kiosk by the spawn and a HUD card show the real time left ("Ends in 13:42:10").
+Bought or expired → it disappears for good.
+**18.3 Daily Deal (one rotating special offer).** Each UTC day one Ticket pack is the deal, rotating Bucket → Crate →
+Vault: that pack grants **+50% Tickets** (same Robux). Expiry = the next UTC midnight, the same for everyone; the
+card shows the real countdown and the server checks the purchase time at grant. One deal at a time; no stacking.
+**18.4 The can't-afford flow (owner).** On a **click** of BUY / UNLOCK / a shop item without enough Tickets: toast
+"Not enough Tickets!", then after **0.5 s** prompt the **smallest pack whose current amount covers the shortfall**
+(the Daily Deal amount counts). If no pack covers it, only the toast shows. Guardrails (all server-checked): only
+after a click; **never** while pouring or during your fall; at most **once per 60 s**; after a decline, not for the
+**same item for 5 min**; never in the **first 2 min of a player's first session**; never for Supersize.
+**18.5 Interactive signs and booths** (each opens the purchase on its prompt; never by walking past):
+- **Pass Stand** (plaza, existing): one display per pass, prompt "Buy" → `PromptGamePassPurchase`.
+- **Ticket Booth** next to the Upgrade Booth: the 4 packs with their live amounts, the Daily Deal highlighted.
+- **Starter kiosk** near spawn while the early-bird window is open.
+- **Carpet sign** at the stair foot ("Skip the stairs!") and a **VIP rope** with a gold sign by the Booth.
+- HUD **STORE** button (existing) with tabs Passes / Tickets / Offers.
+**18.6 Invite Friends** stays as built (rev 9 anti-alt rule): invitee stays 10 min and makes 10 drops; inviter gets
+`min(max(25K, 10 × avg), 1M)` and +5% Tickets per friend (cap +25%); invitee gift 5K; 10 per day.

@@ -108,7 +108,8 @@ Content.Hud = {
 	AbilityCooldown = "%ds", -- %d = seconds left
 	Training = "Training %s +%s XP/s", -- rev 4, %s = stat name, %s = rate
 	NextGoalTap = "Tap to go!",
-	SupersizeBadge = "S%d", -- %d = Supersize level
+	SupersizeBadge = "S%d", -- %d = Supersize level (also the overhead badge and the leaderstat, rev 10)
+	SupersizeNone = "-", -- rev 10: the Supersize leaderstat at S0
 }
 
 -- Onboarding prompts (one-time per account; top third of the screen).
@@ -286,12 +287,14 @@ Content.ShopItems = {
 	ability_megasplit = "Mega Split",
 	-- rev 7: VIP pass items (granted by the VIP pass, never sold for Tickets)
 	skin_vipgold = "VIP Gold",
+	skin_sunburst = "Sunburst", -- rev 10: Starter Bundle only
 	trail_golddust = "Gold Dust Trail",
 }
 
 -- rev 7: shop item descriptions (items without an entry show no description line).
 Content.ShopDesc = {
 	skin_vipgold = "A shining gold Mega Ball. VIP only!",
+	skin_sunburst = "A blazing orange-yellow Mega Ball. Starter Bundle only!",
 	trail_golddust = "Golden sparkles behind every ball. VIP only!",
 	VipOnly = "Get the VIP pass to unlock", -- the shop row's button text for VIP items you don't own
 }
@@ -360,6 +363,7 @@ Content.Robux = {
 	Title = "Store",
 	TabPasses = "Passes",
 	TabTickets = "Tickets",
+	TabOffers = "Offers", -- rev 10
 	Owned = "OWNED",
 	Buy = "%d R$", -- %d = Robux price (shown with the Robux icon)
 	Grants = "+%s Tickets", -- %s = exact pack amount right now
@@ -374,6 +378,7 @@ Content.Robux = {
 		TicketCrate = { Name = "Ticket Crate", Desc = "A crate of Tickets, sized to your drops" },
 		TicketVault = { Name = "Ticket Vault", Desc = "A whole vault of Tickets, sized to your drops" },
 		ServerFever = { Name = "Server FEVER", Desc = "Start FEVER for EVERYONE: 2x Tickets for 30 s" },
+		StarterBundle = { Name = "Starter Bundle", Desc = "Tickets, 30 min of 2x Tickets and the Sunburst skin" }, -- rev 10
 	},
 	Passes = {
 		DoubleTickets = { Name = "x2 Tickets", Desc = "Every drop pays double, forever" },
@@ -381,7 +386,6 @@ Content.Robux = {
 		SpeedCoil = { Name = "Speed Coil", Desc = "Walk 25% faster (toggle on the HUD)" },
 		JumpCoil = { Name = "Jump Coil", Desc = "Jump 1.5x higher" },
 		FlyingCarpet = { Name = "Flying Carpet", Desc = "Fly to any floor you've unlocked" },
-		AutoPour = { Name = "Auto-Pour", Desc = "Pours for you when your line glows on a ring" },
 		Vip = { Name = "VIP", Desc = "+10% Tickets, VIP tag, gold skin and trail" },
 	},
 	Toggle = { On = "ON", Off = "OFF" },
@@ -398,6 +402,38 @@ Content.Robux = {
 	},
 	CarpetPick = "Fly to which floor?",
 	ServerFeverAnnounce = "%s started FEVER for everyone!", -- %s = name
+	-- rev 10: Starter Bundle (early bird: first 24 h after your first join, once). Timers are real (server time).
+	Starter = {
+		Title = "STARTER BUNDLE",
+		Line1 = "+%s Tickets", -- %s = amount right now
+		Line2 = "30 min of 2x Tickets",
+		Line3 = "Sunburst skin (bundle only)",
+		EndsIn = "Ends in %s", -- %s = "h:mm:ss" left in the 24 h window
+		Once = "One per player",
+		KioskSign = "STARTER BUNDLE\nNew player deal",
+		Bought = "Starter Bundle unlocked! Enjoy!",
+	},
+	Boost = {
+		Hud = "2x TICKETS %s", -- %s = "m:ss" boost time left (counts only while playing)
+		Tip = "Your Starter boost: 2x Tickets while you play. Paused when you leave.",
+	},
+	-- rev 10: the Daily Deal (one pack +50%, ends at the next UTC midnight for everyone).
+	Deal = {
+		Title = "DAILY DEAL",
+		Line = "%s: +50%% Tickets today", -- %s = pack name
+		EndsIn = "Ends in %s", -- %s = "h:mm:ss" to UTC midnight
+		Badge = "+50%",
+	},
+	-- rev 10: the can't-afford flow (toast, then after 0.5 s the smallest covering pack).
+	NotEnough = "Not enough Tickets!",
+	Covers = "%s covers it: +%s Tickets", -- %s = pack name, %s = amount
+	-- rev 10: plaza signs and booths (prompts open the purchase).
+	Signs = {
+		TicketBooth = "TICKET BOOTH\nTop up your Tickets",
+		CarpetSign = "SKIP THE STAIRS!\nFlying Carpet",
+		VipRope = "VIP\n+10% Tickets and gold style",
+	},
+	Prompts = { Buy = "Buy", Look = "Look" },
 	Upsell = {
 		Carpet = "Tired of stairs? Flying Carpet!",
 		DoubleBalls = "Bigger stacks? Try x2 Balls!",
