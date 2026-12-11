@@ -30,6 +30,7 @@ local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 local Sfx = require(Ctx.Lib:WaitForChild("Sfx")) :: any
 
 local Theme = Ctx.Theme
@@ -372,6 +373,7 @@ function Events.Start()
 	HudKit.corner(pill, 12)
 	pill.Parent = gui
 	eventPill = pill
+	HudLayout.bind(pill, "eventPill")
 	local gl = Widgets.text(pill, "", {
 		Position = UDim2.fromOffset(10, 2),
 		Size = UDim2.new(1, -20, 1, -4),
@@ -387,9 +389,11 @@ function Events.Start()
 		ntc.MaxTextSize = UI.TextSizes.Small
 	end
 	nextLabel = nl
+	HudLayout.bind(nl, "eventNext")
 	local fl = timer(y0 + 60)
 	fl.TextColor3 = Theme.Colors.Pink
 	feverLabel = fl
+	HudLayout.bind(fl, "fever")
 	-- Hover / tap the event pill: what the running (or next) event does.
 	Tooltip.attach(pill, function()
 		local kind = activeKind or attr("EventKind")
@@ -413,6 +417,7 @@ function Events.Start()
 	lay.Padding = UDim.new(0, 6)
 	lay.Parent = tray
 	tray.Parent = gui
+	HudLayout.bind(tray, "chips")
 	local function chip(id: string, order: number, text: string, color: Color3, get: () -> (string?, string?))
 		local b = Instance.new("TextButton")
 		b.Name = "Chip_" .. id
@@ -469,6 +474,7 @@ function Events.Start()
 		Size = UDim2.fromOffset(200, 14),
 	}, Theme.Colors.Pink)
 	hypeBar = bar
+	HudLayout.bind(bar, "hype")
 	hypeSet = setBar
 	local ht = Widgets.text(bar, "", {
 		Size = UDim2.fromScale(1, 1),

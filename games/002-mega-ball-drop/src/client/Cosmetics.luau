@@ -34,7 +34,7 @@ local FALLBACK_TRAILS = {
 local SKIN_KEY: { [string]: string } = {
 	classic = "ClassicRed", sky = "SkyBlue", beachball = "BeachBall", lime = "LimeGlow", watermelon = "Watermelon",
 	lava = "Lava", disco = "Disco", galaxy = "Galaxy", chrome = "Chrome", prism = "NeonPrism", moonrock = "MoonRock",
-	blackhole = "BlackHole",
+	blackhole = "BlackHole", sunburst = "Sunburst", -- rev 10: the Starter Bundle skin
 }
 local TRAIL_KEY: { [string]: string } = {
 	sparkle = "Sparkle", cloudpuff = "CloudPuff", comet = "Comet", rainbow = "Rainbow", lightning = "Lightning",

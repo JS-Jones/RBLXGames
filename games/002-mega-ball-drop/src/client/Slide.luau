@@ -26,6 +26,7 @@ local FallCam = require(script.Parent.Fall.Camera)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -255,6 +256,7 @@ function Slide.Start()
 		Visible = false,
 	})
 	skipBtn = b
+	HudLayout.bind(b, "skip")
 	local tip = Widgets.text(gui, Content.Training.SkipTip, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -28 - UI.ButtonHeight - 6),
@@ -262,6 +264,7 @@ function Slide.Start()
 		Visible = false,
 	}, { body = true, max = UI.TextSizes.Small, color = Theme.Colors.TextDim })
 	skipTip = tip
+	HudLayout.bind(tip, "skipTip")
 	Ctx.on("State", onState)
 	RunService:BindToRenderStep("MBDSlide", Enum.RenderPriority.Camera.Value + 1, step)
 	-- Drive the rider before physics (like the Drop Rail), so the character never fights the path.

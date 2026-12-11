@@ -298,7 +298,8 @@ Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever 
 
 -- UNLIMITED tiers (review round 1): cost Base x Growth^S in doubles (never clamped; only the int64 sinks clamp), bonus
 -- 1 + Bonus x S. A tier whose cost passes Pay.BalanceCap (or overflows) is unreachable: MAX. MaxTier only caps BallTier.
-Config.Supersize = { Base = 5e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+-- rev 10 owner override: the first Supersize at ~15 min (pacing bot, seed 21: Base 1.2e9 -> 11.4 min, 2e9 -> 16.1 min)
+Config.Supersize = { Base = 1.8e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.

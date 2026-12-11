@@ -38,9 +38,9 @@ local function xpTotal(d: any, stat: string): number
 end
 
 test("rev 9 numbers: floor costs, Supersize base, jackpot Per/Cap, home ring", function()
-	expect(Config.Floors[2].Cost == 3e3 and Config.Floors[5].Cost == 25e6 and Config.Floors[10].Cost == 100e12, "floor costs")
+	expect(Config.Floors[2].Cost == 3e3 and Config.Floors[5].Cost == 15e6 and Config.Floors[10].Cost == 100e12, "floor costs")
 	expect(Config.LegacyFloorSpeed[4] == 12 and Config.LegacyFloorSpeed[6] == 25, "legacy speeds (migration)")
-	expect(Config.Supersize.Base == 5e9 and Formula.supersizeCost(0) == 5e9, "supersize base")
+	expect(Config.Supersize.Base == 1.8e9 and Formula.supersizeCost(0) == 1.8e9, "supersize base")
 	expect(Config.Jackpot.Per == 0.005 and Config.Jackpot.Cap == 0.06 and Config.Jackpot.CapBoosted == 0.12, "jackpot")
 	expect(math.abs(Formula.jackpotP(6) - 0.03) < 1e-12 and Formula.jackpotP(20) == 0.06 and Formula.jackpotP(20, 2) == 0.12, "jackpotP")
 	expect(Formula.ringCount(0, false) == 0 and Formula.ringCount(2, false) == 2 and Formula.ringCount(2, true) == 4, "ringCount (home = 3)")

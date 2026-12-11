@@ -78,8 +78,9 @@ local function refuse(k: number, reason: any)
 	if reason == "order" then
 		Feedback.toast(string.format(G.NeedPrev, upperName(math.max(1, FloorBuy.owned() + 1))), "bad", 3)
 	elseif reason == "funds" then
-		local short = math.max(0, (FloorBuy.cost(k) or 0) - FloorBuy.coins())
-		Feedback.toast(string.format(G.NotEnough, Format.short(short)), "bad", 3)
+		-- rev 10 §18.4: "Not enough Tickets!" and (server-guarded) the smallest covering pack (Store)
+		Ctx.emit("CantAfford", "floor:" .. k)
+		return
 	elseif reason == "max" then
 		Feedback.toast(G.Owned, "info", 2)
 	else

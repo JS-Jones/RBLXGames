@@ -29,6 +29,7 @@ local KitClient = require(KitUI:WaitForChild("Client")) :: any
 local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -540,13 +541,14 @@ function Goals.Start()
 	local dot = Instance.new("Frame")
 	dot.Name = "Badge"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Position = UDim2.new(1, -13, 0, 6) -- inside the row (HudLayout)
 	dot.Size = UDim2.fromOffset(26, 26)
 	dot.BackgroundColor3 = TG.Badge or C.Pink
 	dot.Visible = false
 	dot.ZIndex = 5
 	HudKit.corner(dot, 13)
 	dot.Parent = b
+	HudLayout.bind(b, "goals")
 	local bt = Widgets.text(dot, "0", { Size = UDim2.fromScale(1, 1), ZIndex = 6 }, { max = 16 })
 	bt.Font = UI.Font
 	badge = bt

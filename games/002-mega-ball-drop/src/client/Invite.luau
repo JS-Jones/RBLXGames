@@ -22,6 +22,7 @@ local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -93,9 +94,10 @@ function Invite.Start()
 		Visible = false,
 	})
 	button = b
+	HudLayout.bind(b, "invite")
 	local l = Widgets.text(b, "", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 14, 0, -16),
+		Position = UDim2.new(1, 0, 0, -8),
 		Size = UDim2.fromOffset(40, 20),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = C.Mint,

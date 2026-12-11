@@ -159,6 +159,9 @@ local function buy(id: string, count: number?)
 			end
 			-- Ask for a fresh GameState (new costs); the server also pushes "State".
 			Ctx.emit("Resync")
+		elseif ok and type(res) == "table" and res.reason == "funds" then
+			-- rev 10 §18.4: "Not enough Tickets!" and (server-guarded) the smallest covering pack (Store)
+			Ctx.emit("CantAfford", "upgrade:" .. id)
 		else
 			Feedback.toast(reasonText(if ok and type(res) == "table" then res.reason else "error", cost), "bad")
 			Audio.play("Deny", 1, 0.6)

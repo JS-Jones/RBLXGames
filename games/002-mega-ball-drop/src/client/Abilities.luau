@@ -28,6 +28,7 @@ local KitShop = require(KitUI:WaitForChild("Shop")) :: any
 local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -261,7 +262,7 @@ function Abilities.Start()
 	end)
 
 	local gui = Widgets.screen("MBDAbilities", 7, false)
-	Widgets.button(gui, Content.Buttons.Shop, function()
+	local shopBtn = Widgets.button(gui, Content.Buttons.Shop, function()
 		Abilities.openShop(nil)
 	end, "Accent", {
 		BackgroundColor3 = Theme.Colors.Shop,
@@ -269,6 +270,7 @@ function Abilities.Start()
 		Position = UDim2.new(1, -12, 0, 8 + UI.ButtonHeight + 8),
 		Size = UDim2.fromOffset(160, UI.ButtonHeight),
 	})
+	HudLayout.bind(shopBtn, "shop")
 
 	local size = 72
 	local b = Instance.new("TextButton")
@@ -282,6 +284,7 @@ function Abilities.Start()
 	b.BackgroundColor3 = (Theme.Abilities and Theme.Abilities.Card) or UI.PanelColor
 	b.Visible = false
 	HudKit.corner(b, size)
+	HudLayout.bind(b, "ability")
 	local st = HudKit.stroke(b, Theme.Colors.Gold, 4, 0)
 	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	ring = st

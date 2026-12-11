@@ -18,6 +18,7 @@ local KitClient = require(KitUI:WaitForChild("Client")) :: any
 local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -224,7 +225,7 @@ function DailyStrip.Start()
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.new(1, 0, 0, 0)
+	dot.Position = UDim2.new(1, -8, 0, 0) -- inside the row (HudLayout)
 	dot.Size = UDim2.fromOffset(16, 16)
 	dot.BackgroundColor3 = C.Pink
 	dot.Visible = false
@@ -232,6 +233,7 @@ function DailyStrip.Start()
 	HudKit.corner(dot, 8)
 	dot.Parent = b
 	button = b
+	HudLayout.bind(b, "daily")
 
 	local P = KitClient.Protocol
 	KitClient.on(P.Events.State, function()

@@ -1,8 +1,8 @@
 --!strict
 --[[
 	HeightMap (client): the tower at a glance on the right side of the screen (GDD rev 8 §9; style.md "Height map HUD").
-	- A slim 72 px track, vertically centred, 60% of the screen height on touch (52% on desktop), left of the top-right
-	  button column, so it never covers DROP, the ability button, SHOP / UPGRADES or the event chips. A sky gradient
+	- A slim 72 px track flush to the RIGHT edge, vertically centred (owner 2026-12-11), up to 60% of the screen height
+	  on touch (52% on desktop), sized by HudLayout so it clears SHOP / UPGRADES and the phone jump button. A sky gradient
 	  inside mirrors the climb; "TOP" in Gold marks the goal at the top.
 	- 10 ticks at each deck's height: a 16 x 4 bar in the gem colour plus the short name. Locked floors are grey with a
 	  lock and the cost in Gold; your highest owned floor has a white outline; the next floor pulses Gold when you can
@@ -25,6 +25,7 @@ local FloorBuy = require(script.Parent.FloorBuy)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -239,16 +240,18 @@ local function build()
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local hScale = if touch then (HM.HeightScale or 0.6) else (HM.HeightScaleDesktop or 0.52)
 	local width = HM.Width or 72
+	local labelW = if Widgets.small() then 84 else 110 -- matches HudLayout's map footprint
 	topY = Ctx.deckTop(Ctx.floors()) + 24
 
 	local holder = Instance.new("Frame")
 	holder.Name = "HeightMap"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(1, 0.5)
-	-- left of the top-right button column (SHOP / UPGRADES / event pill, 160-250 px wide)
-	holder.Position = UDim2.new(1, -184, 0.5, 10)
+	-- owner 2026-12-11: flush to the RIGHT edge, centred vertically; HudLayout sizes it under the corner buttons
+	holder.Position = UDim2.new(1, 0, 0.5, 0)
 	holder.Size = UDim2.new(0, width, hScale, 0)
 	holder.Parent = gui
+	HudLayout.bind(holder, "map")
 
 	local t = Instance.new("Frame")
 	t.Name = "Track"
@@ -311,7 +314,7 @@ local function build()
 		label.BackgroundTransparency = 1
 		label.AnchorPoint = Vector2.new(1, 0.5)
 		label.Position = UDim2.new(0, -6, y, 0)
-		label.Size = UDim2.fromOffset(110, 16)
+		label.Size = UDim2.fromOffset(labelW, 16)
 		label.Font = UI.FontBody
 		label.TextSize = 14
 		label.RichText = true
@@ -320,6 +323,13 @@ local function build()
 		label.TextStrokeTransparency = 0
 		label.TextXAlignment = Enum.TextXAlignment.Right
 		label.ZIndex = 3
+		if labelW < 110 then
+			-- phones: a narrower name column (HudLayout); long names shrink instead of clipping
+			label.TextScaled = true
+			local tc = Instance.new("UITextSizeConstraint")
+			tc.MaxTextSize = 14
+			tc.Parent = label
+		end
 		label.Parent = t
 		-- 44 px hit area over the name and the tick
 		local hit = Instance.new("TextButton")
@@ -329,7 +339,7 @@ local function build()
 		hit.BackgroundTransparency = 1
 		hit.AnchorPoint = Vector2.new(1, 0.5)
 		hit.Position = UDim2.new(0, 22, y, 0)
-		hit.Size = UDim2.fromOffset(132, HM.TickHit or UI.MinTouch)
+		hit.Size = UDim2.fromOffset(labelW + 22, HM.TickHit or UI.MinTouch)
 		hit.ZIndex = 5
 		hit.Parent = t
 		Tooltip.attach(hit, function()

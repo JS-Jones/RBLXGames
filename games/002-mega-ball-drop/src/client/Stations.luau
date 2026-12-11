@@ -21,6 +21,7 @@ local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -254,6 +255,7 @@ function Stations.Start()
 		Size = UDim2.fromOffset(120, 56),
 	})
 	card = c
+	HudLayout.bind(c, "stations")
 
 	task.spawn(function()
 		local r = Ctx.remote("Train")

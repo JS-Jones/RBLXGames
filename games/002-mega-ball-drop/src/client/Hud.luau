@@ -26,6 +26,7 @@ local Audio = require(script.Parent.Fall.Audio)
 local Fx = require(script.Parent.Fall.Fx)
 local Carry = require(script.Parent.Carry)
 local Upgrades = require(script.Parent.Upgrades)
+local HudLayout = require(script.Parent.HudLayout)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
@@ -231,6 +232,7 @@ local function buildDrop(gui: ScreenGui)
 	b.Parent = gui
 	dropBtn = b
 	Hud.dropButton = b
+	HudLayout.bind(b, "drop")
 
 	local hint = Widgets.text(gui, Content.Onboarding.HoldDrop, {
 		AnchorPoint = Vector2.new(1, 1),
@@ -241,6 +243,7 @@ local function buildDrop(gui: ScreenGui)
 		Visible = false,
 	}, { max = UI.TextSizes.Body })
 	dropHint = hint
+	HudLayout.bind(hint, "dropHint")
 	local busy = Widgets.text(gui, Content.Hud.Busy, {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, if UserInputService.TouchEnabled then -170 - size - 46 else -60 - size - 46),
@@ -250,6 +253,7 @@ local function buildDrop(gui: ScreenGui)
 		Visible = false,
 	}, { max = UI.TextSizes.Body })
 	busyLabel = busy
+	HudLayout.bind(busy, "busy")
 
 	ContextActionService:BindAction("MBDDrop", function(_name, state, _input)
 		if not canDrop() then
@@ -287,6 +291,7 @@ local function buildStats(gui: ScreenGui)
 	})
 	panel.BackgroundColor3 = UI.PanelColor
 	panel.BackgroundTransparency = UI.PanelTransparency
+	HudLayout.bind(panel, "stats")
 	for i, stat in STATS do
 		local y = 8 + (i - 1) * 52
 		local label = Widgets.text(panel, "", {
@@ -513,6 +518,7 @@ function Hud.Start()
 	num.Font = UI.Font
 	ticket.Parent = gui
 	ticketLabel = num
+	HudLayout.bind(ticket, "tickets")
 	Ctx.ticketsGui = ticket
 
 	-- Objective line
@@ -526,7 +532,7 @@ function Hud.Start()
 	of.Visible = false
 	HudKit.corner(of, 10)
 	local ofc = Instance.new("UISizeConstraint")
-	ofc.MinSize = Vector2.new(240, 30)
+	ofc.MinSize = Vector2.new(120, 30) -- HudLayout sets the width (240..520 where it fits)
 	ofc.MaxSize = Vector2.new(520, 40)
 	ofc.Parent = of
 	objective = Widgets.text(of, "", {
@@ -548,6 +554,7 @@ function Hud.Start()
 	tap.Parent = of
 	of.Parent = gui
 	objectiveFrame = of
+	HudLayout.bind(of, "objective")
 
 	buildStats(gui)
 
@@ -558,6 +565,7 @@ function Hud.Start()
 		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(160, UI.ButtonHeight),
 	})
+	HudLayout.bind(ub, "upgrades")
 	upgradesBtn = ub
 
 	buildDrop(gui)

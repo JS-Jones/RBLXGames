@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Tools (client): the pass tools (contract-monetization §3, §4, §6; GDD §17).
-	- Toggles (Speed Coil, Jump Coil, Auto-Pour): a row of 56 px buttons on the right, under the event lines, shown
+	- Toggles (Speed Coil, Jump Coil): 76 x 56 buttons placed by HudLayout ("toggles"; a column on phones), shown
 	  only while Pass_<Key> is true; tap -> the Tool remote (key, on). Lit from Tool_<Key> (server-confirmed).
 	- CARPET (Flying Carpet pass): a bottom-centre button, shown at the Pile or on a Jump Pad (Layout.padAt) while not
 	  on a deck, sliding or flying; "CARPET 5s" while cooling down (state.carpetReadyAt / GameEvent Carpet). Tap -> a
@@ -26,6 +26,7 @@ local FallCam = require(script.Parent.Fall.Camera)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 local Feedback = require(Kit:WaitForChild("UI"):WaitForChild("Feedback")) :: any
+local HudLayout = require(script.Parent.HudLayout)
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
 
 local Theme = Ctx.Theme
@@ -37,9 +38,10 @@ local LocalPlayer = Players.LocalPlayer
 
 local Tools = {}
 
-local TOGGLES = { "SpeedCoil", "JumpCoil", "AutoPour" }
-local TOGGLE_COLOR = { SpeedCoil = C.Stairs, JumpCoil = C.Mint, AutoPour = C.Violet }
+local TOGGLES = { "SpeedCoil", "JumpCoil" }
+local TOGGLE_COLOR = { SpeedCoil = C.Stairs, JumpCoil = C.Mint }
 local toggleBtns: { [string]: TextButton } = {}
+local toggleRow: Frame? = nil
 local pending: { [string]: { on: boolean, at: number } } = {}
 
 local carpetBtn: TextButton? = nil
@@ -78,6 +80,11 @@ local function toolOn(key: string): boolean
 end
 
 local function paintToggles()
+	local row = toggleRow
+	if row then
+		local d = attr("Deck")
+		row.Visible = not (type(d) == "number" and d > 0)
+	end
 	local n = 0
 	for _, key in TOGGLES do
 		local b = toggleBtns[key]
@@ -125,12 +132,22 @@ local function buildToggles(gui: ScreenGui)
 	local row = Instance.new("Frame")
 	row.Name = "Toggles"
 	row.BackgroundTransparency = 1
-	row.AnchorPoint = Vector2.new(1, 0)
-	row.Position = UDim2.new(1, -12, 0, 8 + 2 * (UI.ButtonHeight + 8) + 92)
-	row.Size = UDim2.fromOffset(3 * 82, 56)
+	row.Size = UDim2.fromOffset(2 * 82, 56)
 	row.Parent = gui
+	toggleRow = row
 	local l = HudKit.list(row, 6, true)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	-- HudLayout: a row (desktop / tablet) or a column (phones) left of the height map; hidden on a deck (DROP's spot)
+	HudLayout.bind(row, "toggles", function(obj: GuiObject, rect: any, L: any)
+		obj.AnchorPoint = Vector2.zero
+		obj.Position = UDim2.fromOffset(rect.x, rect.y)
+		obj.Size = UDim2.fromOffset(rect.w, rect.h)
+		l.FillDirection = if L.toggleVertical then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
+		l.Padding = UDim.new(0, if L.toggleVertical then 4 else 6)
+		for _, tb in toggleBtns do
+			tb.Size = UDim2.fromOffset(76, if L.toggleVertical then 52 else 56)
+		end
+	end)
 	for _, key in TOGGLES do
 		local b = Instance.new("TextButton")
 		b.Name = key
@@ -297,6 +314,7 @@ local function buildCarpetUi(gui: ScreenGui)
 	})
 	HudKit.stroke(b, C.Gold, 3, 0)
 	carpetBtn = b
+	HudLayout.bind(b, "carpet")
 	picker = Widgets.modal("CarpetPicker", W.CarpetPick)
 	local grid = Widgets.grid(picker.body, if Widgets.small() then UDim2.fromOffset(110, 74) else UDim2.fromOffset(140, 90))
 	pickerGrid = grid
@@ -532,7 +550,7 @@ function Tools.Start()
 	buildToggles(gui)
 	buildCarpetUi(gui)
 	LocalPlayer.AttributeChanged:Connect(function(name: string)
-		if string.sub(name, 1, 5) == "Pass_" or string.sub(name, 1, 5) == "Tool_" then
+		if string.sub(name, 1, 5) == "Pass_" or string.sub(name, 1, 5) == "Tool_" or name == "Deck" then
 			if string.sub(name, 1, 5) == "Tool_" then
 				pending[string.sub(name, 6)] = nil
 			end
