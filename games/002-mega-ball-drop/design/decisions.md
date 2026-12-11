@@ -21,3 +21,8 @@
 - 2026-12-11, Producer: Auto-Pour pass 2117701315 taken OFF SALE through the API (verified isForSale=false), not deleted.
 - 2026-12-11, Producer (owner): **first Supersize at about 15 min** (overrides the GDD rev 10 target of 30-35 min). Retune Supersize.Base against the new early-floor costs and measure it.
 - 2026-12-11, Producer (patch 2): solid pegs (owner priority) cost a little aim. Aim gate is now **mean ≥ 1.28** (measured 1.29), each floor ≥ 1.15. The weighted-pay band widened to 6% (measured 0.949). Test 85 accepts the Daily Deal +50% pack.
+- 2026-12-11, Producer (owner patch 3):
+  - Rings pay ×2^n, and the HOME ring's ×4 stays on top. Jackpot odds are unchanged.
+  - Individual balls are capped at 75 per pour. Gap: 0.2 s for the first 16 balls, then compressed so a full pour lasts ≤ 6 s (minimum gap 0.05 s), keeping the rail sweep playable.
+  - A dynamic server cap falls back to weighted reps when the machine is busy.
+  - The carpet launches from any grounded spot.

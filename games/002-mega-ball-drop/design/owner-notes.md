@@ -151,3 +151,22 @@ Lets also take another look at the bottom levels/ early game. Make sure they pro
 ## Owner note, 2026-12-11 (verbatim)
 "No need to publish the game just make sure the latest game is pushed to Roblox"
 → No live Publish for this patch. Upload every passing build as a **Saved** version (publish.py --saved). The live Published version stays v65 until the owner publishes.
+
+## Owner patch 3, 2026-12-11 (verbatim)
+"Lets make the carpet button at all times right underneath the speed coil and jump coil buttons.
+
+Make sure the number of balls that actually drop match the number. so if i drop 96, then i expect to see 96 individual fall. If it becomes too laggy, we can cap it to 75 balls or something and immitate the system that you have right now.
+
+When I drop balls, can we make everyone elses go invivsible until im back on the ground. Otherwise I want to see everyone's balls.
+
+If someone gets a jackpot can you put a text in the chat
+"player 1 hit a jackpot of $xxx" or something  more exciting that that
+
+I think the ring multipliers need to be better- lets do x2 to x4 to x8 - always double because the change they hit them is low anyways. No need to change any other reach value - i am fine with the inflation here."
+
+### What it means
+1. **The CARPET button** is always shown (for pass owners) directly under the Speed Coil and Jump Coil buttons. It can launch from anywhere on the ground, not just the Pile. It's still refused while on a rail, on the slide, at a station or mid-flight.
+2. **One ball per ball:** drop N and see N individual balls, up to a cap of about 75 per pour. Above the cap, use weighted representatives as now. The server keeps a dynamic cap so lag stays low.
+3. **While your own balls are falling**, other players' balls are hidden on YOUR screen. They come back once your drop has landed.
+4. **A jackpot chat message** for everyone, exciting, with the player's name and amount.
+5. **Rings double per ring:** pay ×2^n (×2, ×4, ×8, … ×1024 for 10). Everything else, reach values included, is unchanged. The owner accepts the inflation.
