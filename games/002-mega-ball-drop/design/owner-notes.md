@@ -143,3 +143,7 @@ Lets also take another look at the bottom levels/ early game. Make sure they pro
 ## Owner note, 2026-12-11 (verbatim)
 "Move first super size to about 15 min fo gameplay"
 → The first Supersize lands at about 15 minutes of play. This overrides the "30+ min" target in the relayed reading above. Supersize.Base gets retuned and measured.
+
+## Owner note, 2026-12-11 (verbatim)
+"Make sure flying carpet works, and maybe a pass that immediately unlocks all the floors"
+→ The Flying Carpet gets a verified end-to-end test plus a live-check note. A NEW game pass, **All Floors**, instantly unlocks every floor. This overrides the earlier "paying never unlocks floors" rule. It's created on Roblox with create_products.py.
