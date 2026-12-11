@@ -13,4 +13,6 @@ return {
 	pass_vip = 80013856233001,
 	pass_x2balls = 77615795301927,
 	pass_x2tickets = 123186500526708,
+	pass_allfloors = 77548374522279, -- Producer glue: patch 2
+	dp_starterbundle = 71333704656564, -- Producer glue: patch 2
 }

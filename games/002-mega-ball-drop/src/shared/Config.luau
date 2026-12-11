@@ -233,7 +233,7 @@ Config.Monetization = {
 		TicketVault = { id = 3742745250, robux = 699, base = 250e3, avg = 700 },
 		ServerFever = { id = 3742745272, robux = 49 },
 		-- rev 10 §18.2: once per account, offered only in the first Offers.EarlyBird s after firstJoin (id 0 = not created)
-		StarterBundle = { id = 0, robux = 79, base = 100e3, avg = 100 },
+		StarterBundle = { id = 3743199659, robux = 79, base = 100e3, avg = 100 },
 	},
 	Passes = {
 		DoubleTickets = { id = 2116717516, robux = 399 },
@@ -242,7 +242,7 @@ Config.Monetization = {
 		JumpCoil = { id = 2118409449, robux = 99 },
 		FlyingCarpet = { id = 2117053412, robux = 299 },
 		Vip = { id = 2118265419, robux = 199 },
-		AllFloors = { id = 0, robux = 999 }, -- owner 2026-12-11: owns all 10 floors at once (no first-visit windfall)
+		AllFloors = { id = 2116640319, robux = 999 }, -- owner 2026-12-11: owns all 10 floors at once (no first-visit windfall)
 	},
 	QuoteTtl = 300,
 	PassRetry = 60,

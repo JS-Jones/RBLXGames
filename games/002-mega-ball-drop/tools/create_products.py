@@ -34,8 +34,8 @@ PASSES = [
     ("SpeedCoil", "Speed Coil", "Walk 25% faster. Toggle it on the HUD.", 99, "pass_speedcoil.png"),
     ("JumpCoil", "Jump Coil", "Jump higher, and Super Jump one extra floor.", 99, "pass_jumpcoil.png"),
     ("FlyingCarpet", "Flying Carpet", "Fly to any floor you've unlocked.", 299, "pass_carpet.png"),
-    ("AutoPour", "Auto-Pour", "Pours for you when your drop line glows on a ring.", 149, "pass_autopour.png"),
     ("Vip", "VIP", "+10% Tickets, a gold VIP tag, the VIP Gold ball and the Gold Dust trail.", 199, "pass_vip.png"),
+    ("AllFloors", "All Floors", "Unlock all 10 floors of the tower right away, from Tippy Toes to Star Summit.", 999, "pass_allfloors.png"),
 ]
 PRODUCTS = [
     ("TicketHandful", "Ticket Handful", "A handful of Tickets, sized to your drops.", 19, "dp_handful.png"),
@@ -43,6 +43,7 @@ PRODUCTS = [
     ("TicketCrate", "Ticket Crate", "A crate of Tickets, sized to your drops.", 249, "dp_crate.png"),
     ("TicketVault", "Ticket Vault", "A whole vault of Tickets, sized to your drops.", 699, "dp_vault.png"),
     ("ServerFever", "Server FEVER", "Start FEVER for everyone in the server: 2x Tickets for 30 seconds.", 49, "dp_serverfever.png"),
+    ("StarterBundle", "Starter Bundle", "One-time early-bird pack: a big Tickets boost, 30 minutes of 2x Tickets and the exclusive Sunburst ball skin.", 79, "dp_starterbundle.png"),
 ]
 
 KINDS = {
