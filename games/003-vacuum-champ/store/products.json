@@ -4,81 +4,67 @@
     {
       "key": "Vip",
       "name": "VIP",
-      "desc": "x1.5 Popcorn every round, a gold name tag, the VIP title and the VIP Robe skin.",
+      "desc": "x1.5 Cash from every hit and every K.O., a gold VIP name tag and the Gold Plated gun skin.",
       "robux": 199,
       "icon": "pass_vip.png"
     },
     {
-      "key": "ExtraLife",
-      "name": "Extra Life",
-      "desc": "Start every Fight Night with 3 lives instead of 2.",
-      "robux": 249,
-      "icon": "pass_extralife.png"
-    },
-    {
-      "key": "DoublePopcorn",
-      "name": "Double Popcorn",
-      "desc": "x2 Popcorn from every round, forever.",
+      "key": "DoubleCash",
+      "name": "2x Cash",
+      "desc": "x2 Cash from every hit and every K.O., forever.",
       "robux": 349,
       "icon": "pass_double.png"
-    },
-    {
-      "key": "ChampPack",
-      "name": "Champ Pack",
-      "desc": "The exclusive Golden Glove trail and the Title Belt skin.",
-      "robux": 299,
-      "icon": "pass_champpack.png"
     }
   ],
   "products": [
     {
-      "key": "PopcornHandful",
-      "name": "Handful of Popcorn",
-      "desc": "600 Popcorn to spend in the Locker Room shop.",
+      "key": "PocketCash",
+      "name": "Pocket of Cash",
+      "desc": "About 8 minutes of Cash for your best gun (at least $1,500).",
       "robux": 29,
-      "icon": "dp_handful.png"
+      "icon": "dp_pocket.png"
     },
     {
-      "key": "PopcornBucket",
-      "name": "Bucket of Popcorn",
-      "desc": "2,500 Popcorn to spend in the Locker Room shop.",
+      "key": "BagCash",
+      "name": "Bag of Cash",
+      "desc": "About 30 minutes of Cash for your best gun (at least $6,000).",
       "robux": 99,
-      "icon": "dp_bucket.png"
+      "icon": "dp_bag.png"
     },
     {
-      "key": "PopcornTub",
-      "name": "Tub of Popcorn",
-      "desc": "7,000 Popcorn to spend in the Locker Room shop.",
+      "key": "BinCash",
+      "name": "Bin of Cash",
+      "desc": "About 90 minutes of Cash for your best gun (at least $18,000).",
       "robux": 249,
-      "icon": "dp_tub.png"
+      "icon": "dp_bin.png"
     },
     {
-      "key": "PopcornVault",
-      "name": "Popcorn Vault",
-      "desc": "20,000 Popcorn to spend in the Locker Room shop.",
+      "key": "CashVault",
+      "name": "Cash Vault",
+      "desc": "About 200 minutes of Cash for your best gun (at least $50,000).",
       "robux": 599,
       "icon": "dp_vault.png"
     },
     {
-      "key": "SelfEject",
-      "name": "Self-Eject",
-      "desc": "Pop yourself out of the champ's bin. If you can't eject right now, it's saved for your next time in the bin.",
-      "robux": 25,
-      "icon": "dp_eject.png"
+      "key": "RingBell",
+      "name": "Ring the Bell",
+      "desc": "The WHOLE server gets x2 Cash for 10 minutes. Time stacks. Everyone sees who rang it.",
+      "robux": 99,
+      "icon": "dp_bell.png"
     },
     {
-      "key": "PopcornParty",
-      "name": "Popcorn Party Vote",
-      "desc": "Gift the whole server a Popcorn Party: 10 piles, fast respawns. If one is already set, yours plays the round after.",
-      "robux": 49,
-      "icon": "dp_party.png"
+      "key": "BackInRing",
+      "name": "Back in the Ring",
+      "desc": "Skip your respawn wait once per fight: back in the Corner right away. If you can't use it now, it's saved for your next K.O.",
+      "robux": 19,
+      "icon": "dp_ring.png"
     },
     {
-      "key": "StarterBundle",
-      "name": "Rookie Starter Bundle",
-      "desc": "3,000 Popcorn, the Rookie Robe skin, the Day One title and 30 minutes of x2 Popcorn. Once per account.",
+      "key": "RookieBundle",
+      "name": "Rookie Bundle",
+      "desc": "$15,000, the Rookie Gold gun skin and 30 minutes of x2 Cash. First 24 hours only, once per account.",
       "robux": 79,
-      "icon": "dp_starter.png"
+      "icon": "dp_rookie.png"
     }
   ]
 }

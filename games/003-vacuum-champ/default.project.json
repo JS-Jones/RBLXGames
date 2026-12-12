@@ -1,5 +1,5 @@
 {
-  "name": "EscapeTheVacuumChamp",
+  "name": "KnockOutTheVacuum",
   "tree": {
     "$className": "DataModel",
     "Workspace": {
@@ -35,7 +35,9 @@
       "$properties": {
         "CharacterWalkSpeed": 16,
         "EnableMouseLockOption": false,
-        "CharacterUseJumpPower": true
+        "CharacterUseJumpPower": true,
+        "CharacterJumpPower": 50,
+        "AutoJumpEnabled": false
       },
       "StarterPlayerScripts": {
         "Client": {

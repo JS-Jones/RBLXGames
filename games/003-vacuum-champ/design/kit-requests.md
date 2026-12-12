@@ -19,3 +19,9 @@
 ## v2 (shooter)
 - **Shop:** a `weapon` kind (buy, own, equip a gun Tool). The game handles it in its own layer until the kit adds it.
 - **Currency:** live payout only (`rate = 0`, no end-of-round conversion).
+
+## v2 status (gameplay-engineer, contract v2)
+- **Shop `weapon` kind: open.** Game layer `Game/Guns` (in-order ladder, Tool items) per contract §7.
+- **Currency live payout: closed, no kit change.** `perPoint 0` + `Currency.credit` from the game's 4 Hz flush.
+- **Leaderstat display names (K2): still open** ("Coins" → "Cash", "Score" → "Damage").
+- `Events` with `order = {}` runs paid FEVER only (checked: an empty order has no schedule).
