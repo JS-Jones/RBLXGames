@@ -63,8 +63,11 @@ fours **28 L x 14 W x 16 H studs**; reared up **30 H**. Den floor ≥ 150 x 110 
 | Gloves | 4 x 4 x 4 each | 0.5x (0.25x "BLOCKED" in Guard) | |
 Multipliers never stack: a hit takes the highest that applies.
 
-**HP:** `MaxHP = 110 x crowd(n) x Σ bestDPS(p)` over fighting players p (§6.4), where bestDPS is the DPS of the best gun
-each player OWNS (not equipped: no sandbagging), and `crowd` = 1: 0.7 · 2: 0.85 · 3-4: 1.0 · 5-6: 1.1 · 7-8: 1.2.
+**HP (rev 2):** `MaxHP = 290 x n x crowd(n) x avgBestDPS^0.75` over the n fighting players (§6.4); avgBestDPS = the
+average DPS of the best gun each player OWNS (no sandbagging); `crowd` = 1: 0.7 · 2: 0.8 · 3-4: 0.9 · 5-6: 0.95 ·
+7-8: 1.0. Sub-linear in gun power, so **every new gun visibly shortens the fight** and a whale can't trivialise it.
+Solo fight length (~50% uptime): Pop Pistol ~3:00 (KO ~50%) · Jab Revolver ~2:35 · Southpaw ~1:40 · Title Belt
+Cannon ~0:50. 1 Cannon + 3 Pop Pistols: ~1:05. 4 Pop Pistols: ~2:50.
 Minimum MaxHP 2,000. When a player joins or leaves, MaxHP is recomputed and current HP keeps the **same %** (the bar
 never jumps). Rescaling stops below 10% HP (the Final Blow race is never moved).
 
@@ -172,7 +175,7 @@ MaxHP ignores it. Unclaimed after 15 s: it fades. Feed: "{name} grabbed a HOT GU
 | Value | Number | Why |
 |---|---|---|
 | Fight clock / results / break | 240 s / 8 s / 12 s | median KO ~2:45 leaves a real chance to fail |
-| HP seconds factor | 110 | at ~55% uptime x ~1.25 crit avg ≈ 160 s fights |
+| HP base / gun exponent (rev 2) | 290 / 0.75 | fresh solo Pop Pistol ≈ 3:00; better guns = faster KOs |
 | Boss crawl / Second Wind crawl | 12 / 15 studs/s | slower than you (16): dodging is always possible |
 | Combo / GASSED | 3 / 3.5 s (Second Wind 4 / 2.5 s) | a GASSED window every ~12-15 s |
 | Recover after impact | 0.6 s | |
@@ -266,7 +269,7 @@ L: Hot Gun timer (M2) · KO'd card: "K.O.'d! Back in 5" (+ Back in the Ring butt
 - The den: the golden-hour living room with our own boxing memorabilia (style.md).
 
 ## 15. Players and edge cases
-- **Solo:** fully playable; crowd 0.7, respawn 4 s, he always targets you (no grace after 60 s), KO rate 45-60%.
+- **Solo:** fully playable; crowd 0.7 (Pop Pistol KO ~3:00, ~50%), respawn 4 s, he always targets you (no grace after 60 s), KO rate 45-60%.
 - **Joining mid-fight:** spawn in the Corner, fight right away; MaxHP rescales keeping the %; your KO share counts
   only your damage. Joining during Results/break: you're in for the next fight.
 - **Leaving mid-fight:** your share is dropped; MaxHP rescales keeping the % (not below 10% HP).

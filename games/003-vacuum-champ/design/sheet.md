@@ -5,7 +5,8 @@
   GASSED → everyone unloads 3x on the glowing canister → repeat.
 - **Round (from the kit):** a Fight = 4:00 clock. Win: KO him (HP 0). Lose: the bell rings first ("THE CHAMP
   RETAINS!"). No lives: getting KO'd = respawn in 4-6 s in the safe Corner. Results 8 s, break 12 s, next fight.
-  Boss HP = 110 x crowd(n) x sum of each fighter's best-owned-gun DPS; join/leave keeps the HP %.
+  Boss HP = 290 x n x crowd(n) x (average best-owned-gun DPS)^0.75: better guns = faster KOs (solo Pop Pistol
+  ~3:00, Title Belt Cannon ~0:50); join/leave keeps the HP %.
 - **Twist as a rule:** AGGRO = DAMAGE. He hunts whoever dealt the most damage in the last 8 s (red marker). Fire more
   = more Cash and more danger; go quiet to shed him, or tank him so friends hit his Back Vent.
 - **Bonus:** Hot Gun drops (M2): a gold case every 45-60 s, first touch = gun +2 tiers for 20 s.
