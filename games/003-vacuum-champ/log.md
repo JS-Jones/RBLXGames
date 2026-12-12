@@ -13,3 +13,4 @@
 - 2026-12-12 16:49Z Contract v2 written. Ruling: GDD §8 owns gun names and prices; style/Theme follow.
 - 2026-12-12 21:25Z Owner said 'Let's pause this'. All agents had already stopped at the usage limit.
 - 2026-12-12 21:26Z Owner said continue after the usage reset; resumed agents.
+- 2026-12-12 21:28Z Contract v2 + advisor #2 applied. 4A started.

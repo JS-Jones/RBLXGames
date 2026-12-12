@@ -1,14 +1,14 @@
 {
-  "phase": "tech-plan",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T21:26Z",
+  "updated": "2026-12-12T21:28Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "RESUMED (owner, after the usage reset). Phase 3 v2: the advisor #2 fixes to the contract, the GDD grace/anti-kite fix and the high-poly boss mesh are in progress.",
-  "next": "Finish the three in-flight tasks; then 4A M1 build (server, client, world) and show the owner the boss mesh preview."
+  "now": "Phase 3 v2 done: contract v2 (400 lines) has advisor #2 items 1-9 applied; GDD rev 5 (rookie window, anti-kite). 4A M1 started: server (engineer), client (ui-engineer), den, guns and fallback boss (world-builder #2); boss high-poly mesh (world-builder #1).",
+  "next": "Integrate M1, then check.sh, a Saved upload to slot 3, QA, the advisor M1 gate, lastGoodVersion; show the owner the boss preview and a playable build."
 }
