@@ -1,14 +1,14 @@
 {
-  "phase": "tech-plan",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T10:51Z",
+  "updated": "2026-12-12T11:00Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Phase 3: contract.md (370 lines), default.project.json, store/products.json (4 passes, 7 products, not created) written. Kit v2 BUILT and pulled. Advisor review of the contract next.",
-  "next": "Advisor high-stakes review of the contract; corrections to the gameplay-engineer; then Phase 4A (advisor plan check, then server/world/UI M1 in parallel)."
+  "now": "Phase 3 done: contract (394 lines) with advisor #1 items 1-18 applied. Gate B waived. 4A started: server, world and UI M1 in parallel. The advisor plan check is skipped because review #1 cleared production.",
+  "next": "Integrate M1, then check.sh, a Saved upload to slot 3, QA round 1, the M1 gate by the advisor, then lastGoodVersion."
 }

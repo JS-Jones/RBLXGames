@@ -14,7 +14,8 @@
     },
     "Players": {
       "$properties": {
-        "CharacterAutoLoads": true
+        "CharacterAutoLoads": true,
+        "RespawnTime": 2
       }
     },
     "ReplicatedStorage": {
@@ -33,7 +34,8 @@
     "StarterPlayer": {
       "$properties": {
         "CharacterWalkSpeed": 16,
-        "EnableMouseLockOption": false
+        "EnableMouseLockOption": false,
+        "CharacterUseJumpPower": true
       },
       "StarterPlayerScripts": {
         "Client": {
