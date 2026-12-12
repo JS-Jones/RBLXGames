@@ -15,3 +15,7 @@
 - **Offers:** a bundle's `grant` overrides `amount`, so the currency in the bundle is silently lost. Either apply both, or document it and assert on it.
 - **Rounds "wins":** this counts the round's top scorer. Games with a team-win or survival record need a separate stat; document it.
 - **UI Results:** add `Results.addLines(lines)` so a game's extra payout lines (min score, multipliers) show on the results card instead of as toasts. (ui-engineer, 4A)
+
+## v2 (shooter)
+- **Shop:** a `weapon` kind (buy, own, equip a gun Tool). The game handles it in its own layer until the kit adds it.
+- **Currency:** live payout only (`rate = 0`, no end-of-round conversion).
