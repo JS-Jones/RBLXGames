@@ -1,14 +1,14 @@
 {
-  "phase": "concept",
+  "phase": "preproduction",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T15:52Z",
+  "updated": "2026-12-12T15:56Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "OWNER REDESIGN: make it a shooter (damage = money, buy better guns, simple), with a HIGH-POLY boss resembling the reference and good-looking guns. The v1 survival design is archived in design/rejected/v1-survival. Reusable: the den world, Nozzle AI/nav, the kit config, monetization, Theme.",
-  "next": "Concept v2 (creative-director) and idea rating; GDD v2 + style v2 (gun list, high-poly mesh spec); a mesh pipeline (Python mesh, GLB, Model upload, load) proven early; contract v2; then build."
+  "now": "Concept v2 'Blast the Vacuum Champ' OWNER-APPROVED (the owner is now available for approvals). Idea 7.0, plus 5 rater fixes adopted. Mesh pipeline proven: a numpy GLB uploads as a Model, is Approved, and loads as MeshParts with textures (design/mesh-pipeline.md).",
+  "next": "Phase 2 v2: GDD v2 (designer), style v2 with the gun ladder (Mix style) and the high-poly boss spec (art-director); then contract v2; build."
 }
