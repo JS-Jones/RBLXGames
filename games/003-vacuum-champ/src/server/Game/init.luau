@@ -172,6 +172,7 @@ local function resetRoundState()
 	Nozzle.reset()
 	roundErrors = 0
 	finalDone = false
+	Ctx.elapsed = 0
 end
 
 local function snapshot(reason: string)
@@ -193,7 +194,7 @@ local function snapshot(reason: string)
 	lastRound = {
 		reason = reason,
 		knockdowns = Gloves.knockdowns(),
-		seconds = Kit.Rounds.elapsed(),
+		seconds = Ctx.elapsed,
 		stuck = Ctx.stats.stuck,
 		hops = Ctx.stats.hops,
 		snaps = Ctx.stats.snaps,
@@ -364,6 +365,7 @@ local function guarded(name: string, fn: () -> ())
 end
 
 function Game.tick(dt: number, elapsed: number)
+	Ctx.elapsed = elapsed
 	guarded("Bells", function()
 		Bells.step(elapsed)
 	end)

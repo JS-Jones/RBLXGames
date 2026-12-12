@@ -86,7 +86,7 @@ Config.Nozzle = {
 	CastForward = 1.25,
 	LookAhead = 4,
 	ReachNode = 14, -- a target is reachable if a node within this has a clear cast to it
-	NodeArrive = 3,
+	NodeArrive = 4,
 	-- state failsafes
 	MaxWindup = 1.2,
 	MaxAttack = 2.5,

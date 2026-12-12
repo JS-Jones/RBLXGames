@@ -304,11 +304,13 @@ local function applySteer(dt: number)
 	end
 end
 
-local function moveToward(goal: Vector3, speed: number, dt: number)
+-- returns true when he is blocked within body reach of the goal (counts as arrived: his head reaches ~10 studs ahead)
+local function moveToward(goal: Vector3, speed: number, dt: number): boolean
 	local wp = Nav.waypoint(st.pivot.Position, goal)
 	st.goal = goal
-	local cf, _blocked = Nav.steer(st.pivot, wp, speed, dt, N.TurnRate)
+	local cf, _blocked, hit = Nav.steer(st.pivot, wp, speed, dt, N.TurnRate)
 	st.pivot = cf
+	return hit and Rules.flat(goal - cf.Position).Magnitude <= N.CastForward + N.CastRadius + N.LookAhead
 end
 
 local function checkStuck(goal: Vector3?)
@@ -508,8 +510,9 @@ local function stepHunt(dt: number)
 		return
 	end
 	local p = Ctx.S.Actors.pos(a) :: Vector3
-	moveToward(p, huntSpeed(), dt)
-	checkStuck(p)
+	if not moveToward(p, huntSpeed(), dt) then
+		checkStuck(p)
+	end
 end
 
 local function stepPatrol(dt: number)
@@ -544,7 +547,10 @@ local function stepPatrol(dt: number)
 		st.patrolI = st.patrolI % #order + 1
 		return
 	end
-	moveToward(goal, patrolSpeed(), dt)
+	if moveToward(goal, patrolSpeed(), dt) then
+		st.patrolI = st.patrolI % #order + 1
+		return
+	end
 	checkStuck(goal)
 end
 
@@ -567,8 +573,8 @@ local function stepProwl(dt: number)
 	local p = Ctx.S.Actors.pos(a) :: Vector3
 	local i = Nav.nearest(p, false)
 	local goal = if i then Nav.node(i) else p
-	if Rules.flat(goal - st.pivot.Position).Magnitude > N.NodeArrive then
-		moveToward(goal, huntSpeed(), dt)
+	if Rules.flat(goal - st.pivot.Position).Magnitude > N.NodeArrive and not moveToward(goal, huntSpeed(), dt) then
+		checkStuck(goal)
 	else
 		st.pivot = Rules.yawToward(st.pivot, p, N.TurnRate * dt)
 	end
@@ -592,8 +598,8 @@ local function stepSniff(dt: number)
 			Ctx.attr(root(), "Attack", "Sniff")
 			Ctx.attr(root(), "TellEndsAt", now)
 			Ctx.emitAll("sniffing", { at = at })
-		else
-			moveToward(goal, huntSpeed(), dt)
+		elseif moveToward(goal, huntSpeed(), dt) then
+			st.untilT = now + N.MaxSniff -- blocked at the mouth: start sniffing next tick
 		end
 		return
 	end
@@ -692,6 +698,11 @@ function Nozzle.step(dt: number)
 		safetyCheck()
 	end
 	write()
+end
+
+-- tests and debugging only
+function Nozzle.debugState(): any
+	return st
 end
 
 return Nozzle

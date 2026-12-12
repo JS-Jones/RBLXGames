@@ -12,7 +12,7 @@
 	Nav.nearestToward(p, toward, minLinks): number?   a HOP landing: >= minLinks links from p's nearest node
 	Nav.reachable(p): boolean              not in a gap AND a node within ReachNode has a clear ray to p
 	Nav.waypoint(from, to, avoid?): Vector3   the next point to steer at (direct, or the next graph hop)
-	Nav.steer(cf, goal, speed, dt, turnRate): (CFrame, boolean)   returns the new flat CFrame and a blocked flag
+	Nav.steer(cf, goal, speed, dt, turnRate): (CFrame, blocked, hit)   hit = something is ahead (sliding or blocked)
 	Nav.overlaps(cf): boolean              the body sphere overlaps Solid (spherecasts ignore parts they start in)
 	Nav.inBounds(p): boolean
 ]]
@@ -249,12 +249,12 @@ local function castAhead(cf: CFrame, dir: Vector3, len: number): RaycastResult?
 	return workspace:Spherecast(origin, N.CastRadius, dir * len, Ctx.solidParams())
 end
 
-function Nav.steer(cf: CFrame, goal: Vector3, speed: number, dt: number, turnRate: number): (CFrame, boolean)
+function Nav.steer(cf: CFrame, goal: Vector3, speed: number, dt: number, turnRate: number): (CFrame, boolean, boolean)
 	local turned = Rules.yawToward(cf, goal, turnRate * dt)
 	local want = Rules.flat(goal - cf.Position)
 	local dist = want.Magnitude
 	if dist < 0.2 or speed <= 0 then
-		return turned, false
+		return turned, false, false
 	end
 	local dir = want.Unit
 	local facing = Rules.flat(turned.LookVector).Unit:Dot(dir)
@@ -270,13 +270,13 @@ function Nav.steer(cf: CFrame, goal: Vector3, speed: number, dt: number, turnRat
 			if tangent.Magnitude > 0.1 then
 				tangent = tangent.Unit
 				if not castAhead(turned, tangent, look) then
-					return turned + tangent * stepLen * 0.8, false
+					return turned + tangent * stepLen * 0.8, false, true
 				end
 			end
 		end
-		return turned, true
+		return turned, true, true
 	end
-	return turned + dir * stepLen, false
+	return turned + dir * stepLen, false, false
 end
 
 function Nav.overlaps(cf: CFrame): boolean

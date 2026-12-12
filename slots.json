@@ -23,7 +23,10 @@
     {
       "universeId": 10782016553,
       "placeId": 89042303107060,
-      "game": "003-vacuum-champ"
+      "game": "003-vacuum-champ",
+      "name": "003-vacuum-champ",
+      "status": "testing",
+      "testVersion": 9
     },
     {
       "universeId": 10782016673,

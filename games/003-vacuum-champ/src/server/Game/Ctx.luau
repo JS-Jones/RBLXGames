@@ -22,6 +22,7 @@ local Ctx = {}
 Ctx.S = {} :: { [string]: any }
 Ctx.rng = Random.new(3)
 Ctx.manual = false
+Ctx.elapsed = 0
 Ctx.world = nil :: Instance?
 Ctx.den = nil :: Instance?
 Ctx.lobby = nil :: Instance?

@@ -71,7 +71,7 @@ test("slip: leaving the area in the last 0.3 s scores SLIPPED +5", function()
 	local s0 = Kit.Score.get(a)
 	sys().Nozzle.beginAttack("Jab", ac)
 	Kit.Test.run(0.3, 0.05)
-	T.place(a, front(9) + sys().Nozzle.cf().RightVector * 25)
+	sys().Actors.setPos(ac, front(9) + sys().Nozzle.cf().RightVector * 25)
 	ac.protectedUntil = 0
 	Kit.Test.run(0.3, 0.05)
 	expect(ac.slips == 1, "slips " .. ac.slips)
