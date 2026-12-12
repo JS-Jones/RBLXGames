@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Upload audio or an image to Roblox as an asset owned by the studio's group (Open Cloud Assets API).
+"""Upload audio, an image or a 3D model to Roblox as an asset owned by the studio's group (Open Cloud Assets API).
 
 Usage:
     python3 scripts/upload_asset.py <file.ogg|.mp3|.png|.jpg> --name "Game - Track" [--description "..."] [--type Audio|Image|Decal]
+    python3 scripts/upload_asset.py <file.glb|.gltf|.fbx> --name "003 mesh test"   # assetType Model (one MeshPart per node)
     python3 scripts/upload_asset.py --status <assetId>      # check moderation state
 
 Prints `assetId=N` and the moderation state (Approved / Reviewing / Rejected).
@@ -19,7 +20,8 @@ from pathlib import Path
 from roblox_api import load_slots, request, request_json
 
 CONTENT_TYPES = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac",
-                 ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+                 ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                 ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".fbx": "model/fbx"}
 
 
 def moderation(asset_id: str) -> str:
@@ -36,10 +38,10 @@ def upload(path: Path, name: str, description: str, asset_type: str | None = Non
         return 1
     ctype = CONTENT_TYPES.get(path.suffix.lower())
     if not ctype:
-        print(f"Unsupported audio type {path.suffix}")
+        print(f"Unsupported file type {path.suffix}")
         return 1
     if asset_type is None:
-        asset_type = "Audio" if ctype.startswith("audio") else "Image"
+        asset_type = "Audio" if ctype.startswith("audio") else "Model" if ctype.startswith("model") else "Image"
     meta = {
         "assetType": asset_type,
         "displayName": name[:50],
@@ -61,7 +63,8 @@ def upload(path: Path, name: str, description: str, asset_type: str | None = Non
         return 1
     op = json.loads(text)
     op_path = op.get("path") or f"operations/{op.get('operationId')}"
-    for _ in range(40):
+    t0 = time.time()
+    for _ in range(100 if asset_type == "Model" else 40):
         if op.get("done"):
             break
         time.sleep(3)
@@ -78,6 +81,7 @@ def upload(path: Path, name: str, description: str, asset_type: str | None = Non
         return 1
     state = (resp.get("moderationResult") or {}).get("moderationState") or moderation(asset_id)
     print(f"assetId={asset_id}")
+    print(f"processing={time.time() - t0:.0f}s")
     print(f"moderation={state}")
     return 0
 
