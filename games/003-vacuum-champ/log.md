@@ -4,3 +4,4 @@
 - 2026-12-12 10:51Z Tech plan written by the gameplay-engineer. Kit request 1 (teamWin) closed: Kit Rounds.endNow('teamWin') works. New kit requests: Popcorn leaderstat display name / custom stats; min score + multiplier lines in payouts.
 - 2026-12-12 10:51Z create_products --check: blocked only by missing product icons (store/products/*.png). The art director makes them in 4B before products are created.
 - 2026-12-12 11:00Z Contract fixed per advisor #1 (PathfindingService dropped; node graph only). Design issues to the designer: reset disabled in rounds, starter x2 boost counts down in session time.
+- 2026-12-12 11:18Z M1 server built (engineer); M1 client built (ui-engineer); Content objective/feed lines (designer). Sims: 0 captures, so danger tuning is needed.
