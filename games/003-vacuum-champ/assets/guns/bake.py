@@ -2,7 +2,7 @@
 64 depth maps, procedural painting by material, height -> tangent-space normal map, dilation, GLB export.
 
     bake_gun(nodes, glow, mats, height, res) -> baked dict (per-node arrays + the 3 maps)
-    export(baked, path)                      -> GLB (Z mirror + winding flip, see style.md "Export")
+    export(baked, path)                      -> GLB (pre-rotated 180 degrees about Y; see export())
 """
 import io
 import sys
@@ -216,21 +216,22 @@ def png(a):
 
 
 def export(baked, path):
-    """Mirror Z + flip winding (Roblox negates glTF Z on import), so the gun lands as authored (muzzle -Z)."""
+    """Roblox's glTF import turns the file 180 degrees about Y (x and z negated; verified with the asymmetric SMG
+    Detail node, 2026-12-12), so we pre-rotate by 180 degrees about Y (a rotation: winding and tangent handedness stay)
+    and the gun lands exactly as authored (muzzle -Z, right side +X)."""
     cimg, nimg, mimg = baked["atlas"]
     cp, np_, mp = png(cimg), png(nimg), png(mimg)
-    flip = np.array([1, 1, -1.0])
+    flip = np.array([-1, 1, -1.0])
     parts = []
     for nd in baked["nodes"]:
         tan = nd["tan"].copy()
         tan[:, :3] *= flip
-        tan[:, 3] *= -1
-        m = Mesh(nd["v"] * flip, nd["f"][:, ::-1].copy(), uv=nd["uv"], png=cp, nrm=nd["n"] * flip, tan=tan,
+        m = Mesh(nd["v"] * flip, nd["f"].copy(), uv=nd["uv"], png=cp, nrm=nd["n"] * flip, tan=tan,
                  normal_png=np_, mr_png=mp)
         parts.append((nd["name"], m))
     for nd in baked["glow"]:
         col = np.tile([1.0, 1.0, 1.0], (len(nd["v"]), 1))
-        parts.append((nd["name"], Mesh(nd["v"] * flip, nd["f"][:, ::-1].copy(), col=col, nrm=nd["n"] * flip)))
+        parts.append((nd["name"], Mesh(nd["v"] * flip, nd["f"].copy(), col=col, nrm=nd["n"] * flip)))
     return write_glb(str(path), parts)
 
 
