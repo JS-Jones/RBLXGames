@@ -470,3 +470,7 @@ camera (3/4 front, low, the sunset window behind him on the right).
 - **Thumb 3:** the gun ladder from the Pop Pistol to the gold Title Belt Cannon in a row, a "$" shower: "EVERY HIT =
   CASH".
 - **Accent for `store_art.py --accent`:** FightRed `#DC2428` (secondary: ChampGold `#FFC438`).
+
+## Pending art changes (from GDD rev 3; Producer note, for the art-director's next pass)
+- VentGlow stays dimly visible (Transparency ~0.6) outside GASSED too, since the vent is always a 2x weak spot.
+- Canvas Slam telegraph: a red disc with a cream outer ring plus a shockwave, instead of the cream ring alone.
