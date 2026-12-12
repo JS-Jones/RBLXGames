@@ -288,7 +288,7 @@ def node_field(tree, name):
         s = sdf.evaluate(tree, p)
         r = reg(p)
         if name in PARENTS:
-            s = s + F(0.03) * np.clip((r + OV + 0.3) / 0.3, 0, 1)
+            s = s + F(0.012) * np.clip((r + OV + 0.3) / 0.3, 0, 1)
         return np.maximum(s, r - OV)
     return f
 
@@ -419,5 +419,6 @@ def striation_field(p):
 
 
 def pores(p):
-    c = sdf.cellular(p, 0.06, 3)
-    return (np.clip(1 - c / 0.45, 0, 1) ** 2 * 0.004).astype(F)
+    c = sdf.cellular(p, 0.032, 3)
+    amp = 0.0011 * (0.6 + 0.4 * sdf.vnoise(p, 0.3, 12))       # fine, faint, uneven: no visible lattice
+    return (np.clip(1 - c / 0.4, 0, 1) ** 2 * amp).astype(F)

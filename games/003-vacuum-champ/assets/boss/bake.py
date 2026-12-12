@@ -130,7 +130,7 @@ def paint_skin(ctx, X, head=False):
     veins = A.vein_field(p, ctx.veins)
     vm = np.clip(veins / 0.03, 0, 1)
     col = col + (VEIN - col) * (0.3 * vm)[:, None]
-    pr = A.pores(p) / 0.004
+    pr = A.pores(p) / 0.0011
     col = col * (1 - 0.06 * pr)[:, None]
     # warm "subsurface" in the creases, then cavity AO
     col = col + (SSS - col) * (np.clip(1 - occl, 0, 1) * 0.6)[:, None]
@@ -180,7 +180,7 @@ def paint_face(p, col, rough, metal):
         on = r < 0.27 * A.HS.min() + 0.03
         v = d / np.maximum(r[:, None], 1e-9)
         c = -v[:, 2]
-        white = rgb(184, 166, 150) * (0.8 + 0.2 * c[:, None])
+        white = rgb(160, 140, 124) * (0.78 + 0.22 * c[:, None])
         e = np.where((c > np.cos(0.43))[:, None], rgb(46, 28, 20), white)
         e = np.where((c > np.cos(0.17))[:, None], rgb(10, 7, 6), e)
         catch = (v[:, 1] - 0.16) ** 2 + (v[:, 0] + 0.12) ** 2 < 0.004
