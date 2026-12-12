@@ -86,7 +86,9 @@ GASSED 2.5 s. Tells are NEVER shortened.
 ("the loudest fighter"); nobody loud → nearest. Max one switch per 3 s. The target sees a red vignette + "HE'S AFTER
 YOU!"; everyone sees a red marker over that player. Decision each moment: keep firing (more Cash, more danger), go
 quiet to shed him, or tank him so friends hit the Back Vent. Eligible = in the den, not ragdolled, not
-respawn-protected, not AFK, not in a new player's first 60 s (§13).
+respawn-protected, not AFK. **Rookie window (rev 5, §13):** in the first 60 s of a player's first session he DOES
+target and attack them from ~5 s, but tells aimed at a rookie target are **+30% longer**, and any one-shot that hits a
+rookie **ragdolls 1.5 s instead** (no KO'd).
 
 ### 5.2 Moveset (tells always visible on the floor AND audible; impact time = `TellEndsAt`, server clock)
 | Move | Tag | Tell | Hit area (= the decal) | Effect |
@@ -101,7 +103,7 @@ respawn-protected, not AFK, not in a new player's first 60 s (§13).
 | **Peek-a-Boo Guard** | M2 | gloves up, eyes peek | front hits on gloves/head | 0.25x "BLOCKED" for 3 s; the Back Vent still 2x. Used when he took ≥ 8% MaxHP in 2 s from the front; once per 25 s |
 
 **Attack choice (per combo step):** target ≤ 16 in front → Haymaker (M2: Jab 40% / Uppercut 20% if ≤ 12) · target
-16-40 → Suction · 3+ players within 20 of him OR the target > 100° behind him → Canvas Slam · (M2) target 30-70 with a
+16-40 → Suction · **target > 40 (anti-kite, rev 5) → Canvas Slam** (its shockwave reaches 60) · 3+ players within 20 of him OR the target > 100° behind him → Canvas Slam · (M2) target 30-70 with a
 clear lane → Gallop Charge (combo opener only) · (M2) 2+ players > 35 away → Barrage. Never the same move 3x in a row.
 **Ratio:** 4 of 7 attacks one-shot, the rest ragdoll. Nothing just tickles.
 
@@ -258,8 +260,8 @@ L: Hot Gun timer (M2) · KO'd card: "K.O.'d! Back in 5" (+ Back in the Ring butt
   = CASH." / "Red floor = MOVE! Jump the rings!" You stand in the Corner with the Pop Pistol; an arrow says "JUMP IN!".
 - **5-20 s:** you leave the Corner, the FIRE button pulses ("HOLD to blast"). First hits: "$10 $10 $10", the counter
   ticks, the NextGoal bar fills.
-- **20-45 s:** a **new-fighter grace** (first 60 s of a first session): he never picks you as the target, but his
-  area attacks still hit. One-time tips on first sight: "RED = KO! Get out!", "BLUE = SUCTION! Run sideways!",
+- **5-45 s:** the **rookie window** (§5.1, rev 5): he attacks you right away, with +30% slower tells, and his one-shots
+  only ragdoll you ("BONKED! Next time it's a K.O.!"). One-time tips on first sight teach each dodge: "RED = KO! Get out!", "BLUE = SUCTION! Run sideways!",
   "JUMP the shockwave!".
 - **45-60 s:** GASSED: tip "He's GASSED! Shoot the glow! x3". First KO'd: "K.O.'d! Back in 5. Try again!".
 - **~2 min:** "You can buy the Jab Revolver!" with a pulsing BUY on the GUNS button (one tap, auto-equips).

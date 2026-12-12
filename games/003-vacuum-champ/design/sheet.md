@@ -32,6 +32,6 @@
   with the Gun Rack and the boxing memorabilia wall. Key models: K.O. Nozzle mesh, 10 gun meshes, the Ref (striped
   TV remote), the Hot Gun case.
 - **Onboarding:** 3-line intro over the live fight ("K.O. NOZZLE is the champ." / "Blast him! Every hit = CASH." /
-  "Red floor = MOVE! Jump the rings!") → "JUMP IN!" arrow → FIRE pulses → first $ pops; a 60 s new-fighter grace (he
-  won't target you); one-time tips on each first telegraph and the first GASSED.
+  "Red floor = MOVE! Jump the rings!") → "JUMP IN!" arrow → FIRE pulses → first $ pops; a 60 s rookie window (he
+  attacks from ~5 s, tells +30% slower, one-shots only ragdoll); anti-kite: target > 40 studs → Canvas Slam; one-time tips on each first telegraph and the first GASSED.
 - **Never:** the real name anywhere (title, store, assets, code), brands, real incidents, "kill" (say KO'd / bagged).

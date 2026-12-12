@@ -104,7 +104,7 @@ Content.Hud = {
 	SecondWind = "SECOND WIND!",
 	Guard = "GUARD UP!",
 	Protected = "Safe for %d s", -- %d = seconds
-	Grace = "New fighter: he won't chase you yet",
+	Grace = "Rookie round: his hits only BONK you!",
 	KOd = "K.O.'d!",
 	BackIn = "Back in %d", -- %d = seconds
 	Bagged = "BAGGED!",
@@ -140,6 +140,7 @@ Content.Toasts = {
 	KOdHint = "K.O.'d! Back in %d. Try again!", -- %d = seconds
 	BaggedHint = "Bagged! Back in %d", -- %d = seconds
 	Ragdolled = "BONKED!",
+	RookieBonk = "BONKED! Next time it's a K.O.!",
 	EveryoneDown = "EVERYONE'S DOWN!",
 	JoinedMid = "Fight's on! Jump in!",
 	NextFight = "You're in for the next fight!",
