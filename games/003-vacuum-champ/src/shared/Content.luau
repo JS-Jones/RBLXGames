@@ -1,28 +1,28 @@
 --!strict
 --[[
-	Content: every player-facing string in Escape the Vacuum Champ (owner: game-designer). Rules: design/gdd.md.
-	Kit keys (Currency, Phases, EndReasons, Reasons, NextGoal, Results, Daily, Collection, CoinLines, Kinds) live in
-	Content.Kit and are merged over the kit defaults with Kit.Shared.Content.merge(Content.Kit). Kit templates use
-	{name} style; game templates use string.format:
-	  %s  a name (player names truncated to 12 chars + "…") or a number ALREADY formatted ("1.2K")
-	  %d  a small whole number (counts, seconds, score)
+	Content: every player-facing string in Knock Out the Vacuum (owner: game-designer). Rules: design/gdd.md v2.
+	Kit keys live in Content.Kit and are merged over the kit defaults with Kit.Shared.Content.merge(Content.Kit).
+	Kit templates use {name} style (Kit Content.format); game templates use string.format:
+	  %s  a name (player names truncated to 12 chars + "…") or a number ALREADY formatted ("$1.2K", "4:00")
+	  %d  a small whole number (counts, seconds, percent)
 	Limits: banners/toasts/announcer lines <= 40 chars, buttons <= 12, signs <= 3 short lines.
-	SAFETY: the villain is K.O. Nozzle, our own character. Never add a real person's name, quotes, catchphrases or
-	references to real events anywhere in this file. Wording stays cartoony: caught, binned, K.O.'d, bonked.
+	SAFETY: the boss is K.O. Nozzle, our own character. Never add a real person's name, quotes, catchphrases or
+	references to real events anywhere in this file. Wording stays cartoony: KO'd, bagged, bonked. Never "kill".
 ]]
 
 local Content = {}
 
-Content.GameName = "Escape the Vacuum Champ"
+Content.GameName = "Knock Out the Vacuum"
 Content.Villain = "K.O. NOZZLE"
+Content.VillainTitle = "Undefeated Vacuum Champ"
 
--- Intro card on first join (3 lines, ~0.6 s apart, <= 15 s total, skippable).
+-- Intro card on first join (3 lines, ~0.6 s apart, <= 15 s total, skippable). gdd §13.
 Content.Intro = {
-	Title = "ESCAPE THE VACUUM CHAMP",
+	Title = "KNOCK OUT THE VACUUM",
 	Lines = {
-		"K.O. NOZZLE is hungry!",
-		"Slip his punches. Don't get binned!",
-		"Crank the gloves and KNOCK HIM DOWN!",
+		"K.O. NOZZLE is the champ.",
+		"Blast him! Every hit = CASH.",
+		"Red floor = MOVE! Jump the rings!",
 	},
 	Skip = "Tap to skip",
 	WelcomeBack = "Welcome back, %s!", -- %s = display name
@@ -30,461 +30,363 @@ Content.Intro = {
 
 -- Input labels, picked from the last input type.
 Content.Input = {
-	Crank = { Touch = "HOLD", Keyboard = "HOLD E", Gamepad = "HOLD X" },
-	Rescue = { Touch = "TAP", Keyboard = "E", Gamepad = "X" },
-	Eat = { Touch = "TAP", Keyboard = "E", Gamepad = "X" },
-	Shove = { Touch = "TAP", Keyboard = "F", Gamepad = "B" },
-	Ability = { Touch = "TAP", Keyboard = "Q", Gamepad = "Y" },
-	Steer = { Touch = "TAP < >", Keyboard = "A / D", Gamepad = "STICK" },
-	Ping = { Touch = "TAP IT", Keyboard = "CLICK IT", Gamepad = "AIM + X" },
+	Fire = { Touch = "HOLD FIRE", Keyboard = "HOLD CLICK", Gamepad = "HOLD RT" },
+	Jump = { Touch = "JUMP", Keyboard = "SPACE", Gamepad = "A" },
+	Guns = { Touch = "GUNS", Keyboard = "G", Gamepad = "MENU" },
 }
 
 Content.Buttons = {
-	Action = "ACTION",
-	Crank = "CRANK",
-	Rescue = "RESCUE",
-	Eat = "EAT",
-	Shove = "SHOVE",
-	Ability = "ABILITY", -- shows the equipped ability's name when one is equipped
-	SteerLeft = "<",
-	SteerRight = ">",
-	SelfEject = "SELF-EJECT",
-	SelfEjectUsed = "Used",
-	Ping = "PING",
+	Fire = "FIRE",
+	Guns = "GUNS",
 	Shop = "SHOP",
-	Cards = "CARDS",
-	Titles = "TITLES",
 	Store = "STORE",
+	Goals = "GOALS",
 	Daily = "DAILY",
 	Buy = "BUY",
 	Equip = "EQUIP",
 	Equipped = "EQUIPPED",
+	Owned = "OWNED",
+	Locked = "LOCKED",
 	Close = "Close",
-	PlayAgain = "Play again",
-	TapToPlay = "Tap to play",
-	SitOut = "Sit out",
+	Skip = "Skip",
+	BackIn = "BACK IN!", -- Back in the Ring product on the KO'd card
 }
 
 -- ProximityPrompt texts (ActionText / ObjectText).
 Content.Prompts = {
-	Crank = "Crank",
-	CrankObject = "Spring Glove",
-	Latch = "Rescue",
-	LatchObject = "Bin Latch",
-	Enter = "Enter the ring",
-	EnterObject = "Fight Night",
+	Rack = "Buy / Equip",
+	RackObject = "%s", -- %s = gun name
+	Wardrobe = "Open",
+	WardrobeObject = "Wardrobe",
+	HeavyBag = "Train",
+	HeavyBagObject = "Heavy Bag",
 	BuyPass = "Buy",
 	BuyPack = "Buy",
 	Starter = "See offer",
+	HotGun = "Grab",
+	HotGunObject = "Hot Gun",
 }
 
 -- World signs (<= 3 short lines each).
 Content.Signs = {
-	LobbyTitle = "KNOCK OUT\nTHE CHAMP",
-	Poster = "K.O. NOZZLE\nUndefeated\nVacuum Champion",
-	EntryPad = "STEP IN\nFight Night",
-	ShopStand = "CORNER SHOP\nSkins, trails, moves",
-	CollectionStand = "CHAMP CARDS\n& TITLES",
-	BoardTitle = "TOP ROUND SCORES",
-	Podium = "TONIGHT'S BEST",
+	Title = "KNOCK OUT\nTHE VACUUM",
+	Poster = "K.O. NOZZLE\nUndefeated\nVacuum Champ",
+	Corner = "THE CORNER\nSafe zone",
+	NoBlasting = "NO BLASTING\nFROM THE CORNER",
+	JumpIn = "JUMP IN!\nBlast the champ",
+	GunRack = "GUN RACK\nDamage = Cash",
+	Wardrobe = "WARDROBE\nSkins & trails",
+	BoardWall = "HALL OF FAME",
+	BoardDamage = "TOTAL DAMAGE",
+	BoardKOs = "KOs",
+	BoardMvps = "MVPs",
+	Podium = "LAST FIGHT'S BEST",
 	PassStand = "CHAMP PASSES",
-	PopcornStand = "POPCORN STAND",
+	CashStand = "CASH STAND",
 	StarterKiosk = "ROOKIE BUNDLE\nNew fighters only!",
-	SelfEjectSign = "SELF-EJECT\nOnce per round",
-	ModifierScreen = "TONIGHT:\n%s", -- %s = modifier name (upper case)
-	-- In the den
-	Glove1 = "SPRING GLOVE 1\nFireplace",
-	Glove2 = "SPRING GLOVE 2\nMemorabilia Wall",
-	Glove3 = "SPRING GLOVE 3\nTrophy Hatch",
-	CrankHere = "CRANK\nHold to arm",
-	ZoneUnarmed = "STRIKE ZONE",
-	ZoneArmed = "ARMED!\nLure him here!",
-	ZoneDented = "DENTED",
-	GapSmall = "SMALL\nfits here",
-	GapTiny = "TINY\nfits here",
-	TrophyRoom = "TROPHY ROOM",
-	TVCabinet = "CORNER",
-	Wastebasket = "TRASH",
+	HeavyBags = "HEAVY BAGS\nTrain while AFK",
+	RingBell = "RING THE BELL\n2x Cash for all!",
 }
 
--- Size names (gdd §10.1).
-Content.Sizes = {
-	Normal = "Normal",
-	Small = "Small",
-	Tiny = "Tiny",
-}
-
--- HUD labels.
+-- HUD labels. gdd §12.4.
 Content.Hud = {
-	Bell = "ROUND %d", -- %d = bell 1-3 (style.md ring card: "ROUND 2 · 1:43")
-	BellFinal = "CHAMPIONSHIP ROUND",
-	Knockdowns = "KNOCKDOWNS %d/%d", -- %d = landed, %d = needed (M1: 1, M2: 3)
-	Lives = "LIVES %d",
-	Size = "SIZE: %s", -- %s = Content.Sizes name
-	Belly = "BELLY %d/%d", -- %d = kernels, %d = needed
-	BellyFull = "BELLY FULL! Tap EAT",
-	BinTimer = "%d", -- %d = seconds left, shown over Nozzle per binned player
-	YouBinned = "BINNED! %d s", -- %d = seconds left
-	NoseMeter = "He smells you!",
-	LatchBillboard = "EJECT!", -- over the bin latch while anyone is binned
-	Gassed = "GASSED!",
+	BossName = "K.O. NOZZLE",
+	BossHp = "%d%%", -- %d = HP percent
+	OneMoreHit = "ONE MORE HIT!",
+	Clock = "%s", -- %s = "3:42"
+	Cash = "$%s", -- %s = formatted cash
+	FightBoard = "DAMAGE",
+	BoardRow = "%d. %s  %s", -- %d = rank, %s = name, %s = formatted damage
+	You = "YOU",
 	Target = "HE'S AFTER YOU!",
+	TargetOther = "TARGET",
+	Gassed = "GASSED!",
+	SecondWind = "SECOND WIND!",
+	Guard = "GUARD UP!",
 	Protected = "Safe for %d s", -- %d = seconds
-	TeamFree = "FREE",
-	TeamBinned = "BINNED",
-	TeamBunny = "BUNNY",
-	ArrowCrank = "CRANK",
-	ArrowZone = "LURE HERE",
-	CrankProgress = "%d%%", -- %d = 0-100
-	Modifier = "Tonight: %s", -- %s = modifier name
-	Spectating = "You're a Dust Bunny! Help your team!",
-	PingReady = "PING ready",
-	PingCooldown = "PING in %d s", -- %d = seconds
-	Record = "%d-%d", -- %d = wins, %d = losses
-	Streak = "x%d", -- %d = streak (shown at 3+)
-	Overhead = "%s · %s", -- %s = record ("12-3"), %s = title
+	Grace = "New fighter: he won't chase you yet",
+	KOd = "K.O.'d!",
+	BackIn = "Back in %d", -- %d = seconds
+	Bagged = "BAGGED!",
+	HotGun = "HOT GUN %d s", -- %d = seconds left
+	Golden = "GOLDEN %d s", -- %d = seconds left
+	Boost = "x%s CASH %s", -- %s = multiplier ("2"), %s = time left ("9:12")
+	Mvp = "MVP",
+	Holstered = "Holstered in the Corner",
 }
 
--- Floating score pop-ups and toasts (<= 40 chars). %d = points unless noted.
+-- Floating hit numbers (game pops; Cash already multiplied). %s = formatted cash.
 Content.Pops = {
-	Kernel = "+%d",
-	Slip = "SLIPPED! +%d",
-	BellSurvived = "STILL STANDING! +%d",
-	FinalBell = "WENT THE DISTANCE! +%d",
-	Rescue = "RESCUE! +%d",
-	Clutch = "CLUTCH RESCUE! +%d",
-	GloveArmed = "GLOVE ARMED! +%d",
-	Knockdown = "KNOCKDOWN! +%d",
-	Lured = "LURED! +%d",
-	InsideJob = "INSIDE JOB! +%d",
-	Door = "DOOR UNLOCKED! +%d",
-	NewChampion = "NEW CHAMPION! +%d",
-	GoldenKernel = "GOLDEN KERNEL! +%d",
-	Ping = "PING! +%d",
-	Bump = "BUMP!",
-	Whiff = "He whiffed!",
-	Ate = "CHOMP! You grew!",
+	Hit = "$%s",
+	Crit = "CRIT $%s",
+	Gassed = "x3 $%s",
+	Blocked = "BLOCKED $%s",
+	Golden = "GOLDEN $%s",
+	Jumped = "JUMPED IT!",
+	Dodged = "DODGED!",
+	Staggered = "STAGGERED!",
 }
 
 -- Short toasts (<= 40 chars).
 Content.Toasts = {
-	Binned = "You got BINNED!",
-	Emptied = "POOF! Into the trash!",
-	LifeLost = "-1 life! %d left", -- %d = lives left
-	LastLife = "Last life! Be careful!",
-	Freed = "You're free! Run!",
-	FreedBy = "%s freed you!", -- %s = rescuer name
-	SniffWarn = "He smells you! Move!",
-	Sniffed = "SNIFFED!",
-	CrankInterrupted = "Bonked off the crank!",
-	CrankHelp = "%s is cranking! Help!", -- %s = player name
-	GloveArmedAll = "Glove %d is ARMED!", -- %d = 1-3
-	GloveDented = "That glove is spent!",
-	NeedSmall = "Too big! Shrink to fit!",
-	NeedTiny = "Only TINY fighters fit!",
-	EatNormal = "You're already full size!",
-	EatInGap = "No room to grow here!",
-	EatNotFull = "Fill your Belly first!",
-	ShoveCooldown = "Shove recharging!",
-	ShoveTooSoon = "No shoving yet!",
-	ShoveProtected = "They're safe right now!",
-	BinFull = "BIN FULL! He's slowing down!",
-	SelfEjectUsed = "Self-Eject used this round",
-	SelfEjectBlocked = "Can't eject right now!",
-	JoinedMid = "You joined mid-fight! Go!",
-	WaitNext = "You'll join the next round!",
-	AfkSatOut = "You were away. Tap to play!",
-	GoldenSpawn = "A GOLDEN KERNEL appeared!",
-	PopcornPartyGift = "%s bought a POPCORN PARTY!", -- %s = buyer name
-	Pinged = "%s pinged this!", -- %s = Dust Bunny name
-	NewTitle = "New title: %s!", -- %s = title name
-	NewCard = "New card: %s!", -- %s = card name
-	DupeCard = "Duplicate! +%d Popcorn", -- %d = Popcorn
-	StreakUp = "Win streak x%d!", -- %d = streak
-	EjectSaved = "Self-Eject saved for your next bin!",
+	NeedMore = "Need $%s more!", -- %s = formatted shortfall
+	CanBuy = "You can buy the %s!", -- %s = gun name
+	Bought = "%s unlocked!", -- %s = gun name
+	Equipped = "%s equipped!", -- %s = gun name
+	HotGunGrabbed = "HOT GUN! %s for 20 s!", -- %s = gun name
+	HotGunGolden = "GOLDEN GUN! +50%% for 20 s!",
+	HotGunGone = "The Hot Gun fizzled out!",
+	HotGunIncoming = "A HOT GUN is dropping!",
+	KOdHint = "K.O.'d! Back in %d. Try again!", -- %d = seconds
+	BaggedHint = "Bagged! Back in %d", -- %d = seconds
+	Ragdolled = "BONKED!",
+	EveryoneDown = "EVERYONE'S DOWN!",
+	JoinedMid = "Fight's on! Jump in!",
+	NextFight = "You're in for the next fight!",
+	AfkCorner = "You were away. Back to the Corner!",
+	NoBlasting = "No blasting from the Corner!",
+	BackInRefused = "Can't skip now. Almost over!",
+	BackInUsed = "Already used this fight",
+	BellRung = "%s rang the bell! x2 CASH!", -- %s = buyer name
+	NewBest = "New best fight: $%s!", -- %s = formatted damage
 }
 
--- Objective line under the timer, per phase (<= 40 chars).
+-- Objective line under the clock (<= 40 chars).
 Content.Objective = {
-	Lobby = "Step in the ring for Fight Night!",
-	Bell1 = "Crank a glove. Lure him in!",
-	Bell2 = "Squeeze under chairs! Arm glove 2!",
-	Bell3 = "Go TINY! Mouse hole to glove 3!",
-	Binned = "Steer him! Wait for the latch!",
-	Out = "Dust Bunny: ping gloves for your team!",
+	Break = "Shop up! Next fight soon",
+	Fight = "Blast him! Dodge the floor!",
+	Gassed = "GASSED! Hit the glow for x3!",
+	Target = "He's on you! Keep moving!",
+	Corner = "Jump in and blast!",
+	KOd = "Back in the fight soon",
 }
 
--- Server-wide feed lines (kit-style {name} placeholders, use Content.format / Kit Content.format; <= 40 chars).
--- {name} = player name (truncated to 12 chars + "…"); {n} = knockdowns landed; {need} = knockdowns needed.
-Content.Feed = {
-	Binned = "{name} got BINNED!",
-	Rescued = "{name} popped the latch!",
-	RescuedClutch = "{name} made a CLUTCH rescue!",
-	Knockdown = "{name} lured him in! DOWN {n}/{need}!",
-	TeamWin = "NEW CHAMPIONS! The belt is yours!",
-	Emptied = "{name} got dusted into the trash!",
+-- One-time tips (once per account; <= 40 chars). gdd §13.
+Content.Tips = {
+	JumpIn = "JUMP IN! Hold FIRE to blast",
+	HoldFire = "HOLD to blast. Every hit = $",
+	Haymaker = "RED = KO! Get out!",
+	Suction = "BLUE = SUCTION! Run sideways!",
+	Slam = "JUMP the shockwave ring!",
+	Gassed = "He's GASSED! Shoot the glow! x3",
+	WeakSpot = "Gold tooth and back vent = CRIT!",
+	Aggro = "Top damage = his target!",
+	FirstKOd = "K.O.'d! Watch the floor colors",
+	CanBuy = "Tap GUNS to buy your next gun!",
+	HotGun = "Grab the gold case first!",
+}
+
+-- Big centre stamps.
+Content.Stamps = {
+	Bell = "DING DING!",
+	Gassed = "GASSED!",
+	OneMoreHit = "ONE MORE HIT!",
+	KO = "K.O.!",
+	ChampRetains = "THE CHAMP RETAINS!",
+	SecondWind = "SECOND WIND!",
+	KOd = "K.O.'d!",
+	Bagged = "BAGGED!",
+	FinalBlow = "FINAL BLOW: %s!", -- %s = player name
+	Mvp = "MVP: %s", -- %s = player name
+}
+
+-- Boss move names (shown on the first-sight tip card and in the feed).
+Content.Moves = {
+	Haymaker = "Haymaker",
+	Suction = "Suction",
+	Slam = "Canvas Slam",
+	Jab = "Jab",
+	Charge = "Gallop Charge",
+	Uppercut = "Uppercut",
+	Barrage = "Dust Bunny Barrage",
+	Guard = "Peek-a-Boo Guard",
 }
 
 -- Ring announcer and ref (all original gags; <= 40 chars). Lists are picked at random.
 Content.Announcer = {
 	Intro = { "In this corner...", "the UNDEFEATED...", "K.O. NOZZLE!" },
-	RoundStart = { "DING DING! Fight Night is ON!", "He's hungry, folks!", "Keep those feet moving!" },
-	Bell2 = { "BELL! Round two!", "Everybody's getting smaller!" },
-	Bell3 = { "CHAMPIONSHIP ROUND!", "He's seeing red, folks!" },
-	RearUp = { "He's rearing up!", "Here comes the glove!", "Peek-a-boo, here's the punch!" },
-	Whiff = { "Swing and a miss!", "All motor, no aim!", "He punched the breeze!" },
-	Slip = { "What a slip!", "Smooth as a fresh rug!", "Too slick for the champ!" },
-	Gassed = { "He's GASSED, folks!", "The motor needs a breather!", "Somebody check his filter!" },
-	Suction = { "He's switched to suction!", "Hold onto your shoelaces!" },
-	Binned = { "Into the bin they go!", "Bagless and helpless!", "Somebody empty that bin!" },
-	Rescue = { "Latch popped! They're out!", "What a save!", "Teamwork in the den!" },
-	Emptied = { "Straight to the trash can!", "Poof! That's a dust-out!" },
-	Armed = { "A glove is loaded!", "That spring is READY!" },
-	Knockdown = { "DOWN GOES NOZZLE!", "BOING! What a shot!", "The crowd goes wild!" },
-	RefCount = { "1...", "2...", "3..." },
-	GetUp = { "He's up, and he's MAD!", "The champ shakes it off!" },
-	Sniff = { "He's sniffing the furniture!", "No hiding from that nose!" },
-	BinFull = { "The bin is PACKED!", "He's carrying the whole team!" },
+	FightStart = { "DING DING! Knock him out!", "He's hungry, folks!", "Blast away, fighters!" },
+	Haymaker = { "Here comes the HAYMAKER!", "Red glove! Clear out!" },
+	Suction = { "He's switched to SUCTION!", "Hold onto your shoelaces!" },
+	Slam = { "CANVAS SLAM! Jump, jump!", "The whole den is shaking!" },
 	Charge = { "He's GALLOPING!", "Clear the rug!" },
 	Uppercut = { "Uppercut incoming!", "Up, up and away!" },
-	DustStorm = { "DUST STORM!", "Cover your eyes, folks!" },
-	Shrink = { "YOU SHRINK!" },
-	NewChampion = { "WE HAVE A NEW CHAMPION!", "The belt changes hands!" },
-	ChampWins = { "THE CHAMP RETAINS!", "He flexes on his wheels!" },
-	TimeUp = { "FINAL BELL!", "They went the distance!" },
-	LastSurvivor = { "%s is the last one free!" }, -- %s = player name
+	Barrage = { "Dust bunnies incoming!", "Watch the red circles!" },
+	Guard = { "Peek-a-boo! Get behind him!", "Gloves up! Hit the vent!" },
+	Whiff = { "Swing and a miss!", "All motor, no aim!", "He punched the breeze!" },
+	Gassed = { "He's GASSED, folks!", "The motor needs a breather!", "Somebody check his filter!" },
+	Bagged = { "Into the bin they go!", "Bagged and boxed!" },
+	EveryoneDown = { "Everybody's on the rug!", "Get back up, fighters!" },
+	SecondWind = { "He found a SECOND WIND!", "The motor is roaring now!" },
+	OneMoreHit = { "He's wobbling!", "ONE MORE HIT!" },
+	KO = { "DOWN GOES NOZZLE!", "What a shot!", "The crowd goes wild!" },
+	RefCount = { "1...", "2...", "3...", "...10! IT'S OVER!" },
+	GetUp = { "He's back up, and he's MAD!", "The champ shakes it off!" },
+	ChampRetains = { "THE CHAMP RETAINS!", "He flexes on his wheels!" },
+	HalfTime = { "Two minutes left!", "Keep that pressure on!" },
+	LastMinute = { "ONE MINUTE LEFT!", "Empty those clips!" },
 }
 
--- One-time tips (gdd §18; once per account; <= 40 chars).
-Content.Tips = {
-	FirstArrow = "Run to the glove crank!",
-	FirstRearUp = "He rears up = PUNCH! Move!",
-	FirstSuction = "Blue light = SUCTION! Run sideways!",
-	FirstGassed = "He's GASSED! Slip past or rescue!",
-	FirstCrank = "Hold ACTION to crank!",
-	FirstArmed = "Lure him into the gold zone!",
-	FirstBinned = "Tap < > to steer! Friends can free you!",
-	FirstFriendBinned = "Hit the gold latch on his bin!",
-	FirstShrink = "Squeeze under the armchairs!",
-	FirstTiny = "Find the mouse hole!",
-	FirstBellyFull = "Belly full! EAT to grow back!",
-	FirstSniff = "Don't camp! He sniffs you out!",
-}
-
--- Bell stamps (big centre text).
-Content.Stamps = {
-	Bell = "DING DING!",
-	Shrink = "YOU SHRINK!",
-	NewMoves2 = "NEW MOVES: SWEEP + CHARGE",
-	NewMoves3 = "NEW MOVES: UPPERCUT + DUST STORM",
-	Knockdown = "KNOCKDOWN!",
-	NewChampion = "NEW CHAMPION!",
-	ChampWins = "THE CHAMP RETAINS!",
-	FinalBell = "FINAL BELL!",
-	Binned = "BINNED!",
-	Slipped = "SLIPPED!",
-	Gassed = "GASSED!",
-}
-
--- Fight Night modifiers (gdd §13).
-Content.Modifiers = {
-	Standard = { Name = "Standard", Desc = "A classic Fight Night." },
-	LightsOut = { Name = "Lights Out", Desc = "Only his lights glow. Listen close!" },
-	PopcornParty = { Name = "Popcorn Party", Desc = "Popcorn everywhere!" },
-	SugarRush = { Name = "Sugar Rush", Desc = "Everyone is FAST. Him too!" },
-	Heavyweight = { Name = "Heavyweight", Desc = "He's HUGE and slow. Big suction!" },
+-- Feed lines (kit {name} style; <= 40 chars). Merged into the kit Feed via Content.Kit.Feed.
+-- {name} = player name (truncated), {gun} = gun name, {amount} = formatted cash.
+local Feed = {
+	KO = "{name} landed the FINAL BLOW!",
+	Mvp = "{name} is the MVP!",
+	HotGun = "{name} grabbed a HOT GUN!",
+	NewGun = "{name} unlocked the {gun}!",
+	TopGun = "{name} got the TITLE BELT CANNON!",
+	Bell = "{name} rang the bell! x2 CASH!",
+	Bagged = "{name} got BAGGED!",
 }
 
 -- Results screen extras (the kit draws the podium and coin lines).
 Content.ResultsExtra = {
-	TeamWin = "NEW CHAMPION!",
-	ChampWins = "THE CHAMP RETAINS!",
-	TimeUp = "WENT THE DISTANCE!",
-	YourRecord = "Fight Record %d-%d", -- %d = wins, %d = losses
-	RecordW = "+1 WIN",
-	RecordL = "+1 LOSS",
-	Knockdowns = "Knockdowns: %d/%d", -- %d = landed, %d = needed
+	KO = "K.O.!",
+	ChampRetains = "THE CHAMP RETAINS!",
+	FightTime = "KO in %s", -- %s = "2:41"
+	YourDamage = "Your damage: %s", -- %s = formatted damage
+	YourRank = "Rank #%d of %d", -- %d = rank, %d = fighters
+	YourShare = "Your share: %d%%", -- %d = percent
 	Mvp = "MVP: %s", -- %s = player name
-	StatSlips = "Slips: %d",
-	StatRescues = "Rescues: %d",
-	StatDoors = "Doors: %d",
-	StatKernels = "Popcorn: %d",
+	FinalBlow = "Final Blow: %s", -- %s = player name
+	TimesKOd = "Times K.O.'d: %d",
+	Crits = "CRITs: %d",
+	LinePool = "KO bonus",
+	LineMvp = "MVP bonus",
+	LineFinal = "Final Blow bonus",
+	LineLive = "Earned in the fight",
 }
 
--- Shop (gdd §12.3). Desc shows on hover/tap (<= 40 chars).
+-- Guns (gdd §8). Desc shows on hover/tap (<= 40 chars).
+Content.Guns = {
+	PopPistol = { Name = "Pop Pistol", Desc = "Your trusty starter. Never quits." },
+	JabRevolver = { Name = "Jab Revolver", Desc = "Six big shots. Great for CRITs." },
+	ComboSmg = { Name = "Combo SMG", Desc = "Fast and spicy. Hold it down!" },
+	KnockdownPump = { Name = "Knockdown Pump", Desc = "Huge hits up close." },
+	SouthpawRifle = { Name = "Southpaw Rifle", Desc = "Steady, strong, full auto." },
+	StraightRight = { Name = "Straight Right", Desc = "One shot, one CRIT. x2.5 weak spots." },
+	BellRinger = { Name = "Bell Ringer", Desc = "Zap beam. Arcs to weak spots. DING!" },
+	UppercutLauncher = { Name = "Uppercut Launcher", Desc = "Spring-glove rockets. Lead your shot!" },
+	Flurry = { Name = "Flurry", Desc = "Triple-barrel spin. Pure fury." },
+	TitleBeltCannon = { Name = "Title Belt Cannon", Desc = "The champ's own belt. As a cannon." },
+	Price = "$%s", -- %s = formatted price
+	Free = "FREE",
+	Dps = "%s DPS", -- %s = formatted DPS
+	Tier = "Tier %d", -- %d = 1-10
+}
+
+-- Shop cosmetics (gdd §10.1). Desc <= 40 chars.
 Content.Shop = {
-	RedRobe = { Name = "Red Corner Robe", Desc = "Walk out like a contender." },
-	BlueRobe = { Name = "Blue Corner Robe", Desc = "Cool, calm, un-binnable." },
-	Headgear = { Name = "Sparring Headgear", Desc = "Safety first, style second." },
-	BucketHat = { Name = "Popcorn Bucket Hat", Desc = "Snack on your head." },
+	SunsetChrome = { Name = "Sunset Chrome", Desc = "Warm chrome with a golden glow." },
+	GloveRed = { Name = "Glove Red", Desc = "Glossy red, laced up." },
 	RefStripes = { Name = "Ref Stripes", Desc = "Call the count yourself." },
-	BunnyOnesie = { Name = "Dust Bunny Onesie", Desc = "Fluffy. Very fluffy." },
-	GoldenRobe = { Name = "Golden Robe", Desc = "Shine brighter than the belt." },
-	Toaster = { Name = "Toaster Challenger", Desc = "The champ's old rival." },
-	TrailPopcorn = { Name = "Popcorn Pop", Desc = "Leave a snack trail." },
+	NeonDen = { Name = "Neon Den", Desc = "Pink and cyan, after dark." },
+	ChampGold = { Name = "Champ Gold", Desc = "Solid gold. Belt plate included." },
+	GoldPlated = { Name = "Gold Plated", Desc = "For VIP fighters." },
+	RookieGold = { Name = "Rookie Gold", Desc = "From the Rookie Bundle." },
 	TrailDust = { Name = "Dust Swirl", Desc = "Fast feet kick up dust." },
-	TrailSunset = { Name = "Sunset Streak", Desc = "Golden hour, every hour." },
 	TrailRope = { Name = "Ring Rope", Desc = "Red, white and blue ropes." },
+	TrailSunset = { Name = "Sunset Streak", Desc = "Golden hour, every hour." },
 	TrailConfetti = { Name = "Confetti Belt", Desc = "Celebrate every step." },
-	SprintBurst = { Name = "Sprint Burst", Desc = "+40% speed for 2 s. 20 s recharge." },
-	QuickCrank = { Name = "Quick Crank", Desc = "Arm gloves 20% faster." },
-	BigShove = { Name = "Big Shove", Desc = "Longer shove, shorter recharge." },
-	LightSnack = { Name = "Light Snack", Desc = "EAT with a smaller Belly (7)." },
-	-- Robux-only cosmetics (never sold for Popcorn)
-	RookieRobe = { Name = "Rookie Robe", Desc = "From the Rookie Bundle." },
-	VipRobe = { Name = "VIP Robe", Desc = "For VIP fighters." },
-	TitleBelt = { Name = "Title Belt", Desc = "From the Champ Pack." },
-	GoldenGlove = { Name = "Golden Glove Trail", Desc = "From the Champ Pack." },
-	Price = "%s Popcorn", -- %s = formatted price
+	TrailSpark = { Name = "Spark Tracer", Desc = "Leave a line of sparks." },
+	Price = "$%s", -- %s = formatted price
 	Owned = "Owned",
 }
 
--- Champ Cards (gdd §12.4). Names are fight posters; all original.
-Content.Cards = {
-	RookieYear = "Rookie Year",
-	RumbleRug = "Rumble on the Rug",
-	BaglessBout = "The Bagless Bout",
-	VsToaster = "Nozzle vs. The Toaster",
-	CushionClassic = "Couch Cushion Classic",
-	LampPost = "Lamp Post Brawl",
-	CrumbCatcher = "Crumb Catcher",
-	Roadwork = "Morning Roadwork",
-	VsLeafBlower = "Nozzle vs. The Leaf Blower",
-	BigBelt = "Big Belt Energy",
-	SteamWeek = "Steam Week",
-	NightDen = "Night at the Den",
-	SpringSurprise = "Spring Glove Surprise",
-	LightsOutSpecial = "Lights Out Special",
-	GoldenBelt = "The Golden Belt",
-}
-
-Content.Rarity = {
-	Common = "Common",
-	Rare = "Rare",
-	Epic = "Epic",
-	Legendary = "Legendary",
-}
-
--- Titles (gdd §12.4): Name shown overhead; How shown on the locked tile.
-Content.Titles = {
-	Rookie = { Name = "Rookie", How = "Everyone starts here." },
-	Contender = { Name = "Contender", How = "Win 10 Fight Nights." },
-	SlipArtist = { Name = "Slip Artist", How = "Slip 50 punches." },
-	LatchHero = { Name = "Latch Hero", How = "Rescue 25 fighters." },
-	ClutchMaster = { Name = "Clutch Master", How = "Land 5 clutch rescues." },
-	BeltHolder = { Name = "Belt Holder", How = "Win as NEW CHAMPION once." },
-	Undisputed = { Name = "Undisputed", How = "Win as NEW CHAMPION 10 times." },
-	TinyTerror = { Name = "Tiny Terror", How = "Lure a knockdown while Tiny." },
-	InsideJob = { Name = "Inside Job", How = "Steer him into a glove from the bin." },
-	DustBunny = { Name = "Dust Bunny", How = "Become a Dust Bunny 10 times." },
-	Superfan = { Name = "Superfan", How = "Collect all 15 Champ Cards." },
-	SpringLoaded = { Name = "Spring Loaded", How = "Find the Spring Glove Surprise card." },
-	NightOwl = { Name = "Night Owl", How = "Find the Lights Out Special card." },
-	GoldenBelt = { Name = "Golden Belt", How = "Find The Golden Belt card." },
-	DayOne = { Name = "Day One", How = "From the Rookie Bundle." },
-	Vip = { Name = "VIP", How = "Own the VIP pass." },
-}
-
--- Daily challenges (gdd §12.5). %d = target.
+-- Daily challenges (gdd §10.3). %s = formatted target, %d = small count.
 Content.Challenges = {
-	Slips = "Slip %d punches",
-	Rescues = "Rescue %d fighters",
-	Gloves = "Arm %d gloves",
-	Doors = "Unlock %d doors",
-	FinalBells = "Survive %d final bells",
-	Knockdowns = "Land %d knockdown",
-	Kernels = "Grab %d popcorn",
+	Damage = "Deal %s damage",
+	Crits = "Land %d CRITs",
+	Jumps = "Jump %d shockwaves",
+	HotGun = "Grab a Hot Gun",
+	KOs = "Be in %d KOs",
+	FinalBlow = "Land a Final Blow",
 }
 
--- Store and offers (gdd §14). Desc <= 40 chars where shown on cards.
+-- Goals board tracks (kit Milestones; gdd §10.3).
+Content.Goals = {
+	KOs = "Help KO the champ %d times", -- %d = target
+	Crits = "Land %s CRITs", -- %s = formatted target
+	FinalBlows = "Land %d Final Blows",
+	HotGuns = "Grab %d Hot Guns",
+}
+
+-- Overhead titles from MVP counts.
+Content.Titles = {
+	Mvp10 = "MVP x10",
+	Mvp50 = "MVP x50",
+	Mvp100 = "Belt Taker",
+}
+
+-- Store and offers (gdd §11). Desc <= 40 chars where shown on cards.
 Content.Store = {
-	Title = "STORE",
-	TabPasses = "Passes",
-	TabPopcorn = "Popcorn",
-	TabOffers = "Offers",
 	Passes = {
-		Vip = { Name = "VIP", Desc = "x1.5 Popcorn, gold tag, VIP Robe." },
-		ExtraLife = { Name = "Extra Life", Desc = "3 lives every round." },
-		DoublePopcorn = { Name = "Double Popcorn", Desc = "x2 Popcorn from every round." },
-		ChampPack = { Name = "Champ Pack", Desc = "Title Belt skin + Golden Glove trail." },
+		Vip = { Name = "VIP", Desc = "x1.5 Cash, gold tag, Gold Plated skin." },
+		DoubleCash = { Name = "2x Cash", Desc = "Double Cash from every hit. Forever." },
 	},
-	Packs = {
-		Handful = "Handful of Popcorn",
-		Bucket = "Bucket of Popcorn",
-		Tub = "Tub of Popcorn",
-		Vault = "Popcorn Vault",
-		Amount = "%s Popcorn", -- %s = formatted amount
+	Products = {
+		Pocket = { Name = "Pocket of Cash", Desc = "A quick boost to your next gun." },
+		Bag = { Name = "Bag of Cash", Desc = "A big step up the gun rack." },
+		Bin = { Name = "Bin of Cash", Desc = "A full bin of Cash!" },
+		Vault = { Name = "Cash Vault", Desc = "The champ's whole savings." },
+		RingBell = { Name = "Ring the Bell", Desc = "x2 Cash for EVERYONE for 10 min!" },
+		BackIn = { Name = "Back in the Ring", Desc = "Skip your respawn wait. Once a fight." },
 	},
-	SelfEject = { Name = "Self-Eject", Desc = "Pop out of the bin. Once per round." },
-	PartyVote = { Name = "Popcorn Party", Desc = "Next round is a Popcorn Party for all!" },
 	Starter = {
 		Name = "Rookie Bundle",
-		Desc = "3,000 Popcorn, Rookie Robe, Day One title, 30 min x2!",
-		EndsIn = "Ends in %s", -- %s = "13:42:10"
+		Desc = "$15,000, Rookie Gold skin, 30 min x2!",
 	},
-	DailyDeal = {
-		Name = "DAILY DEAL",
-		Desc = "+50%% Popcorn on this pack!", -- string.format: %% = percent sign
-		EndsIn = "Ends in %s", -- %s = "05:12:44"
-	},
-	Owned = "Owned",
-	Thanks = "Thanks! Enjoy the fight!",
-	BoostLeft = "x2 Popcorn: %s left", -- %s = "24:10"
-	CantAfford = "Not enough Popcorn!",
+	Thanks = "Thanks! Now go knock him out!",
 }
 
 -- Kit overrides (merged with Kit.Shared.Content.merge(Content.Kit)).
 Content.Kit = {
-	Currency = "Popcorn",
+	Currency = "Cash",
 	Phases = {
-		Lobby = "Next Fight Night soon",
-		Countdown = "Get in the ring!",
+		Lobby = "Next fight soon",
+		Countdown = "Get ready!",
 		Playing = "DING DING!",
-		Results = "Fight's over!",
+		Results = "Fight over!",
 	},
-	Waiting = "Waiting for challengers",
+	Waiting = "Waiting for fighters",
 	EndReasons = {
-		timeout = "FINAL BELL!",
+		ko = "K.O.!",
+		timeout = "THE CHAMP RETAINS!",
 		allOut = "THE CHAMP RETAINS!",
-		teamWin = "NEW CHAMPION!",
-		lastStanding = "FINAL BELL!",
-		empty = "Fight's over",
-		forced = "Fight's over",
-		error = "Fight's over",
+		lastStanding = "Fight over",
+		empty = "Fight over",
+		forced = "Fight over",
+		error = "Fight over",
 	},
 	CoinLines = {
-		Score = "From your score",
+		Score = "Earned in the fight",
 		Minimum = "Showed up to fight",
-		Winner = "Team win bonus",
+		Winner = "KO bonus",
 		Friends = "Friend bonus",
-		Cap = "Round limit",
-		Vip = "VIP bonus",
-		Double = "Double Popcorn",
-		Boost = "x2 boost",
+		Cap = "Fight limit",
 	},
-	Kinds = { skin = "Skins", trail = "Trails", ability = "Moves" },
+	Kinds = { weapon = "Guns", skin = "Gun Skins", trail = "Trails", ability = "Moves" },
 	Reasons = {
-		funds = "Not enough Popcorn yet!",
+		funds = "Not enough Cash yet!",
 		phase = "Only during a fight!",
-		out = "You're a Dust Bunny this round!",
-		next = "You'll join the next round!",
-		cooldown = "Move recharging!",
-		none = "Equip a move first!",
+		next = "You're in for the next fight!",
+		out = "You're K.O.'d! Back in a sec!",
+		blocked = "Can't do that right now.",
+		notOwned = "Buy that gun first!",
 	},
 	NextGoal = {
-		BuyNow = "You can buy {name} now!",
-		Save = "{left} more Popcorn for {name}",
-		Collect = "Champ Cards: {progress}/{target}",
-		Best = "Beat your best: {target}",
-		Play = "One more Fight Night!",
-		Title = "Next title: {name} ({progress}/{target})",
+		BuyNow = "You can buy the {name}!",
+		Save = "${left} more for the {name}",
+		Challenge = "Daily challenge: {progress}/{target}",
+		Best = "Beat your best fight: {target}",
+		Play = "One more fight!",
 	},
 	Results = {
 		Title = "Fight Results",
-		Winner = "Top fighter",
-		YourScore = "Your score",
+		Winner = "MVP",
+		YourScore = "Your damage",
 		NewBest = "New best!",
-		PlayAgain = "Play again",
+		PlayAgain = "Next fight",
 		Total = "Total",
 	},
 	Daily = {
@@ -493,25 +395,41 @@ Content.Kit = {
 		Day = "Day {day}",
 		Challenges = "Daily challenges",
 	},
-	Collection = {
-		Title = "Champ Cards",
-		Found = "{found}/{total} found",
-		Slot = "Title",
-		New = "NEW!",
+	Robux = {
+		Title = "Store",
+		Passes = "Passes",
+		Products = "Cash",
+		Offers = "Offers",
+		Starter = "Rookie Bundle",
+		NotEnough = "Not enough Cash!",
+		Thanks = "Thanks! Go knock him out!",
 	},
+	Milestones = {
+		Title = "Goals",
+	},
+	Events = {
+		Fever = "x2 CASH {time}",
+		Names = {},
+	},
+	Stations = {
+		Training = "Hitting the bag...",
+		Stop = "STOP",
+		Rep = "+${amount}",
+	},
+	Feed = Feed,
 }
 
--- Roblox store page (gdd §18; never the real person's name).
+-- Roblox store page (never the real person's name, never brands).
 Content.StorePage = {
-	Name = "Escape the Vacuum Champ",
-	Description = "DING DING! The undefeated Heavyweight Vacuum Champion, K.O. NOZZLE, is crawling through the den, "
-		.. "and YOU are what's for dinner! Dodge his giant boxing gloves, slip his haymakers and don't get sucked into "
-		.. "his dust bin! Every time the bell rings you SHRINK: squeeze under armchairs and through mouse holes to "
-		.. "reach the Spring Gloves, then lure the champ in for a KNOCKDOWN. Land 3 knockdowns and your team is the "
-		.. "NEW CHAMPION! Friend got binned? Smack the release latch to free them, or steer the champ from inside the "
-		.. "bin! Every Fight Night is different: Lights Out, Popcorn Party, Sugar Rush and more. Earn Popcorn, unlock "
-		.. "skins, trails and titles, collect rare Champ Cards and build your Fight Record. Play solo or with friends, "
-		.. "on mobile or PC!",
+	Name = "Knock Out the Vacuum",
+	Description = "DING DING! The undefeated Heavyweight Vacuum Champ, K.O. NOZZLE, has crawled into the den, and "
+		.. "the whole server has to team up to knock him out! Grab a blaster and blast away: EVERY HIT EARNS CASH. "
+		.. "But watch the floor! His giant Haymaker, Canvas Slam and super Suction will knock you out in one hit, so "
+		.. "read the red and blue zones, jump the shockwaves and wait for him to get GASSED, then hit the glowing "
+		.. "canister for x3 CRITS! Hit his gold tooth and back vent for CRITs too. Knock him out before the final "
+		.. "bell to split the KO bonus. Top damage wins MVP and the last hit gets the FINAL BLOW! Spend your Cash on "
+		.. "10 guns, from the Pop Pistol to the Combo SMG, the Bell Ringer and the legendary Title Belt Cannon. Play "
+		.. "solo or with friends, on mobile or PC!",
 }
 
 return Content
