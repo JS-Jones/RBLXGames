@@ -281,7 +281,7 @@ never in the last 3 s of your timer (so it can't steal a Clutch Rescue); pops yo
 **Popcorn Party Vote 49 R$** (server-wide gift): the next round's modifier is Popcorn Party; max 1 per round;
 toast "%s bought a POPCORN PARTY!".
 **14.3 Starter Bundle 79 R$** (once per account, only in the first 24 h after `firstJoin`): 3,000 Popcorn +
-exclusive **Rookie Robe** skin + **Day One** title + 30 min x2 Popcorn boost (counts down only in a round, saved).
+exclusive **Rookie Robe** skin + **Day One** title + 30 min x2 Popcorn boost (rev 2: counts down while you're in the game, saved).
 Starter kiosk in the Locker Room and a HUD card with the real time left; gone for good when bought or expired.
 **14.4 Daily Deal:** each UTC day one pack (Bucket -> Tub -> Vault) grants +50% Popcorn; ends at UTC midnight;
 the card shows the real countdown; checked at grant. **Can't afford:** on a click of a shop item without enough
@@ -349,8 +349,8 @@ QA win-rate levers in order: strike zone size, crank time, GASSED length, hunt s
 - **AFK:** no input for 60 s in a round -> sat out of the next round (kit SitOut, a "Tap to play" button);
   AFK players get no minimum payout (score < 10). Nozzle still targets AFK players normally.
 - **Nozzle stuck / falls off:** hop unstick (§5.6); out of bounds -> reset to the nearest node.
-- **Respawn/character reset (Roblox reset button):** treated as a normal respawn, no life lost, 3 s protection; a
-  binned player who resets stays binned (the server owns bin state).
+- **Reset button (rev 2):** disabled during a round (re-enabled in the Locker Room). Any other death while being
+  pulled or ragdolled counts as a capture (BINNED); otherwise a normal respawn, no life lost, 3 s protection.
 - **Shove into suction:** allowed (for laughs); protected players can't be shoved.
 
 ## 17. Saved data (beyond the kit's currency, shop, collection, bests)
