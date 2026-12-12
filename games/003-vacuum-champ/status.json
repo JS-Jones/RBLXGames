@@ -1,14 +1,14 @@
 {
-  "phase": "paused",
+  "phase": "tech-plan",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T21:25Z",
+  "updated": "2026-12-12T21:26Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "PAUSED by the owner. Stopped mid-Phase 3/4 by the 5-hour usage limit (resets 20:50Z). In progress, partial and committed as WIP: the engineer applying advisor #2 items 1-9 to contract.md; the designer's solo-grace and anti-kite fix; the world-builder's high-poly boss generator (assets/boss).",
-  "next": "On resume: check the WIP diffs, then finish advisor #2 on the contract (engineer), the GDD grace and anti-kite fix (designer), and the boss mesh (world-builder: textures, upload, preview to the owner); then 4A M1 build."
+  "now": "RESUMED (owner, after the usage reset). Phase 3 v2: the advisor #2 fixes to the contract, the GDD grace/anti-kite fix and the high-poly boss mesh are in progress.",
+  "next": "Finish the three in-flight tasks; then 4A M1 build (server, client, world) and show the owner the boss mesh preview."
 }
