@@ -91,3 +91,10 @@
 - **Cut for the core:** the dodge cash multiplier, the bin-latch rescue (suction spits you out on its own after 3 s), lives and the Revive product. GASSED crits and weak spots stay (the gold tooth takes 2x damage); they're cheap and add aim skill.
 - **Keep:** 10 guns at about 1.8x DPS each, live floating damage numbers, the damage board, MVP crown, Title Defense every 5th level, and the monetization list minus Revive.
 - **Kit:** the Shop needs a "weapon" kind. That's a kit request (design/kit-requests.md); the game does it in its own layer until the kit adds it.
+
+**OWNER APPROVED concept v2 (2026-12-12, in chat: "Approve").** Idea rating: 7.0 (pop 7.5, addictive 7.0, originality 6.0). **The Producer adopts all 5 of the rater's simple fixes:**
+1. **Hot Gun drops:** a case lands every 45-60 s and on each KO. The first to grab it fires a gun 1-2 tiers up for 20 s.
+2. **Title Fight every 10th level:** double payout, a podium results screen, a saved **Belts** stat, then a reset to Level 1. This is the finish line; still no timer. Cash per hit scales with the boss level, so new joiners still earn.
+3. **Final Blow:** the KO hitter's name on every screen, plus 50%. The MVP crown (top damage) stays.
+4. **Visible power:** your gun shows on your avatar, tracers grow with tier, and bigger guns make him flinch harder.
+5. **Mobile:** hold to fire with soft aim assist, glowing weak spots, and red floor telegraphs.
