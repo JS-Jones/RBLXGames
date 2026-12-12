@@ -264,7 +264,10 @@ function Guns.buy(h: any, tier: number): (boolean, string?)
 		d.game.gunsOwned = tier
 	end)
 	setEquipped(h, tier)
-	Kit.Announce.to(h, "GunBought", { gun = Rules.gun(tier).key })
+	local key = Rules.gun(tier).key
+	local okC, Content = pcall(require, ReplicatedStorage.Shared.Content)
+	local info = okC and type(Content) == "table" and (Content :: any).Guns and (Content :: any).Guns[key]
+	Kit.Announce.to(h, "GunBought", { name = h.name, gun = if info and info.Name then info.Name else key })
 	return true, nil
 end
 

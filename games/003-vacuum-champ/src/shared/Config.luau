@@ -28,10 +28,10 @@ Config.WalkSpeed = 16
 
 -- Boss HP (GDD §5 rev 2)
 Config.HP = {
-	Base = 290,
+	Base = 520, -- tuned 4A (owner: HARD): solo Pop Pistol shooter bot KOs in ~160-196 s (mean ~181)
 	Exponent = 0.75,
 	Min = 2000,
-	Crowd = { 0.7, 0.8, 0.9, 0.9, 0.95, 0.95, 1.0, 1.0 }, -- by fighting players 1..8
+	Crowd = { 0.7, 0.8, 0.8, 0.8, 0.95, 0.95, 1.0, 1.0 }, -- by fighting players 1..8 (3-4: 0.9 -> 0.8 in 4A: 4p KO ~3:10)
 	FreezeBelow = 0.10, -- no rescale below 10 % HP
 	OneMoreHit = 0.05,
 	CountGrace = 15, -- s: a player counts for HP before leaving the Corner for this long after the start / their join
