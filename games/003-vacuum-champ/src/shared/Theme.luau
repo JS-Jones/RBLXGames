@@ -163,20 +163,21 @@ Theme.Materials = {
 	Pot = Enum.Material.Metal,
 }
 
--- Lighting presets (style.md "Lighting"). The sun SINKS one step per bell: the escalation is visible.
+-- Lighting presets (style.md "Lighting"). v2 Base matches the owner photo: a low warm sunset key through the
+-- windows, warm rim light, glossy chrome and sweat (EnvironmentSpecularScale 1). Bell2/Bell3/LightsOut are v1 only.
 Theme.Lighting = {
 	Base = {
 		Lighting = {
-			ClockTime = 17.5,
+			ClockTime = 17.6,
 			GeographicLatitude = 23,
-			Brightness = 2.6,
-			Ambient = rgb(92, 70, 62),
-			OutdoorAmbient = rgb(150, 112, 92),
-			EnvironmentDiffuseScale = 0.45,
-			EnvironmentSpecularScale = 0.6,
+			Brightness = 3.2,
+			Ambient = rgb(84, 60, 50),
+			OutdoorAmbient = rgb(156, 108, 82),
+			EnvironmentDiffuseScale = 0.5,
+			EnvironmentSpecularScale = 1,
 			GlobalShadows = true,
-			ShadowSoftness = 0.2,
-			ExposureCompensation = 0.15,
+			ShadowSoftness = 0.25,
+			ExposureCompensation = 0.1,
 			FogStart = 0,
 			FogEnd = 100000,
 			FogColor = rgb(255, 196, 146),
@@ -189,9 +190,9 @@ Theme.Lighting = {
 			Glare = 0.5,
 			Haze = 1.8,
 		},
-		ColorCorrection = { Brightness = 0.02, Contrast = 0.12, Saturation = 0.12, TintColor = rgb(255, 234, 208) },
-		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.25 },
-		SunRays = { Intensity = 0.12, Spread = 0.55 },
+		ColorCorrection = { Brightness = 0.0, Contrast = 0.16, Saturation = 0.1, TintColor = rgb(255, 226, 196) },
+		Bloom = { Intensity = 0.7, Size = 30, Threshold = 1.15 },
+		SunRays = { Intensity = 0.16, Spread = 0.6 },
 		Sky = { SunAngularSize = 18, MoonAngularSize = 11, StarCount = 0, CelestialBodiesShown = true },
 	},
 	Bell2 = {
@@ -302,31 +303,33 @@ Theme.Nozzle = {
 -- fallback colours (if LoadAsset fails, Models.Nozzle Parts at FallbackScale) and the code-made FX parts.
 Theme.NozzleMesh = {
 	MeshScale = 1,
-	FallbackScale = 0.85, -- v1 Part model at 0.85 ~ the mesh's 27-stud length
+	FallbackScale = 0.85, -- v1 Part model at 0.85 ~ the mesh's 25-stud length
+	-- node name = { Material, Transparency?, Reflectance? }. Skin/vacuum nodes get a SurfaceAppearance when the
+	-- PBR route works (style.md "Realism"); otherwise TextureID only (MeshPart.Color is ignored with a texture).
 	Nodes = {
-		-- node name = { Material, Transparency?, Reflectance? }; DoubleSided false; RenderFidelity Precise
-		Head = { Material = Enum.Material.SmoothPlastic, Reflectance = 0.04 },
+		Head = { Material = Enum.Material.SmoothPlastic },
 		Torso = { Material = Enum.Material.SmoothPlastic },
+		Legs = { Material = Enum.Material.SmoothPlastic },
 		UpperArmL = { Material = Enum.Material.SmoothPlastic },
 		UpperArmR = { Material = Enum.Material.SmoothPlastic },
 		ForearmL = { Material = Enum.Material.SmoothPlastic },
 		ForearmR = { Material = Enum.Material.SmoothPlastic },
-		GloveL = { Material = Enum.Material.SmoothPlastic },
-		GloveR = { Material = Enum.Material.SmoothPlastic },
-		Canister = { Material = Enum.Material.Metal },
-		Bin = { Material = Enum.Material.SmoothPlastic, Transparency = 0.45 },
+		GloveL = { Material = Enum.Material.SmoothPlastic, Transparency = 1 }, -- shown only in punch poses
+		GloveR = { Material = Enum.Material.SmoothPlastic, Transparency = 1 },
+		VacBody = { Material = Enum.Material.Metal },
+		Bin = { Material = Enum.Material.SmoothPlastic, Transparency = 0.5 },
+		Dust = { Material = Enum.Material.Fabric },
 		Wand = { Material = Enum.Material.Metal },
 		Wheels = { Material = Enum.Material.SmoothPlastic },
 	},
-	Fallback = { Skin = P.ChampSkin, Glove = P.FightRed, Canister = P.Brass, Bin = P.BinClear, Wand = P.Chrome, Dark = P.Charcoal },
+	Fallback = { Skin = P.ChampSkin, Glove = P.FightRed, Gunmetal = rgb(74, 76, 84), Bin = P.BinClear, Wand = P.Chrome, Accent = P.Copper },
 	-- Code-made glow parts welded onto the mesh (Neon). Positions are in style.md.
-	ToothGlow = { Color = P.ChampGold, Size = 0.42, LightRange = 6, LightBrightness = 2, Pulse = 1.2 },
+	ToothGlow = { Color = P.ChampGold, Size = 0.4, LightRange = 6, LightBrightness = 2, Pulse = 1.2 },
 	VentGlow = { Color = P.ChampGold, IdleTransparency = 1, GassedTransparency = 0.15, Pulse = 2.5 },
-	LedStrip = { Idle = P.LedIdle, Suction = P.SuctionBlue },
+	Leds = { Idle = rgb(255, 250, 235), Suction = P.SuctionBlue, Size = Vector3.new(0.76, 0.32, 0.16) },
 	-- Tells tint the glove node with a Highlight (texture keeps its look underneath)
 	GloveTell = { FillColor = P.FightRed, FillTransparency = 0.35, OutlineColor = rgb(255, 230, 200), OutlineTransparency = 0.2 },
 	Flinch = { YawDeg = 3, HeadSnapDeg = 8, Time = 0.12, TierBonus = 0.12 }, -- x (1 + TierBonus * (tier - 1))
-	BakedSkin = P.ChampSkin,
 }
 
 -- v2 guns (style.md "The 10 guns"). Tracer/Muzzle colours avoid FightRed and SuctionBlue (threat-only).
