@@ -9,3 +9,8 @@
    ("Popcorn") and custom game stats ("Wins"). Game fallback: "Coins" shows; Wins is on the overhead record tag.
 3. **Currency `minScore` + `mult(h)` lines (open):** minimum payout only when score >= N, and pass/boost multipliers as payout
    lines. Game fallback: contract §1.4 (`Scoring.payoutExtra`, a `payoutExtra` GameEvent the Results card appends).
+
+## From the advisor's contract review (#1, design/advice.md)
+- **Robux, `lib/Kit/Server/Robux.luau:286-293`:** a product grant that returns false gets retried forever while the player has already paid. The kit should document this. Better, it should support a "credit" fallback so a grant that can't be applied right now banks a credit.
+- **Offers:** a bundle's `grant` overrides `amount`, so the currency in the bundle is silently lost. Either apply both, or document it and assert on it.
+- **Rounds "wins":** this counts the round's top scorer. Games with a team-win or survival record need a separate stat; document it.
