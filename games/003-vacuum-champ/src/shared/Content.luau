@@ -201,6 +201,28 @@ Content.Toasts = {
 	NewCard = "New card: %s!", -- %s = card name
 	DupeCard = "Duplicate! +%d Popcorn", -- %d = Popcorn
 	StreakUp = "Win streak x%d!", -- %d = streak
+	EjectSaved = "Self-Eject saved for your next bin!",
+}
+
+-- Objective line under the timer, per phase (<= 40 chars).
+Content.Objective = {
+	Lobby = "Step in the ring for Fight Night!",
+	Bell1 = "Crank a glove. Lure him in!",
+	Bell2 = "Squeeze under chairs! Arm glove 2!",
+	Bell3 = "Go TINY! Mouse hole to glove 3!",
+	Binned = "Steer him! Wait for the latch!",
+	Out = "Dust Bunny: ping gloves for your team!",
+}
+
+-- Server-wide feed lines (kit-style {name} placeholders, use Content.format / Kit Content.format; <= 40 chars).
+-- {name} = player name (truncated to 12 chars + "…"); {n} = knockdowns landed; {need} = knockdowns needed.
+Content.Feed = {
+	Binned = "{name} got BINNED!",
+	Rescued = "{name} popped the latch!",
+	RescuedClutch = "{name} made a CLUTCH rescue!",
+	Knockdown = "{name} lured him in! DOWN {n}/{need}!",
+	TeamWin = "NEW CHAMPIONS! The belt is yours!",
+	Emptied = "{name} got dusted into the trash!",
 }
 
 -- Ring announcer and ref (all original gags; <= 40 chars). Lists are picked at random.
