@@ -231,7 +231,11 @@ Content.Announcer = {
 -- Feed lines (kit {name} style; <= 40 chars). Merged into the kit Feed via Content.Kit.Feed.
 -- {name} = player name (truncated), {gun} = gun name, {amount} = formatted cash.
 local Feed = {
-	KO = "{name} landed the FINAL BLOW!",
+	FightStart = "DING DING! Knock out the champ!",
+	KO = "DOWN GOES NOZZLE! It's a K.O.!",
+	FinalBlow = "{name} landed the FINAL BLOW!",
+	EveryoneDown = "Everybody's on the rug! Get up!",
+	GunBought = "{name} unlocked the {gun}!",
 	Mvp = "{name} is the MVP!",
 	HotGun = "{name} grabbed a HOT GUN!",
 	NewGun = "{name} unlocked the {gun}!",
