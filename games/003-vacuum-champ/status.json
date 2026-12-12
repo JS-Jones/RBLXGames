@@ -1,14 +1,14 @@
 {
-  "phase": "preproduction",
+  "phase": "paused",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T15:56Z",
+  "updated": "2026-12-12T15:57Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Concept v2 'Blast the Vacuum Champ' OWNER-APPROVED (the owner is now available for approvals). Idea 7.0, plus 5 rater fixes adopted. Mesh pipeline proven: a numpy GLB uploads as a Model, is Approved, and loads as MeshParts with textures (design/mesh-pipeline.md).",
-  "next": "Phase 2 v2: GDD v2 (designer), style v2 with the gun ladder (Mix style) and the high-poly boss spec (art-director); then contract v2; build."
+  "now": "PAUSED by the owner (2026-12-12 ~16:00Z) at the start of Phase 2 v2. Concept v2 'Blast the Vacuum Champ' is owner-approved, the mesh pipeline is proven, and the overnight check task is disabled. The GDD v2 (designer) and style v2 (art-director) agents were stopped mid-work; any partial files are committed as WIP.",
+  "next": "On resume: re-run the game-designer (GDD v2) and art-director (style v2, high-poly boss + 10 Mix-style guns) briefs. Check any partial gdd.md/style.md first. Then contract v2 and the build. Re-enable trigger trig_01UhXRB7G83yUARJbUvaexLy only if the owner wants overnight runs."
 }

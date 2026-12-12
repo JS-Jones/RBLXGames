@@ -8,3 +8,4 @@
 - 2026-12-12 11:25Z Saved v11: M1 server+client+world integrated; 15/15 tests; renders.
 - 2026-12-12 15:52Z Owner hated v1 (Saved v11) and asked for a complete redesign as a shooter. QA round 1 (v1) is archived.
 - 2026-12-12 15:56Z Owner approved concept v2 in chat. Gun style: Mix (owner). Mesh spike OK: asset 139455046610966.
+- 2026-12-12 15:57Z Owner said 'Pause'. Stopped the agents; disabled the overnight check task.
