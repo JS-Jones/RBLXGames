@@ -10,7 +10,7 @@
 - **Twist as a rule:** AGGRO = DAMAGE. He hunts whoever dealt the most damage in the last 8 s (red marker). Fire more
   = more Cash and more danger; go quiet to shed him, or tank him so friends hit his Back Vent.
 - **Bonus:** Hot Gun drops (M2): a gold case every 45-60 s, first touch = gun +2 tiers for 20 s.
-- **Threats:** M1 Haymaker (1.3 s tell, red wedge 90° x 16, one-shot), Suction (0.8 s tell, blue cone 40 x 30, pulled 11 studs/s,
+- **Threats:** M1 Haymaker (1.3 s tell, red wedge 90° x 16, one-shot), Suction (0.8 s tell, blue trapezoid 13→30 wide x 40 long, pulled 11 studs/s,
   reach the nozzle = BAGGED/one-shot), Canvas Slam (1.0 s, red disc Ø24 one-shot + shockwave ring: jump or ragdoll).
   M2 adds Jab, Gallop Charge (one-shot), Uppercut, Dust Bunny Barrage, Peek-a-Boo Guard, Second Wind at 30% HP.
   Fair: decal = hitbox, dodger-favoured hits, no chains on ragdolls, one one-shot live at a time.
@@ -23,7 +23,7 @@
   Lives off; Collection off; Podium on; Boards/Robux/Offers/Events(paid FEVER)/Stations(Heavy Bags)/Daily/Milestones M2.
 - **Guns:** Pop Pistol free (25 DPS) → Jab Revolver $2K → Combo SMG $7.5K → Knockdown Pump $22.5K → Southpaw Rifle
   $65K → Straight Right $165K → Bell Ringer $450K → Uppercut Launcher $1.1M → Flurry $2.7M → Title Belt Cannon $7.5M
-  (5,000 DPS). ~1.8x DPS per step; first new gun ~2 min, whole ladder ~3.5 h. Realistic shapes early, sci-fi late.
+  (5,000 DPS). ~1.8x DPS per step; first new gun ~2 min, whole ladder ~3.5 h. Realistic shapes early, sci-fi late. Bought in ladder order.
 - **M1 (core) vs M2 (rest):** M1 = 3 attacks, GASSED, aggro, weak spots, ragdoll/KO/respawn, Corner, 3 guns + GUNS
   shop, damage = Cash, KO payout/MVP/Final Blow, clock + Results, HUD, mobile FIRE + aim assist, onboarding.
   M2 = guns 4-10, Hot Gun, 4 more moves + Guard + Second Wind + Stagger, skins/trails, boards, Daily, Goals, Invites,

@@ -92,7 +92,7 @@ respawn-protected, not AFK, not in a new player's first 60 s (§13).
 | Move | Tag | Tell | Hit area (= the decal) | Effect |
 |---|---|---|---|---|
 | **Haymaker** | M1 | rears up, glove glows RED, wind-up roar, **1.3 s**; tracks the target ≤ 60°/s for 0.6 s, then the red wedge LOCKS (0.7 s to escape) | wedge 90°, radius 16 from his front (floor-head line) | **KO'd** |
-| **Suction** | M1 | drops the floor head, LEDs go blue + whine, **0.8 s**; blue cone decal | cone from the floor head, 40 long x 30 wide at the end | pulls you toward the floor head at **11 studs/s for 2.5 s** (you walk 16: run out sideways or away). Reach 5 studs of the floor head = **BAGGED** (KO'd, you tumble in his clear bin until respawn) |
+| **Suction** | M1 | drops the floor head, LEDs go blue + whine, **0.8 s**; blue trapezoid decal | trapezoid from the floor head (rev 4): 13 wide at the nozzle, 30 wide at the end, 40 long | pulls you toward the floor head at **11 studs/s for 2.5 s** (you walk 16: run out sideways or away). Reach 5 studs of the floor head = **BAGGED** (KO'd, you tumble in his clear bin until respawn) |
 | **Canvas Slam** | M1 | rears up with both gloves high, **1.0 s**; solid red disc + thin cream outer ring | disc Ø24 (r 12) centred 5 studs ahead of his front = **KO'd**; then a 2-stud-high cream shockwave ring rolls from r 12 to 60 at 30 studs/s | ring hit while grounded = **ragdoll 2.0 s**, knockback 25. **JUMP it** (jump button) |
 | **Jab** | M2 | rear-up, glove flashes white, **0.6 s**; red lane | lane 3 wide (glove) x 18 long from the glove | ragdoll 1.2 s, knockback 25 |
 | **Gallop Charge** | M2 | paws the rug, **1.0 s**; red lane decal | lane 15 wide (his width) x 70 long, 50 studs/s | **KO'd**; then he SKIDS 2 s (no attacks, back exposed) |
@@ -148,7 +148,8 @@ clear lane → Gallop Charge (combo opener only) · (M2) 2+ players > 35 away �
 - **Timeout (the 4:00 bell):** "THE CHAMP RETAINS!", no pool; live Cash is kept. Nobody else loses anything.
 - **Expected earning** E ≈ **40 x bestDPS per minute** (QA checks within ±25%). The ladder prices (§8) use E.
 
-## 8. The gun ladder (Mix: realistic shapes early, sci-fi late; no real makes or models; all earnable)
+## 8. The gun ladder (Mix: realistic shapes early, sci-fi late; no real makes or models; all earnable). This table is the single
+source of truth for gun names and prices; the boss attack keeps the name Haymaker, the gun is the Knockdown Pump
 All guns: hold to fire (desktop LMB, mobile FIRE button, gamepad RT). Hitscan from the camera crosshair unless noted;
 range 160. Server checks (§12.3). Your equipped gun shows on your avatar; tracer colour and thickness grow with tier.
 | # | Name | Silhouette | Damage | Rate /s | DPS | Spread / projectile | Price | Time to earn |
@@ -163,7 +164,8 @@ range 160. Server checks (§12.3). Your equipped gun shows on your avatar; trace
 | 8 | **Uppercut Launcher** | spring-glove rocket launcher | 1,000 | 1.5 | 1,500 | projectile 120 studs/s, splash r 6 (weak spot in splash counts) | $1.1M | ~32 min |
 | 9 | **Flurry** | triple-barrel gold minigun | 135 | 20 | 2,700 | 4°; 0.8 s spin-up; walk -20% while firing | $2.7M | ~45 min |
 | 10 | **Title Belt Cannon** | gold championship-belt cannon | 500 | 10 | 5,000 | thick beam, screen shake | $7.5M | ~70 min |
-Each step is ~1.8x DPS; time to earn = price / E of the previous gun. Whole ladder ≈ 3.5 h. Buying auto-equips. You can
+Each step is ~1.8x DPS; time to earn = price / E of the previous gun. Whole ladder ≈ 3.5 h. **Guns are bought in ladder order** (rev 4): only the next unowned gun is buyable; later ones
+show LOCKED. Buying auto-equips. You can
 equip any owned gun (GUNS panel). Buying works anywhere from the HUD (no walking away from the fight) and at the Rack.
 
 ### 8.1 Hot Gun drops (M2; the variable reward)
