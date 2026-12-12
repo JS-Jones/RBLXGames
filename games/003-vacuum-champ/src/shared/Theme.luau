@@ -325,24 +325,24 @@ Theme.NozzleMesh = {
 	Fallback = { Skin = P.ChampSkin, Glove = P.FightRed, Gunmetal = rgb(74, 76, 84), Bin = P.BinClear, Wand = P.Chrome, Accent = P.Copper },
 	-- Code-made glow parts welded onto the mesh (Neon). Positions are in style.md.
 	ToothGlow = { Color = P.ChampGold, Size = 0.4, LightRange = 6, LightBrightness = 2, Pulse = 1.2 },
-	VentGlow = { Color = P.ChampGold, IdleTransparency = 1, GassedTransparency = 0.15, Pulse = 2.5 },
+	VentGlow = { Color = P.ChampGold, IdleTransparency = 0.6, GassedTransparency = 0.15, Pulse = 2.5 },
 	Leds = { Idle = rgb(255, 250, 235), Suction = P.SuctionBlue, Size = Vector3.new(0.76, 0.32, 0.16) },
 	-- Tells tint the glove node with a Highlight (texture keeps its look underneath)
 	GloveTell = { FillColor = P.FightRed, FillTransparency = 0.35, OutlineColor = rgb(255, 230, 200), OutlineTransparency = 0.2 },
 	Flinch = { YawDeg = 3, HeadSnapDeg = 8, Time = 0.12, TierBonus = 0.12 }, -- x (1 + TierBonus * (tier - 1))
 }
 
--- v2 guns (style.md "The 10 guns"). Tracer/Muzzle colours avoid FightRed and SuctionBlue (threat-only).
+-- v2 guns (style.md "The 10 guns"; names/tiers = GDD §8, index = tier). Tracer/Muzzle colours avoid FightRed and SuctionBlue (threat-only).
 -- Width/Light grow with tier; Shake only for tiers 7-10.
 local function gun(name, tracer, muzzle, width, light, shake)
 	return { Name = name, Tracer = tracer, Muzzle = muzzle, TracerWidth = width, MuzzleLight = light, Shake = shake }
 end
 Theme.Guns = {
 	gun("Pop Pistol", rgb(255, 236, 170), rgb(255, 214, 140), 0.08, 1.0, 0),
-	gun("Static Jab", rgb(205, 180, 255), rgb(236, 222, 255), 0.10, 1.3, 0),
-	gun("Fizz Rattler", rgb(170, 255, 120), rgb(214, 255, 170), 0.10, 1.3, 0),
-	gun("Haymaker", rgb(255, 150, 60), rgb(255, 200, 120), 0.14, 1.8, 0),
-	gun("Ice Jab", rgb(170, 255, 235), rgb(225, 255, 250), 0.14, 1.8, 0),
+	gun("Jab Revolver", rgb(205, 180, 255), rgb(236, 222, 255), 0.10, 1.3, 0),
+	gun("Combo SMG", rgb(170, 255, 120), rgb(214, 255, 170), 0.10, 1.3, 0),
+	gun("Knockdown Pump", rgb(255, 150, 60), rgb(255, 200, 120), 0.14, 1.8, 0),
+	gun("Southpaw Rifle", rgb(170, 255, 235), rgb(225, 255, 250), 0.14, 1.8, 0),
 	gun("Straight Right", rgb(255, 90, 200), rgb(255, 210, 240), 0.22, 2.4, 0),
 	gun("Bell Ringer", rgb(180, 120, 255), rgb(255, 214, 90), 0.26, 2.8, 0.15),
 	gun("Uppercut Launcher", rgb(255, 170, 50), rgb(255, 230, 150), 0.34, 3.2, 0.3),
@@ -370,7 +370,7 @@ Theme.Fx = {
 	HotGun = { Case = P.Chrome, Trim = P.ChampGold, TrimMaterial = Enum.Material.Neon, Beam = P.ChampGold, BeamHeight = 60, Flame = rgb(255, 120, 40) },
 	Telegraph = {
 		Punch = { Color = P.FightRed, Start = 0.75, End = 0.25, Outline = rgb(255, 230, 200) },
-		Slam = { Color = P.FightRed, Start = 0.75, End = 0.2, Outline = rgb(255, 230, 200) },
+		Slam = { Color = P.FightRed, Start = 0.75, End = 0.2, Outline = rgb(255, 230, 200), OuterRing = P.Cream, RingWidth = 0.6, Shockwave = P.Cream, ShockwaveSize = 36 },
 		Suction = { Color = P.SuctionBlue, Start = 0.8, End = 0.45, Outline = rgb(220, 240, 255) },
 		Material = Enum.Material.Neon,
 		Height = 0.12,
