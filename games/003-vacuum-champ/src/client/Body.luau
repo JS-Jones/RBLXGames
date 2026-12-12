@@ -1,13 +1,14 @@
 --!strict
 --[[
-	Body: applies the server's ragdoll / knock / shove / pull to the OWN character (adv. 1; contract §3.3, §5). The
-	server never takes network ownership: it sets attributes and keeps the authoritative timers; this client moves.
+	Body: applies the server's ragdoll / knockback / suction pull to the OWN character (adv. 1; contract §5.5, §6.4).
+	The server never takes network ownership: it sets attributes and keeps the authoritative timers; this client moves.
 	- Ragdoll (until, server time) + Knock (Vector3 velocity): Humanoid -> Physics, every assembly gets the knock
 	  velocity once per hit, kept in Physics until the time is up, then GettingUp. (The server swaps Motor6Ds for the
-	  pre-built BallSockets.)
-	- Shove (Vector3 velocity) until ShoveEnds; Pull (Vector3 target) at PullSpeed until PullEnds: a planar
-	  LinearVelocity on the root = your own walking + the shove + the pull, so you can still run (Normal pull 10 < 16).
-	Body.Start()   Body.active(): boolean (ragdolled, pulled or shoved right now)
+	  pre-built BallSockets.) Emits "Bonked" (Onboarding: the rookie "BONKED!" line; Fx: shake).
+	- Pull (Vector3 floor-head point) at PullSpeed (11) until PullEnds: a planar LinearVelocity on the root = your own
+	  walking + the pull, so you can still run out sideways (walk 16 > pull 11). Emits "Pulled" once per pull.
+	- Bagged: nothing here (the server anchors the root; BossView pivots the avatar into the bin).
+	Body.Start()   Body.active(): boolean (ragdolled or pulled right now)
 ]]
 
 local RunService = game:GetService("RunService")
@@ -36,10 +37,10 @@ local function setup(ch: Model)
 		return
 	end
 	local att = Instance.new("Attachment")
-	att.Name = "VCBodyAtt"
+	att.Name = "KOVBodyAtt"
 	att.Parent = hrp
 	local v = Instance.new("LinearVelocity")
-	v.Name = "VCBodyVel"
+	v.Name = "KOVBodyVel"
 	v.Attachment0 = att
 	v.RelativeTo = Enum.ActuatorRelativeTo.World
 	v.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
@@ -102,19 +103,14 @@ local function step()
 		end
 	end
 	local add = Vector3.zero
-	local shoveEnds = tonumber(player:GetAttribute("ShoveEnds")) or 0
-	local shove = player:GetAttribute("Shove")
-	if shoveEnds > now and typeof(shove) == "Vector3" then
-		add += Vector3.new(shove.X, 0, shove.Z)
-	end
 	local pullEnds = tonumber(player:GetAttribute("PullEnds")) or 0
 	local pull = player:GetAttribute("Pull")
 	local pulled = false
-	if pullEnds > now and typeof(pull) == "Vector3" and not Ctx.binned() then
+	if pullEnds > now and typeof(pull) == "Vector3" and not Ctx.bagged() then
 		local d = Vector3.new(pull.X - hrp.Position.X, 0, pull.Z - hrp.Position.Z)
 		if d.Magnitude > 0.5 then
 			pulled = true
-			add += d.Unit * (tonumber(player:GetAttribute("PullSpeed")) or 10)
+			add += d.Unit * (tonumber(player:GetAttribute("PullSpeed")) or 11)
 		end
 	end
 	local v = lv

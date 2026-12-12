@@ -1,17 +1,21 @@
 --!strict
 --[[
-	Onboarding: the first 60 seconds (GDD §18; ui-engineer).
-	- Intro card on join: the title + 3 lines (0.6 s apart), skippable (tap / click / any key), gone after 9 s (<= 15 s).
-	  M1 shows it once per session; M2 reads the saved tutorial flag.
-	- One-time tips (Content.Tips, once per session in M1): from the server's GameEvent "tip" and from the client's
-	  own triggers (first rear-up, suction, GASSED, crank, armed, binned, friend binned, shrink, sniff), one at a time.
-	- The crank arrow: a gold beam from you to the idle glove crank (first 40 s of your round) with a "CRANK"
-	  marker; once ARMED, the beam and a "LURE HERE" marker point at the strike zone; nothing once it's DENTED.
-	Onboarding.Start()
+	Onboarding: the first 60 s (ui-engineer; GDD §13).
+	- 0-5 s: the intro card over the live fight (3 lines ~0.6 s apart, skippable by a tap / key, gone by 8 s; first
+	  session only, else "Welcome back, <name>!"). A bouncing "JUMP IN!" marker over the Corner's ring edge while you
+	  are in the Corner during a fight.
+	- 5-20 s: leaving the Corner -> "HOLD to blast" tip (the FIRE button pulses until the first shot, Controls).
+	- Rookie window: first sight of each tell -> "RED = KO! Get out!" / "BLUE = SUCTION! Run sideways!" /
+	  "JUMP the shockwave ring!"; a one-shot that only bonks a rookie -> "BONKED! Next time it's a K.O.!".
+	- GASSED -> "He's GASSED! Shoot the glow! x3"; first time targeted -> "Top damage = his target!"; after ~25 s of
+	  firing without a CRIT -> "Gold tooth and back vent = CRIT!"; first KO'd -> "K.O.'d! Back in 5. Try again!".
+	- The next gun affordable -> "You can buy the Jab Revolver!" + the GUNS tip (the GUNS button pulses, Controls).
+	- A server `tip {id}` GameEvent shows Content.Tips[id] (once per session).
+	Tips are cards at 66 % height, one at a time (queue of 3), each id once per session.
+
+	Onboarding.Start()   Onboarding.tip(id)
 ]]
 
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -21,9 +25,8 @@ local Style = require(script.Parent.Style)
 local Onboarding = {}
 
 local Content = Ctx.Content
-local Theme = Ctx.Theme
-local UI = Theme.UI
-local C = Theme.Colors
+local UI = Ctx.Theme.UI
+local C = Ctx.Theme.Colors
 
 local shown: { [string]: boolean } = {}
 local queue: { string } = {}
@@ -34,6 +37,7 @@ local function showTip(id: string)
 	local text = Content.Tips[id]
 	local g = tipScreen
 	if not text or not g then
+		tipBusy = false
 		return
 	end
 	tipBusy = true
@@ -51,7 +55,7 @@ local function showTip(id: string)
 	cons.MaxSize = Vector2.new(640, 64)
 	cons.Parent = card
 	local bar = Instance.new("Frame")
-	bar.BackgroundColor3 = UI.CardRibbon
+	bar.BackgroundColor3 = if id == "Suction" then C.SuctionBlue elseif id == "Gassed" or id == "WeakSpot" or id == "CanBuy" then C.ChampGold else UI.CardRibbon
 	bar.BorderSizePixel = 0
 	bar.Size = UDim2.new(0, 10, 1, 0)
 	Style.corner(bar, UI.CardRadius)
@@ -95,13 +99,13 @@ function Onboarding.tip(id: string)
 end
 
 local function intro()
-	local g = Style.screen("VCIntro", 30, true)
+	local g = Style.screen("KOVIntro", 30, true)
 	local dim = Instance.new("TextButton")
 	dim.Name = "Backdrop"
 	dim.AutoButtonColor = false
 	dim.Text = ""
 	dim.BackgroundColor3 = C.Ink
-	dim.BackgroundTransparency = 0.25
+	dim.BackgroundTransparency = 0.35
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.Parent = g
 	local card = Instance.new("Frame")
@@ -113,8 +117,8 @@ local function intro()
 	Style.corner(card)
 	Style.stroke(card, UI.StrokeColor, UI.StrokeThickness)
 	local cons = Instance.new("UISizeConstraint")
-	cons.MinSize = Vector2.new(320, 220)
-	cons.MaxSize = Vector2.new(900, 560)
+	cons.MinSize = Vector2.new(300, 200)
+	cons.MaxSize = Vector2.new(900, 520)
 	cons.Parent = card
 	card.Parent = dim
 	local rib = Instance.new("Frame")
@@ -133,7 +137,7 @@ local function intro()
 		local l = Style.text(card, line, {
 			Size = UDim2.fromScale(0.9, 0.15),
 			Position = UDim2.fromScale(0.05, 0.28 + (i - 1) * 0.18),
-			TextColor3 = if i == 1 then C.FightRed elseif i == 3 then C.ChampGold else C.Text,
+			TextColor3 = if i == 1 then C.Cream elseif i == 2 then C.ChampGold else C.FightRed,
 			TextTransparency = 1,
 			TextStrokeTransparency = 1,
 		}, UI.Font)
@@ -145,20 +149,26 @@ local function intro()
 		TextColor3 = C.TextDim,
 	}, UI.FontBody)
 	local closed = false
+	local keyConn: RBXScriptConnection? = nil
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		if keyConn then
+			keyConn:Disconnect()
+		end
 		TweenService:Create(dim, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 		TweenService:Create(card, TweenInfo.new(0.3), { Position = UDim2.fromScale(0.5, 1.4) }):Play()
 		task.delay(0.35, function()
 			g:Destroy()
 		end)
+		Ctx.emit("IntroDone")
 	end
 	dim.Activated:Connect(close)
-	local keyConn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if not processed and input.UserInputType == Enum.UserInputType.Keyboard then
+	keyConn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local t = input.UserInputType
+		if not processed and (t == Enum.UserInputType.Keyboard or string.sub(t.Name, 1, 7) == "Gamepad") then
 			close()
 		end
 	end)
@@ -166,7 +176,7 @@ local function intro()
 		for i, l in lines do
 			task.wait(if i == 1 then 0.4 else 0.6)
 			if closed then
-				break
+				return
 			end
 			TweenService:Create(l, TweenInfo.new(0.25), { TextTransparency = 0, TextStrokeTransparency = 0.2 }):Play()
 			local sc = Instance.new("UIScale")
@@ -175,174 +185,168 @@ local function intro()
 			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			Ctx.sound("IntroLine", { volume = 0.6 })
 		end
-		task.wait(7)
+		task.wait(6)
 		close()
-		keyConn:Disconnect()
 	end)
-	local _ = Players
 end
 
--- the crank / zone arrow --------------------------------------------------------------------------------------------
-local function arrows(): () -> ()
-	local folder = Instance.new("Folder")
-	folder.Name = "VCGuide"
-	folder.Parent = workspace
-	local anchor = Instance.new("Part")
-	anchor.Name = "GuideTarget"
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.Transparency = 1
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Parent = folder
-	local a1 = Instance.new("Attachment")
-	a1.Parent = anchor
-	local beam = Instance.new("Beam")
-	beam.Name = "GuideBeam"
-	beam.Attachment1 = a1
-	beam.Color = ColorSequence.new(C.ChampGold)
-	beam.LightEmission = 0.8
-	beam.Width0 = 0.6
-	beam.Width1 = 1.4
-	beam.FaceCamera = true
-	beam.Segments = 12
-	beam.CurveSize0 = 6
-	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9),
-		NumberSequenceKeypoint.new(0.4, 0.35),
-		NumberSequenceKeypoint.new(1, 0.15),
-	})
-	beam.Enabled = false
-	beam.Parent = anchor
+-- the bouncing JUMP IN! marker over the Corner's ring edge -----------------------------------------------------------
+local function jumpInMarker(): BillboardGui?
+	local den = Ctx.den()
+	local corner = den and den:FindFirstChild("Corner")
+	local zone = corner and corner:FindFirstChild("Zone")
+	if not (zone and zone:IsA("BasePart")) then
+		return nil
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "KOVJumpIn"
+	att.WorldPosition = Vector3.new(zone.Position.X - zone.Size.X / 2 - 2, zone.Position.Y + 8, zone.Position.Z)
+	att.Parent = workspace.Terrain
 	local bb = Instance.new("BillboardGui")
-	bb.Name = "GuideTag"
-	bb.Size = UDim2.fromOffset(130, 44)
-	bb.StudsOffset = Vector3.new(0, 6, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 220
-	bb.Adornee = anchor
+	bb.LightInfluence = 0
+	bb.Size = UDim2.fromOffset(170, 70)
+	bb.Adornee = att
+	bb.MaxDistance = 200
 	bb.Enabled = false
-	bb.Parent = folder
-	local tag = Instance.new("TextLabel")
-	tag.Size = UDim2.fromScale(1, 1)
-	tag.BackgroundColor3 = C.ChampGold
-	tag.TextColor3 = C.Ink
-	tag.Font = UI.Font
-	tag.TextScaled = true
-	local cr = Instance.new("UICorner")
-	cr.CornerRadius = UDim.new(0, 6)
-	cr.Parent = tag
-	local st = Instance.new("UIStroke")
-	st.Color = C.Ink
-	st.Thickness = 3
-	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	st.Parent = tag
-	tag.Parent = bb
-	local myAtt: Attachment? = nil
-	local roundStartedAt = 0
-	local wasInRound = false
-	return function()
-		local inRound = Ctx.inRound()
-		if inRound and not wasInRound then
-			roundStartedAt = os.clock()
-			Onboarding.tip("FirstArrow")
+	local l = Instance.new("TextLabel")
+	l.BackgroundColor3 = C.ChampGold
+	l.BorderSizePixel = 0
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = UI.Font
+	l.TextScaled = true
+	l.TextColor3 = C.Ink
+	l.Text = string.split(Content.Signs.JumpIn, "\n")[1]
+	Style.corner(l, 8)
+	Style.stroke(l, C.Ink, 3)
+	l.Parent = bb
+	bb.Parent = Ctx.player:WaitForChild("PlayerGui")
+	task.spawn(function()
+		while bb.Parent do
+			local t = os.clock()
+			bb.StudsOffsetWorldSpace = Vector3.new(0, math.abs(math.sin(t * 4)) * 1.5, 0)
+			task.wait()
 		end
-		wasInRound = inRound
-		local den = Ctx.den()
-		local glove = den and den:FindFirstChild("Gloves")
-		glove = glove and glove:FindFirstChild("Glove1")
-		local targetPos: Vector3? = nil
-		local text = ""
-		local wantBeam = false
-		if inRound and glove then
-			local state = glove:GetAttribute("State")
-			if state == "armed" then
-				local zone = glove:FindFirstChild("Zone", true)
-				if zone and zone:IsA("BasePart") then
-					targetPos = zone.Position
-					text = Content.Hud.ArrowZone
-					wantBeam = Ctx.free()
-				end
-			elseif state == nil or state == "idle" then
-				local cp = glove:FindFirstChild("CrankPoint", true)
-				if cp and cp:IsA("BasePart") then
-					targetPos = cp.Position
-					text = Content.Hud.ArrowCrank
-					wantBeam = Ctx.free() and os.clock() - roundStartedAt < 40
-				end
-			end
-		end
-		if not targetPos then
-			bb.Enabled = false
-			beam.Enabled = false
-			return
-		end
-		anchor.CFrame = CFrame.new(targetPos + Vector3.new(0, 1, 0))
-		tag.Text = text
-		bb.Enabled = true
-		local hrp = Ctx.hrp()
-		if hrp and (not myAtt or myAtt.Parent ~= hrp) then
-			local att = Instance.new("Attachment")
-			att.Name = "VCGuideAtt"
-			att.Position = Vector3.new(0, -1, 0)
-			att.Parent = hrp
-			myAtt = att
-			beam.Attachment0 = att
-		end
-		local near = hrp ~= nil and (hrp.Position - targetPos).Magnitude < 8
-		beam.Enabled = wantBeam and hrp ~= nil and not near
-		tag.BackgroundColor3 = if text == Content.Hud.ArrowZone and (os.clock() % 0.6) < 0.3 then C.Cream else C.ChampGold
-	end
-end
-
--- client-side tip triggers that the server doesn't send
-local function friendBinnedWatch()
-	local function hook(p: Player)
-		if p == Ctx.player then
-			return
-		end
-		p:GetAttributeChangedSignal("Binned"):Connect(function()
-			if p:GetAttribute("Binned") == true and Ctx.free() then
-				Onboarding.tip("FirstFriendBinned")
-			end
-		end)
-	end
-	for _, p in Players:GetPlayers() do
-		hook(p)
-	end
-	Players.PlayerAdded:Connect(hook)
+	end)
+	return bb
 end
 
 function Onboarding.Start()
-	tipScreen = Style.screen("VCTips", 14, true)
-	Ctx.on("Tip", function(id: any)
+	tipScreen = Style.screen("KOVTips", 11, true)
+	local player = Ctx.player
+	local T = Content.Toasts
+
+	-- intro: first session (the server's Rookie / Grace attribute), else a welcome back
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < 4 and player:GetAttribute("Rookie") == nil and player:GetAttribute("Grace") == nil do
+			task.wait(0.2)
+		end
+		local rookieKnown = player:GetAttribute("Rookie") ~= nil or player:GetAttribute("Grace") ~= nil
+		if Ctx.rookie() or not rookieKnown then
+			intro()
+		else
+			Ctx.toast(string.format(Content.Intro.WelcomeBack, player.DisplayName), "gold")
+		end
+		if Ctx.playing() then
+			Ctx.toast(T.JoinedMid, "info")
+		end
+	end)
+
+	-- JUMP IN while in the Corner during a fight, until you've left it once
+	local leftOnce = false
+	task.spawn(function()
+		local marker: BillboardGui? = nil
+		while not leftOnce do
+			task.wait(0.3)
+			if not marker then
+				marker = jumpInMarker()
+			end
+			local inFight = Ctx.playing() and Ctx.inCorner()
+			if marker then
+				marker.Enabled = inFight
+			end
+			if inFight then
+				Onboarding.tip("JumpIn")
+			end
+		end
+		if marker then
+			marker:Destroy()
+		end
+	end)
+	player:GetAttributeChangedSignal("InCorner"):Connect(function()
+		if not Ctx.inCorner() and Ctx.playing() and not leftOnce then
+			leftOnce = true
+			Onboarding.tip("HoldFire")
+		end
+	end)
+
+	-- rookie window: first sight of each tell
+	local function teach(): boolean
+		return Ctx.rookie() or (player:GetAttribute("Rookie") == nil and player:GetAttribute("Grace") == nil)
+	end
+	Ctx.on("Tell", function(attack: any)
+		if not teach() then
+			return
+		end
+		if attack == "Haymaker" then
+			Onboarding.tip("Haymaker")
+		elseif attack == "Slam" then
+			Onboarding.tip("Slam")
+		elseif attack == "Suction" then
+			Onboarding.tip("Suction")
+		end
+	end)
+	Ctx.on("Shock", function()
+		if teach() then
+			Onboarding.tip("Slam")
+		end
+	end)
+	Ctx.on("GE:bonked", function()
+		Ctx.toast(T.RookieBonk, "bad")
+	end)
+	Ctx.on("GE:gassed", function()
+		Onboarding.tip("Gassed")
+	end)
+	Ctx.on("Targeted", function()
+		Onboarding.tip("Aggro")
+	end)
+	local firstKo = true
+	Ctx.on("GE:koPlayer", function(d: any)
+		if firstKo then
+			firstKo = false
+			local back = if type(d) == "table" then tonumber(d.back) or 0 else 0
+			local secs = math.max(1, math.ceil(back - Ctx.now()))
+			Ctx.toast(string.format(T.KOdHint, secs), "bad")
+			Onboarding.tip("FirstKOd")
+		end
+	end)
+	Ctx.on("GE:tip", function(d: any)
+		local id = if type(d) == "table" then d.id else nil
 		if type(id) == "string" then
 			Onboarding.tip(id)
 		end
 	end)
-	task.delay(1, function()
-		local ok, err = pcall(intro)
-		if not ok then
-			Ctx.warnOnce("Intro", err)
+	-- weak spots: after ~25 s of firing without a CRIT
+	local hits, crit = 0, false
+	Ctx.on("Hit", function(_box: any, kind: any)
+		hits += 1
+		if kind ~= "hit" then
+			crit = true
+		elseif not crit and hits >= 40 then
+			Onboarding.tip("WeakSpot")
 		end
 	end)
-	pcall(friendBinnedWatch)
-	local okA, stepA = pcall(arrows)
-	if okA then
-		local acc = 0
-		RunService.Heartbeat:Connect(function(dt: number)
-			acc += dt
-			if acc < 0.1 then
-				return
-			end
-			acc = 0
-			local ok, err = pcall(stepA)
-			if not ok then
-				Ctx.warnOnce("Onboarding.arrows", err)
-			end
-		end)
-	end
+	-- the next gun
+	local toldTier = 0
+	Ctx.on("CanBuy", function(tier: any)
+		local t = tonumber(tier) or 0
+		if t > toldTier then
+			toldTier = t
+			Ctx.toast(string.format(T.CanBuy, Ctx.gunName(t)), "gold")
+			Onboarding.tip("CanBuy")
+		end
+	end)
 end
 
 return Onboarding

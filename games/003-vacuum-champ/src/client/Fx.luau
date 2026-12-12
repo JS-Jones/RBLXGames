@@ -1,23 +1,27 @@
 --!strict
 --[[
-	Fx: the feedback layer (ui-engineer). Turns GameEvent kinds (contract §4), Nozzle state changes and body hits into
-	juice: stamps (style.md: tilted Bangers slabs, red = bad, gold = good), floating numbers, flashes, camera shake,
-	FOV kicks, the staged SHRINK moment (GDD §10.2), the knockdown ref count, announcer lines and sounds.
+	Fx: the feedback layer (ui-engineer). Turns GameEvent kinds (contract §4), boss state changes, tells and impacts
+	into juice: stamps (style.md: tilted Bangers slabs, red = bad, gold = good), flashes, camera shake, FOV kicks,
+	the KO coin burst from his bin, the FINAL BLOW / MVP banners, announcer lines (Content.Announcer) and sounds.
 	All words from Content; every sound through Sfx (silent until AudioIds has ids).
+	Every GameEvent is re-emitted on the Ctx bus as "GE:<kind>" (Onboarding and others listen there).
 
-	Fx.Start()                      listens to GameEvent and the Ctx bus
+	Fx.Start()                      listens to GameEvent, KitPhase and the Ctx bus
 	Fx.stamp(text, good, seconds?)  a stamp slab (one at a time; a new one replaces the old)
 	Fx.say(list)                    a random announcer line from a Content.Announcer list (throttled)
-	Fx.shrink(size)                 the staged shrink (deduped: the event and the Size attribute may both fire)
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)
+local HudMath = require(script.Parent.HudMath)
 
 local Fx = {}
+
+type Map = { [string]: any }
 
 local Content = Ctx.Content
 local Theme = Ctx.Theme
@@ -27,34 +31,9 @@ local C = Theme.Colors
 local stampScreen: ScreenGui? = nil
 local currentStamp: Frame? = nil
 local lastSay = 0
-local lastShrink = 0
-local refOverlay: Frame? = nil
 local rng = Random.new()
-
-local function fx(): any
-	return Ctx.kit.fx
-end
-
-local function shake(a: number, s: number)
-	local f = fx()
-	if f and not Ctx.reducedMotion() then
-		f.shake(a, s)
-	end
-end
-
-local function flash(color: Color3, s: number)
-	local f = fx()
-	if f then
-		f.flash(color, s)
-	end
-end
-
-local function toast(text: string, kind: string?)
-	local f = fx()
-	if f then
-		f.toast(text, kind or "info")
-	end
-end
+local lastOwned = 1
+local startedAt = os.clock()
 
 local function fovKick(add: number, hold: number)
 	local cam = workspace.CurrentCamera
@@ -62,9 +41,9 @@ local function fovKick(add: number, hold: number)
 		return
 	end
 	local base = 70
-	TweenService:Create(cam, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base + add }):Play()
+	TweenService:Create(cam, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base + add }):Play()
 	task.delay(hold, function()
-		TweenService:Create(cam, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { FieldOfView = base }):Play()
+		TweenService:Create(cam, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { FieldOfView = base }):Play()
 	end)
 end
 
@@ -82,8 +61,8 @@ function Fx.stamp(text: string, good: boolean, seconds: number?)
 		Size = UDim2.fromScale(0.5, 0.15),
 	})
 	local cons = Instance.new("UISizeConstraint")
-	cons.MinSize = Vector2.new(280, 70)
-	cons.MaxSize = Vector2.new(900, 160)
+	cons.MinSize = Vector2.new(260, 64)
+	cons.MaxSize = Vector2.new(900, 150)
 	cons.Parent = slab
 	local sc = Instance.new("UIScale")
 	sc.Scale = UI.PopScale
@@ -91,24 +70,25 @@ function Fx.stamp(text: string, good: boolean, seconds: number?)
 	currentStamp = slab
 	TweenService:Create(sc, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(seconds or 1.3, function()
-		if slab.Parent then
-			TweenService:Create(sc, TweenInfo.new(0.25), { Scale = 0.6 }):Play()
-			TweenService:Create(slab, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-			local l = slab:FindFirstChild("Label") :: TextLabel?
-			if l then
-				TweenService:Create(l, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-			end
-			local st = slab:FindFirstChildOfClass("UIStroke")
-			if st then
-				TweenService:Create(st, TweenInfo.new(0.25), { Transparency = 1 }):Play()
-			end
-			task.delay(0.3, function()
-				slab:Destroy()
-				if currentStamp == slab then
-					currentStamp = nil
-				end
-			end)
+		if not slab.Parent then
+			return
 		end
+		TweenService:Create(sc, TweenInfo.new(0.25), { Scale = 0.6 }):Play()
+		TweenService:Create(slab, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+		local l = slab:FindFirstChild("Label") :: TextLabel?
+		if l then
+			TweenService:Create(l, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+		end
+		local st = slab:FindFirstChildOfClass("UIStroke")
+		if st then
+			TweenService:Create(st, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+		end
+		task.delay(0.3, function()
+			slab:Destroy()
+			if currentStamp == slab then
+				currentStamp = nil
+			end
+		end)
 	end)
 end
 
@@ -120,425 +100,323 @@ function Fx.say(list: { string }?, force: boolean?)
 		return
 	end
 	lastSay = os.clock()
-	toast(list[rng:NextInteger(1, #list)], "info")
+	Ctx.toast(list[rng:NextInteger(1, #list)], "info")
 end
 
-local function lightPulse()
-	local p = Theme.Lighting.Knockdown
-	local cc = Lighting:FindFirstChild("VCPulse")
-	if not cc then
-		local n = Instance.new("ColorCorrectionEffect")
-		n.Name = "VCPulse"
-		n.Parent = Lighting
-		cc = n
+local function lightPulse(spec: Map?)
+	if not spec or Ctx.reducedMotion() then
+		return
 	end
-	local e = cc :: ColorCorrectionEffect
-	e.Brightness = p.ColorCorrection.Brightness
-	e.Saturation = p.ColorCorrection.Saturation
-	task.delay(p.Hold or 0.12, function()
-		TweenService:Create(e, TweenInfo.new(p.Tween or 0.4), { Brightness = 0, Saturation = 0 }):Play()
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "KOVPulse"
+	cc.Parent = Lighting
+	local props = spec.ColorCorrection or {}
+	for k, v in props do
+		(cc :: any)[k] = v
+	end
+	task.delay(spec.Hold or 0.1, function()
+		local tw = TweenService:Create(cc, TweenInfo.new(spec.Tween or 0.4), { Brightness = 0, Saturation = 0 })
+		tw.Completed:Once(function()
+			cc:Destroy()
+		end)
+		tw:Play()
 	end)
 end
 
--- the ref's striped count overlay: "1... 2... 3..."
-local function refCount()
-	local g = stampScreen
-	if not g then
+local function playerName(v: any): string
+	if type(v) == "number" then
+		local p = Players:GetPlayerByUserId(v)
+		return if p then p.DisplayName else ""
+	end
+	return if type(v) == "string" then v else ""
+end
+
+-- the KO cash burst: gold coins spray out of his bin and fly to the screen (client visuals; the server pays)
+local function coinBurst()
+	local boss = Ctx.boss
+	if not (boss and boss.pivot) then
 		return
 	end
-	if refOverlay then
-		refOverlay:Destroy()
+	local folder = workspace:FindFirstChild("KOVClient")
+	if not folder then
+		return
 	end
-	local f = Instance.new("Frame")
-	f.Name = "RefCount"
-	f.AnchorPoint = Vector2.new(0.5, 0)
-	f.Position = UDim2.fromScale(0.5, 0.52)
-	f.Size = UDim2.fromScale(0.22, 0.09)
-	f.BackgroundColor3 = Color3.new(1, 1, 1)
-	f.BorderSizePixel = 0
-	Style.corner(f, UI.CardRadius)
-	Style.stroke(f, C.Ink, UI.StrokeThickness)
-	local cons = Instance.new("UISizeConstraint")
-	cons.MinSize = Vector2.new(180, 48)
-	cons.MaxSize = Vector2.new(420, 90)
-	cons.Parent = f
-	-- referee stripes (hard-stop gradient, black / white)
-	local grad = Instance.new("UIGradient")
-	local kp = {}
-	local n = 8
-	for i = 0, n - 1 do
-		local a, b = i / n, (i + 1) / n
-		local col = if i % 2 == 0 then C.Ink else Color3.new(1, 1, 1)
-		table.insert(kp, ColorSequenceKeypoint.new(a, col))
-		table.insert(kp, ColorSequenceKeypoint.new(math.max(a, b - 0.001), col))
-	end
-	grad.Color = ColorSequence.new(kp)
-	grad.Parent = f
-	local label = Style.text(f, "", {
-		Size = UDim2.fromScale(0.9, 0.9),
-		Position = UDim2.fromScale(0.05, 0.05),
-		TextColor3 = C.ChampGold,
-		TextStrokeTransparency = 0,
-	}, UI.Font)
-	f.Parent = g
-	refOverlay = f
-	local lines = Content.Announcer.RefCount
-	task.spawn(function()
-		for i, line in lines do
-			if f.Parent == nil then
-				return
+	local origin = (boss.pivot :: CFrame) * Vector3.new(0, 10, -3)
+	local CF = Theme.Fx.Coin
+	local M = Ctx.models()
+	local hrp = Ctx.hrp()
+	local n = if Ctx.reducedMotion() then 16 else math.min(CF.Count or 60, 48)
+	for i = 1, n do
+		local coin: BasePart? = nil
+		if M and M.Coin then
+			local ok, res = pcall(M.Coin)
+			if ok and typeof(res) == "Instance" then
+				if res:IsA("BasePart") then
+					coin = res
+				elseif res:IsA("Model") and res.PrimaryPart then
+					coin = res.PrimaryPart
+					res.Parent = folder
+				end
 			end
-			label.Text = line
-			local sc = Instance.new("UIScale")
-			sc.Scale = 1.4
-			sc.Parent = label
-			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-			Ctx.sound("RefCount", { volume = 0.6, pitch = 1 + i * 0.05 })
-			task.wait(1.1)
-			sc:Destroy()
 		end
-		task.wait(0.6)
-		f:Destroy()
-	end)
-end
-
-function Fx.shrink(size: string?)
-	if os.clock() - lastShrink < 3 then
-		return
-	end
-	lastShrink = os.clock()
-	local p = Theme.Lighting.Shrink
-	Fx.stamp(Content.Stamps.Shrink, false, 1.6)
-	fovKick(p.FovAdd or 10, p.FovTime or 1.5)
-	flash(p.Vignette or C.Ink, 0.6)
-	shake(0.5, 0.6)
-	Ctx.sound("Shrink", { volume = 0.8, pitch = 0.8 })
-	local Sfx = Ctx.SfxModule
-	if Sfx then
-		pcall(Sfx.SetMusic, { speed = 0.82, fade = 0.3 })
-		task.delay(1.6, function()
-			pcall(Sfx.SetMusic, { speed = 1, fade = 0.8 })
+		if not coin then
+			local p = Instance.new("Part")
+			p.Shape = Enum.PartType.Cylinder
+			p.Size = Vector3.new(CF.Size.Y, CF.Size.X, CF.Size.Z)
+			p.Color = CF.Color
+			p.Material = CF.Material
+			coin = p
+		end
+		local c = coin :: BasePart
+		c.Anchored = true
+		c.CanCollide = false
+		c.CanQuery = false
+		c.CanTouch = false
+		if c.Parent == nil then
+			c.Parent = folder
+		end
+		local ang = rng:NextNumber(0, math.pi * 2)
+		local speed = rng:NextNumber(25, 40)
+		local up = math.rad(rng:NextNumber(30, 50))
+		local vel = Vector3.new(math.cos(ang) * math.cos(up), math.sin(up), math.sin(ang) * math.cos(up)) * speed
+		local start = os.clock() + i * 0.01
+		task.spawn(function()
+			local pos = origin
+			local spin = rng:NextNumber(4, 10)
+			while c.Parent do
+				local t = os.clock() - start
+				if t > 1.6 then
+					break
+				end
+				local dt = 1 / 60
+				if t > 0.7 and hrp and hrp.Parent then
+					-- magnet to the local player
+					pos = pos:Lerp(hrp.Position + Vector3.new(0, 2, 0), 0.12)
+				else
+					vel += Vector3.new(0, -workspace.Gravity * 0.5 * dt, 0)
+					pos += vel * dt
+					if pos.Y < 0.4 then
+						pos = Vector3.new(pos.X, 0.4, pos.Z)
+						vel = Vector3.new(vel.X * 0.5, math.abs(vel.Y) * 0.35, vel.Z * 0.5)
+					end
+				end
+				c.CFrame = CFrame.new(pos) * CFrame.Angles(t * spin, 0, math.pi / 2)
+				task.wait()
+			end
+			local model = c.Parent
+			if model and model:IsA("Model") then
+				model:Destroy()
+			else
+				c:Destroy()
+			end
 		end)
 	end
-	Ctx.emit("Tip", "FirstShrink")
-	local _ = size
-end
-
--- Hud.setObjective, set on Ctx by App (avoids a require cycle)
-local function setObjective(text: string?)
-	local fn = Ctx.setObjective
-	if fn then
-		pcall(fn, text)
-	end
-end
-
--- GameEvent kinds --------------------------------------------------------------------------------------------------
-local handlers: { [string]: (any) -> () } = {}
-
-handlers.pop = function(d: any)
-	local key = type(d) == "table" and tostring(d.key) or ""
-	local pts = type(d) == "table" and tonumber(d.pts) or 0
-	local f = fx()
-	if not f then
-		return
-	end
-	local tpl = Content.Pops[key]
-	if key == "Kernel" then
-		local hrp = Ctx.hrp()
-		if hrp then
-			f.float(hrp.Position + Vector3.new(0, 3, 0), string.format(tpl or "+%d", pts), C.ChampGold)
-		end
-		Ctx.sound("Kernel", { volume = 0.4, pitch = 0.9 + rng:NextNumber() * 0.3 })
-		return
-	end
-	local text = if tpl then (if string.find(tpl, "%%d") then string.format(tpl, pts) else tpl) else ("+" .. pts)
-	local cam = workspace.CurrentCamera
-	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	f.floatScreen(Vector2.new(vp.X / 2, vp.Y * 0.5), text, if pts >= 0 then C.ChampGold else C.FightRed, 36)
-	Ctx.sound("Score", { volume = 0.5 })
-end
-
-handlers.stamp = function(d: any)
-	local id = type(d) == "table" and tostring(d.id) or ""
-	local text = Content.Stamps[id]
-	if text then
-		local good = id == "Knockdown" or id == "NewChampion" or id == "Slipped" or id == "Bell" or id == "Gassed"
-		Fx.stamp(text, good)
-	end
-end
-
-handlers.tip = function(d: any)
-	local id = type(d) == "table" and d.id
-	if type(id) == "string" then
-		Ctx.emit("Tip", id)
-	end
-end
-
-handlers.slip = function()
-	Fx.stamp(Content.Stamps.Slipped, true, 1)
-	fovKick(6, 0.25)
-	Ctx.sound("Slip", { volume = 0.7 })
-	Fx.say(Content.Announcer.Slip)
-end
-
-handlers.binned = function()
-	Fx.stamp(Content.Stamps.Binned, false, 1.4)
-	flash(C.SuctionBlue, 0.4)
-	shake(0.9, 0.4)
-	Ctx.sound("Binned", { volume = 0.8 })
-	Ctx.emit("Tip", "FirstBinned")
-end
-
-handlers.freed = function(d: any)
-	local by = type(d) == "table" and d.by
-	local name: string? = nil
-	if type(by) == "number" then
-		local p = game:GetService("Players"):GetPlayerByUserId(by)
-		name = p and p.DisplayName
-	elseif type(by) == "string" then
-		name = by
-	end
-	if name and name ~= Ctx.player.DisplayName then
-		toast(string.format(Content.Toasts.FreedBy, Ctx.Format.name(name, 12)), "good")
-	else
-		toast(Content.Toasts.Freed, "good")
-	end
-	flash(C.ChampGold, 0.3)
-	Ctx.sound("Freed", { volume = 0.7 })
-end
-
-handlers.emptied = function()
-	toast(Content.Toasts.Emptied, "bad")
-	flash(C.Ink, 0.5)
-	Ctx.sound("Emptied", { volume = 0.8 })
-	task.delay(0.6, function()
-		local lives = tonumber(Ctx.player:GetAttribute("KitLives")) or 0
-		if lives == 1 then
-			toast(Content.Toasts.LastLife, "bad")
-		end
+	task.delay(1.2, function()
+		Ctx.sound("Coin", { volume = 0.6 })
 	end)
 end
 
-handlers.shrink = function(d: any)
-	Fx.shrink(type(d) == "table" and d.size or nil)
-end
-
-handlers.bell = function(d: any)
-	local n = type(d) == "table" and tonumber(d.n) or 0
-	Fx.stamp(Content.Stamps.Bell, true, 1.1)
-	Ctx.sound("Bell", { volume = 0.9 })
-	if n == 2 then
-		Fx.say(Content.Announcer.Bell2, true)
-	elseif n >= 3 then
-		Fx.say(Content.Announcer.Bell3, true)
-	end
-end
-
-handlers.knockdown = function(d: any)
-	Fx.stamp(Content.Stamps.Knockdown, true, 1.6)
-	flash(C.ChampGold, 0.35)
-	shake(1.4, 0.6)
-	lightPulse()
-	refCount()
-	Ctx.sound("Knockdown", { volume = 1 })
-	local f = fx()
-	if f then
-		f.confetti(40)
-	end
-	setObjective(nil)
-	local _ = d
-end
-
-handlers.armed = function(d: any)
-	local glove = type(d) == "table" and tonumber(d.glove) or 1
-	toast(string.format(Content.Toasts.GloveArmedAll, glove), "gold")
-	Ctx.sound("Armed", { volume = 0.8 })
-	Ctx.emit("Tip", "FirstArmed")
-	setObjective(Content.Tips.FirstArmed)
-end
-
-handlers.teamWin = function()
-	Fx.stamp(Content.Stamps.NewChampion, true, 2.4)
-	flash(C.ChampGold, 0.5)
-	local f = fx()
-	if f then
-		f.confetti(120)
-	end
-	Ctx.sound("NewChampion", { volume = 1 })
-end
-
-handlers.payoutExtra = function(d: any)
-	local lines = type(d) == "table" and d.lines
-	if type(lines) ~= "table" then
-		return
-	end
-	task.spawn(function()
-		task.wait(2.5) -- after the kit Results card has counted its own lines
-		for _, line in lines do
-			local amt = tonumber(line.amount) or 0
-			if amt ~= 0 then
-				local label = Content.Kit.CoinLines[tostring(line.key)] or tostring(line.key)
-				toast(label .. "  " .. (if amt > 0 then "+" else "") .. Ctx.Format.commas(amt), "gold")
-				Ctx.sound("Coin", { volume = 0.5 })
-				task.wait(0.5)
-			end
-		end
-	end)
-end
-
-handlers.toast = function(d: any)
-	local id = type(d) == "table" and tostring(d.id) or ""
-	local text = Content.Toasts[id]
-	if text then
-		local bad = id ~= "JoinedMid"
-		toast(text, if bad then "bad" else "good")
-	end
-end
-
-handlers.hit = function()
-	shake(1, 0.4)
-	flash(C.JabFlash, 0.18)
-	Ctx.sound("Bonk", { volume = 0.8 })
-end
-
-handlers.whiff = function()
-	if Ctx.inRound() then
-		Fx.say(Content.Announcer.Whiff, true)
-	end
-end
-
-handlers.bump = function()
-	toast(Content.Pops.Bump, "good")
-	Ctx.sound("Bump", { volume = 0.7 })
-end
-
-handlers.bumped = function()
-	toast(Content.Pops.Bump, "bad")
-	shake(0.5, 0.25)
-	Ctx.sound("Bump", { volume = 0.7 })
-end
-
-handlers.binFull = function()
-	toast(Content.Toasts.BinFull, "gold")
-	Fx.say(Content.Announcer.BinFull, true)
-end
-
-handlers.sniffing = function()
-	if Ctx.inRound() then
-		Fx.say(Content.Announcer.Sniff)
-	end
-end
-
-handlers.sniff = function()
-	toast(Content.Toasts.Sniffed, "bad")
-	shake(0.4, 0.4)
-	Fx.say(Content.Announcer.Sniff)
-	Ctx.emit("Tip", "FirstSniff")
-end
-
--- Nozzle state reactions (client-side, from replicated attributes) ------------------------------------------------
-local function distToNozzle(): number
-	local n = Ctx.nozzle
+local function distToBoss(): number
+	local boss = Ctx.boss
 	local hrp = Ctx.hrp()
-	if not (n and hrp) then
+	if not (boss and boss.pivot and hrp) then
 		return math.huge
 	end
-	return (n.cf.Position - hrp.Position).Magnitude
+	return ((boss.pivot :: CFrame).Position - hrp.Position).Magnitude
 end
 
-local function onNozzleState(state: string, _prev: string, attack: any)
-	if Ctx.phase() ~= "Playing" then
+local A = Content.Announcer
+local S = Content.Stamps
+
+local handlers: { [string]: (Map) -> () } = {
+	ko = function(d: Map)
+		Fx.stamp(S.KO, true, 2.2)
+		lightPulse(Theme.Fx.KoFlash)
+		Ctx.shake(1.2, 0.5)
+		fovKick(-8, 0.6)
+		Ctx.sound("KO", { volume = 0.8 })
+		coinBurst()
+		local f = Ctx.fx()
+		if f then
+			pcall(f.confetti, 70)
+		end
+		local fb = playerName(d.fbId) ~= "" and playerName(d.fbId) or playerName(d.fb)
+		local mvp = playerName(d.mvpId) ~= "" and playerName(d.mvpId) or playerName(d.mvp)
+		task.delay(1.4, function()
+			if fb ~= "" and f then
+				pcall(f.banner, string.format(S.FinalBlow, fb), C.ChampGold, 2.2)
+			end
+		end)
+		task.delay(3.8, function()
+			if mvp ~= "" and f then
+				pcall(f.banner, string.format(S.Mvp, mvp), C.ChampGold, 2.2)
+			end
+		end)
+		Fx.say(A.KO, true)
+	end,
+	retain = function(_d: Map)
+		Fx.stamp(S.ChampRetains, false, 2.4)
+		Ctx.sound("Bell", { volume = 0.7 })
+		Fx.say(A.ChampRetains, true)
+	end,
+	gassed = function(_d: Map)
+		Fx.stamp(S.Gassed, true, 1.4)
+		Ctx.sound("Gassed", { volume = 0.6 })
+		Fx.say(A.Gassed)
+	end,
+	oneMoreHit = function(_d: Map)
+		Fx.stamp(S.OneMoreHit, true, 1.4)
+		Fx.say(A.OneMoreHit)
+	end,
+	koPlayer = function(d: Map)
+		local bagged = d.cause == "bagged"
+		Fx.stamp(if bagged then S.Bagged else S.KOd, false, 1.6)
+		Ctx.flash(C.FightRed, 0.35)
+		Ctx.shake(1.0, 0.4)
+		Ctx.sound(if bagged then "Bagged" else "KOd", { volume = 0.7 })
+		if bagged then
+			Fx.say(A.Bagged)
+		end
+	end,
+	bonked = function(_d: Map)
+		Ctx.shake(0.7, 0.3)
+		Ctx.flash(C.Cream, 0.2)
+		Ctx.sound("Bonk", { volume = 0.6 })
+	end,
+	ragdolled = function(_d: Map)
+		Ctx.toast(Content.Toasts.Ragdolled, "bad")
+		Ctx.shake(0.6, 0.3)
+		Ctx.sound("Bonk", { volume = 0.6 })
+	end,
+	jumped = function(_d: Map)
+		local f = Ctx.fx()
+		local hrp = Ctx.hrp()
+		if f and hrp then
+			pcall(f.float, hrp.Position + Vector3.new(0, 3, 0), Content.Pops.Jumped, C.ChampGold)
+		end
+		Ctx.sound("Jumped", { volume = 0.6 })
+	end,
+	respawn = function(_d: Map)
+		Ctx.flash(C.Cream, 0.25)
+		Ctx.sound("Respawn", { volume = 0.5 })
+	end,
+	everyoneDown = function(_d: Map)
+		Ctx.toast(Content.Toasts.EveryoneDown, "bad")
+		Fx.say(A.EveryoneDown, true)
+	end,
+	afk = function(_d: Map)
+		Ctx.toast(Content.Toasts.AfkCorner, "info")
+	end,
+	gun = function(d: Map)
+		local tier = tonumber(d.tier) or Ctx.gunTier()
+		local name = Ctx.gunName(tier)
+		local owned = tonumber(d.owned) or 0
+		local bought = owned > lastOwned
+		lastOwned = math.max(lastOwned, owned)
+		if os.clock() - startedAt < 4 then
+			return
+		end
+		if bought then
+			Ctx.toast(string.format(Content.Toasts.Bought, name), "gold")
+			Ctx.sound("Unlock", { volume = 0.7 })
+			local f = Ctx.fx()
+			if f then
+				pcall(f.confetti, 30)
+			end
+		else
+			Ctx.toast(string.format(Content.Toasts.Equipped, name), "good")
+		end
+	end,
+	fightResult = function(d: Map)
+		local f = Ctx.fx()
+		local dmg = tonumber(d.dmg) or 0
+		if f and dmg > 0 then
+			pcall(f.toast, string.format(Content.ResultsExtra.YourDamage, HudMath.money(dmg)), "gold", 4)
+		end
+	end,
+	stagger = function(_d: Map)
+		Ctx.toast(Content.Pops.Staggered, "good")
+	end,
+	secondWind = function(_d: Map)
+		Fx.stamp(S.SecondWind, false, 1.6)
+		Fx.say(A.SecondWind, true)
+	end,
+}
+
+local function onEvent(kind: any, data: any)
+	if type(kind) ~= "string" then
 		return
 	end
-	local near = distToNozzle() < 34 and Ctx.free()
-	if state == "WINDUP" then
-		if attack == "Suction" or attack == "Sweep" then
-			if near then
-				Ctx.emit("Tip", "FirstSuction")
-			end
-			Fx.say(Content.Announcer.Suction)
-		else
-			if near then
-				Ctx.emit("Tip", "FirstRearUp")
-				fovKick(4, 0.3)
-			end
-			Fx.say(Content.Announcer.RearUp)
+	local d = if type(data) == "table" then data else {}
+	local h = handlers[kind]
+	if h then
+		local ok, err = pcall(h, d)
+		if not ok then
+			Ctx.warnOnce("Fx." .. kind, err)
 		end
-	elseif state == "ATTACK" then
-		local d = distToNozzle()
-		if attack == "Haymaker" and d < 24 then
-			shake(0.9, 0.35)
-			Ctx.sound("Haymaker", { volume = 0.8 })
-		elseif attack == "Jab" and d < 18 then
-			shake(0.4, 0.2)
-			Ctx.sound("Jab", { volume = 0.7 })
-		elseif attack == "Suction" then
-			Ctx.sound("Suction", { volume = 0.7 })
+	end
+	Ctx.emit("GE:" .. kind, d)
+end
+
+-- tells and impacts (from BossView, on server time)
+local function onTell(attack: string)
+	Ctx.sound("Tell" .. attack, { volume = 0.7 })
+	if attack == "Haymaker" then
+		Fx.say(A.Haymaker)
+	elseif attack == "Suction" then
+		Fx.say(A.Suction)
+	elseif attack == "Slam" then
+		Fx.say(A.Slam)
+	end
+end
+
+local function onImpact(attack: string)
+	local d = distToBoss()
+	if attack == "Haymaker" then
+		Ctx.sound("Punch", { volume = 0.8 })
+		if d < 30 then
+			Ctx.shake(0.9, 0.3)
 		end
-	elseif state == "GASSED" then
-		if near then
-			Ctx.emit("Tip", "FirstGassed")
-		end
-		Fx.say(Content.Announcer.Gassed)
-		Ctx.sound("Gassed", { volume = 0.6 })
-	elseif state == "SNIFF" then
-		Fx.say(Content.Announcer.Sniff)
-	elseif state == "HUNT" and _prev == "KNOCKED_DOWN" then
-		Fx.say(Content.Announcer.GetUp, true)
-	elseif state == "FLEX" then
-		Fx.stamp(Content.Stamps.ChampWins, false, 2.2)
-		Fx.say(Content.Announcer.ChampWins, true)
+	elseif attack == "Slam" then
+		Ctx.sound("Slam", { volume = 0.9 })
+		Ctx.shake(if d < 40 then 1.4 else 0.6, 0.45)
+		fovKick(4, 0.15)
+	elseif attack == "Suction" then
+		Ctx.sound("Suction", { volume = 0.7 })
 	end
 end
 
 function Fx.Start()
-	stampScreen = Style.screen("VCStamps", 15, true)
-
-	Ctx.on("NozzleState", function(state: string, prev: string, attack: any)
-		local ok, err = pcall(onNozzleState, state, prev, attack)
-		if not ok then
-			Ctx.warnOnce("Fx.nozzle", err)
-		end
+	stampScreen = Style.screen("KOVStamps", 12, true)
+	startedAt = os.clock()
+	lastOwned = Ctx.gunsOwned()
+	Ctx.on("Tell", function(attack: any)
+		pcall(onTell, tostring(attack))
+	end)
+	Ctx.on("Impact", function(attack: any)
+		pcall(onImpact, tostring(attack))
 	end)
 	Ctx.on("Bonked", function()
-		shake(0.9, 0.35)
-		flash(C.JabFlash, 0.15)
-		Ctx.sound("Bonk", { volume = 0.8 })
-	end)
-	Ctx.on("Pulled", function()
-		flash(C.SuctionBlue, 0.25)
-		Ctx.sound("Pulled", { volume = 0.6 })
+		Ctx.shake(0.5, 0.25)
 	end)
 
-	-- the Size attribute is a fallback trigger for the staged shrink (the GameEvent may arrive first)
-	local order = { Normal = 3, Small = 2, Tiny = 1 }
-	local lastSize = Ctx.size()
-	Ctx.player:GetAttributeChangedSignal("Size"):Connect(function()
-		local s = Ctx.size()
-		if (order[s] or 3) < (order[lastSize] or 3) and Ctx.inRound() then
-			Fx.shrink(s)
+	local lastPhase = Ctx.phase()
+	workspace:GetAttributeChangedSignal("KitPhase"):Connect(function()
+		local p = Ctx.phase()
+		if p == "Playing" and lastPhase ~= "Playing" then
+			Fx.stamp(S.Bell, true, 1.4)
+			Ctx.sound("Bell", { volume = 0.8 })
+			Fx.say(A.FightStart, true)
 		end
-		lastSize = s
+		lastPhase = p
 	end)
 
 	task.spawn(function()
-		local ge = Ctx.remote("GameEvent")
-		if ge and ge:IsA("RemoteEvent") then
-			(ge :: RemoteEvent).OnClientEvent:Connect(function(kind: any, data: any)
-				if type(kind) ~= "string" then
-					return
-				end
-				local h = handlers[kind]
-				if h then
-					local ok, err = pcall(h, data)
-					if not ok then
-						Ctx.warnOnce("Fx." .. kind, err)
-					end
-				end
-				Ctx.emit("GE:" .. kind, data)
-			end)
+		local r = Ctx.remote("GameEvent")
+		if r and (r:IsA("RemoteEvent") or r:IsA("UnreliableRemoteEvent")) then
+			(r :: any).OnClientEvent:Connect(onEvent)
 		else
-			Ctx.warnOnce("GameEvent", "remote missing")
+			Ctx.warnOnce("Fx.GameEvent", "remote not found")
 		end
 	end)
 end

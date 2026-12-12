@@ -1,20 +1,24 @@
 --!strict
 --[[
-	Ctx: shared client state for Escape the Vacuum Champ (ui-engineer). Every client module reads through it.
-	Nothing here yields at require time except the Shared/Lib folders (always present).
+	Ctx: shared client state for Knock Out the Vacuum (ui-engineer). Every client module reads through it.
+	Nothing yields at require time except the Shared / Lib folders and Content / Theme (always present).
+	Optional shared modules (Config, Rules, BossRig, Models, AudioIds, ImageIds) load under pcall: a missing or broken
+	one gives nil and the caller falls back.
 
-	Ctx.Content, Ctx.Theme, Ctx.KitTheme           text, look, the kit-merged theme
-	Ctx.Config, Ctx.Rules, Ctx.AudioIds            optional shared modules (nil until the owners add them)
-	Ctx.models(): table?                           Shared.Models (world-builder), waited for once, then cached
-	Ctx.kit                                        the kit UI context { client, theme, content, fx, sound } (App fills it)
-	Ctx.on(name, fn): () -> ()   Ctx.emit(name, ...)      a tiny client event bus ("GE:<kind>", "Tip", ...)
-	Ctx.remote(name): Instance?                    ReplicatedStorage.Remotes[name] (waits once, up to 20 s)
-	Ctx.fire(name, ...)                            FireServer when that remote exists (intents only)
-	Ctx.now(), Ctx.phase(), Ctx.inRound(), Ctx.binned(), Ctx.out(), Ctx.free()
-	Ctx.den(): Model?   Ctx.root(): BasePart?      workspace.World.Den and its NozzleRoot
-	Ctx.cfg(key, default)                          a Config value by key or dotted path (or the default)
-	Ctx.sound(name, opts?)                         Sfx.Play, silent-safe
-	Ctx.reducedMotion(): boolean
+	Ctx.Content, Ctx.Theme, Ctx.KitTheme, Ctx.Format       text, look, kit-merged theme, kit Format
+	Ctx.Config, Ctx.Rules, Ctx.BossRig, Ctx.AudioIds       optional shared modules (nil if missing / failing)
+	Ctx.models(): table?                                   Shared.Models (world-builder), waited for once, cached
+	Ctx.kit                                                the kit UI ctx { client, theme, content, fx, sound, hudScreen }
+	Ctx.on(name, fn): () -> ()   Ctx.emit(name, ...)       a tiny client event bus ("GE:<kind>", "Hit", "Shot", ...)
+	Ctx.remote(name): Instance?  Ctx.fire(name, ...)       ReplicatedStorage.Remotes (intents only)
+	Ctx.now()                    server time               Ctx.viewTime(): number   V = now - Config.Shots.ViewDelay
+	Ctx.phase(), Ctx.playing(), Ctx.attr(name), Ctx.koUntil(), Ctx.kod(), Ctx.bagged(), Ctx.ragdolled(),
+	Ctx.inCorner(), Ctx.rookie(), Ctx.canFire(): boolean
+	Ctx.den(), Ctx.bossRoot(), Ctx.bossAttr(name), Ctx.hrp(), Ctx.humanoid()
+	Ctx.guns(): { Gun }   Ctx.gun(tier): Gun?   Ctx.maxTier(): number   Ctx.gunName(tier): string
+	Ctx.cfg(path, default)       a Config value by dotted path
+	Ctx.sound(name, opts?)       Sfx.Play, silent-safe          Ctx.reducedMotion(): boolean
+	Ctx.boss                     filled by BossView every frame: { pivot, state, attack, boxes, binCF, front }
 ]]
 
 local Players = game:GetService("Players")
@@ -37,7 +41,7 @@ local function optional(name: string, wait: number?): any
 		if ok then
 			return res
 		end
-		warn("[VC] Shared." .. name .. " failed to load: " .. tostring(res))
+		warn("[KOV] Shared." .. name .. " failed to load: " .. tostring(res))
 	end
 	return nil
 end
@@ -46,9 +50,10 @@ Ctx.Shared = Shared
 Ctx.Lib = Lib
 Ctx.Content = require(Shared:WaitForChild("Content")) :: any
 Ctx.Theme = require(Shared:WaitForChild("Theme")) :: any
-Ctx.ImageIds = optional("ImageIds", 5)
+Ctx.ImageIds = optional("ImageIds", 3)
 Ctx.Config = optional("Config", 5)
-Ctx.Rules = optional("Rules", 2)
+Ctx.Rules = optional("Rules", 3)
+Ctx.BossRig = optional("BossRig", 3)
 Ctx.AudioIds = optional("AudioIds", 2)
 
 local KitUI = Lib:WaitForChild("Kit"):WaitForChild("UI")
@@ -58,8 +63,7 @@ Ctx.KitTheme = Format.theme(Ctx.Theme)
 
 Ctx.player = Players.LocalPlayer
 Ctx.kit = {} :: Map
--- the client-drawn Nozzle (NozzleView fills it every frame): smoothed floor CFrame + world latch position
-Ctx.nozzle = nil :: { cf: CFrame, latch: Vector3?, floorHead: Vector3? }?
+Ctx.boss = nil :: Map?
 
 local warned: { [string]: boolean } = {}
 -- warn once per key (per-frame loops must never spam the output)
@@ -68,7 +72,7 @@ function Ctx.warnOnce(key: string, msg: any)
 		return
 	end
 	warned[key] = true
-	warn("[VC] " .. key .. ": " .. tostring(msg))
+	warn("[KOV] " .. key .. ": " .. tostring(msg))
 end
 
 local modelsCache: any = nil
@@ -78,21 +82,7 @@ function Ctx.models(): any
 		return modelsCache
 	end
 	modelsTried = true
-	local inst = Shared:WaitForChild("Models", 15)
-	if inst and inst:IsA("ModuleScript") then
-		modelsCache = optional("Models")
-	elseif inst then
-		-- a Folder of builders: the Nozzle module returns { Nozzle, BinLatch, NozzleRig }
-		local nz = inst:WaitForChild("Nozzle", 10)
-		if nz and nz:IsA("ModuleScript") then
-			local ok, res = pcall(require, nz)
-			if ok and type(res) == "table" then
-				modelsCache = res
-			else
-				warn("[VC] Shared.Models.Nozzle failed to load: " .. tostring(res))
-			end
-		end
-	end
+	modelsCache = optional("Models", 15)
 	return modelsCache
 end
 
@@ -146,17 +136,25 @@ function Ctx.remote(name: string): Instance?
 	return r
 end
 
+-- fire without yielding when the remote is cached (the Shot path runs every frame)
 function Ctx.fire(name: string, ...: any)
+	local r = remoteCache[name]
+	if r and r.Parent then
+		pcall(function(...)
+			if r:IsA("RemoteEvent") or r:IsA("UnreliableRemoteEvent") then
+				(r :: any):FireServer(...)
+			end
+		end, ...)
+		return
+	end
 	local args = table.pack(...)
 	task.spawn(function()
-		local r = Ctx.remote(name)
-		if r and r:IsA("RemoteEvent") then
+		local rr = Ctx.remote(name)
+		if rr then
 			pcall(function()
-				(r :: RemoteEvent):FireServer(table.unpack(args, 1, args.n))
-			end)
-		elseif r and r:IsA("UnreliableRemoteEvent") then
-			pcall(function()
-				(r :: UnreliableRemoteEvent):FireServer(table.unpack(args, 1, args.n))
+				if rr:IsA("RemoteEvent") or rr:IsA("UnreliableRemoteEvent") then
+					(rr :: any):FireServer(table.unpack(args, 1, args.n))
+				end
 			end)
 		end
 	end)
@@ -166,48 +164,7 @@ function Ctx.now(): number
 	return workspace:GetServerTimeNow()
 end
 
-function Ctx.phase(): string
-	local p = workspace:GetAttribute("KitPhase")
-	return if type(p) == "string" then p else "Lobby"
-end
-
-function Ctx.attr(name: string): any
-	return Ctx.player:GetAttribute(name)
-end
-
-function Ctx.inRound(): boolean
-	return Ctx.player:GetAttribute("KitInRound") == true and Ctx.phase() == "Playing"
-end
-
-function Ctx.binned(): boolean
-	return Ctx.player:GetAttribute("Binned") == true
-end
-
-function Ctx.out(): boolean
-	return Ctx.player:GetAttribute("KitOut") == true or Ctx.player:GetAttribute("Out") == true
-end
-
--- in the round, not binned, not out: the free controls show
-function Ctx.free(): boolean
-	return Ctx.inRound() and not Ctx.binned() and not Ctx.out()
-end
-
-function Ctx.world(): Instance?
-	return workspace:FindFirstChild("World")
-end
-
-function Ctx.den(): Instance?
-	local w = Ctx.world()
-	return w and w:FindFirstChild("Den")
-end
-
-function Ctx.root(): BasePart?
-	local den = Ctx.den()
-	local r = den and den:FindFirstChild("NozzleRoot")
-	return if r and r:IsA("BasePart") then r else nil
-end
-
--- a Config value by key or dotted path ("Shove.Cooldown"), else the default
+-- a Config value by key or dotted path ("Shots.ViewDelay"), else the default
 function Ctx.cfg(key: string, default: any): any
 	local node: any = Ctx.Config
 	for part in string.gmatch(key, "[^%.]+") do
@@ -222,6 +179,57 @@ function Ctx.cfg(key: string, default: any): any
 	return node
 end
 
+-- the boss is drawn (and shot at) at V = serverNow - ViewDelay (contract §5.1, advisor #2 item 1)
+function Ctx.viewTime(): number
+	return Ctx.now() - (tonumber(Ctx.cfg("Shots.ViewDelay", 0.1)) or 0.1)
+end
+
+function Ctx.phase(): string
+	local p = workspace:GetAttribute("KitPhase")
+	return if type(p) == "string" then p else "Lobby"
+end
+
+function Ctx.playing(): boolean
+	return Ctx.phase() == "Playing"
+end
+
+function Ctx.attr(name: string): any
+	return Ctx.player:GetAttribute(name)
+end
+
+local function timeAttr(v: any): boolean
+	if v == true then
+		return true
+	end
+	local t = tonumber(v)
+	return t ~= nil and t > Ctx.now()
+end
+
+function Ctx.koUntil(): number
+	return tonumber(Ctx.player:GetAttribute("KOUntil")) or 0
+end
+
+function Ctx.kod(): boolean
+	return Ctx.koUntil() > Ctx.now()
+end
+
+function Ctx.bagged(): boolean
+	return Ctx.player:GetAttribute("Bagged") == true
+end
+
+function Ctx.ragdolled(): boolean
+	return timeAttr(Ctx.player:GetAttribute("Ragdoll"))
+end
+
+function Ctx.inCorner(): boolean
+	return Ctx.player:GetAttribute("InCorner") == true
+end
+
+-- the rookie window (GDD §5.1 rev 5): the server sets `Rookie` (end time; `Grace` in contract v2 §6.4)
+function Ctx.rookie(): boolean
+	return timeAttr(Ctx.player:GetAttribute("Rookie")) or timeAttr(Ctx.player:GetAttribute("Grace"))
+end
+
 function Ctx.hrp(): BasePart?
 	local ch = Ctx.player.Character
 	local h = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -233,18 +241,136 @@ function Ctx.humanoid(): Humanoid?
 	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
+function Ctx.world(): Instance?
+	return workspace:FindFirstChild("World")
+end
+
+function Ctx.den(): Instance?
+	local w = Ctx.world()
+	return w and w:FindFirstChild("Den")
+end
+
+function Ctx.bossRoot(): BasePart?
+	local den = Ctx.den()
+	local r = den and den:FindFirstChild("BossRoot")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+function Ctx.bossAttr(name: string): any
+	local r = Ctx.bossRoot()
+	return r and r:GetAttribute(name)
+end
+
+-- guns: Rules.gun(tier) (contract §3.1) or Config.Guns
+function Ctx.guns(): { Map }
+	local list = Ctx.cfg("Guns", nil)
+	return if type(list) == "table" then list else {}
+end
+
+function Ctx.gun(tier: number): Map?
+	local R = Ctx.Rules
+	if R and type(R.gun) == "function" then
+		local ok, g = pcall(R.gun, tier)
+		if ok and type(g) == "table" then
+			return g
+		end
+	end
+	local g = Ctx.guns()[tier]
+	return if type(g) == "table" then g else nil
+end
+
+-- the highest tier the server sells in this build (M1: 3)
+function Ctx.maxTier(): number
+	local n = #Ctx.guns()
+	if Ctx.cfg("M1", false) == true then
+		return math.min(n, tonumber(Ctx.cfg("M1Guns", 3)) or 3)
+	end
+	return n
+end
+
+local GUN_KEYS = {
+	"PopPistol",
+	"JabRevolver",
+	"ComboSmg",
+	"KnockdownPump",
+	"SouthpawRifle",
+	"StraightRight",
+	"BellRinger",
+	"UppercutLauncher",
+	"Flurry",
+	"TitleBeltCannon",
+}
+Ctx.GunKeys = GUN_KEYS
+
+function Ctx.gunText(tier: number): Map
+	local key = GUN_KEYS[tier]
+	local t = key and Ctx.Content.Guns[key]
+	return if type(t) == "table" then t else { Name = string.format(Ctx.Content.Guns.Tier, tier), Desc = "" }
+end
+
+function Ctx.gunName(tier: number): string
+	return Ctx.gunText(tier).Name
+end
+
+function Ctx.gunTier(): number
+	return math.max(1, tonumber(Ctx.player:GetAttribute("GunTier")) or 1)
+end
+
+function Ctx.gunsOwned(): number
+	return math.max(1, tonumber(Ctx.player:GetAttribute("GunsOwned")) or 1)
+end
+
+function Ctx.coins(): number
+	return tonumber(Ctx.player:GetAttribute("KitCoins")) or 0
+end
+
+-- may this client fire right now (the server re-checks every Shot)
+function Ctx.canFire(): boolean
+	if not Ctx.playing() or Ctx.kod() or Ctx.bagged() or Ctx.ragdolled() or Ctx.inCorner() then
+		return false
+	end
+	local hum = Ctx.humanoid()
+	if not hum or hum.Health <= 0 then
+		return false
+	end
+	local st = Ctx.bossAttr("BossState")
+	return st ~= "KO"
+end
+
 local Sfx: any = nil
-Ctx.SfxModule = nil :: any
--- Hud.setObjective (set by App; Fx calls it without requiring Hud)
 Ctx.setObjective = nil :: ((string?) -> ())?
 function Ctx.setSfx(s: any)
 	Sfx = s
-	Ctx.SfxModule = s
 end
 
 function Ctx.sound(name: string, opts: Map?)
 	if Sfx then
 		pcall(Sfx.Play, name, opts or { volume = 0.5 })
+	end
+end
+
+function Ctx.fx(): any
+	return Ctx.kit.fx
+end
+
+function Ctx.toast(text: string, kind: string?)
+	local f = Ctx.kit.fx
+	if f then
+		pcall(f.toast, text, kind or "info")
+	end
+end
+
+function Ctx.shake(a: number, s: number)
+	local f = Ctx.kit.fx
+	if f and not Ctx.reducedMotion() then
+		pcall(f.shake, a, s)
+	end
+end
+
+function Ctx.flash(color: Color3, s: number)
+	local f = Ctx.kit.fx
+	if f then
+		pcall(f.flash, color, s)
 	end
 end
 
@@ -255,10 +381,9 @@ function Ctx.reducedMotion(): boolean
 	return ok and v == true
 end
 
--- the size this player is now ("Normal" | "Small" | "Tiny")
-function Ctx.size(): string
-	local s = Ctx.player:GetAttribute("Size")
-	return if s == "Small" or s == "Tiny" then s else "Normal"
+function Ctx.touch(): boolean
+	local UIS = game:GetService("UserInputService")
+	return UIS.TouchEnabled and not UIS.KeyboardEnabled
 end
 
 return Ctx

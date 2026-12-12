@@ -1,9 +1,9 @@
 --!strict
 --[[
-	App: wires the Escape the Vacuum Champ client (ui-engineer). Main.client.luau only calls App.Start().
-	Order: Sfx -> kit UI context (Widgets, Feedback, Kit Client) -> Hud (kit RoundHud bound into HudSlots) ->
-	Controls -> NozzleView -> Body -> Fx -> Onboarding -> kit Results, Feed, Leaderboard (lobby wall) -> music.
-	Every module starts under pcall: one failing module never takes the rest of the client down.
+	App: wires the Knock Out the Vacuum client (ui-engineer). Main.client.luau only calls App.Start().
+	Order: Sfx -> kit UI context (Widgets, Feedback, Kit Client) -> BossView -> Gun -> Panels -> Hud (kit RoundHud +
+	Leaderboard bound into HudSlots) -> Controls -> Body -> Fx -> Onboarding -> kit Results, Feed, Tags -> music.
+	Every module loads and starts under pcall: one failing module never takes the rest of the client down.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -17,7 +17,7 @@ local function safeRequire(name: string): any
 		if ok and type(res) == "table" then
 			return res
 		end
-		warn("[VC] " .. name .. " failed to load: " .. tostring(res))
+		warn("[KOV] " .. name .. " failed to load: " .. tostring(res))
 	end
 	return { Start = function() end }
 end
@@ -25,38 +25,8 @@ end
 local function safeStart(name: string, fn: () -> ())
 	local ok, err = pcall(fn)
 	if not ok then
-		warn("[VC] " .. name .. ".Start failed: " .. tostring(err))
+		warn("[KOV] " .. name .. ".Start failed: " .. tostring(err))
 	end
-end
-
--- Content.Toasts / Pops as kit Feed words ("%s" -> "{name}", "%d" -> "{n}"), so Kit.Announce keys can name them
-local function feedWords(kitFeed: { [string]: string }?): { [string]: string }
-	local out: { [string]: string } = table.clone(kitFeed or {})
-	local function add(tbl: { [string]: any })
-		for k, v in tbl do
-			if type(v) == "string" then
-				local s = string.gsub(v, "%%s", "{name}", 1)
-				s = string.gsub(s, "%%d", "{n}", 1)
-				s = string.gsub(s, "%%%%", "%%")
-				if out[k] == nil then
-					out[k] = s
-				end
-			end
-		end
-	end
-	-- the server's Kit.Announce keys (sent to everyone, so never "You ...")
-	local A = Ctx.Content.Announcer
-	local T = Ctx.Content.Toasts
-	out.RoundStart = A.RoundStart[1]
-	out.Binned = A.Binned[1]
-	out.Rescue = A.Rescue[1]
-	out.Emptied = A.Emptied[2] or A.Emptied[1]
-	out.GloveArmed = (string.gsub(T.GloveArmedAll, "%%d", "{glove}", 1))
-	out.Knockdown = A.Knockdown[1]
-	out.NewChampion = A.NewChampion[1]
-	add(Ctx.Content.Toasts)
-	add(Ctx.Content.Pops)
-	return out
 end
 
 function App.Start()
@@ -67,6 +37,7 @@ function App.Start()
 	local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 	local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 	local Format = Ctx.Format
+	local Content = Ctx.Content
 
 	pcall(Sfx.Init, if type(Ctx.AudioIds) == "table" then Ctx.AudioIds else {})
 	Ctx.setSfx(Sfx)
@@ -80,18 +51,20 @@ function App.Start()
 	end)
 	safeStart("Feedback", function()
 		Feedback.Start(kitCtx, { shake = not Ctx.reducedMotion() })
-		-- phones: the toast column sits below the round card instead of over it
+		-- phones: the toast column sits below the boss bar and clock instead of over them
 		local gui = Feedback.screen
 		local col = gui and gui:FindFirstChild("Toasts")
 		local cam = workspace.CurrentCamera
 		if col and col:IsA("GuiObject") and cam and math.min(cam.ViewportSize.X, cam.ViewportSize.Y) <= 500 then
-			col.Position = UDim2.fromScale(0.5, 0.48)
+			col.Position = UDim2.fromScale(0.5, 0.5)
 		end
 	end)
 
-	local words = table.clone(Ctx.Content.Kit)
-	local content = Format.content(words)
-	content.Feed = feedWords(content.Feed)
+	local content = Format.content(Content.Kit)
+	if type(content.Board) == "table" then
+		content.Board = table.clone(content.Board)
+		content.Board.Title = Content.Hud.FightBoard
+	end
 	local kit = Ctx.kit
 	kit.client = KitClient
 	kit.theme = Ctx.KitTheme
@@ -106,25 +79,31 @@ function App.Start()
 					return
 				end
 				local text = content.Reasons[reason] or content.Reasons.error
-				Feedback.toast(text, "bad")
+				if text then
+					Feedback.toast(text, "bad")
+				end
 			end,
 		})
 		if not ok then
-			warn("[VC] Kit Client: " .. tostring(err))
+			warn("[KOV] Kit Client: " .. tostring(err))
 		end
 	end)
 
+	local BossView = safeRequire("BossView")
+	local Gun = safeRequire("Gun")
+	local Panels = safeRequire("Panels")
 	local Hud = safeRequire("Hud")
 	local Controls = safeRequire("Controls")
-	local NozzleView = safeRequire("NozzleView")
 	local Body = safeRequire("Body")
 	local Fx = safeRequire("Fx")
 	local Onboarding = safeRequire("Onboarding")
 
+	safeStart("BossView", BossView.Start)
+	safeStart("Gun", Gun.Start)
+	safeStart("Panels", Panels.Start)
 	safeStart("Hud", Hud.Start)
 	Ctx.setObjective = Hud.setObjective
 	safeStart("Controls", Controls.Start)
-	safeStart("NozzleView", NozzleView.Start)
 	safeStart("Body", Body.Start)
 	safeStart("Fx", Fx.Start)
 	safeStart("Onboarding", Onboarding.Start)
@@ -137,21 +116,39 @@ function App.Start()
 		local Feed = require(KitUI:WaitForChild("Feed")) :: any
 		Feed.Start(kit, { chat = true })
 	end)
-	task.spawn(function()
-		local ok, err = pcall(function()
-			local Leaderboard = require(KitUI:WaitForChild("Leaderboard")) :: any
-			-- no live board on the HUD (the TeamStrip slot covers the round); the all-time board on the lobby wall
-			Leaderboard.Start(kit, { phases = {}, surface = true })
-		end)
-		if not ok then
-			warn("[VC] Leaderboard: " .. tostring(err))
-		end
+	safeStart("Tags", function()
+		local Tags = require(KitUI:WaitForChild("Tags")) :: any
+		local C = Ctx.Theme.Colors
+		Tags.Start(Ctx.Theme, {
+			{
+				attr = "Mvp",
+				text = function(v: any)
+					return if v == true then Content.Hud.Mvp else nil
+				end,
+				color = function()
+					return C.Ink
+				end,
+				bg = C.ChampGold,
+				order = 1,
+			},
+			{
+				attr = "KitPass_Vip",
+				text = function(v: any)
+					return if v == true then Content.Store.Passes.Vip.Name else nil
+				end,
+				color = function()
+					return C.Ink
+				end,
+				bg = C.Brass,
+				order = 2,
+			},
+		})
 	end)
 
-	-- music: the lobby loop, then the fight loop in a round (silent until AudioIds has ids)
+	-- music: the break loop, then the fight loop in a fight (silent until AudioIds has ids)
 	local current = ""
 	local function music()
-		local want = if Ctx.phase() == "Playing" then "Fight" else "Lobby"
+		local want = if Ctx.playing() then "Fight" else "Lobby"
 		if want ~= current then
 			current = want
 			pcall(Sfx.PlayMusic, want, { volume = 0.35, fade = 1.5 })

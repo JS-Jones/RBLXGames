@@ -1,50 +1,31 @@
 --!strict
 --[[
-	HudSlots: the ONE slot table for every always-on HUD element (contract §1.3), placed with Kit.UI.HudLayout.bind.
-	PURE (no services, no Instances): QA requires it headlessly and runs HudLayout.check(HudSlots.slots, HudSlots.opts).
+	HudSlots: the ONE slot table for every always-on HUD element (contract §1.1 UI, GDD §12.4), placed with
+	Kit.UI.HudLayout.bind. PURE (no services, no Instances): QA requires it headlessly and runs
+	HudLayout.check(HudSlots.slots, HudSlots.opts) on every device.
 
-	Groups are modes that never show together. The free-play controls (act, shove, ability, nose) and the binned
-	controls (binned) are exclusive pairs, so the BinPad (< > + EJECT) overlays the free buttons' spot and the
-	BinTimer overlays the NoseMeter.
-	Notes vs contract §1.3: Score (+ coins) is a TR slot under Knockdowns (the kit RoundHud score column); the steer
-	buttons and EJECT are ONE slot, BinPad (three buttons in a row), so the overlay stays exact on every device; the
-	NoseMeter sits bottom centre (the right edge is full on phones). Lobby-only StoreBtn / ModifierCard / StarterCard are M2.
+	TC  BossBar (K.O. NOZZLE + HP bar + %), Clock (kit RoundHud "Top": phase, fight clock, objective line)
+	TL  Cash (kit RoundHud coin chip), NextGoal (the next gun: "Jab Revolver $1,240/$2,000", tap = GUNS)
+	TR  DamageBoard (kit Leaderboard live board: this fight's damage)
+	BL  GunsBtn (GUNS panel; key G)            BR  FireBtn (touch only: hold to fire; sits above the jump button)
+	Centre overlays (crosshair, stamps, KO'd card, tips, banners) are transient and never part of the layout.
 
-	HudSlots.slots: { Slot }      HudSlots.opts = { exclusive = { { groupA, groupB } } }
-	HudSlots.names: { string }    every slot name (QA: each must be bound by Hud)
+	HudSlots.slots: { Slot }      HudSlots.opts = {}      HudSlots.names: { string }  (QA: each one is bound by Hud)
 ]]
 
 local HudSlots = {}
 
 HudSlots.slots = {
-	-- top centre: the ring card (bell + timer + objective; the kit RoundHud column)
-	{ name = "RoundCard", anchor = "TC", w = 280, h = 150, phone = { w = 210, h = 118 } },
-	-- top left: lives (kit hearts) + the size badge
-	{ name = "Lives", anchor = "TL", w = 200, h = 44, phone = { w = 120, h = 36 } },
-	{ name = "SizeBadge", anchor = "TL", w = 120, h = 44, row = true, phone = { w = 90, h = 36 } },
-	-- top right: knockdowns ring card, then score + coins (kit RoundHud)
-	{ name = "Knockdowns", anchor = "TR", w = 220, h = 70, phone = { w = 160, h = 46 } },
-	{ name = "Score", anchor = "TR", w = 170, h = 108, phone = { w = 150, h = 60 } },
-	-- left middle: the team strip (free / binned + timer / out)
-	{ name = "TeamStrip", anchor = "L", w = 200, h = 200, phone = { w = 136, h = 92 } },
-	-- bottom centre: bin timer while binned, else the nose meter
-	{ name = "BinTimer", anchor = "BC", w = 296, h = 72, group = "binned", phone = { w = 128, h = 52 } },
-	{ name = "NoseMeter", anchor = "BC", w = 260, h = 56, group = "nose", phone = { w = 128, h = 44 } },
-	-- bottom right: ACTION + SHOVE (+ ABILITY, M2) while free; < > EJECT while binned
-	{ name = "ActionBtn", anchor = "BR", w = 112, h = 112, group = "act", phone = { w = 84, h = 84 } },
-	{ name = "ShoveBtn", anchor = "BR", w = 84, h = 84, row = true, group = "shove", phone = { w = 68, h = 68 } },
-	{ name = "AbilityBtn", anchor = "BR", w = 84, h = 84, row = true, group = "ability", phone = { w = 64, h = 64 } },
-	{ name = "BinPad", anchor = "BR", w = 292, h = 96, group = "binned", phone = { w = 228, h = 76 } },
+	{ name = "BossBar", anchor = "TC", w = 480, h = 62, phone = { w = 300, h = 46 } },
+	{ name = "Clock", anchor = "TC", w = 240, h = 128, phone = { w = 180, h = 92 } },
+	{ name = "Cash", anchor = "TL", w = 190, h = 44, phone = { w = 140, h = 34 } },
+	{ name = "NextGoal", anchor = "TL", w = 250, h = 46, phone = { w = 170, h = 38 } },
+	{ name = "DamageBoard", anchor = "TR", w = 190, h = 186, phone = { w = 150, h = 110 } },
+	{ name = "GunsBtn", anchor = "BL", w = 104, h = 56, phone = { w = 80, h = 48 } },
+	{ name = "FireBtn", anchor = "BR", w = 120, h = 120, phone = { w = 96, h = 96 } },
 }
 
-HudSlots.opts = {
-	exclusive = {
-		{ "act", "binned" },
-		{ "shove", "binned" },
-		{ "ability", "binned" },
-		{ "nose", "binned" },
-	},
-}
+HudSlots.opts = {}
 
 HudSlots.names = {}
 for _, s in HudSlots.slots do
