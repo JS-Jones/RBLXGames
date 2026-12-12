@@ -1,6 +1,8 @@
 --!strict
 --[[
-	Theme: every visual token for Escape the Vacuum Champ (owner: art-director). Mirrors design/style.md.
+	Theme: every visual token for Knock Out the Vacuum (owner: art-director). Mirrors design/style.md (v2).
+	v2 tables: Theme.NozzleMesh (high-poly boss), Theme.Guns / Theme.GunMaterials (10 guns), Theme.Fx (damage
+	numbers, KO coins, Hot Gun case, floor telegraphs), Theme.UI.Shooter (crosshair, fire button, damage board).
 	Kit format: pass this table to Kit.World.Util.theme(Theme) / Kit.World.Lobby / Kit.Shared.Theme.merge(Theme).
 	The kit token names (Floor, Wall, Panel, Accent, Glow, Shop, Text, Accent2, Good, Bad, ...) are in Theme.Colors.
 
@@ -294,6 +296,84 @@ Theme.Nozzle = {
 	DustPuff = { Color = rgb(196, 170, 140), Rate = 10 },
 }
 
+-- v2: the high-poly K.O. Nozzle (style.md "v2 boss"). Mesh authored at final size (MeshScale 1 = these studs):
+-- crawl ~18 W x 16.7 H (handle top; shoulders ~12.8) x 27 L; reared ~26 tall (5x a 5-stud player).
+-- With TextureID set, MeshPart.Color is NOT shown, so colour lives in the baked textures; these are materials,
+-- fallback colours (if LoadAsset fails, Models.Nozzle Parts at FallbackScale) and the code-made FX parts.
+Theme.NozzleMesh = {
+	MeshScale = 1,
+	FallbackScale = 0.85, -- v1 Part model at 0.85 ~ the mesh's 27-stud length
+	Nodes = {
+		-- node name = { Material, Transparency?, Reflectance? }; DoubleSided false; RenderFidelity Precise
+		Head = { Material = Enum.Material.SmoothPlastic, Reflectance = 0.04 },
+		Torso = { Material = Enum.Material.SmoothPlastic },
+		UpperArmL = { Material = Enum.Material.SmoothPlastic },
+		UpperArmR = { Material = Enum.Material.SmoothPlastic },
+		ForearmL = { Material = Enum.Material.SmoothPlastic },
+		ForearmR = { Material = Enum.Material.SmoothPlastic },
+		GloveL = { Material = Enum.Material.SmoothPlastic },
+		GloveR = { Material = Enum.Material.SmoothPlastic },
+		Canister = { Material = Enum.Material.Metal },
+		Bin = { Material = Enum.Material.SmoothPlastic, Transparency = 0.45 },
+		Wand = { Material = Enum.Material.Metal },
+		Wheels = { Material = Enum.Material.SmoothPlastic },
+	},
+	Fallback = { Skin = P.ChampSkin, Glove = P.FightRed, Canister = P.Brass, Bin = P.BinClear, Wand = P.Chrome, Dark = P.Charcoal },
+	-- Code-made glow parts welded onto the mesh (Neon). Positions are in style.md.
+	ToothGlow = { Color = P.ChampGold, Size = 0.42, LightRange = 6, LightBrightness = 2, Pulse = 1.2 },
+	VentGlow = { Color = P.ChampGold, IdleTransparency = 1, GassedTransparency = 0.15, Pulse = 2.5 },
+	LedStrip = { Idle = P.LedIdle, Suction = P.SuctionBlue },
+	-- Tells tint the glove node with a Highlight (texture keeps its look underneath)
+	GloveTell = { FillColor = P.FightRed, FillTransparency = 0.35, OutlineColor = rgb(255, 230, 200), OutlineTransparency = 0.2 },
+	Flinch = { YawDeg = 3, HeadSnapDeg = 8, Time = 0.12, TierBonus = 0.12 }, -- x (1 + TierBonus * (tier - 1))
+	BakedSkin = P.ChampSkin,
+}
+
+-- v2 guns (style.md "The 10 guns"). Tracer/Muzzle colours avoid FightRed and SuctionBlue (threat-only).
+-- Width/Light grow with tier; Shake only for tiers 7-10.
+local function gun(name, tracer, muzzle, width, light, shake)
+	return { Name = name, Tracer = tracer, Muzzle = muzzle, TracerWidth = width, MuzzleLight = light, Shake = shake }
+end
+Theme.Guns = {
+	gun("Pop Pistol", rgb(255, 236, 170), rgb(255, 214, 140), 0.08, 1.0, 0),
+	gun("Static Jab", rgb(205, 180, 255), rgb(236, 222, 255), 0.10, 1.3, 0),
+	gun("Fizz Rattler", rgb(170, 255, 120), rgb(214, 255, 170), 0.10, 1.3, 0),
+	gun("Haymaker", rgb(255, 150, 60), rgb(255, 200, 120), 0.14, 1.8, 0),
+	gun("Ice Jab", rgb(170, 255, 235), rgb(225, 255, 250), 0.14, 1.8, 0),
+	gun("Straight Right", rgb(255, 90, 200), rgb(255, 210, 240), 0.22, 2.4, 0),
+	gun("Bell Ringer", rgb(180, 120, 255), rgb(255, 214, 90), 0.26, 2.8, 0.15),
+	gun("Uppercut Launcher", rgb(255, 170, 50), rgb(255, 230, 150), 0.34, 3.2, 0.3),
+	gun("Flurry", rgb(255, 210, 80), rgb(255, 240, 180), 0.18, 3.0, 0.25),
+	gun("Title Belt Cannon", P.ChampGold, rgb(255, 255, 230), 0.6, 4.5, 0.6),
+}
+Theme.GunMaterials = {
+	Body = Enum.Material.SmoothPlastic, -- textured polymer, paint, leather
+	Metal = Enum.Material.Metal, -- textured steel, chrome, brass, gold
+	Glow = Enum.Material.Neon, -- the untextured Glow node, coloured with Guns[i].Muzzle
+}
+
+-- v2 effects (style.md "Effects")
+Theme.Fx = {
+	Damage = {
+		Font = Enum.Font.Bangers,
+		Normal = { Color = P.Cream, Stroke = P.Ink, Size = 30 },
+		WeakSpot = { Color = P.ChampGold, Stroke = P.Ink, Size = 40 },
+		Crit = { Color = rgb(255, 150, 40), Stroke = P.Ink, Size = 48, Prefix = "CRIT " },
+		FinalBlow = { Color = P.ChampGold, Stroke = P.Ink, Size = 72 },
+		Rise = 3.5, Life = 0.85, Jitter = 1.5, MaxPerPlayer = 12,
+	},
+	Coin = { Color = P.ChampGold, Material = Enum.Material.Metal, Size = Vector3.new(0.9, 0.16, 0.9), Count = 60, Magnet = 0.6 },
+	KoFlash = { ColorCorrection = { Brightness = 0.3, Saturation = 0.25 }, Hold = 0.1, Tween = 0.5 },
+	HotGun = { Case = P.Chrome, Trim = P.ChampGold, TrimMaterial = Enum.Material.Neon, Beam = P.ChampGold, BeamHeight = 60, Flame = rgb(255, 120, 40) },
+	Telegraph = {
+		Punch = { Color = P.FightRed, Start = 0.75, End = 0.25, Outline = rgb(255, 230, 200) },
+		Slam = { Color = P.FightRed, Start = 0.75, End = 0.2, Outline = rgb(255, 230, 200) },
+		Suction = { Color = P.SuctionBlue, Start = 0.8, End = 0.45, Outline = rgb(220, 240, 255) },
+		Material = Enum.Material.Neon,
+		Height = 0.12,
+	},
+}
+
 -- Strike zones: 12 x 12 rope ring on the floor (GDD 9). Gold = good for players.
 Theme.Zone = {
 	Size = 12,
@@ -425,6 +505,21 @@ Theme.UI = {
 	StampGoodSlab = P.ChampGold, -- KNOCKDOWN!, NEW CHAMPION!, CLUTCH RESCUE!
 	StampGoodText = P.Ink,
 	Vignette = { Hunted = P.FightRed, HuntedT = 0.8, Binned = P.SuctionBlue, BinnedT = 0.75 },
+	-- v2 shooter HUD (style.md "UI look")
+	Shooter = {
+		Crosshair = P.Cream, CrosshairStroke = P.Ink, CrosshairSize = 28, CrosshairHit = P.ChampGold,
+		FireButton = 120, FireColor = P.FightRed, FireText = P.Cream, -- mobile hold-to-fire, bottom right
+		AimAssistRing = P.ChampGold,
+		BossBar = { Fill = P.FightRed, Back = rgb(28, 22, 24), Stroke = P.ChampGold, Height = 34, Width = 0.5 },
+		CashColor = P.ChampGold,
+		BoardRow = 30, BoardMe = P.ChampGold,
+		TierFrame = { -- gun card frame per tier band (shop / rack)
+			Early = rgb(140, 132, 124), -- tiers 1-3: steel
+			Mid = P.Copper, -- tiers 4-6
+			Late = rgb(190, 150, 255), -- tiers 7-9: sci-fi violet
+			Title = P.ChampGold, -- tier 10
+		},
+	},
 }
 
 -- Kit-compatible shortcuts
