@@ -1,14 +1,14 @@
 {
-  "phase": "paused",
+  "phase": "preproduction",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T15:57Z",
+  "updated": "2026-12-12T16:03Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "PAUSED by the owner (2026-12-12 ~16:00Z) at the start of Phase 2 v2. Concept v2 'Blast the Vacuum Champ' is owner-approved, the mesh pipeline is proven, and the overnight check task is disabled. The GDD v2 (designer) and style v2 (art-director) agents were stopped mid-work; any partial files are committed as WIP.",
-  "next": "On resume: re-run the game-designer (GDD v2) and art-director (style v2, high-poly boss + 10 Mix-style guns) briefs. Check any partial gdd.md/style.md first. Then contract v2 and the build. Re-enable trigger trig_01UhXRB7G83yUARJbUvaexLy only if the owner wants overnight runs."
+  "now": "Resumed after owner changes: ONE big boss, no levels, co-op, HARD (ragdolls and one-shots). Name 'Knock Out the Vacuum' (the owner picked it; the real name was declined). Caricature from the reference image. Mesh pipeline proven.",
+  "next": "GDD v2 (designer) and style v2 with the high-poly boss and 10 Mix guns (art-director), in parallel; then contract v2 and the build."
 }

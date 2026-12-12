@@ -32,3 +32,13 @@ The owner sent a grid of AI "pun hybrid" images: a burger, a thumb, a porcupine,
 - **Guns:** several distinct guns that LOOK GOOD (detailed meshes), each clearly better than the last.
 - **Still binding:** no real name anywhere, no brands, no real incidents, cartoony (no gore). The boss gets KO'd, not killed. The owner's earlier "closer caricature" choice still stands, risk accepted.
 - **Producer call (owner can override):** the guns are stylised, chunky sci-fi/arcade blasters, not real-world firearms. That keeps the Roblox maturity rating low for a game about shooting a caricature, and they read better at Roblox scale.
+
+## 2026-12-12 ~16:10Z: owner changes to concept v2 (verbatim)
+> "Just one big boss. No levels to the boss. Everyone is just trying to work together to kill him. His attacks are sucking people in, punching, etc. the game is meant to be difficult with most attacks ragdolling or one shot killing. The game will be called beat Mike Tyson. So make sure it resembles Mike Tyson as detailed as can be. Specifically the image I sent"
+
+**Rulings:**
+- **ONE big boss, NO levels.** No level-ups, no Title Fight ladder and no "comes back bigger". The whole server works together to KO him. Each fight is one boss battle: the boss's HP scales with the number of players, and a KO gives the payout, the MVP and the Final Blow; then a short break and a fresh fight against the same boss.
+- **HARD:** suction, punches, slams and more; most attacks ragdoll you or one-shot you (KO'd, then respawn after a delay). Danger must be very real.
+- **Kept from v2:** damage = cash = better guns (10 guns, Mix style), the floating damage numbers, the damage board, MVP, Final Blow, Hot Gun drops, the weak spots and the monetization.
+- **Name: "Knock Out the Vacuum"** (the owner picked it after the Producer declined the real name). The owner asked for "Beat Mike Tyson"; the Producer declined. A monetized game that uses a real person's name and face as the target is commercial use of his identity without consent, and a takedown risk for the group. The owner then chose this title.
+- **Likeness:** match the owner's reference image (the vacuum panel) as closely as possible as a CARICATURE in the spirit of the image: the silhouette, the muscular bald boxer body, the heavy brow, the scowl, the stylised face mark over the left eye/temple and the gold tooth. It is not a portrait-accurate copy of a real face. The earlier rules still hold: no real name anywhere (title, store, assets, code), no brands, no real incidents.
