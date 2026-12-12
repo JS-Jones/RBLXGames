@@ -93,6 +93,10 @@ function Trips.pickUp(p: any, y: number?): number
 	local n, base = Ctx.sys.Robux.carry(p, Ctx.sys.Abilities.onPickUp(p, Formula.balls(strength)), Formula.balls(strength))
 	p.baseCarry = base
 	setCarry(p, n)
+	local gdp = Ctx.data(p.h)
+	if gdp and n > 0 and gdp.firstPickup ~= true then
+		gdp.firstPickup = true -- saved: the client's Pile arrow guide hides for good
+	end
 	p.tripMaxY = y or 3
 	p.climbed = 0
 	local gd = Ctx.data(p.h)

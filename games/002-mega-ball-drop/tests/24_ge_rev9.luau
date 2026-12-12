@@ -141,3 +141,15 @@ test("Supersize UNLIMITED: cost x5 in doubles, cost/bonus never decreases, MAX p
 	expect(not m.ok and m.reason == "max" and m.max and Game.state(h).supersizeMax == true and Game.state(h).supersizeCost == 0, "MAX tier")
 	noErrors()
 end)
+
+test("firstPickup: false for a fresh save, true after the first pickup (saved), true for old saves with drops", function()
+	T.start()
+	local h = T.addFake("Arrow", -9301)
+	expect(Game.state(h).firstPickup == false, "fresh: false")
+	T.pickUp(h)
+	expect(Game.state(h).firstPickup == true and T.data(h).firstPickup == true, "after the pickup")
+	local old = T.addFake("OldSave", -9302)
+	T.data(old).stats.drops = 3
+	expect(Game.state(old).firstPickup == true, "an old save that has dropped")
+	noErrors()
+end)

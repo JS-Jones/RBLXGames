@@ -117,6 +117,8 @@ local function stateOf(h: any): { [string]: any }
 		afk = if Ctx.players[h] then Ctx.players[h].afkSeconds or 0 else 0,
 		passes = if Ctx.players[h] then table.clone(Ctx.players[h].passes or {}) else {},
 		offers = if Ctx.players[h] then Offers.view(Ctx.players[h]) else nil, -- rev 10 §18.2-18.3
+		-- the first-ever Pile pickup (saved); saves from before it count as true once they have a drop
+		firstPickup = d.firstPickup == true or (type(d.stats) == "table" and (tonumber(d.stats.drops) or 0) > 0),
 		tools = if Ctx.players[h]
 			then {
 				SpeedCoil = Robux.toolOn(Ctx.players[h], "SpeedCoil"),
