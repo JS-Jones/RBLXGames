@@ -1,5 +1,27 @@
 # Idea rating: Escape the Vacuum Champ (game 003)
 
+## Try 2
+
+Re-rated on 2026-12-12 against the revised pitch (try 2) and `owner-notes.md`: the closer-caricature quadruped villain and the golden-hour den. Try 1 scored 7.5 (kept below).
+
+| Axis | Try 1 | Try 2 | Evidence |
+|------|-------|-------|----------|
+| **Popularity potential** | 7.5 | **8.5** | The crawling boxer-vacuum caricature in a sunset den reads in under 2 s and taps a known meme format ("thing + famous boxer" pun hybrids). The thumbnail (a Tiny avatar under a giant glove, 3 avatars in the clear bin) now shows the shrink twist. "KNOCK OUT THE CHAMP" is a brag-worthy team win and a reason to invite friends. It's held back by having no player villain at launch and by the likeness and moderation risk. |
+| **Addictiveness** | 7.0 | **8.5** | Survivors now have agency: crank, bait, BOING. The 0/3 knockdown bar is a goal gradient that's always "almost". There's a mastery curve (rear-up tell, GASSED window, Slips). The threat escalates at every bell. Caught players stay useful (steering the bin, Dust Bunnies). Modifiers vary each round, and the Fight Record streak brings players back. |
+| **Originality** | 8.0 | **8.5** | The quadruped vacuum that must rear up to punch, the shrink-gated cranks and steering from inside the bin are mechanics no survive-the-killer game has. |
+| **Overall** | 7.5 | **8.5** | Weighted 40/40/20. It meets the 8.5 bar on paper. Holding it there depends on the three gaps below. |
+
+**Verdict:** approve. The try 1 fixes landed as real rules, not decoration. Cutting the Escape Mouse Hole for the team KO is the right call.
+
+### Top 3 remaining gaps (ranked)
+1. **Tune the knockdown win rate, and make it soloable.** The game's payoff depends on "NEW CHAMPION!" happening often enough to chase but not every round. Target roughly 40% team wins in a 4-player lobby and 25% solo. A solo player must be able to crank, then lure him into the zone: arm gloves stay armed, the strike zone triggers on him entering it, and the 3 s crank is interrupted only by a hit, not by being near him. Scale suction range and stamina with player count. Owners: game-designer (numbers in the GDD), gameplay-engineer (a test that a solo bot run can land a knockdown).
+2. **The villain must read at Roblox scale, and not hinge on the likeness.** A blocky quadruped's face is tiny on a phone. The read has to come from the silhouette: the rear-up with red gloves, the gold belt, the clear bin full of avatars, and an oversized brow and face mark on a big head block. Design it so that if moderation forces the face cues to be toned down, the character and thumbnail still work unchanged (keep the face as a separate, swappable decal/part group). Owners: art-director, world-builder.
+3. **Scope discipline, with the core first.** The pitch now has about 10 systems: quadruped AI with rear-up, 3 movesets, suction, the bin, cranks, size gates, anti-camp, Dust Bunnies, modifiers and Title Shot. Phase 4A must prove the fun of the chase, rear-up, Slip, bin, latch, one crank and one knockdown, plus one shrink, in the den. Add the other movesets and the modifiers after the playtest. Cut Dust Bunny pings and Title Shot first if time runs short. Owner: Producer and tech plan. Also: there's no player villain at launch, so the M2 Title Shot is the remaining gap to 9+.
+
+---
+
+## Try 1
+
 Rated by the Game Rater on 2026-12-12 against the approved pitch (Candidate A + Producer review, "Title Shot" as an M2 stretch).
 Baseline: average Roblox game 4-5, front-page hit 10. Studio bar: 8.5.
 
