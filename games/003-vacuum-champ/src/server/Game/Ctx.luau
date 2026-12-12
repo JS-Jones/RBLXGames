@@ -33,7 +33,7 @@ Ctx.cornerZone = nil :: BasePart?
 Ctx.respawnSpots = {} :: { CFrame }
 Ctx.ring = { min = Vector3.new(-43, 0, -29), max = Vector3.new(43, 0, 29) } -- RingBounds (boss pivot area)
 Ctx.denBox = { min = Vector3.new(-73, 0, -53), max = Vector3.new(73, 0, 53) } -- walkable den (bots)
-Ctx.stats = { errors = 0, refused = {} :: { [string]: number }, accepted = 0, kos = 0, bagged = 0 }
+Ctx.stats = { errors = 0, refused = {} :: { [string]: number }, accepted = 0, kos = 0, bagged = 0, oneShot = {} :: { [string]: any } }
 
 local params: RaycastParams? = nil
 local overlap: OverlapParams? = nil
@@ -95,7 +95,7 @@ function Ctx.resetParams()
 end
 
 function Ctx.resetStats()
-	Ctx.stats = { errors = 0, refused = {}, accepted = 0, kos = 0, bagged = 0 }
+	Ctx.stats = { errors = 0, refused = {}, accepted = 0, kos = 0, bagged = 0, oneShot = {} }
 end
 
 function Ctx.refuse(reason: string): string

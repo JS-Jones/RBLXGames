@@ -30,6 +30,7 @@ type Cur = {
 	target: any,
 	watch: { [any]: boolean },
 	suctionUntil: number,
+	locked: boolean,
 }
 
 local cur: Cur? = nil
@@ -84,14 +85,15 @@ function Attacks.begin(name: string, target: any)
 		target = target,
 		watch = {},
 		suctionUntil = 0,
+		locked = false,
 	}
 	cur = c
-	-- who has a one-shot aimed at them (for the fairness stats): the target + anyone inside the area at the start
-	if spec.oneShot then
+	-- who has a one-shot aimed at them (fairness stats): anyone inside the area at the start (Haymaker: also at the lock)
+	if spec.oneShot or name == "Suction" then
 		local area = Rules.area(name, pivot)
 		for _, a in Ctx.S.Actors.fighters() do
 			local p = Ctx.S.Actors.pos(a)
-			if Ctx.S.Actors.isUp(a) and (a == target or (p and Rules.inArea(area, p))) then
+			if Ctx.S.Actors.canBeHit(a, now) and p and Rules.inArea(area, p) then
 				c.watch[a] = true
 			end
 		end
@@ -112,6 +114,16 @@ function Attacks.track(_dt: number)
 	end
 	local now = Ctx.now()
 	if now >= c.trackUntil then
+		if not c.locked then
+			c.locked = true
+			local area = Rules.area(c.name, c.tellCF)
+			for _, a in Ctx.S.Actors.fighters() do
+				local p = Ctx.S.Actors.pos(a)
+				if Ctx.S.Actors.canBeHit(a, now) and p and Rules.inArea(area, p) then
+					c.watch[a] = true
+				end
+			end
+		end
 		return
 	end
 	local t = c.target
@@ -158,10 +170,14 @@ function Attacks.impact(): { hit: { any }, ragdoll: { any }, bagged: { any } }
 	end
 	if spec.oneShot then
 		lastOneShotAt = t
+		local st = Ctx.stats.oneShot[c.name] or { seen = 0, esc = 0 }
+		Ctx.stats.oneShot[c.name] = st
 		for a in c.watch do
 			a.oneShotsSeen += 1
+			st.seen += 1
 			if not table.find(out.hit, a) and not table.find(out.ragdoll, a) then
 				a.oneShotsEscaped += 1
+				st.esc += 1
 			end
 		end
 	end
@@ -205,6 +221,25 @@ function Attacks.suctionStep(_dt: number): { any }
 		end
 	end
 	return bagged
+end
+
+-- the fairness stats for a finished Suction: aimed = inside the cone at the start; escaped = not bagged
+function Attacks.finishSuction()
+	local c = cur
+	if not c or c.name ~= "Suction" or c.locked then
+		return
+	end
+	c.locked = true
+	local st = Ctx.stats.oneShot.Suction or { seen = 0, esc = 0 }
+	Ctx.stats.oneShot.Suction = st
+	for a in c.watch do
+		a.oneShotsSeen += 1
+		st.seen += 1
+		if not a.bagged and a.koUntil == 0 then
+			a.oneShotsEscaped += 1
+			st.esc += 1
+		end
+	end
 end
 
 function Attacks.suctionDone(): boolean

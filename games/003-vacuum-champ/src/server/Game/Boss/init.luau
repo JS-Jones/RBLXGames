@@ -314,6 +314,7 @@ function Boss.step(dt: number)
 	elseif state == "ACTIVE" then
 		Attacks.suctionStep(dt)
 		if Attacks.suctionDone() then
+			Attacks.finishSuction()
 			for _, a in Ctx.S.Actors.all() do
 				if a.pullUntil > now then
 					Ctx.S.Ragdoll.cancelPull(a)

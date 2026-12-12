@@ -183,6 +183,28 @@ local function dodge(a: any, b: Bot, dt: number, now: number): boolean
 	return true
 end
 
+-- a telegraph is live and its area is near this bot: hold still (outside it) until the impact
+local function tellLive(a: any, _now: number): boolean
+	local r = root()
+	if not r then
+		return false
+	end
+	local st = r:GetAttribute("BossState")
+	local atk = r:GetAttribute("Attack")
+	local tellCF = r:GetAttribute("TellCF") :: CFrame?
+	if not (st == "TELL" or (st == "ACTIVE" and atk == "Suction")) or type(atk) ~= "string" or atk == "" or not tellCF then
+		return false
+	end
+	local area = Rules.area(atk, tellCF)
+	local p = a.virtual :: Vector3
+	for _, d in { Vector3.new(4, 0, 0), Vector3.new(-4, 0, 0), Vector3.new(0, 0, 4), Vector3.new(0, 0, -4) } do
+		if Rules.inArea(area, p + d) then
+			return true
+		end
+	end
+	return false
+end
+
 local function jumpRing(a: any, b: Bot, now: number)
 	if b.policy == "novice" or b.policy == "still" or b.policy == "kiter" then
 		return -- a kiter plays range, not timing: the anti-kite Slam is what it tests
@@ -282,8 +304,8 @@ function Bots.step(dt: number)
 		if b and a.h.fake and a.virtual and Ctx.S.Actors.isUp(a) and a.ragdollUntil <= now then
 			jumpRing(a, b, now)
 			local busy = dodge(a, b, dt, now)
-			if not busy then
-				position(a, b, dt, now)
+			if not busy and not (b.policy ~= "novice" and tellLive(a, now)) then
+				position(a, b, dt, now) -- a dodger doesn't walk back into a live area
 			end
 			if not busy or b.policy == "still" then
 				fire(a, b, dt, now)

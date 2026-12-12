@@ -40,8 +40,13 @@ test("a standing-still player is hit by every one-shot aimed at it", function()
 	local h = T.add("Still", { policy = "still" })
 	T.toFight()
 	T.place(h, Vector3.new(0, 0, 0))
-	T.run(25, 0.25)
 	local a = T.actor(h)
+	for _ = 1, 160 do
+		Kit.Test.step(0.25)
+		if a.koUntil == 0 and not a.bagged and require(SSS.Server.Game.Ctx).inCorner(T.pos(h)) > 0 then
+			T.place(h, Vector3.new(0, 0, 0)) -- back into the ring after each respawn
+		end
+	end
 	expect(a.oneShotsSeen >= 1, "never attacked")
 	expect(a.oneShotsEscaped == 0, "escaped " .. a.oneShotsEscaped)
 end)
