@@ -360,12 +360,21 @@ function Boss.step(dt: number)
 	end
 end
 
+local function writePivot()
+	local r = root()
+	if r then
+		r:SetAttribute("PivotT", Ctx.now())
+		r:SetAttribute("Pivot", pivot)
+	end
+end
+
 function Boss.knockOut()
 	Attacks.cancelAll()
 	Ctx.S.KOs.releaseAll()
 	attack = ""
 	setStateRaw("KO")
 	record()
+	writePivot()
 end
 
 function Boss.flex()
@@ -373,6 +382,7 @@ function Boss.flex()
 	attack = ""
 	setStateRaw("FLEX")
 	record()
+	writePivot()
 end
 
 function Boss.reset()
@@ -393,6 +403,7 @@ function Boss.reset()
 	Ctx.attr(r, "ShockAt", 0)
 	setStateRaw("FLEX")
 	record()
+	writePivot()
 	stillSince = Ctx.now()
 end
 
