@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T11:18Z",
+  "updated": "2026-12-12T11:25Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "4A: M1 server (15/15 engineer tests, Saved v10 on slot 3) and M1 client are done; check.sh is clean. The world-builder is still building World and Models. Open risk: the sims show 0 captures and a team win in 30-45 s (too easy).",
-  "next": "World lands, then check.sh, a Saved upload, then QA round 1 incl. difficulty tuning (captures; team-win targets), renders, then the advisor M1 gate."
+  "now": "4A: M1 integrated, Saved v11 on slot 3; check.sh clean; engineer tests 15/15; renders OK (the den reads well). Danger is too low: 0-1 captures per round, team win in 30-45 s.",
+  "next": "QA round 1 (difficulty measurement and tuning numbers, full M1 flow tests, HUD layout); fixes to a fresh engineer; advisor M1 gate; then lastGoodVersion."
 }
