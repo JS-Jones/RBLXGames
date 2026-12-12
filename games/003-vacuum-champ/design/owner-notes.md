@@ -22,3 +22,13 @@ The owner sent a grid of AI "pun hybrid" images: a burger, a thumb, a porcupine,
 - **No brands:** don't use the vacuum maker's name, logo or exact purple-and-grey trade dress, and no sneaker or burger brands. Use our own colors on a generic cyclone canister.
 - **No name puns that contain the real person's name** (that's the same rule as before). The villain gets its own punny name.
 - The map is the golden-hour living room or den, with a boxing-memorabilia wall. Use our own generic boxing art, not real photos.
+
+## 2026-12-12 ~15:50Z: OWNER REDESIGN (owner, in chat, verbatim)
+> "I hate it. lets do a complete redeisgn. Make it a shooter, different guns. Make a high poly model that resembles the photos i gave you. Simple is best --> more damge you do, the more money you make to buy better guns. Make sure the gun models also look good."
+
+**What this means (Producer):**
+- **Concept:** the run/hide survival concept is replaced (archived in `design/rejected/v1-survival/`). The new core is a SHOOTER: players shoot the giant vacuum-boxer boss. **Damage dealt = money**, and money buys better guns. Simple is best.
+- **Villain model:** HIGH POLY, resembling the owner's reference (`inspiration/003/owner-reference-grid.webp`, the vacuum panel), as a real mesh (MeshPart), not blocky parts. That needs a new asset pipeline: generate the mesh in Python, export GLB/FBX, upload as a group-owned Model asset (Open Cloud), and load it in game.
+- **Guns:** several distinct guns that LOOK GOOD (detailed meshes), each clearly better than the last.
+- **Still binding:** no real name anywhere, no brands, no real incidents, cartoony (no gore). The boss gets KO'd, not killed. The owner's earlier "closer caricature" choice still stands, risk accepted.
+- **Producer call (owner can override):** the guns are stylised, chunky sci-fi/arcade blasters, not real-world firearms. That keeps the Roblox maturity rating low for a game about shooting a caricature, and they read better at Roblox scale.

@@ -1,14 +1,14 @@
 {
-  "phase": "4A",
+  "phase": "concept",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T11:25Z",
+  "updated": "2026-12-12T15:52Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "4A: M1 integrated, Saved v11 on slot 3; check.sh clean; engineer tests 15/15; renders OK (the den reads well). Danger is too low: 0-1 captures per round, team win in 30-45 s.",
-  "next": "QA round 1 (difficulty measurement and tuning numbers, full M1 flow tests, HUD layout); fixes to a fresh engineer; advisor M1 gate; then lastGoodVersion."
+  "now": "OWNER REDESIGN: make it a shooter (damage = money, buy better guns, simple), with a HIGH-POLY boss resembling the reference and good-looking guns. The v1 survival design is archived in design/rejected/v1-survival. Reusable: the den world, Nozzle AI/nav, the kit config, monetization, Theme.",
+  "next": "Concept v2 (creative-director) and idea rating; GDD v2 + style v2 (gun list, high-poly mesh spec); a mesh pipeline (Python mesh, GLB, Model upload, load) proven early; contract v2; then build."
 }
