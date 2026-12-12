@@ -2,7 +2,7 @@
 
 - **Hook (1 line):** the whole server blasts ONE giant boxer-vacuum, K.O. NOZZLE. Every hit is Cash, Cash buys bigger guns.
 - **Core loop (30 s):** hold fire, "$" pops → a red/blue/orange floor telegraph → dodge or jump the shockwave → he's
-  GASSED → everyone unloads 3x on the glowing canister → repeat.
+  GASSED → everyone unloads 3x on the full-gold tooth and vent → repeat.
 - **Round (from the kit):** a Fight = 4:00 clock. Win: KO him (HP 0). Lose: the bell rings first ("THE CHAMP
   RETAINS!"). No lives: getting KO'd = respawn in 4-6 s in the safe Corner. Results 8 s, break 12 s, next fight.
   Boss HP = 290 x n x crowd(n) x (average best-owned-gun DPS)^0.75: better guns = faster KOs (solo Pop Pistol
@@ -10,13 +10,13 @@
 - **Twist as a rule:** AGGRO = DAMAGE. He hunts whoever dealt the most damage in the last 8 s (red marker). Fire more
   = more Cash and more danger; go quiet to shed him, or tank him so friends hit his Back Vent.
 - **Bonus:** Hot Gun drops (M2): a gold case every 45-60 s, first touch = gun +2 tiers for 20 s.
-- **Threats:** M1 Haymaker (1.3 s tell, red wedge, one-shot), Suction (0.8 s tell, blue cone, pulled 11 studs/s,
-  reach the nozzle = BAGGED/one-shot), Canvas Slam (1.0 s, orange disc one-shot + shockwave ring: jump or ragdoll).
+- **Threats:** M1 Haymaker (1.3 s tell, red wedge 90° x 16, one-shot), Suction (0.8 s tell, blue cone 40 x 30, pulled 11 studs/s,
+  reach the nozzle = BAGGED/one-shot), Canvas Slam (1.0 s, red disc Ø24 one-shot + shockwave ring: jump or ragdoll).
   M2 adds Jab, Gallop Charge (one-shot), Uppercut, Dust Bunny Barrage, Peek-a-Boo Guard, Second Wind at 30% HP.
   Fair: decal = hitbox, dodger-favoured hits, no chains on ragdolls, one one-shot live at a time.
   **Target:** team KO rate solo 45-60%, 2-3 players 55-70%, 4-8 players 65-80%; median 2-4 KO'd per player per fight.
-- **Scoring:** live Cash = damage x boost · weak spots 2x (gold tooth, back vent, floor head in Suction) · GASSED canister
-  3x · KO pool 25% MaxHP split by damage share · MVP +25% of share + crown · Final Blow +50% of share + banner.
+- **Scoring:** live Cash = damage x boost · weak spots 2x (gold tooth, back vent, floor head in Suction) · GASSED: tooth + vent
+  3x, body 1.5x · KO pool 25% MaxHP split by damage share · MVP +25% of share + crown · Final Blow +50% of share + banner.
 - **PvP / social:** co-op boss; live damage board, MVP, Final Blow race, aggro baiting, Hot Gun footrace (M2),
   all-time boards Total Damage / KOs / MVPs (M2), Ring the Bell server 2x (M2).
 - **Kit settings:** Cash ($), earned live (kit payout rate 0); Shop kinds weapon (10 guns), skin (gun skins), trail;

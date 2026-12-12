@@ -42,7 +42,7 @@ by damage, with an MVP and a Final Blow. Short break, he gets up, the next fight
 
 ## 4. Loops
 - **30 s:** aim at the boss, hold fire, watch "$" pop → a floor telegraph appears → dodge (or jump the shockwave) →
-  he's GASSED → everyone unloads on the glowing canister for 3x → back to dodging.
+  he's GASSED → everyone unloads on the full-gold tooth and vent for 3x → back to dodging.
 - **Fight (~3 min):** DING DING → he hunts the loudest shooter → combos and GASSED windows → SECOND WIND at 30% HP (M2)
   → "ONE MORE HIT!" → **K.O.!** cash burst, MVP crown, Final Blow banner → Results → break (shop) → he gets up.
 - **Long:** the 10-gun ladder (first new gun ~2 min, last ~3.5 h of play), gun skins and trails, all-time boards,
@@ -50,17 +50,17 @@ by damage, with an MVP and a Final Blow. Short break, he gets up, the next fight
 
 ## 5. K.O. Nozzle (the boss)
 **Look:** the art-director's high-poly MeshPart from the owner's reference (crawling boxer-vacuum, cyclone canister
-torso, clear bin, chrome wand to the floor head, red gloves, gold belt, gold tooth, face mark). Assumed size: on all
-fours **28 L x 14 W x 16 H studs**; reared up **30 H**. Den floor ≥ 150 x 110 studs. Never moves into the Corner.
+torso, clear bin, chrome wand to the floor head, gold tooth, face mark). Size (rev 3, style.md): crawl
+**25.4 L x 14.8 W x 19.6 H** (head top 17.7, tooth at y 13.4); reared up **~28 H**. No gloves in the crawl: red gloves
+appear in punch poses only (rear-up, jab, haymaker, slam, guard). Den floor ≥ 150 x 110 studs. Never moves into the Corner.
 **Hit parts** (invisible, server-owned, welded to the mesh rig; the server validates hits against these only):
 | Part | Size (studs) | Multiplier | Note |
 |---|---|---|---|
-| Body (head, torso, legs, wand) | several boxes | **1x** | |
-| **Gold Tooth** (front) | 2.5 x 2 x 1.5, glows | **2x CRIT** | hard to reach when he faces you, worth it |
-| **Back Vent** (rear of the bin) | 5 x 4 x 1, glows | **2x CRIT** | the flanker's reward |
-| **Floor Head** during Suction only | 8 x 2 x 3 | **2x CRIT** | face the danger |
-| **Canister** while GASSED | 8 x 8 x 10, glows orange | **3x CRIT** | the burst window |
-| Gloves | 4 x 4 x 4 each | 0.5x (0.25x "BLOCKED" in Guard) | |
+| Body (head, torso, legs, arms, vacuum, bin, wand) | style.md hit Blocks | **1x** (**1.5x** while GASSED) | |
+| **Gold Tooth** (front, his upper-left) | ball Ø1.4 (ToothGlow) | **2x CRIT** (**3x** GASSED) | tiny: the sharpshooter's spot |
+| **Back Vent** (motor end cap, rear, y 12.4) | disc Ø5.4 (VentGlow) | **2x CRIT** (**3x** GASSED) | the flanker's reward |
+| **Floor Head** during Suction only | 13 x 2.5 x 3.6 | **2x CRIT** | face the danger |
+| Gloves (punch poses only; no hit part in the crawl) | 3 x 2.5 x 3.5 each | 0.5x (0.25x "BLOCKED" in Guard) | |
 Multipliers never stack: a hit takes the highest that applies.
 
 **HP (rev 2):** `MaxHP = 290 x n x crowd(n) x avgBestDPS^0.75` over the n fighting players (§6.4); avgBestDPS = the
@@ -77,7 +77,7 @@ never jumps). Rescaling stops below 10% HP (the Final Blow race is never moved).
 | ROAM | crawls toward the target at **12 studs/s**, turns ≤ 90°/s | in range for a chosen attack (max 3 s) → TELL |
 | TELL | the attack's telegraph (§5.2); floor decal = exact hit area | → IMPACT |
 | IMPACT / RECOVER | hit check, then 0.6 s recover | next attack in the combo, or GASSED |
-| GASSED | sits back on his wheels, steam, canister glows; no attacks, no turning | 3.5 s → ROAM |
+| GASSED | slumps, head hangs, steam; tooth + vent go full gold; no attacks, no turning | 3.5 s → ROAM |
 | GUARD (M2) | peek-a-boo guard, 3 s; not an attack | → ROAM |
 | KO | flops, the ref counts, cash burst | fight ends |
 **Combo:** 3 attacks, then GASSED 3.5 s. **SECOND WIND (M2)** at ≤ 30% HP, once per fight: red glow, combo 4, crawl 15,
@@ -91,17 +91,17 @@ respawn-protected, not AFK, not in a new player's first 60 s (§13).
 ### 5.2 Moveset (tells always visible on the floor AND audible; impact time = `TellEndsAt`, server clock)
 | Move | Tag | Tell | Hit area (= the decal) | Effect |
 |---|---|---|---|---|
-| **Haymaker** | M1 | rears up, glove glows RED, wind-up roar, **1.3 s**; tracks the target ≤ 60°/s for 0.6 s, then the red wedge LOCKS (0.7 s to escape) | wedge 100°, radius 22 from the front | **KO'd** |
-| **Suction** | M1 | drops the floor head, LEDs go blue + whine, **0.8 s**; blue cone decal | cone 50°, length 45 | pulls you toward the floor head at **11 studs/s for 2.5 s** (you walk 16: run out sideways or away). Reach 5 studs of the floor head = **BAGGED** (KO'd, you tumble in his clear bin until respawn) |
-| **Canvas Slam** | M1 | rears up with both gloves high, **1.0 s**; solid orange disc + thin outer ring | disc radius 14 around his front = **KO'd**; then a 2-stud-high shockwave ring rolls from 14 to 60 studs at 30 studs/s | ring hit while grounded = **ragdoll 2.0 s**, knockback 25. **JUMP it** (jump button) |
-| **Jab** | M2 | glove flashes white, **0.6 s**; white cone | cone 60°, radius 16 | ragdoll 1.2 s, knockback 25 |
-| **Gallop Charge** | M2 | paws the rug, **1.0 s**; red lane decal | lane 10 wide x 70 long, 50 studs/s | **KO'd**; then he SKIDS 2 s (no attacks, back exposed) |
-| **Uppercut** | M2 | glove glows orange and drops low, **0.8 s** | cone 70°, radius 14 | launched up, ragdoll 2.5 s (no fall KO) |
+| **Haymaker** | M1 | rears up, glove glows RED, wind-up roar, **1.3 s**; tracks the target ≤ 60°/s for 0.6 s, then the red wedge LOCKS (0.7 s to escape) | wedge 90°, radius 16 from his front (floor-head line) | **KO'd** |
+| **Suction** | M1 | drops the floor head, LEDs go blue + whine, **0.8 s**; blue cone decal | cone from the floor head, 40 long x 30 wide at the end | pulls you toward the floor head at **11 studs/s for 2.5 s** (you walk 16: run out sideways or away). Reach 5 studs of the floor head = **BAGGED** (KO'd, you tumble in his clear bin until respawn) |
+| **Canvas Slam** | M1 | rears up with both gloves high, **1.0 s**; solid red disc + thin cream outer ring | disc Ø24 (r 12) centred 5 studs ahead of his front = **KO'd**; then a 2-stud-high cream shockwave ring rolls from r 12 to 60 at 30 studs/s | ring hit while grounded = **ragdoll 2.0 s**, knockback 25. **JUMP it** (jump button) |
+| **Jab** | M2 | rear-up, glove flashes white, **0.6 s**; red lane | lane 3 wide (glove) x 18 long from the glove | ragdoll 1.2 s, knockback 25 |
+| **Gallop Charge** | M2 | paws the rug, **1.0 s**; red lane decal | lane 15 wide (his width) x 70 long, 50 studs/s | **KO'd**; then he SKIDS 2 s (no attacks, back exposed) |
+| **Uppercut** | M2 | glove glows orange and drops low, **0.8 s** | cone 70°, radius 12 from his front | launched up, ragdoll 2.5 s (no fall KO) |
 | **Dust Bunny Barrage** | M2 | bin vent glows, rumble, **1.0 s** | up to 5 players > 35 studs away: a red circle r 5 at each one's spot; the ball lands 1.2 s after the circle appears | ragdoll 1.5 s |
 | **Peek-a-Boo Guard** | M2 | gloves up, eyes peek | front hits on gloves/head | 0.25x "BLOCKED" for 3 s; the Back Vent still 2x. Used when he took ≥ 8% MaxHP in 2 s from the front; once per 25 s |
 
-**Attack choice (per combo step):** target ≤ 22 in front → Haymaker (M2: Jab 40% / Uppercut 20% if ≤ 14) · target
-22-45 → Suction · 3+ players within 25 of him OR the target > 100° behind him → Canvas Slam · (M2) target 30-70 with a
+**Attack choice (per combo step):** target ≤ 16 in front → Haymaker (M2: Jab 40% / Uppercut 20% if ≤ 12) · target
+16-40 → Suction · 3+ players within 20 of him OR the target > 100° behind him → Canvas Slam · (M2) target 30-70 with a
 clear lane → Gallop Charge (combo opener only) · (M2) 2+ players > 35 away → Barrage. Never the same move 3x in a row.
 **Ratio:** 4 of 7 attacks one-shot, the rest ragdoll. Nothing just tickles.
 
@@ -117,8 +117,9 @@ clear lane → Gallop Charge (combo opener only) · (M2) 2+ players > 35 away �
 7. A KO cancels any tell in flight; bagged players are released.
 
 ### 5.4 Weak spots, GASSED, flinch
-- Weak spots glow (gold tooth, cyan vent) so phones can aim at them (§12.2); CRIT numbers are yellow and bigger.
-- **GASSED** (after every combo): canister glows orange, steam, wheeze, banner "GASSED!"; 3x on the canister.
+- Weak spots glow gold (tooth always; vent dim, full gold while GASSED) so phones can aim at them (§12.2); CRIT numbers are yellow and bigger.
+- **GASSED** (after every combo): he slumps (head hangs, so the tooth drops lower), steam, wheeze, "GASSED!"; tooth
+  and vent go full gold = **3x**, the rest of him **1.5x**.
 - **Flinch (cosmetic, M1):** every hit plays a hit-react scaled by gun tier (tiers 1-3 a twitch, 4-6 a wobble, 7-10 a
   dust puff and a step back). **STAGGER (rule, M2):** if the team deals ≥ 5% MaxHP within 1 s, his current tell is
   delayed +0.5 s ("STAGGERED!"); max once per 4 s. It only ever adds dodge time.
@@ -239,7 +240,7 @@ with ≥ 1% damage), **MVPs**. Overhead tag: MVP crown (current), "MVP xN" title
 ### 12.2 Mobile and gamepad aim assist (not on mouse)
 Shots whose ray misses but passes within **5°** of a boss hit part hit the nearest point on it at that part's
 multiplier; weak spots get their own **1.5°** magnetism (checked first). No camera yanking. Weak spots glow and
-pulse; GASSED canister glows. Crosshair turns red over the boss, gold over a weak spot.
+pulse; GASSED makes them full gold. Crosshair turns red over the boss, gold over a weak spot.
 ### 12.3 Server checks (every shot)
 Client sends batched `Fire{gun, origin, dir, part, pos, t}` ≤ 20 msgs/s. The server checks: the gun is owned and
 equipped (or the Hot Gun), rate ≤ gun rate x 1.15 (token bucket), the player is alive, not ragdolled, not in the
@@ -288,7 +289,7 @@ L: Hot Gun timer (M2) · KO'd card: "K.O.'d! Back in 5" (+ Back in the Ring butt
 
 ## 17. M1 vs M2
 - **M1 (core playtest, Gate C):** one boss with **Haymaker, Suction, Canvas Slam**; ROAM/TELL/GASSED/KO; the aggro
-  twist; weak spots (tooth, vent, floor head, GASSED canister); cosmetic flinch; ragdoll/KO'd/respawn; the Corner;
+  twist; weak spots (tooth, vent, floor head) + GASSED 3x/1.5x; cosmetic flinch; ragdoll/KO'd/respawn; the Corner;
   **3 guns** (Pop Pistol, Jab Revolver, Combo SMG) + the GUNS shop panel; damage = Cash live; KO pool + MVP + Final
   Blow; the 4:00 clock, Results, break; HUD §12.4; mobile FIRE + aim assist; onboarding §13; solo and mid-fight join.
 - **M2:** guns 4-10, Hot Gun drops, Jab/Charge/Uppercut/Barrage/Guard, Second Wind, STAGGER, skins and trails, Board

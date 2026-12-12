@@ -3,7 +3,7 @@
 Copied from `studio/genres/boss-shooter.md`. Each item: covered (where in `design/gdd.md`) or N/A (why).
 
 ## Core conventions
-- [x] One huge boss, silhouette in < 2 s: K.O. Nozzle, high-poly mesh, 28 L x 30 H reared up (§5, style.md)
+- [x] One huge boss, silhouette in < 2 s: K.O. Nozzle, high-poly mesh, 25.4 L x 19.6 H, ~28 H reared up (§5, style.md)
 - [x] Damage = reward, live: every hit pays Cash = damage x boost (§7)
 - [x] Straight gun ladder ~1.8x DPS, next price on the NextGoal bar (§8, §12.4)
 - [x] First upgrade ~2 min, top gun ~3.5 h total (§8 time column; QA band §3)
@@ -11,7 +11,7 @@ Copied from `studio/genres/boss-shooter.md`. Each item: covered (where in `desig
 - [x] Clear end: KO (team win) or the 4:00 bell "THE CHAMP RETAINS!" (§2, §7)
 - [x] KO pool split by damage share + MVP + Final Blow (§7)
 - [x] Break between fights: results 8 s + break 12 s, shop open (§2, §9)
-- [x] Weak spots (tooth, vent, floor head) and the GASSED 3x window (§5, §5.4)
+- [x] Weak spots (tooth, vent, floor head) and the GASSED 3x/1.5x window (§5, §5.4)
 - [x] Safe Corner with the shop, unreachable by the boss; guns holstered there (§6)
 - [x] Gun visible on your avatar; tracers grow with tier; flinch by tier (§8, §5.4)
 - [x] Variable reward: Hot Gun drops, M2 (§8.1)
