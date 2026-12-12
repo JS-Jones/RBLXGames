@@ -1,0 +1,18 @@
+{
+  "config": "src/shared/Config.luau",
+  "passes": [
+    { "key": "Vip", "name": "VIP", "desc": "x1.5 Popcorn every round, a gold name tag, the VIP title and the VIP Robe skin.", "robux": 199, "icon": "pass_vip.png" },
+    { "key": "ExtraLife", "name": "Extra Life", "desc": "Start every Fight Night with 3 lives instead of 2.", "robux": 249, "icon": "pass_extralife.png" },
+    { "key": "DoublePopcorn", "name": "Double Popcorn", "desc": "x2 Popcorn from every round, forever.", "robux": 349, "icon": "pass_double.png" },
+    { "key": "ChampPack", "name": "Champ Pack", "desc": "The exclusive Golden Glove trail and the Title Belt skin.", "robux": 299, "icon": "pass_champpack.png" }
+  ],
+  "products": [
+    { "key": "PopcornHandful", "name": "Handful of Popcorn", "desc": "600 Popcorn to spend in the Locker Room shop.", "robux": 29, "icon": "dp_handful.png" },
+    { "key": "PopcornBucket", "name": "Bucket of Popcorn", "desc": "2,500 Popcorn to spend in the Locker Room shop.", "robux": 99, "icon": "dp_bucket.png" },
+    { "key": "PopcornTub", "name": "Tub of Popcorn", "desc": "7,000 Popcorn to spend in the Locker Room shop.", "robux": 249, "icon": "dp_tub.png" },
+    { "key": "PopcornVault", "name": "Popcorn Vault", "desc": "20,000 Popcorn to spend in the Locker Room shop.", "robux": 599, "icon": "dp_vault.png" },
+    { "key": "SelfEject", "name": "Self-Eject", "desc": "Pop yourself out of the champ's bin right now. Once per round.", "robux": 25, "icon": "dp_eject.png" },
+    { "key": "PopcornParty", "name": "Popcorn Party Vote", "desc": "Gift the whole server a Popcorn Party next round: 10 piles, fast respawns.", "robux": 49, "icon": "dp_party.png" },
+    { "key": "StarterBundle", "name": "Rookie Starter Bundle", "desc": "3,000 Popcorn, the Rookie Robe skin, the Day One title and 30 minutes of x2 Popcorn. Once per account.", "robux": 79, "icon": "dp_starter.png" }
+  ]
+}
