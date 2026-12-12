@@ -10,14 +10,14 @@
 	                     burgundy diamond medallion, gold inner diamond
 	Armchair(opts?)      16 x 15 x 13, 11 parts. Skirt bottom 3.6 above the floor = the Small crawlspace (13 x 3.6 x 12)
 	                     under it; "GateTrim" = the gold trim along the skirt's front edge (attr MaxSize "Small")
-	Sofa(opts?)          36 x 14 x 15, 15 parts, the same 3.6 crawlspace and GateTrim
+	Sofa(opts?)          36 x 12 x 15 (a low back: his rear-up shows over it), 15 parts, the same 3.6 crawlspace and GateTrim
 	Fireplace(opts?)     36 x 60 x 10 (chimney breast to the ceiling), 15 parts: hearth slab, Brick jambs + header,
 	                     Ink firebox, 3 Neon ember logs (PointLight "Fire", attr Flicker), Brass screen (solid),
 	                     Walnut mantel at y 27-29, chimney breast, 2 gold mantel trophies
 	TvCabinet(opts?)     30 x 26 x 8, 6 parts; the screen ("Screen") has a SurfaceGui "Replay" (two cartoon blob
 	                     boxers in a ring: Frames "BoxerA"/"BoxerB" for the client to animate) + SurfaceLight "Tv"
 	Ottoman(opts?)       12 x 6 x 12, 6 parts (solid to the floor: never a hiding spot)
-	FloorLamp(opts?)     Ø8 x 30, 4 parts; PointLight "Lamp" (Theme.Lights.FloorLamp, shadows) in the bulb
+	FloorLamp(opts?)     Ø8 x 30 (base Ø6), 4 parts; PointLight "Lamp" (Theme.Lights.FloorLamp, shadows) in the bulb
 	PosterFrame(w, h, art, opts?)   3 parts: Ink frame, Cream mat, art plate with a SurfaceGui-drawn GENERIC boxing
 	                     picture (art 1-8: Guard, Faceoff, Belt, Gloves, Ring, Standing8, SpeedBag, Trophy; "champ" =
 	                     the K.O. Nozzle fight poster from Content.Signs.Poster) or ImageIds.Posters[art] when uploaded
@@ -116,7 +116,7 @@ local function seat(m: Model, w: number, d: number, backTop: number, armTop: num
 	if backCushions > 0 then
 		local bw = inner / backCushions
 		for i = 1, backCushions do
-			solid(add(m, "BackCushion", "Block", v(bw - 0.4, 5, 2), at(-inner / 2 + bw * (i - 0.5), SKIRT + 9.2, d / 2 - 4.2, -8), leather, MT.Leather, "Furniture"))
+			solid(add(m, "BackCushion", "Block", v(bw - 0.4, backTop - SKIRT - 5.6, 2), at(-inner / 2 + bw * (i - 0.5), (backTop + SKIRT + 5.6) / 2, d / 2 - 4.2, -8), leather, MT.Leather, "Furniture"))
 		end
 	end
 	for _, sx in { -1, 1 } do
@@ -138,7 +138,7 @@ end
 
 function F.Sofa(opts: Util.Opts?): Model
 	local m = model("Sofa")
-	local body = seat(m, 36, 15, 14, 12.5, 3, 2)
+	local body = seat(m, 36, 15, 12, 11, 3, 2)
 	return Util.finish(m, body, opts)
 end
 
@@ -238,7 +238,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function F.FloorLamp(opts: Util.Opts?): Model
 	local m = model("FloorLamp")
-	local base = solid(add(m, "Base", "Cylinder", v(1, 5, 5), Util.vcyl(0, 0.5, 0), D.LampPole, MT.Metal, "Furniture"))
+	local base = solid(add(m, "Base", "Cylinder", v(1, 6, 6), Util.vcyl(0, 0.5, 0), D.LampPole, MT.Metal, "Furniture"))
 	solid(add(m, "Pole", "Cylinder", v(23.5, 0.8, 0.8), Util.vcyl(0, 12.75, 0), D.LampPole, MT.Metal, "Furniture"))
 	local bulb = add(m, "Bulb", "Ball", v(2.2, 2.2, 2.2), at(0, 25.6, 0), C.Cream, MT.Neon, "Bulb")
 	local shade = add(m, "Shade", "Cylinder", v(6, 8, 8), Util.vcyl(0, 27, 0), D.LampShade, MT.Fabric, "LampShade")
