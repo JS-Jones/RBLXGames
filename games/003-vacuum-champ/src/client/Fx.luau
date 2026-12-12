@@ -328,11 +328,42 @@ local handlers: { [string]: (Map) -> () } = {
 		end
 	end,
 	fightResult = function(d: Map)
+		-- { reason, earned, dmg, mvp: boolean, fb: boolean, kod, seconds }
 		local f = Ctx.fx()
-		local dmg = tonumber(d.dmg) or 0
-		if f and dmg > 0 then
-			pcall(f.toast, string.format(Content.ResultsExtra.YourDamage, HudMath.money(dmg)), "gold", 4)
+		if not f then
+			return
 		end
+		local R = Content.ResultsExtra
+		local dmg = tonumber(d.dmg) or 0
+		if dmg > 0 then
+			pcall(f.toast, string.format(R.YourDamage, HudMath.money(dmg)), "gold", 4)
+		end
+		local earned = tonumber(d.earned) or 0
+		if earned > 0 then
+			pcall(f.toast, R.LineLive .. ": " .. string.format(Content.Pops.Hit, HudMath.money(earned)), "good", 4)
+		end
+		local me = Ctx.player.DisplayName
+		if d.mvp == true then
+			pcall(f.toast, string.format(R.Mvp, me), "gold", 4)
+		end
+		if d.fb == true then
+			pcall(f.toast, string.format(R.FinalBlow, me), "gold", 4)
+		end
+		local kod = tonumber(d.kod) or 0
+		if kod > 0 then
+			pcall(f.toast, string.format(R.TimesKOd, kod), "info", 4)
+		end
+	end,
+	target = function(d: Map)
+		-- { id }: he just switched to this player (the vignette itself follows the BossRoot Target attribute)
+		if tonumber(d.id) == Ctx.player.UserId or d.id == nil then
+			Ctx.sound("Target", { volume = 0.6 })
+			Ctx.shake(0.3, 0.2)
+			Ctx.emit("Targeted")
+		end
+	end,
+	joinedMid = function(_d: Map)
+		Ctx.toast(Content.Toasts.JoinedMid, "info")
 	end,
 	stagger = function(_d: Map)
 		Ctx.toast(Content.Pops.Staggered, "good")

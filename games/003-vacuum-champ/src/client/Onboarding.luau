@@ -248,9 +248,6 @@ function Onboarding.Start()
 		else
 			Ctx.toast(string.format(Content.Intro.WelcomeBack, player.DisplayName), "gold")
 		end
-		if Ctx.playing() then
-			Ctx.toast(T.JoinedMid, "info")
-		end
 	end)
 
 	-- JUMP IN while in the Corner during a fight, until you've left it once

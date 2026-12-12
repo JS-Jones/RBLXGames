@@ -110,7 +110,41 @@ function App.Start()
 
 	safeStart("Results", function()
 		local Results = require(KitUI:WaitForChild("Results")) :: any
-		Results.Start(kit, { autoClose = true, confetti = true })
+		-- the server's NextGoal kind "Gun" ({ id = gun key, progress = cash, target = price }): Results words it
+		-- through Content.Kit.NextGoal, with the gun's display name as {name} (guns aren't kit shop items)
+		local words = table.clone(content)
+		words.NextGoal = table.clone(content.NextGoal or {})
+		local NG = Content.Kit.NextGoal
+		words.NextGoal.Gun = NG.Save
+		pcall(KitClient.on, "Results", function(res: any)
+			local g = type(res) == "table" and res.nextGoal or nil
+			if type(g) == "table" and g.kind == "Gun" then
+				local ok = (tonumber(g.progress) or 0) >= (tonumber(g.target) or 0)
+				words.NextGoal.Gun = if ok then NG.BuyNow else NG.Save
+			end
+		end)
+		local gunItems = {}
+		for tier, key in Ctx.GunKeys do
+			table.insert(gunItems, { id = key, name = Ctx.gunName(tier) })
+		end
+		local client = setmetatable({
+			catalog = function()
+				local cat = KitClient.catalog()
+				local out = if type(cat) == "table" then table.clone(cat) else {}
+				local coll = if type(out.collection) == "table" then table.clone(out.collection) else {}
+				local items = if type(coll.items) == "table" then table.clone(coll.items) else {}
+				for _, it in gunItems do
+					table.insert(items, it)
+				end
+				coll.items = items
+				out.collection = coll
+				return out
+			end,
+		}, { __index = KitClient })
+		local rctx = table.clone(kit)
+		rctx.content = words
+		rctx.client = client
+		Results.Start(rctx, { autoClose = true, confetti = true })
 	end)
 	safeStart("Feed", function()
 		local Feed = require(KitUI:WaitForChild("Feed")) :: any
