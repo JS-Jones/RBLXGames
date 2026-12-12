@@ -9,7 +9,7 @@
 	                                        capped at SampleEvery * Players.walkSpeed(P) + 1, so teleports don't count;
 	                                        never during a Flying Carpet flight)
 	Trips.openDrops(P): boolean             a drop is open, unslammed or has pending balls
-	Trips.enterDeck(P, floor, x?): (ok, reason?)   reasons: "bad" "empty" "busy" "locked" "climb"
+	Trips.enterDeck(P, floor, x?): (ok, reason?)   reasons: "bad" "empty" "busy" "locked" (no climb gate, owner 2026-12-12)
 	Trips.railX(P, t?): number              the server's rail position (never stopped, rev 8)
 	Trips.pour(P, on): true | reason        the Pour remote: "loading" "deck" "empty"
 	Trips.returnStack(P, why)               death / respawn / off the rail: the stack goes back, the rail is left
@@ -129,9 +129,8 @@ function Trips.enterDeck(p: any, floor: number, x: number?): (boolean, string?)
 	if Ctx.sys.Floors.owned(p) < floor then
 		return false, "locked"
 	end
-	if p.climbed < Config.Floors[floor].Y - Config.Training.DeckSlack then
-		return false, "climb"
-	end
+	-- owner 2026-12-12: no climb gate. Owning the floor and standing in its deck zone (the server's HRP poll) is enough;
+	-- Climb XP still comes only from the capped climb counter (Trips.sample), so nothing can be farmed
 	local R = Config.Rail
 	local x0 = math.clamp(x or R.XMin, R.XMin, R.XMax)
 	local now = Ctx.now()
@@ -326,9 +325,6 @@ local function poll(p: any, now: number)
 				local ok, reason = Trips.enterDeck(p, f, pos.X)
 				if not ok and reason == "locked" then
 					bounceBack(p, f, pos.X)
-				elseif not ok and reason == "climb" and now - p.climbToastAt >= 5 then
-					p.climbToastAt = now
-					Ctx.toast(p.h, "Onboarding.Climb")
 				end
 				break
 			end

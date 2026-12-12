@@ -374,6 +374,7 @@ function Players.onLeave(h: any)
 		Ctx.sys.Robux.onLeave(p)
 		Ctx.sys.Balls.onLeave(p)
 		Ctx.sys.Stats.onLeave(p)
+		Ctx.sys.Boards.onLeave(p) -- the final Tickets / Supersize write
 	end)
 	if not ok then
 		Ctx.err("leave: " .. tostring(err))

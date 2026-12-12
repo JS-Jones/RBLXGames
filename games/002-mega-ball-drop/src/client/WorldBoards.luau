@@ -3,7 +3,7 @@
 	WorldBoards (client): the plaza leaderboard wall (build rating gap 4). Three all-time top 10 columns on the
 	kit BoardWall's BoardFace (about 24 x 13 studs, Front face), drawn as a PlayerGui SurfaceGui:
 	- BIGGEST DROPS   the kit's Score top (KitClient.top / onTop)                 score = Tickets (short)
-	- HIGHEST FLOOR   ReplicatedStorage.GameBoards.Floor (JSON { id, name, score, rank })   score = floor -> gem name
+	- TICKETS         ReplicatedStorage.GameBoards.Tickets (JSON { id, name, score, rank })  score = balance (short)
 	- SUPERSIZE       ReplicatedStorage.GameBoards.Supersize                         score = level -> "S3"
 	Your own row is highlighted gold. Empty columns show the kit's "no scores yet" line.
 
@@ -33,10 +33,10 @@ local WorldBoards = {}
 local ROWS = 10
 local TITLES = {
 	Drops = Content.Signs.BoardTitle,
-	Floor = Content.Signs.BoardFloor,
+	Tickets = (Content.Signs :: any).BoardTickets or string.upper(Content.Kit.Currency), -- owner: Tickets replaces Highest Floor
 	Supersize = Content.Signs.BoardSupersize,
 }
-local ACCENT = { Drops = C.Gold, Floor = C.Mint, Supersize = C.Pink }
+local ACCENT = { Drops = C.Gold, Tickets = C.Mint, Supersize = C.Pink }
 
 local function sorted(rows: { any }): { any }
 	local out = {}
@@ -175,11 +175,11 @@ function WorldBoards.Surface(face: BasePart): SurfaceGui
 	local l = HudKit.list(bg, 14, true)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local drops = column(bg, "Drops", 1)
-	local floor = column(bg, "Floor", 2)
+	local tickets = column(bg, "Tickets", 2)
 	local super = column(bg, "Supersize", 3)
 	KitClient.onTop(drops)
 	drops(KitClient.top())
-	bindGameBoard("Floor", floor)
+	bindGameBoard("Tickets", tickets) -- gameplay-engineer: ReplicatedStorage.GameBoards.Tickets (current balance)
 	bindGameBoard("Supersize", super)
 	sg.Parent = LocalPlayer:WaitForChild("PlayerGui")
 	return sg

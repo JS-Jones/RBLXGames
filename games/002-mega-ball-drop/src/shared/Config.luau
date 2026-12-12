@@ -303,7 +303,8 @@ Config.Invite = {
 }
 
 -- Extra all-time boards (Game/Boards; Best Drop is the kit's Score top)
-Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Floor = "MBD_TopFloor_v2", Supersize = "MBD_Supersize_v2" }
+-- owner 2026-12-12: the Highest Floor board is replaced by a Tickets board (current balance, int64-clamped)
+Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Tickets = "MBD_Tickets_v2", Supersize = "MBD_Supersize_v2" }
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
