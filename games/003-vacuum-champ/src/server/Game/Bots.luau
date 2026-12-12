@@ -1,23 +1,40 @@
 --!strict
 --[[
-	Game/Bots: headless bot players for fakes (contract 8, adv. 12). Bots move their virtual position at WalkSpeed,
-	blocked by the same Solid geometry (a ray at body height, so only Small/Tiny bots pass under skirts), and react
-	to tells after a seeded 0.35-0.7 s delay.
+	Game/Bots: headless bot players for fakes (contract v2 §10, advisor #1 item 12, advisor #2 items 5-7).
+	Virtual movers at WalkSpeed on the open den floor; they shoot through the REAL `Shot` remote path (t = the tick's
+	Clock) and dodge with a reaction delay measured from the tell's StateAt.
 
-	Bots.set(h, policy)   policies: "idle" | "flee" | "crank" | "lure" | "rescue" | "popcorn" | "mixed" | "novice"
-	Bots.step(dt)         Bots.moveVirtual(a, delta)   Bots.reset()
-	mixed: roles by join order (1st crank -> lure, 2nd rescue, others flee); novice: random roles every 10 s,
-	25% wrong-way dodges, no rescue coordination.
+	Bots.set(h, policy)   policies:
+		"still"    stands where placed, fires
+		"fair"     reacts 0.35 s after a tell starts, takes the shortest way out of the area, jumps every ring
+		"fairLag"  "fair" seeing the boss 0.1 s late with 0.1 s of position lag (reacts 0.55 s, jumps 0.2 s late)
+		"kiter"    holds 45-60 studs from him and strafes; dodges like "fair"
+		"shooter"  reaction 0.35-0.7 s (seeded), ~60 % uptime, 20 % weak-spot shots, focuses GASSED
+		"novice"   shooter + 25 % wrong-way dodges, never jumps
+	Bots.step(dt)   Bots.moveVirtual(a, delta)   Bots.reset(seed?)   Bots.policy(h)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Kit = require(ReplicatedStorage.Lib.Kit.Server)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Ctx = require(script.Parent.Ctx)
 
 local Bots = {}
 
-type Bot = { policy: string, role: string, react: number, roleUntil: number, wrong: boolean, goal: Vector3?, goalUntil: number, dodgeFor: number }
+type Bot = {
+	policy: string,
+	react: number,
+	jumpLead: number,
+	wrongFor: number,
+	wrong: boolean,
+	fireAcc: number,
+	pauseUntil: number,
+	strafe: number,
+	strafeUntil: number,
+	range: number,
+	jumpedFor: number,
+}
 local bots: { [number]: Bot } = {}
 local rng = Random.new(11)
 
@@ -27,20 +44,42 @@ function Bots.reset(seed: number?)
 end
 
 function Bots.set(h: any, policy: string)
+	local react = 0.35
+	local lead = 0.15
+	if policy == "fairLag" then
+		react = 0.55
+		lead = -0.05
+	elseif policy == "shooter" or policy == "novice" then
+		react = rng:NextNumber(0.35, 0.7)
+		lead = rng:NextNumber(0.05, 0.2)
+	end
 	bots[h.id] = {
 		policy = policy,
-		role = policy,
-		react = rng:NextNumber(0.35, 0.7),
-		roleUntil = 0,
+		react = react,
+		jumpLead = lead,
+		wrongFor = -1,
 		wrong = false,
-		goal = nil,
-		goalUntil = 0,
-		dodgeFor = 0,
+		fireAcc = 0,
+		pauseUntil = 0,
+		strafe = if rng:NextNumber() < 0.5 then 1 else -1,
+		strafeUntil = 0,
+		range = if policy == "kiter" then rng:NextNumber(46, 58) else rng:NextNumber(26, 34),
+		jumpedFor = -1,
 	}
 	local a = Ctx.S.Actors.get(h)
 	if a then
 		a.policy = policy
 	end
+end
+
+function Bots.policy(h: any): string?
+	local b = bots[h.id]
+	return b and b.policy
+end
+
+local function clampDen(p: Vector3): Vector3
+	local d = Ctx.denBox
+	return Vector3.new(math.clamp(p.X, d.min.X, d.max.X), Ctx.floorY, math.clamp(p.Z, d.min.Z, d.max.Z))
 end
 
 function Bots.moveVirtual(a: any, delta: Vector3)
@@ -49,214 +88,205 @@ function Bots.moveVirtual(a: any, delta: Vector3)
 		return
 	end
 	local d = Vector3.new(delta.X, 0, delta.Z)
-	local len = d.Magnitude
-	if len < 1e-4 then
+	if d.Magnitude < 1e-4 then
 		return
 	end
-	local h = math.min(((Config.Heights :: any)[a.size] or 5) * 0.8, 4.5)
-	local from = Vector3.new(p.X, Ctx.floorY + h, p.Z)
-	local hit = workspace:Raycast(from, d.Unit * (len + 1), Ctx.solidParams())
+	local from = Vector3.new(p.X, Ctx.floorY + 2.5, p.Z)
+	local hit = workspace:Raycast(from, d.Unit * (d.Magnitude + 1), Ctx.solidParams())
 	local step = d
 	if hit then
-		local free = math.max(0, (hit.Position - from).Magnitude - 1)
-		step = d.Unit * math.min(len, free)
+		step = d.Unit * math.max(0, math.min(d.Magnitude, (hit.Position - from).Magnitude - 1))
 	end
-	local np = Vector3.new(p.X + step.X, Ctx.floorY, p.Z + step.Z)
-	if Ctx.S.Nav.inBounds(np) then
-		a.virtual = np
-		if step.Magnitude > 1e-3 then
-			a.look = step.Unit
-		end
+	a.virtual = clampDen(p + step)
+	if step.Magnitude > 1e-3 then
+		a.look = step.Unit
 	end
+end
+
+local function walk(a: any, dir: Vector3, dt: number)
+	if dir.Magnitude < 1e-3 then
+		return
+	end
+	Bots.moveVirtual(a, dir.Unit * Config.WalkSpeed * dt)
 end
 
 local function goTo(a: any, goal: Vector3, dt: number)
-	local p = a.virtual :: Vector3
-	local d = Rules.flat(goal - p)
-	if d.Magnitude < 0.3 then
+	local d = Rules.flat(goal - (a.virtual :: Vector3))
+	if d.Magnitude < 0.5 then
 		return
 	end
-	local step = d.Unit * math.min(Config.WalkSpeed * dt, d.Magnitude)
-	local before = p
-	Bots.moveVirtual(a, step)
-	local moved = Rules.flat((a.virtual :: Vector3) - before).Magnitude
-	if moved < step.Magnitude * 0.3 then
-		-- blocked: slide sideways
-		local side = Vector3.new(-d.Unit.Z, 0, d.Unit.X) * (if rng:NextNumber() < 0.5 then 1 else -1)
-		Bots.moveVirtual(a, side * Config.WalkSpeed * dt)
-	end
+	Bots.moveVirtual(a, d.Unit * math.min(Config.WalkSpeed * dt, d.Magnitude))
 end
 
-local function nozzlePos(): Vector3
-	return Ctx.S.Nozzle.cf().Position
-end
-
--- a flee spot: a nav node far from him and not too far from us
-local function fleeGoal(a: any, b: Bot): Vector3
-	local now = Ctx.now()
-	if b.goal and now < b.goalUntil then
-		return b.goal
-	end
-	local p = a.virtual :: Vector3
-	local nz = nozzlePos()
-	local Nav = Ctx.S.Nav
-	local best, bs = p, -math.huge
-	for i = 1, Nav.count() do
-		local q = Nav.node(i)
-		local s = Rules.flat(q - nz).Magnitude - 0.6 * Rules.flat(q - p).Magnitude + rng:NextNumber(0, 6)
-		if s > bs then
-			best, bs = q, s
+-- the shortest way out of an area (24 directions, 1-stud steps)
+local function escapeDir(area: Rules.Area, p: Vector3): Vector3
+	local best, bestD = Vector3.zero, math.huge
+	for i = 0, 23 do
+		local ang = i * math.pi / 12
+		local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
+		for s = 1, 50 do
+			local q = p + dir * s
+			if not Rules.inArea(area, q) then
+				if s < bestD then
+					best, bestD = dir, s
+				end
+				break
+			end
 		end
 	end
-	b.goal = best
-	b.goalUntil = now + 2
 	return best
 end
 
-local function dodge(a: any, b: Bot, dt: number): boolean
-	local s = Ctx.S.Nozzle.state()
-	if s ~= "WINDUP" and s ~= "ATTACK" then
-		b.dodgeFor = 0
+local function root(): BasePart?
+	return Ctx.root
+end
+
+-- returns true while the bot is busy dodging
+local function dodge(a: any, b: Bot, dt: number, now: number): boolean
+	local r = root()
+	if not r or b.policy == "still" then
 		return false
 	end
-	local _name, at = Ctx.S.Nozzle.windupInfo()
-	local now = Ctx.now()
-	if now - at < b.react then
+	local st = r:GetAttribute("BossState")
+	local atk = r:GetAttribute("Attack")
+	local at = r:GetAttribute("StateAt") :: number?
+	local tellCF = r:GetAttribute("TellCF") :: CFrame?
+	if type(atk) ~= "string" or atk == "" or not tellCF or not at then
 		return false
 	end
+	local active = (st == "TELL") or (st == "ACTIVE" and atk == "Suction")
+	if not active then
+		return false
+	end
+	local started = if st == "TELL" then at else at - 0 -- ACTIVE: already reacting
+	if st == "TELL" and now - started < b.react then
+		return false
+	end
+	local area = Rules.area(atk, tellCF)
 	local p = a.virtual :: Vector3
-	local cf = Ctx.S.Nozzle.cf()
-	local rel = Rules.flat(p - cf.Position)
-	if rel.Magnitude > 30 then
+	if not Rules.inArea(area, p) and not (a.pullUntil > now) then
 		return false
 	end
-	if b.dodgeFor == 0 then
-		b.dodgeFor = now
+	if b.wrongFor ~= at then
+		b.wrongFor = at
 		b.wrong = b.policy == "novice" and rng:NextNumber() < 0.25
 	end
-	local side = cf.RightVector * (if cf.RightVector:Dot(rel) >= 0 then 1 else -1)
-	local away = if rel.Magnitude > 0.1 then rel.Unit else side
-	local dir = (side + away).Unit
-	if b.wrong then
-		dir = -away
+	local dir = escapeDir(area, p)
+	if a.pullUntil > now then
+		local away = Rules.flat(p - a.pullTo)
+		dir = if dir.Magnitude > 0 then dir else (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0))
 	end
-	Bots.moveVirtual(a, dir * Config.WalkSpeed * dt)
+	if b.wrong then
+		dir = -dir
+	end
+	walk(a, dir, dt)
 	return true
 end
 
-local function roleFor(a: any, b: Bot, index: number): string
-	if b.policy == "mixed" then
-		if index == 1 then
-			return "crank"
-		elseif index == 2 then
-			return "rescue"
-		end
-		return "flee"
-	elseif b.policy == "novice" then
-		local now = Ctx.now()
-		if now >= b.roleUntil then
-			local roles = { "flee", "popcorn", "crank", "flee" }
-			b.role = roles[rng:NextInteger(1, #roles)]
-			b.roleUntil = now + 10
-		end
-		return b.role
+local function jumpRing(a: any, b: Bot, now: number)
+	if b.policy == "novice" or b.policy == "still" then
+		return
 	end
-	local _ = a
-	return b.policy
+	local s = Ctx.S.Attacks.shock()
+	if not s then
+		return
+	end
+	if b.jumpedFor == s.at then
+		return
+	end
+	local p = a.virtual :: Vector3
+	local Tr = Rules.ringCross(s.at, Rules.flat(p - s.center).Magnitude)
+	if Tr and now >= Tr - b.jumpLead - 0.3 then
+		b.jumpedFor = s.at
+		a.jumpFrom = math.max(now, Tr - b.jumpLead)
+		a.jumpUntil = a.jumpFrom + 0.6
+	end
 end
 
-local function armedGlove(): number?
-	for _, id in Ctx.S.Gloves.list() do
-		if Ctx.S.Gloves.state(id) == "armed" then
-			return id
+local function aimBox(a: any, b: Bot): string
+	local st = Ctx.S.Boss.state()
+	local behind = Rules.offAngle(Ctx.S.Boss.pivot(), a.virtual :: Vector3) > 100
+	if b.policy == "shooter" or b.policy == "novice" then
+		local weak = rng:NextNumber() < (if st == "GASSED" then 0.6 else 0.2)
+		if weak then
+			return if behind then "Vent" else "Tooth"
 		end
 	end
-	return nil
+	return "Torso"
 end
 
-local function idleGlove(a: any): number?
-	for _, id in Ctx.S.Gloves.list() do
-		if Ctx.S.Gloves.state(id) == "idle" then
-			local g = Ctx.anchor("Gloves")
-			local m = g and g:FindFirstChild("Glove" .. id)
-			local gate = m and m:GetAttribute("Gate")
-			if Rules.fits(a.size, if type(gate) == "string" then gate else "") then
-				return id
-			end
+local function fire(a: any, b: Bot, dt: number, now: number)
+	local p = a.virtual :: Vector3
+	if Ctx.inCorner(p) > 0 or not Kit.Rounds.isPlaying() then
+		b.fireAcc = 0
+		return
+	end
+	if (b.policy == "shooter" or b.policy == "novice") and now < b.pauseUntil then
+		return
+	end
+	if (b.policy == "shooter" or b.policy == "novice") and rng:NextNumber() < dt * 0.25 then
+		b.pauseUntil = now + rng:NextNumber(1, 3) -- ~60 % uptime
+	end
+	local tier = Ctx.S.Guns.effective(a)
+	local g = Rules.gun(tier)
+	b.fireAcc = math.min(b.fireAcc + g.rate * dt, 3)
+	while b.fireAcc >= 1 do
+		b.fireAcc -= 1
+		local s = Ctx.S.Shots.validShot(a, aimBox(a, b), now)
+		if s then
+			Kit.Test.remote(a.h, "Shot", s.tier, s.t, s.origin, s.dir, s.box, s.pos, s.pellets)
 		end
 	end
-	return nil
+end
+
+local function position(a: any, b: Bot, dt: number, now: number)
+	if b.policy == "still" then
+		return
+	end
+	local p = a.virtual :: Vector3
+	local bp = Ctx.S.Boss.pivot().Position
+	local rel = Rules.flat(p - bp)
+	if now >= b.strafeUntil then
+		b.strafeUntil = now + rng:NextNumber(2, 5)
+		if rng:NextNumber() < 0.4 then
+			b.strafe = -b.strafe
+		end
+	end
+	local dist = rel.Magnitude
+	local radial = if dist > 0.1 then rel.Unit else Vector3.new(1, 0, 0)
+	local tangent = Vector3.new(-radial.Z, 0, radial.X) * b.strafe
+	local want = Vector3.zero
+	if dist < b.range - 3 then
+		want += radial
+	elseif dist > b.range + 3 then
+		want -= radial
+	end
+	if b.policy == "kiter" then
+		want += tangent * 0.8
+	elseif Ctx.S.Boss.state() == "GASSED" or b.policy == "shooter" then
+		want += tangent * 0.3
+	end
+	if Ctx.inCorner(p) > 0 then
+		want = Rules.flat(bp - p).Unit
+	end
+	local goal = clampDen(p + want * 4)
+	if want.Magnitude > 0.1 then
+		goTo(a, goal, dt)
+	end
 end
 
 function Bots.step(dt: number)
-	local A = Ctx.S.Actors
-	local index = 0
-	for _, a in A.all() do
+	local now = Ctx.now()
+	for _, a in Ctx.S.Actors.fighters() do
 		local b = bots[a.h.id]
-		if b and a.h.fake then
-			index += 1
-			local wasHolding = a.holding
-			a.holding = false
-			if A.isFree(a) and a.virtual and not Ctx.S.Ragdoll.isDown(a) and b.policy ~= "idle" then
-				local role = roleFor(a, b, index)
-				local p = a.virtual :: Vector3
-				local nz = nozzlePos()
-				local near = Rules.flat(p - nz).Magnitude
-				if not dodge(a, b, dt) then
-					local armed = armedGlove()
-					if (role == "crank" or role == "lure") and armed then
-						role = "lure"
-					end
-					if role == "crank" then
-						local id = idleGlove(a)
-						local cp = id and Ctx.S.Gloves.crankPos(id)
-						if cp and (near > 9 or Ctx.S.Nozzle.state() == "GASSED") then
-							if Rules.flat(cp - p).Magnitude > 2.5 then
-								goTo(a, cp, dt)
-							else
-								a.holding = true
-								a.ctx = "crank"
-							end
-						else
-							goTo(a, fleeGoal(a, b), dt)
-						end
-					elseif role == "lure" and armed then
-						local z = Ctx.S.Gloves.zoneCenter(armed) :: Vector3
-						local beyond = z + Rules.flat(z - nz).Unit * 9
-						if near < 7 then
-							goTo(a, fleeGoal(a, b), dt)
-						else
-							goTo(a, Vector3.new(beyond.X, Ctx.floorY, beyond.Z), dt)
-						end
-					elseif role == "rescue" and Ctx.S.Bin.count() > 0 then
-						local s = Ctx.S.Nozzle.state()
-						local latch = Ctx.S.Bin.latchPos()
-						if s == "GASSED" or s == "KNOCKED_DOWN" or s == "BELL" or Rules.flat(latch - p).Magnitude < 9 then
-							if Ctx.S.Bin.nearLatch(a) then
-								a.holding = true
-								a.ctx = "rescue"
-							else
-								goTo(a, latch, dt)
-							end
-						else
-							goTo(a, fleeGoal(a, b), dt)
-						end
-					elseif role == "popcorn" then
-						local live = Ctx.S.Popcorn.live()
-						local spots = Ctx.anchor("PopcornSpots")
-						local sp = live[1] and spots and spots:FindFirstChild(live[1])
-						if sp and sp:IsA("BasePart") and near > 12 then
-							goTo(a, Vector3.new(sp.Position.X, Ctx.floorY, sp.Position.Z), dt)
-						else
-							goTo(a, fleeGoal(a, b), dt)
-						end
-					elseif near < 35 then
-						goTo(a, fleeGoal(a, b), dt)
-					end
-				end
+		if b and a.h.fake and a.virtual and Ctx.S.Actors.isUp(a) and a.ragdollUntil <= now then
+			jumpRing(a, b, now)
+			local busy = dodge(a, b, dt, now)
+			if not busy then
+				position(a, b, dt, now)
 			end
-			if a.holding and not wasHolding then
-				a.holdSince = Ctx.now()
+			if not busy or b.policy == "still" then
+				fire(a, b, dt, now)
 			end
 		end
 	end

@@ -10,7 +10,8 @@
 	Ragdoll.shove(a, v: Vector3, secs)          attrs Shove + ShoveEnds
 	Ragdoll.pull(a, toward, speed, secs)        attrs Pull / PullSpeed / PullEnds
 	Ragdoll.cancelPull(a)   Ragdoll.isDown(a): boolean   Ragdoll.isPulled(a): boolean
-	Ragdoll.step(dt)                            restores characters at the end; moves fakes
+	Ragdoll.step(dt)                            restores characters at the end (+1.0 s immunity); moves fakes
+	Ragdoll.clear(a)                            stands a character back up now (respawn)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -81,11 +82,10 @@ function Ragdoll.bonk(a: any, secs: number, knock: Vector3)
 	local now = Ctx.now()
 	a.ragdollUntil = math.max(a.ragdollUntil, now + secs)
 	a.knockVel = knock
-	a.holding = false
 	Kit.Handles.setAttr(a.h, "Ragdoll", a.ragdollUntil)
 	Kit.Handles.setAttr(a.h, "Knock", knock)
 	local char = Kit.Handles.character(a.h)
-	if char and not a.binned then
+	if char and not a.bagged then
 		setJoints(char, true)
 	end
 end
@@ -102,7 +102,6 @@ function Ragdoll.pull(a: any, toward: Vector3, speed: number, secs: number)
 	a.pullTo = toward
 	a.pullSpeed = speed
 	a.pullUntil = math.max(a.pullUntil, now + secs)
-	a.holding = false
 	Kit.Handles.setAttr(a.h, "Pull", toward)
 	Kit.Handles.setAttr(a.h, "PullSpeed", speed)
 	Kit.Handles.setAttr(a.h, "PullEnds", a.pullUntil)
@@ -130,13 +129,12 @@ end
 -- moves a fake's virtual position by its pull / shove / knock (real players do this on their own client)
 local function moveVirtual(a: any, dt: number, now: number)
 	local p = a.virtual
-	if not p or a.binned or a.out then
+	if not p or a.bagged then
 		return
 	end
 	local v = Vector3.zero
 	if a.pullUntil > now then
-		local sp = a.pullSpeed * (if a.ragdollUntil > now then Config.RagdollPullMult else 1)
-		v += Motion.pullVelocity(p, a.pullTo, sp)
+		v += Motion.pullVelocity(p, a.pullTo, a.pullSpeed)
 	end
 	if a.shoveUntil > now then
 		v += a.shoveVel
@@ -155,6 +153,10 @@ function Ragdoll.step(dt: number)
 	for _, a in Ctx.S.Actors.all() do
 		if a.ragdollUntil > 0 and a.ragdollUntil <= now then
 			a.ragdollUntil = 0
+			if a.koUntil == 0 then
+				a.immuneUntil = now + Config.Fair.Immune -- no chains (fairness 3): blink after getting up
+				Kit.Handles.setAttr(a.h, "ImmuneUntil", a.immuneUntil)
+			end
 			local char = Kit.Handles.character(a.h)
 			if char and down[char] then
 				setJoints(char, false)
