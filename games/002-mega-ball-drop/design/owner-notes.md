@@ -178,3 +178,9 @@ I think the ring multipliers need to be better- lets do x2 to x4 to x8 - always 
 ## Owner request, 2026-12-11 (verbatim)
 "can we we add more impactful guide to show where the mega balls are for new first time players. When I spawn in, arrows come out of me to the mega balls that point me where they are. Disappear after they get them once"
 → First-time players see a bold animated arrow path from their character to the Ball Pile. It disappears for good after their first pickup (saved, so it never comes back).
+
+## Owner requests, 2026-12-12 (verbatim)
+"(keep the current overhead sign also)" [for the first-time arrow guide]
+"On the leaderboard board, you can also change highest floor to current ticket count on the leaderboard."
+"I also sometimes see an error that says "climb to the deck" even though im at the deck. It looks like it comes up if i jump up the stairs. Lets get rid of that, as long as they bought the floor they can drop from it. Unless there is a good reason to have it let me know."
+→ (1) The arrow guide keeps the existing overhead Pile sign. (2) The Highest Floor board becomes a Tickets (current balance) board. (3) The climb-height gate on deck entry is removed: a player who owns the floor and is physically on that deck can drop. Climb XP still comes only from real climbing.
