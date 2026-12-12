@@ -1,14 +1,14 @@
 {
-  "phase": "preproduction",
+  "phase": "tech-plan",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T16:03Z",
+  "updated": "2026-12-12T16:49Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Resumed after owner changes: ONE big boss, no levels, co-op, HARD (ragdolls and one-shots). Name 'Knock Out the Vacuum' (the owner picked it; the real name was declined). Caricature from the reference image. Mesh pipeline proven.",
-  "next": "GDD v2 (designer) and style v2 with the high-poly boss and 10 Mix guns (art-director), in parallel; then contract v2 and the build."
+  "now": "Phase 3 v2: contract v2 (394 lines), products.json v2, GDD rev 3, style v2 are done. The world-builder is building the real high-poly boss mesh. The advisor is reviewing the contract.",
+  "next": "Advisor fixes to the engineer; sync gun names (GDD \u00a78 is the source); then 4A M1: boss fight loop, 3 attacks, 3 guns + shop, HUD."
 }

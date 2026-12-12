@@ -10,3 +10,4 @@
 - 2026-12-12 15:56Z Owner approved concept v2 in chat. Gun style: Mix (owner). Mesh spike OK: asset 139455046610966.
 - 2026-12-12 15:57Z Owner said 'Pause'. Stopped the agents; disabled the overnight check task.
 - 2026-12-12 16:03Z Owner changes: one boss, no levels, difficult; name chosen: Knock Out the Vacuum.
+- 2026-12-12 16:49Z Contract v2 written. Ruling: GDD §8 owns gun names and prices; style/Theme follow.
