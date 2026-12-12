@@ -60,3 +60,18 @@ python3 scripts/luau_test.py games/003-vacuum-champ --slot 5 scripts/mesh_probe.
    the node names/sizes (as `scripts/mesh_probe.luau` does). Keep a Part-based fallback model for each.
 5. Ask the owner once to enable "Allow Mesh / Image APIs" (Security tab) on slot 5 if we want to verify tri counts and
    vertex colours with EditableMesh; not needed for the textured pipeline above.
+
+## PBR maps probe (Route A), 2026-12-12: WORKS
+`scripts/mesh_glb.py` now writes `normalTexture` and `metallicRoughnessTexture` (glTF packing: G = roughness,
+B = metalness; factors 1.0 when a map is present), optional explicit normals (`nrm`) and `TANGENT` (`tan`).
+| Asset | GLB content | What LoadAsset on slot 5 returned |
+|---|---|---|
+| 134512477715232 "003 pbr map probe" | colour + normal + metallicRoughness maps | MeshPart with **TextureID empty** and a **SurfaceAppearance child** (AlphaMode Overlay, Color 1,1,1) |
+| 97517529825661 "003 normal map probe" | normal map only, no colour map | MeshPart with a **SurfaceAppearance child** too: the normal map alone triggers it |
+- So Open Cloud's glTF importer turns any PBR map into a SurfaceAppearance; the base-colour-only path (earlier spike)
+  still gives `MeshPart.TextureID` and no SurfaceAppearance.
+- Server scripts can't read `ColorMap/NormalMap/MetalnessMap/RoughnessMap` ("lacking capability Plugin"), so the map IDs
+  themselves are unverifiable headless; the SurfaceAppearance only appears when a PBR map is embedded, which is the
+  evidence that the maps were carried. Green-up orientation is still unverified until a render/Studio look.
+- Use: every boss node except `Bin` ships colour + normal + metallicRoughness. `Bin` ships colour only (TextureID) so
+  `Transparency` behaves as before. Don't set `MeshPart.TextureID` in code on SA nodes (it's ignored under an SA).

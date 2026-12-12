@@ -6,7 +6,10 @@
 
 Each (name, Mesh) becomes its own node, which Roblox imports as its own MeshPart named after the node.
 Per-vertex colours go in COLOR_0. A Mesh may carry a PNG texture (bytes) plus UVs: it is embedded as a
-baseColorTexture. Units are studs (Roblox imports glTF metres 1:1 as studs, see design/mesh-pipeline.md).
+baseColorTexture. Optional PBR maps (PNG bytes): `normal_png` -> normalTexture (tangent space, OpenGL green-up) and
+`mr_png` -> metallicRoughnessTexture (glTF packing: roughness in G, metalness in B); with a map present the matching
+factors are 1.0. `nrm` overrides the computed smooth normals (use it for hard edges); `tan` (n, 4) writes TANGENT.
+Units are studs (Roblox imports glTF metres 1:1 as studs, see design/mesh-pipeline.md).
 """
 
 import json
@@ -24,8 +27,16 @@ class Mesh:
     uv: np.ndarray | None = None       # (n, 2) float
     png: bytes | None = None
     extra: dict = field(default_factory=dict)
+    nrm: np.ndarray | None = None      # (n, 3) explicit normals
+    tan: np.ndarray | None = None      # (n, 4) tangents (xyz, w = bitangent sign)
+    normal_png: bytes | None = None
+    mr_png: bytes | None = None
+    metallic: float = 0.0              # factors used when there is no metallicRoughness map
+    roughness: float = 0.6
 
     def normals(self) -> np.ndarray:
+        if self.nrm is not None:
+            return self.nrm
         n = np.zeros_like(self.pos)
         a, b, c = (self.pos[self.tri[:, i]] for i in range(3))
         fn = np.cross(b - a, c - a)
@@ -118,23 +129,35 @@ def write_glb(path: str, parts: list[tuple[str, Mesh]]) -> int:
         accessors.append(acc)
         return len(accessors) - 1
 
+    def add_png(png: bytes) -> int:
+        while len(bin_) % 4:
+            bin_.append(0)
+        views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(png)})
+        bin_.extend(png)
+        images.append({"bufferView": len(views) - 1, "mimeType": "image/png"})
+        textures.append({"source": len(images) - 1, "sampler": 0})
+        return len(textures) - 1
+
     tris = 0
     for name, m in parts:
         attrs = {"POSITION": add(m.pos.astype(np.float32), 5126, "VEC3", 34962, True),
                  "NORMAL": add(m.normals().astype(np.float32), 5126, "VEC3", 34962)}
         if m.col is not None:
             attrs["COLOR_0"] = add(np.hstack([m.col, np.ones((len(m.col), 1))]).astype(np.float32), 5126, "VEC4", 34962)
-        mat = {"name": name + "Mat", "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.6}}
+        if m.tan is not None:
+            attrs["TANGENT"] = add(m.tan.astype(np.float32), 5126, "VEC4", 34962)
+        pbr = {"metallicFactor": float(m.metallic), "roughnessFactor": float(m.roughness)}
+        mat = {"name": name + "Mat", "pbrMetallicRoughness": pbr}
         if m.uv is not None:
             attrs["TEXCOORD_0"] = add(m.uv.astype(np.float32), 5126, "VEC2", 34962)
         if m.png is not None:
-            while len(bin_) % 4:
-                bin_.append(0)
-            views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(m.png)})
-            bin_.extend(m.png)
-            images.append({"bufferView": len(views) - 1, "mimeType": "image/png"})
-            textures.append({"source": len(images) - 1})
-            mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(textures) - 1}
+            pbr["baseColorTexture"] = {"index": add_png(m.png)}
+        if m.mr_png is not None:
+            pbr["metallicRoughnessTexture"] = {"index": add_png(m.mr_png)}
+            pbr["metallicFactor"] = 1.0
+            pbr["roughnessFactor"] = 1.0
+        if m.normal_png is not None:
+            mat["normalTexture"] = {"index": add_png(m.normal_png)}
         materials.append(mat)
         idx = add(m.tri.astype(np.uint32).reshape(-1), 5125, "SCALAR", 34963)
         meshes.append({"name": name, "primitives": [{"attributes": attrs, "indices": idx, "material": len(materials) - 1}]})
@@ -147,7 +170,7 @@ def write_glb(path: str, parts: list[tuple[str, Mesh]]) -> int:
             "materials": materials, "accessors": accessors, "bufferViews": views,
             "buffers": [{"byteLength": len(bin_)}]}
     if images:
-        gltf.update(images=images, textures=textures, samplers=[{}])
+        gltf.update(images=images, textures=textures, samplers=[{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}])
     js = json.dumps(gltf, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_))
