@@ -99,3 +99,73 @@ brain, ≤ 8 rays at 4 Hz, ~60 casts/s, under 0.5 ms per frame. M1 is playable e
 knockdown or timeout → payout) once item 9 is in; it's large, so use the build order. Monetization reuse is
 correct apart from items 14-17.
 **Outcome:** pending (the engineer amends the contract).
+
+## #2 Contract v2 review (high-stakes, before production; 2026-12-12)
+**Verdict: FAIL as written, then GO.** The architecture is right: an invisible kinematic root, client-drawn mesh,
+pure `BossRig` FK shared by both sides, only hits sent, and the Kit for money. Apply items 1-9 to `contract.md` and
+production starts with no re-review. Owner: gameplay-engineer unless named.
+
+### Must-fix before M1 code
+1. **BLOCKER: hit-reg time base (risk 1: no, not enough as written).** The client poses with cosmetic noise (the
+   rear-up Hip roll ±7° moves the head ±2.2 studs; flinch Torso yaw ±3° ≈ 0.9), and it follows an exponentially
+   smoothed root while sending an undefined `t`. His yaw (60-90°/s) moves the head 16-24 studs/s and the Haymaker swing
+   ~40 studs/s, so the server's box is 2-4 studs off from the 1.0 / 0.5 inflate and tooth shots get refused. Fix:
+   (a) breathe, bob-and-weave and walk cycles go INTO `BossRig.pose` as functions of t (deterministic, so the server
+   sees them too); client-only flinch stays ≤ 0.3 stud at the tooth (Neck ≤ 3°, no Torso yaw). (b) The server writes
+   `PivotT` and then `Pivot` (CFrame attributes) at 20 Hz in the same frame. The client buffers them and renders the pivot
+   AND the pose at V = serverNow − `Config.Shots.ViewDelay` (0.1). Telegraph decals, tell countdowns and audio stay
+   on serverNow (adv. 7). (c) Client `BossHit` parts are CFramed every frame from `BossRig.hitboxes(pivotAt(V),
+   solve(pose(V)))`; they're not welded to the noisy rig. (d) `Shot.t = V`. The window is `[now − 0.4, now + 0.05]`. The
+   server interpolates the pivot between samples and caches FK per 1/60 s bucket. Test: shoot `Game.Test.hitboxes(t)`
+   mid-swing at t = now − 0.3 and the Tooth is accepted.
+2. **BLOCKER: the DPS cap drops legit damage.** With a rolling 1 s ≤ dps×3×1.25, two Jab Revolver shots (M1) 0.67 s
+   apart on the GASSED tooth = 180 > 169. Golden ×1.5 is always capped. Pump, Straight Right and Launcher get capped on jitter. Fix: the
+   cap over 1 s = `(gun.dps + gun.damage × max(1, pellets)) × 3 × (golden and 1.5 or 1) × 1.1`. Test: the revolver on
+   the gassed tooth at 1.5/s with ±0.1 s jitter counts every shot.
+3. **MAJOR: shot origin.** The camera sits more than 8 studs behind the root, so camera-origin shots are refused. The camera ray only
+   finds the aim point. The client re-casts Head → aim point (Include `{BossHit, DenSolid}`) and sends `origin` = Head,
+   which is checked ≤ 8 against the actor's buffered pos at t. Every gun part has CanQuery/CanTouch/CanCollide false and Massless.
+4. **MAJOR: shockwave grounded (risk 2).** The server sees a jump 100-250 ms late. `FloorMaterial` on a client-owned
+   Humanoid is unreliable, and "root ≤ 3.5" makes tall avatars (HipHeight > 2) permanently immune. Fix: grounded =
+   `rootY − standY < 2.0` (standY is measured at CharacterAdded and getup). When the ring crosses an actor at Tr, judge at
+   Tr + 0.2: hit only if grounded in EVERY buffer sample over [Tr − 0.1, Tr + 0.2]. Drop FloorMaterial. Test: a jump at
+   Tr − 0.05 with 0.15 s position lag is not hit; `still` is hit.
+5. **MAJOR: Haymaker (risk 3).** 11.3 is the sideways-only exit. The shortest exit of a 90°/r16 wedge is ≤ 6.63 studs
+   (d 9.4 on the bisector), 0.41 s at 16, so 0.7 s + 0.1 grace is fair even at 150 ms ping. The real gap: §5.2 never
+   stops the pivot in TELL, and crawling at 12 against a runner at 16 leaves 4 studs/s. Fix: the pivot never translates in
+   TELL/RECOVER/GASSED (yaw only, 60°/s until lock). Add a `fair` variant with 0.1 s view delay + 0.1 s position lag
+   that must escape ≥ 90% (plain `fair` stays ≥ 95%).
+6. **MAJOR: M1 has no threat past 40 studs.** No M1 move is legal beyond 40 (Suction len 40), and the SMG range is 160, so kiting
+   is free. Fix: the ROAM failsafe pick with the target > 40 = Canvas Slam (the shockwave reaches 60). Add a `kiter` bot (holds
+   45-60, strafes) that must be ragdolled ≥ 2 per fight. **DESIGN ISSUE for game-designer:** a solo first session
+   has no eligible target for 60 s, so he never attacks (likely the owner's Gate C run). Let grace block one-shot
+   targeting only, and keep a Slam every ~8 s.
+7. **Headless safety.** `boot` skips `Assets` (fallback at once: no LoadAsset, no retry waits). Every time read is
+   `Clock.now()` (Shot t, StateAt, buffers). Buffers interpolate, so impact − 0.1 exists at dt 0.25. Impacts are judged at
+   `ImpactAt`, not at the tick time. Bot shots use t = the tick's Clock (one FK per tick). Tool tests: the holster decision as a
+   pure function on fakes + one R6 and one R15 rig test.
+
+### Must-fix in the contract now (M2)
+8. **MAJOR: skins.** Kit `onEquip` replaces the default look for ALL kinds (`lib/Kit/Server/Shop.luau:148`), so trails
+   vanish. `Guns.applySkin` calls `Shop.defaultLook(h, item, kind)` for kind ≠ "skin" and restores the stock look
+   when item is nil. Gun nodes carry a SurfaceAppearance (PBR route A works), so clearing TextureID does nothing: remove the
+   SA on skinned nodes. `skin_gold_plated` / `skin_rookie_gold` use `price = math.huge` (002 pattern): if they're missing,
+   VIP can't equip them ("unknown").
+9. **MAJOR: Back in the Ring.** The grant and `RingUse` share one `KOs.respawnNow(a, "ring")` = the normal respawn (bag
+   release, `Ragdoll.restore`, 3 s protection). It sets `ringUsedFight` first, so a second receipt in the same fight goes to credit.
+   The credit is decremented in `Store.update` before the respawn. The rest of the money plan is right: every grant returns true,
+   RookieBundle is amount-only with `mult false`, `busy` keeps can't-afford out of the den, RingBell stacks via `queueFever`.
+
+### Risks 4-6, cost, M1
+- Tools (risk 4): OK. Use `Humanoid:EquipTool` and one `Config.GunGrip`, checked by a `render_map --shot` of R6 + R15 holding tiers
+  1 and 3. Use 2-stud hysteresis on the Corner edge (no equip flicker). Rebuild when `Status_Gun<n>` flips to mesh.
+- LoadAsset (risk 5): show the fallback at once and swap on the `Status_*` change after `ContentProvider:PreloadAsync`,
+  never "fallback forever after 10 s". Hit rules never depend on the mesh. Tooth Ø1.4: OK with 1.5° magnetism once item 1 lands.
+- Cost (risk 6): 8 SMGs = 80 Shots/s × (1 ray + cached FK) ≈ 0.05 ms/frame. A sim at 8 bots × 240 s ≈ 20k validations, < 1 s.
+- M1 is minimal and playable end to end after item 6. Build the fallback boss first so the loop runs before the mesh.
+
+### Nice-to-haves
+- Call `Rounds.endNow("ko")` from the tick, not inside the Shot handler. Flush Cash before the KO pool.
+- Gate C: check phone memory with the boss SA maps (5 × 1024² × 3 maps + 9 × 512²).
+- Anti-teleport from #1 (origin is client-moved).
+**Outcome:** pending (the engineer amends the contract).

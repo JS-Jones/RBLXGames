@@ -25,3 +25,4 @@
 - **Currency live payout: closed, no kit change.** `perPoint 0` + `Currency.credit` from the game's 4 Hz flush.
 - **Leaderstat display names (K2): still open** ("Coins" → "Cash", "Score" → "Damage").
 - `Events` with `order = {}` runs paid FEVER only (checked: an empty order has no schedule).
+- **Shop bug (advisor #2 item 8):** `lib/Kit/Server/Shop.luau:148`: `onEquip` replaces the default look for every kind, so equipping a skin makes trails vanish. Fix in the kit: forward non-skin kinds to `Shop.defaultLook`. Game 003 works around it in its own layer.
