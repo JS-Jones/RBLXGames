@@ -19,8 +19,48 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ---
 
 <!-- Queue starts below. Newest or most urgent at the top. -->
+### Boxing-champ vacuum survival (owner, 2026-12-12): GAME 003
+- **Idea:** "Mike Tyson but as a vacuum cleaner, and he tries to kill people." A survival game: players run, hide and survive while a vacuum-cleaner heavyweight boxer hunts them. It can be round based, a single enemy, or a player as the enemy (the studio decides).
+- **Must keep:** the vacuum-cleaner boxer as the threat, survival, and comedy.
+- **Hard rule (Roblox terms, real-person rights):** the villain is an ORIGINAL parody character. Never use the real boxer's name, face, likeness, voice, face tattoo, catchphrases or famous incidents. Make it a generic "heavyweight champ" vacuum with boxing gloves and a championship belt, with its own name.
+- **Inspiration:** the owner's Instagram links (the character, plus a few more for arenas), all login-gated: https://www.instagram.com/p/DfRvpgxgJNT/ , https://www.instagram.com/p/DfDMwYhgi74/ , https://www.instagram.com/p/DfeXQAqgE2d/ , https://www.instagram.com/p/DfUCRSTgSPr/ . If the owner adds screenshots, they go in `inspiration/003/`.
+- **Gates:** the owner waived ALL gates for game 003 ("i leave all pre production and production to you, no need for my input").
+- **Status:** in progress (game 003, slot 3)
+
+### Mind-controlled pigeons vs the turret (owner, 2026-12-12)
+- **Idea:** Round based. Mind-controlled pigeons fly through a military space while a turret tries to shoot all the pigeons.
+- **Status:** queued
+
+### Cameraman (owner, 2026-12-12)
+- **Idea:** You are a cameraman and have to record specific things in weird poses and such.
+- **Status:** queued
+
+### Wheelchair heist (owner, 2026-12-12)
+- **Idea:** Stealing wheelchairs.
+- **Status:** queued
+
+### Reaction-face card game (owner, 2026-12-12)
+- **Idea:** A card game. Everyone gets a prompt and draws 3 cards, each with a unique face reaction. One player picks the winner.
+- **Status:** queued
+
+### Life as a bandit bullfrog (owner, 2026-12-12)
+- **Idea:** Life as a bandit bullfrog.
+- **Status:** queued
+
+### Fat Bear Week (owner, 2026-12-12)
+- **Idea:** Fat bear week.
+- **Status:** queued
+
+### Chill dog driving (owner, 2026-12-12)
+- **Idea:** A chill dog driving down a street.
+- **Status:** queued
+
+### Baby fighting (owner, 2026-12-12)
+- **Idea:** Baby fighting. Inspiration: https://www.instagram.com/p/DeQr1mYhZ2z/ (login-gated)
+- **Status:** queued
+
 ### Giant drop-machine simulator (owner, 2026-12-09)
 - **Idea:** Here is an idea that i want you to expand on. there is a giant Plinko machine. players pick up a ball and carry the ball up stair to the top of the machine, then they drop it. the ball falls down the pinball (where the camera spans to watch it fall). it should land on some sort of value multiplier as seen on a plinko machine and those times the value of the ball are the points that the player gets. the player can use the points to upgrade either the multiplier at the bottom of the machine or the value of the ball that falls down. Player can also train stenght to carry more balls at a time, or speed to see how fast they can climb up. there can be other upgrades. There should be a prestige as well.
 - **Must keep:** carry balls up the stairs, drop them, a camera that follows the fall, multiplier slots at the bottom, points = ball value × slot multiplier, upgrades (slot multipliers, ball value, strength = balls carried, speed = climb speed, others), prestige
-- **Status:** in progress (game 002)
+- **Status:** done (game 002)
 
