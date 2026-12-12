@@ -210,11 +210,16 @@ def grad(fn, p, h=0.01):
 
 # ---------------- noise ----------------
 def _hash(ix, iy, iz, seed):
-    h = (ix.astype(np.int64) * 374761393 + iy.astype(np.int64) * 668265263 + iz.astype(np.int64) * 2147483647
-         + seed * 1442695041) & 0xFFFFFFFF
-    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
-    h = h ^ (h >> 16)
-    return (h & 0xFFFF).astype(F) / F(65535.0)
+    M = np.uint64(0xFFFFFFFF)
+    h = ((ix.astype(np.uint64) * np.uint64(0x9E3779B1)) & M) ^ ((iy.astype(np.uint64) * np.uint64(0x85EBCA77)) & M)
+    h = (h * np.uint64(0x27D4EB2F) & M) ^ ((iz.astype(np.uint64) * np.uint64(0xC2B2AE3D)) & M) ^ np.uint64((seed * 0x165667B1) & 0xFFFFFFFF)
+    for _ in range(2):   # murmur3 fmix32
+        h ^= h >> np.uint64(16)
+        h = (h * np.uint64(0x85EBCA6B)) & M
+        h ^= h >> np.uint64(13)
+        h = (h * np.uint64(0xC2B2AE35)) & M
+        h ^= h >> np.uint64(16)
+    return (h & np.uint64(0xFFFF)).astype(F) / F(65535.0)
 
 
 def vnoise(p, cell, seed=0):

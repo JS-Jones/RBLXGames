@@ -30,7 +30,7 @@ def sample(img, uv):
 def env(d):
     """Warm den at sunset: bright window band behind-right, warm ceiling, dark wood floor."""
     y = d[:, 1:2]
-    sky = np.array([0.55, 0.42, 0.34]) * (0.6 + 0.4 * np.clip(y, 0, 1))
+    sky = np.array([0.8, 0.66, 0.55]) * (0.6 + 0.4 * np.clip(y, 0, 1))
     floor = np.array([0.16, 0.09, 0.06])
     c = np.where(y > 0, sky, floor + (sky - floor) * np.clip(1 + y * 4, 0, 1))
     win = np.exp(-((y[:, 0] - 0.15) / 0.18) ** 2) * np.clip(d[:, 0] * 0.7 + d[:, 2] * 0.7, 0, 1) ** 2
@@ -144,10 +144,10 @@ def render(nodes, poses, eye, tgt, W, H, fov, floor=True, bg=True):
             skin = nd.get("skin", False)
             if skin:
                 wrap = np.clip((NL + 0.35) / 1.35, 0, 1)
-                dif = wrap[:, None] * np.array([1.0, 0.8, 0.62]) + (wrap * (1 - np.clip(NL, 0, 1)) * 0.5)[:, None] * np.array([0.5, 0.1, 0.02])
+                dif = wrap[:, None] * np.array([1.0, 0.85, 0.72]) + (wrap * (1 - np.clip(NL, 0, 1)) * 0.3)[:, None] * np.array([0.5, 0.12, 0.04])
             else:
-                dif = np.clip(NL, 0, 1)[:, None] * np.array([1.0, 0.8, 0.62])
-            Lc = np.array([2.3, 1.75, 1.25])
+                dif = np.clip(NL, 0, 1)[:, None] * np.array([1.0, 0.85, 0.72])
+            Lc = np.array([2.2, 1.85, 1.5])
             hemi = np.array([0.22, 0.19, 0.2]) + (N[:, 1:2] * 0.5 + 0.5) * np.array([0.12, 0.09, 0.07])
             Hh = key + V
             Hh /= np.linalg.norm(Hh, axis=1, keepdims=True)
@@ -176,7 +176,7 @@ def render(nodes, poses, eye, tgt, W, H, fov, floor=True, bg=True):
         tid, tbar, tzb, towner, tbase = vis(trans, zb)
         tcol = shade(tid, tbar, towner, tbase)
         m = tid >= 0
-        img[m] = img[m] * 0.55 + tcol[m] * 0.45
+        img[m] = img[m] * 0.72 + tcol[m] * 0.28
         hit |= m
     if bg:
         yy = np.repeat(np.linspace(0, 1, H), W)

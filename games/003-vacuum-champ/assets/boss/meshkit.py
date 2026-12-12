@@ -67,7 +67,7 @@ def lathe(profile, seg, origin=(0, 0, 0), axis=(0, 1, 0), mat=GUNMETAL, a0=0.0, 
             c = (j + 1) * n_a + i
             d = (j + 1) * n_a + (i + 1) % n_a
             f += [(a, b, c), (b, d, c)]
-    f = np.array(f)
+    f = np.array(f)[:, ::-1]                       # outward winding
     p = Part(v, f, mat, R[:, 1])
     return weld_split(p)
 
@@ -115,7 +115,7 @@ def sweep(path, radius, seg=24, samples=None, mat=CHARCOAL, cap=True, profile=No
             for j in range(k):
                 a, b = i * k + j, i * k + (j + 1) % k
                 f.append((ci, b, a) if flip else (ci, a, b))
-    return weld_split(Part(v, np.array(f), mat, brush))
+    return weld_split(Part(v, np.array(f)[:, ::-1], mat, brush))
 
 
 def catmull(P, n):
@@ -184,7 +184,7 @@ def from_sdf(fn, lo, hi, res, mat):
     vals = np.concatenate([fn(G[i:i + 2_000_000]) for i in range(0, len(G), 2_000_000)])
     fld = vals.reshape(len(xs), len(ys), len(zs))
     v, f, _, _ = marching_cubes(fld, 0, spacing=(res,) * 3)
-    return v + [xs[0], ys[0], zs[0]], f[:, ::-1].copy()
+    return v + [xs[0], ys[0], zs[0]], f.copy()        # skimage 0.26 winds outward for a negative-inside SDF
 
 
 def clean_organic(v, f, budget, smooth=8, min_frac=0.02):

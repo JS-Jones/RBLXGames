@@ -20,13 +20,13 @@ def rgb(*c):
 
 
 HW = {  # mat: (colour, metalness, roughness)
-    GUNMETAL: (rgb(74, 76, 84), 0.8, 0.35), SATIN: (rgb(104, 106, 114), 0.8, 0.28), CHROME: (rgb(205, 210, 218), 1.0, 0.1),
+    GUNMETAL: (rgb(74, 76, 84), 0.55, 0.38), SATIN: (rgb(104, 106, 114), 0.55, 0.3), CHROME: (rgb(205, 210, 218), 1.0, 0.1),
     COPPER: (rgb(190, 104, 56), 1.0, 0.3), CHARCOAL: (rgb(40, 40, 44), 0.0, 0.42), GRIP: (rgb(32, 32, 36), 0.0, 0.62),
     RED: (rgb(220, 36, 40), 0.0, 0.3), BLACK: (rgb(14, 14, 16), 0.0, 0.6), RUBBER: (rgb(40, 38, 40), 0.0, 0.85),
-    BINCLEAR: (rgb(220, 240, 245), 0.0, 0.05), VENT: (rgb(74, 76, 84), 0.8, 0.35), BRUSH: (rgb(30, 28, 30), 0.0, 0.25),
+    BINCLEAR: (rgb(220, 240, 245), 0.0, 0.05), VENT: (rgb(74, 76, 84), 0.55, 0.38), BRUSH: (rgb(30, 28, 30), 0.0, 0.25),
     GLOVE: (rgb(220, 36, 40), 0.0, 0.35), DUST: (rgb(128, 124, 118), 0.0, 0.95),
 }
-SKIN_BASE, SKIN_TOP, SKIN_CREASE = rgb(140, 84, 54), rgb(176, 112, 74), rgb(96, 50, 34)
+SKIN_BASE, SKIN_TOP, SKIN_CREASE = rgb(140, 84, 54), rgb(166, 110, 80), rgb(84, 46, 32)
 SSS, VEIN = rgb(150, 70, 48), rgb(120, 82, 60)
 
 
@@ -156,13 +156,15 @@ def paint_face(p, col, rough, metal):
     q = A.head_local(p)
     # lips
     lm = np.clip(1.2 - np.sqrt((q[:, 0] / 0.64) ** 2 + ((q[:, 1] + 1.34) / 0.3) ** 2), 0, 1) * (q[:, 2] < -1.85)
-    col = col + (rgb(110, 60, 46) - col) * (np.clip(lm * 3, 0, 1) * 0.85)[:, None]
+    col = col + (rgb(104, 56, 44) - col) * (np.clip(lm * 3, 0, 1) * 0.9)[:, None]
+    ml = np.clip(1 - np.abs(q[:, 1] + 1.35 + 0.08 * (q[:, 0] / 0.62) ** 2) / 0.05, 0, 1) * (np.abs(q[:, 0]) < 0.66) * (q[:, 2] < -1.9)
+    col = col * (1 - 0.65 * ml)[:, None]
     rough = rough + (0.45 - rough) * np.clip(lm * 3, 0, 1)
     # brows: a faint darker stipple on the ridge
     bm = (np.abs(q[:, 1] - 0.45 - 0.08 * (np.abs(q[:, 0]) - 0.7) ** 2 * -1) < 0.12) & (np.abs(q[:, 0]) > 0.15) & \
          (np.abs(q[:, 0]) < 1.35) & (q[:, 2] < -1.5)
     st = (sdf.vnoise(p, 0.02, 9) > 0.1) & bm
-    col[st] *= 0.72
+    col[st] *= 0.88
     # the face mark (our own drawing), cylindrically projected round the head, his LEFT side only
     xm = 2.0 * np.arctan2(q[:, 0], -q[:, 2])
     md = mark_dist(xm, q[:, 1])
@@ -176,7 +178,7 @@ def paint_face(p, col, rough, metal):
         on = r < 0.27 * A.HS.min() + 0.03
         v = d / np.maximum(r[:, None], 1e-9)
         c = -v[:, 2]
-        white = rgb(196, 180, 164) * (0.85 + 0.15 * c[:, None])
+        white = rgb(184, 166, 150) * (0.8 + 0.2 * c[:, None])
         e = np.where((c > np.cos(0.43))[:, None], rgb(46, 28, 20), white)
         e = np.where((c > np.cos(0.17))[:, None], rgb(10, 7, 6), e)
         catch = (v[:, 1] - 0.16) ** 2 + (v[:, 0] + 0.12) ** 2 < 0.004

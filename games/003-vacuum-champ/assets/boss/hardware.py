@@ -172,7 +172,7 @@ def leg_hardware():
             for a in np.radians(np.linspace(a0, a0 + 90, 4)):
                 prof.append((cx + 0.1 * np.cos(a), cy + 0.1 * np.sin(a)))
         prof = np.array(prof)[:, ::-1] * [1, 1]    # (radial, across x)
-        P.append(K.sweep(path, 1.0, samples=40, mat=GUNMETAL, profile=_fender_profile(hw)))
+        P.append(K.sweep(path, 1.0, samples=40, mat=GUNMETAL, profile=_fender_profile(hw)[:, ::-1]))
         P.append(K.lathe([(0, 0), (1.3, 0), (1.48, 0.08), (1.55, 0.3), (1.55, 0.62), (1.42, 0.78), (1.2, 0.82), (0, 0.6)],
                          48, (s * 4.8, 4.85, 7.45), (0, 1, 0), GUNMETAL))
         P.append(K.lathe(bevel_cyl(1.6, 0.2, 0.42, 0.05, False, False) + [(1.5, 0.42), (1.5, 0.2)], 48,
