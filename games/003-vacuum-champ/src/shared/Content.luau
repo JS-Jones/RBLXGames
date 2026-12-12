@@ -116,7 +116,7 @@ Content.Sizes = {
 
 -- HUD labels.
 Content.Hud = {
-	Bell = "BELL %d", -- %d = 1-3
+	Bell = "ROUND %d", -- %d = bell 1-3 (style.md ring card: "ROUND 2 · 1:43")
 	BellFinal = "CHAMPIONSHIP ROUND",
 	Knockdowns = "KNOCKDOWNS %d/%d", -- %d = landed, %d = needed (M1: 1, M2: 3)
 	Lives = "LIVES %d",
@@ -126,6 +126,7 @@ Content.Hud = {
 	BinTimer = "%d", -- %d = seconds left, shown over Nozzle per binned player
 	YouBinned = "BINNED! %d s", -- %d = seconds left
 	NoseMeter = "He smells you!",
+	LatchBillboard = "EJECT!", -- over the bin latch while anyone is binned
 	Gassed = "GASSED!",
 	Target = "HE'S AFTER YOU!",
 	Protected = "Safe for %d s", -- %d = seconds
@@ -241,7 +242,7 @@ Content.Tips = {
 	FirstCrank = "Hold ACTION to crank!",
 	FirstArmed = "Lure him into the gold zone!",
 	FirstBinned = "Tap < > to steer! Friends can free you!",
-	FirstFriendBinned = "Hit the latch on his BACK!",
+	FirstFriendBinned = "Hit the gold latch on his bin!",
 	FirstShrink = "Squeeze under the armchairs!",
 	FirstTiny = "Find the mouse hole!",
 	FirstBellyFull = "Belly full! EAT to grow back!",

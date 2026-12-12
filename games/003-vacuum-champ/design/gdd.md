@@ -56,12 +56,12 @@ and must be mirrored 1:1 in `src/shared/Config.luau`, so QA tunes there. All tex
 | Dust Bunny ping (M2) | click a glove/pile | tap it | aim + X | §8 |
 
 ## 5. K.O. Nozzle (the threat)
-**Look (art/world: chunky Parts):** a quadruped "boxer body" fused with a stick vacuum, ~16 L x 8 W x 9 H studs on
-all fours, ~15 studs tall reared up. Big head block with heavy brow, scowl, gold tooth and the stylised face mark
+**Look (art/world: chunky Parts):** a quadruped "boxer body" fused with a stick vacuum, ~16 L x 9 W x 8.4 H studs on
+all fours (style.md build scale 0.5; 11 at the handle top), ~15 studs tall reared up. Big head block with heavy brow, scowl, gold tooth and the stylised face mark
 over the left eye as a **separate, swappable part group "FaceCues"** (rater gap 2; the read must survive without it).
 Brass/copper ribbed canister torso, gold belt round it, **clear dust bin** on the belly (binned players visible
-inside), handle + red trigger on the upper back with the **release latch** (yellow neon button) and the **stamina
-gauge** (3 lit segments), chrome wand to a floor head with LED strip, red gloves on the front hands, black trunks,
+inside), handle + red trigger on the upper back with the **stamina gauge** (3 lit segments), the **bin latch** (gold neon
+button, "EJECT!") on the **rear bin hatch** ~2.8 studs up (rev 1: reachable at every size), chrome wand to a floor head with LED strip, red gloves on the front hands, black trunks,
 wheel-hub back feet. The rear-up + red gloves + belt + bin full of avatars carry the read on a phone.
 
 ### 5.1 States (server-owned; replicated as attribute `NozzleState`)
@@ -130,13 +130,13 @@ Pathfinding over a hand-placed node graph of the den (he's big: only open floor)
 ### 6.1 Punches (M1)
 A hit ragdolls you (times in §5.2) and costs **no life**. Spawn protection (3 s, blinking) after respawn or rescue.
 ### 6.2 The clear bin (M1)
-Captured by suction (within 3 studs of the floor head) = **BINNED**: your avatar tumbles inside his belly bin,
-visible to all, your bin timer shows over him. While binned:
+Captured by suction (within 3 studs of the floor head) = **BINNED**: your avatar tumbles inside his belly bin
+at display scale 0.3 (rev 1; fits 4-6), visible to all, your bin timer shows over him. While binned:
 - **Steer (M1):** hold left/right: his heading drifts 20 deg/s that way (sum of all binned players' inputs, cap
   40 deg/s). Each binned player slows him 5%; at 4+ binned: **"BIN FULL!"**, -25% total (cap).
 - **Inside Job (M2 score):** if he enters an armed zone while you steered in the last 3 s: +20 "INSIDE JOB!".
 ### 6.3 Rescue and emptying (M1)
-- **Latch:** a free player within 7 studs of the latch (on his back handle) taps/holds ACTION 0.3 s -> the bin
+- **Latch:** a free player within 7 studs of the latch (on the rear bin hatch, rev 1) taps/holds ACTION 0.3 s -> the bin
   opens, **everyone** inside pops out behind him with 3 s protection. Server checks distance, rescuer free (not ragdolled,
   binned or a Dust Bunny), Nozzle not KNOCKED_DOWN. He turns to face anyone within 10 studs of his back
   **unless** GASSED/WINDUP/ATTACK (so the safe rescue is the GASSED window).
@@ -185,7 +185,7 @@ Three trophy gloves on springs, each with a **strike zone** on the floor (12 x 1
 |---|---|---|---|---|---|
 | Normal | 1.0 | open floor only | 14 studs | 10 studs/s (you outrun it) | x1.0 |
 | Small | 0.6 | armchair skirts, under the sofa (3.6-stud clearance) | 20 | 13 | x1.3 |
-| Tiny | 0.35 | + pet flap, mouse hole (2.2-stud openings) | 26 | 16 (only sideways escapes) | x1.6 |
+| Tiny | 0.35 | + pet flap, mouse hole (2.4 x 2.2 openings) | 26 | 16 (only sideways escapes) | x1.6 |
 Gaps are **physical geometry** (no invisible walls), each with a size icon sign. Avatars are normalised to the
 default R15 proportions during a round so every avatar fits the same gaps.
 ### 10.2 The staged shrink (M1 = Bell 2 only; M2 = both bells)
