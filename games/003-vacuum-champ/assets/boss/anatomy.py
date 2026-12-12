@@ -12,14 +12,14 @@ from sdf import V, Leaf, Union, Cut, F, nrm
 # ---------------- pivots (crawl pose) ----------------
 AXLE = V(0, 2.4, 7.5)
 HIP = V(0, 9.8, 4.4)
-NECK = V(0, 12.9, -10.9)
-HEADC = V(0, 14.85, -12.85)
+NECK = V(0, 12.4, -10.4)      # = BossRig.Joints (gameplay) pivots
+HEADC = V(0, 14.6, -13.0)
 HS = V(0.88, 0.94, 0.94)          # head-local unit -> studs
-INLET = V(0, 11.7, -12.75)
+INLET = V(0, 11.9, -12.4)
 
 
-def SH(s): return V(5.0 * s, 12.2, -9.8)
-def EL(s): return V(5.0 * s, 7.3, -10.55)
+def SH(s): return V(5.0 * s, 11.9, -9.7)
+def EL(s): return V(4.95 * s, 7.2, -10.6)
 def WR(s): return V(4.6 * s, 3.05, -11.75)
 def TIP(s): return V(4.5 * s, 2.55, -14.4)
 
@@ -69,7 +69,7 @@ def _mirror(fn, *args):
 def head_local_tree():
     lb = 0.03  # his left brow (-x) sits a touch higher
     masses = Union([
-        E((0, 0.38, 0.18), (1.9, 2.1, 2.18)),                        # cranium
+        E((0, 0.3, 0.18), (1.88, 2.0, 2.14)),                        # cranium
         E((0, -0.55, -0.85), (1.62, 1.55, 1.35)),                   # face mass
         B((0, -1.5, -0.45), (1.5, 0.72, 1.3), 0.55),                # jaw block
         E((0, -1.18, -1.62), (1.02, 0.62, 0.62)),                   # muzzle (maxilla / teeth)
@@ -100,10 +100,11 @@ def head_local_tree():
         E((-0.68, 0.0 + lb, -2.0), (0.46, 0.2, 0.36)), E((0.68, 0.0, -2.0), (0.46, 0.2, 0.36)),         # orbits (narrow: a squint)
         E((-0.26, -0.92, -2.3), (0.12, 0.07, 0.11)), E((0.26, -0.92, -2.3), (0.12, 0.07, 0.11)),         # nostrils
         E((0, -1.35, -2.34), (0.6, 0.035, 0.2)), C((-0.6, -1.37, -2.28), (-0.66, -1.4, -2.2), 0.03), C((0.6, -1.37, -2.28), (0.66, -1.4, -2.2), 0.03),  # mouth slit
-        E((-1.78, 0.5, -1.1), (0.25, 0.5, 0.5)), E((1.78, 0.5, -1.1), (0.25, 0.5, 0.5)),                 # temple hollows
         E((-2.06, -0.1, 0.12), (0.05, 0.22, 0.13)), E((2.06, -0.1, 0.12), (0.05, 0.22, 0.13)),           # ear bowls (shallow)
     ], 0)
     face = Cut(face, cuts, 0.07)
+    temples = Union([E((-1.8, 0.45, -1.1), (0.22, 0.45, 0.5)), E((1.8, 0.45, -1.1), (0.22, 0.45, 0.5))], 0)
+    face = Cut(face, temples, 0.3)
     eyes = Union([S_((-0.68, -0.02 + lb, -1.73), 0.27), S_((0.68, -0.02, -1.73), 0.27)], 0)
     lids = []
     for s, dy in ((-1, lb), (1, 0.0)):
@@ -113,7 +114,7 @@ def head_local_tree():
                                                     -(p[:, 1] - (c[1] + 0.055))), c, 0.33))
         lids.append(Leaf(lambda p, c=c: np.maximum(np.maximum(sdf.sph(p, c, 0.3), -sdf.sph(p, c, 0.2)),
                                                     (p[:, 1] - (c[1] - 0.12))), c, 0.33))
-    tooth = B((-0.22, -1.35, -2.25), (0.11, 0.1, 0.07), 0.03)
+    tooth = B(TOOTH_LOCAL, TOOTH_HALF, 0.025)
     return Union([Union([face, Union(lids, 0)], 0.03), eyes, tooth], 0)
 
 
@@ -121,7 +122,8 @@ def eye_centres():
     return [HEADC + V(s * 0.68, -0.02 + (0.03 if s < 0 else 0), -1.73) * HS for s in (-1, 1)]
 
 
-TOOTH_LOCAL = V(-0.22, -1.35, -2.25)
+TOOTH_LOCAL = V(-0.22, -1.31, -2.2)
+TOOTH_HALF = V(0.09, 0.08, 0.07)
 
 
 def head_tree():
@@ -149,7 +151,7 @@ def torso_tree():
             M((s * 0.8, 14.7, -11.1), (s * 3.7, 13.1, -9.6), 0.95, 1.1, (0, 1, 0.3)),               # trap slope up the neck
             M((s * 0.6, 13.0, -8.4), (s * 3.6, 12.5, -6.6), 0.8, 1.1, (0, 1, 0)),                   # mid trap
             E((s * 2.55, 12.45, -6.9), (1.55, 0.72, 1.75)),                                         # shoulder blade
-            M((s * 4.1, 10.7, -9.1), (s * 2.9, 10.6, -4.6), 1.15, 1.3, (s, -0.2, 0), -0.3),         # lat
+            M((s * 4.0, 10.8, -9.0), (s * 2.9, 10.7, -4.6), 1.0, 1.15, (s, -0.2, 0), -0.3),         # lat
             M((s * 1.25, 14.2, -11.9), (s * 0.4, 11.4, -12.1), 0.42, 0.4, (0, 0, -1)),              # neck cord (SCM)
         ]
         for i in range(3):                                                                           # serratus fingers
@@ -243,7 +245,7 @@ def _arm_up(s):
 
 def r_head(p):
     n = nrm(HEADC - NECK)
-    cut = NECK + n * 1.25
+    cut = NECK + n * 1.85
     return np.maximum(-sdf.plane(p, cut, n), sdf.sph(p, HEADC, 4.3))
 
 

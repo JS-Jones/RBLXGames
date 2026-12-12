@@ -8,7 +8,7 @@
 		"still"    stands where placed, fires
 		"fair"     reacts 0.35 s after a tell starts, takes the shortest way out of the area, jumps every ring
 		"fairLag"  "fair" seeing the boss 0.1 s late with 0.1 s of position lag (reacts 0.55 s, jumps 0.2 s late)
-		"kiter"    holds 45-60 studs from him and strafes; dodges like "fair"
+		"kiter"    holds 45-60 studs from him and strafes; dodges areas like "fair" but never jumps the ring
 		"shooter"  reaction 0.35-0.7 s (seeded), ~60 % uptime, 20 % weak-spot shots, focuses GASSED
 		"novice"   shooter + 25 % wrong-way dodges, never jumps
 	Bots.step(dt)   Bots.moveVirtual(a, delta)   Bots.reset(seed?)   Bots.policy(h)
@@ -184,8 +184,8 @@ local function dodge(a: any, b: Bot, dt: number, now: number): boolean
 end
 
 local function jumpRing(a: any, b: Bot, now: number)
-	if b.policy == "novice" or b.policy == "still" then
-		return
+	if b.policy == "novice" or b.policy == "still" or b.policy == "kiter" then
+		return -- a kiter plays range, not timing: the anti-kite Slam is what it tests
 	end
 	local s = Ctx.S.Attacks.shock()
 	if not s then

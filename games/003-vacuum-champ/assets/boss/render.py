@@ -147,7 +147,7 @@ def render(nodes, poses, eye, tgt, W, H, fov, floor=True, bg=True):
                 dif = wrap[:, None] * np.array([1.0, 0.85, 0.72]) + (wrap * (1 - np.clip(NL, 0, 1)) * 0.3)[:, None] * np.array([0.5, 0.12, 0.04])
             else:
                 dif = np.clip(NL, 0, 1)[:, None] * np.array([1.0, 0.85, 0.72])
-            Lc = np.array([2.2, 1.85, 1.5])
+            Lc = np.array([2.1, 1.85, 1.6])
             hemi = np.array([0.22, 0.19, 0.2]) + (N[:, 1:2] * 0.5 + 0.5) * np.array([0.12, 0.09, 0.07])
             Hh = key + V
             Hh /= np.linalg.norm(Hh, axis=1, keepdims=True)

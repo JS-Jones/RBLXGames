@@ -147,8 +147,11 @@ def paint_skin(ctx, X, head=False):
         col, rough, metal = paint_face(p, col, rough, metal)
     D = skin_detail(ctx, head)
     gT, gB = height_grad(D, p, X["t"], X["b"])
-    ts = np.stack([np.einsum("ij,ij->i", nh, X["t"]) - gT, np.einsum("ij,ij->i", nh, X["b"]) - gB,
-                   np.einsum("ij,ij->i", nh, n)], 1)
+    # Micro detail only (veins, pores, folds, striations) as height-gradient tilts: robust to the tangent basis
+    # Roblox rebuilds (MikkTSpace); the large forms live in the 7-18k triangle geometry, not in the map.
+    ts = np.stack([-gT, -gB, np.ones(N)], 1)
+    lum = (col * [0.3, 0.59, 0.11]).sum(1, keepdims=True)
+    col = lum + (col - lum) * 0.88
     return col, rough, metal, ts
 
 
@@ -163,8 +166,7 @@ def paint_face(p, col, rough, metal):
     # brows: a faint darker stipple on the ridge
     bm = (np.abs(q[:, 1] - 0.45 - 0.08 * (np.abs(q[:, 0]) - 0.7) ** 2 * -1) < 0.12) & (np.abs(q[:, 0]) > 0.15) & \
          (np.abs(q[:, 0]) < 1.35) & (q[:, 2] < -1.5)
-    st = (sdf.vnoise(p, 0.02, 9) > 0.1) & bm
-    col[st] *= 0.88
+    col[bm] *= 0.93
     # the face mark (our own drawing), cylindrically projected round the head, his LEFT side only
     xm = 2.0 * np.arctan2(q[:, 0], -q[:, 2])
     md = mark_dist(xm, q[:, 1])
@@ -186,7 +188,7 @@ def paint_face(p, col, rough, metal):
         col = np.where(on[:, None], e, col)
         rough = np.where(on, 0.08, rough)
     # gold tooth
-    td = sdf.rbox(q.astype(np.float32), A.TOOTH_LOCAL, (0.11, 0.1, 0.07), 0.03)
+    td = sdf.rbox(q.astype(np.float32), A.TOOTH_LOCAL, A.TOOTH_HALF, 0.025)
     gold = td < 0.02
     col[gold] = rgb(255, 196, 56)
     rough[gold] = 0.2
