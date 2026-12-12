@@ -56,6 +56,21 @@
 		            nextGoal = { kind: "BuyNow"|"Challenge"|"Save"|"Collect"|"Best"|"Play"|<game kind>, id?, progress, target } }
 		            (nextGoal is ALWAYS present.)
 
+	KIT v2 (each only when its cfg key is set; full API in each Kit.Server module header)
+		Actions: RobuxBuy(key) Quote(key) -> { amount, expires }  CantAfford(item) -> { ok, reason?, pack?, amount?, need? }
+		         ClaimMilestone(id) -> { reward }  Prestige(confirm?) -> view  Train(id | "")
+		Events:  Purchase { key, amount? }  Offer { pack, amount, need, delay }  Milestone { id, index, reward }
+		         Prestige { level, mult }  Station { id, on, kind?, why? }  ServerEvent { kind, on, untilT?, count? }
+		         Fever { endsAt }  ServerFever { name, endsAt }  Invited { count, amount, names }  InviteGift { amount }
+		         Feed { key, params, chat, kind }   (words: Content.Feed[key])
+		State:   robux = { passes = { key } }  offers = { starter, deal, boostLeft }  miles = { rows, claimable }
+		         prestige = { level, next, cost, max, bonus, nextBonus, can }
+		Catalog: robux = { passes = { { key, id, robux, name } }, products = { ... } }
+		Player attributes: KitPass_<Key>, KitBoostLeft, KitStarterEnds, KitMilestones, KitPrestige, KitStation,
+		         KitInviteBonus.  workspace: KitEventKind, KitEventFrom, KitEventUntil, KitEventActive, KitEventCount,
+		         KitHype, KitHypeTarget, KitFeverEndsAt.  KitState: Board_<id> (Kit.Boards).
+		World prompts: KitPass = key / KitProduct = key (a Robux prompt), KitStation = id (Train).
+
 	ATTRIBUTES
 		workspace: KitPhase ("Lobby"|"Countdown"|"Playing"|"Results"), KitTimeLeft (whole seconds, ceil),
 		           KitPhaseEndsAt (server time; use workspace:GetServerTimeNow() for a smooth countdown),
@@ -100,6 +115,13 @@ Protocol.Actions = {
 	PlayAgain = "PlayAgain",
 	SitOut = "SitOut",
 	UseAbility = "UseAbility",
+	-- Kit v2
+	RobuxBuy = "RobuxBuy",
+	Quote = "Quote",
+	CantAfford = "CantAfford",
+	ClaimMilestone = "ClaimMilestone",
+	Prestige = "Prestige",
+	Train = "Train",
 }
 
 Protocol.Events = {
@@ -113,6 +135,18 @@ Protocol.Events = {
 	Challenge = "Challenge",
 	Ability = "Ability",
 	Toast = "Toast",
+	-- Kit v2
+	Purchase = "Purchase",
+	Offer = "Offer",
+	Milestone = "Milestone",
+	Prestige = "Prestige",
+	Station = "Station",
+	ServerEvent = "ServerEvent",
+	Fever = "Fever",
+	ServerFever = "ServerFever",
+	Invited = "Invited",
+	InviteGift = "InviteGift",
+	Feed = "Feed",
 }
 
 Protocol.Attr = {
@@ -141,6 +175,8 @@ Protocol.Phases = { "Lobby", "Countdown", "Playing", "Results" }
 Protocol.Reasons = {
 	"loading", "unknown", "bad", "limited", "error", "owned", "funds", "notOwned", "slot", "notFound", "dupe",
 	"cooldown", "none", "phase", "blocked", "claimed", "off", "next", "out",
+	-- Kit v2
+	"soon", "notyet", "done", "info", "max", "occupied", "busy", "new", "affordable", "declined", "nopack",
 }
 
 return Protocol

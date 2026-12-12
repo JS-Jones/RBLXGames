@@ -85,6 +85,56 @@ Config.Daily = {
 
 Config.Social = { percentPerFriend = 10, cap = 30 }
 
+-- Kit v2 (ids > 0 so the server logic runs; they are NOT real products: the demo is a test place)
+Config.Robux = {
+	products = {
+		CoinPouch = { id = 9001, robux = 25, name = "Coin Pouch", amount = 400 },
+		CoinChest = { id = 9002, robux = 99, name = "Coin Chest", amount = 2000 },
+		CoinVault = { id = 9003, robux = 299, name = "Coin Vault", amount = 8000 },
+		StarterBundle = { id = 9004, robux = 49, name = "Starter Bundle", amount = 1500, mult = false },
+		Fever = { id = 9005, robux = 49, name = "Server FEVER" }, -- grant set in Demo (Events.queueFever)
+		Later = { id = 0, robux = 10, name = "Coming soon", amount = 1 },
+	},
+	passes = {
+		DoubleCoins = { id = 8001, robux = 199, name = "x2 Coins", mult = 2 },
+		Vip = { id = 8002, robux = 149, name = "VIP", items = { "skin_sunset" } },
+	},
+	receiptStore = "KitDemo_Receipts_v1",
+	ledger = 100,
+	passRetry = 60,
+	quoteTtl = 300,
+}
+
+Config.Offers = {
+	starter = { product = "StarterBundle", window = 86400, boostSecs = 1800, boostMult = 2, items = { "trail_comet" } },
+	deal = { order = { "CoinChest", "CoinVault" }, bonus = 0.5 },
+	afford = { packs = { "CoinPouch", "CoinChest", "CoinVault" }, delay = 0.5, every = 60, declineCooldown = 300, firstSession = 120 },
+}
+
+Config.Milestones = {
+	tracks = {
+		{ id = "rounds", stat = "rounds", steps = { 1, 5, 10 }, reward = 50 },
+		{ id = "hits", stat = "hits", step = function(i: number): number
+			return 10 * 2 ^ (i - 1)
+		end, reward = function(_h: any, i: number): number
+			return 20 * i
+		end },
+		{ id = "prestige", info = true, steps = { 1, 2, 3 }, value = function(h: any): number
+			return h.attrs.KitPrestige or 0
+		end },
+	},
+}
+
+Config.Prestige = { base = 1000, growth = 5, bonus = 0.5 }
+
+Config.Stations = { kinds = { Run = { every = 1 }, Lift = { every = 2 } }, reach = 3 }
+
+Config.Events = { order = { "Golden", "Rain" }, length = 30, gap = 60, hype = { perPlayer = 10, min = 10, max = 100, fever = 20 }, feverMult = 2 }
+
+Config.Invites = { gift = 50, reward = 100, stay = 60, acts = 2, actStat = "rounds", window = 86400, dailyCap = 3, perFriend = 5, cap = 15 }
+
+Config.Boards = { size = 10, refresh = 60, writeEvery = 60 } -- the boards themselves are built in Demo (they read the kit)
+
 -- Target Rush itself
 Config.Targets = {
 	maxPerPlayer = 2, -- live targets per player at once

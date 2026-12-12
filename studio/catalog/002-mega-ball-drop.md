@@ -3,6 +3,9 @@
 **Mega Ball Drop** (published v65): carry a giant ball stack up a 10-floor peg tower, pour it through moving rings, buy floors to reach the top. Co-op simulator.
 Concept: owner idea (queued). Roll spice (mostly dropped): Keep everyone happy / Under the ocean / Obby / Chalkboard / You can't stop moving / A museum of your achievements / King of the hill
 
+Kit v2 (2026-12-12) generalised the monetization, progression, social, events and HUD-layout systems: rows tagged
+"Kit (v2: ...)" name the kit module to use instead.
+
 Reuse tags: **Kit** (already in lib/Kit), **Adaptable** (copy and adjust), **Game-specific**.
 Paths are relative to the game folder.
 
@@ -12,21 +15,22 @@ Paths are relative to the game folder.
 |---|---|---|---|
 | `src/server/Game/Abilities.luau` | 98 | Ticket-bought timed abilities as Kit Shop items, with server-wide (co-op) buffs | Adaptable |
 | `src/server/Game/Balls.luau` | 1013 | Pour scheduler: weighted representative balls (one sim ball stands for N), caps, sim jobs, path stream, slams, credit on leave | Adaptable |
-| `src/server/Game/Boards.luau` | 180 | All-time top 10s (Highest Floor, Supersize, Best Drop) for world boards | Adaptable |
+| `src/server/Game/Boards.luau` | 180 | All-time top 10s (Highest Floor, Supersize, Best Drop) for world boards | Kit (v2: `Kit.Boards`) |
 | `src/server/Game/Ctx.luau` | 89 | Shared server state and helpers for the Game systems | Game-specific |
-| `src/server/Game/Events.luau` | 244 | Co-op Hype Meter → FEVER, plus 3 rotating 5-min server events (Golden Hour, Ball Rain, Ring Rush) on Kit Rounds | Adaptable |
+| `src/server/Game/Events.luau` | 244 | Co-op Hype Meter → FEVER, plus 3 rotating 5-min server events (Golden Hour, Ball Rain, Ring Rush) on Kit Rounds | Kit (v2: `Kit.Events`; the 3 event effects are game-specific) |
 | `src/server/Game/Floors.luau` | 80 | Buy-to-unlock floor ladder: ordered, funds-checked, idempotent, kept through prestige | Adaptable |
 | `src/server/Game/Goals.luau` | 111 | NextGoal line sources and Daily counters | Kit |
-| `src/server/Game/Invites.luau` | 274 | Invite rewards with anti-alt rule (stay 10 min + 10 drops) and a capped, avg-scaled payout | Adaptable |
+| `src/server/Game/Invites.luau` | 274 | Invite rewards with anti-alt rule (stay 10 min + 10 drops) and a capped, avg-scaled payout | Kit (v2: `Kit.Invites`) |
 | `src/server/Game/KitConfig.luau` | 143 | The Kit.Start config for this game | Game-specific |
 | `src/server/Game/Machine.luau` | 153 | Shared machine clock (server time drives rings and cup for every client) | Adaptable |
-| `src/server/Game/Milestones.luau` | 165 | GOALS data: stepped milestones with rewards and idempotent CLAIM | Adaptable |
+| `src/server/Game/Milestones.luau` | 165 | GOALS data: stepped milestones with rewards and idempotent CLAIM | Kit (v2: `Kit.Milestones`) |
+| `src/server/Game/Offers.luau` | 279 | Starter bundle (early-bird), Daily Deal, guardrailed can't-afford -> smallest pack | Kit (v2: `Kit.Offers`) |
 | `src/server/Game/Players.luau` | 391 | Per-player records, characters, loading and versioned save migration | Adaptable |
-| `src/server/Game/Robux.luau` | 503 | Developer products and passes with an idempotent ProcessReceipt ledger and durable save | Adaptable |
+| `src/server/Game/Robux.luau` | 503 | Developer products and passes with an idempotent ProcessReceipt ledger and durable save | Kit (v2: `Kit.Robux`) |
 | `src/server/Game/Session.luau` | 183 | Headless pacing bot (Test.session) for QA time-to-X measurements | Adaptable |
-| `src/server/Game/Stations.luau` | 163 | AFK training stations (treadmill / bench) with server-paced reps | Adaptable |
+| `src/server/Game/Stations.luau` | 163 | AFK training stations (treadmill / bench) with server-paced reps | Kit (v2: `Kit.Stations`) |
 | `src/server/Game/Stats.luau` | 114 | Leaderstats (Tickets, Best Drop, Floor) via Kit Score | Kit |
-| `src/server/Game/Supersize.luau` | 93 | Lean prestige: cost curve, reset/keep lists, permanent multiplier | Adaptable |
+| `src/server/Game/Supersize.luau` | 93 | Lean prestige: cost curve, reset/keep lists, permanent multiplier | Kit (v2: `Kit.Prestige`) |
 | `src/server/Game/Tools.luau` | 173 | Pass tools (Flying Carpet) and the Auto-Pour rule | Game-specific |
 | `src/server/Game/Training.luau` | 91 | Climb-distance XP into Strength / Speed levels; Speed sets WalkSpeed | Adaptable |
 | `src/server/Game/Trips.luau` | 394 | Trip state machine: pick-up → climb (anti-teleport) → rail → pour → home | Game-specific |
@@ -56,10 +60,10 @@ Paths are relative to the game folder.
 | `src/shared/Models/Climb.luau` | 354 | Continuous straight stairs with landings, no corner barriers, deck rails | Adaptable |
 | `src/shared/Models/Elements.luau` | 201 | Board elements: bumper, spinner, bounce pad, gold peg, splitter, portal, comet, vortex | Adaptable |
 | `src/shared/Models/Geo.luau` | 85 | World geometry wrapper the builders read | Game-specific |
-| `src/shared/Models/Gym.luau` | 276 | Treadmill, weight bench and Abilities stand models | Adaptable |
+| `src/shared/Models/Gym.luau` | 276 | Treadmill, weight bench and Abilities stand models | Adaptable (a generic station pad is `Kit.World.Booth.station` in v2) |
 | `src/shared/Models/Machine.luau` | 513 | The 10-floor neon peg tower, bins, cup and decks | Adaptable |
 | `src/shared/Models/Mk.luau` | 135 | Tiny part-builder helpers | Adaptable |
-| `src/shared/Models/Robux.luau` | 276 | Pass items and the Pass Stand models | Adaptable |
+| `src/shared/Models/Robux.luau` | 276 | Pass items and the Pass Stand models | Adaptable (the Pass Stand is `Kit.World.Booth.stand` in v2; the coil and carpet models stay here) |
 | `src/shared/Models/Scenery.luau` | 169 | Low-poly trees, rooftops and park pieces (seeded, from 001) | Adaptable |
 | `src/shared/Models/SlidePath.luau` | 127 | One spiral slide path with an entry per deck | Adaptable |
 | `src/shared/Models/init.luau` | 96 | Model builder index | Game-specific |
@@ -95,7 +99,7 @@ Paths are relative to the game folder.
 | `src/client/DailyStrip.luau` | 260 | Daily streak panel | Adaptable |
 | `src/client/Elements.luau` | 492 | Element hit animations and effects | Adaptable |
 | `src/client/Environment.luau` | 709 | Environment by camera height: clouds, darkening sky, stars, moon (client-side) | Adaptable |
-| `src/client/Events.luau` | 513 | Server-event chips, banners and countdowns from workspace attributes | Adaptable |
+| `src/client/Events.luau` | 513 | Server-event chips, banners and countdowns from workspace attributes | Adaptable (server side is `Kit.Events`) |
 | `src/client/Fall/Audio.luau` | 159 | Fall sounds: pitch-climbing plink chain, combo chimes, bin chords (silent-safe) | Adaptable |
 | `src/client/Fall/Balls.luau` | 610 | Replays every player's balls from server path events; jackpot freeze | Adaptable |
 | `src/client/Fall/Camera.luau` | 238 | Swarm-framing fall camera | Adaptable |
@@ -104,26 +108,27 @@ Paths are relative to the game folder.
 | `src/client/Fall/Tally.luau` | 355 | Live ticket-counter tally, hits ticker and slam card | Adaptable |
 | `src/client/FallMath.luau` | 155 | Pure helpers for fall feedback (testable) | Adaptable |
 | `src/client/FloorBuy.luau` | 347 | Floor gates and buy prompts | Adaptable |
-| `src/client/Goals.luau` | 588 | GOALS panel: quests, streak, milestones with rewards and CLAIM | Adaptable |
-| `src/client/HeightMap.luau` | 403 | Right-edge progress map: floors, locks and costs, you and other players | Adaptable |
+| `src/client/Goals.luau` | 588 | GOALS panel: quests, streak, milestones with rewards and CLAIM | Kit (v2: `Kit.UI.Goals`) |
+| `src/client/HeightMap.luau` | 403 | Right-edge progress map: floors, locks and costs, you and other players | Kit (v2: `Kit.UI.ProgressMap`) |
 | `src/client/Home.luau` | 238 | Return-home flow and SKIP | Game-specific |
 | `src/client/Hud.luau` | 739 | Always-on HUD on Kit Widgets / HudKit | Adaptable |
-| `src/client/Invite.luau` | 139 | Invite button (SocialService) and reward toasts | Adaptable |
+| `src/client/HudLayout.luau` | 343 | Pure HUD layout with overlap checks per device | Kit (v2: `Kit.UI.HudLayout`, generic anchored slots) |
+| `src/client/Invite.luau` | 139 | Invite button (SocialService) and reward toasts | Kit (v2: `Kit.UI.Invite`) |
 | `src/client/Machine.luau` | 514 | Moving jackpot cup, bin labels, dash siren | Game-specific |
 | `src/client/Main.client.luau` | 8 | Client bootstrap | Game-specific |
 | `src/client/Rail.luau` | 457 | Moving rail that never stops, sweep-band preview, home marker | Adaptable |
 | `src/client/Rings.luau` | 561 | Moving gem rings and lane markers | Adaptable |
 | `src/client/Slide.luau` | 282 | Slide ride down with speed lines | Adaptable |
 | `src/client/SpeedFeel.luau` | 113 | Makes the Speed stat felt: dust, speed lines, FOV | Adaptable |
-| `src/client/Stations.luau` | 288 | AFK station UI and poses | Adaptable |
-| `src/client/Store.luau` | 690 | Robux store panel | Adaptable |
-| `src/client/Supersize.luau` | 256 | Prestige panel | Adaptable |
-| `src/client/Tags.luau` | 117 | Overhead player tags | Adaptable |
+| `src/client/Stations.luau` | 288 | AFK station UI and poses | Adaptable (server side is `Kit.Stations`) |
+| `src/client/Store.luau` | 690 | Robux store panel | Kit (v2: `Kit.UI.Robux`; upsell cards stay Adaptable) |
+| `src/client/Supersize.luau` | 256 | Prestige panel | Adaptable (server side is `Kit.Prestige`) |
+| `src/client/Tags.luau` | 117 | Overhead player tags | Kit (v2: `Kit.UI.Tags`) |
 | `src/client/Tools.luau` | 598 | Pass tools client side (coils, carpet) | Adaptable |
-| `src/client/Tooltip.luau` | 207 | Hover / tap tooltips that stay until dismissed | Adaptable |
+| `src/client/Tooltip.luau` | 207 | Hover / tap tooltips that stay until dismissed | Kit (v2: `Kit.UI.Tooltip`) |
 | `src/client/Tutorial.luau` | 525 | Intro card, objective line, world arrows | Adaptable |
 | `src/client/Upgrades.luau` | 249 | Upgrade panel now → next, BUY MAX | Adaptable |
-| `src/client/WorldBoards.luau` | 189 | Plaza leaderboard wall (3 top 10 columns) | Adaptable |
+| `src/client/WorldBoards.luau` | 189 | Plaza leaderboard wall (3 top 10 columns) | Kit (v2: `Kit.UI.BoardWall`) |
 
 ## Server bootstrap
 

@@ -1,17 +1,28 @@
 # Standard Game Kit (`ReplicatedStorage.Lib.Kit`)
 
-**Status: BUILT** (2026-12-09). 65/65 real-server tests pass (`scripts/kitdemo/tests`, slot 5, version 13).
+**Status: Kit v2 BUILT** (2026-12-12). 90/90 real-server tests pass (`scripts/kitdemo/tests`, 16 files, slot 5,
+place version 47): the 65 v1 tests plus 25 for the v2 modules. Kit v1 was BUILT on 2026-12-09 (65/65, version 13).
+Kit v2 adds what game 002 (Mega Ball Drop) proved, generalised: Robux, offers, progression, social, server events,
+a HUD layout manager and world booths. See "Kit v2" below.
 - `Lib.Kit.Server`: `init` (Start, Test, bindEntryPad), Rounds, Lives, Score, Currency, Shop, Collection, Rarity, Podium,
   Daily, Social, NextGoal, Net, RateLimit, Store, Handles, Clock, Hooks
 - `Lib.Kit.Shared`: Protocol (the wire format and the Test API, in its header), Theme, Content
 - `Lib.Kit.UI`: Client, RoundHud, Results, Shop, Collection, Leaderboard, Feedback, Daily, Widgets, Format (pure);
   `lib/HudKit` gained the feedback helpers
-- `Lib.Kit.World`: Lobby (anchors Spawn, ShopStand, CollectionStand, EntryPad, BoardWall.BoardFace, PodiumAnchor), NeonSign, Util
+- `Lib.Kit.World`: Lobby (anchors Spawn, ShopStand, CollectionStand, EntryPad, BoardWall.BoardFace, PodiumAnchor), NeonSign, Util,
+  Booth (v2)
+- v2 server: Robux, Offers, Milestones, Prestige, Stations, Events, Invites, Boards, Announce (+ Kit.count, Kit.boost)
+- v2 UI: HudLayout, Tooltip, Feed, Tags, ProgressMap, BoardWall, Robux, Goals, Invite
 
 **Known gaps:**
 - The UI has no `Kit.UI.Start` wiring module yet, and the kitdemo client is still an empty bootstrap. Each game wires
   the UI modules itself for now.
-- Only `UI.Format` is tested headlessly. The UI panels have never run on a real client.
+- Headless tests cover the pure UI parts only (`UI.Format`, `UI.HudLayout`, `UI.ProgressMap.place`). The v2 panels
+  (Robux, Goals, Invite, Feed, Tags, Tooltip, ProgressMap, BoardWall) are generalised from game 002's client, which
+  ran on real clients, but these kit versions have not run on a real client yet: the first game that uses one must
+  playtest it (Gate C) and fix the kit, not fork it.
+- The kitdemo's Robux ids (8001.., 9001..) are fake on purpose: the demo is a test place. Real games create real
+  products with `scripts/create_products.py`.
 
 Require the parts directly: there is no `Lib.Kit` init.
 
@@ -51,3 +62,59 @@ A sample game built only from the kit (`scripts/kitdemo`) runs on real servers. 
 - lives going 3 → 0, then OUT
 - buying and equipping something, with it persisting
 - the leaderboard updating
+
+
+## Kit v2 (2026-12-12): generalised from game 002
+
+Every module is optional: set its `Kit.Start` key and it runs; leave it out and it costs nothing. Full API in each
+module header; the wire format (actions, events, attributes) is in `Lib.Kit.Shared.Protocol` ("KIT v2"). The words
+are in `Lib.Kit.Shared.Content` (Robux, Milestones, Prestige, Events, Invite, Stations, Feed tables). A complete,
+tested configuration of every v2 module is `scripts/kitdemo/src/shared/Config.luau` + `src/server/Demo/init.luau`.
+
+### Server (`Lib.Kit.Server`)
+| Module (cfg key) | What it gives you | Main settings |
+|---|---|---|
+| `Robux` (`robux`) | Game passes and developer products. `ProcessReceipt` with an idempotent ledger (the blob keeps the last 100 PurchaseIds; a receipt DataStore claim; a synchronous durable save before `PurchaseGranted`, never a revert). Pass checks on join (in a task, retried), mid-session pass grants, `KitPass_<Key>` attributes, pass items and multipliers. Prompts only on a click: KitAction `RobuxBuy`, or a world prompt with `KitPass` / `KitProduct`. Quotes snapshot scaling amounts for 5 min. | `products = { Key = { id, robux, amount \| grant } }`, `passes = { Key = { id, robux, mult?, items?, onGrant? } }`, `receiptStore` |
+| `Offers` (`offers`) | Starter / early-bird bundle (24 h from the first join, once per account, boost + items); a real server-tracked Daily Deal (one pack per UTC day, +50%); the guardrailed "can't afford -> smallest covering pack" (only after the player's own Buy click, at most once per 60 s, 5-min cooldown per item after a decline, never in a new account's first 2 minutes). The kit's own Buy calls it on "funds". | `starter`, `deal`, `afford = { packs, costOf, busy }` |
+| `Milestones` (`milestones`) | The quest / milestone board: one next step per track, progress, reward, idempotent CLAIM; finite or unlimited steps; info rows; a badge count. | `tracks = { { id, stat \| value, steps \| step(i), reward } }` |
+| `Prestige` (`prestige`) | Unlimited prestige (rebirth / Supersize): cost curve, spend-all, the game's own reset hook, permanent multiplier, `KitPrestige` attribute and leaderstat. | `base`, `growth`, `bonus`, `reset(h, data)`, `busy(h)` |
+| `Stations` (`stations`) | AFK training stations: server-paced reps, one player per station, stop on move / death / leave, prompts by attribute. | `kinds = { Kind = { every, reward(h, id, reps) } }`, `reach` |
+| `Events` (`events`) | Rotating server events on a real schedule (workspace attributes for late joiners), a co-op hype meter -> FEVER, paid / admin FEVER that stacks. Independent of Rounds. | `order`, `length`, `gap`, `hype = { perPlayer, fever }`, `feverMult` |
+| `Invites` (`invites`) | Invite rewards with an anti-alt rule (new accounts only, stay N s AND do N acts), the inviter paid here / on their server (MessagingService) / at next join, a daily cap, a permanent +% per friend (added to `Social.bonusPercent`). | `gift`, `reward`, `stay`, `acts`, `actStat`, `perFriend`, `cap` |
+| `Boards` (`boards`) | Extra all-time top-10 boards (richest, prestige ...) as `KitState.Board_<id>` JSON, int64-safe, current or max mode. | `boards = { { id, store, value(h), mode } }` |
+| `Announce` (always) | Server-wide "Ann hit a JACKPOT!" toasts + chat lines, with a per-key cooldown; per-player toasts. | - |
+| `Kit.count(h, stat, n, mode?)` | One call feeds Daily challenges AND lifetime counters (Milestones, Invites). The kit counts rounds, wins, score, coins. | - |
+| `Kit.boost(h)` | The stacked multiplier: prestige x passes x starter boost x (1 + friends% + invites%) x FEVER. | - |
+| `Store` (v2 additions) | `Store.saveNow(h)` (synchronous durable save), `Store.isNew(h)` (a brand-new account), `Store.failSaves(n)` (tests). `Daily` gained `scale` (rewards that grow with progress). | - |
+
+### Client UI (`Lib.Kit.UI`)
+- **HudLayout:** anchored slots (TL, TC, TR, L, R, BL, BC, BR), button rows, phone sizes, safe-area insets, touch
+  zones kept clear, mutually exclusive modes overlaid. `HudLayout.check(slots)` is pure: put it in your QA tests so
+  phone, small phone, tablet, laptop and desktop are all checked for overlaps on every build.
+- **Tooltip:** hover / tap descriptions that stay until dismissed.
+- **Feed:** the toast feed and system chat lines for `Announce`.
+- **Tags:** overhead chips from attributes (VIP and prestige by default).
+- **ProgressMap:** the side height / progress map with ticks, locked costs, YOU and other players (`place` is pure).
+- **BoardWall:** a multi-column all-time leaderboard wall (kit Top + `Board_<id>` columns).
+- **Robux:** the Robux store panel (Offers / Passes / Packs tabs, server prices and timers, KitEvent Offer toasts).
+- **Goals:** the milestone board panel with CLAIM and a badge.
+- **Invite:** the invite button, bonus badge and reward toasts.
+
+### World (`Lib.Kit.World.Booth`)
+- `Booth.sign` (a standing purchase sign), `Booth.stand` (a market booth with item tiles; each tile prompts its pass
+  or product, the counter opens the store), `Booth.station` (an AFK station pad for `Kit.Stations.bindFolder`).
+- Plaza layout helpers: `Booth.row`, `Booth.ring`, `Booth.grid` return CFrames for stands around a plaza.
+
+### Products: `scripts/create_products.py`
+Write `games/NNN-slug/store/products.json` (passes and products: key, name, desc, robux, icon) and the icons in
+`store/products/`, run `python3 scripts/create_products.py games/NNN-slug --dry-run`, then without `--dry-run`. It
+reuses anything that already exists by name and writes the ids into the game's Config (`Key = { id = N`). Ids stay 0
+("SOON": never prompted) until then, so the game works before the products exist.
+
+### Tests (v2)
+`100_robux` (passes, retries, receipts, ledger across servers, durable-save failure, quotes, prompts),
+`110_offers` (starter window, boost, Daily Deal, every can't-afford guardrail, the Buy hook),
+`120_progression` (milestones, prestige, Kit.count, Kit.boost), `130_world_systems` (stations, events, hype/FEVER,
+invites anti-alt, boards, announce), `140_kit_v2_pure` (HudLayout on 5 devices, ProgressMap, Booth, Content words).
+Run: `scripts/check.sh scripts/kitdemo && python3 scripts/publish.py scripts/kitdemo --saved --slot 5` then
+`python3 scripts/luau_test.py scripts/kitdemo --slot 5 --version N scripts/kitdemo/tests/*.luau`.

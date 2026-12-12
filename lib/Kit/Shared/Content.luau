@@ -62,6 +62,84 @@ Content.Reasons = {
 	off = "Not available in this game.",
 	next = "You'll join the next round!",
 	out = "You're out this round!",
+	-- Kit v2
+	soon = "Coming soon!",
+	notyet = "Not there yet. Keep going!",
+	done = "All done here!",
+	info = "Keep going to unlock it!",
+	max = "You're at the max!",
+	occupied = "Someone is using that. Try another!",
+	busy = "Finish what you're doing first!",
+	new = "Keep playing!",
+	affordable = "You can afford it now!",
+	declined = "Maybe later!",
+	nopack = "Not enough yet!",
+}
+
+-- Kit v2 words (the UI modules read these; games override with Content.merge)
+Content.Robux = {
+	Title = "Store",
+	Passes = "Passes",
+	Products = "Packs",
+	Offers = "Offers",
+	Owned = "OWNED",
+	Soon = "SOON",
+	Price = "{robux} R$",
+	Amount = "+{amount}",
+	Starter = "Starter Bundle",
+	StarterEnds = "Ends in {time}",
+	Deal = "Daily Deal +{pct}%",
+	Boost = "{mult}x BOOST {time}",
+	Covers = "{pack} covers it: +{amount}",
+	NotEnough = "Not enough {currency}!",
+	Thanks = "Thank you!",
+}
+
+Content.Milestones = {
+	Title = "Goals",
+	Claim = "CLAIM",
+	Progress = "{progress} / {target}",
+	Done = "All done!",
+	Reward = "+{reward}",
+}
+
+Content.Prestige = {
+	Title = "Prestige",
+	Badge = "P{level}",
+	Mult = "x{mult} FOREVER",
+	Cost = "Need {cost}",
+	Confirm = "Do it!",
+	Cancel = "Not yet",
+	Done = "PRESTIGE {level}!",
+}
+
+Content.Events = {
+	Next = "{name} in {time}",
+	Live = "{name} {time}",
+	Fever = "FEVER {time}",
+	Hype = "HYPE {pct}%",
+	Names = {},
+}
+
+Content.Invite = {
+	Button = "INVITE",
+	Bonus = "+{pct}%",
+	Joined = "{name} joined from your invite! +{amount}",
+	Gift = "Welcome gift: +{amount}",
+}
+
+Content.Stations = {
+	Training = "Training...",
+	Stop = "STOP",
+	Rep = "+{amount}",
+}
+
+-- Feed keys (Announce.all / Announce.to). Games add their own: Content.Feed.Jackpot = "{name} hit a JACKPOT!"
+Content.Feed = {
+	Prestige = "{name} reached Prestige {level}!",
+	Fever = "FEVER! Everything pays double!",
+	ServerFever = "{name} started a Server FEVER!",
+	EventStart = "{event} has started!",
 }
 
 Content.NextGoal = {

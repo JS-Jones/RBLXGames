@@ -15,6 +15,8 @@
 	Daily.view(h): { streakDay, claimable, nextReward, rewards, resetAt, challenges = { { id, stat, progress,
 	               target, reward, done } } }
 	Daily.pick(userId, day): { id }       PURE and deterministic per player and day
+	Kit v2: settings.scale = fn(h, base, kind) -> number?   rewards that grow with progress (kind "streak" |
+	        "challenge"); the player gets max(base, scale(...)). view(h).nextReward is the scaled value.
 ]]
 local Handles = require(script.Parent.Handles)
 local Store = require(script.Parent.Store)
@@ -29,11 +31,24 @@ type Handle = Handles.Handle
 local Daily = {}
 
 export type Challenge = { id: string, stat: string, target: number, reward: number }
-type Settings = { streak: { number }?, perDay: number?, pool: { Challenge }? }
+type Settings = { streak: { number }?, perDay: number?, pool: { Challenge }?, scale: ((Handle, number, string) -> number)? }
 
 local S: Settings? = nil
 local byId: { [string]: Challenge } = {}
 local DEFAULT_STREAK = { 10, 15, 20, 25, 30, 40, 75 }
+
+local function scaled(h: Handle, base: number, kind: string): number
+	local s = S
+	local fn = s and s.scale
+	if not fn then
+		return base
+	end
+	local ok, v = pcall(fn, h, base, kind)
+	if ok and type(v) == "number" and v == v and v < math.huge then
+		return math.max(base, math.floor(v))
+	end
+	return base
+end
 
 function Daily.Start(settings: Settings)
 	S = settings
@@ -120,7 +135,7 @@ function Daily.claim(h: Handle): (boolean, string?, number?)
 	local day = nextDay(dd, today)
 	dd.streak = day
 	dd.lastClaim = today
-	local reward = Daily.rewards()[day]
+	local reward = scaled(h, Daily.rewards()[day], "streak")
 	Currency.credit(h, reward, "Daily")
 	Hooks.fire("Dirty", h)
 	return true, nil, reward
@@ -149,8 +164,9 @@ function Daily.count(h: Handle, stat: string, amount: number, mode: string?)
 			end
 			if nv >= c.target then
 				dd.done[id] = true
-				Currency.credit(h, c.reward, "Challenge")
-				Net.send(h, Protocol.Events.Challenge, { id = id, reward = c.reward })
+				local reward = scaled(h, c.reward, "challenge")
+				Currency.credit(h, reward, "Challenge")
+				Net.send(h, Protocol.Events.Challenge, { id = id, reward = reward })
 			end
 		end
 	end
@@ -187,7 +203,7 @@ function Daily.view(h: Handle): { [string]: any }
 	return {
 		streakDay = streakDay,
 		claimable = claimable,
-		nextReward = Daily.rewards()[streakDay],
+		nextReward = scaled(h, Daily.rewards()[streakDay], "streak"),
 		rewards = Daily.rewards(),
 		resetAt = Daily.resetAt(),
 		challenges = list,

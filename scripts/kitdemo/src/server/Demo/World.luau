@@ -105,6 +105,35 @@ local function buildFallbackLobby(parent: Instance): Model
 	return m
 end
 
+-- Kit v2: a Robux booth, a starter-pack sign and two AFK stations beside the lobby (Lib.Kit.World.Booth)
+local function buildPlaza(parent: Instance)
+	local ok, err = pcall(function()
+		local Booth = require(ReplicatedStorage.Lib.Kit.World.Booth) :: any
+		local plaza = Instance.new("Model")
+		plaza.Name = "Plaza"
+		plaza.Parent = parent
+		local spots = Booth.row(CFrame.lookAt(Vector3.new(0, 0, 80), Vector3.new(0, 0, 0)), 3, 26)
+		Booth.stand(plaza, spots[1], {
+			title = "STORE",
+			sub = "Passes & packs",
+			items = {
+				{ key = "DoubleCoins", label = "x2 Coins", pass = true },
+				{ key = "Vip", label = "VIP", pass = true },
+				{ key = "CoinPouch", label = "Coin Pouch", product = true },
+			},
+		})
+		Booth.sign(plaza, spots[2], { title = "STARTER PACK", sub = "24 h only", product = "StarterBundle" })
+		local st = Instance.new("Model")
+		st.Name = "Stations"
+		st.Parent = plaza
+		Booth.station(st, spots[3] * CFrame.new(-5, 0, 0), "run1", "Run", { label = "RUN" })
+		Booth.station(st, spots[3] * CFrame.new(5, 0, 0), "lift1", "Lift", { label = "LIFT" })
+	end)
+	if not ok then
+		warn("[Demo.World] plaza: " .. tostring(err))
+	end
+end
+
 function World.Build(): Model
 	local existing = workspace:FindFirstChild("World")
 	if existing and existing:IsA("Model") then
@@ -122,6 +151,7 @@ function World.Build(): Model
 		buildFallbackLobby(world)
 	end
 	buildArena(world)
+	buildPlaza(world)
 	return world
 end
 

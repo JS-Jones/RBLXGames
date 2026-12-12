@@ -131,7 +131,7 @@ function Demo.hit(h: Handle, id: string): boolean
 	Score.add(h, pts, "hit")
 	local n = (hits[h.id] or 0) + 1
 	hits[h.id] = n
-	Kit.Daily.count(h, "hits", 1)
+	Kit.count(h, "hits", 1)
 	if n % T.collectEvery == 0 and Kit.Collection.enabled() then
 		local item = Kit.Collection.roll(rng)
 		Kit.Collection.grant(h, item.id)
@@ -236,6 +236,53 @@ function Demo.Start(opts: { manual: boolean? }?)
 		},
 		daily = Config.Daily,
 		social = Config.Social,
+		-- Kit v2
+		robux = (function()
+			local r = table.clone(Config.Robux)
+			r.products = table.clone(Config.Robux.products)
+			r.products.Fever = table.clone(Config.Robux.products.Fever)
+			r.products.Fever.grant = function(h: Handle): boolean
+				Kit.Events.queueFever(h.name)
+				return true
+			end
+			return r
+		end)(),
+		offers = Config.Offers,
+		milestones = Config.Milestones,
+		prestige = {
+			base = Config.Prestige.base,
+			growth = Config.Prestige.growth,
+			bonus = Config.Prestige.bonus,
+			reset = function(_h: Handle, d: any)
+				d.game.hits = 0
+			end,
+		},
+		stations = {
+			reach = Config.Stations.reach,
+			kinds = {
+				Run = { every = Config.Stations.kinds.Run.every, reward = function(h: Handle)
+					Kit.Currency.credit(h, 1, "Station")
+				end },
+				Lift = { every = Config.Stations.kinds.Lift.every, reward = function(h: Handle)
+					Kit.Currency.credit(h, 3, "Station")
+				end },
+			},
+		},
+		events = Config.Events,
+		invites = Config.Invites,
+		boards = {
+			size = Config.Boards.size,
+			refresh = Config.Boards.refresh,
+			writeEvery = Config.Boards.writeEvery,
+			boards = {
+				{ id = "Coins", store = "KitDemo_Coins_v1", mode = "current", value = function(h: Handle): number
+					return Kit.Currency.balance(h)
+				end },
+				{ id = "Prestige", store = "KitDemo_Prestige_v1", mode = "max", value = function(h: Handle): number
+					return Kit.Prestige.level(h)
+				end },
+			},
+		},
 		hooks = {
 			onRoundStart = function(list: { Handle })
 				clearAll()
@@ -276,6 +323,10 @@ function Demo.Start(opts: { manual: boolean? }?)
 	Net.on("Click", function(h: Handle, id: string)
 		return Demo.hit(h, id)
 	end)
+	local plaza = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Plaza")
+	if plaza then
+		Kit.Stations.bindFolder(plaza)
+	end
 	local lobby = World.lobby()
 	local pad = lobby and lobby:FindFirstChild("EntryPad")
 	if pad and pad:IsA("BasePart") then

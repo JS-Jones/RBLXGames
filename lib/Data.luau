@@ -12,6 +12,8 @@
 	                                                 -- cache is cleared (pay out a running game here). Once per player.
 	store:IsLoaded(player): boolean     -- the load attempt finished (successfully or not)
 	store:CanSave(player): boolean      -- false if the load failed or there's no DataStore (progress won't save)
+	store:Save(player): boolean         -- a synchronous SetAsync (yields; up to 3 tries); true = written
+	store:WasNew(player): boolean       -- the load found no saved blob (a brand-new player, or no DataStore)
 
 	- Every DataStore call is wrapped in pcall, with up to 3 retries and backoff.
 	- If loading fails, the player plays with defaults and is NOT saved, so real data is never overwritten.
@@ -36,6 +38,7 @@ export type Store = typeof(setmetatable(
 		left: { [Player]: boolean },
 		loadedCallbacks: { (Player, { [string]: any }) -> () },
 		leavingCallbacks: { (Player, { [string]: any }) -> () },
+		fresh: { [Player]: boolean },
 	},
 	Data
 ))
@@ -71,6 +74,7 @@ function Data.new(name: string, defaults: { [string]: any }): Store
 		left = {},
 		loadedCallbacks = {},
 		leavingCallbacks = {},
+		fresh = {},
 	}, Data)
 	local ok, ds = pcall(function()
 		return DataStoreService:GetDataStore(name)
@@ -130,16 +134,22 @@ local function runLeaving(self: Store, player: Player)
 	end
 end
 
+function Data.WasNew(self: Store, player: Player): boolean
+	return self.fresh[player] == true
+end
+
 function Data.Load(self: Store, player: Player)
 	local data = deepCopy(self.defaults)
 	self.cache[player] = data
 	local ds = self.store
+	self.fresh[player] = true
 	if ds then
 		local ok, saved = retry(function()
 			return ds:GetAsync(tostring(player.UserId))
 		end)
 		if ok then
 			if type(saved) == "table" then
+				self.fresh[player] = false
 				for k, v in saved :: any do
 					if self.defaults[k] ~= nil then
 						data[k] = v
@@ -161,11 +171,11 @@ function Data.Load(self: Store, player: Player)
 	end
 end
 
-function Data.Save(self: Store, player: Player)
+function Data.Save(self: Store, player: Player): boolean
 	local d = self.cache[player]
 	local ds = self.store
 	if not (d and ds and self.canSave[player]) then
-		return
+		return false
 	end
 	local ok, err = retry(function()
 		ds:SetAsync(tostring(player.UserId), d)
@@ -174,6 +184,7 @@ function Data.Save(self: Store, player: Player)
 	if not ok then
 		warn("[Data] Save failed:", player.Name, err)
 	end
+	return ok
 end
 
 function Data.Start(self: Store)
@@ -190,6 +201,7 @@ function Data.Start(self: Store)
 		self.canSave[p] = nil
 		self.loaded[p] = nil
 		self.left[p] = nil
+		self.fresh[p] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do

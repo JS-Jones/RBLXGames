@@ -31,7 +31,7 @@ test("every module in Lib.Kit (Server, Shared, World) requires", function()
 			end
 		end
 	end
-	expect(n >= 22, "only " .. n .. " kit modules found")
+	expect(n >= 31, "only " .. n .. " kit modules found")
 end)
 
 test("demo modules require (Config, Demo, Demo.World)", function()
@@ -47,7 +47,7 @@ end)
 
 test("Kit exposes every module and the Test API from the Protocol header", function()
 	local Kit = require(RS.Lib.Kit.Server) :: any
-	for _, k in { "Clock", "Hooks", "Handles", "Store", "Net", "RateLimit", "Rounds", "Lives", "Score", "Currency", "Shop", "Collection", "Rarity", "Podium", "Daily", "Social", "NextGoal", "Protocol" } do
+	for _, k in { "Clock", "Hooks", "Handles", "Store", "Net", "RateLimit", "Rounds", "Lives", "Score", "Currency", "Shop", "Collection", "Rarity", "Podium", "Daily", "Social", "NextGoal", "Protocol", "Robux", "Offers", "Milestones", "Prestige", "Stations", "Events", "Invites", "Boards", "Announce" } do
 		expect(Kit[k] ~= nil, "Kit." .. k .. " missing")
 	end
 	for _, k in { "start", "reset", "addFake", "removeFake", "step", "run", "toPhase", "simulateRound", "endRound", "action", "remote", "outbox", "clearOutbox", "results", "lastReason", "flush", "state" } do

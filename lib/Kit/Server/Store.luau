@@ -18,6 +18,15 @@
 	Store.setBackend(b?) where b = { load: (id) -> table?, save: (id, table) -> () }; nil = the memory backend
 	Store.resetMemory()                        clears the memory backend and every fake's data (tests)
 	Store.fill(data)                           fills missing nested keys from the defaults (safe schema growth)
+	Kit v2:
+	Store.saveNow(h): boolean                  a SYNCHRONOUS durable save (yields on real players; fakes: the backend).
+	                                           Gated on isLoaded + canSave. Use it before granting Robux receipts.
+	Store.isNew(h): boolean                    this load found no saved blob (a brand-new account). Invites and
+	                                           offers' first-session rules use it. Fakes: true until their first save.
+	Store.failSaves(n)                         tests: the next n saveNow calls fail
+	Kit v2 blob keys (all filled for old saves): receipts { purchaseId }, offers { firstJoin, starter, boostLeft },
+	miles { [track]: claimed step }, counters { [stat]: number }, prestige (level), invite { by, t0, secs, acts,
+	paid, count }, robux { tools = { [key]: boolean } }
 ]]
 local Players = game:GetService("Players")
 
@@ -39,6 +48,14 @@ local KIT_DEFAULTS: { [string]: any } = {
 	coll = { found = {}, equipped = {} },
 	daily = { streak = 0, lastClaim = -1, day = -1, picks = {}, progress = {}, done = {} },
 	game = {},
+	-- Kit v2
+	receipts = {},
+	offers = { firstJoin = 0, starter = false, boostLeft = 0 },
+	miles = {},
+	counters = {},
+	prestige = 0,
+	invite = { by = 0, t0 = 0, secs = 0, acts = 0, paid = false, count = 0 },
+	robux = { tools = {} },
 }
 
 local function deepCopy(t: any): any
@@ -58,6 +75,8 @@ local started = false
 local fakeData: { [number]: { [string]: any } } = {}
 local ready: { [number]: boolean } = {}
 local memory: { [number]: { [string]: any } } = {}
+local fresh: { [number]: boolean } = {}
+local failSaveCount = 0
 local loadedFns: { (Handle, { [string]: any }) -> () } = {}
 local leavingFns: { (Handle, { [string]: any }) -> () } = {}
 
@@ -112,6 +131,7 @@ function Store.Start(name: string, saveDefaults: { [string]: any }?)
 		end
 		fill(d, defaults)
 		local h = Handles.fromPlayer(player)
+		fresh[h.id] = ds:WasNew(player)
 		runAll(loadedFns, h, d, "onLoaded")
 		ready[h.id] = true
 	end)
@@ -135,7 +155,9 @@ end
 
 function Store.loadFake(h: Handle)
 	assert(h.fake and h.id < 0, "Store.loadFake: fakes only")
-	local d = backend.load(h.id) or {}
+	local saved = backend.load(h.id)
+	fresh[h.id] = saved == nil
+	local d = saved or {}
 	fill(d, defaults)
 	fakeData[h.id] = d
 	runAll(loadedFns, h, d, "onLoaded")
@@ -202,12 +224,46 @@ function Store.canSave(h: Handle): boolean
 	return p ~= nil and ds ~= nil and ds:CanSave(p)
 end
 
+function Store.isNew(h: Handle): boolean
+	return fresh[h.id] == true
+end
+
+function Store.failSaves(n: number)
+	failSaveCount = math.max(0, math.floor(n))
+end
+
+function Store.saveNow(h: Handle): boolean
+	if not (Store.isLoaded(h) and Store.canSave(h)) then
+		return false
+	end
+	if failSaveCount > 0 then
+		failSaveCount -= 1
+		return false
+	end
+	if h.fake then
+		local d = fakeData[h.id]
+		if not d then
+			return false
+		end
+		backend.save(h.id, d)
+		return true
+	end
+	local p = h.player
+	local ds = dataStore
+	if not (p and ds) then
+		return false
+	end
+	return ds:Save(p)
+end
+
 function Store.setBackend(b: Backend?)
 	backend = b or memoryBackend
 end
 
 function Store.resetMemory()
 	table.clear(memory)
+	table.clear(fresh)
+	failSaveCount = 0
 	for id in fakeData do
 		ready[id] = nil
 	end

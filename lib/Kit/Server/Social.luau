@@ -8,6 +8,8 @@
 	Social.bonusPercent(h): number         min(cap, friends * percentPerFriend); also attribute KitFriendBonus
 	Social.setFriendCheck(fn(a, b) -> boolean | nil)   tests: a synchronous check (nil restores the default)
 	Social.reset()
+	Kit v2: invites live in Kit.Server.Invites (rewards, anti-alt rule, a permanent +% per friend who joined);
+	Social.bonusPercent adds Invites.percent(h) on top of the friend bonus (each has its own cap).
 ]]
 local Handles = require(script.Parent.Handles)
 local Protocol = require(script.Parent.Parent.Shared.Protocol)
@@ -56,11 +58,17 @@ function Social.friendCount(h: Handle): number
 	return n
 end
 
+local invitePercent: ((Handle) -> number)? = nil
+function Social.setInvitePercent(fn: ((Handle) -> number)?)
+	invitePercent = fn
+end
+
 function Social.bonusPercent(h: Handle): number
+	local inv = if invitePercent then invitePercent(h) else 0
 	if not enabled then
-		return 0
+		return inv
 	end
-	return math.min(S.cap, Social.friendCount(h) * S.percentPerFriend)
+	return math.min(S.cap, Social.friendCount(h) * S.percentPerFriend) + inv
 end
 
 local function publish(h: Handle)

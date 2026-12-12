@@ -17,6 +17,12 @@
 		daily = { streak, perDay, pool }?                                             -- nil = off
 		social = { percentPerFriend, cap }?                                           -- nil = off
 		nextGoal = { sources }?
+		-- Kit v2 (each nil = off; full settings in each module's header):
+		robux = { products, passes, receiptStore, ledger, passRetry, quoteTtl }?    -- Kit.Robux
+		offers = { starter?, deal?, afford? }?                                       -- Kit.Offers (needs robux)
+		milestones = { tracks }?   prestige = { base, growth, bonus, reset, busy }?
+		stations = { kinds, reach, canStart }?   events = { order, length, gap, hype }?
+		invites = { gift, reward, stay, acts, actStat, ... }?   boards = { boards, size, refresh, writeEvery }?
 		hooks = { onJoin(h), onLeave(h), onCharacter(h, char), onRoundStart(handles), onEnter(h, late),
 		          onRoundTick(dt, elapsed), onRoundEnd(ranking, reason), onOut(h) }?
 		manual = false          -- true: no Heartbeat stepping and no live loops (Kit.Test.start sets it)
@@ -24,6 +30,13 @@
 	Modules (each has its own API header): Kit.Clock, Kit.Hooks, Kit.Handles, Kit.Store, Kit.Net, Kit.RateLimit,
 	Kit.Rounds, Kit.Lives, Kit.Score, Kit.Currency, Kit.Shop, Kit.Collection, Kit.Rarity, Kit.Podium, Kit.Daily,
 	Kit.Social, Kit.NextGoal; Kit.Protocol (Lib.Kit.Shared.Protocol, the wire format).
+	Kit v2 modules: Kit.Robux, Kit.Offers, Kit.Milestones, Kit.Prestige, Kit.Stations, Kit.Events, Kit.Invites,
+	Kit.Boards, Kit.Announce (always on; needs no settings).
+	Kit.count(h, stat, amount, mode?)   one call feeds Daily challenges AND lifetime counters (Milestones, Invites).
+	                        The kit counts "rounds", "wins", "score" (max) and "coins" itself.
+	Kit.boost(h): number    the stacked earn multiplier: Prestige.mult x Robux.passMult x Offers.boostMult x
+	                        (1 + Social.bonusPercent / 100) (friends + invites) x Events.feverMult(feverMult)
+	                        when cfg.events.feverMult is set. Games multiply their own payouts by it.
 	Kit.state(h): State     the per-player State payload (also pushed as KitEvent State when it changes)
 	Kit.catalog(): Catalog  what the Sync action returns as data
 	Kit.started(): boolean
@@ -68,6 +81,15 @@ local Podium = require(script.Podium)
 local Daily = require(script.Daily)
 local Social = require(script.Social)
 local NextGoal = require(script.NextGoal)
+local Robux = require(script.Robux)
+local Offers = require(script.Offers)
+local Milestones = require(script.Milestones)
+local Prestige = require(script.Prestige)
+local Stations = require(script.Stations)
+local Events = require(script.Events)
+local Invites = require(script.Invites)
+local Boards = require(script.Boards)
+local Announce = require(script.Announce)
 local Protocol = require(script.Parent.Shared.Protocol)
 
 export type Handle = Handles.Handle
@@ -92,6 +114,15 @@ Kit.Podium = Podium
 Kit.Daily = Daily
 Kit.Social = Social
 Kit.NextGoal = NextGoal
+Kit.Robux = Robux
+Kit.Offers = Offers
+Kit.Milestones = Milestones
+Kit.Prestige = Prestige
+Kit.Stations = Stations
+Kit.Events = Events
+Kit.Invites = Invites
+Kit.Boards = Boards
+Kit.Announce = Announce
 Kit.Protocol = Protocol
 
 local A = Protocol.Attr
@@ -120,9 +151,27 @@ function Kit.started(): boolean
 	return started
 end
 
+function Kit.count(h: Handle, stat: string, amount: number, mode: string?)
+	Daily.count(h, stat, amount, mode)
+	Milestones.count(h, stat, amount, mode)
+end
+
+function Kit.boost(h: Handle): number
+	local b = Prestige.mult(h) * Robux.passMult(h) * Offers.boostMult(h) * (1 + Social.bonusPercent(h) / 100)
+	local ev = cfg.events
+	if ev and ev.feverMult then
+		b *= Events.feverMult(ev.feverMult)
+	end
+	return b
+end
+
 function Kit.state(h: Handle): { [string]: any }
 	local d = Store.get(h)
 	return {
+		robux = if Robux.enabled() then Robux.view(h) else nil,
+		offers = if Offers.enabled() then Offers.view(h) else nil,
+		miles = if Milestones.enabled() then Milestones.view(h) else nil,
+		prestige = if Prestige.enabled() then Prestige.preview(h) else nil,
 		coins = Currency.balance(h),
 		best = Score.best(h),
 		rounds = if d then d.rounds or 0 else 0,
@@ -146,6 +195,7 @@ function Kit.catalog(): { [string]: any }
 		countdown = r.countdown or 5,
 		entry = r.entry or "auto",
 		daily = if Daily.enabled() then { streak = Daily.rewards() } else nil,
+		robux = if Robux.enabled() then Robux.catalog() else nil,
 	}
 end
 
@@ -160,6 +210,18 @@ end
 
 local function step(dt: number)
 	Rounds.Step(dt)
+	if Robux.enabled() then
+		Robux.step(dt)
+	end
+	if Offers.enabled() then
+		Offers.step(dt)
+	end
+	if Stations.enabled() then
+		Stations.step(dt)
+	end
+	Events.step(dt)
+	Invites.step(dt)
+	Boards.step(dt)
 	boardAcc += dt
 	if boardAcc >= 0.5 then
 		boardAcc = 0
@@ -240,11 +302,11 @@ local function onRoundEnd(reason: string, entered: { Handle })
 					d.wins = (d.wins or 0) + 1
 				end
 			end)
-			Daily.count(h, "rounds", 1)
-			Daily.count(h, "score", e.score, "max")
-			Daily.count(h, "coins", total)
+			Kit.count(h, "rounds", 1)
+			Kit.count(h, "score", e.score, "max")
+			Kit.count(h, "coins", total)
 			if won then
-				Daily.count(h, "wins", 1)
+				Kit.count(h, "wins", 1)
 			end
 			local best = Score.best(h)
 			payload.you = {
@@ -344,7 +406,15 @@ local function defineActions()
 		return true, Kit.catalog()
 	end)
 	Net.action(ACT.Buy, { args = { "id" }, perSec = 3, burst = 6 }, function(h, id)
-		return Shop.buy(h, id)
+		local ok, reason = Shop.buy(h, id)
+		if not ok and reason == "funds" and Offers.enabled() then
+			-- the player's own Buy click: Offers applies every guardrail, then may offer the smallest covering pack
+			local o = Offers.cantAfford(h, "shop:" .. tostring(id))
+			if o.ok then
+				Net.send(h, "Offer", o)
+			end
+		end
+		return ok, reason
 	end)
 	Net.action(ACT.Equip, { args = { "id" }, perSec = 4, burst = 8 }, function(h, id)
 		return Shop.equip(h, id)
@@ -430,6 +500,32 @@ function Kit.Start(config: { [string]: any })
 		Social.Start(config.social)
 	end
 	NextGoal.Start(config.nextGoal)
+	-- Kit v2 (Net.action works after Net.Start; only Net.define must come before it)
+	local v2opts = { manual = config.manual == true }
+	if config.robux then
+		Robux.Start(config.robux, v2opts)
+	end
+	if config.offers then
+		Offers.Start(config.offers, v2opts)
+	end
+	if config.milestones then
+		Milestones.Start(config.milestones)
+	end
+	if config.prestige then
+		Prestige.Start(config.prestige)
+	end
+	if config.stations then
+		Stations.Start(config.stations, v2opts)
+	end
+	if config.events then
+		Events.Start(config.events)
+	end
+	if config.invites then
+		Invites.Start(config.invites, v2opts)
+	end
+	if config.boards then
+		Boards.Start(config.boards, v2opts)
+	end
 	Hooks.on("Dirty", function(h: Handle)
 		dirty[h] = true
 	end)
@@ -522,6 +618,13 @@ function Test.reset()
 	Net.resetStats()
 	Podium.clear()
 	Social.reset()
+	Robux.reset()
+	Offers.reset()
+	Stations.reset()
+	Events.reset()
+	Invites.reset()
+	Boards.reset()
+	Announce.reset()
 	table.clear(dirty)
 	table.clear(lastResults)
 	lastReason = nil
