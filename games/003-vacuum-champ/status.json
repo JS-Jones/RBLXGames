@@ -1,14 +1,14 @@
 {
-  "phase": "tech-plan",
+  "phase": "paused",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T16:49Z",
+  "updated": "2026-12-12T21:25Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Phase 3 v2: contract v2 (394 lines), products.json v2, GDD rev 3, style v2 are done. The world-builder is building the real high-poly boss mesh. The advisor is reviewing the contract.",
-  "next": "Advisor fixes to the engineer; sync gun names (GDD \u00a78 is the source); then 4A M1: boss fight loop, 3 attacks, 3 guns + shop, HUD."
+  "now": "PAUSED by the owner. Stopped mid-Phase 3/4 by the 5-hour usage limit (resets 20:50Z). In progress, partial and committed as WIP: the engineer applying advisor #2 items 1-9 to contract.md; the designer's solo-grace and anti-kite fix; the world-builder's high-poly boss generator (assets/boss).",
+  "next": "On resume: check the WIP diffs, then finish advisor #2 on the contract (engineer), the GDD grace and anti-kite fix (designer), and the boss mesh (world-builder: textures, upload, preview to the owner); then 4A M1 build."
 }
