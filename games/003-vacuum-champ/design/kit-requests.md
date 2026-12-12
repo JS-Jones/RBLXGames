@@ -14,3 +14,4 @@
 - **Robux, `lib/Kit/Server/Robux.luau:286-293`:** a product grant that returns false gets retried forever while the player has already paid. The kit should document this. Better, it should support a "credit" fallback so a grant that can't be applied right now banks a credit.
 - **Offers:** a bundle's `grant` overrides `amount`, so the currency in the bundle is silently lost. Either apply both, or document it and assert on it.
 - **Rounds "wins":** this counts the round's top scorer. Games with a team-win or survival record need a separate stat; document it.
+- **UI Results:** add `Results.addLines(lines)` so a game's extra payout lines (min score, multipliers) show on the results card instead of as toasts. (ui-engineer, 4A)
