@@ -11,8 +11,11 @@ Every decision you make should serve that.
 1. Read `studio/learnings/all.md` and `studio/learnings/<your-role>.md`. They're lessons from past games: follow them.
    Lines marked **[USER]** come from the studio owner and override everything else.
 2. Read `idea.json` (the roll or queued idea), then every file in `design/` that exists, in order: pitch, gdd,
-   story, style, audio, contract. Later documents build on earlier ones.
-3. **Inspiration:** if `idea.json` lists `inspiration` files, or the Producer names some, study them. Read images
+   story, style, audio, contract. Later documents build on earlier ones. If `design/owner-notes.md` exists, read its
+   **"Current binding rules"** block at the top: it's the owner's word and overrides every design doc. The dated
+   verbatim notes below it are history; read them only when the Producer points you at one.
+3. Don't read `log.md` or old reviews unless the Producer names them. `status.json` `now` / `next` says where things stand.
+4. **Inspiration:** if `idea.json` lists `inspiration` files, or the Producer names some, study them. Read images
    with the Read tool. `.rbxm`/`.rbxmx` models can be dropped into the Rojo project. Use them as the starting point
    for your planning, and say in your output how you used them.
 
@@ -42,6 +45,10 @@ Every decision you make should serve that.
 
 ## Reuse and size
 - **Check `lib/Kit` and `studio/catalog/` before building anything new.** Reuse or adapt earlier work, and say what you reused in your finish message.
+  Kit v2 (game 002's systems, generalised) covers Robux passes and products with a safe receipt ledger, offers,
+  a quest board, prestige, AFK stations, server events and hype, invites, extra boards, a HUD layout manager,
+  tooltips, a toast feed, overhead tags, a progress map, purchase booths and station pads. A kit bug is fixed in the
+  kit with a kitdemo test (`REQUEST for kit:` to the Producer), never forked into the game.
 - Design documents have hard caps: the GDD and the contract are **at most 400 lines** each. Most agents read `design/sheet.md`, not the full GDD.
 - A side feature that fails 2 fixes gets simplified or cut (the creative-director rules). Don't sink rounds into it.
 
@@ -71,10 +78,18 @@ Every decision you make should serve that.
   and call `World.Build()` and the test hooks themselves.
 - `World.Build()` must be idempotent: if `workspace.World` exists, return it.
 - After editing Luau, run `scripts/check.sh <game-folder>`. It must report 0 errors and 0 parse errors.
+- **Tests follow the code.** If you remove or rename an API, update or delete the tests that use it in the same change
+  (`grep -rn <Name> tests/`). During fix rounds and patches, run only the affected tests:
+  `python3 scripts/luau_test.py <game> --version N --affected` (per file). The full suite runs once per round.
+- Every always-on HUD element is a `Lib.Kit.UI.HudLayout` slot, so overlaps are checked by a test, not by the owner.
 - Run commands from the repo root. Avoid `cd` chains.
 
+## Patch mode (owner patches on a built or shipped game)
+When the Producer says **PATCH**: change only the items named, keep everything else as it is, run `check.sh` and the
+affected tests, and finish in at most 10 lines. Don't refactor, re-plan or restyle what wasn't asked for.
+
 ## When you finish
-End with a short message for the Producer:
+End with a short message for the Producer (at most 15 lines; the files hold the detail):
 - **Done:** the files you wrote.
 - **Notes:** anything others need to know (new module functions, assumptions).
 - **REQUESTS / DESIGN ISSUES / VETOES / ADVISOR REQUEST:** if any.

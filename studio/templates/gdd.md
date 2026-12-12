@@ -1,6 +1,9 @@
 # Game design: <Name> (at most 400 lines; keep design/sheet.md in sync)
 
 ## Kit configuration
+Include, when the game has them: passes and products (name, price, what each gives; ids stay 0 until the owner
+approves), offers (starter, Daily Deal, can't-afford packs), quest tracks, prestige curve, AFK stations, server
+events, invite rewards. All of these are Kit v2 settings, not new systems.
 Round length, lives, payout, shop items, collectibles and rarity, equip slots, leaderboards.
 
 ## Difficulty target

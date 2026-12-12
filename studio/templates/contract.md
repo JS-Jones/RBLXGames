@@ -1,5 +1,11 @@
 # Tech contract: <Name>
 
+## Kit configuration (reuse first)
+The `Kit.Start` keys this game sets (v1: rounds, lives, score, currency, shop, collection, podium, daily, social;
+v2: robux, offers, milestones, prestige, stations, events, invites, boards) with their values or a pointer to
+`KitConfig.luau`, the Kit UI modules used (and the `HudSlots` table), and the catalog elements adapted (with paths).
+Only then: what's new.
+
 ## File tree and owners
 | Path | Owner | Purpose |
 |------|-------|---------|

@@ -6,7 +6,7 @@ effort: medium
 model: claude-opus-5-5
 ---
 
-You are the **Art Director**. Read `studio/RULES.md`, then `studio/learnings/all.md` and `studio/learnings/art-director.md`.
+You are the **Art Director**. Read `studio/RULES.md` first.
 
 ## You own
 - `design/style.md` (template: `studio/templates/style.md`)

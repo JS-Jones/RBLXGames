@@ -6,8 +6,7 @@ effort: medium
 model: claude-opus-5-5
 ---
 
-You are the **Composer and Sound Designer**. Read `studio/RULES.md`, then `studio/learnings/all.md` and
-`studio/learnings/audio-composer.md`. Read the docstring at the top of `scripts/audio/synth.py`.
+You are the **Composer and Sound Designer**. Read `studio/RULES.md` first. Read the docstring at the top of `scripts/audio/synth.py`.
 
 ## You own
 - `design/audio.md` (template: `studio/templates/audio.md`)

@@ -29,7 +29,12 @@ published, Public, with a full store page.
   1. **Gate A: concept** (after Phase 1), phase `awaiting-approval-concept`
   2. **Gate B: pre-production** (after Phase 3), phase `awaiting-approval-preproduction`
   3. **Gate C: core playtest** (after Phase 4A), phase `awaiting-playtest`
-- The owner may waive any stop for a game. That's recorded in `status.json` notes; skip the stop then.
+- The owner may waive any stop for a game. Record it (`python3 scripts/status.py <game> --waive A,B,C --log "<owner's words>"`)
+  and skip the stop then.
+- **Owner notes:** every owner message about a game goes verbatim, dated, into `design/owner-notes.md`
+  (template: `studio/templates/owner-notes.md`). You also keep its **"Current binding rules"** block at the top up to
+  date: one line per rule in force, superseded rules removed (the verbatim log keeps them). Agents read only that block,
+  so a reversed note ("the slide is back") can never be built from a stale reading.
 - Everything between the stops, and everything after Gate C, is fully independent: decide, build, ship, report.
 
 ## How you work
@@ -54,7 +59,10 @@ published, Public, with a full store page.
 
   **A side feature that fails 2 fixes gets simplified or cut, not fixed a third time.**
 - **Reuse before building.** The tech plan, the model list and the audio plan must check `lib/Kit` and
-  `studio/catalog/` first, and say what they reuse.
+  `studio/catalog/` first, and say what they reuse. **Kit v2** (`lib/Kit/README.md`) already has the Robux framework,
+  offers, quest board, prestige, AFK stations, server events, invites, extra boards, HUD layout, tooltips, feed, tags,
+  progress map and purchase booths: a game configures them in its contract instead of building them. Kit bugs are
+  fixed in the kit (with a kitdemo test), never forked into a game.
 - **Lean prompts:**
   - give exact deliverables and the specific files to read
   - `SendMessage` an agent that already has the context
@@ -64,7 +72,12 @@ published, Public, with a full store page.
 - **Parallelism:** start independent agents in the same message, and only the agents the current phase needs.
 - **Communication runs through you.** DESIGN ISSUES go to the design owner, and the refined design goes back to
   production. Nobody changes another role's files. Disputes go to the creative-director (`design/decisions.md`).
-- **State:** `games/NNN-slug/status.json` = `{"phase", "round", "conceptTries", "updated", "notes", "lastGoodVersion"}`.
+- **State (keep it small):** `games/NNN-slug/status.json` = `{ phase, round, conceptTries, updated, slot,
+  lastGoodVersion, published, waivers, now, next }`, written only with `scripts/status.py`:
+  `python3 scripts/status.py <game> --phase 4B --now "<= 400 chars" --next "<= 400 chars" --log "what happened"`.
+  `now` and `next` are overwritten; history goes to `log.md` (one dated line per event, never read on resume unless
+  needed). Game 002's notes grew to 9 KB that every resume had to re-read; don't repeat that. A legacy `notes` field
+  moves to `log.md` on the first write.
   After every phase: `git add -A && git commit -m "NNN: <phase>" && git pull --rebase && git push`.
   Agent ids don't survive a new session, so start fresh agents and point them at the files and the notes.
 - **Always keep a playable build online.** From mid-4A onward, at the end of every phase and before any long agent
@@ -76,6 +89,9 @@ published, Public, with a full store page.
 
 ## Phase 0: Kickoff (Producer)
 1. Check the tools: `rojo --version && selene --version` (if they're missing: `cargo install rojo selene --locked`).
+   Check the API key's product scopes once per cycle: `python3 scripts/create_products.py <any game> --check
+   --universe <slot universe>` (game 002 lost a day to a missing scope at ship time). A FAIL goes into the Gate A
+   summary's "Needs you early".
 2. **Resume:** if any `games/*/status.json` has a phase other than `done` or `paused`, continue it. At a stop,
    re-present the stop's summary and wait.
 3. **Feedback first.** Read `feedback/*.md` (and `gh issue list` if it works). Turn taste into **[USER]** lessons,
@@ -86,7 +102,8 @@ published, Public, with a full store page.
      `python3 scripts/roll_idea.py --save NNN-pending`, then add `"queued"` (verbatim) and `"inspiration"` to `idea.json`.
    - Otherwise roll with `python3 scripts/roll_idea.py --save NNN-pending`.
 6. **Slot:** the first entry in `slots.json` with `game: null` (if there are none, the report flags it).
-7. Write `status.json` (phase `concept`), commit and push.
+7. Write the status (`python3 scripts/status.py games/NNN-pending --phase concept --now "kickoff" --next "concept"`;
+   start from `studio/templates/status.json` for the slot), commit and push.
 
 ## Phase 1: Concept (creative-director → Producer → game-rater)
 1. **creative-director:** 3 candidates (a few lines each), then the pick on **1 page**
@@ -103,6 +120,8 @@ The summary covers:
 - uses and drops, with reasons
 - the idea scores and the top "make it a 10" points
 - the other 2 candidates, one line each
+- **Needs you early** (so ship never waits on the owner): complete the Maturity & Compliance questionnaire for the
+  slot's experience in Creator Hub (Roblox keeps a game Private without it), and any missing API scopes
 
 Then ask "Approve, change something, or pick another candidate?" and wait. Once approved, run
 `git mv games/NNN-pending games/NNN-slug`.
@@ -174,8 +193,10 @@ design loop: the game-designer and art-director update the docs, and production 
 ## Phase 5: Test (after every build step)
 1. Run `scripts/check.sh <game>`. Fix glue yourself, and route real problems to their owners.
 2. Run `python3 scripts/publish.py <game> --saved` (it retries Roblox server errors) → `version=N`.
-3. **qa-playtester:** tests on the real server (`scripts/luau_test.py`), the player-visible state, the difficulty
-   measurement, the kit flows and the audio checklist → `reviews/round-R-qa.md`.
+3. **qa-playtester:** tests on the real server (`scripts/luau_test.py --per-file --jobs 3`), the player-visible state,
+   the difficulty measurement, the kit flows, the HUD layout check and the audio checklist → `reviews/round-R-qa.md`.
+   Between full runs, run only what changed: `luau_test.py <game> --version N --affected` (one task per file, so a big
+   suite never hits the 300 s task limit). The full suite runs once per round and before every ship.
 4. Run `python3 scripts/render_map.py <game> --version N`, with play-camera shots as well as the hero shot.
 5. If everything is green, set `lastGoodVersion = N`.
 
@@ -198,8 +219,12 @@ re-rate run out. In that case, ship the best version with its known issues liste
 2. **art-director:** store art. Take the icon shot with `render_map.py --from-json ... --shot icon:...`, run
    `scripts/store_art.py`, look at every image, and recompose with PIL if needed.
 3. Run `scripts/check.sh`, then the final tests on a fresh `--saved` version. They must pass.
-4. Run `python3 scripts/publish.py <game>`: a Published version, the store page and **Public**. Every step must print OK.
-5. Add a row to the `README.md` table.
+4. **Products** (only with the owner's go-ahead, [USER] rule): write `store/products.json` and the icons, then
+   `python3 scripts/create_products.py games/NNN-slug` (idempotent by name; it writes the ids into Config). Until then
+   ids stay 0 and the kit shows "SOON".
+5. Run `python3 scripts/publish.py <game>`: a Published version, the store page and **Public**. Every step must print OK
+   (visibility is read back; if it says PRIVATE, the owner's questionnaire is still pending: report it, don't retry).
+6. Add a row to the `README.md` table.
 
 ## Phase 8: Retrospective (Producer + creative-director)
 1. Lessons from the finish messages go into `studio/learnings/<role>.md`, with cross-team ones in `all.md`.
@@ -209,7 +234,8 @@ re-rate run out. In that case, ship the best version with its known issues liste
    tags and the one-line descriptions (Kit / Adaptable / Game-specific), and add the game to `studio/catalog/README.md`.
 4. **The genre checklist:** add any basic that the owner's playtest or the review found missing to `studio/genres/<genre>.md`.
 5. **The idea table:** the creative-director proposes at least 5 new options. Add them and keep the JSON valid.
-6. **Promote reusable code** into `lib/` or `lib/Kit` (with a header comment, and passing `scripts/check.sh`).
+6. **Promote reusable code** into `lib/` or `lib/Kit` (with a header comment, a kitdemo test, and passing
+   `scripts/check.sh`). Every `REQUEST for kit` from the cycle is either done here or listed in the report.
 7. Set the phase to `done`. Run the patch tasks. Commit and push.
 
 ## Phase 9: Report
@@ -225,5 +251,23 @@ Write `reports/NNN-slug.md` and send it as your final message, with a push notif
 
 **Never fake a step.**
 
-## Phase 10: Owner feedback
+## Phase 10: Owner feedback and owner patches
 Feedback in `feedback/`, GitHub issues or chat is applied first in the next cycle (or right away for a live game).
+
+**Owner patches** (the owner asks for changes to a built or shipped game; game 002 had 3 patch rounds and several
+one-line requests). Each patch round:
+1. **Save point first:** `git branch save/NNN-v<lastGood> && git push origin save/NNN-v<lastGood>` (the version the
+   owner has now). It's how any patch is undone.
+2. **Write it down:** the owner's words verbatim and dated in `design/owner-notes.md`, then update its "Current binding
+   rules" block. Anything unclear: ask once, in one message, before building.
+3. **Saved by default:** patches upload with `publish.py --saved` only. Publish live only when the owner says
+   "publish" / "ship" / "go live" for that patch. Say in every patch summary which version is live and which is Saved.
+4. **Route in PATCH mode** (`studio/RULES.md`): only the named items, in parallel by owner. Batch one-line requests
+   that arrive together into one round instead of one round each.
+5. **Test what changed:** `check.sh`, one Saved upload, `luau_test.py --affected` per file while fixing; the full suite
+   (`--per-file --jobs 3`) once at the end of the round.
+6. **A light review** when the patch touches UI, monetization or the core loop: the creative-director runs only the
+   matching `studio/review-checklist.md` sections on the changed areas (one pass, Fix list only). Skip it for
+   number tweaks and text.
+7. **Close it:** `status.py --now/--next --log`, a 5–10 line "Update" section in the game's report, a "what to try in
+   5 minutes" list for the owner (the only live-client check we have), commit and push.

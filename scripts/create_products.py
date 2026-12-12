@@ -6,6 +6,9 @@ that already exists BY NAME is reused, not created. Generalised from game 002's 
 Usage (from the repo root):
     python3 scripts/create_products.py games/NNN-slug --dry-run     # no network: prints the plan and the Config edit
     python3 scripts/create_products.py games/NNN-slug [--universe ID]
+    python3 scripts/create_products.py games/NNN-slug --check            # read-only: is the API key allowed?
+Run --check in Phase 0 / Phase 3: in game 002 a missing scope blocked shipping for a day. If it fails, ask the owner to
+add the game-passes and developer-products read + write scopes to the key early (or to create the products by hand).
 
 The spec is games/NNN-slug/store/products.json:
     { "config": "src/shared/Config.luau",          (optional; this is the default)
@@ -160,6 +163,13 @@ def main(argv: list[str]) -> int:
             if len(name) > 50 or len(desc) > 1000 or price < 1:
                 print(f"Bad {kind} definition: {key}")
                 return 1
+    if "--check" in argv:
+        for kind in ("pass", "product"):
+            st, text = request("GET", KINDS[kind]["list"].format(u=universe) + "?pageSize=1")
+            print(f"  {'OK  ' if st == 200 else 'FAIL'} list {kind} items: HTTP {st}" + ("" if st == 200 else f" {text[:200]}"))
+            if st != 200:
+                return 1
+        return 0
     print(f"Universe {universe}: {len(PASSES)} passes, {len(PRODUCTS)} products")
     ids: dict[str, int] = {}
     for kind, rows in (("pass", PASSES), ("product", PRODUCTS)):

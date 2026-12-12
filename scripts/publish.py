@@ -60,6 +60,9 @@ def main() -> int:
     )
     if status != 200:
         print(f"Upload failed: HTTP {status} {body[:500]}")
+        if "busy" in body.lower() or status in (409, 503):
+            print("Hint: 'Server is busy' that lasts usually means the owner has this place open in Studio. Test on the"
+                  " spare slot meanwhile (--slot 5 for tests) and ask the owner to close Studio.")
         return 1
     version = json.loads(body).get("versionNumber")
     print(f"version={version}")

@@ -1,0 +1,11 @@
+{
+  "phase": "concept",
+  "round": 0,
+  "conceptTries": 0,
+  "updated": "YYYY-MM-DDTHH:MMZ",
+  "slot": 3,
+  "lastGoodVersion": 0,
+  "waivers": [],
+  "now": "<= 400 chars: where the game stands (build, tests, blockers). Write it with scripts/status.py.",
+  "next": "<= 400 chars: the very next steps."
+}

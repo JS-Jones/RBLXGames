@@ -9,8 +9,8 @@ Every specialist follows `studio/RULES.md`. Runs start only when the owner says 
 - **pre-production** (Gate B)
 - **core playtest** (Gate C)
 
-Everything else is independent. Reuse comes first: the Standard Game Kit (`lib/Kit`) and the element catalog
-(`studio/catalog/`). Start a fresh Producer session per stage.
+Everything else is independent. Reuse comes first: the Standard Game Kit (`lib/Kit`, v2 adds Robux, offers, progression,
+events, invites, HUD layout and booths from game 002) and the element catalog (`studio/catalog/`). Start a fresh Producer session per stage.
 
 ## What the owner wants (the [USER] lessons in studio/learnings/all.md have the details)
 - **Every game as close to 10/10 as possible** for popularity and addictiveness. The game-rater scores the idea and the build.
@@ -19,7 +19,8 @@ Everything else is independent. Reuse comes first: the Standard Game Kit (`lib/K
 - **Complete:** published, Public, with name, description, icon and thumbnails. The owner never edits anything. Report in `reports/`.
 - **Core first:** the core loop (Phase 4A), the owner playtests it, then the full build, audio and polish (Phase 4B). One combined review per round.
 - **Learning:** every agent's lessons go into `studio/learnings/`. The idea table grows every cycle. Owner feedback (`feedback/`) is applied first.
-- **Time:** quality beats speed. A cycle may span several sessions or days. Resume from `games/*/status.json`.
+- **Time:** quality beats speed. A cycle may span several sessions or days. Resume from `games/*/status.json`
+  (short `now` / `next`, written with `scripts/status.py`; history is in the game's `log.md`).
 - **Original only.** No third-party assets; anything we create ourselves may be uploaded.
 - **Never fake a step.** If tests, uploads or publishing fail, fix them or report them plainly.
 
@@ -46,7 +47,9 @@ Everything else is independent. Reuse comes first: the Standard Game Kit (`lib/K
 | `check.sh <game>` | Selene lint (game + `lib/`) and Rojo build → `build/<game>.rbxl` |
 | `publish.py <game> --saved` | Test upload, not live. Prints `version=N` |
 | `publish.py <game>` | Live upload, then `store_page.py`: name, description, icon, thumbnails, **Public** |
-| `luau_test.py <game> --version N tests/*.luau` | Tests on a real headless Roblox server |
+| `luau_test.py <game> --version N tests/*.luau` | Tests on a real headless Roblox server (`--per-file --jobs 3` for big suites; `--affected` runs only the tests a change touches) |
+| `status.py <game> [--phase --now --next --log]` | Read or write the compact status (`now` / `next`), with history appended to `log.md` |
+| `create_products.py games/NNN [--dry-run \| --check]` | Create a game's passes and products from `store/products.json` (owner go-ahead only); `--check` tests the API scopes |
 | `render_map.py <game> --version N [--shot name:eye:target:WxH]` | World renders (top, side, iso, hero, hero_alt, custom); `--from-json` re-renders offline |
 | `store_art.py <game>` | Icon (512x512) and thumbnails (1920x1080) from the renders + titles |
 | `catalog.py games/NNN-slug` | Drafts a game's element catalog |

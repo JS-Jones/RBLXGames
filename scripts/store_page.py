@@ -137,7 +137,11 @@ def main() -> int:
         # Roblox can answer 200 yet keep the experience PRIVATE (e.g. the owner hasn't completed the Maturity &
         # Compliance questionnaire in Creator Hub), so check the returned field rather than the status code.
         got = r.get("visibility") if isinstance(r, dict) else None
-        step("visibility PUBLIC", st == 200 and got == "PUBLIC",
+        # read it back too: only a GET that says PUBLIC counts
+        st2, r2 = request_json("GET", f"/cloud/v2/universes/{universe}")
+        if st2 == 200 and isinstance(r2, dict):
+            got = r2.get("visibility", got)
+        step("visibility PUBLIC (read back)", st == 200 and got == "PUBLIC",
              f"HTTP {st}, visibility={got}. If PRIVATE: complete the Maturity & Compliance questionnaire in Creator Hub, then rerun")
 
     print(f"Store page: https://www.roblox.com/games/{place}")
