@@ -281,3 +281,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "I took care of the description. Can we make the ball at the supersize thing glow and float with some simple animation to signify that jts ready to supersize?"
 → Client PadGlow: while YOU can afford your next Supersize, the pad's giant ball floats up, bobs, spins, glows gold (pulsing Highlight + light + sparkles) and its 8 Halo blocks orbit it. It eases back when you can't afford it. Each player sees their own state.
+
+## Owner request, 2026-12-13 (verbatim)
+"Let's also boost the daily rewards dramatically. Like a 100x each reward. Don't change the first day though- keep that the same"
+→ The daily streak (gift button) on days 2-7 pays ×100: fixed 125K, 625K, 2.5M, 12.5M, 50M, 250M, and the ×avg-drop top-up multiplier is also ×100 for those days. Day 1 is unchanged (250 or 1.25 × avg). Daily challenges and GOALS are unchanged.

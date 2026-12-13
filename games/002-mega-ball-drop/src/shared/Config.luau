@@ -449,6 +449,14 @@ do
 	Config.Milestone.Min = math.floor(Config.Milestone.Min * cut + 0.5)
 end
 
+-- owner 2026-12-13: "boost the daily rewards dramatically. Like a 100x each reward. Don't change the first day": the
+-- 7-day streak's days 2-7 pay x DailyBoost (both the fixed amount and the x avg top-up multiplier); day 1 unchanged.
+Config.DailyBoost = 100
+for d = 2, #Config.Daily.Streak do
+	Config.Daily.Streak[d] *= Config.DailyBoost
+	Config.Goals.Streak[d] *= Config.DailyBoost
+end
+
 -- Game-side guard for kit credits (QA-21): the balance stays finite and <= Cap
 Config.Pay.BalanceCap = 1e300
 

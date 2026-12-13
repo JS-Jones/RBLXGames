@@ -141,7 +141,7 @@ end)
 
 test("rewards x0.25 and prices raised (patch 4 numbers)", function()
 	expect(Config.RewardCut == 0.25, "RewardCut")
-	expect(Config.Daily.Pool[1].reward == 500 and Config.Daily.Streak[1] == 250 and Config.Daily.Streak[7] == 2.5e6, "daily x0.25")
+	expect(Config.Daily.Pool[1].reward == 500 and Config.Daily.Streak[1] == 250 and Config.Daily.Streak[7] == 2.5e8 and Config.Daily.Streak[2] == 125e3, "daily x0.25, days 2-7 x100 (owner)")
 	expect(Config.Goals.Strength.Mult == 0.75 and Config.Goals.Quest.drops == 2.5 and Config.Goals.Streak[1] == 1.25, "goals x0.25")
 	expect(Config.Goals.Drops.Mults[1] == 1.25 and Config.Milestone.Mult == 0.75, "milestones x0.25")
 	expect(Config.Invite.Base == 25e3 and Config.Monetization.Products.TicketHandful.base == 2e3, "invites / packs unchanged")
