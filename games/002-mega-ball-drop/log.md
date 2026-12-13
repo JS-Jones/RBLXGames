@@ -10,3 +10,4 @@
 - 2026-12-13 17:32Z Owner: tutorial-only objective, Pile gate, stairs chevrons. Saved v120 (from a clean worktree at 41aa58d), 50/50.
 - 2026-12-13 17:43Z Animations finished by the Producer after the ui-engineer hit the weekly limit (R6 lift test threshold fixed). v121 full suite 175/175.
 - 2026-12-13 17:47Z Owner: Supersize animation + effect; data reset (v5). Saved v123, 53/53.
+- 2026-12-13 17:49Z v123 was a stale build (publish.py uploads the last build; check.sh had not re-run after the store bump). Rebuilt -> Saved v125, contents verified on Roblox.

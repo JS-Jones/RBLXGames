@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T17:47Z",
-  "lastGoodVersion": 123,
+  "updated": "2026-12-13T17:49Z",
+  "lastGoodVersion": 125,
   "published": 65,
-  "now": "Saved v123 on slot 2 (live still v65): Supersize spectacle (PowerPose + SupersizeFx: glow, pillar, shockwave, stars, S<n> text), player data reset to v5 stores. Tests 20,50,60,75,85,91: 53/53; full suite 175/175 on v121.",
-  "next": "Owner playtest of the Supersize effect."
+  "now": "Saved v125 on slot 2 (live still v65): Supersize spectacle + v5 data reset, verified on the uploaded place (v123 had been uploaded from a stale build with v4 stores). v124 came from somewhere else (Studio?).",
+  "next": "Owner playtest of v125."
 }
