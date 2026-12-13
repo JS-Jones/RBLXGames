@@ -36,3 +36,6 @@
 - Saved tutorial steps are extended past 2 (contract in the patch-4 agent briefs). Existing players with tutorial = 2 who have already Supersized skip the new steps.
 - The pass promo runs on the client: every 600 s of non-dropping time, skipping owned passes; Flying Carpet first.
 - Quest and daily rewards ×0.25; first Supersize at 5-10 min (measured by the pacing bot).
+
+## 2026-12-13: owner save point
+- Owner: "Make sure to save this point. I am happy with the game as is here." → branch `save/002-v132-happy` (commit at Saved v132 on slot 2). The live Published version is still v65. Restore with `git checkout save/002-v132-happy` and `publish.py --saved`.
