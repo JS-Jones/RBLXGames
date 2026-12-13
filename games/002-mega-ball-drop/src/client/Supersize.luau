@@ -114,8 +114,8 @@ end
 
 local function go()
 	if balance() < cost() then
-		Feedback.toast(FallMath.fill(W.Need, Format.short(cost())), "bad")
-		Audio.play("Deny", 1, 0.5)
+		-- Owner patch 4: every unaffordable click -> the can't-afford flow ("Not enough Tickets!" + the pack prompt)
+		Ctx.emit("CantAfford", "supersize")
 		return
 	end
 	confirming = true
@@ -151,6 +151,8 @@ local function confirm()
 				HudKit.confetti(gui, 90, Theme.Ball.Tiers)
 			end
 			Ctx.emit("Resync")
+		elseif ok and type(res) == "table" and res.reason == "funds" then
+			Ctx.emit("CantAfford", "supersize")
 		else
 			Feedback.toast(reasonText(if ok and type(res) == "table" then res.reason else "error"), "bad")
 			Audio.play("Deny", 1, 0.5)

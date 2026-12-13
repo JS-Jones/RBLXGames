@@ -19,7 +19,7 @@
 	- Plaza signs (KitAction = "Passes"): Pass / PassKey -> PromptGamePassPurchase; ProductKey -> that product
 	  (StarterBundle only while open); Tab = "tickets" / "Deal" -> that tab. A click only, never by walking past.
 	- Can't afford (§18.4): Store.cantAfford(item) / bus "CantAfford" (item "upgrade:<id>" | "floor:<k>" |
-	  "shop:<id>"): "Not enough Tickets!", then the CantAfford remote; the SERVER applies every guardrail and prompts
+	  "shop:<id>" | "supersize"): "Not enough Tickets!", then the CantAfford remote on every click; the SERVER prompts
 	  the smallest covering pack after 0.5 s; the client adds "<pack> covers it: +N Tickets".
 	- Positions come from HudLayout (STORE, the starter slot).
 
@@ -117,6 +117,12 @@ end
 
 local function words(key: string): any
 	return (W.Passes and W.Passes[key]) or (W.Products and W.Products[key]) or { Name = key, Desc = "" }
+end
+
+-- The pass / product icon (ImageIds; nil until uploaded) and its tile colour (the fallback behind it).
+function Store.icon(key: string): (number?, Color3)
+	local id = imageIds[ICONS[key] or ""]
+	return (if type(id) == "number" and id > 0 then id else nil), TILE[key] or C.Gold
 end
 
 function Store.owns(key: string): boolean
@@ -540,25 +546,20 @@ local function paintOffers()
 	end
 end
 
--- The can't-afford flow (rev 10 §18.4). The SERVER checks every guardrail (first 2 min, once per 60 s, 5 min after a
--- decline, never mid-drop, never Supersize), picks the smallest covering pack and prompts it after 0.5 s.
-local affordBusy = false
+-- The can't-afford flow (rev 10 §18.4; owner patch 4: on EVERY click). The SERVER keeps only "never mid-drop" and its
+-- remote rate limit, picks the smallest covering pack and prompts it after 0.5 s.
 function Store.cantAfford(item: string)
 	Feedback.toast(W.NotEnough, "bad", 2.5)
 	Audio.play("Deny", 1, 0.6)
-	if affordBusy then
-		return
-	end
+	-- Owner patch 4: no client dedupe or cooldown; every click asks the server (which rate-limits the remote)
 	local r = remoteFn("CantAfford")
 	if not r then
 		return
 	end
-	affordBusy = true
 	task.spawn(function()
 		local ok, res = pcall(function()
 			return (r :: RemoteFunction):InvokeServer(item)
 		end)
-		affordBusy = false
 		if ok and type(res) == "table" and res.ok == true and type(res.pack) == "string" then
 			local amt = tonumber(res.amount)
 			if amt then

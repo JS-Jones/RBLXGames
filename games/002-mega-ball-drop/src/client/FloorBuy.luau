@@ -91,6 +91,13 @@ local function refuse(k: number, reason: any)
 end
 
 function FloorBuy.buy(k: number)
+	-- Owner patch 4: every click on an unaffordable floor goes to the can't-afford flow (checked before the
+	-- in-flight guard, so no click is swallowed)
+	local o0 = FloorBuy.owned()
+	if k == o0 + 1 and FloorBuy.coins() < (FloorBuy.cost(k) or 0) then
+		refuse(k, "funds")
+		return
+	end
 	if buying then
 		return
 	end
