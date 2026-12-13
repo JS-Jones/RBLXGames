@@ -1,8 +1,8 @@
 {
-  "phase": "tech-plan",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-13T03:05Z",
+  "updated": "2026-12-13T03:16Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Phase 2 done: GDD/sheet/Content + style/Theme. Hero meshes in progress (world-builder).",
-  "next": "Phase 3: gameplay-engineer contract + default.project.json, then advisor review"
+  "now": "Advisor #1: GO WITH CHANGES (advice.md). Engineer applying fixes + building flyable step 2. Meshes in progress.",
+  "next": "Flyable Saved build -> world-builder layout + ui-engineer HUD in parallel -> cards/vault/loaf -> SNOWCONE+pellets -> human turret -> poop/jam; QA; M1 gate"
 }

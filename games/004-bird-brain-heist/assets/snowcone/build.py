@@ -86,13 +86,13 @@ def head_sdf(p):
 
 def beret_sdf(p):
     q = ((p - BERET_BASE) @ beret_frame()).astype(np.float32)   # beret-local: y along BDIR
-    droop = 0.1 * np.clip(q[:, 0] - 0.5, 0, None) ** 2           # floppy overhang to the wearer's right
+    droop = 0.1 * np.clip(-q[:, 0] - 0.5, 0, None) ** 2          # floppy overhang to the wearer's right (+X)
     qq = q.copy()
     qq[:, 1] = q[:, 1] + droop
-    d = sdf.ell(qq, (0.9, 0.95, 0.1), (3.75, 0.72, 3.55))
+    d = sdf.ell(qq, (-0.9, 0.95, -0.1), (3.75, 0.72, 3.55))
     band = sdf.L(np.stack([np.hypot(q[:, 0], q[:, 2]) - 2.85, q[:, 1] - 0.25], 1)) - 0.36
     d = sdf.smin(d, band, 0.35)
-    d = sdf.smin(d, sdf.sph(q, (0.8, 1.72, 0.1), 0.34), 0.18)
+    d = sdf.smin(d, sdf.sph(q, (-0.8, 1.72, -0.1), 0.34), 0.18)
     return np.maximum(d, -(q[:, 1] + 0.15))
 
 
@@ -224,8 +224,8 @@ def beret():
     b = M.organic(beret_sdf, (-6, 9.5, -5), (7, 15.5, 5), 0.06, 1750, M_BERET, smooth=5)
     Fm = beret_frame().astype(np.float64)
     # badge on the front of the crown (wearer's left = camera right), sat on the surface, facing out
-    o = BERET_BASE + Fm @ np.array([-0.9, 0.95, 0.0])
-    dr = Fm @ sdf.nrm((-0.3, -0.05, -1)).astype(np.float64)
+    o = BERET_BASE + Fm @ np.array([0.9, 0.95, 0.0])
+    dr = Fm @ sdf.nrm((0.3, -0.05, 1)).astype(np.float64)   # local +z = world front (-Z)
     ts = np.linspace(0, 6, 600)
     vals = beret_sdf((o + ts[:, None] * dr).astype(np.float32))
     c = o + dr * ts[np.argmax(vals > 0)]
