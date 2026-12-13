@@ -10,6 +10,8 @@ local SCREENS = {
 	{ name = "tablet 1024x768", w = 1024, h = 768, touch = true },
 	{ name = "touch laptop 1366x768", w = 1366, h = 768, touch = true },
 	{ name = "phone 932x430", w = 932, h = 430, touch = true },
+	{ name = "phone 667x375", w = 667, h = 375, touch = true }, -- owner patch 4: small phones
+	{ name = "phone 896x414", w = 896, h = 414, touch = true },
 }
 
 for _, s in SCREENS do
@@ -35,6 +37,49 @@ test("touch targets >= 44 px", function()
 		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, math.min(s.w, s.h) <= 500).rects
 		for _, n in { "store", "invite", "daily", "goals", "upgrades", "shop", "ability", "drop", "carpet", "skip" } do
 			expect(r[n].h >= 44 and r[n].w >= 44, s.name .. ": " .. n .. " too small")
+		end
+	end
+end)
+
+-- Owner patch 4: phones keep the screen centre clear (the middle 24% x 34%; the top-centre Tickets / Hype / objective
+-- stack and the one-at-a-time bottom slot excepted). 667 px phones are too narrow for the right column to clear it.
+test("phones keep the centre clear", function()
+	local EXEMPT = { tickets = true, hype = true, objective = true, thumb = true, jump = true, skip = true, skipTip = true, stations = true }
+	for _, s in SCREENS do
+		if math.min(s.w, s.h) <= 500 and s.w >= 800 then
+			local g = s.h - INSET
+			local L = HudLayout.compute(s.w, g, s.touch, true)
+			local zone = { x = s.w * 0.38, y = g * 0.33, w = s.w * 0.24, h = g * 0.34 }
+			for n, r in L.rects do
+				if not EXEMPT[n] then
+					expect(not HudLayout.hits(r, zone), s.name .. ": " .. n .. " in the centre")
+				end
+			end
+		end
+	end
+end)
+
+test("daily, GOALS and STARTER sit in a row below STORE and INVITE", function()
+	for _, s in SCREENS do
+		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, math.min(s.w, s.h) <= 500).rects
+		local below = r.store.y + r.store.h
+		for _, n in { "daily", "goals", "starter" } do
+			expect(r[n].y >= below, s.name .. ": " .. n .. " not below STORE")
+			expect(r[n].y == r.daily.y, s.name .. ": " .. n .. " not on the daily row")
+		end
+		expect(r.invite.y == r.store.y, s.name .. ": INVITE not beside STORE")
+	end
+end)
+
+test("phone HUD is scaled down but readable", function()
+	local big = HudLayout.compute(1366, 768 - INSET, true, false).rects
+	for _, s in SCREENS do
+		if math.min(s.w, s.h) <= 500 then
+			local r = HudLayout.compute(s.w, s.h - INSET, s.touch, true).rects
+			for _, n in { "stats", "tickets", "upgrades", "shop", "store", "drop", "eventPill" } do
+				expect(r[n].w * r[n].h < big[n].w * big[n].h, s.name .. ": " .. n .. " not smaller than on a laptop")
+			end
+			expect(r.tickets.h >= 40 and r.stats.h >= 40 and r.objective.h >= 26, s.name .. ": too small to read")
 		end
 	end
 end)

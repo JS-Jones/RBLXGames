@@ -338,39 +338,38 @@ test("offers: early-bird window from firstJoin, boost counts down only in game, 
 	noErrors()
 end)
 
-test("can't-afford: smallest covering pack after 0.5 s, guardrails server-enforced", function()
+test("can't-afford (patch 4): every click prompts the smallest covering pack, no time throttles", function()
 	withIds(function()
 		T.start()
 		local h = T.addFake("Poor", -26801)
 		local p = T.P(h)
 		T.setTutorial(h, Config.Tutorial.Done)
 		expect(p.wasNew, "a first session")
-		expect(T.cantAfford(h, "floor:2").reason == "new", "never in the first 2 min of a first session")
-		T.run(Config.Offers.Afford.FirstSession + 1, 1)
-		expect(T.cantAfford(h, "supersize").reason == "bad" and T.cantAfford(h, "floor:5").reason == "bad", "never Supersize / skips")
+		-- owner override: even in the first seconds of a first session
+		local r0 = T.cantAfford(h, "floor:2")
+		expect(r0.ok, "prompts in the first 2 min too: " .. tostring(r0.reason))
+		expect(T.cantAfford(h, "floor:1").reason == "bad", "an owned floor")
 		T.grant(h, 10e6)
+		T.run(1)
 		expect(T.cantAfford(h, "floor:2").reason == "affordable", "affordable")
 		Kit.Currency.spend(h, Kit.Currency.balance(h))
 		T.run(3, 0.5) -- the CantAfford remote's own rate limit (2/s, burst 3)
+		table.clear(Offers.prompts)
 		local r = T.cantAfford(h, "floor:2")
 		-- a new account (avg 0): Handful = 2K < 3K, so the Bucket (10K) is the smallest that covers it
-		expect(r.ok and r.pack == "TicketBucket" and r.delay == 0.5 and r.amount >= r.need, "smallest pack covering 3K: " .. tostring(r.pack) .. " / " .. tostring(r.reason))
+		expect(r.ok and r.pack == "TicketBucket" and r.delay == 0.5 and r.amount >= r.need and r.covers, "smallest pack covering 3K: " .. tostring(r.pack) .. " / " .. tostring(r.reason))
 		expect(#Offers.prompts == 1 and Offers.prompts[1].key == "TicketBucket", "server prompt scheduled")
-		T.run(1)
-		expect(T.cantAfford(h, "upgrade:ballValue").reason == "limited", "once per 60 s")
-		T.run(61, 1)
+		-- a decline never blocks the next click
+		Offers.finished(h, M.Products.TicketBucket.id, false)
+		T.run(0.6)
+		local again = T.cantAfford(h, "floor:2")
+		expect(again.ok and #Offers.prompts == 2, "the same item again after a decline: " .. tostring(again.reason))
 		-- a bigger shortfall picks a bigger pack
 		T.data(h).floorsOwned = 4
 		T.data(h).last10 = { 1e5 }
+		T.run(0.6)
 		local r5 = T.cantAfford(h, "floor:5")
 		expect(r5.ok and r5.pack ~= "TicketHandful", "a bigger pack for 15M: " .. tostring(r5.pack))
-		-- a decline blocks the same item for 5 min, not others
-		Offers.finished(h, M.Products[r5.pack].id, false)
-		T.run(61, 1)
-		expect(T.cantAfford(h, "floor:5").reason == "declined", "declined item: 5 min")
-		local ru = T.cantAfford(h, "upgrade:binPower")
-		expect(ru.ok or ru.reason == "nopack", "another item is fine")
-		T.run(301, 1)
 		-- never while pouring or falling
 		local hb = T.addFake("Pourer", -26802)
 		T.setTutorial(hb, Config.Tutorial.Done)
@@ -383,11 +382,11 @@ test("can't-afford: smallest covering pack after 0.5 s, guardrails server-enforc
 		T.run(0.5)
 		expect(T.cantAfford(hb, "floor:2").reason == "busy", "busy while pouring")
 		Kit.Test.remote(hb, "Pour", false)
-		-- a huge shortfall: no pack covers it -> toast only
+		-- a huge shortfall: no pack covers it -> the biggest pack is still offered
 		T.data(hb).floorsOwned = 9
 		T.run(30, 0.5)
 		local big = T.cantAfford(hb, "floor:10")
-		expect(big.reason == "nopack" or big.reason == "busy", "no pack covers 100T: " .. tostring(big.reason))
+		expect((big.ok and big.pack == "TicketVault" and big.covers == false) or big.reason == "busy", "100T: the biggest pack: " .. tostring(big.pack or big.reason))
 	end)
 	noErrors()
 end)

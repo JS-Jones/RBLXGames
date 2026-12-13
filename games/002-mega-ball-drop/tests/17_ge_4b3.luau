@@ -142,7 +142,7 @@ test("next goal: upgrade -> floor -> ability, in the GDD order", function()
 		return Game.state(h).goal
 	end
 	expect(goal().kind == "Floor" and goal().target == Config.Floors[2].Cost, "fresh: the next floor (its cost)")
-	T.grant(h, 60)
+	T.grant(h, Formula.cost("ballValue", 1) :: number)
 	expect(goal().kind == "Upgrade" and goal().id == "ballValue", "affordable upgrade first")
 	T.setFloors(h, Config.FloorCount)
 	T.upgrade(h, "ballValue", 1)

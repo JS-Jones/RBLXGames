@@ -72,7 +72,7 @@ end)
 test("skins and trails ride in every BallMsg (Config.Cosmetics indices)", function()
 	T.start()
 	local h = vet("Shiny", 1, 3)
-	T.grant(h, 1e6)
+	T.grant(h, 5e6) -- patch 4 prices: Lime 250K + Comet 1M
 	expect(Kit.Test.action(h, "Buy", "skin_lime").ok and Kit.Test.action(h, "Equip", "skin_lime").ok, "skin")
 	expect(Kit.Test.action(h, "Buy", "trail_comet").ok and Kit.Test.action(h, "Equip", "trail_comet").ok, "trail")
 	T.runTrip(h, 1)

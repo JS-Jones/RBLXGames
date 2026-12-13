@@ -45,11 +45,12 @@ test("qa3 state: Tickets rise after every slam; balance, KitCoins, leaderstat, S
 		expect(slams[#slams].balance == bal, "Slam.balance")
 	end
 	print("qa3 tickets after 0-3 trips: " .. table.concat(seen, " -> "))
-	T.grant(h, 100)
+	local price = Game.state(h).costs.ballValue :: number
+	T.grant(h, price)
 	local top = Kit.Currency.balance(h)
 	expect(T.upgrade(h, "ballValue", 1).ok, "upgrade")
 	T.step(0.1)
-	expect(h.stats.Tickets == Kit.Currency.balance(h) and h.stats.Tickets == top - 50, "a spend lowers the leaderstat")
+	expect(h.stats.Tickets == Kit.Currency.balance(h) and h.stats.Tickets == top - price, "a spend lowers the leaderstat")
 	noErrors()
 end)
 
@@ -167,7 +168,8 @@ test("qa3 state: bin labels = GameState.binMult, follow Bin Power, and format as
 		before[i] = FallMath.fill(Content.Fall.Bin, FallMath.mult(st.binMult[i]))
 	end
 	expect(table.concat(before, " ") == "x0.5 x1 x2 x3 x6 x25 x6 x3 x2 x1 x0.5", "fresh labels: " .. table.concat(before, " "))
-	T.grant(h, 500 + 1100 + 2420)
+	local _, three = Formula.buyMax("binPower", 1, math.huge, 3)
+	T.grant(h, three)
 	local r = T.upgrade(h, "binPower", 1000)
 	expect(r.ok and r.level == 4, "Bin Power to 4: " .. tostring(r.level))
 	expect(#T.outbox(h, "Upgraded") == 1, "Upgraded event (the labels pop)")

@@ -314,7 +314,7 @@ test("qa4 daily: GDD §10 scaled streak = max(fixed_d, k_d x last-10 average)", 
 	local b0 = Kit.Currency.balance(h)
 	local r = Kit.Test.action(h, "ClaimDaily")
 	local got = Kit.Currency.balance(h) - b0
-	local gdd = math.max(Config.Daily.Streak[1], 5 * 20e3)
+	local gdd = math.max(Config.Daily.Streak[1], math.floor(Config.Goals.Streak[1] * 20e3)) -- patch 4: k x 0.25
 	print(("qa4 daily day 1 with a 20K average: paid %d, GDD %d"):format(got, gdd))
 	expect(r.ok, "claim")
 	expect(got == gdd, ("Daily pays fixed %d, GDD scaled %d"):format(got, gdd))

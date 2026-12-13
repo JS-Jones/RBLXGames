@@ -40,7 +40,7 @@ end
 test("rev 9 numbers: floor costs, Supersize base, jackpot Per/Cap, home ring", function()
 	expect(Config.Floors[2].Cost == 3e3 and Config.Floors[5].Cost == 15e6 and Config.Floors[10].Cost == 100e12, "floor costs")
 	expect(Config.LegacyFloorSpeed[4] == 12 and Config.LegacyFloorSpeed[6] == 25, "legacy speeds (migration)")
-	expect(Config.Supersize.Base == 1.8e9 and Formula.supersizeCost(0) == 1.8e9, "supersize base")
+	expect(Config.Supersize.Base == 2e6 and Formula.supersizeCost(0) == 2e6, "supersize base (patch 4)")
 	expect(Config.Jackpot.Per == 0.005 and Config.Jackpot.Cap == 0.06 and Config.Jackpot.CapBoosted == 0.12, "jackpot")
 	expect(math.abs(Formula.jackpotP(6) - 0.03) < 1e-12 and Formula.jackpotP(20) == 0.06 and Formula.jackpotP(20, 2) == 0.12, "jackpotP")
 	expect(Formula.ringCount(0, false) == 0 and Formula.ringCount(2, false) == 2 and Formula.ringCount(2, true) == 4, "ringCount (home = 3)")
@@ -94,13 +94,14 @@ test("milestones rev 9: claimed on the GOALS board (levels every 3, counts), onc
 	expect(Kit.Currency.balance(h) == bal, "not auto-paid")
 	expect(Game.state(h).goals.claimable >= 1, "badge")
 	local r = T.claim(h, "strength")
-	expect(r.ok and r.reward == 3 * 2000 and Kit.Currency.balance(h) == bal + 6000, "claim 3 x avg: " .. tostring(r.reward))
+	local want = math.floor(Config.Goals.Strength.Mult * 2000) -- patch 4: Mult 3 x 0.25
+	expect(r.ok and r.reward == want and Kit.Currency.balance(h) == bal + want, "claim Mult x avg: " .. tostring(r.reward))
 	expect(T.claim(h, "strength").reason == "notyet", "once per step")
 	expect(T.claim(h, "floors").reason == "info", "info row")
 	d.last10 = {}
 	d.stats.drops = 12
 	local r2 = T.claim(h, "drops")
-	expect(r2.ok and r2.reward == 5 * Config.Goals.AvgMin, "drops 10: 5 x 1K (avg min)")
+	expect(r2.ok and r2.reward == math.floor(Config.Goals.Drops.Mults[1] * Config.Goals.AvgMin), "drops 10: Mults[1] x 1K (avg min)")
 	expect(T.claim(h, "drops").reason == "notyet", "next step 25")
 	local rows = Game.state(h).goals.milestones
 	local dr = nil

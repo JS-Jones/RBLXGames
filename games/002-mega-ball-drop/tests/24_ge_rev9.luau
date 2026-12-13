@@ -57,7 +57,7 @@ test("milestones rev 9: Strength / Speed every 3 levels, Best Drop x10 track, de
 	local G = Config.Goals
 	expect(G.Strength.Every == 3 and G.Speed.Every == 3, "every 3")
 	expect(G.Drops.Steps[2] == 25 and #G.Drops.Steps == #G.Drops.Mults and #G.Rings.Steps == #G.Rings.Mults, "steps")
-	expect(G.Bestdrop.Steps[1] == 1e3 and G.Bestdrop.Steps[2] == 1e4 and G.Bestdrop.Mults[1] == 5, "best drop steps")
+	expect(G.Bestdrop.Steps[1] == 1e3 and G.Bestdrop.Steps[2] == 1e4 and G.Bestdrop.Mults[1] == 5 * Config.RewardCut, "best drop steps")
 	local h = vet("Goals9", 1, 3)
 	local function rowOf(track: string): any
 		for _, r in Game.state(h).goals.milestones do
@@ -75,7 +75,7 @@ test("milestones rev 9: Strength / Speed every 3 levels, Best Drop x10 track, de
 	Kit.Store.get(h).best = 15e3
 	local avg = T.Ctx.sys.Milestones.avg(h)
 	local c1 = T.claim(h, "bestdrop")
-	expect(c1.ok and c1.reward == math.floor(5 * avg), "1K claimed at 5 x avg")
+	expect(c1.ok and c1.reward == math.floor(G.Bestdrop.Mults[1] * avg), "1K claimed at Mults[1] x avg")
 	expect(T.claim(h, "bestdrop").ok, "10K claimed")
 	local c3 = T.claim(h, "bestdrop")
 	expect(not c3.ok and c3.reason == "notyet" and rowOf("bestdrop").step == 1e5, "100K not yet")
@@ -124,7 +124,7 @@ test("Supersize UNLIMITED: cost x5 in doubles, cost/bonus never decreases, MAX p
 	print(("supersize: %d reachable tiers, last cost %.3g"):format(S, prevC))
 	expect(S > 400 and prevC <= Config.Pay.BalanceCap, "hundreds of tiers before MAX")
 	expect(Formula.supersizeMaxed(S + 1) and Formula.supersizeMaxed(1e9), "MAX stays MAX")
-	expect(Formula.supersizeCost(0) == Config.Supersize.Base and Formula.supersizeCost(1) == 5 * Config.Supersize.Base and Formula.supersizeCost(10) > 2 ^ 53, "x5 past 2^53")
+	expect(Formula.supersizeCost(0) == Config.Supersize.Base and Formula.supersizeCost(1) == 5 * Config.Supersize.Base and Formula.supersizeCost(15) > 2 ^ 53, "x5 past 2^53")
 	expect(Formula.supersizeCost(0 / 0) == Config.Supersize.Base, "NaN tier safe")
 	expect(Formula.bonus(10) == 6 and Formula.bonus(100) > Formula.bonus(99), "bonus keeps growing")
 	T.start()

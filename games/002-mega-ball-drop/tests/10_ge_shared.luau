@@ -136,9 +136,10 @@ test("formula: pay, weights, jackpot p, split, costs, training", function()
 	expect(Formula.balls(1) == 1 and Formula.balls(10) == 12 and Formula.balls(20) == 30 and Formula.balls(100) == 350, "balls")
 	expect(Formula.walkSpeed(1) == 16 and Formula.walkSpeed(11) == 26 and Formula.walkSpeed(13) == 27 and Formula.walkSpeed(71) == 56
 		and Formula.walkSpeed(500) == 56, "rev 8 walk curve")
-	expect(Formula.cost("ballValue", 1) == 50 and Formula.cost("ringReach", 11) == nil, "costs")
-	local lv, c = Formula.buyMax("ballValue", 1, 350)
-	expect(lv == 3 and c == 350, "buyMax " .. lv .. " " .. c)
+	-- patch 4 prices: ballValue 250 x 2.25^(L - 1) -> 250 + 563 + 1266 = 2079 for 3 levels
+	expect(Formula.cost("ballValue", 1) == 250 and Formula.cost("ballValue", 2) == 563 and Formula.cost("ringReach", 11) == nil, "costs")
+	local lv, c = Formula.buyMax("ballValue", 1, 2079)
+	expect(lv == 3 and c == 2079, "buyMax " .. lv .. " " .. c)
 	expect(Formula.legacyTopFloor(1) == 1 and Formula.legacyTopFloor(14) == 4 and Formula.legacyTopFloor(99) == 10, "legacy floors")
 	expect(Formula.floorCost(2) == 3e3 and Formula.floorCost(10) == 100e12 and Formula.floorCost(11) == nil, "floor costs")
 	expect(Formula.floorReward(1) == 0 and Formula.floorReward(2) == 750 and Formula.floorReward(10) == 25e12, "rewards 25%")
