@@ -208,3 +208,16 @@ Lastly, if I'm trying to make a purchase and I don't have enough money, then the
 ## Owner request, 2026-12-13 (verbatim)
 "Reset datastores please"
 → All player stats are reset again through fresh v3 stores: MegaBallDrop_v3, MBD_BestDrop_v3, MBD_Tickets_v3, MBD_Supersize_v3, MBD_Invites_v3. The v2 stores (and v1) are kept on Roblox, untouched. Receipts stay on MBD_Receipts_v1, so past purchases are never double-granted. Saved v109.
+
+## Owner playtest, 2026-12-13 on v109, phone (verbatim)
+"*During the tutorial let's have the arrow effect also point to the weight lifting machine
+* make first supersize only 1 million and make sure it tells you how much money you need to supersize in the UI. Right now there is a bar but no number
+* make the gamepass UI appear way more frequently. Every 5 min
+* phone layout can be scaled down some more. The hover/click effect still shows up when you click the tower map."
+Screenshots: design/owner-ref/8-phone-drop.png (during a drop) and 9-phone-ground.png (on the ground at Strength 4).
+→ Producer observations from the screenshots:
+  (a) At Strength 4 there are NO ground arrows to the Lift station, so the "train" step isn't visibly working on device.
+  (b) The objective reads "Speed 15000000 unlocks CLOUD NINE: 0%". The stale Speed wording should be the Tickets cost.
+  (c) During a drop, the bin-value column (800…10) and "1 · TIPPY TOES x1" overlap STORE/INVITE/GOALS, and "+2.7K" / "x50 HITS" pop-ups cover Tickets and the stats.
+  (d) The whole HUD is still large on a ~870x400 pt phone.
+→ Supersize.Base 2e6 → 1e6 (Producer, applied). The Supersize UI shows the Tickets needed as a number. The promo interval is 300 s.
