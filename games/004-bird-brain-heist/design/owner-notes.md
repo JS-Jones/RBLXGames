@@ -17,3 +17,8 @@
 > By yourself make the best decision
 
 What it means: gates A, B and C are waived for game 004.
+
+### 2026-12-13, chat
+> Stop production
+
+What it means: production of game 004 is stopped; phase set to paused. Nothing resumes until the owner says so.
