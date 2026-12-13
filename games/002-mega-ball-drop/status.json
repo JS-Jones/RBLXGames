@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T17:05Z",
-  "lastGoodVersion": 117,
+  "updated": "2026-12-13T17:32Z",
+  "lastGoodVersion": 120,
   "published": 65,
-  "now": "Saved v117 on slot 2 (live still v65): train-step chevrons fixed (Station \"\" was truthy). v115 changes included (faster Str 4-5, anti-idle).",
-  "next": "Owner playtest of the tutorial chain on a fresh save."
+  "now": "Saved v120 on slot 2 (live still v65): tutorial-only objective line, Pile closed in train / affordable-supersize steps, chevrons up the stairs while carrying in tutorial drops; plus v117 fixes. 50/50 on tests 20,28,50,60,70,75. Station/slide animations in progress (ui-engineer).",
+  "next": "Animation patch (poses), then a full-suite run and the owner playtest."
 }
