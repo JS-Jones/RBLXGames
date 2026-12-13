@@ -245,3 +245,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner bug, 2026-12-13 (verbatim)
 "the arrow effect are still now coming out of the player to the weight lifting statiion when it says to train strenght to 5"
 → Root cause: the server sets the player attribute Station = "" when not training, and the client guide tested `if GetAttribute("Station") then` (an empty string is truthy in Luau), so the train arrows were always treated as "already training" and hidden. Fixed in client Guide.luau and Tutorial.luau. Saved v117.
+
+## Owner request, 2026-12-13 (verbatim)
+"Can you make an animation from the weight lifting, Treadmil and going down slides."
+→ Code-driven (Motor6D) character animations, seen by every player: the Lift station (a real lift with a barbell that moves with the hands), the treadmill (a proper run plus a moving belt) and riding the slide (a seated, arms-up ride that leans into the turns). No uploads needed.
