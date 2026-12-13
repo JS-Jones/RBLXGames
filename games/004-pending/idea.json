@@ -1,0 +1,17 @@
+{
+  "rolled": "2026-12-13",
+  "roll": {
+    "goal": "Open the giant vault",
+    "setting": "A farm",
+    "genre": "Wave defense",
+    "art_style": "Snowy holiday",
+    "twist": "The controls swap every round",
+    "bonus": "A jetpack power-up",
+    "mode": "Speedrun leaderboard"
+  },
+  "queued": "\"Round based games where Mind controlled pidgeon flying through military space, while there is a turret that trys to shoot at all the pidgeons.\" (owner, 2026-12-12). Lead brief: asymmetric rounds look natural (most players are pigeons with a goal to reach or steal; one rotating player, or an NPC on small servers, runs the turret); cartoony military base, comedy tone, no gore: pigeons poof into feathers and respawn. Rater bar 8.5+. The roll is optional spice only.",
+  "inspiration": [
+    "ideas/queue.md \"Mind-controlled pigeons vs the turret\""
+  ],
+  "roll_role": "optional spice (one roll)"
+}
