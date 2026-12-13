@@ -259,3 +259,9 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 "And for the tutorial, please also have arrows effct point up the stairs to the deck to drop the ball"
 → The server closes the Pile while guide == "train", and while guide == "supersize" and the Supersize is affordable. A toast says why ("Train STRENGTH to 5 first!" / "SUPERSIZE first! Head to the pad!"). Outside the tutorial, picking up is never blocked.
 → While carrying balls in the tutorial's drops (guide pile / pile2), the ground chevrons lead up the stairs to the nearest floor 1 deck entry.
+
+## Owner requests, 2026-12-13 (verbatim)
+"animations look great, can you create some sort of animation and effect for when people supersize"
+"reset stats afterward also"
+→ Supersize spectacle, seen by everyone within 250 studs: a power-up pose (crouch, burst, arms-up roar, settle; Shared/PowerPose via Poser), a glow in the new tier's colour, a 140-stud light pillar, a ground shockwave, a star burst, and a rising "S<n> SUPERSIZE!". Nearby players get a camera shake and the sound. The existing banner, confetti and flash stay for the player.
+→ Player data reset again: fresh v5 stores (receipts stay on v1).

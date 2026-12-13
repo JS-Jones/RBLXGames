@@ -17,7 +17,7 @@
 	  Poser.Cull studs from the camera are not posed.
 	- Emits Ctx "PoseBeat"(kind) for the local player on each footfall (Run) and lockout (Lift); Stations plays the tick.
 
-	Poser.Start()      Poser.Cull = 150
+	Poser.Start()      Poser.Cull = 150      Poser.power(plr): play the Supersize power-up pose (Shared/PowerPose)
 ]]
 
 local Players = game:GetService("Players")
@@ -28,6 +28,7 @@ local Ctx = require(script.Parent.Ctx)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationPose = require(Shared:WaitForChild("StationPose") :: ModuleScript) :: any
 local RidePose = require(Shared:WaitForChild("RidePose") :: ModuleScript) :: any
+local PowerPose = require(Shared:WaitForChild("PowerPose") :: ModuleScript) :: any
 local PoseProps = require(Shared:WaitForChild("PoseProps") :: ModuleScript) :: any
 
 local Theme = Ctx.Theme
@@ -94,7 +95,20 @@ local function getRec(plr: Player): Rec
 	return r
 end
 
+-- Supersize power-ups in progress: player -> os.clock() at the Supersize (Poser.power; SupersizeFx calls it)
+local powerAt: { [Player]: number } = {}
+function Poser.power(plr: Player)
+	powerAt[plr] = os.clock()
+end
+
 local function modeOf(plr: Player): string
+	local pa = powerAt[plr]
+	if pa then
+		if os.clock() - pa < PowerPose.Length then
+			return "Power"
+		end
+		powerAt[plr] = nil
+	end
 	local st = plr:GetAttribute("Station")
 	if st == "Run" or st == "Lift" then
 		return st
@@ -234,7 +248,9 @@ local function pose(dt: number)
 		end
 		local out = r.out
 		table.clear(out)
-		if mode == "Ride" then
+		if mode == "Power" then
+			PowerPose.fill(out, r.rig, t - (powerAt[plr] or t))
+		elseif mode == "Ride" then
 			local look = hrp.CFrame.LookVector
 			local yaw = math.atan2(-look.X, -look.Z)
 			local d = (yaw - r.yaw + math.pi) % TAU - math.pi
@@ -393,6 +409,7 @@ function Poser.Start()
 			dropBar(r)
 			recs[plr] = nil
 		end
+		powerAt[plr] = nil
 	end)
 	watchBelts()
 	Ctx.on("GE:LevelUp", onLevelUp)

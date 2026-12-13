@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local StationPose = require(Shared.StationPose) :: any
 local RidePose = require(Shared.RidePose) :: any
 local PoseProps = require(Shared.PoseProps) :: any
+local PowerPose = require(Shared.PowerPose) :: any
 local Players = game:GetService("Players")
 
 local function finite(cf: CFrame): boolean
@@ -35,6 +36,7 @@ local function maps(rigName: string): { { [string]: CFrame } }
 		table.insert(out, StationPose.transforms(rigName, "Run", t))
 		table.insert(out, StationPose.transforms(rigName, "Lift", t))
 		table.insert(out, RidePose.transforms(rigName, t, (i - 20) / 20))
+		table.insert(out, PowerPose.transforms(rigName, 0.05 + i * 0.05))
 	end
 	return out
 end
@@ -144,4 +146,17 @@ test("StationPose rates and beats", function()
 	expect(StationPose.Beat.Run == 2 * StationPose.Rate.Run, "two footfalls per stride")
 	expect(StationPose.press(0) == 0 and StationPose.press(0.45) == 1, "press curve")
 	expect(next(StationPose.transforms("R15", "Nope", 1)) == nil and next(StationPose.transforms("R9", "Run", 1)) == nil, "unknown = no pose")
+end)
+
+test("Supersize power-up: crouch, then arms overhead, then back to nothing", function()
+	expect(next(PowerPose.transforms("R15", PowerPose.Length + 0.1)) == nil, "empty after Length")
+	local crouch = solved("R15", PowerPose.transforms("R15", 0.5))
+	local roar = solved("R15", PowerPose.transforms("R15", 1.4))
+	local ch = (crouch:FindFirstChild("Head") :: BasePart).Position
+	local rh = (roar:FindFirstChild("Head") :: BasePart).Position
+	expect(ch.Y < rh.Y - 0.5, ("crouch lowers the head (%.2f vs %.2f)"):format(ch.Y, rh.Y))
+	local tr, tl = PoseProps.hands(roar)
+	expect(tr and tl and tr.Y > rh.Y and tl.Y > rh.Y, "roar: hands above the head")
+	crouch:Destroy()
+	roar:Destroy()
 end)

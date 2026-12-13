@@ -9,3 +9,4 @@
 - 2026-12-13 17:05Z Bug: train arrows hidden ('' Station attribute truthy). Fixed, Saved v117.
 - 2026-12-13 17:32Z Owner: tutorial-only objective, Pile gate, stairs chevrons. Saved v120 (from a clean worktree at 41aa58d), 50/50.
 - 2026-12-13 17:43Z Animations finished by the Producer after the ui-engineer hit the weekly limit (R6 lift test threshold fixed). v121 full suite 175/175.
+- 2026-12-13 17:47Z Owner: Supersize animation + effect; data reset (v5). Saved v123, 53/53.

@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T17:43Z",
-  "lastGoodVersion": 121,
+  "updated": "2026-12-13T17:47Z",
+  "lastGoodVersion": 123,
   "published": 65,
-  "now": "Saved v121 on slot 2 (live still v65): station + slide animations (Poser), tutorial gate + stairs chevrons, tutorial-only objective, faster Str 4-5, anti-idle, v4 data. Full suite 175/175 per file.",
-  "next": "Owner playtest of v121 (animations, tutorial chain). The weekly usage limit resets Dec 18 11:00 UTC for subagents."
+  "now": "Saved v123 on slot 2 (live still v65): Supersize spectacle (PowerPose + SupersizeFx: glow, pillar, shockwave, stars, S<n> text), player data reset to v5 stores. Tests 20,50,60,75,85,91: 53/53; full suite 175/175 on v121.",
+  "next": "Owner playtest of the Supersize effect."
 }
