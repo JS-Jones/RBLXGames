@@ -277,3 +277,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "Let's lower first supper size to 500k"
 → Supersize.Base is 500e3 (was 1e6); later tiers are still ×5 each (2.5M, 12.5M, …).
+
+## Owner request, 2026-12-13 (verbatim)
+"I took care of the description. Can we make the ball at the supersize thing glow and float with some simple animation to signify that jts ready to supersize?"
+→ Client PadGlow: while YOU can afford your next Supersize, the pad's giant ball floats up, bobs, spins, glows gold (pulsing Highlight + light + sparkles) and its 8 Halo blocks orbit it. It eases back when you can't afford it. Each player sees their own state.

@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T19:12Z",
-  "lastGoodVersion": 130,
+  "updated": "2026-12-13T22:45Z",
+  "lastGoodVersion": 131,
   "published": 65,
-  "now": "Saved v130 on slot 2 (live still v65): first Supersize 500K (bot: 2.5-3.9 min). New store description in game.json (not applied to the page yet; awaiting owner OK).",
-  "next": "Owner playtest; owner OK to push the new description to the store page."
+  "now": "Saved v131 on slot 2 (live still v65): the Supersize pad ball floats, spins and glows while you can afford a Supersize (client PadGlow). First Supersize 500K.",
+  "next": "Owner playtest of v131."
 }
