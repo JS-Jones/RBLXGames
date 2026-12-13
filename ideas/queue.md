@@ -25,11 +25,12 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Hard rule (Roblox terms, real-person rights):** the villain is an ORIGINAL parody character. Never use the real boxer's name, face, likeness, voice, face tattoo, catchphrases or famous incidents. Make it a generic "heavyweight champ" vacuum with boxing gloves and a championship belt, with its own name.
 - **Inspiration:** the owner's Instagram links (the character, plus a few more for arenas), all login-gated: https://www.instagram.com/p/DfRvpgxgJNT/ , https://www.instagram.com/p/DfDMwYhgi74/ , https://www.instagram.com/p/DfeXQAqgE2d/ , https://www.instagram.com/p/DfUCRSTgSPr/ . If the owner adds screenshots, they go in `inspiration/003/`.
 - **Gates:** the owner waived ALL gates for game 003 ("i leave all pre production and production to you, no need for my input").
-- **Status:** in progress (game 003, slot 3)
+- **Status:** paused by the owner 2026-12-13 (game 003, slot 3)
 
-### Mind-controlled pigeons vs the turret (owner, 2026-12-12)
+### Mind-controlled pigeons vs the turret (owner, 2026-12-12): GAME 004
 - **Idea:** Round based. Mind-controlled pigeons fly through a military space while a turret tries to shoot all the pigeons.
-- **Status:** queued
+- **Gates:** the owner waived all gates for game 004 ("By yourself make the best decision", 2026-12-13). The lead picked this idea from the queue: round-based, asymmetric, simple to build on Kit v2, high replay.
+- **Status:** in progress (game 004, slot 4)
 
 ### Cameraman (owner, 2026-12-12)
 - **Idea:** You are a cameraman and have to record specific things in weird poses and such.
