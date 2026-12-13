@@ -60,6 +60,7 @@ local WorldBoards = require(script.Parent.WorldBoards)
 local Environment = safeRequire("Environment")
 local Elements = safeRequire("Elements")
 local SpeedFeel = safeRequire("SpeedFeel")
+local DeckZoom = safeRequire("DeckZoom")
 local FloorBuy = safeRequire("FloorBuy")
 local HeightMap = safeRequire("HeightMap")
 local Goals = safeRequire("Goals")
@@ -209,6 +210,7 @@ function App.Start()
 	safeStart("HeightMap", HeightMap.Start)
 	safeStart("Environment", Environment.Start)
 	safeStart("SpeedFeel", SpeedFeel.Start)
+	safeStart("DeckZoom", DeckZoom.Start) -- owner patch 5: zoom out on arriving at a deck
 	task.spawn(function()
 		-- Kit Daily only for its challenge/coin toasts; the streak panel itself is DailyStrip (auto-opens once).
 		-- Then the Biggest Drops wall.

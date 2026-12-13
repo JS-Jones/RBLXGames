@@ -338,17 +338,25 @@ local function markUpgradesSeen()
 end
 
 -- Frame step --------------------------------------------------------------------------------------------------------
+local bound = false
 local function finish()
 	if done then
 		return
 	end
 	done = true
-	RunService:UnbindFromRenderStep("MBDGuide")
+	if bound then
+		bound = false
+		RunService:UnbindFromRenderStep("MBDGuide")
+	end
 	local f = folder
 	if f then
 		f:Destroy()
 	end
 	folder = nil
+	table.clear(arms)
+	table.clear(points)
+	shown = false
+	lastTarget = nil
 	local ua = uiArrow
 	if ua then
 		ua:Destroy()
@@ -432,20 +440,21 @@ end
 
 function Guide.Start()
 	Ctx.on("UpgradesOpened", markUpgradesSeen)
-	task.spawn(function()
-		-- wait for the first GameState to know where this player is in the chain
-		local t0 = os.clock()
-		while Ctx.state == nil and os.clock() - t0 < 30 do
-			task.wait(0.25)
-		end
+	-- Start (or restart) whenever a GameState puts this player on a step before "done" (patch 5: not only the first
+	-- State, so a later State, a reset save or a server that re-opens the chain still gets the chevrons)
+	local function ensure()
 		local g = Guide.step(nil)
-		if g == nil or g == "done" or done then
+		if g == nil or g == "done" or bound then
 			return
 		end
+		done = false
 		build()
 		buildUiArrow()
+		bound = true
 		RunService:BindToRenderStep("MBDGuide", Enum.RenderPriority.Camera.Value + 5, step)
-	end)
+	end
+	Ctx.on("State", ensure)
+	ensure()
 end
 
 return Guide
