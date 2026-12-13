@@ -249,6 +249,10 @@ Content.Supersize = {
 	Title = "SUPERSIZE",
 	Need = "Need %s Tickets", -- %s = cost
 	Progress = "Supersize: %d%% there", -- %d = percent
+	Count = "%s / %s Tickets", -- patch 5: on the bar and over the pad; %s = Tickets now (short), %s = cost (short)
+	More = "%s more Tickets to SUPERSIZE", -- patch 5: %s = the Tickets still needed (short)
+	Ready = "READY! Costs %s Tickets", -- patch 5: %s = cost (short)
+	Max = "MAX SUPERSIZE!", -- patch 5: the top tier
 	Gain = "+50% Tickets and +50% XP, forever", -- plain text, never passed to string.format
 	Multiplier = "x%s TICKETS FOREVER", -- rev 4, %s = 1 + 0.5 x next level ("2.5")
 	Resets = "Resets: Tickets, upgrades, Strength", -- rev 4
@@ -588,11 +592,11 @@ Content.Kit = {
 -- Game NextGoal sources (string.format).
 Content.NextGoal = {
 	Upgrade = "%s more Tickets for %s", -- %s = shortfall, %s = upgrade name + level
-	Deck = "Speed %d unlocks the %s", -- deprecated
-	Supersize = "Supersize: %d%% there", -- %d = percent
+	Deck = "%s Tickets unlocks the %s", -- deprecated (unused)
+	Supersize = "SUPERSIZE: %s / %s Tickets", -- patch 5: %s = Tickets now (short), %s = the next Supersize cost
 	-- rev 4 (HUD next-goal line, in priority order)
 	BuyUpgrade = "BUY %s %d!", -- %s = upgrade name, %d = next level
-	Floor = "Speed %d unlocks %s: %d%%", -- %d = level, %s = floor name upper case, %d = percent of XP
+	Floor = "%s Tickets unlocks %s: %d%%", -- patch 5 (rev 8 costs): %s = floor cost (short), %s = name upper, %d = %
 	Ability = "%s: %d%%", -- %s = ability name, %d = percent of price
 	Best = "Beat your best drop: %s", -- %s = best
 }

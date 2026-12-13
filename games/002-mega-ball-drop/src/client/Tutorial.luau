@@ -10,7 +10,8 @@
 	to 5 -> the Pile again -> open UPGRADES -> Supersize while affordable -> done) with the same overhead signs (Train
 	over the Lift row, Supersize over the pad) and objective text; Guide draws the ground chevrons and the UPGRADES
 	arrow. After it the objective becomes the next goal (an affordable upgrade, the next floor's Speed, then the
-	cheapest upgrade). The "Spend your jackpot! Try BUY MAX!" prompt is gone (owner patch 4).
+	cheapest upgrade); patch 5: the next floor reads "15M Tickets unlocks CLOUD NINE: 42%", and once the chain is
+	"done" the objective line is hidden for good. The "Spend your jackpot! Try BUY MAX!" prompt is gone (owner patch 4).
 
 	Tutorial.Start()
 	Gate semantics used: wait == true -> "WAIT..."; wait == false and gate == true -> "NOW!"; otherwise the normal
@@ -163,19 +164,16 @@ local function serverGoal(s: any): string?
 		return FallMath.fill(Content.NextGoal.BuyUpgrade, { Content.Upgrades[NAMES[g.id]].Name, level })
 	elseif kind == "Floor" then
 		goalAction = nil
-		local f = tonumber(g.id) or ((tonumber(s.topFloor) or 1) + 1)
-		local sp = s.speed
-		local frac = if type(sp) == "table" and (tonumber(sp.level) or 0) + 1 >= target
-			then math.floor(100 * (tonumber(sp.xp) or 0) / math.max(1, tonumber(sp.need) or 1))
-			else pct
-		return FallMath.fill(Content.NextGoal.Floor, { target, string.upper(Ctx.floorName(f)), math.clamp(frac, 0, 99) })
+		-- rev 8: floors are bought with Tickets (target = the floor's Ticket cost; patch 5 fixed the stale Speed words)
+		local f = tonumber(g.id) or ((tonumber(s.floorsOwned) or tonumber(s.topFloor) or 1) + 1)
+		return FallMath.fill(Content.NextGoal.Floor, { Format.short(target), string.upper(Ctx.floorName(f)), pct })
 	elseif kind == "Ability" and type(g.id) == "string" then
 		goalAction = "shop"
 		local name = Content.ShopItems[g.id] or Content.ShopItems["ability_" .. (string.match(g.id, "^ab_(.+)$") or g.id)] or g.id
 		return FallMath.fill(Content.NextGoal.Ability, { name, pct })
 	elseif kind == "Supersize" then
 		goalAction = "supersize"
-		return FallMath.fill(Content.NextGoal.Supersize, pct)
+		return FallMath.fill(Content.NextGoal.Supersize, { Format.short(math.min(progress, target)), Format.short(target) })
 	elseif kind == "Best" then
 		goalAction = nil
 		return FallMath.fill(Content.NextGoal.Best, Format.short(target))
@@ -205,15 +203,13 @@ local function nextGoal(s: any): string?
 		local name = Content.Upgrades[NAMES[best]].Name
 		return KitContent.format(KitContent.NextGoal.BuyNow, { name = name })
 	end
-	local speed = s.speed and tonumber(s.speed.level) or 1
-	local top = tonumber(s.topFloor) or 1
+	local top = tonumber(s.floorsOwned) or tonumber(s.topFloor) or 1
 	local floors = Ctx.Config.Floors
 	local nextF = type(floors) == "table" and floors[top + 1]
-	if nextF and speed < nextF.Speed then
-		local xp = s.speed and tonumber(s.speed.xp) or 0
-		local need = math.max(1, s.speed and tonumber(s.speed.need) or 1)
-		local pct = if speed + 1 >= nextF.Speed then math.floor(100 * xp / need) else math.floor(100 * (speed - 1) / math.max(1, nextF.Speed - 1))
-		return FallMath.fill(Content.NextGoal.Floor, { nextF.Speed, string.upper(Ctx.floorName(top + 1)), math.clamp(pct, 0, 99) })
+	local fcost = if type(nextF) == "table" then tonumber(s.nextFloorCost) or tonumber(nextF.Cost) else nil
+	if fcost and fcost > coins then
+		local pct = math.clamp(math.floor(100 * coins / math.max(1, fcost)), 0, 99)
+		return FallMath.fill(Content.NextGoal.Floor, { Format.short(fcost), string.upper(Ctx.floorName(top + 1)), pct })
 	end
 	if best then
 		local level = (s.upgrades and s.upgrades[best]) or 1
@@ -350,7 +346,9 @@ local function update()
 			pa.label.Text = if g == "pile2" then (G.Pile2 or O.GrabBall) else O.GrabBall
 		end
 	else
-		if deck > 0 and not tipsShown.pourOnRing then
+		if g == "done" then
+			text = nil -- owner patch 5: after the tutorial the line under the HYPE meter is gone for good
+		elseif deck > 0 and not tipsShown.pourOnRing then
 			text = O.PourOnRing
 		else
 			text = nextGoal(s)

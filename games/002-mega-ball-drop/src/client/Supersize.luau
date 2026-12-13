@@ -3,7 +3,9 @@
 	Supersize (client): the prestige panel (contract §1.11, GDD §10). Opens from the Supersize Pad prompt
 	(KitAction = "Supersize"), the next-goal line, or the HUD badge.
 	- A big, clear multiplier: "x2.5 TICKETS FOREVER" (1 + 0.5 x the NEXT level), your current S level
-	- the cost and a progress bar ("Supersize: 41% there" / "Need 250M Tickets")
+	- the cost and a progress bar with the NUMBER on it (owner patch 5: "640K / 1M Tickets"), and under it
+	  "360K more Tickets to SUPERSIZE" / "READY! Costs 1M Tickets"
+	- patch 5: the same count + bar floats over the Supersize Pad in the world (a BillboardGui, client-only)
 	- what resets and what stays (Content.Supersize.Resets / Keeps)
 	- SUPERSIZE -> a confirm step ("Do it!" / "Not yet") -> the Supersize remote (true). The server decides.
 	- Success: "SUPERSIZED! S3" banner, confetti, the Supersize sound, a flash.
@@ -38,6 +40,9 @@ local multLabel: TextLabel? = nil
 local levelLabel: TextLabel? = nil
 local needLabel: TextLabel? = nil
 local setProgress: ((number) -> ())? = nil
+local countLabel: TextLabel? = nil
+local padCount: TextLabel? = nil
+local padSet: ((number) -> ())? = nil
 local goBtn: TextButton? = nil
 local confirmRow: Frame? = nil
 local confirming = false
@@ -67,7 +72,70 @@ local function tierColor(S: number): Color3
 	return tiers[math.clamp(S + 1, 1, #tiers)] or Theme.Colors.Gold
 end
 
+-- "640K / 1M Tickets" (or MAX)
+local function countText(bal: number, c: number): string
+	local s = Ctx.state
+	if type(s) == "table" and s.supersizeMax == true then
+		return W.Max or "MAX"
+	end
+	return FallMath.fill(W.Count, { Format.short(math.min(bal, c)), Format.short(c) })
+end
+
+local function refreshPad()
+	local pc = padCount
+	if not pc then
+		return
+	end
+	local c = cost()
+	local bal = balance()
+	pc.Text = countText(bal, c)
+	pc.TextColor3 = if bal >= c then Theme.Colors.Good else Theme.Colors.Flash
+	if padSet then
+		padSet(math.clamp(bal / math.max(1, c), 0, 1))
+	end
+end
+
+-- The world board over the pad: the count and a bar (owner patch 5: "tell you how much money you need").
+local function buildPad()
+	task.spawn(function()
+		local world = workspace:WaitForChild("World", 60)
+		local pad = world and world:WaitForChild("SupersizePad", 60)
+		if not pad or not pad:IsA("BasePart") then
+			return
+		end
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "MBDSupersizeCount"
+		bb.Size = UDim2.fromOffset(230, 58)
+		bb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		bb.MaxDistance = 90
+		bb.LightInfluence = 0
+		bb.AlwaysOnTop = false
+		bb.Adornee = pad
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = UI.PanelColor
+		bg.BackgroundTransparency = 0.2
+		HudKit.corner(bg, 12)
+		bg.Parent = bb
+		local l = Widgets.text(bg, "", {
+			Position = UDim2.new(0, 8, 0, 4),
+			Size = UDim2.new(1, -16, 0, 30),
+			TextColor3 = Theme.Colors.Flash,
+		}, { max = 26 })
+		l.Font = UI.Font
+		padCount = l
+		local _, set = HudKit.bar(bg, {
+			Position = UDim2.new(0, 12, 0, 38),
+			Size = UDim2.new(1, -24, 0, 12),
+		}, Theme.Colors.Gold)
+		padSet = set
+		bb.Parent = pad
+		refreshPad()
+	end)
+end
+
 local function refresh()
+	refreshPad()
 	if not modal then
 		return
 	end
@@ -88,10 +156,14 @@ local function refresh()
 	if setProgress then
 		setProgress(pct)
 	end
+	local cl = countLabel
+	if cl then
+		cl.Text = countText(bal, c)
+	end
 	local nl = needLabel
 	if nl then
-		nl.Text = if bal >= c then FallMath.fill(W.Need, Format.short(c)) else FallMath.fill(W.Progress, math.floor(pct * 100))
-		nl.TextColor3 = if bal >= c then Theme.Colors.Good else Theme.Colors.TextDim
+		nl.Text = if bal >= c then FallMath.fill(W.Ready, Format.short(c)) else FallMath.fill(W.More, Format.short(c - bal))
+		nl.TextColor3 = if bal >= c then Theme.Colors.Good else Theme.Colors.Flash
 	end
 	local b = goBtn
 	if b then
@@ -177,11 +249,19 @@ local function build()
 	}, { max = UI.TextSizes.Body })
 	ll.Font = UI.Font
 	levelLabel = ll
-	local _, setBar = HudKit.bar(body, {
-		Position = UDim2.fromScale(0.1, 0.35),
-		Size = UDim2.new(0.8, 0, 0, 16),
+	local barBack, setBar = HudKit.bar(body, {
+		Position = UDim2.fromScale(0.1, 0.33),
+		Size = UDim2.new(0.8, 0, 0, 26),
 	}, Theme.Colors.Gold)
 	setProgress = setBar
+	-- patch 5: the number ON the bar ("640K / 1M Tickets")
+	local cnt = Widgets.text(barBack, "", {
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = (barBack.ZIndex or 1) + 2,
+		TextColor3 = Theme.Colors.Flash,
+	}, { max = 20 })
+	cnt.Font = UI.Font
+	countLabel = cnt
 	needLabel = Widgets.text(body, "", {
 		Position = UDim2.fromScale(0.04, 0.42),
 		Size = UDim2.fromScale(0.92, 0.09),
@@ -238,14 +318,19 @@ end
 
 function Supersize.Start()
 	Ctx.on("OpenSupersize", Supersize.open)
+	buildPad()
 	Ctx.on("State", function()
 		if modal and modal.isOpen() then
 			refresh()
+		else
+			refreshPad()
 		end
 	end)
 	LocalPlayer:GetAttributeChangedSignal("KitCoins"):Connect(function()
 		if modal and modal.isOpen() then
 			refresh()
+		else
+			refreshPad()
 		end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
