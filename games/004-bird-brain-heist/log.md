@@ -3,3 +3,4 @@
 - 2026-12-13 02:52Z Kickoff. Owner waived gates A,B,C for 004 (2026-12-13): 'By yourself make the best decision'.
 - 2026-12-13 02:52Z Owner: 'By yourself make the best decision' (2026-12-13)
 - 2026-12-13 02:57Z Concept v2 locked (rating 7 -> 8). Renamed 004-pending -> 004-bird-brain-heist.
+- 2026-12-13 03:05Z Phase 2 done; 5 designer calls accepted (decisions.md).

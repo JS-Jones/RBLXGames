@@ -1,8 +1,8 @@
 {
-  "phase": "preproduction",
+  "phase": "tech-plan",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-13T02:57Z",
+  "updated": "2026-12-13T03:05Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Concept locked: Bird Brain Heist (idea 8/10, v2). M1 scope fixed in pitch.md Producer decision.",
-  "next": "Phase 2: game-designer (GDD, sheet w/ flight numbers, Content) + art-director (style, Theme, model list w/ mesh pipeline) in parallel"
+  "now": "Phase 2 done: GDD/sheet/Content + style/Theme. Hero meshes in progress (world-builder).",
+  "next": "Phase 3: gameplay-engineer contract + default.project.json, then advisor review"
 }
