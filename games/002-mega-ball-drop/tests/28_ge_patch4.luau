@@ -155,3 +155,29 @@ test("rewards x0.25 and prices raised (patch 4 numbers)", function()
 	expect(Formula.cost("ballValue", 1) >= 250 and Formula.cost("ringReach", 1) >= 50e3, "upgrades")
 	noErrors()
 end)
+
+test("owner 2026-12-13: the Pile is closed during 'train' and during 'supersize' once affordable", function()
+	T.start()
+	local h = T.addFake("Gated", -2810)
+	local p = T.Ctx.players[h]
+	p.guideGate = true -- fake players skip the gate unless a test opts in
+	expect(T.pickUp(h) > 0, "step 'pile': the Pile is open")
+	T.Ctx.players[h].carry = 0
+	T.data(h).tutorial = 1 -- after drop 1, Strength 1: 'train'
+	expect(T.guide(h) == "train", "train step: " .. T.guide(h))
+	expect(T.pickUp(h) == 0, "train step: the Pile is closed")
+	T.run(0.2)
+	local toasts = T.outbox(h, "Toast")
+	expect(#toasts >= 1, "a toast says why")
+	T.data(h).strength.level = 5
+	expect(T.guide(h) == "pile2" and T.pickUp(h) > 0, "Strength 5: the Pile opens again")
+	T.Ctx.players[h].carry = 0
+	T.data(h).guidePile = true
+	T.data(h).upgradesOpened = true
+	expect(T.guide(h) == "supersize", "supersize step: " .. T.guide(h))
+	expect(T.pickUp(h) > 0, "supersize step, not affordable: the Pile stays open")
+	T.Ctx.players[h].carry = 0
+	T.grant(h, Formula.supersizeCost(0))
+	expect(T.pickUp(h) == 0, "supersize step, affordable: the Pile is closed")
+	noErrors()
+end)

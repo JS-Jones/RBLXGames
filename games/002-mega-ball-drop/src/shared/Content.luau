@@ -620,6 +620,8 @@ Content.Guide = {
 	Upgrades = "Open UPGRADES!",
 	Supersize = "You can SUPERSIZE!",
 	Done = "You're a pro now!",
+	PileTrain = "Train STRENGTH to 5 first!",
+	PileSupersize = "SUPERSIZE first! Head to the pad!",
 }
 
 Content.Promo = {

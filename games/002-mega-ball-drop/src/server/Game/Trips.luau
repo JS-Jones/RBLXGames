@@ -88,6 +88,22 @@ function Trips.pickUp(p: any, y: number?): number
 	if not p.ready or p.carry > 0 or p.deck > 0 or (p.slideDeck or 0) > 0 then
 		return p.carry
 	end
+	-- owner 2026-12-13: during the tutorial's "train" step, and its "supersize" step once affordable, the Pile is closed
+	-- (a toast at most every 3 s says why). Fake test players skip this unless the test sets p.guideGate.
+	if (not p.h.fake or p.guideGate) and Ctx.sys.Guide then
+		local g = Ctx.sys.Guide.of(p.h)
+		local key = if g == "train" then "Guide.PileTrain"
+			elseif g == "supersize" and Ctx.sys.Guide.ready(p.h) then "Guide.PileSupersize"
+			else nil
+		if key then
+			local now = Ctx.now()
+			if now - (p.pileToastAt or -math.huge) >= 3 then
+				p.pileToastAt = now
+				Ctx.toast(p.h, key)
+			end
+			return 0
+		end
+	end
 	local strength = Ctx.sys.Players.levels(p)
 	Ctx.sys.Stations.stop(p, "pickUp")
 	local n, base = Ctx.sys.Robux.carry(p, Ctx.sys.Abilities.onPickUp(p, Formula.balls(strength)), Formula.balls(strength))

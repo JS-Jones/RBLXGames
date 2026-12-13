@@ -253,3 +253,9 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "IM still seeing the test under the hype meeter say stuff like buy ball value 9 or buy bin space. I dont want any of that. only what was in the tutorial"
 → The objective line under HYPE shows only tutorial text: the trip 1-2 steps, train, pile2, upgrades, and during the Supersize step "SUPERSIZE: x / 1M Tickets". There are no next-goal suggestions at any time.
+
+## Owner requests, 2026-12-13 (verbatim)
+"can we make it so that you can't grab any balls when you need to supersize during the tutorial, and also when you need to train to strenght 5 in the tutorial. Otherwise they can still grab balls even if they can supersize"
+"And for the tutorial, please also have arrows effct point up the stairs to the deck to drop the ball"
+→ The server closes the Pile while guide == "train", and while guide == "supersize" and the Supersize is affordable. A toast says why ("Train STRENGTH to 5 first!" / "SUPERSIZE first! Head to the pad!"). Outside the tutorial, picking up is never blocked.
+→ While carrying balls in the tutorial's drops (guide pile / pile2), the ground chevrons lead up the stairs to the nearest floor 1 deck entry.

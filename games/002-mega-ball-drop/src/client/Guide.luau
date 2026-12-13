@@ -122,8 +122,19 @@ local function target(s: any, root: BasePart): Vector3?
 	if g == nil or g == "done" or g == "upgrades" then
 		return nil
 	end
-	if num("Carry") > 0 or num("Deck") > 0 or num("SlideDeck") > 0 then
-		return nil -- carrying balls up, on the rail or on the slide
+	if num("Deck") > 0 or num("SlideDeck") > 0 then
+		return nil -- on the rail or on the slide
+	end
+	if num("Carry") > 0 then
+		-- owner 2026-12-13: carrying balls during the tutorial's drops -> lead up the stairs to the floor 1 deck
+		if g == "pile" or g == "pile2" then
+			local d1 = Ctx.Layout.Decks and Ctx.Layout.Decks[1]
+			if d1 and d1.Entry then
+				local w, e = d1.Entry.W, d1.Entry.E
+				return if (w - root.Position).Magnitude <= (e - root.Position).Magnitude then w else e
+			end
+		end
+		return nil
 	end
 	if g == "pile" or g == "pile2" then
 		return pileCenter()
