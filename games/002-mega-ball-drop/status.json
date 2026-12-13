@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T18:03Z",
-  "lastGoodVersion": 127,
+  "updated": "2026-12-13T18:05Z",
+  "lastGoodVersion": 128,
   "published": 65,
-  "now": "Saved v127 on slot 2 (live still v65): carrying no longer blocks stations or Supersize (stack drops), plus v125 (Supersize fx, v5 data). Slot 2 was 'busy' once (Studio open?); v124/v126 came from elsewhere.",
-  "next": "Owner playtest of v127."
+  "now": "Saved v128 on slot 2 (live still v65): promo cards every 3-5 min; after a Supersize the Starter Bundle at 30 s and Flying Carpet at 2.5 min. Tests 50/85/90 + probe 30/30.",
+  "next": "Owner playtest of v128."
 }

@@ -379,6 +379,11 @@ local function starterState(): (string, any)
 	return if st.available == true then "open" else "gone", st
 end
 
+-- Promo asks this before offering the Starter Bundle card (owner 2026-12-13)
+function Store.starterOpen(): boolean
+	return (starterState()) == "open"
+end
+
 local function starterAmount(st: any): number?
 	local a = (type(st) == "table" and tonumber(st.amount)) or quotes.StarterBundle
 	return if a and a > 0 then a else nil

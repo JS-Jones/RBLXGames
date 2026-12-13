@@ -636,6 +636,7 @@ Content.Promo = {
 		JumpCoil = { name = "Jump Coil", desc = "Leap up the stairs in giant bounds." },
 		Vip = { name = "VIP", desc = "+10% Tickets, a VIP tag and a gold name." },
 		AllFloors = { name = "All Floors", desc = "Unlock all 10 floors right now." },
+		StarterBundle = { name = "Starter Bundle", desc = "A big Ticket boost, x2 Tickets for 30 min and the Sunburst skin!" },
 	},
 }
 

@@ -269,3 +269,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "if the player is carrying balls, and then they hop on the treadmill or weightlighting then just remove the balls and let them do it. Same with supersizing."
 → A station start while carrying, and a Supersize while carrying, now drop the stack (Trips.returnStack) and go ahead instead of refusing with "carrying". Deck, slide and funds checks run first, so balls are dropped only when the action really happens.
+
+## Owner request, 2026-12-13 (verbatim)
+"the pop down gamepass messages need to show up more frequently, i dont see enough of them. 30 seconds after the player supersizes the notice for the starter pack should show up. and then 2 minutes after that the flying carpet. And then every 3-5 minutes somethign should show up always. unless the player already owns the gamepass"
+→ Promo cards: one every 3-5 min (random) of non-dropping time, always, skipping owned passes. After the local player's Supersize, the Starter Bundle card comes 30 s later (only while that offer is open, i.e. not bought and inside its 24 h window), then the Flying Carpet card 2 min after that (if not owned). Cards still wait while you're dropping.

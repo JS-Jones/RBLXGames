@@ -1,6 +1,7 @@
 --!strict
 --[[
-	Promo (client, owner patch 4): a game-pass card that slides down from the top every 5 minutes (patch 5; was 10).
+	Promo (client, owner patch 4): a game-pass card that slides down from the top every 3-5 minutes (owner 2026-12-13;
+	was 5 / 10). After your Supersize: the Starter Bundle 30 s later (while its offer is open), Flying Carpet 2 min after.
 	- The clock counts only time when you're NOT ball-dropping (none of your balls falling, not on a deck / pouring,
 	  not holding DROP); a due card waits until you stop.
 	- The FIRST card is always Flying Carpet, then a random pass you don't own (never the same one twice in a row).
@@ -32,7 +33,10 @@ local LocalPlayer = Players.LocalPlayer
 
 local Promo = {}
 
-local INTERVAL = 300 -- s of non-dropping time between cards (owner patch 5: every 5 min)
+-- owner 2026-12-13: a card every 3-5 min of non-dropping time, always (unless every pass is owned); after YOUR
+-- Supersize: the Starter Bundle 30 s later (if the offer is still open), then Flying Carpet 2 min after that
+local GAP_MIN, GAP_MAX = 180, 300
+local AFTER_SS = { { key = "StarterBundle", delay = 30 }, { key = "FlyingCarpet", delay = 150 } }
 local SHOW_FOR = 15 -- s before an ignored card hides itself
 local ORDER = { "FlyingCarpet", "DoubleTickets", "DoubleBalls", "SpeedCoil", "JumpCoil", "Vip", "AllFloors" }
 
@@ -49,7 +53,17 @@ local function passes(): { [string]: any }
 	return if type(M) == "table" and type(M.Passes) == "table" then M.Passes else {}
 end
 
+local function product(key: string): any
+	local M = Ctx.Config.Monetization
+	return if type(M) == "table" and type(M.Products) == "table" then M.Products[key] else nil
+end
+
 local function sellable(key: string): boolean
+	if key == "StarterBundle" then
+		local d = product(key)
+		return type(d) == "table" and type(d.id) == "number" and d.id > 0 and W.Passes[key] ~= nil
+			and type((Store :: any).starterOpen) == "function" and (Store :: any).starterOpen()
+	end
 	local d = passes()[key]
 	return type(d) == "table" and type(d.id) == "number" and d.id > 0 and not Store.owns(key) and W.Passes[key] ~= nil
 end
@@ -101,7 +115,7 @@ function Promo.show(key: string?)
 		return
 	end
 	local words = W.Passes[k] or { name = k, desc = "" }
-	local def = passes()[k] or {}
+	local def = passes()[k] or product(k) or {}
 	local g = gui or Widgets.screen("MBDPromo", 40, false)
 	gui = g
 	if card then
@@ -242,8 +256,24 @@ function Promo.Start()
 	Ctx.on("DropHeld", function(on: boolean)
 		holding = on == true
 	end)
-	local interval = Ctx.cfg("Promo.Interval", INTERVAL)
+	local function gap(): number
+		return math.random(GAP_MIN, GAP_MAX)
+	end
+	local nextGap = gap()
 	local acc = 0
+	local queued: { { key: string, at: number } } = {}
+	local lastS = tonumber(LocalPlayer:GetAttribute("Supersize")) or 0
+	LocalPlayer:GetAttributeChangedSignal("Supersize"):Connect(function()
+		local s = tonumber(LocalPlayer:GetAttribute("Supersize")) or 0
+		if s > lastS then
+			local now = os.clock()
+			table.clear(queued)
+			for _, q in AFTER_SS do
+				table.insert(queued, { key = q.key, at = now + q.delay })
+			end
+		end
+		lastS = s
+	end)
 	RunService.Heartbeat:Connect(function(dt: number)
 		if card then
 			return -- one card at a time; the clock restarts after it
@@ -251,9 +281,19 @@ function Promo.Start()
 		if dropping() then
 			return -- only non-dropping time counts; a due card waits until the player stops
 		end
+		local q = queued[1]
+		if q and os.clock() >= q.at then
+			table.remove(queued, 1)
+			if sellable(q.key) then
+				Promo.show(q.key)
+				acc = 0
+			end
+			return
+		end
 		acc += dt
-		if acc >= interval then
+		if acc >= nextGap then
 			acc = 0
+			nextGap = gap()
 			Promo.show(nil)
 		end
 	end)
