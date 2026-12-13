@@ -2,7 +2,7 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T23:20Z",
+  "updated": "2026-12-13T23:48Z",
   "lastGoodVersion": 134,
   "published": 65,
   "now": "Saved v134 on slot 2 (live still v65): Shapes tab (7 visual-only shapes x1-x6), skin/trail x1.1-x5 multipliers on cards and in the boost, tutorial 'buy a shape' step, scrolling Upgrades. Full suite 178/178. Needs the Kit shop.kinds change (lib/Kit/Server Shop + init).",
