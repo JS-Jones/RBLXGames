@@ -25,7 +25,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Hard rule (Roblox terms, real-person rights):** the villain is an ORIGINAL parody character. Never use the real boxer's name, face, likeness, voice, face tattoo, catchphrases or famous incidents. Make it a generic "heavyweight champ" vacuum with boxing gloves and a championship belt, with its own name.
 - **Inspiration:** the owner's Instagram links (the character, plus a few more for arenas), all login-gated: https://www.instagram.com/p/DfRvpgxgJNT/ , https://www.instagram.com/p/DfDMwYhgi74/ , https://www.instagram.com/p/DfeXQAqgE2d/ , https://www.instagram.com/p/DfUCRSTgSPr/ . If the owner adds screenshots, they go in `inspiration/003/`.
 - **Gates:** the owner waived ALL gates for game 003 ("i leave all pre production and production to you, no need for my input").
-- **Status:** paused by the owner 2026-12-13 (game 003, slot 3)
+- **Status:** cancelled by the owner 2026-12-13 ("I dont think it is good"). The mesh pipeline (scripts/mesh_glb.py) is kept.
 
 ### Mind-controlled pigeons vs the turret (owner, 2026-12-12): GAME 004
 - **Idea:** Round based. Mind-controlled pigeons fly through a military space while a turret tries to shoot all the pigeons.
