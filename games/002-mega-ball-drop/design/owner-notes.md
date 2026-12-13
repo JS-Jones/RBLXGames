@@ -221,3 +221,13 @@ Screenshots: design/owner-ref/8-phone-drop.png (during a drop) and 9-phone-groun
   (c) During a drop, the bin-value column (800…10) and "1 · TIPPY TOES x1" overlap STORE/INVITE/GOALS, and "+2.7K" / "x50 HITS" pop-ups cover Tickets and the stats.
   (d) The whole HUD is still large on a ~870x400 pt phone.
 → Supersize.Base 2e6 → 1e6 (Producer, applied). The Supersize UI shows the Tickets needed as a number. The promo interval is 300 s.
+
+## Owner requests, 2026-12-13 (verbatim, follow-up)
+"Let's get rid of that ui pop up that says 10, 25, etc when you drop the ball- doesn't really add anything
+When you first get on the deck, I always find myself zooming out to get a better look. Can you automatically do this for players. Still keep the camera movement and zoom when they drop the balls but just when they are sliding
+Let's get rid of the floor stage names on the tower map for small screen. And maybe push it a little bit more to the side.
+Let's push all the UI more towards the edge of the screen
+Let's also just completely get rid of the text underneath the hype meter after the tutorial. It doesn't add anything at all after it.
+Let's move the serve event ui countdown to be underneath the upgrade and shop Ui
+Can we get rid of the starter bundle ui button for just small screens also. It takes up a bit of space"
+→ (1) The bin-value column (800…10) shown during a drop is removed. (2) Arriving on a deck zooms the camera out automatically; the existing drop camera (move and zoom while your balls fall) is unchanged; the normal zoom comes back when they slide or go down. (3) Small screens: the height map has no floor names and sits further right. (4) All HUD pushed closer to the screen edges. (5) The objective line under the HYPE meter is hidden after the tutorial (guide "done"). (6) The server-event countdown pill goes under UPGRADES/SHOP. (7) Small screens: no STARTER BUNDLE button (the offer stays in the STORE).
