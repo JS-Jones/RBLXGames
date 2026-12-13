@@ -1,16 +1,22 @@
 --!strict
 --[[
-	Guide (client): the first-time "where are the Mega Balls?" path (owner 2026-12-11). Only for players who have
-	never picked up a ball:
-	- a trail of big neon chevrons on the ground from your character to the Ball Pile (Layout.Pile.Center), flowing
-	  toward the Pile, alternating Gold / Pink; it follows a walkable path (PathfindingService, recomputed every
-	  0.8 s, straight-line fallback) and updates as you move
-	- the Tutorial's floating arrow + "Grab a Mega Ball!" sign over the Pile stays (owner: keep it); this adds to it
-	- gone for good on your first pick-up (Carry > 0). Saved: GameState.firstPickup (server flag) when present;
-	  until then the fallback is "tutorial step 0 and no drops yet".
-	Cheap: one pool of 2 x MAX anchored, non-colliding, non-querying parts, moved with BulkMoveTo.
+	Guide (client): the ground chevrons and the UPGRADES arrow of the saved guide chain (owner 2026-12-11, patch 4).
+	GameState.guide (server, Game/Guide) picks the target:
+	  "pile"      the Ball Pile (Layout.Pile.Center) until you carry balls (the first drop)
+	  "train"     the nearest Strength station (Layout.Stations kind "Lift") until Strength 5; hidden while training
+	  "pile2"     the Pile again (the next drop)
+	  "upgrades"  no ground arrows: a big bouncing on-screen arrow at the HUD's UPGRADES button + Content.Guide.Upgrades.
+	              Opening the Upgrades menu (bus "UpgradesOpened") fires GuideSeen("upgrades") and hides it at once.
+	  "supersize" the Supersize pad (workspace.World.SupersizePad), ONLY while GameState.supersizeReady is true
+	  "done"      nothing (everything is destroyed)
+	Ground arrows hide while you carry balls, stand on a deck, ride the slide or train. Without GameState.guide (an
+	older server) it falls back to the first-time path to the Pile (never picked up a ball).
+	The chevrons: a trail of big neon chevrons on the ground from your character to the target, flowing toward it,
+	alternating Gold / Pink, along a walkable path (PathfindingService, recomputed every 0.8 s, straight-line fallback).
+	Cheap: one pool of 2 x MAX anchored, non-colliding, non-querying parts, moved with BulkMoveTo; nothing moves while
+	hidden.
 
-	Guide.Start()
+	Guide.Start()     Guide.step(s?): string?   the current guide step ("pile" ... "done"; nil = unknown yet)
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -18,17 +24,22 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Ctx = require(script.Parent.Ctx)
+local Hud = require(script.Parent.Hud)
+local Kit = Ctx.Lib:WaitForChild("Kit")
+local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 
 local Theme = Ctx.Theme
 local C = Theme.Colors
+local UI = Theme.UI
 local LocalPlayer = Players.LocalPlayer
+local GW = Ctx.Content.Guide or {}
 
 local Guide = {}
 
 local MAX = 24 -- chevrons
 local SPACING = 5 -- studs between chevrons
-local SPEED = 7 -- studs/s of flow toward the Pile
-local NEAR = 9 -- stop drawing within this many studs of the Pile's edge
+local SPEED = 7 -- studs/s of flow toward the target
+local NEAR = 9 -- stop drawing within this many studs of the target
 
 local folder: Folder? = nil
 local arms: { BasePart } = {}
@@ -37,12 +48,11 @@ local done = false
 local phase = 0
 local pathAt = 0
 local computing = false
-
-local function pileCenter(): Vector3?
-	local pile = Ctx.Layout and Ctx.Layout.Pile
-	local c = pile and pile.Center
-	return if typeof(c) == "Vector3" then c else nil
-end
+local shown = false
+local lastTarget: Vector3? = nil
+local upgradesSeen = false -- opened locally (the server's flag follows GuideSeen)
+local uiArrow: ScreenGui? = nil
+local uiArrowHolder: Frame? = nil
 
 local function hrp(): BasePart?
 	local char = LocalPlayer.Character
@@ -50,33 +60,91 @@ local function hrp(): BasePart?
 	return if h and h:IsA("BasePart") then h else nil
 end
 
--- Never picked up a ball? (the server flag when present, else the tutorial's first step with no drops)
-local function newPlayer(): boolean?
-	local s = Ctx.state
-	if type(s) ~= "table" then
-		return nil -- not known yet
-	end
-	if s.firstPickup ~= nil then
-		return s.firstPickup ~= true
-	end
-	local drops = type(s.stats) == "table" and tonumber(s.stats.drops) or 0
-	return (tonumber(s.tutorial) or 0) == 0 and drops == 0
+local function num(name: string): number
+	local v = LocalPlayer:GetAttribute(name)
+	return if type(v) == "number" then v else 0
 end
 
-local function finish()
-	if done then
+-- The guide step: the server's GameState.guide, else the legacy "never picked up a ball" rule.
+function Guide.step(state: any?): string?
+	local s = state or Ctx.state
+	if type(s) ~= "table" then
+		return nil
+	end
+	if type(s.guide) == "string" then
+		return s.guide
+	end
+	local newPlayer
+	if s.firstPickup ~= nil then
+		newPlayer = s.firstPickup ~= true
+	else
+		local drops = type(s.stats) == "table" and tonumber(s.stats.drops) or 0
+		newPlayer = (tonumber(s.tutorial) or 0) == 0 and drops == 0
+	end
+	return if newPlayer then "pile" else "done"
+end
+
+-- Targets ---------------------------------------------------------------------------------------------------------
+local function pileCenter(): Vector3?
+	local c = Ctx.lay("Pile.Center", nil)
+	return if typeof(c) == "Vector3" then c else nil
+end
+
+local function liftStation(from: Vector3?): Vector3?
+	local best: Vector3? = nil
+	local bestD = math.huge
+	for _, st in (Ctx.Layout.Stations or {}) :: { any } do
+		if type(st) == "table" and st.kind == "Lift" and typeof(st.pos) == "Vector3" then
+			local d = if from then (st.pos - from).Magnitude else 0
+			if d < bestD then
+				bestD = d
+				best = st.pos
+			end
+		end
+	end
+	return best
+end
+Guide.liftStation = liftStation
+
+local function supersizePad(): Vector3?
+	local world = workspace:FindFirstChild("World")
+	local pad = world and world:FindFirstChild("SupersizePad")
+	if pad and pad:IsA("BasePart") then
+		return pad.Position
+	end
+	return nil
+end
+Guide.supersizePad = supersizePad
+
+-- Where the ground arrows lead right now (nil = hidden).
+local function target(s: any, root: BasePart): Vector3?
+	local g = Guide.step(s)
+	if g == nil or g == "done" or g == "upgrades" then
+		return nil
+	end
+	if num("Carry") > 0 or num("Deck") > 0 or num("SlideDeck") > 0 then
+		return nil -- carrying balls up, on the rail or on the slide
+	end
+	if g == "pile" or g == "pile2" then
+		return pileCenter()
+	elseif g == "train" then
+		if LocalPlayer:GetAttribute("Station") then
+			return nil -- already training
+		end
+		return liftStation(root.Position)
+	elseif g == "supersize" then
+		if type(s) == "table" and s.supersizeReady == true then
+			return supersizePad()
+		end
+	end
+	return nil
+end
+
+-- Chevrons --------------------------------------------------------------------------------------------------------
+local function build()
+	if folder then
 		return
 	end
-	done = true
-	RunService:UnbindFromRenderStep("MBDGuide")
-	local f = folder
-	if f then
-		f:Destroy()
-	end
-	folder = nil
-end
-
-local function build()
 	local f = Instance.new("Folder")
 	f.Name = "MBDGuide"
 	f.Parent = workspace
@@ -99,6 +167,18 @@ local function build()
 	end
 end
 
+local function hideAll()
+	if not shown then
+		return
+	end
+	shown = false
+	for _, p in arms do
+		p.Transparency = 1
+	end
+	table.clear(points)
+	lastTarget = nil
+end
+
 local function straight(from: Vector3, to: Vector3)
 	table.clear(points)
 	table.insert(points, from)
@@ -115,14 +195,16 @@ local function recompute(from: Vector3, to: Vector3)
 		local ok = pcall(function()
 			path:ComputeAsync(from, to)
 		end)
-		if ok and path.Status == Enum.PathStatus.Success then
-			local wps = path:GetWaypoints()
-			table.clear(points)
-			for _, w in wps do
-				table.insert(points, w.Position)
+		if lastTarget and (lastTarget - to).Magnitude < 0.5 then
+			if ok and path.Status == Enum.PathStatus.Success then
+				local wps = path:GetWaypoints()
+				table.clear(points)
+				for _, w in wps do
+					table.insert(points, w.Position)
+				end
+			else
+				straight(from - Vector3.new(0, 2.8, 0), Vector3.new(to.X, from.Y - 2.8, to.Z))
 			end
-		else
-			straight(from - Vector3.new(0, 2.8, 0), Vector3.new(to.X, from.Y - 2.8, to.Z))
 		end
 		computing = false
 	end)
@@ -148,24 +230,159 @@ local RIGHT = CFrame.new(0.9, 0, 0) * CFrame.Angles(0, math.rad(45), 0)
 local moveParts: { BasePart } = {}
 local moveCFs: { CFrame } = {}
 
-local function step(dt: number)
-	local root = hrp()
-	local target = pileCenter()
-	if not root or not target then
+-- The UPGRADES arrow (on screen) ------------------------------------------------------------------------------------
+local function buildUiArrow()
+	if uiArrow then
 		return
 	end
-	local carry = LocalPlayer:GetAttribute("Carry")
-	if type(carry) == "number" and carry > 0 then
-		finish() -- the first pick-up: gone for good
+	local gui = Widgets.screen("MBDGuideArrow", 25, false)
+	local holder = Instance.new("Frame")
+	holder.Name = "Arrow"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Size = UDim2.fromOffset(180, 110)
+	holder.Visible = false
+	holder.Parent = gui
+	local a = Instance.new("TextLabel")
+	a.Name = "Glyph"
+	a.BackgroundTransparency = 1
+	a.Size = UDim2.new(1, 0, 0, 64)
+	a.Font = UI.Font
+	a.TextScaled = true
+	a.Text = "▲"
+	a.TextColor3 = C.Gold
+	a.TextStrokeTransparency = 0
+	a.TextStrokeColor3 = UI.TextStroke
+	a.Parent = holder
+	local l = Instance.new("TextLabel")
+	l.Name = "Label"
+	l.BackgroundTransparency = 1
+	l.Position = UDim2.fromOffset(0, 62)
+	l.Size = UDim2.new(1, 0, 0, 34)
+	l.Font = UI.Font
+	l.TextScaled = true
+	l.Text = GW.Upgrades or "Open UPGRADES!"
+	l.TextColor3 = C.Flash
+	l.TextStrokeTransparency = 0
+	l.TextStrokeColor3 = UI.TextStroke
+	l.Parent = holder
+	uiArrow = gui
+	uiArrowHolder = holder
+end
+
+local function placeUiArrow(on: boolean)
+	local h = uiArrowHolder
+	if not h then
 		return
+	end
+	local b = Hud.upgradesButton
+	if not on or not b or not b.Visible then
+		h.Visible = false
+		return
+	end
+	local glyph = h:FindFirstChild("Glyph") :: TextLabel?
+	local label = h:FindFirstChild("Label") :: TextLabel?
+	if not glyph or not label then
+		return
+	end
+	local pos, size = b.AbsolutePosition, b.AbsoluteSize
+	local sg = h:FindFirstAncestorWhichIsA("ScreenGui")
+	local w = if sg then sg.AbsoluteSize.X else 1000
+	local small = Widgets.small()
+	local bounce = math.abs(math.sin(os.clock() * 5)) * (if small then 8 else 12)
+	if small then
+		-- phones: under the button (UPGRADES and SHOP sit side by side), pointing up
+		h.AnchorPoint = Vector2.new(0.5, 0)
+		h.Size = UDim2.fromOffset(140, 74)
+		glyph.Text = "▲"
+		glyph.Position = UDim2.fromOffset(0, 0)
+		glyph.Size = UDim2.new(1, 0, 0, 46)
+		label.Position = UDim2.fromOffset(0, 46)
+		label.Size = UDim2.new(1, 0, 0, 26)
+		local x = math.clamp(pos.X + size.X / 2, 74, w - 74)
+		h.Position = UDim2.fromOffset(x, pos.Y + size.Y + 2 + bounce)
+	else
+		-- bigger screens: left of the button (SHOP is under it), pointing right
+		h.AnchorPoint = Vector2.new(1, 0.5)
+		h.Size = UDim2.fromOffset(280, 64)
+		glyph.Text = "►"
+		glyph.Position = UDim2.new(1, -64, 0, 0)
+		glyph.Size = UDim2.fromOffset(64, 64)
+		label.Position = UDim2.fromOffset(0, 14)
+		label.Size = UDim2.new(1, -70, 0, 36)
+		h.Position = UDim2.fromOffset(pos.X - 4 - bounce, pos.Y + size.Y / 2)
+	end
+	h.Visible = true
+end
+
+local function markUpgradesSeen()
+	if upgradesSeen then
+		return
+	end
+	local g = Guide.step(nil)
+	if g ~= "upgrades" then
+		return
+	end
+	upgradesSeen = true
+	placeUiArrow(false)
+	task.spawn(function()
+		local r = Ctx.remote("GuideSeen")
+		if r and r:IsA("RemoteEvent") then
+			r:FireServer("upgrades")
+		elseif r and r:IsA("RemoteFunction") then
+			pcall(function()
+				(r :: RemoteFunction):InvokeServer("upgrades")
+			end)
+		end
+	end)
+end
+
+-- Frame step --------------------------------------------------------------------------------------------------------
+local function finish()
+	if done then
+		return
+	end
+	done = true
+	RunService:UnbindFromRenderStep("MBDGuide")
+	local f = folder
+	if f then
+		f:Destroy()
+	end
+	folder = nil
+	local ua = uiArrow
+	if ua then
+		ua:Destroy()
+	end
+	uiArrow = nil
+	uiArrowHolder = nil
+end
+
+local function step(dt: number)
+	local s = Ctx.state
+	local g = Guide.step(s)
+	if g == "done" then
+		finish()
+		return
+	end
+	placeUiArrow(g == "upgrades" and not upgradesSeen)
+	local root = hrp()
+	local tgt = if root then target(s, root) else nil
+	if not root or not tgt then
+		hideAll()
+		return
+	end
+	if not lastTarget or (lastTarget - tgt).Magnitude > 0.5 then
+		lastTarget = tgt
+		table.clear(points)
+		pathAt = 0
 	end
 	local now = os.clock()
 	if now - pathAt > 0.8 then
 		pathAt = now
 		if #points < 2 then
-			straight(root.Position - Vector3.new(0, 2.8, 0), Vector3.new(target.X, root.Position.Y - 2.8, target.Z))
+			straight(root.Position - Vector3.new(0, 2.8, 0), Vector3.new(tgt.X, root.Position.Y - 2.8, tgt.Z))
 		end
-		recompute(root.Position, target)
+		recompute(root.Position, tgt)
 	end
 	-- start the path at the character (the first waypoint lags while walking)
 	if #points >= 1 then
@@ -179,6 +396,7 @@ local function step(dt: number)
 	phase = (phase + dt * SPEED) % SPACING
 	table.clear(moveParts)
 	table.clear(moveCFs)
+	shown = true
 	local pulse = 0.15 + 0.15 * math.sin(now * 6)
 	for i = 1, MAX do
 		local d = 3 + (i - 1) * SPACING + phase
@@ -197,7 +415,7 @@ local function step(dt: number)
 			table.insert(moveCFs, base * LEFT)
 			table.insert(moveParts, r)
 			table.insert(moveCFs, base * RIGHT)
-			-- fade in near you, fade out near the Pile
+			-- fade in near you, fade out near the target
 			local fade = math.clamp(math.min((d - 3) / 6, (stopAt - d) / 6), 0, 1)
 			local t = 1 - (1 - pulse) * fade
 			l.Transparency = t
@@ -213,22 +431,20 @@ local function step(dt: number)
 end
 
 function Guide.Start()
+	Ctx.on("UpgradesOpened", markUpgradesSeen)
 	task.spawn(function()
-		-- wait for the first GameState to know whether this player has ever picked up a ball
+		-- wait for the first GameState to know where this player is in the chain
 		local t0 = os.clock()
 		while Ctx.state == nil and os.clock() - t0 < 30 do
 			task.wait(0.25)
 		end
-		if newPlayer() ~= true or done then
+		local g = Guide.step(nil)
+		if g == nil or g == "done" or done then
 			return
 		end
 		build()
+		buildUiArrow()
 		RunService:BindToRenderStep("MBDGuide", Enum.RenderPriority.Camera.Value + 5, step)
-		Ctx.on("State", function()
-			if not done and newPlayer() == false then
-				finish()
-			end
-		end)
 	end)
 end
 

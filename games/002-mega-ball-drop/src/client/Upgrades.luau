@@ -31,7 +31,6 @@ local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinP
 type Row = { frame: Frame, level: TextLabel, desc: TextLabel, cost: TextLabel, buy: TextButton, max: TextButton, stopPulse: (() -> ())?, stopMax: (() -> ())? }
 
 local modal: any = nil
-local highlightMax = false -- trip 2's jackpot: "Spend your jackpot! Try BUY MAX!"
 local rows: { [string]: Row } = {}
 
 local function balance(): number
@@ -84,9 +83,6 @@ local function refresh()
 		r.max.Visible = maxLevels >= 2
 		if maxLevels >= 2 then
 			r.max.Text = Content.Buttons.BuyMax .. " +" .. maxLevels
-			if highlightMax then
-				r.stopMax = HudKit.pulse(r.max, Theme.Colors.Flash)
-			end
 		end
 		if type(cost) ~= "number" then
 			r.cost.Text = ""
@@ -120,12 +116,17 @@ end
 
 local busy = false
 local function buy(id: string, count: number?)
-	if busy then
-		return
-	end
 	local s = Ctx.state
 	local cost = s and s.costs and s.costs[id]
 	if type(cost) ~= "number" then
+		return
+	end
+	-- Owner patch 4: EVERY click on an unaffordable upgrade goes to the can't-afford flow (no in-flight guard first)
+	if cost > balance() then
+		Ctx.emit("CantAfford", "upgrade:" .. id)
+		return
+	end
+	if busy then
 		return
 	end
 	busy = true
@@ -139,9 +140,6 @@ local function buy(id: string, count: number?)
 		end
 		busy = false
 		if ok and type(res) == "table" and res.ok then
-			if (count or 1) > 1 then
-				highlightMax = false
-			end
 			local words = Content.Upgrades[NAMES[id]]
 			Feedback.toast(FallMath.fill(Content.Upgrades.Bought, words.Name), "good")
 			Audio.play("Buy", 1, 0.7)
@@ -225,13 +223,11 @@ function Upgrades.open()
 	end
 	refresh()
 	modal.open()
+	Ctx.emit("UpgradesOpened") -- the guide chain's "upgrades" step (Guide -> GuideSeen)
 end
 
 function Upgrades.Start()
 	Ctx.on("OpenUpgrades", Upgrades.open)
-	Ctx.on("HighlightBuyMax", function(on: boolean)
-		highlightMax = on
-	end)
 	Ctx.on("State", function()
 		if modal and modal.isOpen() then
 			refresh()

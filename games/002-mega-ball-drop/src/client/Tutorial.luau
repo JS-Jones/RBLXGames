@@ -6,8 +6,11 @@
 	or GateCap s after you first press DROP; it ends when your first ball appears. A GameEvent Tutorial { step, gate?,
 	wait? } overrides it if the server sends those fields. Trip 3+: one-time hints by stats.drops (3: pour on a ring,
 	5: train while you rest) and "Abilities are in the SHOP!" the first time you can afford Ring Slow.
-	tutorial 0 = trip 1 next, 1 = trip 2 next, 2 = done. After it the objective becomes the next goal (an affordable
-	upgrade, the next floor's Speed, then the cheapest upgrade).
+	tutorial 0 = trip 1 next, 1 = trip 2 next, 2 = done. Patch 4: GameState.guide continues the chain (train Strength
+	to 5 -> the Pile again -> open UPGRADES -> Supersize while affordable -> done) with the same overhead signs (Train
+	over the Lift row, Supersize over the pad) and objective text; Guide draws the ground chevrons and the UPGRADES
+	arrow. After it the objective becomes the next goal (an affordable upgrade, the next floor's Speed, then the
+	cheapest upgrade). The "Spend your jackpot! Try BUY MAX!" prompt is gone (owner patch 4).
 
 	Tutorial.Start()
 	Gate semantics used: wait == true -> "WAIT..."; wait == false and gate == true -> "NOW!"; otherwise the normal
@@ -34,6 +37,7 @@ local Format = Ctx.Format
 local KitContent = Format.content(Content.Kit)
 local LocalPlayer = Players.LocalPlayer
 local O = Content.Onboarding
+local G = Content.Guide or {} -- patch 4: the guide chain's words
 
 local Tutorial = {}
 
@@ -43,6 +47,7 @@ local firstBall = false -- your first ball of this trip appeared: the gate is ov
 local arrows: { [string]: { part: BasePart, gui: BillboardGui, label: TextLabel } } = {}
 local tipsShown: { [string]: boolean } = {}
 local introOpen = false
+local sawGuide = false -- this session saw a guide step before "done" (the one-time "You're a pro now!")
 
 local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
 local DONE = 2
@@ -200,19 +205,6 @@ local function nextGoal(s: any): string?
 	return KitContent.NextGoal.Play
 end
 
-local function upgradable(s: any): boolean
-	if type(s.costs) ~= "table" then
-		return false
-	end
-	local coins = num("KitCoins")
-	for _, c in s.costs do
-		if type(c) == "number" and c <= coins then
-			return true
-		end
-	end
-	return false
-end
-
 -- The server's gate rule, predicted: the rail within GateLane of Golden's x when a ball poured now arrives there;
 -- trip 2 also waits for a free cup; GateCap s after the first press it opens anyway.
 local function gateOpen(tut: number): boolean
@@ -286,31 +278,61 @@ local function update()
 		showArrow(nil)
 		return
 	end
-	-- Objective + arrows
+	-- Objective + arrows. Patch 4: the saved guide chain (GameState.guide) leads after the first drop:
+	-- train Strength -> the Pile again -> open UPGRADES -> Supersize (only while affordable) -> done.
 	local text: string? = nil
 	local color = Theme.Colors.Flash
 	local arrow: string? = nil
-	if tut < DONE then
+	local g = if type(s.guide) == "string" then s.guide else nil
+	local guided = g ~= nil and g ~= "done" and g ~= "pile" and not (g == "supersize" and s.supersizeReady ~= true)
+	if g ~= nil and g ~= "done" then
+		sawGuide = true
+	elseif g == "done" and sawGuide and not tipsShown.guideDone then
+		tipsShown.guideDone = true
+		Feedback.toast(G.Done or "", "gold", 3)
+	end
+	if tut < DONE or guided then
 		if deck > 0 and carry > 0 then
 			text = if gate.wait then O.PourOnRing else O.HoldDrop
 			color = Theme.Colors.Gold
 		elseif carry > 0 then
 			text = O.ClimbLow
-			arrow = "Deck"
-		elseif tut >= 1 and s.upgrades and s.upgrades.ballValue == 1 and type(s.costs) == "table" and type(s.costs.ballValue) == "number" and num("KitCoins") >= s.costs.ballValue then
+			arrow = if tut < DONE or g == "pile2" then "Deck" else nil
+		elseif g == "train" then
+			local lv = if type(s.strength) == "table" then tonumber(s.strength.level) or 1 else 1
+			local need = Ctx.cfg("Tutorial.GuideStrength", 5)
+			local prog = if G.TrainProgress then string.format(G.TrainProgress, math.min(lv, need)) else ""
+			text = (G.Train or "") .. "  " .. prog
+			color = (Theme.Stats and Theme.Stats.Strength) or Theme.Colors.Pink
+			arrow = if LocalPlayer:GetAttribute("Station") then nil else "Train"
+			local tr = arrows.Train
+			if tr then
+				tr.label.Text = (G.Train or "") .. "\n" .. prog
+			end
+		elseif g == "upgrades" then
+			text = G.Upgrades -- Guide draws the on-screen arrow at UPGRADES
+			color = Theme.Colors.Gold
+		elseif g == "supersize" then
+			text = G.Supersize
+			color = Theme.Colors.Gold
+			arrow = "Supersize"
+		elseif g == nil and tut >= 1 and s.upgrades and s.upgrades.ballValue == 1 and type(s.costs) == "table" and type(s.costs.ballValue) == "number" and num("KitCoins") >= s.costs.ballValue then
 			text = O.BuyFirst
 			color = Theme.Colors.Gold
 			arrow = "Booth"
+		elseif g == "pile2" then
+			text = G.Pile2
+			arrow = "Pile"
 		else
 			text = O.GrabBall
 			arrow = "Pile"
 		end
+		local pa = arrows.Pile
+		if pa then
+			pa.label.Text = if g == "pile2" then (G.Pile2 or O.GrabBall) else O.GrabBall
+		end
 	else
-		local jackpots = s.stats and tonumber(s.stats.jackpots) or 0
-		if jackpots >= 1 and not tipsShown.spent and upgradable(s) then
-			text = O.SpendJackpotMax
-			color = Theme.Colors.Gold
-		elseif deck > 0 and not tipsShown.pourOnRing then
+		if deck > 0 and not tipsShown.pourOnRing then
 			text = O.PourOnRing
 		else
 			text = nextGoal(s)
@@ -418,6 +440,26 @@ function Tutorial.Start()
 		booth.part.Position = boothPos() + Vector3.new(0, 14, 0)
 	end)
 	booth.part.Position = boothPos() + Vector3.new(0, 14, 0)
+	-- Patch 4 guide chain signs: over the Strength stations (the Lift row's centre) and the Supersize pad
+	local train = makeArrow("Train", G.Train or "", (Theme.Stats and Theme.Stats.Strength) or Theme.Colors.Pink)
+	local lifts = Vector3.zero
+	local nLift = 0
+	for _, st in (Ctx.Layout.Stations or {}) :: { any } do
+		if type(st) == "table" and st.kind == "Lift" and typeof(st.pos) == "Vector3" then
+			lifts += st.pos
+			nLift += 1
+		end
+	end
+	train.part.Position = if nLift > 0 then lifts / nLift + Vector3.new(0, 14, 0) else Vector3.new(0, -500, 0)
+	local ss = makeArrow("Supersize", G.Supersize or "", Theme.Colors.Gold)
+	ss.part.Position = Vector3.new(0, -500, 0)
+	task.spawn(function()
+		local world = workspace:WaitForChild("World", 60)
+		local pad = world and world:WaitForChild("SupersizePad", 60)
+		if pad and pad:IsA("BasePart") then
+			ss.part.Position = pad.Position + Vector3.new(0, 24, 0)
+		end
+	end)
 
 	Ctx.on("GE:Tutorial", function(p: any)
 		if type(p) ~= "table" then
@@ -455,19 +497,16 @@ function Tutorial.Start()
 			firstBall = true
 		end
 	end)
-	-- Trip 2's jackpot: open the upgrades with BUY MAX highlighted the first time you visit the booth.
-	Ctx.on("GE:Slam", function(p: any)
-		local s = Ctx.state
-		if type(p) == "table" and p.jackpot and type(s) == "table" and (s.stats and tonumber(s.stats.jackpots) or 0) <= 1 then
-			tipsShown.spent = false
-			Ctx.emit("HighlightBuyMax", true)
-			task.delay(2.5, function()
-				Feedback.toast(O.SpendJackpotMax, "gold", 4)
-			end)
-		end
-	end)
 	Ctx.on("ObjectiveTap", function()
 		local s = Ctx.state
+		local g = type(s) == "table" and s.guide or nil
+		if g == "upgrades" then
+			Ctx.emit("OpenUpgrades") -- patch 4: tapping "Open UPGRADES!" does it
+			return
+		elseif g == "supersize" and s.supersizeReady == true then
+			Ctx.emit("OpenSupersize")
+			return
+		end
 		local tut = type(s) == "table" and tonumber(s.tutorial) or 0
 		if tut < DONE then
 			return
@@ -479,9 +518,6 @@ function Tutorial.Start()
 		elseif goalAction == "supersize" then
 			Ctx.emit("OpenSupersize")
 		end
-	end)
-	Ctx.on("OpenUpgrades", function()
-		tipsShown.spent = true
 	end)
 	LocalPlayer:GetAttributeChangedSignal("Deck"):Connect(function()
 		if num("Deck") == 0 then
