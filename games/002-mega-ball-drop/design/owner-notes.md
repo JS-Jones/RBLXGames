@@ -231,3 +231,7 @@ Let's also just completely get rid of the text underneath the hype meter after t
 Let's move the serve event ui countdown to be underneath the upgrade and shop Ui
 Can we get rid of the starter bundle ui button for just small screens also. It takes up a bit of space"
 → (1) The bin-value column (800…10) shown during a drop is removed. (2) Arriving on a deck zooms the camera out automatically; the existing drop camera (move and zoom while your balls fall) is unchanged; the normal zoom comes back when they slide or go down. (3) Small screens: the height map has no floor names and sits further right. (4) All HUD pushed closer to the screen edges. (5) The objective line under the HYPE meter is hidden after the tutorial (guide "done"). (6) The server-event countdown pill goes under UPGRADES/SHOP. (7) Small screens: no STARTER BUNDLE button (the offer stays in the STORE).
+
+## Owner playtest, 2026-12-13 on v111 (verbatim)
+"revert the scale to the last iteration, reset data stores, get rid of this floating text 1.3/5m"
+→ (1) HUD sizes go back to patch 4 (dcb5c40); the other patch 5 changes stay. (2) Player data is reset through fresh v4 stores (MegaBallDrop_v4, MBD_BestDrop_v4, MBD_Tickets_v4, MBD_Supersize_v4, MBD_Invites_v4); receipts stay on MBD_Receipts_v1. (3) The world billboard over the Supersize Pad is removed; the panel keeps the count.

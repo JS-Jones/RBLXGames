@@ -301,14 +301,14 @@ Config.Invite = {
 	Stay = 600,
 	Window = 86400,
 	DailyCap = 10,
-	Store = "MBD_Invites_v3",
+	Store = "MBD_Invites_v4",
 	Topic = "MBD_Invite",
 	Names = 5,
 }
 
 -- Extra all-time boards (Game/Boards; Best Drop is the kit's Score top)
 -- owner 2026-12-12: the Highest Floor board is replaced by a Tickets board (current balance, int64-clamped)
-Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Tickets = "MBD_Tickets_v3", Supersize = "MBD_Supersize_v3" }
+Config.Boards = { Size = 10, Refresh = 60, WriteEvery = 60, Tickets = "MBD_Tickets_v4", Supersize = "MBD_Supersize_v4" }
 
 Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever = 30, Spark = 0.25 }
 
