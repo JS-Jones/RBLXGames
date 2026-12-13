@@ -40,7 +40,7 @@ end
 test("rev 9 numbers: floor costs, Supersize base, jackpot Per/Cap, home ring", function()
 	expect(Config.Floors[2].Cost == 3e3 and Config.Floors[5].Cost == 15e6 and Config.Floors[10].Cost == 100e12, "floor costs")
 	expect(Config.LegacyFloorSpeed[4] == 12 and Config.LegacyFloorSpeed[6] == 25, "legacy speeds (migration)")
-	expect(Config.Supersize.Base == 1e6 and Formula.supersizeCost(0) == 1e6, "supersize base (patch 5, owner: 1M)")
+	expect(Config.Supersize.Base == 500e3 and Formula.supersizeCost(0) == 500e3, "supersize base (owner: 500K)")
 	expect(Config.Jackpot.Per == 0.005 and Config.Jackpot.Cap == 0.06 and Config.Jackpot.CapBoosted == 0.12, "jackpot")
 	expect(math.abs(Formula.jackpotP(6) - 0.03) < 1e-12 and Formula.jackpotP(20) == 0.06 and Formula.jackpotP(20, 2) == 0.12, "jackpotP")
 	expect(Formula.ringCount(0, false) == 0 and Formula.ringCount(2, false) == 2 and Formula.ringCount(2, true) == 4, "ringCount (home = 3)")

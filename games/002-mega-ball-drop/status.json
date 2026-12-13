@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T18:05Z",
-  "lastGoodVersion": 128,
+  "updated": "2026-12-13T19:12Z",
+  "lastGoodVersion": 130,
   "published": 65,
-  "now": "Saved v128 on slot 2 (live still v65): promo cards every 3-5 min; after a Supersize the Starter Bundle at 30 s and Flying Carpet at 2.5 min. Tests 50/85/90 + probe 30/30.",
-  "next": "Owner playtest of v128."
+  "now": "Saved v130 on slot 2 (live still v65): first Supersize 500K (bot: 2.5-3.9 min). New store description in game.json (not applied to the page yet; awaiting owner OK).",
+  "next": "Owner playtest; owner OK to push the new description to the store page."
 }

@@ -13,3 +13,4 @@
 - 2026-12-13 17:49Z v123 was a stale build (publish.py uploads the last build; check.sh had not re-run after the store bump). Rebuilt -> Saved v125, contents verified on Roblox.
 - 2026-12-13 18:03Z Owner: carrying -> stations / Supersize drop the stack. Tests 16,17,28,60,75 on slot 5 37/37; Saved v127 on slot 2, 16/17 + content probe rerun.
 - 2026-12-13 18:05Z Owner: more frequent promo cards, a post-Supersize Starter Bundle + Carpet. Saved v128.
+- 2026-12-13 19:12Z Owner: first Supersize 500K. Saved v130; tests 17,18,28,29,75,80 36/36 (bot 1st Supersize 2.5/3.5/3.9/4.5 min).

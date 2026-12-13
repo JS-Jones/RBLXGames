@@ -17,7 +17,7 @@ local function fmt(v: number?): string
 end
 
 for _, seed in { 21, 9 } do
-	test(("guided first run (seed %d): first Supersize in 2.5-10 min (owner: 1M cost, faster Strength 4-5)"):format(seed), function()
+	test(("guided first run (seed %d): first Supersize in 2-10 min (owner: 500K cost, faster Strength 4-5)"):format(seed), function()
 		local r = T.session({ minutes = 14, seed = seed, walk = "anchors", guide = true, wallMax = 120 })
 		local g = r.guideAt
 		print(("patch4 pacing seed %d (Base %g): %.1f sim min in %.1f s wall%s | F2 %s F3 %s F4 %s F5 %s | train %s min (%d s) pile2 %s upgrades %s supersize %s | 1st Supersize %s min | %d upgrade levels, max gap %.0f s")
@@ -25,7 +25,7 @@ for _, seed in { 21, 9 } do
 				fmt(r.unlockAt[2]), fmt(r.unlockAt[3]), fmt(r.unlockAt[4]), fmt(r.unlockAt[5]),
 				fmt(g.train), r.trainSec, fmt(g.pile2), fmt(g.upgrades), fmt(g.supersize), fmt(r.supersizeAt), #r.upgradeAt, r.newEvery))
 		expect(not r.truncated, "bot truncated")
-		expect(r.supersizeAt ~= nil and r.supersizeAt >= 2.5 and r.supersizeAt <= 10, "first Supersize " .. fmt(r.supersizeAt))
+		expect(r.supersizeAt ~= nil and r.supersizeAt >= 2 and r.supersizeAt <= 10, "first Supersize " .. fmt(r.supersizeAt))
 		noErrors()
 	end)
 end

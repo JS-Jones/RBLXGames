@@ -318,7 +318,7 @@ Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever 
 -- patch 4 owner override (2026-12-13): the first Supersize in 5-10 min for a new player who follows the guide chain
 -- (training Strength to 5 included), on the patch-4 upgrade prices. Pacing bot (tests/29, o.guide, 13 sim min):
 -- Base 1e6 -> 6.0, 2e6 -> 7.6 / 6.3 / 8.2 (seeds 21 / 9 / 5), 3e6 -> 9.1 / 6.8 / 8.2, 5e6 -> 9.1 (seed 21). Later tiers x5.
-Config.Supersize = { Base = 1e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+Config.Supersize = { Base = 500e3, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
