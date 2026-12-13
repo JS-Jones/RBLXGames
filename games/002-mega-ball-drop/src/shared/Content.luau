@@ -608,4 +608,29 @@ Content.Store = {
 		.. "and team up for FEVER and server events. Can you reach the top?",
 }
 
+-- patch 4 (owner 2026-12-13): the guided chain after drop 1, and the 10-min pass promo (Producer glue)
+Content.Guide = {
+	Train = "Train STRENGTH to 5!",
+	TrainProgress = "Strength %d / 5",
+	Pile2 = "Grab more Mega Balls!",
+	Upgrades = "Open UPGRADES!",
+	Supersize = "You can SUPERSIZE!",
+	Done = "You're a pro now!",
+}
+
+Content.Promo = {
+	Title = "LIMITED PICK",
+	BuyNow = "BUY NOW",
+	Close = "X",
+	Passes = {
+		FlyingCarpet = { name = "Flying Carpet", desc = "Fly straight to any floor you own, from anywhere!" },
+		DoubleTickets = { name = "x2 Tickets", desc = "Double every Ticket you win, forever." },
+		DoubleBalls = { name = "x2 Balls", desc = "Carry twice the Mega Balls on every trip." },
+		SpeedCoil = { name = "Speed Coil", desc = "Zoom around the plaza at top speed." },
+		JumpCoil = { name = "Jump Coil", desc = "Leap up the stairs in giant bounds." },
+		Vip = { name = "VIP", desc = "+10% Tickets, a VIP tag and a gold name." },
+		AllFloors = { name = "All Floors", desc = "Unlock all 10 floors right now." },
+	},
+}
+
 return Content
