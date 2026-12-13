@@ -181,7 +181,8 @@ local function serverGoal(s: any): string?
 	return nil
 end
 
-local function nextGoal(s: any): string?
+-- unused since owner 2026-12-13 (tutorial text only); kept for the GOALS panel if it ever needs it
+local function _nextGoal(s: any): string?
 	local fromServer = serverGoal(s)
 	if fromServer then
 		return fromServer
@@ -347,12 +348,18 @@ local function update()
 			pa.label.Text = if g == "pile2" then (G.Pile2 or O.GrabBall) else O.GrabBall
 		end
 	else
-		if g == "done" then
-			text = nil -- owner patch 5: after the tutorial the line under the HYPE meter is gone for good
-		elseif deck > 0 and not tipsShown.pourOnRing then
+		-- owner 2026-12-13: the line under the HYPE meter shows ONLY tutorial text (no "Buy Ball Value 9" style next
+		-- goals). While the last step waits for the Supersize money it shows that progress; otherwise it is empty.
+		if g == "supersize" then
+			local cost = tonumber(s.supersizeCost)
+			text = if cost and cost > 0
+				then FallMath.fill(Content.NextGoal.Supersize, { Format.short(math.min(num("KitCoins"), cost)), Format.short(cost) })
+				else G.Supersize
+			color = Theme.Colors.Gold
+		elseif g == nil and deck > 0 and not tipsShown.pourOnRing then
 			text = O.PourOnRing
 		else
-			text = nextGoal(s)
+			text = nil
 		end
 		local drops = s.stats and tonumber(s.stats.drops) or 0
 		if drops >= 3 and drops < 5 and deck > 0 then

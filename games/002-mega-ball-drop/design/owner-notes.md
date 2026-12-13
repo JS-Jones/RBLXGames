@@ -249,3 +249,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "Can you make an animation from the weight lifting, Treadmil and going down slides."
 → Code-driven (Motor6D) character animations, seen by every player: the Lift station (a real lift with a barbell that moves with the hands), the treadmill (a proper run plus a moving belt) and riding the slide (a seated, arms-up ride that leans into the turns). No uploads needed.
+
+## Owner request, 2026-12-13 (verbatim)
+"IM still seeing the test under the hype meeter say stuff like buy ball value 9 or buy bin space. I dont want any of that. only what was in the tutorial"
+→ The objective line under HYPE shows only tutorial text: the trip 1-2 steps, train, pile2, upgrades, and during the Supersize step "SUPERSIZE: x / 1M Tickets". There are no next-goal suggestions at any time.
