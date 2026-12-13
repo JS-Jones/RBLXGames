@@ -1,13 +1,15 @@
 --!strict
 --[[
-	Fall/Tally: the live tally (top centre, rolls like a ticket counter), the hits ticker under it, and the
-	combo ladder on the left edge (rungs 10, 25, 50, 100, 200, 400, 800).
+	Fall/Tally: the live tally (top centre, rolls like a ticket counter) and the hits ticker under it.
+	Owner patch 5: the combo ladder column (10, 25 ... 800) is gone ("doesn't really add anything"); reaching a rung
+	only tints and pops the tally. Phones: the tally is smaller and sits under the Tickets / Hype / objective stack
+	(HudLayout's objective slot) instead of on top of Tickets.
 
 	Tally.Start()
 	Tally.show()                    Tally.hide(delay?)
 	Tally.set(value)                the target value; the label rolls toward it
 	Tally.hits(n)                   the ticker ("x37 HITS")
-	Tally.light(rung)               light a rung (index into FallMath.Rungs), with a pop
+	Tally.light(rung)               a combo rung reached (index into FallMath.Rungs): tint + pop the tally
 	Tally.slam(total, target: GuiObject?, onArrive: () -> (), lines: { string }?)   fly to centre (1.6 -> 1), then burst
 	                                tickets into target; `lines` (review F5: rings threaded, HOME x3 balls) under the total
 	Tally.label: TextLabel?
@@ -21,6 +23,8 @@ local Debris = game:GetService("Debris")
 local Ctx = require(script.Parent.Parent.Ctx)
 local FallMath = require(script.Parent.Parent.FallMath)
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
+local HudLayout = require(script.Parent.Parent.HudLayout)
+local GuiService = game:GetService("GuiService")
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -36,8 +40,6 @@ local label: TextLabel? = nil
 local linesLabel: TextLabel? = nil
 local scaleObj: UIScale? = nil
 local ticker: TextLabel? = nil
-local ladder: Frame? = nil
-local rungs: { Frame } = {}
 local shown = 0
 local target = 0
 local visible = false
@@ -68,6 +70,36 @@ local function text(parent: Instance, t: string, size: number, color: Color3?): 
 	c.Parent = l
 	l.Parent = parent
 	return l
+end
+
+-- Phones (owner patch 5): a smaller tally under the Tickets / Hype stack (under the objective while it shows), so
+-- "+2.7K" and "x50 HITS" never cover Tickets, the stats or the objective. Bigger screens: the classic top centre.
+local function place(h: Frame, l: TextLabel)
+	local L = HudLayout.current()
+	local t = ticker
+	local o = L and L.small and L.rects.objective
+	if L and o then
+		local inset = GuiService:GetGuiInset().Y -- this ScreenGui ignores the top-bar inset; HudLayout's rects don't
+		local f = Ctx.objectiveFrame
+		local y = o.y + (if f and f.Visible then o.h + 2 else 0)
+		h.AnchorPoint = Vector2.new(0.5, 0)
+		h.Position = UDim2.fromOffset(L.w / 2, inset + y)
+		h.Size = UDim2.fromOffset(math.max(200, o.w), 54)
+		l.Size = UDim2.new(1, 0, 0, 36)
+		if t then
+			t.Position = UDim2.fromOffset(0, 36)
+			t.Size = UDim2.new(1, 0, 0, 18)
+		end
+	else
+		h.AnchorPoint = Vector2.new(0.5, 0)
+		h.Position = UDim2.fromScale(0.5, 0.16)
+		h.Size = UDim2.new(0.5, 0, 0, 96)
+		l.Size = UDim2.new(1, 0, 0, 70)
+		if t then
+			t.Position = UDim2.new(0, 0, 0, 70)
+			t.Size = UDim2.new(1, 0, 0, 26)
+		end
+	end
 end
 
 function Tally.Start()
@@ -101,36 +133,6 @@ function Tally.Start()
 	t.Position = UDim2.new(0, 0, 0, 70)
 	t.Size = UDim2.new(1, 0, 0, 26)
 	ticker = t
-
-	local lad = Instance.new("Frame")
-	lad.Name = "ComboLadder"
-	lad.BackgroundTransparency = 1
-	lad.AnchorPoint = Vector2.new(0, 0.5)
-	lad.Position = UDim2.new(0, 10, 0.46, 0)
-	lad.Size = UDim2.new(0, 66, 0.36, 0)
-	lad.Visible = false
-	lad.Parent = g
-	ladder = lad
-	local list = HudKit.list(lad, 4)
-	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	local n = #FallMath.Rungs
-	for i = 1, n do
-		local r = Instance.new("Frame")
-		r.Name = "Rung" .. i
-		r.LayoutOrder = n - i
-		r.Size = UDim2.new(1, 0, 1 / n, -4)
-		r.BackgroundColor3 = UI.PanelColor
-		r.BackgroundTransparency = 0.25
-		HudKit.corner(r, 8)
-		local s = HudKit.stroke(r, rungColor(i), 2, 0.6)
-		s.Name = "Glow"
-		local lab = text(r, tostring(FallMath.Rungs[i]), 22, Theme.Colors.TextDim)
-		lab.Size = UDim2.fromScale(1, 1)
-		lab.Name = "Num"
-		r.Parent = lad
-		rungs[i] = r
-	end
 
 	RunService.RenderStepped:Connect(function(dt)
 		if not visible then
@@ -166,7 +168,7 @@ function Tally.show()
 	end
 	if h and l then
 		h.Visible = true
-		h.Position = UDim2.fromScale(0.5, 0.16)
+		place(h, l)
 		l.Text = FallMath.fill(Content.Hud.Tally, "0")
 		l.TextColor3 = Theme.Colors.Gold
 	end
@@ -175,22 +177,6 @@ function Tally.show()
 	end
 	if ticker then
 		ticker.Text = ""
-	end
-	local lad = ladder
-	if lad then
-		lad.Visible = true
-	end
-	for i, r in rungs do
-		r.BackgroundColor3 = UI.PanelColor
-		local g = r:FindFirstChild("Glow") :: UIStroke?
-		if g then
-			g.Transparency = 0.6
-			g.Color = rungColor(i)
-		end
-		local num = r:FindFirstChild("Num") :: TextLabel?
-		if num then
-			num.TextColor3 = Theme.Colors.TextDim
-		end
 	end
 end
 
@@ -206,31 +192,10 @@ function Tally.hits(n: number)
 end
 
 function Tally.light(i: number)
-	local r = rungs[i]
-	if not r then
-		return
-	end
-	local c = rungColor(i)
-	r.BackgroundColor3 = c
-	local g = r:FindFirstChild("Glow") :: UIStroke?
-	if g then
-		g.Color = Theme.Colors.Flash
-		g.Transparency = 0
-	end
-	local num = r:FindFirstChild("Num") :: TextLabel?
-	if num then
-		num.TextColor3 = UI.TextStroke
-	end
-	HudKit.pop(r, 1.35)
 	local l = label
 	if l then
-		l.TextColor3 = c:Lerp(Theme.Colors.Gold, 0.3)
+		l.TextColor3 = rungColor(i):Lerp(Theme.Colors.Gold, 0.3)
 		HudKit.pop(l, 1.15)
-	end
-	local g2 = gui
-	if g2 then
-		local ap = r.AbsolutePosition + r.AbsoluteSize / 2
-		HudKit.floatScreen(g2, Vector2.new(ap.X + 80, ap.Y), FallMath.fill(Content.Hud.Combo, FallMath.Rungs[i]), c, 30)
 	end
 end
 
@@ -244,9 +209,6 @@ function Tally.hide(delay: number?)
 		visible = false
 		if holder then
 			holder.Visible = false
-		end
-		if ladder then
-			ladder.Visible = false
 		end
 	end)
 end
@@ -341,10 +303,6 @@ function Tally.slam(total: number, targetGui: GuiObject?, onArrive: () -> (), li
 	if sc then
 		sc.Scale = 1.6
 		TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	end
-	local lad = ladder
-	if lad then
-		lad.Visible = false
 	end
 	task.delay(0.35, function()
 		local p = l.AbsolutePosition + l.AbsoluteSize / 2

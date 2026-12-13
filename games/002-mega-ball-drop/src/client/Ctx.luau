@@ -132,6 +132,7 @@ function Ctx.remote(name: string): Instance?
 end
 
 Ctx.state = nil :: any
+Ctx.objectiveFrame = nil :: any -- Hud's objective line (patch 5: Fall/Tally places itself under it on phones)
 Ctx.kit = nil :: any -- the kit panels' context (App sets it: client, theme, content, fx, sound)
 
 function Ctx.reducedMotion(): boolean

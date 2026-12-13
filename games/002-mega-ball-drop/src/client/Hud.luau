@@ -590,6 +590,7 @@ function Hud.Start()
 	tap.Parent = of
 	of.Parent = gui
 	objectiveFrame = of
+	Ctx.objectiveFrame = of -- Fall/Tally sits under it on phones while it shows (patch 5)
 	HudLayout.bind(of, "objective")
 
 	buildStats(gui)
