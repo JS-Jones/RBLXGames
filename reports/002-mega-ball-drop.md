@@ -107,3 +107,25 @@ The owner asked for Saved uploads only. The live Published version is still **v6
 - **Plaza:** the layout matches the owner's model 132075481274623 and screenshots, with all purchase anchors moved.
 - **Tests:** 151/151 real-server tests, run per file.
 - **Accepted:** the aim ratio is measured on a 16-ball pour (mean ≥ 1.28).
+
+## Update: patch 4, owner's last-minute changes (2026-12-13)
+Saved **v108** on slot 2. The live Published version is still v65 (owner: Saved only). Save branch: `save/002-v108`.
+- **Tutorial chain:** drop 1 → ground arrows to Strength training (sign "Strength N / 5") → arrows to the Pile for drop 2 → an on-screen arrow at UPGRADES until the menu opens → once affordable, arrows to the Supersize pad → done ("You're a pro now!"). Saved per player.
+- **First Supersize:** Supersize.Base 1.8e9 → 2e6 (×5 per tier). Measured by the pacing bot following the tutorial: 6.3 / 7.6 / 8.2 min.
+- **Rewards ×0.25:** daily streak and challenges, Goals milestones, and quest top-ups (`Config.RewardCut`). Invites and packs are unchanged.
+- **Prices raised:**
+  - Upgrades: ×5-10 at level 1, over ×100 at high levels.
+  - Skins: up to 5e13 (Black Hole).
+  - Trails: up to 1e12.
+  - Abilities: 50K to 5e10.
+  - Floors are unchanged.
+- **Can't afford:** the Robux pack prompt fires on every click on an unaffordable upgrade, floor, skin, trail, ability or Supersize. The only exceptions are while your own balls are falling and the remote's 2/s rate limit.
+- **Phone HUD:** smaller, with DAILY/GOALS/STARTER in a row under STORE/INVITE, the right column kept out of the centre and no hover effects on touch/small screens. The overlap and centre-clear test covers 667x375, 740x360, 800x360, 844x390, 896x414 and 932x430.
+- **"Spend your jackpot! Try BUY MAX!"** is removed. The objective bar has no background and hides when it's empty.
+- **Pass promo:** a card slides down after every 10 min of non-dropping time: Flying Carpet first, then random unowned passes, with the description, R$ price, BUY NOW and X; it auto-hides after 15 s.
+- **Tests:**
+  - Full suite on v107: 162/165. The 3 failures were the new phone cases run against the pre-fix layout.
+  - Test 90 on v108: 15/15.
+  - check.sh: 0 errors, 0 warnings.
+- **Not verified:** none of the client UI (the guide arrows, promo card, phone layout) has run on a real device; it can't run headless.
+- **Side effect:** with higher prices and no Supersize, floor 7 isn't reached in 60 min. With Supersize it's about 50 min. I accepted that as "late game".
