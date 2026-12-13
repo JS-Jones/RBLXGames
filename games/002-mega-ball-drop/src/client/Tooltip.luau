@@ -3,9 +3,11 @@
 	Tooltip (client): hover (PC) and tap (mobile) descriptions that STAY until the pointer leaves or the player taps
 	somewhere else (owner playtest #2: "the descriptions fade away too fast").
 
-	Tooltip.attach(target, get)    get(): (title: string?, body: string?) is read each time the tip opens, so the text
-	                               always matches the current ability or event. A non-button target gets a transparent
-	                               hit button so taps reach it. Returns a function that removes the hooks.
+	Tooltip.attach(target, get, opts?)  get(): (title: string?, body: string?) is read each time the tip opens, so the
+	                               text always matches the current ability or event. A non-button target gets a
+	                               transparent hit button so taps reach it. Returns a function that removes the hooks.
+	                               opts.tap = false (owner patch 5, the height map): no tip on a tap on touch / small
+	                               screens (Ctx.noHover); only the PC hover opens it.
 	Tooltip.hide()
 ]]
 
@@ -143,11 +145,13 @@ local function show(target: GuiObject, get: Getter, pin: boolean)
 	end)
 end
 
-function Tooltip.attach(target: GuiObject, get: Getter): () -> ()
+function Tooltip.attach(target: GuiObject, get: Getter, opts: { tap: boolean? }?): () -> ()
 	local hit: GuiObject = target
+	local tapOk = not (opts and opts.tap == false)
 	if not target:IsA("GuiButton") then
 		local b = Instance.new("TextButton")
 		b.Name = "TipHit"
+		b.AutoButtonColor = false
 		b.Text = ""
 		b.BackgroundTransparency = 1
 		b.Size = UDim2.fromScale(1, 1)
@@ -167,7 +171,7 @@ function Tooltip.attach(target: GuiObject, get: Getter): () -> ()
 			end
 		end),
 		hit.InputBegan:Connect(function(input: InputObject)
-			if input.UserInputType == Enum.UserInputType.Touch then
+			if input.UserInputType == Enum.UserInputType.Touch and (tapOk or not Ctx.noHover()) then
 				lastTargetTap = os.clock()
 				show(target, get, true)
 			end

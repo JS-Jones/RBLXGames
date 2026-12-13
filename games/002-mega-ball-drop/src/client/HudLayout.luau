@@ -15,12 +15,10 @@
 		Rect = { x, y, w, h }
 		Names: stats store invite daily goals starter tickets hype objective upgrades shop
 		       eventPill eventNext fever chips toggles map mapFoot ability drop dropHint busy
-		       carpet skip skipTip stations   (+ zones thumb, jump when touch; + ladder on phones)
+		       carpet skip skipTip stations   (+ zones thumb, jump when touch; no starter on phones: patch 5)
 		group: "deck" (only on a deck: drop, dropHint, busy) and "ground" (never on a deck: skip, skipTip, stations);
 		       "slot" members (skip, skipTip, stations) are exclusive with each other (slide / station never at once).
 		       The coil toggles and CARPET (directly under them, owner patch 3) are always on screen for owners.
-		       Phones (patch 5): "fall" (ladder: the combo ladder during your own drop) vs "calm" (HudLayout.FallHidden:
-		       the STORE / INVITE / DAILY / GOALS / STARTER rows, hidden while your drop falls).
 	HudLayout.overlaps(L): { string }   every pair that can be on screen together and intersects ("a x b"),
 	                                    including touch-control zones; empty = clean
 	HudLayout.bind(obj, name, apply?)   client only: places obj at the rect (AnchorPoint 0,0) now and whenever its
@@ -31,6 +29,9 @@
 	right column left of the map (event pill, next, FEVER, coil toggles + CARPET, chips + ability) so the screen centre
 	stays clear (tests/90_ui_layout.luau checks the middle 24% x 34% on every phone, 667 px and up). Narrow phones
 	(< 146 px of column) put the effect chips in the top band between the stats and Tickets.
+	Owner patch 5: phones ~17% smaller again (40 px buttons, 128 px Tickets, 82 px UPGRADES / SHOP, 72-76 px DROP),
+	everything closer to the edges, the event pill + next event right under UPGRADES / SHOP (all sizes), no STARTER
+	slot on phones (the offer stays in the STORE) and a name-less phone height map under the pill, above the jump button.
 	Transient overlays (modals, toasts, banners, the floor ribbon, the fall tally, the upsell card, tooltips, the BUY
 	card) are deliberately on top and not part of the check.
 ]]
@@ -50,10 +51,8 @@ export type Layout = {
 local HudLayout = {}
 
 HudLayout.Inset = 58
-HudLayout.PhoneLabelW = 80 -- the height map's floor-name column on phones (HeightMap reads it)
-HudLayout.PhoneTrackW = 60 -- the height map's track on phones
--- Owner patch 5: on phones these hide while your own drop falls (Hud), and Fall/Tally's combo ladder takes their place
-HudLayout.FallHidden = { "store", "invite", "daily", "goals", "starter" }
+HudLayout.PhoneLabelW = 0 -- owner patch 5: no floor names on the phone height map (HeightMap reads it)
+HudLayout.PhoneTrackW = 56 -- the height map's track on phones
 local TRACK_W = 72
 local MAP_GAP = 6
 
@@ -70,9 +69,10 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local r: { [string]: Rect } = {}
 	local group: { [string]: string } = {}
 	local cx = w / 2
+	-- Owner patch 5: everything closer to the screen edges (all devices, mostly phones) and phones ~17% smaller again
 	local M = if small then 5 else 8
-	local edge = if small then 8 else 12
-	local top = if small then 4 else 8
+	local edge = if small then 4 else 6
+	local top = if small then 2 else 4
 
 	-- Touch-control zones (Roblox's TouchGui): the jump button and the thumbstick's resting area
 	if touch then
@@ -85,9 +85,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	end
 	local thumbTop = if r.thumb then r.thumb.y else g
 
-	-- Left block (owner patch 4): stats, then STORE + INVITE, then DAILY + GOALS + STARTER as their own row below.
-	-- Phones: a compact stats panel (one line per stat) so both rows stay above the thumbstick.
-	-- Owner patch 5 ("phone layout can be scaled down some more"): phones ~17% smaller again, touch targets >= 40 px
+	-- Left block (owner patch 4): stats, then STORE + INVITE, then DAILY + GOALS (+ STARTER, not on phones: patch 5)
+	-- as their own row below. Phones: a compact stats panel (one line per stat) so both rows stay above the thumbstick.
 	local bh = if small then 40 else 56
 	local sh = if small then math.max(40, math.min(44, thumbTop - top - 8 - bh - 6 - bh)) else 112
 	r.stats = R(edge, top, if small then 146 else 210, sh)
@@ -98,11 +97,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local yb = ya + bh + M
 	r.daily = R(edge, yb, bw, bh)
 	r.goals = R(edge + bw + M, yb, if small then 58 else 96, bh)
-	r.starter = R(r.goals.x + r.goals.w + M, yb, if small then 96 else 150, bh)
-	-- Owner patch 5: on phones your own drop's combo ladder (Fall/Tally, a 4 + 3 grid) takes the left rows' place while
-	-- they hide (group "fall" vs "calm": never on screen together)
-	if small then
-		r.ladder = R(edge, ya, r.starter.x + r.starter.w - edge, yb + bh - ya)
+	if not small then
+		r.starter = R(r.goals.x + r.goals.w + M, yb, 150, bh)
 	end
 
 	-- Centre top: Tickets and the Hype bar (phones: smaller)
@@ -120,47 +116,47 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	end
 	local cornerBottom = r.shop.y + r.shop.h
 
-	-- The height map: flush to the right edge, centred vertically, as tall as the corner buttons allow
+	-- Owner patch 5: the server-event pill (and the next event under it) right under UPGRADES / SHOP
+	do
+		local pw = if small then r.shop.x + r.shop.w - r.upgrades.x else r.shop.w
+		local ph = if small then 22 else 34
+		local nh = if small then 13 else 22
+		r.eventPill = R(w - edge - pw, cornerBottom + M, pw, ph)
+		r.eventNext = R(w - edge - pw, r.eventPill.y + ph + 2, pw, nh)
+	end
+	local eventBottom = r.eventNext.y + r.eventNext.h
+
+	-- The height map: flush to the right edge, under the event pill. Phones (patch 5): no floor names, so it hugs the
+	-- edge, and it ends above the jump button; bigger screens: centred vertically with the floor names on its left.
 	local labelW = if small then HudLayout.PhoneLabelW else 110
 	local trackW = if small then HudLayout.PhoneTrackW else TRACK_W
 	local mapLeft = w - trackW - MAP_GAP - labelW
-	local topLimit = cornerBottom + M + 22 -- "TOP" sits 22 px above the track
-	local scale = if touch then 0.6 else 0.52
-	local mh = math.min(scale * g, 2 * (g / 2 - topLimit))
-	if touch and small then
-		mh = math.min(mh, 2 * ((g - 90) - M - g / 2)) -- end above the phone jump button
+	local topLimit = eventBottom + M + 22 -- "TOP" sits 22 px above the track
+	if small then
+		local bottom = if r.jump then r.jump.y - M else g - 8
+		local mh = math.max(90, math.min(0.6 * g, bottom - topLimit))
+		r.map = R(w - trackW, topLimit, trackW, mh)
+	else
+		local scale = if touch then 0.6 else 0.52
+		local mh = math.max(120, math.min(scale * g, 2 * (g / 2 - topLimit)))
+		r.map = R(w - trackW, g / 2 - mh / 2, trackW, mh)
 	end
-	mh = math.max(120, mh)
-	r.map = R(w - trackW, g / 2 - mh / 2, trackW, mh)
-	r.mapFoot = R(mapLeft, r.map.y - 22, w - mapLeft, mh + 22)
+	r.mapFoot = R(mapLeft, r.map.y - 22, w - mapLeft, r.map.h + 22)
 	local mapBottom = r.map.y + r.map.h
 
-	-- Events (pill, next, FEVER, effect chips), the coil toggles, CARPET and the ability
+	-- FEVER, the effect chips, the coil toggles, CARPET and the ability
 	local toggleVertical = false
 	if small then
-		-- Phones (owner patch 4: keep the centre clear): one right column just left of the map, top to bottom:
-		-- event pill, next event, FEVER, coil toggles + CARPET, effect chips + ability. DROP under it.
-		-- the column stays right of the centre zone (the middle 24%): on narrow phones it may touch the map's labels
+		-- Phones (owner patch 4: keep the centre clear): one right column just left of the map, under the event pill:
+		-- FEVER, coil toggles + CARPET, effect chips + ability. DROP under it.
 		local zoneRight = w * 0.62
 		local xr = mapLeft - M
-		if xr - zoneRight < 92 then
-			xr = mapLeft
-		end
 		local ds = if g < 330 then 72 else 76
-		r.drop = R(xr - ds, g - 8 - ds, ds, ds)
+		local dr = if r.jump then math.min(xr, r.jump.x - M) else xr -- the name-less map is narrow: clear the jump button
+		r.drop = R(dr - ds, g - 8 - ds, ds, ds)
 		local pw = math.min(128, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
-		local wide = xr - pw >= r.hype.x + r.hype.w + M
-		local y = if wide then cornerBottom + M else r.hype.y + r.hype.h + M
-		local ph, nh, fh, gap = 26, 16, 22, 2
-		if pw < 124 then
-			ph, nh, fh = 22, 13, 18
-		elseif not wide then
-			ph, nh, fh = 24, 13, 20
-		end
-		r.eventPill = R(xr - pw, y, pw, ph)
-		y += ph + gap
-		r.eventNext = R(xr - pw, y, pw, nh)
-		y += nh + gap
+		local y = eventBottom + M
+		local fh, gap = if pw < 124 then 18 else 22, 2
 		r.fever = R(xr - pw, y, pw, fh)
 		y += fh + gap
 		if pw >= 124 then
@@ -170,8 +166,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 			r.ability = R(xr - 40, y, 40, 40)
 			r.chips = R(xr - pw, y, pw - 40 - 4, 40)
 		else
-			-- narrow phones (667-800 px): two 40 px buttons per row; the effect chips move to the top band between
-			-- the stats panel and Tickets
+			-- narrow phones: two 40 px buttons per row; the effect chips move to the top band between the stats panel
+			-- and Tickets
 			r.toggles = R(xr - pw, y, pw, 40)
 			y += 40 + gap
 			local half = math.max(40, math.floor((pw - 4) / 2))
@@ -187,23 +183,21 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		local xr = mapLeft - M
 		local pw = 250
 		local y0 = if xr - pw < r.tickets.x + r.tickets.w + M then ya else top
-		r.eventPill = R(xr - pw, y0, pw, 34)
-		r.eventNext = R(xr - pw, y0 + 36, pw, 22)
-		r.fever = R(xr - pw, y0 + 60, pw, 32)
-		r.chips = R(xr - pw, y0 + 94, pw, 44)
-		r.toggles = R(xr - (2 * 76 + 6), y0 + 144, 2 * 76 + 6, 56)
+		r.fever = R(xr - pw, y0, pw, 32)
+		r.chips = R(xr - pw, y0 + 34, pw, 44)
+		r.toggles = R(xr - (2 * 76 + 6), y0 + 84, 2 * 76 + 6, 56)
 		r.carpet = R(r.toggles.x, r.toggles.y + r.toggles.h + 6, r.toggles.w, 56) -- owner patch 3: right under the coils
 		-- DROP: the bottom-right corner, under the map and clear of the jump button
 		local ds = 132
-		local dx = w - 40 - ds
+		local dx = w - 24 - ds
 		if r.jump then
 			dx = math.min(dx, r.jump.x - M - ds)
 		end
-		local dy = math.max(mapBottom + M, g - 60 - ds)
+		local dy = math.max(mapBottom + M, g - 40 - ds)
 		if dy + ds > g - 8 then
 			-- no room under the map: left of it
 			dx = mapLeft - M - ds
-			dy = g - 24 - ds
+			dy = g - 16 - ds
 		end
 		if dx + ds > mapLeft and dy < mapBottom then
 			dx = mapLeft - M - ds
@@ -216,7 +210,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		r.busy = R(r.drop.x - M - 260, r.dropHint.y - 4 - 32, 260, 32)
 	end
 
-	-- The objective line: centred under the Hype bar, as wide as the neighbours allow (240..520)
+	-- The objective line: centred under the Hype bar, as wide as the neighbours allow (240..520). Hidden after the
+	-- guide chain (owner patch 5), still a slot for the tutorial and guide steps.
 	do
 		local oy = r.hype.y + r.hype.h + (if small then 4 else 6)
 		local oh = if small then 24 else 34
@@ -253,9 +248,9 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		r.stations = R(mid - sw2 / 2, g - 8 - sth, sw2, sth)
 		local skw, skh = if small then 124 else 150, if small then 46 else 56
 		r.skip = R(mid - skw / 2, g - (if small then 8 else 28) - skh, skw, skh)
+		local tth = if small then 22 else 26
 		local tw = math.min(340, hi - lo)
 		local tx = mid - tw / 2
-		local tth = if small then 22 else 26
 		local ty = r.skip.y - 6 - tth
 		-- keep the tip clear of the right column (carpet / ability / chips) and the map: it ends left of them
 		for _, n in { "carpet", "ability", "chips", "mapFoot" } do
@@ -275,12 +270,6 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	end
 	for _, n in { "skip", "skipTip", "stations" } do
 		group[n] = "ground"
-	end
-	if r.ladder then
-		group.ladder = "fall"
-		for _, n in HudLayout.FallHidden do
-			group[n] = "calm"
-		end
 	end
 	return {
 		rects = r,
@@ -317,8 +306,6 @@ function HudLayout.overlaps(L: Layout): { string }
 			local pair = a .. "|" .. b
 			local skip = (ga == "deck" and gb == "ground")
 				or (ga == "ground" and gb == "deck")
-				or (ga == "fall" and gb == "calm")
-				or (ga == "calm" and gb == "fall")
 				or (SLOT[a] and SLOT[b] and pair ~= "skip|skipTip" and pair ~= "skipTip|skip")
 				or pair == "map|mapFoot"
 				or pair == "mapFoot|map"

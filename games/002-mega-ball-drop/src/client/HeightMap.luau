@@ -240,7 +240,8 @@ local function build()
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local hScale = if touch then (HM.HeightScale or 0.6) else (HM.HeightScaleDesktop or 0.52)
 	local width = HM.Width or 72
-	local labelW = if Widgets.small() then 84 else 110 -- matches HudLayout's map footprint
+	-- matches HudLayout's map footprint; owner patch 5: no floor names on small screens (HudLayout.PhoneLabelW = 0)
+	local labelW = if Widgets.small() then HudLayout.PhoneLabelW else 110
 	topY = Ctx.deckTop(Ctx.floors()) + 24
 
 	local holder = Instance.new("Frame")
@@ -323,7 +324,8 @@ local function build()
 		label.TextStrokeTransparency = 0
 		label.TextXAlignment = Enum.TextXAlignment.Right
 		label.ZIndex = 3
-		if labelW < 110 then
+		label.Visible = labelW > 0
+		if labelW > 0 and labelW < 110 then
 			-- phones: a narrower name column (HudLayout); long names shrink instead of clipping
 			label.TextScaled = true
 			local tc = Instance.new("UITextSizeConstraint")
@@ -342,9 +344,10 @@ local function build()
 		hit.Size = UDim2.fromOffset(labelW + 22, HM.TickHit or UI.MinTouch)
 		hit.ZIndex = 5
 		hit.Parent = t
+		-- owner patch 5: no tooltip pop when the map is TAPPED on touch / small screens (hover on PC only)
 		Tooltip.attach(hit, function()
 			return tipFor(k)
-		end)
+		end, { tap = false })
 		hit.Activated:Connect(function()
 			if k > FloorBuy.owned() then
 				FloorBuy.open(k)

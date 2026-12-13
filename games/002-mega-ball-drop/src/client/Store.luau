@@ -532,11 +532,11 @@ local function paintOffers()
 	if hud and starterHudTitle and starterHudTimer then
 		local state, st = starterState()
 		local boost = tonumber(LocalPlayer:GetAttribute("BoostLeft")) or (o and tonumber(o.boostLeft)) or 0
-		if state == "open" then
+		if state == "open" and not Widgets.small() then -- owner patch 5: no STARTER button on small screens
 			hud.Visible = true
 			starterHudTitle.Text = W.Starter.Title
 			starterHudTimer.Text = string.format(W.Starter.EndsIn, hms((tonumber(st.endsAt) or now) - now))
-		elseif boost > 0 then
+		elseif boost > 0 and not Widgets.small() then -- (the offer and the boost stay in the STORE)
 			hud.Visible = true
 			starterHudTitle.Text = string.format(W.Boost.Hud, ms(boost))
 			starterHudTimer.Text = ""

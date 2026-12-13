@@ -25,12 +25,14 @@ for _, s in SCREENS do
 	end)
 end
 
-test("height map flush right and centred", function()
+test("height map flush right (centred on bigger screens)", function()
 	for _, s in SCREENS do
 		local g = s.h - INSET
 		local m = HudLayout.compute(s.w, g, s.touch, math.min(s.w, s.h) <= 500).rects.map
 		expect(m.x + m.w == s.w, s.name .. ": map not flush right")
-		expect(math.abs((m.y + m.h / 2) - g / 2) <= 1, s.name .. ": map not centred")
+		if math.min(s.w, s.h) > 500 then -- phones (patch 5): under the event pill, above the jump button
+			expect(math.abs((m.y + m.h / 2) - g / 2) <= 1, s.name .. ": map not centred")
+		end
 	end
 end)
 
@@ -71,6 +73,9 @@ test("daily, GOALS and STARTER sit in a row below STORE and INVITE", function()
 		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, math.min(s.w, s.h) <= 500).rects
 		local below = r.store.y + r.store.h
 		for _, n in { "daily", "goals", "starter" } do
+			if r[n] == nil and n == "starter" then
+				continue -- phones (patch 5): no STARTER button
+			end
 			expect(r[n].y >= below, s.name .. ": " .. n .. " not below STORE")
 			expect(r[n].y == r.daily.y, s.name .. ": " .. n .. " not on the daily row")
 		end
@@ -104,25 +109,29 @@ test("phone HUD is ~15-20% smaller than patch 4", function()
 	end
 end)
 
--- Owner patch 5 (screenshot 8): during your own drop the combo ladder sat on STORE / INVITE / GOALS. On phones it
--- takes the left rows' place (they hide while your drop falls) and stays clear of the stats, Tickets and objective.
-test("phones: the drop ladder replaces the left rows", function()
+-- Owner patch 5: the server-event pill sits right under UPGRADES / SHOP; no STARTER button on phones; the phone map has
+-- no floor names (its footprint is just the track) and hugs the right edge; everything sits close to the edges.
+test("patch 5: event pill under UPGRADES / SHOP, no phone STARTER, name-less phone map, close to the edges", function()
 	for _, s in SCREENS do
 		local small = math.min(s.w, s.h) <= 500
 		local L = HudLayout.compute(s.w, s.h - INSET, s.touch, small)
 		local r = L.rects
+		local below = math.max(r.upgrades.y + r.upgrades.h, r.shop.y + r.shop.h)
+		expect(r.eventPill.y >= below and r.eventPill.y <= below + 10, s.name .. ": event pill not right under the buttons")
+		expect(r.eventPill.x >= math.min(r.upgrades.x, r.shop.x) - 1, s.name .. ": event pill left of the buttons")
+		expect(r.eventNext.y >= r.eventPill.y + r.eventPill.h, s.name .. ": next event not under the pill")
+		expect(r.map.y >= r.eventNext.y + r.eventNext.h, s.name .. ": map not under the event pill")
 		if small then
-			expect(r.ladder ~= nil, s.name .. ": no ladder slot")
-			expect(L.group.ladder == "fall", s.name .. ": ladder not in the fall group")
-			for _, n in HudLayout.FallHidden do
-				expect(L.group[n] == "calm", s.name .. ": " .. n .. " not hidden during the fall")
+			expect(r.starter == nil, s.name .. ": STARTER on a phone")
+			expect(L.mapLabelW == 0 and r.mapFoot.w <= r.map.w + 6, s.name .. ": phone map has a name column")
+			if r.jump then
+				expect(r.map.y + r.map.h <= r.jump.y, s.name .. ": map runs into the jump button")
 			end
-			for _, n in { "stats", "tickets", "hype", "objective", "upgrades", "shop", "drop" } do
-				expect(not HudLayout.hits(r.ladder, r[n]), s.name .. ": ladder x " .. n)
-			end
-			expect(r.ladder.h >= 60 and r.ladder.w >= 160, s.name .. ": ladder too small to read")
 		else
-			expect(r.ladder == nil, s.name .. ": ladder slot on a big screen")
+			expect(r.starter ~= nil, s.name .. ": no STARTER slot")
 		end
+		local edge = if small then 4 else 6
+		expect(r.stats.x <= edge and r.stats.y <= edge, s.name .. ": stats not at the edge")
+		expect(s.w - (r.shop.x + r.shop.w) <= edge, s.name .. ": SHOP not at the edge")
 	end
 end)
