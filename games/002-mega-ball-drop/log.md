@@ -5,3 +5,4 @@
 - 2026-12-13 03:12Z Owner: reset datastores. All stores bumped to v3 (receipts kept on v1). Saved v109; tests 20/50/60/75/85: 44/44.
 - 2026-12-13 12:06Z Patch 5: v111 full suite 167/167 per file.
 - 2026-12-13 13:52Z Owner: revert the scale, reset data (v4), remove the pad billboard. Saved v114.
+- 2026-12-13 16:57Z Owner: faster Strength 4-5, AFK check. XpEarly {45,60}; anti-idle handler. Saved v115, 81/81 on 10 affected files.

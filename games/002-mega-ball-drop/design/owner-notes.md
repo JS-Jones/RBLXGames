@@ -235,3 +235,9 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner playtest, 2026-12-13 on v111 (verbatim)
 "revert the scale to the last iteration, reset data stores, get rid of this floating text 1.3/5m"
 → (1) HUD sizes go back to patch 4 (dcb5c40); the other patch 5 changes stay. (2) Player data is reset through fresh v4 stores (MegaBallDrop_v4, MBD_BestDrop_v4, MBD_Tickets_v4, MBD_Supersize_v4, MBD_Invites_v4); receipts stay on MBD_Receipts_v1. (3) The world billboard over the Supersize Pad is removed; the panel keeps the count.
+
+## Owner request, 2026-12-13 (verbatim)
+"Let's make the requirement for level 4 and 5 strength a little bit lower so the training is faster . And does the systems work for afk?"
+→ XP to go from level 3 to 4 is 45 (was 70), and from 4 to 5 is 60 (was 98) (Config.Training.XpEarly; it also applies to Speed). Level 1→5 takes about 27% less XP.
+→ AFK: the training stations pay XP every second with no input, and the rail auto-pours after 20 s on a deck. Added: an anti-idle handler (LocalPlayer.Idled → VirtualUser click), so Roblox's 20-minute idle kick doesn't end AFK sessions.
+→ Side effect: with the 1M first Supersize and the faster training, the guided bot reaches the first Supersize at 3.0-6 min (test 29's band is now 2.5-10 min).

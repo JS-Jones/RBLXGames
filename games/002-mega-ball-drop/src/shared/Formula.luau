@@ -183,6 +183,10 @@ end
 
 function Formula.xpNeed(level: number): number
 	local T = Config.Training
+	local early = T.XpEarly and T.XpEarly[level]
+	if early then
+		return early
+	end
 	return math.floor(T.XpBase * math.max(1, level) ^ T.XpExp)
 end
 

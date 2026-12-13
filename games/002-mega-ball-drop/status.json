@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T13:52Z",
-  "lastGoodVersion": 114,
+  "updated": "2026-12-13T16:57Z",
+  "lastGoodVersion": 115,
   "published": 65,
-  "now": "Saved v114 on slot 2 (live still v65): owner data reset (v4 stores), patch-4 HUD sizes restored with the patch 5 placement kept, Supersize pad billboard removed. Tests 90/28/60 28/28, 20/50/75/85 36/36; full suite 167/167 on v111.",
-  "next": "Owner playtest of v114."
+  "now": "Saved v115 on slot 2 (live still v65): faster Strength/Speed levels 4-5 (XP 45/60), anti-idle for AFK. On top of v114 (v4 data reset, patch-4 HUD sizes). Tests 10,17,18,20,21,28,29,60,75,80: 81/81.",
+  "next": "Owner playtest. Option: raise the first Supersize back toward 2M if 3-5 min feels too fast."
 }
