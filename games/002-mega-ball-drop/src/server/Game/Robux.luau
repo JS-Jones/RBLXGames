@@ -37,6 +37,7 @@ local Ctx = require(script.Parent.Ctx)
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Motion = require(Shared.Motion)
+local Formula = require(Shared.Formula)
 
 local Robux = {}
 
@@ -379,6 +380,11 @@ function Robux.boost(p: any): number
 		b *= 1 + inv.percent(p) / 100
 	end
 	b *= Ctx.sys.Offers.boostMult(p) -- rev 10: the Starter Bundle's 30-min x2
+	-- owner 2026-12-13: the equipped skin x trail x shape multiplier (Config.CosmeticMult)
+	local Shop = Ctx.Kit.Shop
+	if Shop and Shop.enabled() then
+		b *= Formula.cosmeticMult(Shop.equipped(p.h, "skin"), Shop.equipped(p.h, "trail"), Shop.equipped(p.h, "shape"))
+	end
 	return b
 end
 

@@ -41,6 +41,7 @@ local LocalPlayer = Players.LocalPlayer
 local Hud = {}
 Hud.dropButton = nil :: TextButton?
 Hud.upgradesButton = nil :: TextButton? -- the HUD UPGRADES button (Guide points at it)
+Hud.shopButton = nil :: GuiButton? -- the HUD SHOP button (set by Abilities; Guide's "shape" step points at it)
 
 local busyEvent = false
 local ticketLabel: TextLabel? = nil

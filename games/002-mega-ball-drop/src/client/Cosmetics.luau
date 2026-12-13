@@ -156,6 +156,178 @@ local function setEmit(e: Instance?, spec: any, others: boolean)
 	e.Enabled = true
 end
 
+-- Shapes (owner 2026-12-13) ------------------------------------------------------------------------------------------
+-- Visual only: the server simulates every fall as a ball, so no shape can ever wedge between pegs. A shaped ball is the
+-- pooled Part (re-shaped) plus up to 2 anchored "extra" parts that Fall/Balls moves with it (Cosmetics.extras), and a
+-- face billboard for the Smiley. tilt = a fixed rotation; spin = the axis it tumbles about while falling.
+local shapeIds = idList("Shapes", { "shape_ball", "shape_cube", "shape_oval", "shape_octagon", "shape_smiley", "shape_star", "shape_diamond" })
+
+type Extra = { part: BasePart, off: CFrame }
+type ShapeRec = { id: string, extras: { Extra }, tilt: CFrame, spin: Vector3, face: BillboardGui? }
+local shaped: { [BasePart]: ShapeRec } = {}
+local NO_EXTRAS: { Extra } = {}
+
+function Cosmetics.shapeId(i: number?): string?
+	return if i and i > 0 then shapeIds[i] else nil
+end
+
+local function extraPart(main: BasePart, size: Vector3): BasePart
+	local e = Instance.new("Part")
+	e.Name = "ShapeExtra"
+	e.Shape = Enum.PartType.Block
+	e.Size = size
+	e.Anchored = true
+	e.CanCollide = false
+	e.CanQuery = false
+	e.CanTouch = false
+	e.CastShadow = false
+	e.Color = main.Color
+	e.Material = main.Material
+	e.Transparency = main.Transparency
+	e.CFrame = main.CFrame
+	e.Parent = main
+	return e
+end
+
+local function face(main: BasePart, d: number): BillboardGui
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "ShapeFace"
+	bb.Size = UDim2.fromScale(d * 0.8, d * 0.8) -- studs
+	bb.LightInfluence = 0
+	bb.Adornee = main
+	bb.Enabled = main.Transparency < 1
+	bb.Parent = main
+	for _, sx in { 0.3, 0.7 } do
+		local eye = Instance.new("Frame")
+		eye.AnchorPoint = Vector2.new(0.5, 0.5)
+		eye.Position = UDim2.fromScale(sx, 0.36)
+		eye.Size = UDim2.fromScale(0.14, 0.2)
+		eye.BackgroundColor3 = Color3.fromRGB(25, 20, 30)
+		eye.BorderSizePixel = 0
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = eye
+		eye.Parent = bb
+	end
+	local mouth = Instance.new("TextLabel")
+	mouth.BackgroundTransparency = 1
+	mouth.AnchorPoint = Vector2.new(0.5, 0.5)
+	mouth.Position = UDim2.fromScale(0.5, 0.64)
+	mouth.Size = UDim2.fromScale(0.75, 0.45)
+	mouth.Text = "◡" -- a smile arc
+	mouth.TextScaled = true
+	mouth.Font = Enum.Font.GothamBlack
+	mouth.TextColor3 = Color3.fromRGB(25, 20, 30)
+	mouth.Parent = bb
+	return bb
+end
+
+local function resetShape(part: BasePart)
+	local r = shaped[part]
+	if not r then
+		return
+	end
+	for _, e in r.extras do
+		e.part:Destroy()
+	end
+	if r.face then
+		r.face:Destroy()
+	end
+	local m = part:FindFirstChild("ShapeMesh")
+	if m then
+		m:Destroy()
+	end
+	shaped[part] = nil
+	local d = (Theme.Ball and Theme.Ball.Diameter) or 5
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.one * d
+end
+
+-- re-shape a pooled ball part for a shape index (0 / nil / unknown / shape_ball = the plain ball)
+function Cosmetics.shape(part: BasePart, index: number?)
+	local id = Cosmetics.shapeId(index)
+	if id == "shape_ball" then
+		id = nil
+	end
+	local cur = shaped[part]
+	if (cur and cur.id) == id then
+		return
+	end
+	resetShape(part)
+	if not id then
+		return
+	end
+	local d = (Theme.Ball and Theme.Ball.Diameter) or 5
+	local r: ShapeRec = { id = id, extras = {}, tilt = CFrame.identity, spin = Vector3.new(0, 0, 1) }
+	local rad = math.rad
+	if id == "shape_cube" then
+		part.Shape = Enum.PartType.Block
+		part.Size = Vector3.one * d * 0.85
+		r.spin = Vector3.new(0.4, 0.3, 1).Unit
+	elseif id == "shape_oval" then
+		local m = Instance.new("SpecialMesh")
+		m.Name = "ShapeMesh"
+		m.MeshType = Enum.MeshType.Sphere
+		m.Scale = Vector3.new(0.82, 1.25, 0.82)
+		m.Parent = part
+	elseif id == "shape_octagon" then
+		part.Shape = Enum.PartType.Block
+		local s = Vector3.new(d * 0.82, d * 0.82, d * 0.5)
+		part.Size = s
+		table.insert(r.extras, { part = extraPart(part, s), off = CFrame.Angles(0, 0, rad(45)) })
+	elseif id == "shape_smiley" then
+		r.face = face(part, d)
+		r.spin = Vector3.zero
+	elseif id == "shape_star" then
+		part.Shape = Enum.PartType.Block
+		local s = Vector3.new(d * 1.1, d * 0.3, d * 0.3)
+		part.Size = s
+		table.insert(r.extras, { part = extraPart(part, s), off = CFrame.Angles(0, 0, rad(60)) })
+		table.insert(r.extras, { part = extraPart(part, s), off = CFrame.Angles(0, 0, rad(120)) })
+	elseif id == "shape_diamond" then
+		part.Shape = Enum.PartType.Block
+		part.Size = Vector3.new(d * 0.72, d * 0.72, d * 0.45)
+		r.tilt = CFrame.Angles(0, 0, rad(45))
+		r.spin = Vector3.new(0, 1, 0)
+	end
+	shaped[part] = r
+end
+
+-- the extra parts Fall/Balls moves with a shaped ball (world cf * off), its fixed tilt and its tumble axis
+function Cosmetics.extras(part: BasePart): ({ Extra }, CFrame?, Vector3?)
+	local r = shaped[part]
+	if not r then
+		return NO_EXTRAS, nil, nil
+	end
+	return r.extras, r.tilt, r.spin
+end
+
+-- show / hide a ball with its shape extras and face (Fall/Balls uses this instead of setting Transparency)
+function Cosmetics.visible(part: BasePart, on: boolean)
+	part.Transparency = if on then 0 else 1
+	local r = shaped[part]
+	if r then
+		for _, e in r.extras do
+			e.part.Transparency = part.Transparency
+		end
+		if r.face then
+			r.face.Enabled = on
+		end
+	end
+end
+
+-- copy the skin's colour / material onto the extras (Cosmetics.apply calls it)
+local function syncExtras(part: BasePart)
+	local r = shaped[part]
+	if r then
+		for _, e in r.extras do
+			e.part.Color = part.Color
+			e.part.Material = part.Material
+			e.part.Reflectance = part.Reflectance
+		end
+	end
+end
+
 function Cosmetics.apply(part: BasePart, skin: number?, trail: number?, own: boolean, gem: number?)
 	local look = Cosmetics.look(Cosmetics.skinId(skin))
 	local B = Theme.Ball or {}
@@ -192,6 +364,7 @@ function Cosmetics.apply(part: BasePart, skin: number?, trail: number?, own: boo
 			gf.Color = ColorSequence.new(Ctx.gem(gem), C.Flash)
 		end
 	end
+	syncExtras(part)
 	-- Trail
 	local TD = Theme.TrailDefaults or {}
 	local tl = trailLook(Cosmetics.trailId(trail))
@@ -299,6 +472,7 @@ function Cosmetics.carryTrail(part: BasePart, trail: any, own: boolean)
 end
 
 function Cosmetics.clear(part: BasePart)
+	resetShape(part)
 	for _, name in { "SkinFx", "TrailFx", "GoldFx" } do
 		local e = part:FindFirstChild(name)
 		if e and e:IsA("ParticleEmitter") then

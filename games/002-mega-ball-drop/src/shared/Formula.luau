@@ -181,6 +181,18 @@ function Formula.walkSpeed(speed: number): number
 	return math.min(T.WalkMax, w)
 end
 
+-- owner 2026-12-13: the equipped cosmetics' Ticket multiplier (Config.CosmeticMult; unknown / nil = x1)
+function Formula.cosmeticMult(skin: string?, trail: string?, shape: string?): number
+	local M = Config.CosmeticMult or {}
+	local m = 1
+	for _, id in { skin, trail, shape } do
+		if type(id) == "string" then
+			m *= tonumber(M[id]) or 1
+		end
+	end
+	return m
+end
+
 function Formula.xpNeed(level: number): number
 	local T = Config.Training
 	local early = T.XpEarly and T.XpEarly[level]

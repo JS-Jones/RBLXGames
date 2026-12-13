@@ -171,11 +171,25 @@ end
 local function build()
 	modal = Widgets.modal("MBDUpgrades", Content.Upgrades.Title)
 	local body: Frame = modal.body
-	local list = HudKit.list(body, 10)
+	-- owner 2026-12-13 ("ring reach is going off the screen"): the rows sit in a vertical scrolling list with a fixed
+	-- row height, so all four fit any screen and you scroll to the rest
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Rows"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.CanvasSize = UDim2.new()
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = 8
+	scroll.ScrollBarImageColor3 = Theme.Colors.Gold
+	scroll.Parent = body
+	local list = HudKit.list(scroll, 10)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
+	local rowH = if Widgets.small() then 128 else 160
 	for i, id in IDS do
 		local words = Content.Upgrades[NAMES[id]]
-		local f = Widgets.panel(body, { Name = id, LayoutOrder = i, Size = UDim2.new(1, 0, 0.3, -8) }, true)
+		local f = Widgets.panel(scroll, { Name = id, LayoutOrder = i, Size = UDim2.new(1, -14, 0, rowH) }, true)
 		local name = Widgets.text(f, words.Name, {
 			Position = UDim2.new(0, 14, 0, 6),
 			Size = UDim2.new(0.6, -14, 0.38, 0),

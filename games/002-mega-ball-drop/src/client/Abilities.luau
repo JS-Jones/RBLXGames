@@ -29,6 +29,7 @@ local Widgets = require(KitUI:WaitForChild("Widgets")) :: any
 local Feedback = require(KitUI:WaitForChild("Feedback")) :: any
 local HudKit = require(Ctx.Lib:WaitForChild("HudKit")) :: any
 local HudLayout = require(script.Parent.HudLayout)
+local Hud = require(script.Parent.Hud)
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -179,9 +180,35 @@ local function hideExclusive(card: Frame)
 	end
 end
 
+-- owner 2026-12-13: every skin / trail / shape card shows its Ticket multiplier ("x1.5 TICKETS"), gold, under the name
+local function multLabel(card: Frame)
+	local id = card.Name
+	if card:FindFirstChild("MBDMult") or not (string.match(id, "^skin_") or string.match(id, "^trail_") or string.match(id, "^shape_")) then
+		return
+	end
+	local M = Ctx.Config.CosmeticMult
+	local m = type(M) == "table" and tonumber(M[id]) or 1
+	local l = Instance.new("TextLabel")
+	l.Name = "MBDMult"
+	l.BackgroundTransparency = 1
+	l.Position = UDim2.fromScale(0.05, 0.6)
+	l.Size = UDim2.fromScale(0.9, 0.12)
+	l.Font = UI.Font
+	l.TextScaled = true
+	l.Text = string.format(Content.ShopMult or "x%s TICKETS", (string.gsub(string.format("%.2f", m), "%.?0+$", "")))
+	l.TextColor3 = if m > 1 then Theme.Colors.Gold else (Theme.Colors.TextDim or Theme.Colors.Flash)
+	l.TextStrokeTransparency = 0.4
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = 18
+	c.MinTextSize = 10
+	c.Parent = l
+	l.Parent = card
+end
+
 local function decorateCard(card: Frame)
 	local id = card.Name
 	hideExclusive(card)
+	multLabel(card)
 	if not (string.match(id, "^ability_") or string.match(id, "^ab_")) or card:FindFirstChild("MBDDesc") then
 		return
 	end
@@ -297,6 +324,7 @@ function Abilities.Start()
 		Size = UDim2.fromOffset(160, UI.ButtonHeight),
 	})
 	HudLayout.bind(shopBtn, "shop")
+	Hud.shopButton = shopBtn
 
 	local size = 72
 	local b = Instance.new("TextButton")

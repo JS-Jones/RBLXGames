@@ -257,7 +257,9 @@ local function styleBall(b: Ball)
 	if not p then
 		return
 	end
-	-- Skin + trail from the header (everyone's balls); a gold ball sparkles in its last ring's colour.
+	-- Shape (owner 2026-12-13; visual only), then skin + trail from the header (everyone's balls); a gold ball
+	-- sparkles in its last ring's colour.
+	Cosmetics.shape(p, tonumber(b.msg.shape))
 	Cosmetics.apply(p, tonumber(b.msg.skin), tonumber(b.msg.trail), b.own, if b.golden then b.gem else nil)
 	b.cycle = Cosmetics.hasCycle(tonumber(b.msg.skin))
 	-- load scaling (owner patch 3: 75 balls per pour)
@@ -593,7 +595,7 @@ local function step(dt: number)
 			b.spawned = true
 			b.part = takePart()
 			if b.part then
-				b.part.Transparency = 0
+				Cosmetics.visible(b.part, true)
 			end
 			styleBall(b)
 			setBadge(b)
@@ -623,7 +625,7 @@ local function step(dt: number)
 		if p and not b.own then
 			if active ~= b.hidden then
 				b.hidden = active
-				p.Transparency = if active then 1 else 0
+				Cosmetics.visible(p, not active)
 				local bb = p:FindFirstChild("Badge")
 				if bb and bb:IsA("BillboardGui") then
 					bb.Enabled = false
@@ -660,8 +662,21 @@ local function step(dt: number)
 				local ang = (t - va) * math.pi * 2 * 2.5
 				dx, dy = math.cos(ang) * r, math.sin(ang) * r
 			end
+			local cf = CFrame.new(b.x + dx, b.y + dy, z)
+			local extras, tilt, spin = Cosmetics.extras(p)
+			if tilt and spin then
+				-- shapes tumble as they fall (a ball-shaped sim underneath, so they never wedge)
+				if spin.Magnitude > 0 then
+					cf *= CFrame.fromAxisAngle(spin, t * 2.6 + (tonumber(b.msg.ballId) or 0) * 0.7)
+				end
+				cf *= tilt
+			end
 			table.insert(parts, p)
-			table.insert(cframes, CFrame.new(b.x + dx, b.y + dy, z))
+			table.insert(cframes, cf)
+			for _, e in extras do
+				table.insert(parts, e.part)
+				table.insert(cframes, cf * e.off)
+			end
 			if b.cycle then
 				Cosmetics.animate(p, tonumber(b.msg.skin), os.clock())
 			end

@@ -285,3 +285,24 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 ## Owner request, 2026-12-13 (verbatim)
 "Let's also boost the daily rewards dramatically. Like a 100x each reward. Don't change the first day though- keep that the same"
 → The daily streak (gift button) on days 2-7 pays ×100: fixed 125K, 625K, 2.5M, 12.5M, 50M, 250M, and the ×avg-drop top-up multiplier is also ×100 for those days. Day 1 is unchanged (250 or 1.25 × avg). Daily challenges and GOALS are unchanged.
+
+## Owner requests, 2026-12-13 (verbatim)
+"Make sure to save this point. I am happy with the game as is here."
+"To build extra features afterward: I want to add some more twists and elements to the game. For example, in the shop let's have another section called shapes, and those are the shapes that are picked up and dropped by the player. Squares, ovals, smiling faces, stars, octogon etc, whatever works. Make sure these shapes don't get stuck between pegs though as they fall. They all cost different amount and the higher shapes give a multiplier. I also want the trials and skins to give multipliers nothing too crazy maybe from 1.1x to 5x. Make sure these are written in the UI"
+"After you apply all of this, incorporate the tutorial to ask the player to buy the next shape"
+"Also on the upgrades screen, ring reach is going off the screen, can we make it a scrolling screen instead"
+→ Save point: branch save/002-v132-happy.
+→ Shapes tab in the SHOP:
+  | Shape | Price | Multiplier |
+  |---|---|---|
+  | Mega Ball | free | x1 |
+  | Cube | 50K | x1.25 |
+  | Egg | 1M | x1.5 |
+  | Octagon | 50M | x2 |
+  | Smiley | 2.5B | x3 |
+  | Star | 100B | x4 |
+  | Diamond | 5T | x6 |
+  The shapes are visual only: the server still simulates a ball, so a shape can never get stuck. They tumble as they fall.
+→ Skins pay x1.1-x5 and trails x1.1-x5, by price (Config.CosmeticMult). Skin x trail x shape multiply every Ticket (Robux.boost). Every skin, trail and shape card shows "xN TICKETS".
+→ The tutorial gets a "shape" step after UPGRADES: an on-screen arrow at SHOP and "Buy a new SHAPE in the SHOP!" until any shape beyond the ball is owned. Then the Supersize step.
+→ The Upgrades panel is a scrolling list with fixed-height rows.

@@ -101,19 +101,19 @@ test("sim: every element fires from the top floor; portal teleports, vortex hold
 	expect(#a.events == #b.events and a.landT == b.landT and a.pts == b.pts, "deterministic")
 end)
 
-test("wire rev 5: 13-byte events (+2 with ax), 57-byte header, flags, skin/trail, round trip", function()
+test("wire rev 5: 13-byte events (+2 with ax), 58-byte header, flags, skin/trail/shape, round trip", function()
 	local path = drops(10, 1, 3)[1]
 	local evs = path.events
 	evs[2] = table.clone(evs[2])
 	evs[2].ax = 12.5
 	local msg = { t0 = 1.8e9 + 0.123, ballId = 7, owner = 123, dropId = 9, floor = 10, gold = true, jackpot = false,
 		nearMiss = false, split = false, child = true, comet = true, home = true, bin = path.bin, landT = path.landT, pay = 1234,
-		pegPts = 2.5, rings = path.rings, ringMask = path.ringMask, weight = 3, skin = 5, trail = 2, events = evs }
+		pegPts = 2.5, rings = path.rings, ringMask = path.ringMask, weight = 3, skin = 5, trail = 2, shape = 6, events = evs }
 	local b = Wire.encode({ msg })
-	local expectLen = 2 + 57 + 13 * #evs + 2
+	local expectLen = 2 + 58 + 13 * #evs + 2
 	expect(buffer.len(b) == expectLen and Wire.size({ msg }) == expectLen, ("bytes %d vs %d"):format(buffer.len(b), expectLen))
 	local d = Wire.decode(b)[1]
-	expect(d.child and d.comet and d.home and d.gold and d.skin == 5 and d.trail == 2 and d.weight == 3, "header")
+	expect(d.child and d.comet and d.home and d.gold and d.skin == 5 and d.trail == 2 and d.shape == 6 and d.weight == 3, "header")
 	expect(#d.events == #evs and math.abs(d.events[2].ax - 12.5) < 1e-9 and d.events[3].ax == 0, "ax flag")
 	for i, e in evs do
 		local q = d.events[i]

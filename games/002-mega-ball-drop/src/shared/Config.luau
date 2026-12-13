@@ -390,6 +390,21 @@ Config.Cosmetics = {
 		"skin_beachball", "skin_watermelon", "skin_disco", "skin_moonrock", "skin_blackhole", "skin_vipgold", "skin_sunburst" },
 	Trails = { "trail_sparkle", "trail_comet", "trail_rainbow", "trail_lightning", "trail_starfall", "trail_cloudpuff",
 		"trail_rocketflame", "trail_golddust" },
+	-- owner 2026-12-13: shapes (shop "Shapes" tab). Visual only: the fall is still simulated as a ball, so a shape can
+	-- never wedge between pegs. Wire u8 `shape` (1-based here; 0 = the plain Mega Ball).
+	Shapes = { "shape_ball", "shape_cube", "shape_oval", "shape_octagon", "shape_smiley", "shape_star", "shape_diamond" },
+}
+
+-- owner 2026-12-13: equipped skin x trail x shape multiply every Ticket you win (folded into Robux.boost).
+-- Skins and trails 1.1x .. 5x by price ("nothing too crazy"); shapes 1.25x .. 6x. Missing = x1.
+Config.CosmeticMult = {
+	skin_classic = 1, skin_sky = 1.1, skin_beachball = 1.2, skin_bubblegum = 1.2, skin_lime = 1.3,
+	skin_watermelon = 1.5, skin_lava = 1.75, skin_disco = 2, skin_galaxy = 2.5, skin_chrome = 3, skin_prism = 3.5,
+	skin_moonrock = 4, skin_blackhole = 5, skin_vipgold = 1.5, skin_sunburst = 1.5,
+	trail_sparkle = 1.1, trail_cloudpuff = 1.25, trail_comet = 1.5, trail_rainbow = 2, trail_lightning = 2.5,
+	trail_starfall = 3.5, trail_rocketflame = 5, trail_golddust = 1.5,
+	shape_ball = 1, shape_cube = 1.25, shape_oval = 1.5, shape_octagon = 2, shape_smiley = 3, shape_star = 4,
+	shape_diamond = 6,
 }
 
 Config.Slam = {

@@ -120,7 +120,9 @@ function Balls.cosmetic(h: any, kind: string): number
 		return 0
 	end
 	local id = Shop.equipped(h, kind)
-	local list = if kind == "skin" then Config.Cosmetics.Skins else Config.Cosmetics.Trails
+	local list = if kind == "skin" then Config.Cosmetics.Skins
+		elseif kind == "shape" then Config.Cosmetics.Shapes or {}
+		else Config.Cosmetics.Trails
 	return if id then table.find(list, id) or 0 else 0
 end
 
@@ -164,6 +166,7 @@ function Balls.toMsg(path: any, job: any, owner: number, dropId: number, ballId:
 		home = path.home == true,
 		skin = job.skin or 0,
 		trail = job.trail or 0,
+		shape = job.shape or 0,
 		bin = path.bin,
 		landT = path.landT,
 		pay = pay,
@@ -358,6 +361,7 @@ local function release(p: any, now: number)
 		boost = Ctx.sys.Robux.boost(p),
 		skin = Balls.cosmetic(p.h, "skin"),
 		trail = Balls.cosmetic(p.h, "trail"),
+		shape = Balls.cosmetic(p.h, "shape"),
 	}
 	p.sendNow = false
 	d.released += 1

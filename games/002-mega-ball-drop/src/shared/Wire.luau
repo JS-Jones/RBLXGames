@@ -9,10 +9,10 @@
 	            Config.Cosmetics; 0 = default / none), events: { PathEvent } }   (decode also sets `deck` = floor)
 	PathEvent = { t (s after t0), x, y, vx, vy, ax, kind, id }   (kinds: Shared/Sim Sim.Kinds)
 
-	Layout (little-endian): u16 count, then per ball a 57-byte header:
+	Layout (little-endian): u16 count, then per ball a 58-byte header:
 		f64 t0, u32 ballId, f64 owner, u32 dropId, u8 floor, u8 flags (1 gold, 2 jackpot, 4 nearMiss, 8 split, 16 child,
 		32 comet, 64 home), u8 bin, f32 landT, f64 pay, f32 pegPts, u8 nEvents, u8 rings, u16 ringMask, f64 weight,
-		u8 skin, u8 trail
+		u8 skin, u8 trail, u8 shape (owner 2026-12-13: Config.Cosmetics.Shapes; 0 = the plain ball)
 	then per event 13 bytes: u16 t (1/2000 s: up to 32.7 s), i16 x and y (1/100 stud: +-327), i16 vx and vy
 	(1/100 stud/s: +-327), u8 kind (bit 7 set = an i16 ax (1/100 stud/s^2) follows: 15 bytes), u16 id.
 	Times are offsets from the ball's f64 t0. Quantisation: position 0.005, velocity 0.005, time 0.25 ms.
@@ -39,6 +39,7 @@ export type BallMsg = {
 	home: boolean?,
 	skin: number?,
 	trail: number?,
+	shape: number?,
 	bin: number,
 	landT: number,
 	pay: number,
@@ -49,7 +50,7 @@ export type BallMsg = {
 	events: { PathEvent },
 }
 
-local HEADER = 57
+local HEADER = 58
 local EVENT = 13
 local AX_EXTRA = 2
 local AX_FLAG = 128
@@ -110,6 +111,7 @@ function Wire.encode(msgs: { BallMsg }): buffer
 		buffer.writef64(b, o + 47, m.weight or 1)
 		buffer.writeu8(b, o + 55, math.clamp(m.skin or 0, 0, 255))
 		buffer.writeu8(b, o + 56, math.clamp(m.trail or 0, 0, 255))
+		buffer.writeu8(b, o + 57, math.clamp(m.shape or 0, 0, 255))
 		o += HEADER
 		for j = 1, ne do
 			local e = evs[j]
@@ -169,6 +171,7 @@ function Wire.decode(b: buffer): { BallMsg }
 			weight = buffer.readf64(b, o + 47),
 			skin = buffer.readu8(b, o + 55),
 			trail = buffer.readu8(b, o + 56),
+			shape = buffer.readu8(b, o + 57),
 			events = table.create(ne),
 		}
 		o += HEADER

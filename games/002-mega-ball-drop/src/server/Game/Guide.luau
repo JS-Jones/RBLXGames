@@ -7,7 +7,8 @@
 	| "train"     | drop 1 done, Strength level < Tutorial.GuideStrength (5), the post-training drop not done    |
 	| "pile2"     | Strength >= 5, the post-training drop not done (saved guidePile)                             |
 	| "upgrades"  | guidePile, saved upgradesOpened not set (GuideSeen "upgrades")                              |
-	| "supersize" | upgradesOpened, Supersize tier 0 (the client shows arrows only while supersizeReady)        |
+	| "shape"     | upgradesOpened, no shape bought yet (owner 2026-12-13: "ask the player to buy the next shape")  |
+	| "supersize" | a shape bought, Supersize tier 0 (the client shows arrows only while supersizeReady)          |
 	| "done"      | after the first Supersize (any tier > 0), for good                                          |
 	Saved (data.game): guidePile (bool; the first drop that ends with tutorial >= 1 and Strength >= 5), upgradesOpened
 	(bool). Saves from before patch 4 (no guidePile key) with tutorial == Done and >= 2 drops start at "upgrades".
@@ -32,6 +33,20 @@ local function strengthOf(d: any): number
 	return if type(d.strength) == "table" then tonumber(d.strength.level) or 1 else 1
 end
 
+-- owner 2026-12-13: the tutorial's "buy the next shape" step is done once you own any shape beyond the plain ball
+function Guide.hasShape(h: any): boolean
+	local Shop = Ctx.Kit and Ctx.Kit.Shop
+	if not (Shop and Shop.enabled()) then
+		return true -- no shop, no step
+	end
+	for i, id in Config.Cosmetics.Shapes or {} do
+		if i > 1 and Shop.owns(h, id) then
+			return true
+		end
+	end
+	return false
+end
+
 function Guide.of(h: any): string
 	local d = Ctx.data(h)
 	if not d then
@@ -48,6 +63,9 @@ function Guide.of(h: any): string
 	end
 	if d.upgradesOpened ~= true then
 		return "upgrades"
+	end
+	if not Guide.hasShape(h) then
+		return "shape"
 	end
 	return "supersize"
 end

@@ -119,7 +119,7 @@ Guide.supersizePad = supersizePad
 -- Where the ground arrows lead right now (nil = hidden).
 local function target(s: any, root: BasePart): Vector3?
 	local g = Guide.step(s)
-	if g == nil or g == "done" or g == "upgrades" then
+	if g == nil or g == "done" or g == "upgrades" or g == "shape" then
 		return nil
 	end
 	if num("Deck") > 0 or num("SlideDeck") > 0 then
@@ -282,12 +282,13 @@ local function buildUiArrow()
 	uiArrowHolder = holder
 end
 
-local function placeUiArrow(on: boolean)
+-- which = "upgrades" (the UPGRADES button) | "shop" (the SHOP button; owner 2026-12-13: the "buy a shape" step)
+local function placeUiArrow(on: boolean, which: string?)
 	local h = uiArrowHolder
 	if not h then
 		return
 	end
-	local b = Hud.upgradesButton
+	local b: GuiObject? = if which == "shop" then Hud.shopButton else Hud.upgradesButton
 	if not on or not b or not b.Visible then
 		h.Visible = false
 		return
@@ -297,6 +298,7 @@ local function placeUiArrow(on: boolean)
 	if not glyph or not label then
 		return
 	end
+	label.Text = if which == "shop" then (GW.Shape or "Buy a new SHAPE in the SHOP!") else (GW.Upgrades or "Open UPGRADES!")
 	local pos, size = b.AbsolutePosition, b.AbsoluteSize
 	local sg = h:FindFirstAncestorWhichIsA("ScreenGui")
 	local w = if sg then sg.AbsoluteSize.X else 1000
@@ -325,6 +327,21 @@ local function placeUiArrow(on: boolean)
 		h.Position = UDim2.fromOffset(pos.X - 4 - bounce, pos.Y + size.Y / 2)
 	end
 	h.Visible = true
+end
+
+local KitShop: any = nil
+local function shopOpen(): boolean
+	if KitShop == nil then
+		local ok, m = pcall(function()
+			return require(Kit:WaitForChild("UI"):WaitForChild("Shop") :: ModuleScript)
+		end)
+		KitShop = if ok then m else false
+	end
+	if not KitShop then
+		return false
+	end
+	local ok, open = pcall(KitShop.isOpen)
+	return ok and open == true
 end
 
 local function markUpgradesSeen()
@@ -384,7 +401,11 @@ local function step(dt: number)
 		finish()
 		return
 	end
-	placeUiArrow(g == "upgrades" and not upgradesSeen)
+	if g == "shape" then
+		placeUiArrow(not shopOpen(), "shop")
+	else
+		placeUiArrow(g == "upgrades" and not upgradesSeen, "upgrades")
+	end
 	local root = hrp()
 	local tgt = if root then target(s, root) else nil
 	if not root or not tgt then

@@ -328,6 +328,9 @@ local function update()
 		elseif g == "upgrades" then
 			text = G.Upgrades -- Guide draws the on-screen arrow at UPGRADES
 			color = Theme.Colors.Gold
+		elseif g == "shape" then
+			text = G.Shape -- owner 2026-12-13: Guide points at SHOP; done once any shape beyond the ball is owned
+			color = Theme.Colors.Gold
 		elseif g == "supersize" then
 			text = G.Supersize
 			color = Theme.Colors.Gold

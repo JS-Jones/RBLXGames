@@ -263,6 +263,14 @@ Content.Supersize = {
 
 -- Shop items (ids match the Shop config).
 Content.ShopItems = {
+	-- owner 2026-12-13: shapes (the shop's Shapes tab)
+	shape_ball = "Mega Ball",
+	shape_cube = "Cube",
+	shape_oval = "Egg",
+	shape_octagon = "Octagon",
+	shape_smiley = "Smiley",
+	shape_star = "Star",
+	shape_diamond = "Diamond",
 	-- rev 8 skins and trails
 	skin_beachball = "Beach Ball",
 	skin_watermelon = "Watermelon",
@@ -564,6 +572,7 @@ Content.Goals = {
 -- Overrides merged into the kit's default Content.
 Content.Kit = {
 	Currency = "Tickets",
+	Kinds = { shape = "Shapes" }, -- owner 2026-12-13 (merged over the kit's skin / trail / ability labels)
 	Phases = {
 		Lobby = "Server event soon", -- rev 7: the HUD shows Content.Events.Next instead
 		Countdown = "Event starting!",
@@ -621,8 +630,13 @@ Content.Guide = {
 	Supersize = "You can SUPERSIZE!",
 	Done = "You're a pro now!",
 	PileTrain = "Train STRENGTH to 5 first!",
+	Shape = "Buy a new SHAPE in the SHOP!", -- owner 2026-12-13: the tutorial step after UPGRADES
+	ShapeDone = "New shape! It pays more Tickets!",
 	PileSupersize = "SUPERSIZE first! Head to the pad!",
 }
+
+-- owner 2026-12-13: every skin / trail / shape card shows its Ticket multiplier
+Content.ShopMult = "x%s TICKETS"
 
 Content.Promo = {
 	Title = "LIMITED PICK",

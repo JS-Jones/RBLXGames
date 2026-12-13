@@ -12,6 +12,7 @@
 local Abilities = require(script.Parent.Abilities)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout)
+local Content = require(game:GetService("ReplicatedStorage").Shared.Content)
 
 local KitConfig = {}
 
@@ -41,10 +42,25 @@ local COSMETICS = {
 	{ "trail_rocketflame", "trail", 1e12, Color3.fromRGB(255, 140, 40) },
 }
 
+-- owner 2026-12-13: the Shapes tab (visual only; Config.CosmeticMult pays x1.25 .. x6). { id, price, swatch colour }
+local SHAPES = {
+	{ "shape_ball", 0, Color3.fromRGB(230, 40, 50) },
+	{ "shape_cube", 50e3, Color3.fromRGB(90, 180, 255) },
+	{ "shape_oval", 1e6, Color3.fromRGB(150, 255, 60) },
+	{ "shape_octagon", 50e6, Color3.fromRGB(255, 140, 40) },
+	{ "shape_smiley", 2.5e9, Color3.fromRGB(255, 220, 40) },
+	{ "shape_star", 100e9, Color3.fromRGB(255, 200, 40) },
+	{ "shape_diamond", 5e12, Color3.fromRGB(120, 240, 255) },
+}
+
 function KitConfig.shopItems(): { any }
 	local items = {}
 	for _, c in COSMETICS do
 		table.insert(items, { id = c[1], kind = c[2], price = c[3], look = { color = c[4], material = c[5] } })
+	end
+	local names = Content.ShopItems or {}
+	for _, s in SHAPES do
+		table.insert(items, { id = s[1], kind = "shape", price = s[2], name = names[s[1]], look = { color = s[3] } })
 	end
 	for _, a in Abilities.items() do
 		table.insert(items, a)
@@ -135,7 +151,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 		},
 		shop = {
 			items = KitConfig.shopItems(),
-			starter = { "skin_classic" },
+			starter = { "skin_classic", "shape_ball" },
 			onEquip = hooks.onEquip,
 			onAbility = hooks.onAbility,
 			abilityNeedsRound = false,

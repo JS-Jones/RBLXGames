@@ -89,6 +89,8 @@ function Players.equipLook(h: any, item: any?, kind: string)
 		Ctx.Kit.Handles.setAttr(h, "BallSkin", if item then item.id else "skin_classic")
 	elseif kind == "trail" then
 		Ctx.Kit.Handles.setAttr(h, "BallTrail", if item then item.id else "")
+	elseif kind == "shape" then
+		Ctx.Kit.Handles.setAttr(h, "BallShape", if item then item.id else "shape_ball")
 	end
 end
 
