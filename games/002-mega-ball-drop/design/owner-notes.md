@@ -204,3 +204,7 @@ Lastly, if I'm trying to make a purchase and I don't have enough money, then the
 → Phone: smaller HUD, the daily/GOALS/STARTER row below STORE/INVITE, no hover effects on touch or small screens. The jackpot BUY MAX banner is removed; the announcement bar is hidden until a real notice.
 → A pass promo slides down every 10 min when not dropping: Flying Carpet first, then random, with a short description, BUY NOW and X.
 → Can't afford: the Robux pack prompt fires on EVERY click on an unaffordable item (all kinds). This overrides the 60 s / decline / first-2-min throttles.
+
+## Owner request, 2026-12-13 (verbatim)
+"Reset datastores please"
+→ All player stats are reset again through fresh v3 stores: MegaBallDrop_v3, MBD_BestDrop_v3, MBD_Tickets_v3, MBD_Supersize_v3, MBD_Invites_v3. The v2 stores (and v1) are kept on Roblox, untouched. Receipts stay on MBD_Receipts_v1, so past purchases are never double-granted. Saved v109.
