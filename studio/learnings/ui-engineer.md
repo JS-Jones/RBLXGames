@@ -7,3 +7,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Keep pure UI helpers (formatting, sorting, payout line layout) in a module with no services or Instances, so QA can test them on a headless server.
 - Results screens must render negative lines (e.g. a "Round limit" cap line) and every server rejection reason from Content.
 - Ship the wiring module (Start) and a thin demo client first, then the panels: a set of panels nobody calls can't be playtested.
+- (002, 2026-12-13) A string attribute cleared to "" is still truthy in Luau: test `type(v) == "string" and v ~= ""`, never `if GetAttribute(...)`. This bug hid the tutorial's train arrows for two rounds.
