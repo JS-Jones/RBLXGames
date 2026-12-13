@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T17:49Z",
-  "lastGoodVersion": 125,
+  "updated": "2026-12-13T18:03Z",
+  "lastGoodVersion": 127,
   "published": 65,
-  "now": "Saved v125 on slot 2 (live still v65): Supersize spectacle + v5 data reset, verified on the uploaded place (v123 had been uploaded from a stale build with v4 stores). v124 came from somewhere else (Studio?).",
-  "next": "Owner playtest of v125."
+  "now": "Saved v127 on slot 2 (live still v65): carrying no longer blocks stations or Supersize (stack drops), plus v125 (Supersize fx, v5 data). Slot 2 was 'busy' once (Studio open?); v124/v126 came from elsewhere.",
+  "next": "Owner playtest of v127."
 }
