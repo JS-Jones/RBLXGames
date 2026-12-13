@@ -4,13 +4,12 @@
 	it on the server; this module shows the training card while your Station attribute is set: "Training Speed +N XP/s"
 	(Formula.afkXp), live "+N" XP ticks over your head each second with the station's tick sound per rep (Treadmill /
 	Lift / JumpingJack, audio.md), and a STOP button. Moving (any move or jump input) sends Train(0); the server also
-	stops you if you walk 3 studs off. Shared/StationPose poses every training character (PreSimulation).
+	stops you if you walk 3 studs off. Client/Poser animates every training character; its PoseBeat drives the ticks.
 
 	Stations.Start()
 ]]
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -45,7 +44,6 @@ local startedAt = 0
 local tickAcc = 0
 local repAcc = 0
 local stopSent = 0
-local pose: any = nil
 
 local function statName(stat: string): string
 	local fmt = if stat == "strength" then Content.Hud.Strength else Content.Hud.Speed
@@ -122,37 +120,7 @@ local function onStation()
 	end
 end
 
--- Poses for everyone training (only if the shared StationPose module exists).
-local function poseAll()
-	local P = pose
-	if not P or type(P.transforms) ~= "function" then
-		return
-	end
-	local t = os.clock()
-	for _, plr in Players:GetPlayers() do
-		local st = plr:GetAttribute("Station")
-		local char = plr.Character
-		if type(st) ~= "string" or st == "" or not char then
-			continue
-		end
-		local hum = char:FindFirstChildOfClass("Humanoid")
-		local rig = if hum and hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
-		local ok, map = pcall(P.transforms, rig, st, t)
-		if ok and type(map) == "table" then
-			for _, m in char:GetDescendants() do
-				if m:IsA("Motor6D") then
-					local cf = map[m.Name]
-					if typeof(cf) == "CFrame" then
-						m.Transform = cf
-					end
-				end
-			end
-		end
-	end
-end
-
 local function step(dt: number)
-	poseAll()
 	local k = KINDS[kind]
 	if not k then
 		return
@@ -163,11 +131,10 @@ local function step(dt: number)
 	if hum and os.clock() - startedAt > 0.8 and (hum.MoveDirection.Magnitude > 0.2 or hum.Jump) then
 		stop()
 	end
-	-- One tick per rep, in step with the pose (StationPose.Rate), else the fallback rhythm.
-	local per = if pose and pose.Rate and pose.Rate[kind] then 1 / pose.Rate[kind] else k.rep
+	-- One tick per footfall / lockout comes from Poser's "PoseBeat"; this fallback only plays if no beat arrives.
 	repAcc += dt
-	if repAcc >= per then
-		repAcc -= per
+	if repAcc >= k.rep * 2.5 then
+		repAcc = 0
 		Audio.play(k.sound, 0.97 + math.random() * 0.06, 0.28)
 	end
 	tickAcc += dt
@@ -263,12 +230,13 @@ function Stations.Start()
 			trainRemote = r
 		end
 	end)
-	local shared = ReplicatedStorage:FindFirstChild("Shared")
-	local sp = shared and shared:FindFirstChild("StationPose")
-	if sp and sp:IsA("ModuleScript") then
-		local ok, m = pcall(require, sp)
-		pose = if ok then m else nil
-	end
+	Ctx.on("PoseBeat", function(k: any)
+		local def = KINDS[kind]
+		if def and k == kind then
+			repAcc = 0
+			Audio.play(def.sound, 0.97 + math.random() * 0.06, 0.28)
+		end
+	end)
 	LocalPlayer:GetAttributeChangedSignal("Station"):Connect(onStation)
 	onStation()
 	Ctx.on("State", refreshCard)

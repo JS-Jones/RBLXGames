@@ -33,7 +33,7 @@ type Rec = {
 	badge: BillboardGui?,
 	badgeText: TextLabel?,
 	light: PointLight?,
-	motors: { [string]: Motor6D },
+	motors: { [string]: Instance }, -- Motor6D (R6) or AnimationConstraint (R15 after Roblox's joint upgrade)
 	char: Model?,
 	tier: number,
 	sway: number,
@@ -228,14 +228,10 @@ local function rebuild(plr: Player, r: Rec, n: number)
 	r.shown = n
 end
 
-local function findMotors(char: Model): { [string]: Motor6D }
-	local m: { [string]: Motor6D } = {}
-	for _, d in char:GetDescendants() do
-		if d:IsA("Motor6D") then
-			m[d.Name] = d
-		end
-	end
-	return m
+local PoseProps = require(Ctx.Shared:WaitForChild("PoseProps") :: ModuleScript) :: any
+
+local function findMotors(char: Model): { [string]: Instance }
+	return (PoseProps.joints(char))
 end
 
 local function rigOf(char: Model): string
@@ -274,14 +270,19 @@ local function pose()
 		return
 	end
 	local t = os.clock()
+	local cam = workspace.CurrentCamera
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local n = carryOf(plr)
 		if not char or n <= 0 then
 			continue
 		end
+		local root = char.PrimaryPart
+		if cam and root and (root.Position - cam.CFrame.Position).Magnitude > 150 then
+			continue -- distance cull
+		end
 		local r = getRec(plr)
-		if r.char ~= char then
+		if r.char ~= char or next(r.motors) == nil then
 			r.char = char
 			r.motors = findMotors(char)
 		end
@@ -290,7 +291,7 @@ local function pose()
 			for name, cf in transforms do
 				local m = r.motors[name]
 				if m and m.Parent then
-					m.Transform = cf
+					(m :: any).Transform = cf
 				end
 			end
 		end

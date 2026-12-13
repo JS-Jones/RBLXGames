@@ -56,12 +56,12 @@ function RidePose.fill(out: { [string]: CFrame }, rig: string, t: number, bank: 
 		out.RightWrist = CFrame.Angles(0, 0, rad(20) * wave)
 		out.LeftWrist = CFrame.Angles(0, 0, rad(20) * wave)
 	elseif rig == "R6" then
-		-- RootJoint's frame: parent-up = local +Z, parent-right = local -X (so a left lean is about local Y, negated)
-		out.RootJoint = CFrame.new(0, 0, -RidePose.Drop + bounce) * CFrame.Angles(0, -bank, 0)
+		-- RootJoint's frame: parent-up = local +Z, parent-back = local +Y (a left lean is + about local Y)
+		out.RootJoint = CFrame.new(0, 0, -RidePose.Drop + bounce) * CFrame.Angles(0, bank, 0)
 		out["Right Hip"] = CFrame.Angles(0, 0, rad(85))
 		out["Left Hip"] = CFrame.Angles(0, 0, -rad(85))
-		out["Right Shoulder"] = CFrame.Angles(-rad(35 + 10 * wave), 0, rad(165))
-		out["Left Shoulder"] = CFrame.Angles(-rad(35 - 10 * wave), 0, -rad(165))
+		out["Right Shoulder"] = CFrame.Angles(0, 0, rad(160 + 12 * wave))
+		out["Left Shoulder"] = CFrame.Angles(0, 0, -rad(160 - 12 * wave))
 	end
 end
 
