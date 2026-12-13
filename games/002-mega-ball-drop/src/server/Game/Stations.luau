@@ -4,7 +4,7 @@
 	Layout.Stations[id] = { id, kind = "Run" (Speed) | "Lift" (Strength), pos }. "Jacks" (Jump) is removed: a Jacks
 	station left in the world is refused ("bad").
 
-	Stations.start(P, id): (ok, reason?)   the Train remote / TrainPrompt. Reasons: "bad" "occupied" "carrying" "busy"
+	Stations.start(P, id): (ok, reason?)   the Train remote / TrainPrompt. Reasons: "bad" "occupied" "busy" (carrying: the stack is dropped)
 	                                       PivotTo the Stand; Station / StationId.
 	Stations.stop(P, why)                  Train(0), a pick-up, death, moving > Stations.Reach from the Stand (1 Hz)
 	Stations.step(dt)                      XP each second: Formula.afkXp(top floor Y, Supersize) to the station's stat
@@ -75,11 +75,12 @@ function Stations.start(p: any, id: number): (boolean, string?)
 	if Ctx.sys.Tools.flying(p) then
 		return false, "busy"
 	end
-	if p.carry > 0 then
-		return false, "carrying"
-	end
 	if p.deck > 0 or (p.slideDeck or 0) > 0 then
 		return false, "busy"
+	end
+	if p.carry > 0 then
+		-- owner 2026-12-13: hopping on a station while carrying drops the stack (no refusal)
+		Ctx.sys.Trips.returnStack(p, "station")
 	end
 	Stations.stop(p, "switch")
 	occupied[id] = p

@@ -265,3 +265,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 "reset stats afterward also"
 → Supersize spectacle, seen by everyone within 250 studs: a power-up pose (crouch, burst, arms-up roar, settle; Shared/PowerPose via Poser), a glow in the new tier's colour, a 140-stud light pillar, a ground shockwave, a star burst, and a rising "S<n> SUPERSIZE!". Nearby players get a camera shake and the sound. The existing banner, confetti and flash stay for the player.
 → Player data reset again: fresh v5 stores (receipts stay on v1).
+
+## Owner request, 2026-12-13 (verbatim)
+"if the player is carrying balls, and then they hop on the treadmill or weightlighting then just remove the balls and let them do it. Same with supersizing."
+→ A station start while carrying, and a Supersize while carrying, now drop the stack (Trips.returnStack) and go ahead instead of refusing with "carrying". Deck, slide and funds checks run first, so balls are dropped only when the action really happens.

@@ -89,11 +89,11 @@ test("supersize: preview, refusals, resets/keeps exactly, x1.5 Tickets, attribut
 	T.grant(h, Config.Supersize.Base * 2)
 	T.upgrade(h, "ballValue", 3)
 	T.pickUp(h)
-	expect(T.supersize(h, true).reason == "carrying", "carrying")
-	T.P(h).carry = 0
+	expect(T.P(h).carry > 0, "carrying before the Supersize")
 	local visited, speed, best, owned = d.visited, d.speed.level, Kit.Score.best(h), d.floorsOwned
 	local r = T.supersize(h, true)
 	expect(r.ok and r.level == 1, "supersized " .. tostring(r.reason))
+	expect(T.P(h).carry == 0, "Supersizing while carrying drops the stack (owner 2026-12-13)")
 	expect(Kit.Currency.balance(h) == 0, "whole balance spent")
 	expect(d.upgrades.ballValue == 1 and d.strength.level == 1, "resets")
 	expect(d.speed.level == speed and d.floorsOwned == owned and owned >= 3 and d.visited == visited and Kit.Score.best(h) == best, "keeps")

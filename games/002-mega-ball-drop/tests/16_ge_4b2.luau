@@ -55,7 +55,9 @@ test("stations: start/stop, occupied, carrying, Jacks refused (rev 8), XP/s = af
 	Kit.Test.remote(a, "Train", 0)
 	expect(T.P(a).station == 0, "Train(0) stops")
 	T.pickUp(b)
-	expect(T.train(b, run, 1).stopped, "carrying refused")
+	expect(T.P(b).carry > 0, "b carries")
+	expect(not T.train(b, run, 1).stopped and T.P(b).carry == 0 and T.P(b).station == run, "carrying: the stack drops and training starts (owner 2026-12-13)")
+	Kit.Test.remote(b, "Train", 0)
 	-- a pick-up stops training
 	T.train(a, run, 1)
 	T.pickUp(a)

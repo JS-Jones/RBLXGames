@@ -2,7 +2,7 @@
 --[[
 	Game/Supersize: prestige (owner: gameplay-engineer; contract §1.11, gdd §10).
 	Supersize.request(P, confirm): { ok, reason?, level?, cost, keeps, resets, bonus }   the Supersize remote
-		false = preview. true: loaded, not carrying, on no deck / station / slide, balance >= Formula.supersizeCost(S) (unlimited tiers; a tier past Pay.BalanceCap is
+		false = preview. true: loaded (a carried stack is dropped), on no deck / station / slide, balance >= Formula.supersizeCost(S) (unlimited tiers; a tier past Pay.BalanceCap is
 		MAX: reason "max", max = true, cost 0). Spends the
 		WHOLE balance, resets the 4 upgrades to 1 and Strength to { 1, 0 }; S += 1. Keeps Speed, floorsOwned, visited
 		flags, shop, abilities, Best and the streak. Bonus 1 + 0.5 S on Tickets (Formula.mult) and training XP.
@@ -63,16 +63,20 @@ function Supersize.request(p: any, confirm: boolean): { [string]: any }
 	if not confirm then
 		return out
 	end
-	if p.carry > 0 then
-		out.ok, out.reason = false, "carrying"
-		return out
-	end
 	if p.deck > 0 or (p.station or 0) > 0 or (p.slideDeck or 0) > 0 then
 		out.ok, out.reason = false, "busy"
 		return out
 	end
 	local balance = K.Currency.balance(p.h)
-	if balance < cost or not K.Currency.spend(p.h, balance) then
+	if balance < cost then
+		out.ok, out.reason = false, "funds"
+		return out
+	end
+	if p.carry > 0 then
+		-- owner 2026-12-13: Supersizing while carrying drops the stack (no refusal)
+		Ctx.sys.Trips.returnStack(p, "supersize")
+	end
+	if not K.Currency.spend(p.h, balance) then
 		out.ok, out.reason = false, "funds"
 		return out
 	end
