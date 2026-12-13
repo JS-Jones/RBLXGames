@@ -156,6 +156,8 @@ World: `Lobby` (Spawn, ShopStand, BoardWall), `NeonSign`, `Util`.
 | `SkipSlide` | event in | none | only while riding (SlideDeck > 0) → Home teleport. 2/s, burst 2 |
 | `Supersize` | function in | `bool` | `false` = preview (cost, keeps). 1/s, burst 2 |
 | `GameSync` | function in | none | 2/s. → `GameState` |
+| `GuideSeen` | event in | `{str ≤ 32}` | patch 4 (§8): `"upgrades"` sets saved `upgradesOpened`; any other arg is ignored. 2/s, burst 4 |
+| `CantAfford` | function in | `{str ≤ 64}` | patch 4: EVERY click on an unaffordable `upgrade:<id>` / `floor:<k>` / `shop:<id>` / `supersize` prompts the smallest covering pack (else the biggest); only "mid-fall" refuses. 2/s, burst 3 |
 | `GameEvent` | event out (one) | `(name, payload)` | §4.4 |
 | `Balls` | event out (all; one on join) | `buffer` | `Wire` batches every 0.1 s; the first ball of a pour is sent at once |
 | `Fx` | event out (all) | `(name, payload)` | §4.4 |
@@ -180,6 +182,7 @@ Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily. Prompts: `KitAction =
   balls: number, walkSpeed: number, jumpUnlocked: boolean, jumpFloors: number, ringReach: number,
   binMult = { number } --[[11 = bin × BinPower, the bin labels]], topFloor: number, visited: number, -- bitset
   tutorial: number, supersize: number, supersizeCost: number, bonus = { tickets: number, xp: number },
+  guide: "pile"|"train"|"pile2"|"upgrades"|"supersize"|"done", supersizeReady: boolean, -- patch 4 (§8), pushed on change
   charges = { lucky: number, burst: boolean, split: boolean }, stats = { drops, balls, jackpots, rings },
   best: number, afk: number, pendingJackpot: number,
   goal = { kind: "Upgrade"|"Floor"|"Ability"|"Supersize"|"Best", id: string?, progress: number, target: number } }
@@ -258,7 +261,7 @@ buildHypeMeter, buildCloudDeck, buildMoon, buildPlanet(seed), buildStars, buildH
 ## 7. Saved data (`data.game`; store `MegaBallDrop_v1` kept so playtest saves carry over)
 `upgrades { ballValue, pegBonus, binPower, ringReach }`, `strength`, `speed` = `{ level, xp }`, `supersize`, `visited`
 (bitset), `tutorial` (0/1/2), `stats`, `last10`; rev 5: `floorsOwned`, `milestones { strength, speed }` (last claimed
-step). Kit: `coins`, `best`, `shop`, `daily`. `rev`, `floorsOwned`, `milestones` are NOT in saveDefaults (fill would stamp them).
+step); patch 4: `guidePile`, `upgradesOpened` (bools, §8). Kit: `coins`, `best`, `shop`, `daily`. `rev`, `floorsOwned`, `milestones` are NOT in saveDefaults (fill would stamp them).
 **Migration (`Players.migrate`, onJoin before `ready`, idempotent):** rev < 4 → goldRing → ringReach, tutorial 0/1-3/4 →
 0/1/2, deck data dropped. rev < 5 → `floorsOwned = legacyTopFloor(speed)` unless set; `visited |=` floors 1..owned (no
 first-visit windfall); `milestones[stat] = max(claimed, floor(level/5)·5)`; `jump` dropped; `rev = 5`.
@@ -272,9 +275,10 @@ first-visit windfall); `milestones[stat] = max(claimed, floor(level/5)·5)`; `ju
 - **Trip 2 (tutorial 1):** the same gate, which also waits until the cup is free and within `CupReach 36` of Golden (same 10 s cap). The
   first ball is steered through Golden, its roll is forced (`u = 0`), and the dash delivers it (§1.5): JACKPOT (≈ 12K) →
   "Spend your jackpot!" (BUY MAX highlighted). Not delivered (busy/far cup): held, and the trip-2 flow repeats (≤ 3 trips).
-- **Trip 3+:** client hints only, keyed on `stats.drops` (3: "Pour when your line glows!"; 5: "Train here while you rest!").
-  Speed 6 → `JumpUnlocked`. The first affordable ability → "Abilities in the SHOP!".
-- **Deleted:** the WAIT/NOW gates on trips 2-4, the trip-4 guarantee, `Reach`, `WaitCap`, `Trip4Cap`, `FullGains`.
+- **Trip 3+:** client hints only (`stats.drops` 3: "Pour when your line glows!"); the first affordable ability → SHOP hint.
+- **Guide chain (patch 4, `Game/Guide`, saved):** `guide` = pile (tutorial 0) → train (Strength < 5) → pile2 (the next drop
+  with Strength ≥ 5 sets `guidePile`) → upgrades (until `GuideSeen "upgrades"`) → supersize (arrows only while
+  `supersizeReady`) → done (any Supersize). Pre-patch saves with tutorial 2 and ≥ 2 drops start at upgrades.
 
 ## 9. File tree and owners
 | Path | Owner | Purpose |
@@ -374,13 +378,12 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
    activation every live ball's RingPass events match the warped rings (re-scored, re-sent), and the jackpot ball is unchanged.
 7. **Trips:** both stair sides enter both deck ends; locked floor → bounce + toast; the climb counter blocks teleports;
    Home after the slam (≤ 14 s after the last release); death on a deck returns the stack; Pour is rejected off-rail.
-8. **Jump:** locked below Speed 6; pad-only; target capped at topUnlocked; 0.8 s cooldown; lands and validates deck entry;
-   Jump XP only. **Stations:** start/stop, occupied, moving away stops, XP/s = Formula.afkXp, Jacks locked before Jump.
+8. **Stations:** start/stop, occupied, moving away stops, XP/s = Formula.afkXp (Jump is removed, rev 8).
 9. **Abilities:** each effect + refusal rule (§1.9); Lucky Cup ×2 over 3 drops; Ball Burst ×2 Carry; prices via KitAction Buy.
 10. **Events:** Hype reaches FEVER (solo target 12); FEVER pays ×2 on released balls; Golden Hour every 305 s with
     no winner payout (Currency 0); Supersize resets/keeps exactly per §1.11 and the bonus applies.
 11. **Saves:** a rev 3 blob migrates; everything persists over removeFake/re-add; leaderstats Tickets / Best Drop / Floor.
-12. **Pacing** (`Test.session`): first-run unlocks, upgrades, trip times and the first Supersize within GDD §2 bands.
+12. **Pacing** (`Test.session`; `o.guide` follows the §8 chain): first Supersize in 5-10 min (patch 4, tests/29), GDD §2 bands.
 13. **Load:** 5 fakes pouring 24 each on floor 10: ≤ 120 live, every drop slams, `Balls` < 20 KB/s per client
     (5 s window), the sim stays within 4 ms/frame. **World:** idempotent, ≤ 6,000 parts, every §5 anchor exists, stairs renders.
 
@@ -388,11 +391,8 @@ Rules: `Test.step` drives every queue (no Heartbeat); `Test.session` < 60 s wall
 1. **Done (v37):** Jump removed, the Speed curve, `BuyFloor` + migration rev 5, ring speeds.
 2. **Done (v40):** the shared layer: dense rows + elements, Sim elements + Splitter child, Wire rev 5, Reps 16 / PerServer
    200 / the busy sim budget, measurements (§1.1), the arrive table re-measured, **Layout frozen**.
-3. The pour with the rail always moving (10/s, a ball per 0.1 s); you're sent down at the slam or 8 s after the pour ends;
-   skins and trails in BallMsg; the client draws the elements and decodes the new kinds (hide until the first event, clear
-   the trail on Portal).
-4. The Splitter children on the server behind `Config.Split.Enabled`; the load test (8 fakes on floor 10: p95 release →
-   send ≤ 0.2 s, p99 < 220 events). 5. The GOALS board and claimable milestones, the height map data.
+3. The pour on a moving rail, sent down at the slam; skins/trails in BallMsg. 4. Splitter children + the load test.
+5. The GOALS board, milestones, height map data.
 
 ## 13. Conflicts resolved (items 1, 3 and 4 accepted by the advisor, #4; the GDD is being updated)
 1. **Ring heights:** mid-gap (34, 58, `Y − 11`), not the GDD's `Y − 12`. 2. **Shafts:** 2 sparse rows + 1 kicker pair.
