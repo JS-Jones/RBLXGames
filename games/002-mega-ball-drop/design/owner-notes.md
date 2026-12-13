@@ -184,3 +184,23 @@ I think the ring multipliers need to be better- lets do x2 to x4 to x8 - always 
 "On the leaderboard board, you can also change highest floor to current ticket count on the leaderboard."
 "I also sometimes see an error that says "climb to the deck" even though im at the deck. It looks like it comes up if i jump up the stairs. Lets get rid of that, as long as they bought the floor they can drop from it. Unless there is a good reason to have it let me know."
 → (1) The arrow guide keeps the existing overhead Pile sign. (2) The Highest Floor board becomes a Tickets (current balance) board. (3) The climb-height gate on deck entry is removed: a player who owns the floor and is physically on that deck can drop. Climb XP still comes only from real climbing.
+
+## Owner last-minute changes, 2026-12-13 (verbatim)
+"Here are some last minute changes I want you to make:
+* after the they first drop their set of balls in the tutorial, instead of ending the tutorial there, point with the same arrows to show them towards the stenght trraining area until they hit a strenght of 5. After they get a strenght of 5, point to the balls again for another drop.
+* After they drop, I want a UI arrow to pop up clinent side to point at the upgrades. No need to say buy a specfic thing. As long as they can open the upgrade menu then that is good.
+* Next, I want the player's first supersize to be within the first 5-10 minutes. I think you need to lower the requirements of the first supersize, and as soon as they get enough money, then have the same arrows from the tutorial point toward the supersize thing until they do it. End tutorial after this.
+* Right now the tasks and rewards/ quests give too much money for achieving them. Lets cut the reward to a quarter of its current amount. This should make the flow of game exactly how i want it.
+* The UI for the phone is way too crowded (attached file), I cant see the center of my screen:
+- Scale down everything (but not too small)
+- maybe move daily streak, goals, and starertbundle below store and invite buttons.
+- Get rid of all hover effect on smalls crens.
+* There is also a general notifications on all devices "Spend your jackpot! Try BUY Max". I dont like this, You can get rid of it and make that announcement UI transparent until a notification comes up like an event of something.
+* I also want gamepass UI prompts to show up every 10 minutes. So choose a random gamepass and have a prompt that says buy now slide down the screen every 10 minutes when they arent ball dropping. Start with the Flying carpet always and then go random. Have a small description with each prompt. Players can x out of this screen without buying them.
+Lastly, if I'm trying to make a purchase and I don't have enough money, then the dev ex for the robux pops up which is good. But make sure it keeps popping up if I continue to clicking something I can't buy. Right now it shows up once and then ever other time it just says I don't have enough money. Make sure this is also the case when buying upgrades or items in the shops like trials and skins and abilities. Let's also raise all the prices of these items significantly. I want some items to be really late game"
+(Attached: a phone screenshot, the crowded HUD with the "Spend your jackpot! Try BUY MAX!" banner.)
+→ Tutorial chain (saved): drop 1 → ground arrows to Strength training until Strength 5 → arrows to the Pile, drop 2 → a UI arrow at UPGRADES until the menu opens → when affordable, ground arrows to the Supersize pad until the first Supersize → done.
+→ First Supersize in 5-10 min. Quest, task and daily rewards ×0.25. Upgrade, shop, skin, trail and ability prices raised a lot, with some late-game items.
+→ Phone: smaller HUD, the daily/GOALS/STARTER row below STORE/INVITE, no hover effects on touch or small screens. The jackpot BUY MAX banner is removed; the announcement bar is hidden until a real notice.
+→ A pass promo slides down every 10 min when not dropping: Flying Carpet first, then random, with a short description, BUY NOW and X.
+→ Can't afford: the Robux pack prompt fires on EVERY click on an unaffordable item (all kinds). This overrides the 60 s / decline / first-2-min throttles.
