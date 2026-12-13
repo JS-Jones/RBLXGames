@@ -16,3 +16,4 @@
 - 2026-12-13 19:12Z Owner: first Supersize 500K. Saved v130; tests 17,18,28,29,75,80 36/36 (bot 1st Supersize 2.5/3.5/3.9/4.5 min).
 - 2026-12-13 22:45Z Owner: pad ball ready-glow (PadGlow). Saved v131; test 50 + a pad probe pass.
 - 2026-12-13 22:47Z Owner: daily streak days 2-7 x100. Saved v132; tests 17,21,28,75,85 41/41.
+- 2026-12-13 23:20Z Shapes + multipliers. v133 failed 83 (Kit shop rejected kind 'shape'); added Kit shop.kinds (backward compatible). v134 full suite 178/178.

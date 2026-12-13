@@ -401,7 +401,6 @@ local function onPlayerAdded(p: Player)
 end
 
 local function defineActions()
-	local KINDS = { "skin", "trail", "ability" }
 	Net.action(ACT.Sync, { args = {}, perSec = 1, burst = 3 }, function(_h)
 		return true, Kit.catalog()
 	end)
@@ -419,7 +418,8 @@ local function defineActions()
 	Net.action(ACT.Equip, { args = { "id" }, perSec = 4, burst = 8 }, function(h, id)
 		return Shop.equip(h, id)
 	end)
-	Net.action(ACT.Unequip, { args = { { t = "enum", values = KINDS } }, perSec = 4, burst = 8 }, function(h, kind)
+	-- the kind is checked by Shop.unequip (skin / trail / ability + any game kinds from shop.kinds)
+	Net.action(ACT.Unequip, { args = { { t = "str", len = 16 } }, perSec = 4, burst = 8 }, function(h, kind)
 		return Shop.unequip(h, kind)
 	end)
 	Net.action(ACT.CollectEquip, { args = { { t = "int", min = 1, max = 16 }, { t = "str", len = 64 } }, perSec = 4, burst = 8 }, function(h, slot, id)

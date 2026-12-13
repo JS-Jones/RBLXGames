@@ -153,6 +153,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 			items = KitConfig.shopItems(),
 			starter = { "skin_classic", "shape_ball" },
 			onEquip = hooks.onEquip,
+			kinds = { "shape" }, -- owner 2026-12-13: the Shapes tab (needs the Kit's shop.kinds)
 			onAbility = hooks.onAbility,
 			abilityNeedsRound = false,
 		},

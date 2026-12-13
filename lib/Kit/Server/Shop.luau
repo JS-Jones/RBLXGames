@@ -48,15 +48,24 @@ type Settings = {
 	onEquip: ((Handle, Item?, string) -> ())?,
 	onAbility: ((Handle, Item) -> boolean?)?,
 	abilityNeedsRound: boolean?,
+	kinds: { string }?, -- extra item kinds a game adds (e.g. 002's "shape"); equip / unequip work like skin and trail
 }
 
-local KINDS = { skin = true, trail = true, ability = true }
+local BASE_KINDS = { "skin", "trail", "ability" }
+local KINDS: { [string]: boolean } = { skin = true, trail = true, ability = true }
 local S: Settings? = nil
 local byId: { [string]: Item } = {}
 
 function Shop.Start(settings: Settings)
 	S = settings
 	table.clear(byId)
+	table.clear(KINDS)
+	for _, k in BASE_KINDS do
+		KINDS[k] = true
+	end
+	for _, k in settings.kinds or {} do
+		KINDS[k] = true
+	end
 	for _, item in settings.items do
 		assert(KINDS[item.kind], "Kit.Shop: bad kind for " .. tostring(item.id))
 		byId[item.id] = item

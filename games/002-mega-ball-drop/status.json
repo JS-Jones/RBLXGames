@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T22:47Z",
-  "lastGoodVersion": 132,
+  "updated": "2026-12-13T23:20Z",
+  "lastGoodVersion": 134,
   "published": 65,
-  "now": "Saved v132 on slot 2 (live still v65): daily streak days 2-7 pay x100 (day 1 unchanged). Includes the PadGlow ready ball and the 500K first Supersize.",
-  "next": "Owner playtest of v132."
+  "now": "Saved v134 on slot 2 (live still v65): Shapes tab (7 visual-only shapes x1-x6), skin/trail x1.1-x5 multipliers on cards and in the boost, tutorial 'buy a shape' step, scrolling Upgrades. Full suite 178/178. Needs the Kit shop.kinds change (lib/Kit/Server Shop + init).",
+  "next": "Owner playtest of v134 (shapes look, tutorial shape step, upgrades scroll)."
 }
