@@ -34,12 +34,17 @@ test("height map flush right and centred", function()
 	end
 end)
 
-test("touch targets >= 44 px", function()
+-- Owner patch 5: phones are scaled down again; touch targets stay >= 40 px there (>= 44 px on bigger screens)
+test("touch targets >= 44 px (phones >= 40 px)", function()
 	for _, s in SCREENS do
-		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, math.min(s.w, s.h) <= 500).rects
+		local small = math.min(s.w, s.h) <= 500
+		local min = if small then 40 else 44
+		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, small).rects
 		for _, n in { "store", "invite", "daily", "goals", "upgrades", "shop", "ability", "drop", "carpet", "skip" } do
-			expect(r[n].h >= 44 and r[n].w >= 44, s.name .. ": " .. n .. " too small")
+			expect(r[n].h >= min and r[n].w >= min, s.name .. ": " .. n .. " too small")
 		end
+		local t = r.toggles
+		expect(t.h >= min and t.w >= 2 * min, s.name .. ": the coil toggles too small")
 	end
 end)
 
@@ -81,7 +86,43 @@ test("phone HUD is scaled down but readable", function()
 			for _, n in { "stats", "tickets", "upgrades", "shop", "store", "drop", "eventPill" } do
 				expect(r[n].w * r[n].h < big[n].w * big[n].h, s.name .. ": " .. n .. " not smaller than on a laptop")
 			end
-			expect(r.tickets.h >= 40 and r.stats.h >= 40 and r.objective.h >= 26, s.name .. ": too small to read")
+			expect(r.tickets.h >= 40 and r.stats.h >= 40 and r.objective.h >= 24, s.name .. ": too small to read")
+		end
+	end
+end)
+
+-- Owner patch 5: "phone layout can be scaled down some more": about 15-20% less area than v109 (patch 4) on phones
+test("phone HUD is ~15-20% smaller than patch 4", function()
+	local OLD = { stats = 172 * 52, tickets = 150 * 44, upgrades = 96 * 44, shop = 96 * 44, store = 54 * 44, drop = 84 * 84 }
+	for _, s in SCREENS do
+		if math.min(s.w, s.h) <= 500 then
+			local r = HudLayout.compute(s.w, s.h - INSET, s.touch, true).rects
+			for n, old in OLD do
+				expect(r[n].w * r[n].h <= 0.85 * old, s.name .. ": " .. n .. " not scaled down")
+			end
+		end
+	end
+end)
+
+-- Owner patch 5 (screenshot 8): during your own drop the combo ladder sat on STORE / INVITE / GOALS. On phones it
+-- takes the left rows' place (they hide while your drop falls) and stays clear of the stats, Tickets and objective.
+test("phones: the drop ladder replaces the left rows", function()
+	for _, s in SCREENS do
+		local small = math.min(s.w, s.h) <= 500
+		local L = HudLayout.compute(s.w, s.h - INSET, s.touch, small)
+		local r = L.rects
+		if small then
+			expect(r.ladder ~= nil, s.name .. ": no ladder slot")
+			expect(L.group.ladder == "fall", s.name .. ": ladder not in the fall group")
+			for _, n in HudLayout.FallHidden do
+				expect(L.group[n] == "calm", s.name .. ": " .. n .. " not hidden during the fall")
+			end
+			for _, n in { "stats", "tickets", "hype", "objective", "upgrades", "shop", "drop" } do
+				expect(not HudLayout.hits(r.ladder, r[n]), s.name .. ": ladder x " .. n)
+			end
+			expect(r.ladder.h >= 60 and r.ladder.w >= 160, s.name .. ": ladder too small to read")
+		else
+			expect(r.ladder == nil, s.name .. ": ladder slot on a big screen")
 		end
 	end
 end)

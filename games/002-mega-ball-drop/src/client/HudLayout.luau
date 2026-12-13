@@ -15,10 +15,12 @@
 		Rect = { x, y, w, h }
 		Names: stats store invite daily goals starter tickets hype objective upgrades shop
 		       eventPill eventNext fever chips toggles map mapFoot ability drop dropHint busy
-		       carpet skip skipTip stations   (+ zones thumb, jump when touch)
+		       carpet skip skipTip stations   (+ zones thumb, jump when touch; + ladder on phones)
 		group: "deck" (only on a deck: drop, dropHint, busy) and "ground" (never on a deck: skip, skipTip, stations);
 		       "slot" members (skip, skipTip, stations) are exclusive with each other (slide / station never at once).
 		       The coil toggles and CARPET (directly under them, owner patch 3) are always on screen for owners.
+		       Phones (patch 5): "fall" (ladder: the combo ladder during your own drop) vs "calm" (HudLayout.FallHidden:
+		       the STORE / INVITE / DAILY / GOALS / STARTER rows, hidden while your drop falls).
 	HudLayout.overlaps(L): { string }   every pair that can be on screen together and intersects ("a x b"),
 	                                    including touch-control zones; empty = clean
 	HudLayout.bind(obj, name, apply?)   client only: places obj at the rect (AnchorPoint 0,0) now and whenever its
@@ -48,6 +50,10 @@ export type Layout = {
 local HudLayout = {}
 
 HudLayout.Inset = 58
+HudLayout.PhoneLabelW = 80 -- the height map's floor-name column on phones (HeightMap reads it)
+HudLayout.PhoneTrackW = 60 -- the height map's track on phones
+-- Owner patch 5: on phones these hide while your own drop falls (Hud), and Fall/Tally's combo ladder takes their place
+HudLayout.FallHidden = { "store", "invite", "daily", "goals", "starter" }
 local TRACK_W = 72
 local MAP_GAP = 6
 
@@ -64,7 +70,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local r: { [string]: Rect } = {}
 	local group: { [string]: string } = {}
 	local cx = w / 2
-	local M = if small then 6 else 8
+	local M = if small then 5 else 8
 	local edge = if small then 8 else 12
 	local top = if small then 4 else 8
 
@@ -81,27 +87,33 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 
 	-- Left block (owner patch 4): stats, then STORE + INVITE, then DAILY + GOALS + STARTER as their own row below.
 	-- Phones: a compact stats panel (one line per stat) so both rows stay above the thumbstick.
-	local bh = if small then 44 else 56
-	local sh = if small then math.max(40, math.min(52, thumbTop - top - 8 - bh - 6 - bh)) else 112
-	r.stats = R(edge, top, if small then 172 else 210, sh)
+	-- Owner patch 5 ("phone layout can be scaled down some more"): phones ~17% smaller again, touch targets >= 40 px
+	local bh = if small then 40 else 56
+	local sh = if small then math.max(40, math.min(44, thumbTop - top - 8 - bh - 6 - bh)) else 112
+	r.stats = R(edge, top, if small then 146 else 210, sh)
 	local ya = r.stats.y + r.stats.h + 8 -- the corner tags (R$, +10%) poke 8 px above the row
-	local bw = if small then 54 else 70
+	local bw = if small then 48 else 70
 	r.store = R(edge, ya, bw, bh)
 	r.invite = R(edge + bw + M, ya, bw, bh)
 	local yb = ya + bh + M
 	r.daily = R(edge, yb, bw, bh)
-	r.goals = R(edge + bw + M, yb, if small then 66 else 96, bh)
-	r.starter = R(r.goals.x + r.goals.w + M, yb, if small then 110 else 150, bh)
+	r.goals = R(edge + bw + M, yb, if small then 58 else 96, bh)
+	r.starter = R(r.goals.x + r.goals.w + M, yb, if small then 96 else 150, bh)
+	-- Owner patch 5: on phones your own drop's combo ladder (Fall/Tally, a 4 + 3 grid) takes the left rows' place while
+	-- they hide (group "fall" vs "calm": never on screen together)
+	if small then
+		r.ladder = R(edge, ya, r.starter.x + r.starter.w - edge, yb + bh - ya)
+	end
 
 	-- Centre top: Tickets and the Hype bar (phones: smaller)
-	local tw0 = if small then 150 else 200
-	r.tickets = R(cx - tw0 / 2, top, tw0, if small then 44 else 54)
-	r.hype = R(cx - tw0 / 2, r.tickets.y + r.tickets.h + 2, tw0, if small then 10 else 14)
+	local tw0 = if small then 128 else 200
+	r.tickets = R(cx - tw0 / 2, top, tw0, if small then 40 else 54)
+	r.hype = R(cx - tw0 / 2, r.tickets.y + r.tickets.h + 2, tw0, if small then 8 else 14)
 
 	-- Top-right: UPGRADES and SHOP (phones: side by side, so the map keeps its height)
 	if small then
-		r.shop = R(w - edge - 96, top, 96, 44)
-		r.upgrades = R(r.shop.x - M - 96, top, 96, 44)
+		r.shop = R(w - edge - 82, top, 82, 40)
+		r.upgrades = R(r.shop.x - M - 82, top, 82, 40)
 	else
 		r.upgrades = R(w - edge - 160, top, 160, 56)
 		r.shop = R(w - edge - 160, r.upgrades.y + 64, 160, 56)
@@ -109,8 +121,9 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local cornerBottom = r.shop.y + r.shop.h
 
 	-- The height map: flush to the right edge, centred vertically, as tall as the corner buttons allow
-	local labelW = if small then 84 else 110
-	local mapLeft = w - TRACK_W - MAP_GAP - labelW
+	local labelW = if small then HudLayout.PhoneLabelW else 110
+	local trackW = if small then HudLayout.PhoneTrackW else TRACK_W
+	local mapLeft = w - trackW - MAP_GAP - labelW
 	local topLimit = cornerBottom + M + 22 -- "TOP" sits 22 px above the track
 	local scale = if touch then 0.6 else 0.52
 	local mh = math.min(scale * g, 2 * (g / 2 - topLimit))
@@ -118,7 +131,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		mh = math.min(mh, 2 * ((g - 90) - M - g / 2)) -- end above the phone jump button
 	end
 	mh = math.max(120, mh)
-	r.map = R(w - TRACK_W, g / 2 - mh / 2, TRACK_W, mh)
+	r.map = R(w - trackW, g / 2 - mh / 2, trackW, mh)
 	r.mapFoot = R(mapLeft, r.map.y - 22, w - mapLeft, mh + 22)
 	local mapBottom = r.map.y + r.map.h
 
@@ -133,16 +146,16 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		if xr - zoneRight < 92 then
 			xr = mapLeft
 		end
-		local ds = if g < 330 then 84 else 88
+		local ds = if g < 330 then 72 else 76
 		r.drop = R(xr - ds, g - 8 - ds, ds, ds)
-		local pw = math.min(152, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
+		local pw = math.min(128, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
 		local wide = xr - pw >= r.hype.x + r.hype.w + M
 		local y = if wide then cornerBottom + M else r.hype.y + r.hype.h + M
-		local ph, nh, fh, gap = 30, 18, 26, 2
-		if pw < 146 then
-			ph, nh, fh = 24, 14, 20
+		local ph, nh, fh, gap = 26, 16, 22, 2
+		if pw < 124 then
+			ph, nh, fh = 22, 13, 18
 		elseif not wide then
-			ph, nh, fh = 26, 14, 22
+			ph, nh, fh = 24, 13, 20
 		end
 		r.eventPill = R(xr - pw, y, pw, ph)
 		y += ph + gap
@@ -150,22 +163,22 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		y += nh + gap
 		r.fever = R(xr - pw, y, pw, fh)
 		y += fh + gap
-		if pw >= 146 then
-			r.toggles = R(xr - 146, y, 96, 44)
-			r.carpet = R(xr - 46, y, 46, 44)
-			y += 44 + gap
-			r.ability = R(xr - 46, y, 46, 46)
-			r.chips = R(xr - pw, y, pw - 46 - 4, 44)
+		if pw >= 124 then
+			r.toggles = R(xr - 124, y, 82, 40)
+			r.carpet = R(xr - 40, y, 40, 40)
+			y += 40 + gap
+			r.ability = R(xr - 40, y, 40, 40)
+			r.chips = R(xr - pw, y, pw - 40 - 4, 40)
 		else
-			-- narrow phones (667-800 px): two 44 px buttons per row; the effect chips move to the top band between
+			-- narrow phones (667-800 px): two 40 px buttons per row; the effect chips move to the top band between
 			-- the stats panel and Tickets
-			r.toggles = R(xr - pw, y, pw, 44)
-			y += 44 + gap
-			local half = math.max(44, math.floor((pw - 4) / 2))
-			r.carpet = R(xr - pw, y, half, 44)
-			r.ability = R(xr - half, y, half, 44)
+			r.toggles = R(xr - pw, y, pw, 40)
+			y += 40 + gap
+			local half = math.max(40, math.floor((pw - 4) / 2))
+			r.carpet = R(xr - pw, y, half, 40)
+			r.ability = R(xr - half, y, half, 40)
 			local cl = r.stats.x + r.stats.w + M
-			r.chips = R(cl, top, r.tickets.x - M - cl, 44)
+			r.chips = R(cl, top, r.tickets.x - M - cl, 40)
 		end
 		local hintX = (if r.thumb then r.thumb.x + r.thumb.w else 0) + M
 		r.dropHint = R(hintX, g - 8 - 36, r.drop.x - M - hintX, 36)
@@ -206,7 +219,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	-- The objective line: centred under the Hype bar, as wide as the neighbours allow (240..520)
 	do
 		local oy = r.hype.y + r.hype.h + (if small then 4 else 6)
-		local oh = if small then 28 else 34
+		local oh = if small then 24 else 34
 		local band = R(0, oy, w, oh)
 		local left, right = 0, w
 		for name, rr in r do
@@ -236,22 +249,25 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 			mid = cx
 		end
 		local sw2 = math.min(380, hi - lo)
-		r.stations = R(mid - sw2 / 2, g - 8 - 72, sw2, 72)
-		r.skip = R(mid - 75, g - (if small then 8 else 28) - 56, 150, 56)
+		local sth = if small then 60 else 72
+		r.stations = R(mid - sw2 / 2, g - 8 - sth, sw2, sth)
+		local skw, skh = if small then 124 else 150, if small then 46 else 56
+		r.skip = R(mid - skw / 2, g - (if small then 8 else 28) - skh, skw, skh)
 		local tw = math.min(340, hi - lo)
 		local tx = mid - tw / 2
-		local ty = r.skip.y - 6 - 26
+		local tth = if small then 22 else 26
+		local ty = r.skip.y - 6 - tth
 		-- keep the tip clear of the right column (carpet / ability / chips) and the map: it ends left of them
 		for _, n in { "carpet", "ability", "chips", "mapFoot" } do
 			local o = r[n]
-			if o and o.y + o.h > ty and o.y < ty + 26 then
+			if o and o.y + o.h > ty and o.y < ty + tth then
 				if o.x - M - tx < 120 then
 					tx = math.min(tx, lo)
 				end
 				tw = math.min(tw, o.x - M - tx)
 			end
 		end
-		r.skipTip = R(tx, ty, tw, 26)
+		r.skipTip = R(tx, ty, tw, tth)
 	end
 
 	for _, n in { "drop", "dropHint", "busy" } do
@@ -259,6 +275,12 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	end
 	for _, n in { "skip", "skipTip", "stations" } do
 		group[n] = "ground"
+	end
+	if r.ladder then
+		group.ladder = "fall"
+		for _, n in HudLayout.FallHidden do
+			group[n] = "calm"
+		end
 	end
 	return {
 		rects = r,
@@ -295,6 +317,8 @@ function HudLayout.overlaps(L: Layout): { string }
 			local pair = a .. "|" .. b
 			local skip = (ga == "deck" and gb == "ground")
 				or (ga == "ground" and gb == "deck")
+				or (ga == "fall" and gb == "calm")
+				or (ga == "calm" and gb == "fall")
 				or (SLOT[a] and SLOT[b] and pair ~= "skip|skipTip" and pair ~= "skipTip|skip")
 				or pair == "map|mapFoot"
 				or pair == "mapFoot|map"
@@ -347,6 +371,11 @@ local function place(b: { obj: GuiObject, name: string, apply: ((GuiObject, Rect
 		b.obj.AnchorPoint = Vector2.zero
 		b.obj.Position = UDim2.fromOffset(rect.x, rect.y)
 		b.obj.Size = UDim2.fromOffset(rect.w, rect.h)
+	end
+	-- patch 5: kit buttons carry a 44 px minimum; phone rects may be 40 px (still >= 40 px touch targets)
+	local sc = b.obj:FindFirstChildOfClass("UISizeConstraint")
+	if sc and (sc.MinSize.X > rect.w or sc.MinSize.Y > rect.h) then
+		sc.MinSize = Vector2.new(math.min(sc.MinSize.X, rect.w), math.min(sc.MinSize.Y, rect.h))
 	end
 end
 

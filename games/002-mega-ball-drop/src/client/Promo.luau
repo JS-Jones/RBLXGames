@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Promo (client, owner patch 4): a game-pass card that slides down from the top every 10 minutes.
+	Promo (client, owner patch 4): a game-pass card that slides down from the top every 5 minutes (patch 5; was 10).
 	- The clock counts only time when you're NOT ball-dropping (none of your balls falling, not on a deck / pouring,
 	  not holding DROP); a due card waits until you stop.
 	- The FIRST card is always Flying Carpet, then a random pass you don't own (never the same one twice in a row).
@@ -32,7 +32,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local Promo = {}
 
-local INTERVAL = 600 -- s of non-dropping time between cards
+local INTERVAL = 300 -- s of non-dropping time between cards (owner patch 5: every 5 min)
 local SHOW_FOR = 15 -- s before an ignored card hides itself
 local ORDER = { "FlyingCarpet", "DoubleTickets", "DoubleBalls", "SpeedCoil", "JumpCoil", "Vip", "AllFloors" }
 

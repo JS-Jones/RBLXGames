@@ -608,7 +608,7 @@ Content.Store = {
 		.. "and team up for FEVER and server events. Can you reach the top?",
 }
 
--- patch 4 (owner 2026-12-13): the guided chain after drop 1, and the 10-min pass promo (Producer glue)
+-- patch 4 (owner 2026-12-13): the guided chain after drop 1, and the pass promo (patch 5: every 5 min)
 Content.Guide = {
 	Train = "Train STRENGTH to 5!",
 	TrainProgress = "Strength %d / 5",
