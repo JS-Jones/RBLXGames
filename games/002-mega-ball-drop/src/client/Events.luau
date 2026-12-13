@@ -418,6 +418,16 @@ function Events.Start()
 	lay.Parent = tray
 	tray.Parent = gui
 	HudLayout.bind(tray, "chips")
+	-- patch 4: on narrow phones HudLayout puts the chips in the top band left of Tickets; there they fill from the
+	-- left and clip at the band's edge instead of spilling over the stats panel
+	local function alignChips()
+		local cam = workspace.CurrentCamera
+		local leftSide = cam ~= nil and tray.AbsolutePosition.X < cam.ViewportSize.X * 0.4
+		lay.HorizontalAlignment = if leftSide then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
+		tray.ClipsDescendants = leftSide
+	end
+	tray:GetPropertyChangedSignal("AbsolutePosition"):Connect(alignChips)
+	alignChips()
 	local function chip(id: string, order: number, text: string, color: Color3, get: () -> (string?, string?))
 		local b = Instance.new("TextButton")
 		b.Name = "Chip_" .. id
