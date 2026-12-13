@@ -51,7 +51,25 @@ local sawGuide = false -- this session saw a guide step before "done" (the one-t
 
 local NAMES = { ballValue = "BallValue", pegBonus = "PegBonus", binPower = "BinPower", ringReach = "RingReach" }
 local DONE = 2
-local ABILITY_FIRST = 5000 -- the cheapest ability's price (ab_ringslow, contract §1.9)
+local KitClient = require(Kit:WaitForChild("UI"):WaitForChild("Client")) :: any
+
+-- The cheapest ability's price from the shop catalog (the server's prices, patch 4: raised); fallback 50K.
+local function abilityFirst(): number
+	local best = math.huge
+	local ok, cat = pcall(KitClient.catalog)
+	local list = if ok and type(cat) == "table" then (cat.items or cat) else nil
+	if type(list) == "table" then
+		for _, it in list do
+			if type(it) == "table" and type(it.id) == "string" and string.sub(it.id, 1, 8) == "ability_" then
+				local p = tonumber(it.price)
+				if p and p < best then
+					best = p
+				end
+			end
+		end
+	end
+	return if best < math.huge then best else 50e3
+end
 
 local function num(name: string): number
 	local v = LocalPlayer:GetAttribute(name)
@@ -343,7 +361,7 @@ local function update()
 		elseif drops >= 5 and deck == 0 and carry == 0 then
 			hint("drops5", O.TrainYard, "info")
 		end
-		if num("KitCoins") >= ABILITY_FIRST and deck == 0 then
+		if num("KitCoins") >= abilityFirst() and deck == 0 then
 			hint("ability", O.AbilityShop)
 		end
 		if carry == 0 and deck == 0 and (s.stats and tonumber(s.stats.drops) or 0) < 1 then
