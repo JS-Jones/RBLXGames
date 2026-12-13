@@ -241,3 +241,7 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 → XP to go from level 3 to 4 is 45 (was 70), and from 4 to 5 is 60 (was 98) (Config.Training.XpEarly; it also applies to Speed). Level 1→5 takes about 27% less XP.
 → AFK: the training stations pay XP every second with no input, and the rail auto-pours after 20 s on a deck. Added: an anti-idle handler (LocalPlayer.Idled → VirtualUser click), so Roblox's 20-minute idle kick doesn't end AFK sessions.
 → Side effect: with the 1M first Supersize and the faster training, the guided bot reaches the first Supersize at 3.0-6 min (test 29's band is now 2.5-10 min).
+
+## Owner bug, 2026-12-13 (verbatim)
+"the arrow effect are still now coming out of the player to the weight lifting statiion when it says to train strenght to 5"
+→ Root cause: the server sets the player attribute Station = "" when not training, and the client guide tested `if GetAttribute("Station") then` (an empty string is truthy in Luau), so the train arrows were always treated as "already training" and hidden. Fixed in client Guide.luau and Tutorial.luau. Saved v117.

@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T16:57Z",
-  "lastGoodVersion": 115,
+  "updated": "2026-12-13T17:05Z",
+  "lastGoodVersion": 117,
   "published": 65,
-  "now": "Saved v115 on slot 2 (live still v65): faster Strength/Speed levels 4-5 (XP 45/60), anti-idle for AFK. On top of v114 (v4 data reset, patch-4 HUD sizes). Tests 10,17,18,20,21,28,29,60,75,80: 81/81.",
-  "next": "Owner playtest. Option: raise the first Supersize back toward 2M if 3-5 min feels too fast."
+  "now": "Saved v117 on slot 2 (live still v65): train-step chevrons fixed (Station \"\" was truthy). v115 changes included (faster Str 4-5, anti-idle).",
+  "next": "Owner playtest of the tutorial chain on a fresh save."
 }

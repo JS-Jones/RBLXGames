@@ -318,7 +318,8 @@ local function update()
 			local prog = if G.TrainProgress then string.format(G.TrainProgress, math.min(lv, need)) else ""
 			text = (G.Train or "") .. "  " .. prog
 			color = (Theme.Stats and Theme.Stats.Strength) or Theme.Colors.Pink
-			arrow = if LocalPlayer:GetAttribute("Station") then nil else "Train"
+			local st = LocalPlayer:GetAttribute("Station")
+			arrow = if type(st) == "string" and st ~= "" then nil else "Train" -- "" = not training
 			local tr = arrows.Train
 			if tr then
 				tr.label.Text = (G.Train or "") .. "\n" .. prog

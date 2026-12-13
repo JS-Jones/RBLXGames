@@ -128,7 +128,8 @@ local function target(s: any, root: BasePart): Vector3?
 	if g == "pile" or g == "pile2" then
 		return pileCenter()
 	elseif g == "train" then
-		if LocalPlayer:GetAttribute("Station") then
+		local st = LocalPlayer:GetAttribute("Station")
+		if type(st) == "string" and st ~= "" then -- "" = not training (an empty string is truthy in Luau)
 			return nil -- already training
 		end
 		return liftStation(root.Position)
