@@ -14,17 +14,21 @@
 	                          boostLeft += BoostSecs, the Sunburst skin owned, starterBought = true; returns Tickets
 	Offers.step(dt)           counts boostLeft down for present players only
 	Offers.view(P): table     GameState.offers { starter, deal, boostLeft }
-	Offers.cantAfford(P, item): { ok, reason?, pack?, amount?, need?, delay? }   the CantAfford remote (after a BUY click
-	                          the client toasts "Not enough Tickets!"). item = "upgrade:<id>" | "floor:<k>" | "shop:<id>";
-	                          the server computes the shortfall itself. Guardrails (reasons): "loading", "bad" (unknown
-	                          item or Supersize), "affordable", "new" (first PlayerSession <= Afford.FirstSession s),
-	                          "busy" (pouring / balls falling / on a deck with an open drop), "limited" (one offer per
-	                          Afford.Every s), "declined" (same item declined < DeclineCooldown s ago), "nopack" (no
-	                          pack covers it: toast only). ok: the smallest pack (Offers.Packs order) whose current amount
-	                          (Daily Deal included) covers the shortfall; its quote is snapshotted (so the grant matches)
-	                          and the server prompts it after Afford.Delay s (Offers.prompts logs it in tests).
-	Offers.finished(h, productId, purchased)           PromptProductPurchaseFinished: a decline of the offered pack
-	                          starts that item's DeclineCooldown
+	Offers.cantAfford(P, item): { ok, reason?, pack?, amount?, need?, delay?, covers? }   the CantAfford remote (after a
+	                          BUY click the client toasts "Not enough Tickets!"). Patch 4 (owner override): EVERY click
+	                          on an unaffordable item prompts a pack; no time / decline / first-session throttles (the
+	                          remote's rate limit, 2/s burst 3, stays). Items (the server prices them itself):
+	                            "upgrade:<id>"  id in Config.Upgrades.Order, not maxed
+	                            "floor:<k>"     1 <= k <= #Floors, not owned (cost Floors[k].Cost)
+	                            "shop:<id>"     a Kit Shop skin / trail / ability, not owned, finite price
+	                            "supersize"     (or "supersize:<any>") the next tier, not MAX
+	                          Reasons: "loading", "bad" (unknown / owned / maxed / not for Tickets), "affordable"
+	                          (balance >= cost: no prompt), "busy" (mid-fall: pouring or own balls still falling), "nopack"
+	                          (no pack product exists). ok: the smallest pack (Offers.Packs order) whose current amount
+	                          (Daily Deal included) covers the shortfall, else the BIGGEST pack (covers = false); its quote
+	                          is snapshotted (so the grant matches) and the server prompts it after Afford.Delay s
+	                          (Offers.prompts logs it in tests).
+	Offers.finished(h, productId, purchased)           PromptProductPurchaseFinished: clears the pending offer
 ]]
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -104,8 +108,6 @@ function Offers.onJoin(p: any)
 		Ctx.dirty(p)
 	end
 	p.sessionStart = Ctx.now()
-	p.declines = {}
-	p.lastAfford = -math.huge
 	publish(p)
 end
 
@@ -167,11 +169,15 @@ function Offers.view(p: any): { [string]: any }
 	}
 end
 
--- the server-side price of what the player clicked (nil = not an affordable-with-Robux item)
-local function costOf(p: any, item: string): number?
+-- the server-side price of what the player clicked (nil = not an item Tickets can buy now)
+function Offers.costOf(p: any, item: string): number?
 	local gd = Ctx.data(p.h)
-	if not gd or #item > 64 then
+	if not gd or type(item) ~= "string" or #item > 64 then
 		return nil
+	end
+	if item == "supersize" or string.match(item, "^supersize:") then
+		local S = tonumber(gd.supersize) or 0
+		return if Formula.supersizeMaxed(S) then nil else Formula.supersizeCost(S)
 	end
 	local kind, id = string.match(item, "^(%a+):([%w_]+)$")
 	if kind == "upgrade" and id then
@@ -179,7 +185,7 @@ local function costOf(p: any, item: string): number?
 		return if lvl then Formula.cost(id, lvl) else nil
 	elseif kind == "floor" and id then
 		local k = tonumber(id)
-		if not k or k ~= Ctx.sys.Floors.owned(p) + 1 then
+		if not k or k ~= math.floor(k) or k <= Ctx.sys.Floors.owned(p) or k > Config.FloorCount then
 			return nil
 		end
 		return Formula.floorCost(k)
@@ -191,17 +197,14 @@ local function costOf(p: any, item: string): number?
 		end
 		return it.price
 	end
-	return nil -- Supersize and anything else: never
+	return nil
 end
 
 function Offers.cantAfford(p: any, item: string): { [string]: any }
 	if not p.ready then
 		return { ok = false, reason = "loading" }
 	end
-	if type(item) ~= "string" then
-		return { ok = false, reason = "bad" }
-	end
-	local cost = costOf(p, item)
+	local cost = Offers.costOf(p, item)
 	if not cost then
 		return { ok = false, reason = "bad" }
 	end
@@ -209,54 +212,46 @@ function Offers.cantAfford(p: any, item: string): { [string]: any }
 	if need <= 0 then
 		return { ok = false, reason = "affordable" }
 	end
-	local now = Ctx.now()
-	local A = O.Afford
-	if p.wasNew and now - (p.sessionStart or now) < A.FirstSession then
-		return { ok = false, reason = "new", need = need }
-	end
-	if p.drop ~= nil or (p.live or 0) > 0 or Ctx.sys.Balls.hasPending(p) or Ctx.sys.Trips.openDrops(p) then
+	-- the one guard left (owner override, decisions 2026-12-13): not mid-fall
+	if p.drop ~= nil or (p.live or 0) > 0 or Ctx.sys.Balls.hasPending(p) then
 		return { ok = false, reason = "busy", need = need }
 	end
-	if now - (p.lastAfford or -math.huge) < A.Every then
-		return { ok = false, reason = "limited", need = need }
-	end
-	local dec = p.declines and p.declines[item]
-	if dec and now - dec < A.DeclineCooldown then
-		return { ok = false, reason = "declined", need = need }
-	end
 	local R = Ctx.sys.Robux
+	local pick, pickDef, pickQ = nil, nil, nil
 	for _, key in O.Packs do
 		local def = M.Products[key]
 		if def and def.id > 0 then
 			local q = R.quote(p, key) -- snapshot: the grant pays exactly this (QuoteTtl)
+			pick, pickDef, pickQ = key, def, q
 			if q.amount >= need then
-				p.lastAfford = now
-				p.affordOffer = { item = item, key = key, id = def.id, t = now }
-				table.insert(Offers.prompts, { user = p.h.id, key = key, item = item, at = now + A.Delay })
-				local player = p.h.player
-				if player and not Ctx.manual then
-					task.delay(A.Delay, function()
-						if Ctx.players[p.h] == p then
-							pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, def.id)
-						end
-					end)
-				end
-				return { ok = true, pack = key, amount = q.amount, need = need, delay = A.Delay }
+				break
 			end
 		end
 	end
-	return { ok = false, reason = "nopack", need = need }
+	if not pick or not pickDef or not pickQ then
+		return { ok = false, reason = "nopack", need = need }
+	end
+	local now = Ctx.now()
+	local A = O.Afford
+	p.affordOffer = { item = item, key = pick, id = pickDef.id, t = now }
+	table.insert(Offers.prompts, { user = p.h.id, key = pick, item = item, at = now + A.Delay })
+	local player = p.h.player
+	local id = pickDef.id
+	if player and not Ctx.manual then
+		task.delay(A.Delay, function()
+			if Ctx.players[p.h] == p then
+				pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, id)
+			end
+		end)
+	end
+	return { ok = true, pack = pick, amount = pickQ.amount, need = need, delay = A.Delay, covers = pickQ.amount >= need }
 end
 
-function Offers.finished(h: any, productId: number, purchased: boolean)
+function Offers.finished(h: any, productId: number, _purchased: boolean)
 	local p = Ctx.players[h]
 	local o = p and p.affordOffer
-	if not o or o.id ~= productId then
-		return
-	end
-	p.affordOffer = nil
-	if not purchased then
-		p.declines[o.item] = Ctx.now()
+	if o and o.id == productId then
+		p.affordOffer = nil
 	end
 end
 

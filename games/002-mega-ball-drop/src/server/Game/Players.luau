@@ -343,6 +343,7 @@ function Players.onJoin(h: any)
 	Ctx.sys.Stats.onJoin(p)
 	Ctx.sys.Offers.onJoin(p)
 	Ctx.sys.Robux.onJoin(p)
+	Ctx.sys.Guide.onJoin(p)
 	p.ready = true
 	Ctx.sys.Invites.onJoin(p)
 	Ctx.sys.Boards.update(p)

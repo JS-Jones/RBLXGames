@@ -793,6 +793,7 @@ local function slam(d: any, now: number)
 	local lines = { { key = "Drop", amount = total } }
 	local gd = Ctx.data(h)
 	local credit = total
+	local tutBefore = if gd then tonumber(gd.tutorial) or 0 else 0
 	if gd and d.tutorial == 0 then
 		-- tutorial trip 1: the steered Golden thread pays at least Trip1Pay
 		local T = Config.Tutorial
@@ -832,6 +833,7 @@ local function slam(d: any, now: number)
 	local mega = false
 	if gd then
 		gd.stats.drops += 1
+		Ctx.sys.Guide.onDrop(p, tutBefore)
 		gd.stats.balls += d.N
 		gd.stats.rings += d.rings
 		if d.jackpot then

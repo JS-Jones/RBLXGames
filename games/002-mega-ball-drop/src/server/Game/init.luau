@@ -33,6 +33,9 @@
 	Test.inviteStore() Test.boost(h) Test.Robux Test.Invites Test.Tools
 	rev 8 step 1: Test.buyFloor(h, k) (the BuyFloor remote) Test.setFloors(h, k) Test.migrate(blob) (Players.migrate)
 	rev 8 steps 3-4: Test.claim(h, track) (ClaimMilestone); Balls.recordLag / Balls.budgeted / Balls.lag (load test)
+	patch 4: GameState.guide ("pile" | "train" | "pile2" | "upgrades" | "supersize" | "done", Game/Guide) and
+	GameState.supersizeReady (bool); remote GuideSeen (event, str: "upgrades"). Test.guide(h) -> (guide, ready)
+	Test.guideSeen(h, what) (the GuideSeen remote)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -59,6 +62,7 @@ local Robux = require(script.Robux)
 local Tools = require(script.Tools)
 local Offers = require(script.Offers)
 local Invites = require(script.Invites)
+local Guide = require(script.Guide)
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -128,6 +132,9 @@ local function stateOf(h: any): { [string]: any }
 		boost = if Ctx.players[h] then Robux.boost(Ctx.players[h]) else 1,
 		invites = { count = tonumber(d.invites) or 0, bonus = if Ctx.players[h] then Invites.percent(Ctx.players[h]) else 0 },
 		carpetReadyAt = if Ctx.players[h] then (Ctx.players[h].carpetLast or -math.huge) + Config.Tools.CarpetCooldown else 0,
+		-- patch 4 (Game/Guide): the saved tutorial chain the ground / UI arrows follow, and "can pay Supersize now"
+		guide = Guide.of(h), -- "pile" | "train" | "pile2" | "upgrades" | "supersize" | "done"
+		supersizeReady = Guide.ready(h),
 	}
 end
 Game.state = stateOf
@@ -153,6 +160,7 @@ Ctx.sys = {
 	Tools = Tools,
 	Offers = Offers,
 	Invites = Invites,
+	Guide = Guide,
 	state = stateOf,
 	warp = function(): (boolean, string?)
 		return Game.warp()
@@ -242,6 +250,12 @@ local function bindRemotes()
 		end
 		return Offers.cantAfford(p, item)
 	end)
+	Kit.Net.on("GuideSeen", function(h: any, what: string)
+		local p = Ctx.players[h]
+		if p then
+			Guide.seen(p, what)
+		end
+	end)
 	Kit.Net.on("Carpet", function(h: any, floor: number): any
 		local p = Ctx.players[h]
 		if not p then
@@ -295,6 +309,7 @@ function Game.Step(dt: number)
 	run("Trips", Trips.step, dt)
 	run("Balls", Balls.step, dt)
 	run("Stats", Stats.step, dt)
+	run("Guide", Guide.step, dt)
 	run("State", function()
 		pushStates(Ctx.now())
 	end, dt)
@@ -848,6 +863,15 @@ end
 
 function Test.migrate(d: { [string]: any }): boolean
 	return Players.migrate(d)
+end
+
+function Test.guide(h: any): (string, boolean)
+	return Guide.of(h), Guide.ready(h)
+end
+
+function Test.guideSeen(h: any, what: any): boolean
+	local ok = Kit.Test.remote(h, "GuideSeen", what)
+	return ok
 end
 
 function Test.boost(h: any): number

@@ -178,12 +178,14 @@ Config.Pay = {
 }
 
 -- Upgrade costs: Base * Growth^(L - 1) to go from L to L + 1; Max = max level.
+-- patch 4 (owner: "raise all the prices significantly"): Base x5-10 and a steeper Growth, so level 10 costs ~x15-40
+-- and level 30+ costs x100s of the patch-3 price (was 50/2.0, 200/2.1, 500/2.2, 5000/3.0).
 Config.Upgrades = {
 	Order = { "ballValue", "pegBonus", "binPower", "ringReach" },
-	ballValue = { Base = 50, Growth = 2.0, Max = 100 },
-	pegBonus = { Base = 200, Growth = 2.1, Max = 100 },
-	binPower = { Base = 500, Growth = 2.2, Max = 100 },
-	ringReach = { Base = 5000, Growth = 3.0, Max = 11 },
+	ballValue = { Base = 250, Growth = 2.25, Max = 100 },
+	pegBonus = { Base = 1000, Growth = 2.35, Max = 100 },
+	binPower = { Base = 3000, Growth = 2.45, Max = 100 },
+	ringReach = { Base = 50e3, Growth = 3.5, Max = 11 },
 }
 
 Config.Training = {
@@ -271,7 +273,9 @@ Config.Offers = {
 	Skin = "skin_sunburst", -- exclusive (never sold for Tickets)
 	Deal = { Order = { "TicketBucket", "TicketCrate", "TicketVault" }, Bonus = 0.5 }, -- one pack per UTC day, +50%
 	Packs = { "TicketHandful", "TicketBucket", "TicketCrate", "TicketVault" }, -- smallest first
-	Afford = { Delay = 0.5, Every = 60, DeclineCooldown = 300, FirstSession = 120 },
+	-- patch 4 (owner override): the pack prompts on EVERY can't-afford click; no time throttles (only "not mid-fall" and
+	-- the CantAfford remote's rate limit). Delay = s between the click and the prompt.
+	Afford = { Delay = 0.5 },
 }
 
 -- rev 7: pass tools (Speed Coil, Jump Coil, Flying Carpet)
@@ -310,8 +314,10 @@ Config.Hype = { PerDrop = 1, PerReps = 6, MaxPerDrop = 5, PerPlayer = 12, Fever 
 
 -- UNLIMITED tiers (review round 1): cost Base x Growth^S in doubles (never clamped; only the int64 sinks clamp), bonus
 -- 1 + Bonus x S. A tier whose cost passes Pay.BalanceCap (or overflows) is unreachable: MAX. MaxTier only caps BallTier.
--- rev 10 owner override: the first Supersize at ~15 min (pacing bot, seed 21: Base 1.2e9 -> 11.4 min, 2e9 -> 16.1 min)
-Config.Supersize = { Base = 1.8e9, Growth = 5, Bonus = 0.5, MaxTier = 5 }
+-- patch 4 owner override (2026-12-13): the first Supersize in 5-10 min for a new player who follows the guide chain
+-- (training Strength to 5 included), on the patch-4 upgrade prices. Pacing bot (tests/29, o.guide, 13 sim min):
+-- Base 1e6 -> 6.0, 2e6 -> 7.6 / 6.3 / 8.2 (seeds 21 / 9 / 5), 3e6 -> 9.1 / 6.8 / 8.2, 5e6 -> 9.1 (seed 21). Later tiers x5.
+Config.Supersize = { Base = 2e6, Growth = 5, Bonus = 0.5, MaxTier = 5 }
 
 -- Mean seconds from release to each ring's y, per floor, TOP ring first (Fall.Arrive[floor][floor - k + 1]); measured by tests/12_ge_arrive
 -- (Sim.measureArrive). The client's drop line predicts rings with these.
@@ -412,6 +418,36 @@ for e = 3, 18 do
 	table.insert(Config.Goals.Bestdrop.Mults, 5)
 end
 
+-- patch 4 (owner 2026-12-13: "the tasks and rewards / quests give too much money"): EVERY quest, task, daily, GOALS and
+-- milestone payout x RewardCut, applied once here so every reader (server, client, kit Daily) sees the paid value:
+-- the Daily streak and challenge rewards, the Goals level / count / best-drop multipliers, the quest and streak top-ups,
+-- Milestone.Mult / Min. NOT cut: invites, first-visit floor rewards, Robux packs and receipts.
+Config.RewardCut = 0.25
+do
+	local cut = Config.RewardCut
+	local function scale(list: { number }, whole: boolean)
+		for i, v in list do
+			list[i] = if whole then math.floor(v * cut + 0.5) else v * cut
+		end
+	end
+	scale(Config.Daily.Streak, true)
+	for _, c in Config.Daily.Pool do
+		c.reward = math.floor(c.reward * cut + 0.5)
+	end
+	local G = Config.Goals
+	G.Strength.Mult *= cut
+	G.Speed.Mult *= cut
+	for _, k in { "Drops", "Rings", "Jackpots", "Bestdrop" } do
+		scale((G :: any)[k].Mults, false)
+	end
+	for k, v in G.Quest do
+		G.Quest[k] = v * cut
+	end
+	scale(G.Streak, false)
+	Config.Milestone.Mult *= cut
+	Config.Milestone.Min = math.floor(Config.Milestone.Min * cut + 0.5)
+end
+
 -- Game-side guard for kit credits (QA-21): the balance stays finite and <= Cap
 Config.Pay.BalanceCap = 1e300
 
@@ -432,6 +468,7 @@ Config.Tutorial = {
 	PreHold = 5, -- s a pre-dashed cup waits past the predicted release
 	CupReach = 36, -- trip 2's gate also waits until the cup is within this of Golden (a Low fall leaves ~50 studs of dash)
 	Trip2Tries = 3, -- trip-2 jackpot not delivered (busy cup): the trip-2 flow repeats, at most this many trips
+	GuideStrength = 5, -- patch 4 (Game/Guide): after drop 1 the arrows lead to Strength training until this level
 }
 
 Config.Net = {

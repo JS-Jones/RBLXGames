@@ -22,11 +22,12 @@ local Config = require(Shared.Config)
 local Abilities = {}
 
 Abilities.Defs = {
-	{ id = "ability_ringslow", price = 5e3, cooldown = 120 },
-	{ id = "ability_hypespark", price = 75e3, cooldown = 180 },
-	{ id = "ability_luckycup", price = 750e3, cooldown = 150 },
-	{ id = "ability_ballburst", price = 5e6, cooldown = 90 },
-	{ id = "ability_megasplit", price = 50e6, cooldown = 600 },
+	-- patch 4 (owner: prices raised a lot; was 5K / 75K / 750K / 5M / 50M)
+	{ id = "ability_ringslow", price = 50e3, cooldown = 120 },
+	{ id = "ability_hypespark", price = 1e6, cooldown = 180 },
+	{ id = "ability_luckycup", price = 25e6, cooldown = 150 },
+	{ id = "ability_ballburst", price = 1e9, cooldown = 90 },
+	{ id = "ability_megasplit", price = 50e9, cooldown = 600 },
 }
 
 function Abilities.items(): { any }

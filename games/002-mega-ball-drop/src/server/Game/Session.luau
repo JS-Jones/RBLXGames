@@ -12,7 +12,10 @@
 	o = { minutes, seed?, walk = "anchors" | number (studs/s override)?, afkShare? (0..0.9), policy?, wallMax?,
 	      ride? (default true: ride the slide down, the default way home; false = SKIP),
 	      supersize? (default true: stop upgrading once Supersize is within SaveDrops drops' income, then prestige),
-	      claim? (default true, rev 9: claim GOALS milestones after each trip; each claim is "something new") }
+	      claim? (default true, rev 9: claim GOALS milestones after each trip; each claim is "something new"),
+	      guide? (patch 4: follow the Game/Guide chain like a new player: after drop 1 train Strength at a Lift
+	      station until Tutorial.GuideStrength, open UPGRADES when told) }
+	patch 4 extra results: guideAt = { [step]: min first seen }, trainSec (s spent following "train")
 	upgradeAt has one entry per LEVEL bought; supersizeAt = minutes at the first Supersize.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,6 +68,18 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 	end
 	local lastYield = os.clock()
 	local station = 0
+	res.guideAt, res.trainSec = {}, 0
+	local function noteGuide()
+		local g = Ctx.sys.Guide.of(h)
+		res.guideAt[g] = res.guideAt[g] or (Ctx.now() - t0) / 60
+		return g
+	end
+	local lift = 0
+	for i, st in Layout.Stations do
+		if st.kind == "Lift" and lift == 0 then
+			lift = i
+		end
+	end
 	while Ctx.now() - t0 < minutes * 60 do
 		if os.clock() - wall0 >= wallMax then
 			res.truncated = true
@@ -95,6 +110,26 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 		for _ in T.outbox(h, "LevelUp") do
 			table.insert(res.levelUps, now / 60)
 			mark(now)
+		end
+		-- patch 4: follow the guide chain (train Strength to 5 after drop 1; open UPGRADES when the arrow says so)
+		if o.guide then
+			local g = noteGuide()
+			local guard2 = 0
+			while g == "train" and lift > 0 and guard2 < 60 do
+				guard2 += 1
+				local tr = T.train(h, lift, 10)
+				res.trainSec += 10
+				if tr.stopped then
+					break
+				end
+				g = noteGuide()
+			end
+			K.Test.remote(h, "Train", 0)
+			if g == "upgrades" then
+				T.guideSeen(h, "upgrades")
+			end
+			noteGuide()
+			now = (Ctx.now() - t0)
 		end
 		-- rev 9 (GDD §2: a milestone counts as "something new"): claim every claimable GOALS milestone
 		if o.claim ~= false then
@@ -137,6 +172,9 @@ function Session.run(T: any, o: { [string]: any }): { [string]: any }
 				res.supersizeAt = res.supersizeAt or now / 60
 				res.supersizes = (res.supersizes or 0) + 1
 				mark(now)
+				if o.guide then
+					noteGuide()
+				end
 			end
 		end
 		-- spend: the cheapest affordable upgrade first, BUY MAX, until nothing fits

@@ -5,7 +5,7 @@
 	Remotes (ReplicatedStorage.Remotes): Pour (in, bool), Upgrade (function, enum id, count?), GameSync (function),
 	BuyFloor (function, int 1..#Floors; rev 8, SuperJump removed), Train (event, int 0..#Layout.Stations), SkipSlide (event), GameEvent / Balls / Fx (out); rev 7: StoreQuote
 	(function, product key), Tool (event, tool key, bool), Carpet (function, int 1..#Floors). The kit adds
-	KitAction / KitEvent. Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
+	KitAction / KitEvent. Patch 4: GuideSeen (event, str <= 32; "upgrades" only, Game/Guide). Shop: skins, trails (gdd §10) and the 5 abilities (Game/Abilities). (Supersize: 4B-3.)
 	saveDefaults has NO `rev`: Store.fill would stamp it onto old blobs and skip their migration (Players.migrate).
 ]]
 
@@ -16,27 +16,29 @@ local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout)
 local KitConfig = {}
 
 -- gdd rev 8 §11 cosmetics: { id, kind, price, look color, material? } (Wire indices: Config.Cosmetics)
+-- patch 4 (owner: "raise all the prices significantly ... some items really late game"): x10 at the low end, up to the
+-- late floors' economy at the top (Floors.Cost reaches 1e14): Moon Rock 5e12, Black Hole 5e13, Rocket Flame 1e12.
 local COSMETICS = {
 	{ "skin_classic", "skin", 0, Color3.fromRGB(230, 40, 50) },
-	{ "skin_sky", "skin", 500, Color3.fromRGB(90, 180, 255) },
-	{ "skin_beachball", "skin", 2e3, Color3.fromRGB(255, 255, 255) },
-	{ "skin_bubblegum", "skin", 2e3, Color3.fromRGB(255, 120, 200) }, -- rev 4 (kept for owners)
-	{ "skin_lime", "skin", 10e3, Color3.fromRGB(150, 255, 60), Enum.Material.Neon },
-	{ "skin_watermelon", "skin", 25e3, Color3.fromRGB(60, 170, 70) },
-	{ "skin_lava", "skin", 50e3, Color3.fromRGB(255, 90, 20), Enum.Material.Neon },
-	{ "skin_disco", "skin", 250e3, Color3.fromRGB(230, 230, 240), Enum.Material.Glass },
-	{ "skin_galaxy", "skin", 1e6, Color3.fromRGB(90, 40, 200), Enum.Material.Neon },
-	{ "skin_chrome", "skin", 5e6, Color3.fromRGB(210, 215, 225), Enum.Material.Metal },
-	{ "skin_prism", "skin", 25e6, Color3.fromRGB(0, 255, 230), Enum.Material.Neon },
-	{ "skin_moonrock", "skin", 100e6, Color3.fromRGB(130, 130, 140), Enum.Material.Slate },
-	{ "skin_blackhole", "skin", 1e9, Color3.fromRGB(15, 10, 25) },
-	{ "trail_sparkle", "trail", 1e3, Color3.fromRGB(255, 240, 150) },
-	{ "trail_cloudpuff", "trail", 10e3, Color3.fromRGB(245, 245, 255) },
-	{ "trail_comet", "trail", 25e3, Color3.fromRGB(120, 200, 255) },
-	{ "trail_rainbow", "trail", 150e3, Color3.fromRGB(255, 80, 200) },
-	{ "trail_lightning", "trail", 750e3, Color3.fromRGB(255, 255, 90) },
-	{ "trail_starfall", "trail", 5e6, Color3.fromRGB(200, 220, 255) },
-	{ "trail_rocketflame", "trail", 25e6, Color3.fromRGB(255, 140, 40) },
+	{ "skin_sky", "skin", 5e3, Color3.fromRGB(90, 180, 255) },
+	{ "skin_beachball", "skin", 25e3, Color3.fromRGB(255, 255, 255) },
+	{ "skin_bubblegum", "skin", 25e3, Color3.fromRGB(255, 120, 200) }, -- rev 4 (kept for owners)
+	{ "skin_lime", "skin", 250e3, Color3.fromRGB(150, 255, 60), Enum.Material.Neon },
+	{ "skin_watermelon", "skin", 1e6, Color3.fromRGB(60, 170, 70) },
+	{ "skin_lava", "skin", 10e6, Color3.fromRGB(255, 90, 20), Enum.Material.Neon },
+	{ "skin_disco", "skin", 100e6, Color3.fromRGB(230, 230, 240), Enum.Material.Glass },
+	{ "skin_galaxy", "skin", 2.5e9, Color3.fromRGB(90, 40, 200), Enum.Material.Neon },
+	{ "skin_chrome", "skin", 50e9, Color3.fromRGB(210, 215, 225), Enum.Material.Metal },
+	{ "skin_prism", "skin", 500e9, Color3.fromRGB(0, 255, 230), Enum.Material.Neon },
+	{ "skin_moonrock", "skin", 5e12, Color3.fromRGB(130, 130, 140), Enum.Material.Slate },
+	{ "skin_blackhole", "skin", 50e12, Color3.fromRGB(15, 10, 25) },
+	{ "trail_sparkle", "trail", 10e3, Color3.fromRGB(255, 240, 150) },
+	{ "trail_cloudpuff", "trail", 150e3, Color3.fromRGB(245, 245, 255) },
+	{ "trail_comet", "trail", 1e6, Color3.fromRGB(120, 200, 255) },
+	{ "trail_rainbow", "trail", 25e6, Color3.fromRGB(255, 80, 200) },
+	{ "trail_lightning", "trail", 1e9, Color3.fromRGB(255, 255, 90) },
+	{ "trail_starfall", "trail", 50e9, Color3.fromRGB(200, 220, 255) },
+	{ "trail_rocketflame", "trail", 1e12, Color3.fromRGB(255, 140, 40) },
 }
 
 function KitConfig.shopItems(): { any }
@@ -101,7 +103,8 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 				perSec = 2,
 				burst = 4,
 			},
-			CantAfford = { kind = "function", args = { { t = "str", len = 64 } }, perSec = 2, burst = 3 }, -- rev 10 §18.4
+			CantAfford = { kind = "function", args = { { t = "str", len = 64 } }, perSec = 2, burst = 3 }, -- rev 10 §18.4; patch 4: every click
+			GuideSeen = { kind = "event", args = { { t = "str", len = 32 } }, perSec = 2, burst = 4 }, -- patch 4 (Game/Guide)
 			Carpet = {
 				kind = "function",
 				args = { { t = "int", min = 1, max = #Config.Floors } },
