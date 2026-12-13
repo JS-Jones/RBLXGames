@@ -5,6 +5,8 @@
 	daily strip, GOALS board, floor buying, height map, the climb environment -> tutorial -> GameSync.
 ]]
 
+local Players = game:GetService("Players")
+
 local Ctx = require(script.Parent.Ctx)
 
 -- Review F3: a module that errors while loading becomes a no-op stub (with a warning) instead of breaking App.
@@ -61,6 +63,7 @@ local SpeedFeel = safeRequire("SpeedFeel")
 local FloorBuy = safeRequire("FloorBuy")
 local HeightMap = safeRequire("HeightMap")
 local Goals = safeRequire("Goals")
+local Promo = safeRequire("Promo")
 
 local App = {}
 
@@ -70,6 +73,21 @@ local function safeStart(name: string, fn: () -> ())
 	if not ok then
 		warn("[MBD] " .. name .. ".Start failed: " .. tostring(err))
 	end
+end
+
+-- Owner patch 4: no hover effects on touch devices or small screens. Every button in our ScreenGuis (and the kit's)
+-- loses AutoButtonColor (the hover / press tint that sticks after a tap); tooltips skip MouseEnter (Tooltip).
+local function stripHover()
+	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function fix(d: Instance)
+		if d:IsA("GuiButton") and d.AutoButtonColor and Ctx.noHover() then
+			d.AutoButtonColor = false
+		end
+	end
+	for _, d in pg:GetDescendants() do
+		fix(d)
+	end
+	pg.DescendantAdded:Connect(fix)
 end
 
 local function setState(s: any)
@@ -215,6 +233,8 @@ function App.Start()
 		end
 	end)
 	safeStart("Tutorial", Tutorial.Start)
+	safeStart("Promo", Promo.Start)
+	task.spawn(stripHover)
 
 	Ctx.on("Resync", sync)
 	sync()

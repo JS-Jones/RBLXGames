@@ -157,7 +157,7 @@ function Tooltip.attach(target: GuiObject, get: Getter): () -> ()
 	end
 	local conns = {
 		hit.MouseEnter:Connect(function()
-			if not UserInputService.TouchEnabled or UserInputService.MouseEnabled then
+			if not Ctx.noHover() then
 				show(target, get, false)
 			end
 		end),

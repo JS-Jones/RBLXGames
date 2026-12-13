@@ -11,6 +11,7 @@
 	Ctx.remote(name): Instance?                  ReplicatedStorage.Remotes[name] (waits up to 15 s)
 	Ctx.state: GameState?                        the latest GameState (GameSync / GameEvent "State")
 	Ctx.reducedMotion(): boolean                 the player's Reduced Motion setting (no shake when on)
+	Ctx.noHover(): boolean                       touch without a mouse, or a phone-size screen: no hover effects
 	Bus names: "GE:<GameEvent name>" (payload), "State" (GameState), "Fx:<name>" (payload),
 	           "DropHeld" (bool), "OpenUpgrades", "FallActive" (bool), "Resync", "TicketsArrive" (balance)
 	Ctx.floors(): number                         Config.FloorCount (10)
@@ -138,6 +139,20 @@ function Ctx.reducedMotion(): boolean
 		return (GuiService :: any).ReducedMotionEnabled
 	end)
 	return ok and v == true
+end
+
+-- Owner patch 4: no hover effects on touch devices (no mouse) or small screens (a phone's short side <= 500 px).
+function Ctx.noHover(): boolean
+	local UIS = game:GetService("UserInputService")
+	if UIS.TouchEnabled and not UIS.MouseEnabled then
+		return true
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		local v = cam.ViewportSize
+		return math.min(v.X, v.Y) <= 500
+	end
+	return false
 end
 
 -- Board geometry fallbacks (contract §5/§6) -------------------------------------------------------------------------
