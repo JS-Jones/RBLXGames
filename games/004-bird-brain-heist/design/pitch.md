@@ -62,3 +62,10 @@ Uses all 7 (farm = the pigeons' home silo; wave defense = flock respawn waves; c
 - **Scope guard (game 003 lesson):** M1 = flap/glide flight, one turret (player or NPC) with ONE weapon, keycards -> vault -> Golden Loaf carry, poof + wave respawn, POOP splat, round timer and results. M2 = weapon rotation (Flak, Net), Rocket Pigeon, Fastest Heist board, shop/cosmetics, Robux. If the M1 loop isn't fun in 30 s, simplify before adding anything.
 - **Watch:** turret must be fun AND fair (pigeons win ~50%); NPC turret must be readable (telegraphed aim). Snow is set dressing, not a visual mud: keep the base bright and readable from the air.
 - Verdict: concept approved for rating.
+
+## Producer decision (v2, concept locked 2026-12-13; gates waived)
+- Idea rating v2: pop 8 / addict 7 / orig 8 / overall 8 (bar 8 met). Concept LOCKED: **Bird Brain Heist**.
+- **M1 (core, must be fun in 30 s):** flap/glide flight; one turret (human from 2 players, else SGT. SNOWCONE with 0.5 s laser lock) with the Pellet Minigun and touch aim assist; keycards -> vault -> Golden Loaf carry home; poof drops card (8 s glow, grabbable); flock-wave respawn; POOP splat + 5-splat jam; vault 60-90 s + ALARM MALFUNCTION at 100 s; round timer + results.
+- **Moved to M2 (rater bloat flag):** bump-steal + MVP crown (with 2 s steal immunity, "STOLEN by X", MVP points for deliveries not steals), streak payout, lobby demo pigeons, NPC decoy pigeons for small servers, weapon roulette, Rocket Pigeon, Fastest Heist board, shop/cosmetics/Robux.
+- Flight numbers must be pinned in the sheet (flap to vault height < 2 s, card slowdown 10-15%). Core-gate test: a new mobile player slots a card within 30 s.
+- Store description promises only what ships.

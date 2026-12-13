@@ -30,7 +30,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ### Mind-controlled pigeons vs the turret (owner, 2026-12-12): GAME 004
 - **Idea:** Round based. Mind-controlled pigeons fly through a military space while a turret tries to shoot all the pigeons.
 - **Gates:** the owner waived all gates for game 004 ("By yourself make the best decision", 2026-12-13). The lead picked this idea from the queue: round-based, asymmetric, simple to build on Kit v2, high replay.
-- **Status:** in progress (game 004, slot 4)
+- **Status:** in progress (game 004 Bird Brain Heist, slot 4)
 
 ### Cameraman (owner, 2026-12-12)
 - **Idea:** You are a cameraman and have to record specific things in weird poses and such.

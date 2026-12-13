@@ -1,0 +1,15 @@
+{
+  "phase": "preproduction",
+  "round": 0,
+  "conceptTries": 0,
+  "updated": "2026-12-13T02:57Z",
+  "slot": 4,
+  "lastGoodVersion": null,
+  "waivers": [
+    "A",
+    "B",
+    "C"
+  ],
+  "now": "Concept locked: Bird Brain Heist (idea 8/10, v2). M1 scope fixed in pitch.md Producer decision.",
+  "next": "Phase 2: game-designer (GDD, sheet w/ flight numbers, Content) + art-director (style, Theme, model list w/ mesh pipeline) in parallel"
+}

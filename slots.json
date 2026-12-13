@@ -28,7 +28,9 @@
     {
       "universeId": 10782016673,
       "placeId": 115524044581378,
-      "game": null
+      "game": "004-bird-brain-heist",
+      "name": "004-bird-brain-heist",
+      "status": "testing"
     },
     {
       "universeId": 10782016794,

@@ -40,3 +40,45 @@ C's best idea (taking power from the turret) is worth folding into A more strong
 
 ## Scope guard
 Points 1, 2, 4 and 6 are M1 tuning and feedback on systems already in the pitch. Points 3, 5 and 7 are M2 polish on the turret, the scoring and the weapon rotation. Nothing here adds a new long-term system.
+
+---
+
+## v2 rating: Bird Brain Heist
+
+v2 takes all 7 of my points (dropped cards, the guaranteed climax, a human turret from 2 players with aim assist, SGT. SNOWCONE with a laser tell, bump-steal plus an MVP crown, the hook in the first 10 s, and the weapon roulette in M2).
+
+| Score | /10 | Evidence |
+|---|---|---|
+| Popularity | 8 | The hook plays in the first 10 s (a demo battle in view, then the catapult), there's a named NPC villain for thumbnails and clips, and the 1-vs-all format starts at 2 players. It isn't 9 because the title doesn't show the turret, and a new game's first servers will still mostly be solo against the NPC. |
+| Addictiveness | 7 | Dropped cards make danger real, the loaf climax lands in most rounds, the streak payout and the crown add tension, and the laser tell gives a mastery curve. It's held at 7 until the flight feel is proven, and because M1 has no between-round goal (the shop and boards arrive in M2). |
+| Originality | 8 | Unchanged: a pigeon heist against a snowman turret, with poop that jams the turret, is new. |
+| **Overall** | **8** | A front-page-capable concept. What's left is mostly execution (flight feel, turret balance), not the idea. |
+
+### M1 bloat flags (core is creeping; Producer scope guard listed 6 things, v2 M1 has ~12)
+Keep in M1. These are cheap, or the core doesn't work without them:
+- the card drop on poof
+- the 3-8 s wave countdown
+- ALARM MALFUNCTION
+- the laser lock tell
+- the 2-player human turret
+- touch aim assist (without it, the turret can't be played on mobile)
+- the 5-splat jam
+
+**Move to M2 (or an M1b slot after the Gate C loop feels good):**
+- **Bump-steal plus the live MVP ranking and crown.** This is a second interaction system with physics, cooldowns, griefing rules and a HUD. It doesn't help prove the core 30-s loop.
+- **The rising per-poof streak payout.** It's an economy tune, so it can wait until currency exists.
+- **NPC demo pigeons in the lobby.** In M1, the balcony view with SNOWCONE sweeping its laser over the base is enough. The demo flock can come in M2, together with the decoys in gap 2.
+- **SNOWCONE's taunt text.** This is cheap, so keep it only if it's just a BillboardGui with a line list.
+
+### Remaining top 3 gaps (ranked)
+1. **Flight feel is make-or-break, and the pitch doesn't specify it.** (Owner: game designer in the GDD, gameplay programmer.) Pin down numbers in the sheet:
+   - time to flap from the silo to vault height (under 2 s)
+   - the glide sink rate
+   - auto-forward speed, and how much a card slows you (10-15%, not more)
+   - a camera that sits behind and above, with no fight against the stick
+
+   Make the Gate C bar "a new mobile player slots a card in their first 30 s".
+2. **Small servers feel empty for the pigeons.** (Owner: game designer.) In a 2-player server, one pigeon faces a human turret alone, which feels lonely and is hard to balance. In M2, add 3-6 NPC decoy pigeons that fly each wave. They give the turret real "wave defense" targets and give a lone pigeon cover to hide in. Reuse the lobby demo birds.
+3. **Bump-steal can feel like griefing in a team heist.** (Owner: creative director.) A teammate stealing your card doesn't help the team. When it ships, add a 2 s steal immunity after a pickup and a "STOLEN by X" callout, and award MVP points for delivering a card, not for stealing it. That way a steal is a race, not a mugging.
+
+*Note:* the Roblox description promises the M2 features (rocket pigeons, the fastest-heist board). They must exist at ship, or those lines get cut.
