@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T03:12Z",
-  "lastGoodVersion": 109,
+  "updated": "2026-12-13T12:06Z",
+  "lastGoodVersion": 111,
   "published": 65,
-  "now": "Patch 4 (owner 2026-12-13) done: Saved v108 on slot 2 (live is still v65). Guide chain pile>train(Str 5)>pile2>UPGRADES arrow>Supersize, first Supersize 6-8 min (Base 2e6), rewards x0.25, prices raised (skins to 5e13), can't-afford on every click, phone HUD, no BUY MAX banner, 10-min pass promo. 165/165 tests (v107 + test 90 on v108).",
-  "next": "Owner device playtest of the phone HUD, guide and promo (client UI can't run headless). Decide: pacing A without Supersize (F7 never in 60 min) is accepted; tests 17/80 still print the old 35-50 min band."
+  "now": "Patch 5 (owner phone playtest) done: Saved v111 on slot 2 (live still v65). First Supersize 1M with the count shown, guide chevrons restart for train/pile2/supersize, promo every 5 min, smaller edge-hugging phone HUD, no combo ladder, deck auto zoom-out, event pill under UPGRADES/SHOP. 167/167 tests per file.",
+  "next": "Owner device playtest of v111 (layout, deck zoom, Supersize counters). Owner's own save is S1, so the guide won't replay; an alt or a reset shows it."
 }
