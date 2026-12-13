@@ -29,8 +29,7 @@
 	right column left of the map (event pill, next, FEVER, coil toggles + CARPET, chips + ability) so the screen centre
 	stays clear (tests/90_ui_layout.luau checks the middle 24% x 34% on every phone, 667 px and up). Narrow phones
 	(< 146 px of column) put the effect chips in the top band between the stats and Tickets.
-	Owner patch 5: phones ~17% smaller again (40 px buttons, 128 px Tickets, 82 px UPGRADES / SHOP, 72-76 px DROP),
-	everything closer to the edges, the event pill + next event right under UPGRADES / SHOP (all sizes), no STARTER
+	Owner patch 5: everything closer to the edges (the ~17% phone scale-down was reverted after v111: patch 4 sizes), the event pill + next event right under UPGRADES / SHOP (all sizes), no STARTER
 	slot on phones (the offer stays in the STORE) and a name-less phone height map under the pill, above the jump button.
 	Transient overlays (modals, toasts, banners, the floor ribbon, the fall tally, the upsell card, tooltips, the BUY
 	card) are deliberately on top and not part of the check.
@@ -52,7 +51,7 @@ local HudLayout = {}
 
 HudLayout.Inset = 58
 HudLayout.PhoneLabelW = 0 -- owner patch 5: no floor names on the phone height map (HeightMap reads it)
-HudLayout.PhoneTrackW = 56 -- the height map's track on phones
+HudLayout.PhoneTrackW = 72 -- the height map's track on phones (patch 4 size)
 local TRACK_W = 72
 local MAP_GAP = 6
 
@@ -69,8 +68,9 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local r: { [string]: Rect } = {}
 	local group: { [string]: string } = {}
 	local cx = w / 2
-	-- Owner patch 5: everything closer to the screen edges (all devices, mostly phones) and phones ~17% smaller again
-	local M = if small then 5 else 8
+	-- Owner patch 5: everything closer to the screen edges (all devices, mostly phones). The patch 5 ~17% phone
+	-- scale-down was reverted on v111 (owner: "revert the scale to the last iteration"): patch 4 sizes, 44 px targets.
+	local M = if small then 6 else 8
 	local edge = if small then 4 else 6
 	local top = if small then 2 else 4
 
@@ -87,29 +87,29 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 
 	-- Left block (owner patch 4): stats, then STORE + INVITE, then DAILY + GOALS (+ STARTER, not on phones: patch 5)
 	-- as their own row below. Phones: a compact stats panel (one line per stat) so both rows stay above the thumbstick.
-	local bh = if small then 40 else 56
-	local sh = if small then math.max(40, math.min(44, thumbTop - top - 8 - bh - 6 - bh)) else 112
-	r.stats = R(edge, top, if small then 146 else 210, sh)
+	local bh = if small then 44 else 56
+	local sh = if small then math.max(40, math.min(52, thumbTop - top - 8 - bh - 6 - bh)) else 112
+	r.stats = R(edge, top, if small then 172 else 210, sh)
 	local ya = r.stats.y + r.stats.h + 8 -- the corner tags (R$, +10%) poke 8 px above the row
-	local bw = if small then 48 else 70
+	local bw = if small then 54 else 70
 	r.store = R(edge, ya, bw, bh)
 	r.invite = R(edge + bw + M, ya, bw, bh)
 	local yb = ya + bh + M
 	r.daily = R(edge, yb, bw, bh)
-	r.goals = R(edge + bw + M, yb, if small then 58 else 96, bh)
+	r.goals = R(edge + bw + M, yb, if small then 66 else 96, bh)
 	if not small then
 		r.starter = R(r.goals.x + r.goals.w + M, yb, 150, bh)
 	end
 
 	-- Centre top: Tickets and the Hype bar (phones: smaller)
-	local tw0 = if small then 128 else 200
-	r.tickets = R(cx - tw0 / 2, top, tw0, if small then 40 else 54)
-	r.hype = R(cx - tw0 / 2, r.tickets.y + r.tickets.h + 2, tw0, if small then 8 else 14)
+	local tw0 = if small then 150 else 200
+	r.tickets = R(cx - tw0 / 2, top, tw0, if small then 44 else 54)
+	r.hype = R(cx - tw0 / 2, r.tickets.y + r.tickets.h + 2, tw0, if small then 10 else 14)
 
 	-- Top-right: UPGRADES and SHOP (phones: side by side, so the map keeps its height)
 	if small then
-		r.shop = R(w - edge - 82, top, 82, 40)
-		r.upgrades = R(r.shop.x - M - 82, top, 82, 40)
+		r.shop = R(w - edge - 96, top, 96, 44)
+		r.upgrades = R(r.shop.x - M - 96, top, 96, 44)
 	else
 		r.upgrades = R(w - edge - 160, top, 160, 56)
 		r.shop = R(w - edge - 160, r.upgrades.y + 64, 160, 56)
@@ -119,8 +119,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	-- Owner patch 5: the server-event pill (and the next event under it) right under UPGRADES / SHOP
 	do
 		local pw = if small then r.shop.x + r.shop.w - r.upgrades.x else r.shop.w
-		local ph = if small then 22 else 34
-		local nh = if small then 13 else 22
+		local ph = if small then 24 else 34
+		local nh = if small then 14 else 22
 		r.eventPill = R(w - edge - pw, cornerBottom + M, pw, ph)
 		r.eventNext = R(w - edge - pw, r.eventPill.y + ph + 2, pw, nh)
 	end
@@ -134,7 +134,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	local topLimit = eventBottom + M + 22 -- "TOP" sits 22 px above the track
 	if small then
 		local bottom = if r.jump then r.jump.y - M else g - 8
-		local mh = math.max(90, math.min(0.6 * g, bottom - topLimit))
+		local mh = math.max(60, math.min(0.6 * g, bottom - topLimit))
 		r.map = R(w - trackW, topLimit, trackW, mh)
 	else
 		local scale = if touch then 0.6 else 0.52
@@ -151,30 +151,30 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		-- FEVER, coil toggles + CARPET, effect chips + ability. DROP under it.
 		local zoneRight = w * 0.62
 		local xr = mapLeft - M
-		local ds = if g < 330 then 72 else 76
+		local ds = if g < 330 then 84 else 88
 		local dr = if r.jump then math.min(xr, r.jump.x - M) else xr -- the name-less map is narrow: clear the jump button
-		r.drop = R(dr - ds, g - 8 - ds, ds, ds)
-		local pw = math.min(128, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
+		r.drop = R(dr - ds, g - 2 - ds, ds, ds) -- hugs the bottom edge (patch 5) so it clears the column above
+		local pw = math.min(152, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
 		local y = eventBottom + M
-		local fh, gap = if pw < 124 then 18 else 22, 2
+		local fh, gap = if pw < 146 then 20 else 22, 2
 		r.fever = R(xr - pw, y, pw, fh)
 		y += fh + gap
-		if pw >= 124 then
-			r.toggles = R(xr - 124, y, 82, 40)
-			r.carpet = R(xr - 40, y, 40, 40)
-			y += 40 + gap
-			r.ability = R(xr - 40, y, 40, 40)
-			r.chips = R(xr - pw, y, pw - 40 - 4, 40)
+		if pw >= 146 then
+			r.toggles = R(xr - 146, y, 96, 44)
+			r.carpet = R(xr - 46, y, 46, 44)
+			y += 44 + gap
+			r.ability = R(xr - 46, y, 46, 44) -- 44 tall: ends above the phone jump button
+			r.chips = R(xr - pw, y, pw - 46 - 4, 44)
 		else
-			-- narrow phones: two 40 px buttons per row; the effect chips move to the top band between the stats panel
+			-- narrow phones: two 44 px buttons per row; the effect chips move to the top band between the stats panel
 			-- and Tickets
-			r.toggles = R(xr - pw, y, pw, 40)
-			y += 40 + gap
-			local half = math.max(40, math.floor((pw - 4) / 2))
-			r.carpet = R(xr - pw, y, half, 40)
-			r.ability = R(xr - half, y, half, 40)
+			r.toggles = R(xr - pw, y, pw, 44)
+			y += 44 + gap
+			local half = math.max(44, math.floor((pw - 4) / 2))
+			r.carpet = R(xr - pw, y, half, 44)
+			r.ability = R(xr - half, y, half, 44)
 			local cl = r.stats.x + r.stats.w + M
-			r.chips = R(cl, top, r.tickets.x - M - cl, 40)
+			r.chips = R(cl, top, r.tickets.x - M - cl, 44)
 		end
 		local hintX = (if r.thumb then r.thumb.x + r.thumb.w else 0) + M
 		r.dropHint = R(hintX, g - 8 - 36, r.drop.x - M - hintX, 36)
@@ -214,7 +214,7 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	-- guide chain (owner patch 5), still a slot for the tutorial and guide steps.
 	do
 		local oy = r.hype.y + r.hype.h + (if small then 4 else 6)
-		local oh = if small then 24 else 34
+		local oh = if small then 28 else 34
 		local band = R(0, oy, w, oh)
 		local left, right = 0, w
 		for name, rr in r do
@@ -244,11 +244,11 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 			mid = cx
 		end
 		local sw2 = math.min(380, hi - lo)
-		local sth = if small then 60 else 72
+		local sth = 72
 		r.stations = R(mid - sw2 / 2, g - 8 - sth, sw2, sth)
-		local skw, skh = if small then 124 else 150, if small then 46 else 56
+		local skw, skh = 150, 56
 		r.skip = R(mid - skw / 2, g - (if small then 8 else 28) - skh, skw, skh)
-		local tth = if small then 22 else 26
+		local tth = 26
 		local tw = math.min(340, hi - lo)
 		local tx = mid - tw / 2
 		local ty = r.skip.y - 6 - tth
@@ -359,7 +359,7 @@ local function place(b: { obj: GuiObject, name: string, apply: ((GuiObject, Rect
 		b.obj.Position = UDim2.fromOffset(rect.x, rect.y)
 		b.obj.Size = UDim2.fromOffset(rect.w, rect.h)
 	end
-	-- patch 5: kit buttons carry a 44 px minimum; phone rects may be 40 px (still >= 40 px touch targets)
+	-- kit buttons and the objective carry a minimum size: never larger than the rect HudLayout gives them
 	local sc = b.obj:FindFirstChildOfClass("UISizeConstraint")
 	if sc and (sc.MinSize.X > rect.w or sc.MinSize.Y > rect.h) then
 		sc.MinSize = Vector2.new(math.min(sc.MinSize.X, rect.w), math.min(sc.MinSize.Y, rect.h))

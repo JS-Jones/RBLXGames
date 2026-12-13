@@ -36,17 +36,15 @@ test("height map flush right (centred on bigger screens)", function()
 	end
 end)
 
--- Owner patch 5: phones are scaled down again; touch targets stay >= 40 px there (>= 44 px on bigger screens)
-test("touch targets >= 44 px (phones >= 40 px)", function()
+test("touch targets >= 44 px", function()
 	for _, s in SCREENS do
 		local small = math.min(s.w, s.h) <= 500
-		local min = if small then 40 else 44
 		local r = HudLayout.compute(s.w, s.h - INSET, s.touch, small).rects
 		for _, n in { "store", "invite", "daily", "goals", "upgrades", "shop", "ability", "drop", "carpet", "skip" } do
-			expect(r[n].h >= min and r[n].w >= min, s.name .. ": " .. n .. " too small")
+			expect(r[n].h >= 44 and r[n].w >= 44, s.name .. ": " .. n .. " too small")
 		end
 		local t = r.toggles
-		expect(t.h >= min and t.w >= 2 * min, s.name .. ": the coil toggles too small")
+		expect(t.h >= 44 and t.w >= 88, s.name .. ": the coil toggles too small")
 	end
 end)
 
@@ -91,20 +89,7 @@ test("phone HUD is scaled down but readable", function()
 			for _, n in { "stats", "tickets", "upgrades", "shop", "store", "drop", "eventPill" } do
 				expect(r[n].w * r[n].h < big[n].w * big[n].h, s.name .. ": " .. n .. " not smaller than on a laptop")
 			end
-			expect(r.tickets.h >= 40 and r.stats.h >= 40 and r.objective.h >= 24, s.name .. ": too small to read")
-		end
-	end
-end)
-
--- Owner patch 5: "phone layout can be scaled down some more": about 15-20% less area than v109 (patch 4) on phones
-test("phone HUD is ~15-20% smaller than patch 4", function()
-	local OLD = { stats = 172 * 52, tickets = 150 * 44, upgrades = 96 * 44, shop = 96 * 44, store = 54 * 44, drop = 84 * 84 }
-	for _, s in SCREENS do
-		if math.min(s.w, s.h) <= 500 then
-			local r = HudLayout.compute(s.w, s.h - INSET, s.touch, true).rects
-			for n, old in OLD do
-				expect(r[n].w * r[n].h <= 0.85 * old, s.name .. ": " .. n .. " not scaled down")
-			end
+			expect(r.tickets.h >= 40 and r.stats.h >= 40 and r.objective.h >= 26, s.name .. ": too small to read")
 		end
 	end
 end)
