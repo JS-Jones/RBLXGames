@@ -8,3 +8,4 @@
 - 2026-12-13 16:57Z Owner: faster Strength 4-5, AFK check. XpEarly {45,60}; anti-idle handler. Saved v115, 81/81 on 10 affected files.
 - 2026-12-13 17:05Z Bug: train arrows hidden ('' Station attribute truthy). Fixed, Saved v117.
 - 2026-12-13 17:32Z Owner: tutorial-only objective, Pile gate, stairs chevrons. Saved v120 (from a clean worktree at 41aa58d), 50/50.
+- 2026-12-13 17:43Z Animations finished by the Producer after the ui-engineer hit the weekly limit (R6 lift test threshold fixed). v121 full suite 175/175.

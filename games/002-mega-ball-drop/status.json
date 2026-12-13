@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T17:32Z",
-  "lastGoodVersion": 120,
+  "updated": "2026-12-13T17:43Z",
+  "lastGoodVersion": 121,
   "published": 65,
-  "now": "Saved v120 on slot 2 (live still v65): tutorial-only objective line, Pile closed in train / affordable-supersize steps, chevrons up the stairs while carrying in tutorial drops; plus v117 fixes. 50/50 on tests 20,28,50,60,70,75. Station/slide animations in progress (ui-engineer).",
-  "next": "Animation patch (poses), then a full-suite run and the owner playtest."
+  "now": "Saved v121 on slot 2 (live still v65): station + slide animations (Poser), tutorial gate + stairs chevrons, tutorial-only objective, faster Str 4-5, anti-idle, v4 data. Full suite 175/175 per file.",
+  "next": "Owner playtest of v121 (animations, tutorial chain). The weekly usage limit resets Dec 18 11:00 UTC for subagents."
 }
