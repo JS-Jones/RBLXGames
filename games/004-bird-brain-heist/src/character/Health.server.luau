@@ -1,0 +1,3 @@
+--!strict
+-- Intentionally empty (contract §5.1): replaces Roblox's default Health regen script. Pigeon health is the server's
+-- Feathers attribute; the Humanoid's Health is never used.

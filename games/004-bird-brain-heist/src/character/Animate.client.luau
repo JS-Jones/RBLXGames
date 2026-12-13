@@ -1,0 +1,3 @@
+--!strict
+-- Intentionally empty (contract §5.1): a script named Animate in StarterCharacterScripts replaces Roblox's default
+-- R15 Animate, which has no limbs to drive on the pigeon rig. Pigeon poses come from client/PigeonView.
