@@ -14,3 +14,4 @@
 - 2026-12-12 21:25Z Owner said 'Let's pause this'. All agents had already stopped at the usage limit.
 - 2026-12-12 21:26Z Owner said continue after the usage reset; resumed agents.
 - 2026-12-12 21:28Z Contract v2 + advisor #2 applied. 4A started.
+- 2026-12-13 02:52Z Owner cancelled game 003; slots 3 and 4 freed.

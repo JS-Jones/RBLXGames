@@ -1,14 +1,14 @@
 {
-  "phase": "4A",
+  "phase": "cancelled",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-12T21:28Z",
+  "updated": "2026-12-13T02:52Z",
   "lastGoodVersion": null,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Phase 3 v2 done: contract v2 (400 lines) has advisor #2 items 1-9 applied; GDD rev 5 (rookie window, anti-kite). 4A M1 started: server (engineer), client (ui-engineer), den, guns and fallback boss (world-builder #2); boss high-poly mesh (world-builder #1).",
-  "next": "Integrate M1, then check.sh, a Saved upload to slot 3, QA, the advisor M1 gate, lastGoodVersion; show the owner the boss preview and a playable build."
+  "now": "CANCELLED by the owner (2026-12-13): 'Stop all production of this game, I dont think it is good'. Slots 3 and 4 are freed in slots.json for other games. Only Saved (test) versions were ever uploaded to slot 3; it was never published live.",
+  "next": "None. The design, code and mesh pipeline are kept for reference and reuse (scripts/mesh_glb.py, the Model upload in upload_asset.py)."
 }

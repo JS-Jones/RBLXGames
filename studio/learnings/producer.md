@@ -8,3 +8,4 @@
 - Keep status.json to `now` / `next` (scripts/status.py); history goes to log.md. Game 002's 9 KB notes field was re-read on every resume.
 - Owner patches: save branch first, Saved uploads by default, PATCH mode for agents, affected tests per file, the full suite once per round.
 - Ask for owner-only steps (Maturity questionnaire, API scopes) at Gate A, not at ship.
+- Game 003 was cancelled by the owner after two directions. When the owner is available, get a playable build or visual preview in front of them as early as possible; pipeline docs and specs didn't win them over. Agree on real-person likeness and naming limits before concept work.
