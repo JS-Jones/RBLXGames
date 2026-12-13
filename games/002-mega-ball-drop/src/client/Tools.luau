@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Tools (client): the pass tools (contract-monetization §3, §4, §6; GDD §17).
-	- Toggles (Speed Coil, Jump Coil): 76 x 56 buttons placed by HudLayout ("toggles"; a column on phones), shown
+	- Toggles (Speed Coil, Jump Coil): 76 x 56 buttons placed by HudLayout ("toggles"; smaller on phones), shown
 	  only while Pass_<Key> is true; tap -> the Tool remote (key, on). Lit from Tool_<Key> (server-confirmed).
 	- CARPET (Flying Carpet pass, owner patch 3): always shown, directly under the coil toggles (HudLayout "carpet");
 	  greyed on the rail, the slide, a station, in the air, mid-flight or cooling down ("CARPET 5s"; tap = the reason
@@ -136,7 +136,7 @@ local function buildToggles(gui: ScreenGui)
 		obj.Position = UDim2.fromOffset(rect.x, rect.y)
 		obj.Size = UDim2.fromOffset(rect.w, rect.h)
 		l.FillDirection = if L.toggleVertical then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
-		local pad = if L.small then 4 else 6
+		local pad = if L.small then 3 else 6 -- phones: two 44 px buttons fit a 91 px column
 		l.Padding = UDim.new(0, pad)
 		-- two buttons share the rect (phones, owner patch 4: smaller, from HudLayout)
 		local bw = if L.toggleVertical then rect.w else math.floor((rect.w - pad) / 2)

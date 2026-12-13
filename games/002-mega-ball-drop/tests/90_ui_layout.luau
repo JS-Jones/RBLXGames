@@ -12,6 +12,8 @@ local SCREENS = {
 	{ name = "phone 932x430", w = 932, h = 430, touch = true },
 	{ name = "phone 667x375", w = 667, h = 375, touch = true }, -- owner patch 4: small phones
 	{ name = "phone 896x414", w = 896, h = 414, touch = true },
+	{ name = "android 800x360", w = 800, h = 360, touch = true },
+	{ name = "android 740x360", w = 740, h = 360, touch = true },
 }
 
 for _, s in SCREENS do
@@ -42,11 +44,11 @@ test("touch targets >= 44 px", function()
 end)
 
 -- Owner patch 4: phones keep the screen centre clear (the middle 24% x 34%; the top-centre Tickets / Hype / objective
--- stack and the one-at-a-time bottom slot excepted). 667 px phones are too narrow for the right column to clear it.
+-- stack and the one-at-a-time bottom slot excepted), on every phone size here (667 px and up).
 test("phones keep the centre clear", function()
 	local EXEMPT = { tickets = true, hype = true, objective = true, thumb = true, jump = true, skip = true, skipTip = true, stations = true }
 	for _, s in SCREENS do
-		if math.min(s.w, s.h) <= 500 and s.w >= 800 then
+		if math.min(s.w, s.h) <= 500 then
 			local g = s.h - INSET
 			local L = HudLayout.compute(s.w, g, s.touch, true)
 			local zone = { x = s.w * 0.38, y = g * 0.33, w = s.w * 0.24, h = g * 0.34 }

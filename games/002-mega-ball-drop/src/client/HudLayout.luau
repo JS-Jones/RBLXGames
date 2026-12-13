@@ -27,7 +27,8 @@
 	Owner patch 4 (phones were crowded): STORE + INVITE, then DAILY + GOALS + STARTER as their own row below them (all
 	sizes); phones get smaller rects (compact stats, 150 px Tickets, 96 px UPGRADES / SHOP, 84-88 px DROP) and one
 	right column left of the map (event pill, next, FEVER, coil toggles + CARPET, chips + ability) so the screen centre
-	stays clear (tests/90_ui_layout.luau checks the middle 24% x 34% on phones >= 800 px wide).
+	stays clear (tests/90_ui_layout.luau checks the middle 24% x 34% on every phone, 667 px and up). Narrow phones
+	(< 146 px of column) put the effect chips in the top band between the stats and Tickets.
 	Transient overlays (modals, toasts, banners, the floor ribbon, the fall tally, the upsell card, tooltips, the BUY
 	card) are deliberately on top and not part of the check.
 ]]
@@ -91,7 +92,6 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	r.daily = R(edge, yb, bw, bh)
 	r.goals = R(edge + bw + M, yb, if small then 66 else 96, bh)
 	r.starter = R(r.goals.x + r.goals.w + M, yb, if small then 110 else 150, bh)
-	local leftRight = r.starter.x + r.starter.w
 
 	-- Centre top: Tickets and the Hype bar (phones: smaller)
 	local tw0 = if small then 150 else 200
@@ -127,14 +127,21 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 	if small then
 		-- Phones (owner patch 4: keep the centre clear): one right column just left of the map, top to bottom:
 		-- event pill, next event, FEVER, coil toggles + CARPET, effect chips + ability. DROP under it.
+		-- the column stays right of the centre zone (the middle 24%): on narrow phones it may touch the map's labels
+		local zoneRight = w * 0.62
 		local xr = mapLeft - M
+		if xr - zoneRight < 92 then
+			xr = mapLeft
+		end
 		local ds = if g < 330 then 84 else 88
 		r.drop = R(xr - ds, g - 8 - ds, ds, ds)
-		local pw = math.min(152, xr - (cx + 60 + M)) -- leaves the objective >= 120 px
+		local pw = math.min(152, xr - (cx + 60 + M), math.floor(xr - zoneRight)) -- leaves the objective >= 120 px
 		local wide = xr - pw >= r.hype.x + r.hype.w + M
 		local y = if wide then cornerBottom + M else r.hype.y + r.hype.h + M
 		local ph, nh, fh, gap = 30, 18, 26, 2
-		if not wide then
+		if pw < 146 then
+			ph, nh, fh = 24, 14, 20
+		elseif not wide then
 			ph, nh, fh = 26, 14, 22
 		end
 		r.eventPill = R(xr - pw, y, pw, ph)
@@ -150,18 +157,15 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 			r.ability = R(xr - 46, y, 46, 46)
 			r.chips = R(xr - pw, y, pw - 46 - 4, 44)
 		else
-			-- narrow phones (667 px): the chips go left of the toggles, clear of the left block and the thumbstick
+			-- narrow phones (667-800 px): two 44 px buttons per row; the effect chips move to the top band between
+			-- the stats panel and Tickets
 			r.toggles = R(xr - pw, y, pw, 44)
-			local y2 = y
 			y += 44 + gap
-			local half = (pw - 4) / 2
+			local half = math.max(44, math.floor((pw - 4) / 2))
 			r.carpet = R(xr - pw, y, half, 44)
 			r.ability = R(xr - half, y, half, 44)
-			local cl = leftRight + M
-			if r.thumb and y2 + 44 > r.thumb.y then
-				cl = math.max(cl, r.thumb.x + r.thumb.w + M)
-			end
-			r.chips = R(cl, y2, math.max(44, xr - pw - M - cl), 44)
+			local cl = r.stats.x + r.stats.w + M
+			r.chips = R(cl, top, r.tickets.x - M - cl, 44)
 		end
 		local hintX = (if r.thumb then r.thumb.x + r.thumb.w else 0) + M
 		r.dropHint = R(hintX, g - 8 - 36, r.drop.x - M - hintX, 36)
@@ -237,8 +241,8 @@ function HudLayout.compute(w: number, g: number, touch: boolean, small: boolean)
 		local tw = math.min(340, hi - lo)
 		local tx = mid - tw / 2
 		local ty = r.skip.y - 6 - 26
-		-- keep the tip clear of the right column (carpet / ability / chips): it ends left of them
-		for _, n in { "carpet", "ability", "chips" } do
+		-- keep the tip clear of the right column (carpet / ability / chips) and the map: it ends left of them
+		for _, n in { "carpet", "ability", "chips", "mapFoot" } do
 			local o = r[n]
 			if o and o.y + o.h > ty and o.y < ty + 26 then
 				if o.x - M - tx < 120 then
