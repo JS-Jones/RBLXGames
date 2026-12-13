@@ -136,9 +136,13 @@ local function buildToggles(gui: ScreenGui)
 		obj.Position = UDim2.fromOffset(rect.x, rect.y)
 		obj.Size = UDim2.fromOffset(rect.w, rect.h)
 		l.FillDirection = if L.toggleVertical then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
-		l.Padding = UDim.new(0, if L.toggleVertical then 4 else 6)
+		local pad = if L.small then 4 else 6
+		l.Padding = UDim.new(0, pad)
+		-- two buttons share the rect (phones, owner patch 4: smaller, from HudLayout)
+		local bw = if L.toggleVertical then rect.w else math.floor((rect.w - pad) / 2)
+		local bh = if L.toggleVertical then math.floor((rect.h - pad) / 2) else rect.h
 		for _, tb in toggleBtns do
-			tb.Size = UDim2.fromOffset(76, if L.toggleVertical then 52 else 56)
+			tb.Size = UDim2.fromOffset(bw, bh)
 		end
 	end)
 	for _, key in TOGGLES do

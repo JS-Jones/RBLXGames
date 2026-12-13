@@ -40,6 +40,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local Hud = {}
 Hud.dropButton = nil :: TextButton?
+Hud.upgradesButton = nil :: TextButton? -- the HUD UPGRADES button (Guide points at it)
 
 local busyEvent = false
 local ticketLabel: TextLabel? = nil
@@ -291,7 +292,6 @@ local function buildStats(gui: ScreenGui)
 	})
 	panel.BackgroundColor3 = UI.PanelColor
 	panel.BackgroundTransparency = UI.PanelTransparency
-	HudLayout.bind(panel, "stats")
 	for i, stat in STATS do
 		local y = 8 + (i - 1) * 52
 		local label = Widgets.text(panel, "", {
@@ -312,6 +312,37 @@ local function buildStats(gui: ScreenGui)
 		}, statColor(stat))
 		statRows[stat] = { label = label, setBar = setBar, bar = bar, extra = extra }
 	end
+	-- Phones (owner patch 4): a compact panel, one line per stat (name left, bar right, the extra over the bar).
+	HudLayout.bind(panel, "stats", function(obj: GuiObject, rect: any, L: any)
+		obj.AnchorPoint = Vector2.zero
+		obj.Position = UDim2.fromOffset(rect.x, rect.y)
+		obj.Size = UDim2.fromOffset(rect.w, rect.h)
+		for i, stat in STATS do
+			local row = statRows[stat]
+			if not row then
+				continue
+			end
+			if L.small then
+				local pitch = (rect.h - 4) / 2
+				local y = 2 + (i - 1) * pitch
+				row.label.Position = UDim2.fromOffset(8, y + 1)
+				row.label.Size = UDim2.new(0.5, -8, 0, pitch - 2)
+				row.bar.Position = UDim2.new(0.5, 2, 0, y + pitch / 2 - 5)
+				row.bar.Size = UDim2.new(0.5, -10, 0, 10)
+				row.extra.Position = UDim2.new(0.5, 2, 0, y + 2)
+				row.extra.Size = UDim2.new(0.5, -12, 0, pitch - 4)
+				row.extra.ZIndex = row.bar.ZIndex + 2
+			else
+				local y = 8 + (i - 1) * 52
+				row.label.Position = UDim2.fromOffset(10, y)
+				row.label.Size = UDim2.new(0.62, -10, 0, 24)
+				row.bar.Position = UDim2.fromOffset(10, y + 28)
+				row.bar.Size = UDim2.new(1, -20, 0, 12)
+				row.extra.Position = UDim2.new(0.62, 0, 0, y)
+				row.extra.Size = UDim2.new(0.38, -10, 0, 24)
+			end
+		end
+	end)
 end
 
 local function feetPos(): Vector3?
@@ -528,7 +559,7 @@ function Hud.Start()
 	of.Position = UDim2.new(0.5, 0, 0, 82)
 	of.Size = UDim2.new(0.5, 0, 0, 34)
 	of.BackgroundColor3 = UI.PanelColor
-	of.BackgroundTransparency = 0.25
+	of.BackgroundTransparency = 1 -- owner patch 4: no bar behind the line, just outlined text (hidden when empty)
 	of.Visible = false
 	HudKit.corner(of, 10)
 	local ofc = Instance.new("UISizeConstraint")
@@ -539,6 +570,11 @@ function Hud.Start()
 		Position = UDim2.fromOffset(10, 3),
 		Size = UDim2.new(1, -20, 1, -6),
 	}, { max = 22 })
+	local ost = objective:FindFirstChildOfClass("UIStroke")
+	if ost then
+		ost.Thickness = 2 -- readable over the world without the bar behind it
+		ost.Transparency = 0
+	end
 	-- The next-goal line is tappable ("tap = go there", GDD §10): Tutorial decides where.
 	local tap = Instance.new("TextButton")
 	tap.Name = "Tap"
@@ -567,6 +603,7 @@ function Hud.Start()
 	})
 	HudLayout.bind(ub, "upgrades")
 	upgradesBtn = ub
+	Hud.upgradesButton = ub
 
 	buildDrop(gui)
 
