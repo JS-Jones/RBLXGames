@@ -4,3 +4,4 @@
 - 2026-12-13 02:50Z Patch 4: owner last-minute changes. Server f3d4f31..36e4df2 (Saved v105), client 9cc7d8c..dcb5c40, chips fix. v107 full suite 162/165 (the 3 failures were new phone cases run against the old layout); v108 test 90 15/15. Saved only.
 - 2026-12-13 03:12Z Owner: reset datastores. All stores bumped to v3 (receipts kept on v1). Saved v109; tests 20/50/60/75/85: 44/44.
 - 2026-12-13 12:06Z Patch 5: v111 full suite 167/167 per file.
+- 2026-12-13 13:52Z Owner: revert the scale, reset data (v4), remove the pad billboard. Saved v114.

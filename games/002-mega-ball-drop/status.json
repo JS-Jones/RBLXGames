@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T12:06Z",
-  "lastGoodVersion": 111,
+  "updated": "2026-12-13T13:52Z",
+  "lastGoodVersion": 114,
   "published": 65,
-  "now": "Patch 5 (owner phone playtest) done: Saved v111 on slot 2 (live still v65). First Supersize 1M with the count shown, guide chevrons restart for train/pile2/supersize, promo every 5 min, smaller edge-hugging phone HUD, no combo ladder, deck auto zoom-out, event pill under UPGRADES/SHOP. 167/167 tests per file.",
-  "next": "Owner device playtest of v111 (layout, deck zoom, Supersize counters). Owner's own save is S1, so the guide won't replay; an alt or a reset shows it."
+  "now": "Saved v114 on slot 2 (live still v65): owner data reset (v4 stores), patch-4 HUD sizes restored with the patch 5 placement kept, Supersize pad billboard removed. Tests 90/28/60 28/28, 20/50/75/85 36/36; full suite 167/167 on v111.",
+  "next": "Owner playtest of v114."
 }
