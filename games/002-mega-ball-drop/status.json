@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-14T01:20Z",
-  "lastGoodVersion": 145,
+  "updated": "2026-12-14T01:25Z",
+  "lastGoodVersion": 147,
   "published": 65,
-  "now": "Saved v145 on slot 2 (live still v65): tutorial pointer lines up inside menus (copies target insets). Plus v143 deeper tutorial.",
-  "next": "Owner playtest of the tutorial pointer."
+  "now": "Saved v147 on slot 2 (live still v65): tutorial pointer measured relative to its own frame (menu offset fix, take 2).",
+  "next": "Owner check of the pointer inside the Supersize / Upgrades panels."
 }

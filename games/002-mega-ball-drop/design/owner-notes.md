@@ -348,3 +348,5 @@ Is there any change we can change the ball pit and what the player carries to ma
 ## Owner bug, 2026-12-14 (verbatim)
 "thats pretty good, only thing i see a problem with is that the helper inside the UIs is alawys above the actual button. see the images attached."
 → The pointer added the top-bar inset to every target, but the menus' ScreenGuis use different inset settings from the HUD. Now the pointer's ScreenGui copies the target ScreenGui's IgnoreGuiInset / ScreenInsets / SafeAreaCompatibility each frame and uses AbsolutePosition 1:1, so the ring and arrow line up with any button.
+"the highlight is still offset" (2026-12-14, on v145)
+→ Copying the insets wasn't enough. The pointer now measures the target relative to its own full-screen frame (target.AbsolutePosition - holder.AbsolutePosition), which cancels any inset difference. Saved v147.

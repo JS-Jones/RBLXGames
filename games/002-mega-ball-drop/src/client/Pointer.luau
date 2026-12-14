@@ -23,7 +23,6 @@ local UI = Theme.UI
 
 local Pointer = {}
 
-local gui: ScreenGui? = nil
 local holder: Frame? = nil
 local glyph: TextLabel? = nil
 local label: TextLabel? = nil
@@ -44,23 +43,12 @@ function Pointer.set(t: GuiObject?, s: string?)
 	end
 end
 
--- owner 2026-12-14 ("the helper inside the UIs is always above the actual button"): menus and the HUD use different
--- screen insets, so the pointer's own ScreenGui copies the TARGET's inset settings; then AbsolutePosition matches 1:1.
+-- owner 2026-12-14 ("the helper inside the UIs is always above the actual button"): positions are measured relative to
+-- the pointer's own full-screen frame. AbsolutePosition of both is in the same space, so whatever top-bar inset or
+-- ScreenInsets the target's ScreenGui uses cancels out.
 local function screenPos(g: GuiObject): Vector2
-	local sg = g:FindFirstAncestorWhichIsA("ScreenGui")
-	local mine = gui
-	if sg and mine then
-		if mine.IgnoreGuiInset ~= sg.IgnoreGuiInset then
-			mine.IgnoreGuiInset = sg.IgnoreGuiInset
-		end
-		if mine.ScreenInsets ~= sg.ScreenInsets then
-			mine.ScreenInsets = sg.ScreenInsets
-		end
-		if mine.SafeAreaCompatibility ~= sg.SafeAreaCompatibility then
-			mine.SafeAreaCompatibility = sg.SafeAreaCompatibility
-		end
-	end
-	return g.AbsolutePosition
+	local h = holder
+	return if h then g.AbsolutePosition - h.AbsolutePosition else g.AbsolutePosition
 end
 
 local function visible(g: GuiObject): boolean
@@ -94,8 +82,7 @@ local function step(dt: number)
 	end
 	h.Visible = true
 	rg.Visible = want
-	local sg = gui
-	local screen = if sg then sg.AbsoluteSize else Vector2.new(1000, 600)
+	local screen = h.AbsoluteSize
 	local small = Widgets.small()
 	local now = os.clock()
 	if want and t then
@@ -174,7 +161,6 @@ end
 
 function Pointer.Start()
 	local g = Widgets.screen("MBDPointer", 90, false)
-	gui = g
 	local h = Instance.new("Frame")
 	h.Name = "Pointer"
 	h.BackgroundTransparency = 1

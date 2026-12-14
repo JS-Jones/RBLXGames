@@ -28,3 +28,4 @@
 - 2026-12-14 01:10Z Owner: tutorial more in depth (Pointer.luau, smoother Guide chevrons, progress + step-done). Saved v143.
 - 2026-12-14 01:19Z Pointer inset fix uploaded as Saved v145 (v144 likely from Studio).
 - 2026-12-14 01:20Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
+- 2026-12-14 01:25Z Pointer offset fix 2: relative to the holder frame. Saved v147.
