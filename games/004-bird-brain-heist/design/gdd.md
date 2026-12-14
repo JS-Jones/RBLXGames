@@ -1,14 +1,14 @@
 # Game design: Don't Shoot the Pigeons!, v3 (at most 400 lines; keep design/sheet.md in sync)
 
 Binding: `owner-notes.md` (current block) and `redesign-v3.md`. The heist loop (keycards, vault, Golden Loaf, NPC
-SGT. SNOWCONE) is OUT. Flight, look, tone, models and Kit setup carry over. Genre: asymmetric 1-vs-many survival
+SGT. SNOWCONE) is OUT. Flight, look, tone, models and Kit setup carry over. (rev 3b) No snowy theme: a sunny cartoon military base; the projectile is a paint shell. Genre: asymmetric 1-vs-many survival
 (`design/genre-checklist.md`). Every number below goes 1:1 into `src/shared/Config.luau` (programmer-owned) so QA
 tunes there. All text is in `src/shared/Content.luau`. Tags: **M1** = core build (Phase 4A), **M2** = full build.
 `(rev 3)` = everything in this file is new in the v3 rewrite unless it says "kept".
 
 ## 1. The game in one breath
-One player is the **snowman turret** in the middle of a snowy army airfield. Everyone else is a **mind-controlled
-pigeon** who must fly from the magenta Start nest to the Goal nest at the far end. One snowball = poof into feathers,
+One player is the **turret** in the middle of a sunny army airfield. Everyone else is a **mind-controlled
+pigeon** who must fly from the magenta Start nest to the Goal nest at the far end. One shell = poof into feathers,
 out for the match. Survivors go back and do it again, **10 rounds**. Before every round each pigeon drafts 1 of 3
 **cards** and the turret drafts 1 of 3 **upgrades**; both stack, so round 10 is chaos. Anyone alive after round 10:
 PIGEONS WIN. Flock wiped: TURRET WINS.
@@ -39,16 +39,16 @@ One Kit "round" = one **match** (10 crossings). The game runs its own round phas
 | Straight bot (never turns, never dashes) | poofed within 3 rounds ≥ 85 % (danger is real) |
 | Sweep (timer 0) poofs | ≤ 5 % of pigeon outs (the timer is a fence, not the threat) |
 "Duel accuracy" is per shot at an exposed pigeon. Match-wide the turret lands far fewer, because cover blocks
-snowballs and pigeons are exposed only ~50 % of a crossing (§10 layout). That is how 1-in-3.5 duels and a 40-50 %
+shells and pigeons are exposed only ~50 % of a crossing (§10 layout). That is how 1-in-3.5 duels and a 40-50 %
 wipe rate fit together. The small-flock shields (§8) keep 2-player matches alive.
 
 ## 4. Loops
 - **30-second loop (M1):** draft a card (10 s) → see the turret's pick → siren, gate drops → DASH out, hop cover to
-  cover, dodge snowballs, poop the turret → dive into the Goal nest: "CROSSED! +15" → recap.
+  cover, dodge shells, poop the turret → dive into the Goal nest: "CROSSED! +15" → recap.
   Turret: pick an upgrade → see the flock's picks → lead your shots, pop shields, poof birds.
 - **Match (5-7 min, M1):** 10 rounds; cards and upgrades stack; the field gets harder (M2 hazards); round 10 =
   FINAL ROUND. The survivor count is always on screen, so every poof matters.
-- **Long loop (M2):** Crumbs buy cosmetics (skins, helmets, trails, poof effects, turret skins, snowball skins); daily
+- **Long loop (M2):** Crumbs buy cosmetics (skins, helmets, trails, poof effects, turret skins, shell skins); daily
   streak; milestones; boards (Rounds Survived, Turret Poofs, Full Flights); the turret seat every few matches.
 
 ## 5. Pigeon flight and the base DASH (M1) - the make-or-break feel
@@ -89,8 +89,8 @@ Dash works everywhere a pigeon flies (practice, crossing, Goal nest). Never duri
 **Who:** chosen at lobby start among queued players: **fewest turret turns this server** (by UserId, survives
 rejoin) → longest since last turn → random; never the same player twice in a row if anyone else is eligible; skips
 players flagged AFK last match (§11). Lobby shows "NEXT TURRET: name" to all, "YOU'RE THE TURRET!" to them.
-**Where:** the snowman dome (default skin: coal eyes, carrot nose, beret) on a **30-stud tower at field centre
-(0, 0, 0)**; muzzle at **Y 36**; sealed cab, no physics. 360° view.
+**Where:** the turret dome (default skin "Sergeant": cartoon face, beret) on a **34-stud tower at field centre
+(0, 0, 0)**; pivot (dome centre) at **Y 40**; sealed cab, no physics. 360° view.
 
 **Controls:**
 | | Desktop | Mobile | Gamepad |
@@ -98,19 +98,19 @@ players flagged AFK last match (§11). Lobby shows "NEXT TURRET: name" to all, "
 | Aim | mouse (locked, crosshair centre) | drag anywhere on the right 3/4 of the screen | right stick (+ aim slowdown 40 % near pigeons) |
 | Fire | left click | **tap-to-shoot**: a quick tap (< 0.2 s, < 12 px move) fires at the tapped point; or the FIRE button fires at the crosshair | RT |
 | Zoom | hold right click (FOV 70 → 40) | ZOOM toggle | LT |
-| Abilities (Snow Storm) | E | STORM button | Y |
+| Abilities (Barrage) | E | BARRAGE button | Y |
 Camera: 6 studs above and 10 behind the barrel pivot, FOV 70; pitch range -60° to +80°. The client sends aim at a
-steady 15 Hz (unit vector) and a `fire` request with the aim vector; the server spawns and moves every snowball.
+steady 15 Hz (unit vector) and a `fire` request with the aim vector; the server spawns and moves every shell.
 
-**Snowball (base, never scales with server size, owner rule):**
+**Paint shell (base, never scales with server size, owner rule):**
 | Value | Number |
 |---|---|
 | Fire cooldown | **2.0 s** (cooldown ring around the crosshair; "click" + ring flash when ready) |
-| Projectile | visible white **snowball r 1.5** with a pale-blue trail, **150 studs/s**, straight (no gravity), life 2.0 s (range 300) |
+| Projectile | visible chunky **paint shell r 1.5** (cartoon round, bright paint-coloured, white streak trail), **150 studs/s**, straight (no gravity), life 2.0 s (range 300) |
 | Hit test | server steps it each Heartbeat; sphere vs pigeon sphere (r 2.2) at `pos + vel * clamp(ownerLag, 0, 0.15)`, tolerance +0.5 (advice #1 fix 4); touch/gamepad turret +0.75 more |
 | Stops on | world geometry (cover), nest domes (pops with a puff on the magenta shell), field edge |
 | Hit | shield → "POP!" (shield bubble bursts, pigeon flung 8 studs, 0.5 s invulnerable); no shield → **POOF** (feathers, "coo!"), out for the match |
-| Miss | snow-splat puff where it lands + soft "thud" (every shot responds) |
+| Miss | paint-splat puff where it lands + soft "thud" (every shot responds) |
 | Turret feel | muzzle puff, barrel recoil and "FOOMP" play locally on click (advice #1 fix 6); hit marker + rising "pop" pitch per poof within 4 s |
 | **Crosshair warning** (pigeon readability) | when the turret's shot is ready and its aim ray passes within 10 studs of you, a red edge glow points at the turret + a soft tick (tunable `warnRadius`, set 0 to disable) |
 Fire is locked during Draft/Reveal/Countdown ("LOADING..."). The server ignores aim > 20 Hz, NaN or non-unit vectors,
@@ -156,24 +156,24 @@ number - 1 (turret): Common -2s, Rare +1s, Epic +0.7s, Legendary +0.3s (round 10
 | Bigger Flap | Common | +15 % climb | +15 % (+60 %) | M2 |
 | Decoy Pigeon | Rare | ability: a fake you flies straight on for 4 s; shooting it = "DECOY!" confetti; 1/round | +1 (3) | M2 |
 | Flock Up | Epic | allies within 20 studs +10 % speed | +10 studs (40) | M2 |
-| Smoke Cloud | Epic | ability: cloud r 14 for 5 s at you; the turret can't see inside (snowballs pass); 1/round | r +4 (22) | M2 |
+| Smoke Cloud | Epic | ability: cloud r 14 for 5 s at you; the turret can't see inside (shells pass); 1/round | r +4 (22) | M2 |
 | Mind Swap | Legendary | ability, once per match: the turret's aim drifts ±6° for 3 s | +1.5 s (6 s) | M2 |
 
 **Turret upgrades** (M1 = 7):
 | Upgrade | Rarity | Effect | Stack (cap) | M |
 |---|---|---|---|---|
 | Faster Reload | Common | -0.2 s cooldown | (0.8 s) | M1 |
-| Bigger Snowball | Common | +25 % snowball radius (1.5 → 1.875) | +0.375 (3.0) | M1 |
+| Bigger Shells | Common | +25 % shell radius (1.5 → 1.875) | +0.375 (3.0) | M1 |
 | Faster Shot | Common | +20 % speed (150 → 180) | +30 (270) | M1 |
 | Splash Shot | Rare | impact bursts in a **5-stud** radius (pigeons and geometry hits) | +1.5 (9.5) | M1 |
 | Radar Ping | Rare | every **6 s** invisible and smoked pigeons get a red outline for 1.5 s ("PING" sound for all) | -1.5 s (3 s) | M1 |
-| Double Shot | Epic | 2 snowballs in a V (6° apart) | +1 snowball (4) | M1 |
-| Snow Storm | Legendary | ability: once per round, **3 s** rapid fire at 0.25 s | +1 s (5 s) | M1 |
-| Piercing | Rare | a snowball continues through its first pigeon | +1 pigeon (3) | M2 |
-| Homing | Epic | snowballs curve 25°/s toward the nearest pigeon in a 30° cone | +10°/s (55) | M2 |
+| Double Shot | Epic | 2 shells in a V (6° apart) | +1 shell (4) | M1 |
+| Barrage | Legendary | ability: once per round, **3 s** rapid fire at 0.25 s | +1 s (5 s) | M1 |
+| Piercing | Rare | a shell continues through its first pigeon | +1 pigeon (3) | M2 |
+| Homing | Epic | shells curve 25°/s toward the nearest pigeon in a 30° cone | +10°/s (55) | M2 |
 | Net Shot | Epic | every 3rd shot is a net (r 4): netted pigeon drops at -10 studs/s for 1.5 s, no flight | +0.5 s (2.5) | M2 |
-| Freeze Field | Legendary | pigeons within **40 studs** of the tower fly 30 % slower (frost ring visible) | +10 studs (60) | M2 |
-Brief said 15 studs for Freeze Field; the tower's open zone is 40 studs (§10), so 15 would never touch a pigeon.
+| Jammer Field | Legendary | pigeons within **40 studs** of the tower fly 30 % slower (jammer ring visible) | +10 studs (60) | M2 |
+Brief said 15 studs for Jammer Field; the tower's open zone is 40 studs (§10), so 15 would never touch a pigeon.
 
 **Server-size balance** (pigeon count at match start; turret base never changes):
 | Pigeons | Pigeon card odds | Turret upgrade strength | Small-flock rule |
@@ -190,11 +190,11 @@ The free shields count toward the Feather Shield cap (3). M1 ships the 1 / 2 / 3
 |---|---|---|
 | Turret: poof a pigeon | **10** | "POOF! +10", feather burst, rising pop |
 | Turret: pop a shield | 2 | "POP! +2" |
-| Turret: one shot (or one Double/Storm volley in 0.3 s) hits 2+ pigeons | +5 | "MULTI-HIT! +5" |
+| Turret: one shot (or one Double/Barrage volley in 0.3 s) hits 2+ pigeons | +5 | "MULTI-HIT! +5" |
 | Turret: wipe the flock | +50 | "FLOCK WIPED!" |
 | Pigeon: cross in round R | **5 x R** (R10 = 50) | "CROSSED! +15" |
 | Pigeon: first across this round | +5 | "FIRST ACROSS! +5" (competition) |
-| Pigeon: close call (a snowball passes within 6 studs, no hit) | +1 (max 5/round) | "CLOSE CALL! +1" + whoosh |
+| Pigeon: close call (a shell passes within 6 studs, no hit) | +1 (max 5/round) | "CLOSE CALL! +1" + whoosh |
 | Pigeon: Poop Bomb splats the turret | +3 | "SPLAT! +3" |
 | Pigeon: survive all 10 rounds | +100 | "FULL FLIGHT! +100" |
 | Ghost (M2): window splat | +2 | "SPLAT! +2" |
@@ -205,25 +205,25 @@ a wipe ≈ 130-160. Wins stat +1 for the turret on a wipe, for every pigeon who 
 ## 10. Field (M1; look in style.md, built by the world-builder)
 | Value | Number |
 |---|---|
-| Field | X -130..130 (260 wide), Z -290..290 (580 long); snow ground Y 0; ceiling Y 110 |
-| Start nest / Goal nest | magenta glowing hemispheres **r 22** centred (0, 0, **-260**) / (0, 0, **+260**); edge-to-edge **476** studs (11.3 s straight at 42) |
-| Turret tower | (0, 0, 0), 30 tall, dome muzzle Y 36; **open zone r 40** around it (no cover: the kill zone) |
-| Cover | hangars (24 tall), water tower (30), radar dish, crate stacks, snowy pines; max 30 tall; gaps ≥ 18 studs |
+| Field | X -130..130 (260 wide), Z -290..290 (580 long); ground Y 0; ceiling Y 110 |
+| Start nest / Goal nest | magenta glowing hemispheres **r 22** centred (0, 0, **+260**) / (0, 0, **-260**) (style.md layout; pigeons fly toward -Z); edge-to-edge **476** studs (11.3 s straight at 42) |
+| Turret tower | (0, 0, 0), 34 tall, turret pivot / dome centre **Y 40**; **open zone r 40** around it (no cover: the kill zone) |
+| Cover | hangars (24 tall), water tower (30), radar dish, crate stacks, pines; max 30 tall; gaps ≥ 18 studs |
 | Lanes | left / centre / right lane; along each lane a cover piece every **60-100 studs** so a hop is ≤ 2.5 s in the open (~1 shot) |
 | Clear rings | no cover within 30 studs of a nest dome (launch and landing are in view) |
-| Lobby | Kit lobby on the barn loft outside the Start end, balcony facing the field |
+| Lobby | Kit lobby at (0, 30, 350) behind the Start nest, facing -Z |
 Route cost: a wide lane (x ±100) adds ~12 % distance but keeps pigeons ≥ 100 studs from the muzzle (0.67 s flight).
 Flying above Y 30 clears all cover (fast, straight, fully exposed): a real choice every round.
 
 **Hazards (M2), one new every other round, they accumulate:** R3 **Searchlight** (sweeps half the field every 8 s;
 lit pigeons glow orange 2 s, visible through cover to the turret) · R5 **Wind Gusts** (every 7 s, 1 s warning with
-snow streaks + windsock, 2 s sideways push 14 studs/s) · R7 **Cover Shuffle** (crates and pines move to layout B) ·
+dust streaks + windsock, 2 s sideways push 14 studs/s) · R7 **Cover Shuffle** (crates and pines move to layout B) ·
 R9-R10 all three.
 
 ## 11. Players and edge cases
 - **< 2 players:** Kit `KitWaiting`; "Waiting for 1 more player..." + INVITE button. M1: the lone player free-flies
   the empty field with Dash (no threat) from the Start nest. M2: **practice course**: a dummy turret lobs soft
-  snowballs every 2 s ("BONK!", no poof) and 6 rings show a route; "DODGES 7".
+  shells every 2 s ("BONK!", no poof) and 6 rings show a route; "DODGES 7".
 - **2 players:** 1 turret vs 1 pigeon with the small-flock shields (§8). **20 players:** 1 vs 19 with the 10+ row.
 - **Join mid-match:** joins the flock at the next Draft if that Draft is for round ≤ 4 (gets that round's card and
   the small-flock rule doesn't change); later joiners spectate (M1) / fly as a Ghost (M2) and are queued for the next match.
@@ -237,7 +237,7 @@ R9-R10 all three.
 - **Poofed pigeons (M1):** spectate: camera follows a living pigeon (◀ ▶ to switch), "YOU'RE OUT! CHEER THE FLOCK",
   live survivor count. **M2: Ghost Pigeons** (§13).
 - **Reset / stuck:** Roblox reset = poof (no turret pay); stuck in geometry: server pushes out; below Y -10 = poof.
-- **Simultaneous:** two snowballs on one pigeon in a frame: the first pops a shield, the second poofs (fair).
+- **Simultaneous:** two shells on one pigeon in a frame: the first pops a shield, the second poofs (fair).
 - **Second Chance + shield:** shields are used first; Second Chance only on a poofing hit.
 
 ## 12. HUD (M1; HudLayout slots)
@@ -247,7 +247,7 @@ R9-R10 all three.
 | TL | shield bubbles, passive card icons with stack counts (tap = tooltip) | upgrade icons with stacks |
 | TR | Kit board (top 5 + you) | same |
 | C | Crosshair warning edge glow; pops; "CROSSED!" | crosshair + cooldown ring, splat overlay, hit markers |
-| BR | FLAP (big), DASH, ability buttons 1-3 arched above | FIRE, ZOOM, STORM |
+| BR | FLAP (big), DASH, ability buttons 1-3 arched above | FIRE, ZOOM, BARRAGE |
 | BL | thumbstick | none |
 Modes overlaid: Draft screen (3 cards, timer bar, "PICK A CARD"), Reveal banner, Recap banner, Spectate bar.
 
@@ -262,12 +262,12 @@ boards, daily, milestones, Robux (§14).
 **Shop (Crumbs, cosmetic only):**
 | Kind | Items (price) |
 |---|---|
-| skin | City Grey (free), Snow White 150, Sunset Orange 300, Midnight Blue 500, Minty Fresh 800, Hologram 2500 |
-| hat | Tin Can (free), Aviator Goggles 250, Army Beret 450, Santa Hat 700, Party Cone 1000, Golden Loaf Hat 4000 |
-| trail (Dash trail) | Feather Streak (free), Snowflakes 400, Candy Stripe 900, Rainbow 2000 |
-| poof | Feathers (free), Confetti 500, Snowflakes Burst 900, Golden Crumbs 2500 |
-| ammo (snowball) | Snowball (free), Popcorn 300, Gumball 600, Pie 1200 |
-| turret (skin) | Snowman (free, default), Gingerbread 800, Robo-Penguin 1500, Disco Dome 3000 |
+| skin | City Grey (free), Cloud White 150, Sunset Orange 300, Midnight Blue 500, Minty Fresh 800, Hologram 2500 |
+| hat | Tin Can (free), Aviator Goggles 250, Army Beret 450, Pilot Cap 700, Party Cone 1000, Golden Loaf Hat 4000 |
+| trail (Dash trail) | Feather Streak (free), Jet Stream 400, Candy Stripe 900, Rainbow 2000 |
+| poof | Feathers (free), Confetti 500, Star Burst 900, Golden Crumbs 2500 |
+| ammo (shell) | Paint Shell (free), Popcorn 300, Gumball 600, Pie 1200 |
+| turret (skin) | Sergeant (free, default), Toy Soldier 800, Robo-Penguin 1500, Disco Dome 3000 |
 **Boards:** Rounds Survived (lifetime crossings), Turret Poofs (lifetime), Full Flights (survived all 10).
 **Daily:** Kit 7-day streak (50, 75, 100, 150, 200, 250, 500); challenge pool: cross 10 rounds, poof 10 pigeons,
 dash 30 times, splat the turret 3 times, survive to round 5, pick 3 Rare+ cards.
@@ -284,15 +284,15 @@ Starter offer "Rookie Flock" (24 h, once): 49 R$ = 1,500 Crumbs + Aviator Goggle
 Invites: Kit defaults (+10 % per friend, cap +30 %).
 
 ## 15. Story and onboarding (all text in Content.luau)
-- **Intro (first join, ≤ 15 s, 3 lines, skippable):** "You're a PIGEON. The snowman is NOT your friend." / "Fly to
-  the GOAL NEST. One snowball = POOF!" / "Survive 10 rounds. Pick a card each round!" Turret seat first time:
+- **Intro (first join, ≤ 15 s, 3 lines, skippable):** "You're a PIGEON. The turret is NOT your friend." / "Fly to
+  the GOAL NEST. One shell = POOF!" / "Survive 10 rounds. Pick a card each round!" Turret seat first time:
   "You're the TURRET." / "Hit the pigeons before they cross!" / "Pick an upgrade each round."
-- **Just-in-time hints (once each):** gate drop "HOLD JUMP TO FLAP" → 2 s later "DASH TO DODGE!" → first snowball
+- **Just-in-time hints (once each):** gate drop "HOLD JUMP TO FLAP" → 2 s later "DASH TO DODGE!" → first shell
   near you "HIDE BEHIND COVER!" → first draft "PICK 1 CARD. THEY STACK!" → first Reveal "THE TURRET SEES YOUR CARDS
   TOO". Turret: "AIM AHEAD OF THEM!" after 2 misses; "POP SHIELDS FIRST?" on the first shield.
 - **Characters (boxes, balls, wedges):** the pigeons (grey ball body, ball head, orange wedge beak, wedge wings,
-  chrome cap with a magenta antenna bulb: the mind control); the turret (white dome = snowman face, coal-dot eyes,
-  carrot-cone nose, maroon beret, olive collar, a fat snowball barrel); **BIG BRAIN** on the barn balcony (a pigeon
+  chrome cap with a magenta antenna bulb: the mind control); the turret (olive dome with a cartoon face, ball eyes,
+  maroon beret, olive collar, a fat cannon barrel); **BIG BRAIN** on the barn balcony (a pigeon
   with a glass dome over a pink brain ball) announces rounds.
 
 ## 16. Server checks and QA bots
@@ -312,7 +312,7 @@ Invites: Kit defaults (+10 % per friend, cap +30 %).
 | Field nest-to-nest | 476 studs edge to edge | 11.3 s straight, 12-15 s real |
 | Flight max / climb / sink | 42 / +30 / -16 | kept from v2 |
 | Dash | 0.3 s x 2.5, 3.0 s cooldown, 1 charge | dodge every other shot, not every shot |
-| Turret cooldown / snowball speed / radius | 2.0 s / 150 / 1.5 (+0.5 tol) | duel 25-33 % at 80-160 studs |
+| Turret cooldown / shell speed / radius | 2.0 s / 150 / 1.5 (+0.5 tol) | duel 25-33 % at 80-160 studs |
 | Pigeon hitbox | r 2.2 | kept |
 | Crosshair warning | 10 studs, only when the shot is ready | readable danger |
 | Shield pop knock / invuln | 8 studs / 0.5 s | no double-tap from one Splash |

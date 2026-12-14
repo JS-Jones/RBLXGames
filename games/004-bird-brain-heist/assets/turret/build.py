@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The Snowball Turret (game 004 hero mesh, player-manned): a chunky toy-army sentry gun emplacement.
+"""The Turret (game 004 hero mesh, player-manned; sunny cartoon military base, no snow): a chunky toy-army sentry gun emplacement.
 One GLB, 6 nodes:
   Base    static: steel deck, hazard-striped ring, a 2-layer sandbag wall
   Ring    yaw about +Y: armoured turntable with a hazard-striped skirt and bolts
-  Head    weld to Ring: angular armoured housing (camo olive, panel lines, rivets, white army stars), snowball ammo box
+  Head    weld to Ring: angular armoured housing (camo olive, panel lines, rivets, white army stars), paint-shell ammo box
           with a feed chute, commander hatch, beacon housing, radar mast, whip antenna
   Radar   spin about +Y on its mast (weld chain Ring -> Head -> Radar)
   Mount   pitch about +X: round gun mantlet + sight box
   Barrel  weld to Mount, recoil along local +Z: heavy barrel, fume-extractor bulge, clamp, muzzle brake with vents,
-          LaserRed muzzle ring, a big snowball loaded in the bore
+          LaserRed muzzle ring, a chunky orange toy paint-shell round loaded in the bore (non-gory: hits = paint splat + feather poof)
 Code parts (out/pivots.json): StatusLight (Neon Ball in the beacon housing on Head) and SightLens (Neon disc on Mount):
 Coal/dim while reloading, LaserRed when the shot is ready.
 
@@ -36,12 +36,12 @@ OUT = os.path.join(HERE, "out")
 
 OLIVE, OLIVED, STEEL = rgb(104, 124, 72), rgb(74, 90, 52), rgb(62, 74, 96)
 CAMO3 = rgb(140, 138, 92)
-SNOW, SNOWSH, COAL = rgb(242, 246, 252), rgb(196, 212, 236), rgb(34, 36, 44)
+SHELL, COAL = rgb(255, 128, 30), rgb(34, 36, 44)
 GOLD, RED, WHITE = rgb(255, 198, 40), rgb(255, 44, 56), rgb(240, 242, 236)
 SAND, SANDD = rgb(196, 170, 118), rgb(150, 126, 84)
 GUN = rgb(88, 100, 118)
 
-(M_OLIVE, M_OLIVED, M_STEEL, M_DARK, M_SAND, M_HAZ, M_SNOWBALL, M_BARREL, M_BRAKE, M_DECK, M_GUN) = range(11)
+(M_OLIVE, M_OLIVED, M_STEEL, M_DARK, M_SAND, M_HAZ, M_SHELL, M_BARREL, M_BRAKE, M_DECK, M_GUN) = range(11)
 
 DECK_R = 7.7
 RING_R, RING_Y = 5.7, (1.8, 3.0)
@@ -220,10 +220,10 @@ def barrel():
     parts.append(K.lathe(bev(1.45, 13.4, 13.9, 0.08)[1:-1] + [(1.2, 13.9), (1.2, 13.4)], 32, o, ax, M_STEEL))  # clamp
     bc = o + np.array([0, 0, -(BRAKE[0] + BRAKE[1]) / 2])
     parts.append(K.rbox(bc, (1.8, 1.48, (BRAKE[1] - BRAKE[0]) / 2), 0.32, 4, M_BRAKE, (0, 0, 1)))
-    # muzzle ring (LaserRed paint) + the loaded snowball
+    # muzzle ring (LaserRed paint) + the loaded paint shell
     parts.append(K.lathe([(1.05, BRAKE[1] - 0.05), (1.35, BRAKE[1] - 0.05), (1.4, BRAKE[1] + 0.25), (1.3, BRAKE[1] + 0.35),
                           (1.08, BRAKE[1] + 0.35), (1.05, BRAKE[1] + 0.1)], 32, o, ax, M_BRAKE))
-    parts.append(M.sphere(o + np.array([0, 0, -BALL_H]), BALL_R, 18, 12, mat=M_SNOWBALL))
+    parts.append(M.sphere(o + np.array([0, 0, -BALL_H]), BALL_R, 18, 12, mat=M_SHELL))
     return K.merge(parts)
 
 
@@ -276,7 +276,7 @@ def paint(p, n, mat):
     occ = ao(p, n)
     col = np.zeros((N, 3))
     tab = {M_OLIVE: OLIVE, M_OLIVED: OLIVED, M_STEEL: STEEL, M_DARK: COAL, M_SAND: SAND, M_HAZ: GOLD,
-           M_SNOWBALL: SNOW, M_BARREL: OLIVE, M_BRAKE: GUN, M_DECK: STEEL, M_GUN: GUN}
+           M_SHELL: SHELL, M_BARREL: OLIVE, M_BRAKE: GUN, M_DECK: STEEL, M_GUN: GUN}
     for k, c in tab.items():
         col[mat == k] = c
     # hull: camo, panel lines, rivets, white stars (both sides + a big one on the roof for the air view)
@@ -310,7 +310,7 @@ def paint(p, n, mat):
         band = boxside & (np.abs(q[:, 1] - (BOX[1] - 0.55)) < 0.16)
         c[band] = GOLD
         sb = boxside & (np.hypot(q[:, 2] - BOX[2], q[:, 1] - (BOX[1] + 0.35)) < 0.42)
-        c[sb] = WHITE                                       # a snowball stencil dot on the ammo box
+        c[sb] = SHELL                                       # a paint-shell stencil dot on the ammo box
         col[od] = c
     # hazard: yellow / black diagonal stripes (ring skirt, box lid, radar tip)
     hz = mat == M_HAZ
@@ -368,11 +368,16 @@ def paint(p, n, mat):
     gn = mat == M_GUN
     if gn.any():
         col[gn] = col[gn] * (1 + 0.12 * np.clip(n[gn, 1], 0, 1))[:, None]
-    sb = mat == M_SNOWBALL
+    sb = mat == M_SHELL
     if sb.any():
         t = np.clip(-n[sb, 1] * 0.6 + 0.12 * sdf.fbm(p[sb].astype(np.float32), 0.3, 2, 2), 0, 1)
-        col[sb] = rgb(250, 252, 255) + (SNOWSH - rgb(250, 252, 255)) * t[:, None]
-    keep = mat == M_SNOWBALL
+        col[sb] = SHELL * (1 - 0.35 * t)[:, None]
+        hl = n[sb] @ sdf.nrm((-0.4, 0.7, -0.6)).astype(np.float64) > 0.88
+        col[sb][hl] = 1.0
+        tmp = col[sb]
+        tmp[hl] = rgb(255, 236, 200)
+        col[sb] = tmp
+    keep = mat == M_SHELL
     lit = 0.92 + 0.08 * np.clip(n[:, 1], -1, 1)
     shaded = col * (0.55 + 0.45 * occ)[:, None] * lit[:, None]
     out = np.where(keep[:, None], col, shaded)
@@ -420,7 +425,7 @@ def pivots(nodes):
     out["codeParts"]["SightLens"] = {"parent": "Mount", "shape": "Cylinder (axis Z)", "size": [0.7, 0.7, 0.08],
                                      "pos": LENS.round(3).tolist(), "material": "Neon", "color": ready}
     out["codeParts"]["Muzzle"] = {"parent": "Barrel", "pos": [0.0, float(MP[1]), -BRAKE[1] - 0.5],
-                                  "note": "snowball spawn at Mount pitch 0, rest recoil; fire along Barrel -Z"}
+                                  "note": "paint-shell spawn at Mount pitch 0, rest recoil; fire along Barrel -Z"}
     out["skins"] = "default = Olive Drab camo (this texture). M2 turret skins = new textures on the same nodes"
     return out
 
@@ -446,7 +451,7 @@ def light_nodes(ready):
 
 # ---------------- preview-only tower (the world-builder part-builds the real one: Models.Tower) ----------------
 TOWER_H = 48.0
-BULBS = [rgb(70, 224, 255), rgb(255, 198, 40), rgb(90, 220, 130)]
+BULBS = [rgb(255, 170, 30)]     # amber warning lights
 
 
 def flat_node(name, part, color, emissive=0.0):
@@ -459,24 +464,26 @@ def flat_node(name, part, color, emissive=0.0):
 
 
 def tower_nodes(ground=True):
-    """SteelSlate octagon shaft, ArmyOlive splayed foot, OliveDark platform with a snow lip, ladder, holiday bulbs."""
+    """SteelSlate octagon shaft, ArmyOlive splayed foot, OliveDark platform with a concrete lip, ladder, amber warning lights."""
     T = -TOWER_H
     out = [flat_node("T_shaft", K.lathe([(0, T), (5.0, T), (5.0, -2.2), (0, -2.2)], 8, phase=np.pi / 8), STEEL),
            flat_node("T_foot", K.lathe([(0, T), (9.0, T), (8.6, T + 1.0), (5.2, T + 9.0), (0, T + 9.0)], 4, phase=np.pi / 4), OLIVE),
            flat_node("T_collar", K.lathe([(0, -9.0), (5.6, -9.0), (5.6, -7.6), (0, -7.6)], 8, phase=np.pi / 8), OLIVED),
            flat_node("T_band", K.lathe([(0, -27.0), (5.5, -27.0), (5.5, -25.8), (0, -25.8)], 8, phase=np.pi / 8), OLIVED),
            flat_node("T_plat", K.lathe([(0, -2.6), (6.0, -2.6), (8.0, -1.4), (8.0, 0.0), (0, 0.0)], 32), OLIVED),
-           flat_node("T_snow", K.lathe([(7.75, 0.0), (8.15, 0.0), (8.3, 0.25), (8.05, 0.45), (7.75, 0.4)], 32), SNOW * 0.96)]
+           flat_node("T_lip", K.lathe([(7.75, 0.0), (8.15, 0.0), (8.3, 0.25), (8.05, 0.45), (7.75, 0.4)], 32), rgb(178, 172, 158))]
     rails = [K.rbox((x, T / 2 - 1, -5.25), (0.22, -T / 2 - 1.5, 0.22), 0.08, 2, 0) for x in (-1.3, 1.3)]
     rungs = [K.rbox((0, y, -5.25), (1.3, 0.12, 0.14), 0.05, 2, 0) for y in np.arange(T + 2, -3, 2.2)]
     out.append(flat_node("T_ladder", K.merge(rails + rungs), OLIVED * 0.8))
-    for i in range(12):
-        a = 2 * np.pi * (i + 0.5) / 12
-        out.append(flat_node(f"T_bulb{i}", M.sphere((np.sin(a) * 8.05, -0.9, -np.cos(a) * 8.05), 0.42, 10, 6),
-                             BULBS[i % 3], 1.4))
+    for i in range(4):
+        a = 2 * np.pi * (i + 0.5) / 4
+        out.append(flat_node(f"T_bulb{i}", M.sphere((np.sin(a) * 8.05, -0.9, -np.cos(a) * 8.05), 0.5, 10, 6),
+                             BULBS[0], 1.2))
     if ground:
         radii = np.concatenate([np.geomspace(700, 9, 40), [0.0]])          # small tris: near-clip safe
-        out.append(flat_node("T_ground", K.lathe([(r, T) for r in radii], 72), rgb(190, 210, 245)))
+        out.append(flat_node("T_ground", K.lathe([(r, T - 0.02) for r in radii], 72), rgb(118, 178, 84)))   # grass
+        out.append(flat_node("T_pad", K.lathe([(0, T), (16, T), (16.4, T + 0.3), (0, T + 0.3)], 8, phase=np.pi / 8),
+                             rgb(206, 196, 170)))                                                       # concrete pad
     return out
 
 
@@ -489,7 +496,7 @@ def previews(nodes):
                 P[t["name"]] = (np.eye(3), np.zeros(3))
         return ns, P
     shots = [("iso", scene(pose(28, 8, radar=30), False), (-32, 14, -38), (0, 4.5, -3), 40,
-              "Snowball Turret, iso hero (reloading: lights dim)", 1.0),
+              "Turret, iso hero (reloading: lights dim)", 1.0),
              ("front", scene(pose(-18, 4, radar=60), True), (9, 12, -36), (0, 5.5, -3), 38,
               "Front 3/4: shot READY (red status light + sight lens)", 1.0),
              ("side", scene(pose(0, 20, radar=0), False, True, True), (-100, -10, -30), (0, -17, -4), 44,

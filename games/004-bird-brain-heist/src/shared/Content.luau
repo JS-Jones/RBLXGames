@@ -7,7 +7,7 @@
 	  %d  a small whole number (crumbs, seconds, counts, round numbers)
 	Limits: banners/toasts/announcements <= 40 chars, buttons <= 12, card names <= 16, card Desc <= 44, signs <= 3 lines.
 	TONE: comedy, family friendly. Pigeons POOF into feathers, get bonked, splatted, swept. Never "kill", "die",
-	"shoot dead" or anything gory. The turret is a grumpy snowman, never cruel.
+	"shoot dead" or anything gory. The turret is a grumpy cartoon sergeant, never cruel.
 	Tags: (M2) = only used by the full build; harmless to keep in M1.
 	The heist strings (keycards, vault, loaf, SGT. SNOWCONE) were removed in v3.
 ]]
@@ -16,14 +16,14 @@ local Content = {}
 
 Content.GameName = "Don't Shoot the Pigeons!"
 Content.Boss = "BIG BRAIN" -- the flock's boss on the barn balcony (announcer)
-Content.TurretName = "THE TURRET" -- the snowman turret, whoever sits in it
+Content.TurretName = "THE TURRET" -- the turret, whoever sits in it
 
 -- Intro card on first join: 3 lines, ~0.6 s apart, <= 15 s, skippable. gdd §15
 Content.Intro = {
 	Title = "DON'T SHOOT THE PIGEONS!",
 	Lines = {
-		"You're a PIGEON. The snowman is NOT your friend.",
-		"Fly to the GOAL NEST. One snowball = POOF!",
+		"You're a PIGEON. The turret is NOT your friend.",
+		"Fly to the GOAL NEST. One shell = POOF!",
 		"Survive 10 rounds. Pick a card each round!",
 	},
 	TurretTitle = "YOU'RE THE TURRET!",
@@ -68,7 +68,7 @@ Content.Input = {
 	Ability3 = { Touch = "", Keyboard = "3", Gamepad = "LB" },
 	Fire = { Touch = "FIRE", Keyboard = "CLICK", Gamepad = "RT" },
 	Zoom = { Touch = "ZOOM", Keyboard = "R-CLICK", Gamepad = "LT" },
-	Storm = { Touch = "STORM", Keyboard = "E", Gamepad = "Y" },
+	Storm = { Touch = "BARRAGE", Keyboard = "E", Gamepad = "Y" },
 }
 
 Content.Buttons = {
@@ -76,7 +76,7 @@ Content.Buttons = {
 	Dash = "DASH",
 	Fire = "FIRE",
 	Zoom = "ZOOM",
-	Storm = "STORM",
+	Storm = "BARRAGE",
 	Poop = "POOP",
 	Invisible = "VANISH",
 	Decoy = "DECOY", -- (M2)
@@ -108,7 +108,7 @@ Content.Lobby = {
 	Waiting = "Waiting for 1 more player...",
 	WaitingN = "Waiting for %d more players...", -- %d = players missing
 	FreeFly = "Free-fly while you wait!",
-	Practice = "PRACTICE: dodge the snowballs!", -- (M2)
+	Practice = "PRACTICE: dodge the shells!", -- (M2)
 	PracticeDodges = "DODGES %d", -- (M2) %d = dodges this practice
 	PracticeBonk = "BONK!", -- (M2) soft practice hit, no poof
 	NextTurret = "NEXT TURRET: %s", -- %s = name
@@ -145,7 +145,7 @@ Content.Rarity = {
 -- Pigeon cards. Name <= 16, Desc <= 44 (one line on a phone card), Stack = what another copy adds. gdd §8
 Content.Cards = {
 	SpeedFeathers = { Name = "Speed Feathers", Rarity = "Common", Desc = "+12% flight speed. Dash too!", Stack = "+12% more speed" },
-	FeatherShield = { Name = "Feather Shield", Rarity = "Common", Desc = "Survive 1 snowball every round.", Stack = "+1 hit per round" },
+	FeatherShield = { Name = "Feather Shield", Rarity = "Common", Desc = "Survive 1 shell every round.", Stack = "+1 hit per round" },
 	PoopBomb = { Name = "Poop Bomb", Rarity = "Common", Desc = "Splat the turret's view for 1.5 s. 1/round.", Stack = "+1 use per round" },
 	DashPlus = { Name = "Dash+", Rarity = "Rare", Desc = "+1 Dash charge.", Stack = "+1 charge, then faster" },
 	SmallerBird = { Name = "Smaller Bird", Rarity = "Rare", Desc = "20% smaller. Harder to hit!", Stack = "20% smaller again" },
@@ -161,16 +161,16 @@ Content.Cards = {
 -- Turret upgrades. Same limits. gdd §8
 Content.Upgrades = {
 	FasterReload = { Name = "Faster Reload", Rarity = "Common", Desc = "-0.2 s reload (min 0.8 s).", Stack = "-0.2 s more" },
-	BiggerSnowball = { Name = "Bigger Snowball", Rarity = "Common", Desc = "Snowballs 25% bigger.", Stack = "+25% bigger" },
-	FasterShot = { Name = "Faster Shot", Rarity = "Common", Desc = "Snowballs fly 20% faster.", Stack = "+20% faster" },
-	SplashShot = { Name = "Splash Shot", Rarity = "Rare", Desc = "Snowballs burst: 5-stud splash.", Stack = "Bigger splash" },
+	BiggerShells = { Name = "Bigger Shells", Rarity = "Common", Desc = "Shells 25% bigger.", Stack = "+25% bigger" },
+	FasterShot = { Name = "Faster Shot", Rarity = "Common", Desc = "Shells fly 20% faster.", Stack = "+20% faster" },
+	SplashShot = { Name = "Splash Shot", Rarity = "Rare", Desc = "Shells burst: 5-stud splash.", Stack = "Bigger splash" },
 	RadarPing = { Name = "Radar Ping", Rarity = "Rare", Desc = "Every 6 s, reveal hidden pigeons.", Stack = "Pings 1.5 s sooner" },
-	DoubleShot = { Name = "Double Shot", Rarity = "Epic", Desc = "Fire 2 snowballs in a V.", Stack = "+1 snowball" },
-	SnowStorm = { Name = "Snow Storm", Rarity = "Legendary", Desc = "Once per round: 3 s of rapid fire!", Stack = "+1 s of storm" },
-	Piercing = { Name = "Piercing Shot", Rarity = "Rare", Desc = "Snowballs fly through 1 pigeon.", Stack = "+1 more pigeon" }, -- (M2)
-	Homing = { Name = "Homing", Rarity = "Epic", Desc = "Snowballs curve toward pigeons.", Stack = "Curves harder" }, -- (M2)
+	DoubleShot = { Name = "Double Shot", Rarity = "Epic", Desc = "Fire 2 shells in a V.", Stack = "+1 shell" },
+	Barrage = { Name = "Barrage", Rarity = "Legendary", Desc = "Once per round: 3 s of rapid fire!", Stack = "+1 s of barrage" },
+	Piercing = { Name = "Piercing Shot", Rarity = "Rare", Desc = "Shells fly through 1 pigeon.", Stack = "+1 more pigeon" }, -- (M2)
+	Homing = { Name = "Homing", Rarity = "Epic", Desc = "Shells curve toward pigeons.", Stack = "Curves harder" }, -- (M2)
 	NetShot = { Name = "Net Shot", Rarity = "Epic", Desc = "Every 3rd shot nets a pigeon 1.5 s.", Stack = "+0.5 s net" }, -- (M2)
-	FreezeField = { Name = "Freeze Field", Rarity = "Legendary", Desc = "Pigeons near you fly 30% slower.", Stack = "Bigger frost ring" }, -- (M2)
+	JammerField = { Name = "Jammer Field", Rarity = "Legendary", Desc = "Pigeons near you fly 30% slower.", Stack = "Bigger jammer ring" }, -- (M2)
 }
 
 -- Reveal step (3 s, both sides). gdd §7
@@ -186,15 +186,15 @@ Content.Reveal = {
 Content.Counters = {
 	RadarPing = "invisible birds get pinged!",
 	SplashShot = "don't fly in a clump!",
-	DoubleShot = "two snowballs: dodge wide!",
-	SnowStorm = "a snow storm is coming!",
-	BiggerSnowball = "bigger snowballs: dodge earlier!",
-	FasterShot = "faster snowballs: use cover!",
+	DoubleShot = "two shells: dodge wide!",
+	Barrage = "a barrage is coming!",
+	BiggerShells = "bigger shells: dodge earlier!",
+	FasterShot = "faster shells: use cover!",
 	FasterReload = "it shoots more often now!",
 	Piercing = "spread out!", -- (M2)
 	Homing = "dash late, it curves!", -- (M2)
 	NetShot = "every 3rd shot is a net!", -- (M2)
-	FreezeField = "stay away from the tower!", -- (M2)
+	JammerField = "stay away from the tower!", -- (M2)
 }
 
 -- Big announcements (centre banner, everyone). <= 40 chars. gdd §7
@@ -271,7 +271,7 @@ Content.Pops = {
 	Loading = "LOADING...",
 	Reloading = "RELOADING",
 	Blinded = "MY EYES!",
-	Storm = "SNOW STORM!",
+	Storm = "BARRAGE!",
 	Ping = "PING!",
 	GhostSplat = "SPLAT! +%d", -- (M2) ghost side
 }
@@ -309,9 +309,9 @@ Content.Hud = {
 Content.BigBrain = {
 	Lobby = {
 		"Agents! Cross the airfield. Don't get bonked.",
-		"One snowball and you're feathers.",
+		"One shell and you're feathers.",
 		"Dash! Dash like the wind!",
-		"Hide behind hangars. Snowballs can't pass.",
+		"Hide behind hangars. Shells can't pass.",
 		"Pick cards that beat the turret's upgrades.",
 		"Survive 10 rounds. I believe in you. Mostly.",
 	},
@@ -327,7 +327,7 @@ Content.Taunts = {
 		"I SEE YOU, BIRD.",
 		"THIS IS A NO-COO ZONE.",
 		"STAND STILL, PLEASE.",
-		"I HAVE A CARROT AND I'M NOT AFRAID.",
+		"I HAVE A BIG CANNON AND A SMALL HAT.",
 		"MY BERET IS VERY SERIOUS.",
 	},
 	Poof = {
@@ -416,7 +416,7 @@ Content.Hazards = {
 Content.Items = {
 	-- skins (feather colours)
 	CityGrey = "City Grey",
-	SnowWhite = "Snow White",
+	CloudWhite = "Cloud White",
 	SunsetOrange = "Sunset Orange",
 	MidnightBlue = "Midnight Blue",
 	Mint = "Minty Fresh",
@@ -425,27 +425,27 @@ Content.Items = {
 	TinCan = "Tin Can Helmet",
 	Aviator = "Aviator Goggles",
 	Beret = "Army Beret",
-	SantaHat = "Santa Hat",
+	PilotCap = "Pilot Cap",
 	PartyCone = "Party Cone",
 	GoldenLoafHat = "Golden Loaf Hat",
 	-- Dash trails
 	FeatherStreak = "Feather Streak",
-	Snowflakes = "Snowflakes",
+	JetStream = "Jet Stream",
 	CandyStripe = "Candy Stripe",
 	Rainbow = "Rainbow",
 	-- poof effects
 	FeatherPoof = "Feathers",
 	Confetti = "Confetti",
-	SnowBurst = "Snowflake Burst",
+	StarBurst = "Star Burst",
 	GoldenCrumbs = "Golden Crumbs",
-	-- snowball skins (turret ammo)
-	Snowball = "Snowball",
+	-- shell skins (turret ammo)
+	PaintShell = "Paint Shell",
 	Popcorn = "Popcorn",
 	Gumball = "Gumball",
 	Pie = "Cream Pie",
 	-- turret skins
-	Snowman = "Snowman",
-	Gingerbread = "Gingerbread",
+	Sergeant = "Sergeant",
+	ToySoldier = "Toy Soldier",
 	RoboPenguin = "Robo-Penguin",
 	DiscoDome = "Disco Dome",
 	-- Robux pass rewards
@@ -519,7 +519,7 @@ Content.Kit = {
 		hat = "Hats",
 		trail = "Dash Trails",
 		poof = "Poofs",
-		ammo = "Snowballs",
+		ammo = "Shells",
 		turret = "Turret Skins",
 		ability = "Moves",
 	},
