@@ -224,7 +224,12 @@ function App.Start()
 		if not okD then
 			warn("[MBD] Kit Daily: " .. tostring(errD))
 		end
-		local okB, errB = pcall(KitBoard.Start, Ctx.kit, { phases = {}, surface = false })
+		local okB, errB = pcall(KitBoard.Start, Ctx.kit, {
+			-- owner 2026-12-14: no live Golden Hour scoreboard on the HUD (the kit merges phases over its defaults,
+			-- so both phases must be switched off explicitly)
+			phases = { Playing = false, Results = false },
+			surface = false,
+		})
 		if not okB then
 			warn("[MBD] Kit Leaderboard: " .. tostring(errB))
 			return

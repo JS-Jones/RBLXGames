@@ -120,6 +120,7 @@ end
 
 local function popBall(p: BasePart)
 	-- The popped ball shrinks into a flash (it is poured by the server).
+	Cosmetics.clear(p) -- a shaped ball goes back to a ball for the pop
 	local band = p:FindFirstChild("Band")
 	if band then
 		band:Destroy()
@@ -164,9 +165,12 @@ end
 local function rebuild(plr: Player, r: Rec, n: number)
 	local tierAttr = plr:GetAttribute("BallTier")
 	local tier = if type(tierAttr) == "number" then tierAttr else 0
-	if tier ~= r.tier then
+	-- owner 2026-12-14: the carried stack takes the player's equipped shape (BallShape)
+	local shape = Cosmetics.shapeIndex(plr:GetAttribute("BallShape"))
+	if tier ~= r.tier or shape ~= (r :: any).shape then
 		clearBalls(r)
-		r.tier = tier
+		r.tier = tier;
+		(r :: any).shape = shape
 	end
 	local want = math.min(n, B.StackVisible)
 	while #r.balls > want do
@@ -183,6 +187,13 @@ local function rebuild(plr: Player, r: Rec, n: number)
 	while #r.balls < want do
 		local i = #r.balls + 1
 		local p = makeBall(i, tier)
+		if shape > 1 then
+			local band = p:FindFirstChild("Band")
+			if band then
+				band:Destroy() -- the neon band belongs to the round ball
+			end
+			Cosmetics.shape(p, shape, p.Size.X)
+		end
 		table.insert(r.balls, p)
 		-- A new ball pops in (the stack visibly grows on pick-up).
 		local full = p.Size
@@ -341,11 +352,35 @@ local function stack(dt: number)
 			local tilt = r.sway * (0.4 + heightK) * (i / B.StackVisible)
 			cf = cf * CFrame.new(0, prevR, 0) * CFrame.Angles(0, 0, tilt / math.max(i, 1)) * CFrame.new(0, rad, 0)
 			prevR = rad
-			p.CFrame = cf
+			Cosmetics.place(p, cf)
 			local band = p:FindFirstChild("Band")
 			if band and band:IsA("BasePart") then
 				band.CFrame = cf * CFrame.Angles(0, 0, math.rad(90))
 			end
+		end
+	end
+end
+
+-- owner 2026-12-14: the Ball Pile shows YOUR equipped shape (local only; everyone sees their own)
+local pileHome: { [BasePart]: CFrame } = {}
+local pileD: { [BasePart]: number } = {}
+local function shapePile()
+	local world = workspace:FindFirstChild("World")
+	local pile = world and world:FindFirstChild("BallPile", true)
+	if not pile then
+		return
+	end
+	local idx = Cosmetics.shapeIndex(LocalPlayer:GetAttribute("BallShape"))
+	for _, d in pile:GetDescendants() do
+		if d.Name == "PileBall" and d:IsA("BasePart") then
+			local home = pileHome[d]
+			if not home then
+				home = d.CFrame
+				pileHome[d] = home
+				pileD[d] = d.Size.X -- the round ball's size, before any shape changes it
+			end
+			Cosmetics.shape(d, idx, pileD[d])
+			Cosmetics.place(d, home :: CFrame)
 		end
 	end
 end
@@ -355,6 +390,14 @@ function Carry.Start()
 	f.Name = "ClientCarry"
 	f.Parent = workspace
 	folder = f
+	LocalPlayer:GetAttributeChangedSignal("BallShape"):Connect(shapePile)
+	task.spawn(function()
+		local world = workspace:WaitForChild("World", 60)
+		if world then
+			world:WaitForChild("BallPile", 60)
+			shapePile()
+		end
+	end)
 	RunService.PreSimulation:Connect(pose)
 	RunService.RenderStepped:Connect(stack)
 	Players.PlayerRemoving:Connect(function(plr)

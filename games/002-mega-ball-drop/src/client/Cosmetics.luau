@@ -163,12 +163,16 @@ end
 local shapeIds = idList("Shapes", { "shape_ball", "shape_cube", "shape_oval", "shape_octagon", "shape_smiley", "shape_star", "shape_diamond" })
 
 type Extra = { part: BasePart, off: CFrame }
-type ShapeRec = { id: string, extras: { Extra }, tilt: CFrame, spin: Vector3, face: BillboardGui? }
-local shaped: { [BasePart]: ShapeRec } = {}
+type ShapeRec = { id: string, extras: { Extra }, tilt: CFrame, spin: Vector3, face: BillboardGui?, d: number }
+local shaped: { [BasePart]: ShapeRec } = setmetatable({}, { __mode = "k" }) :: any
 local NO_EXTRAS: { Extra } = {}
 
 function Cosmetics.shapeId(i: number?): string?
 	return if i and i > 0 then shapeIds[i] else nil
+end
+
+function Cosmetics.shapeIndex(id: any): number
+	return if type(id) == "string" then table.find(shapeIds, id) or 0 else 0
 end
 
 local function extraPart(main: BasePart, size: Vector3): BasePart
@@ -238,13 +242,14 @@ local function resetShape(part: BasePart)
 		m:Destroy()
 	end
 	shaped[part] = nil
-	local d = (Theme.Ball and Theme.Ball.Diameter) or 5
+	local d = r.d
 	part.Shape = Enum.PartType.Ball
 	part.Size = Vector3.one * d
 end
 
--- re-shape a pooled ball part for a shape index (0 / nil / unknown / shape_ball = the plain ball)
-function Cosmetics.shape(part: BasePart, index: number?)
+-- re-shape a ball part for a shape index (0 / nil / unknown / shape_ball = the plain ball). diameter = the part's ball
+-- size (default Theme.Ball.Diameter; the carried stack and the Pile pass their own)
+function Cosmetics.shape(part: BasePart, index: number?, diameter: number?)
 	local id = Cosmetics.shapeId(index)
 	if id == "shape_ball" then
 		id = nil
@@ -257,8 +262,8 @@ function Cosmetics.shape(part: BasePart, index: number?)
 	if not id then
 		return
 	end
-	local d = (Theme.Ball and Theme.Ball.Diameter) or 5
-	local r: ShapeRec = { id = id, extras = {}, tilt = CFrame.identity, spin = Vector3.new(0, 0, 1) }
+	local d = diameter or (Theme.Ball and Theme.Ball.Diameter) or 5
+	local r: ShapeRec = { id = id, extras = {}, tilt = CFrame.identity, spin = Vector3.new(0, 0, 1), d = d }
 	local rad = math.rad
 	if id == "shape_cube" then
 		part.Shape = Enum.PartType.Block
@@ -291,6 +296,25 @@ function Cosmetics.shape(part: BasePart, index: number?)
 		r.spin = Vector3.new(0, 1, 0)
 	end
 	shaped[part] = r
+end
+
+-- place a (possibly shaped) ball at cf: the part gets cf * tilt, its extras cf * tilt * off (static uses: the carried
+-- stack, the Pile)
+function Cosmetics.place(part: BasePart, cf: CFrame)
+	local r = shaped[part]
+	if not r then
+		part.CFrame = cf
+		return
+	end
+	local c = cf * r.tilt
+	part.CFrame = c
+	for _, e in r.extras do
+		e.part.CFrame = c * e.off
+	end
+end
+
+function Cosmetics.isShaped(part: BasePart): boolean
+	return shaped[part] ~= nil
 end
 
 -- the extra parts Fall/Balls moves with a shaped ball (world cf * off), its fixed tilt and its tumble axis

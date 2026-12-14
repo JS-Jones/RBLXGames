@@ -18,3 +18,4 @@
 - 2026-12-13 22:47Z Owner: daily streak days 2-7 x100. Saved v132; tests 17,21,28,75,85 41/41.
 - 2026-12-13 23:20Z Shapes + multipliers. v133 failed 83 (Kit shop rejected kind 'shape'); added Kit shop.kinds (backward compatible). v134 full suite 178/178.
 - 2026-12-13 23:48Z Owner: reset ONE player's stats (thedragonstriker25, userId 171560416): removed their MegaBallDrop_v5 blob and their BestDrop/Tickets/Supersize/Invites v5 entries. Receipts kept. Other players untouched.
+- 2026-12-14 00:39Z Owner: hide event chips (keep FEVER countdown), drop the Golden Hour board, shapes on the carried stack and the Pile. Saved v137, 45/45.

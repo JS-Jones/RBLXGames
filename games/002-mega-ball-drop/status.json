@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-13T23:48Z",
-  "lastGoodVersion": 134,
+  "updated": "2026-12-14T00:39Z",
+  "lastGoodVersion": 137,
   "published": 65,
-  "now": "Saved v134 on slot 2 (live still v65): Shapes tab (7 visual-only shapes x1-x6), skin/trail x1.1-x5 multipliers on cards and in the boost, tutorial 'buy a shape' step, scrolling Upgrades. Full suite 178/178. Needs the Kit shop.kinds change (lib/Kit/Server Shop + init).",
-  "next": "Owner playtest of v134 (shapes look, tutorial shape step, upgrades scroll)."
+  "now": "Saved v137 on slot 2 (live still v65): event status chips hidden (FEVER countdown + next-event pill kept), live Golden Hour scoreboard off, carried stack + Pile show the equipped shape. Tests 30,50,75,90,91 45/45; full suite 178/178 on v134.",
+  "next": "Owner playtest of v137."
 }

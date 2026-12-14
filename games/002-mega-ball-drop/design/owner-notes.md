@@ -306,3 +306,11 @@ Can we get rid of the starter bundle ui button for just small screens also. It t
 → Skins pay x1.1-x5 and trails x1.1-x5, by price (Config.CosmeticMult). Skin x trail x shape multiply every Ticket (Robux.boost). Every skin, trail and shape card shows "xN TICKETS".
 → The tutorial gets a "shape" step after UPGRADES: an on-screen arrow at SHOP and "Buy a new SHAPE in the SHOP!" until any shape beyond the ball is owned. Then the Supersize step.
 → The Upgrades panel is a scrolling list with fixed-height rows.
+
+## Owner requests, 2026-12-14 (verbatim)
+"I dont want the Event status Ui (the things like Goldern hour and fever UI )anymore, i think it takes up too much space. please remove it, but still keep the events running. So the only thing you are removing is the notice, dont change naything with the events. Please also get rid of the golden hour leaderboard Ui on the right, we dont need it.
+Is there any change we can change the ball pit and what the player carries to match the shape they have selected?"
+"I sitll want the fever countdown"
+→ The GOLDEN HOUR / FEVER / effect status chips are hidden (Events.luau EffectChips). The FEVER countdown stays, and so do the next-event pill and all event logic, banners, sounds and effects.
+→ The live Golden Hour round scoreboard (Kit Leaderboard, Playing/Results phases) is off.
+→ The carried stack shows each player's equipped shape (everyone sees it). The Ball Pile shows YOUR shape (local only).

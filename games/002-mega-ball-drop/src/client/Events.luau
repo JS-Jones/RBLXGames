@@ -251,7 +251,7 @@ local function feverStep(now: number)
 	end
 	local l = feverLabel
 	if l then
-		l.Visible = on
+		l.Visible = on -- owner 2026-12-14: the FEVER countdown stays (only the status chips are gone)
 		if on then
 			l.Text = FallMath.fill(Content.Hud.FeverLeft, clock((ends :: number) - now))
 		end
@@ -416,6 +416,7 @@ function Events.Start()
 	lay.SortOrder = Enum.SortOrder.LayoutOrder
 	lay.Padding = UDim.new(0, 6)
 	lay.Parent = tray
+	tray.Visible = false -- owner 2026-12-14: no GOLDEN HOUR / FEVER / effect status chips (the events still run)
 	tray.Parent = gui
 	HudLayout.bind(tray, "chips")
 	-- patch 4: on narrow phones HudLayout puts the chips in the top band left of Tickets; there they fill from the
