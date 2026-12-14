@@ -327,7 +327,7 @@ Theme.Nest = {
 	Dome = P.BrainMagenta,
 	DomeMaterial = Enum.Material.ForceField,
 	DomeTransparency = 0.35,
-	DomeSize = Vector3.new(56, 44, 56), -- squashed Ball centred at y 0
+	DomeSize = Vector3.new(44, 36, 44), -- squashed Ball centred at y 0 (r 22, GDD v3)
 	Rim = P.BrainMagenta, -- Neon
 	Bowl = P.Straw,
 	Twigs = P.Bark,
@@ -343,15 +343,20 @@ Theme.Nest = {
 	GoalArch = { Color = P.LoafGold, Text = "GOAL", TextColor = P.Ink },
 	FinishRing = P.LoafGold, -- Neon
 	Chevron = { Color = P.KeyCyan, Spacing = 60 }, -- Neon ground chevrons pointing to the Goal
-	StartPos = Vector3.new(0, 0, 200),
-	GoalPos = Vector3.new(0, 0, -200),
+	StartPos = Vector3.new(0, 0, 260),
+	GoalPos = Vector3.new(0, 0, -260),
+	Radius = 22,
 }
 
 Theme.Field = {
-	Size = Vector3.new(280, 110, 480), -- X, ceiling Y, Z
+	Size = Vector3.new(260, 110, 580), -- X, ceiling Y, Z (GDD v3)
 	CoverMaxHeight = 26,
 	CoverGapMin = 18,
-	TowerClearRadius = 30,
+	TowerClearRadius = 40, -- open zone, no cover
+	CoverSpacingMin = 60, -- per lane
+	CoverSpacingMax = 100,
+	LaneX = { -80, 0, 80 },
+	LobbyPos = Vector3.new(0, 30, 350),
 }
 
 Theme.Bulbs = { P.KeyCyan, P.LoafGold, P.BrainMagenta, P.BulbGreen } -- never red

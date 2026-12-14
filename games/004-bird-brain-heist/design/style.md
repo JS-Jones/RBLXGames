@@ -143,8 +143,8 @@ Pivot: local origin at the **base centre (y = 0), facing -Z**, unless noted.
 | ★ Turret Tower | `Models.Tower.build()` | 18 x 34 H x 18 | Concrete base Block 18x4x18, SteelSlate shaft Cylinder Ø10, 4 ArmyOlive buttress Wedges, OliveDark platform Cylinder Ø16 at y 34, SnowShade cap ring, 8 bulbs. Dome centre at y 40 | <= 22 parts | was the 004 v2 tower (shorter) |
 | ★ Snowball + trail | `Fx.snowball()` | Ø1.6 | SplatWhite Ball, LaserRed->white Trail 0.4 s, Width 1.2; hit = a white puff Ball 0->5 in 0.2 s | 1 part | new |
 | ★ Turret aim line (turret player only) | `Fx.aimLine()` | Beam | LaserRed Beam Width 0.15, Transparency 0.5, from the muzzle 120 studs; pigeons don't see it | 1 beam | new |
-| ★ Nest dome (Start/Goal) | `Models.Nest.build(kind)` | dome Ø56 x 22 H | squashed Ball 56 x 44 x 56 centred at y 0 (ground hides the lower half), BrainMagenta ForceField 0.35, CanCollide false; Neon rim Cylinder ring Ø56 x 1.2; a Straw nest bowl inside (Cylinder Ø20 + 10 twig Wedges in a ring + 2 egg Balls); kind "Start": white "START" sign + the **gate** (a BrainMagenta ForceField wall with a Neon top bar across the open side, drops into the ground at Countdown 0); kind "Goal": a LoafGold arch (3 Blocks) with "GOAL" SurfaceGui + a LoafGold Neon finish ring on the floor | <= 28 parts | new (silo nest twig ring idea) |
-| ★ Field ground | `Models.Ground.build()` | 280 x 480 | 4 big Snow slabs, a SteelSlate runway down the centreline, 2 Concrete pads under the nests, SnowShade drift Wedges along the edges | <= 16 parts | new |
+| ★ Nest dome (Start/Goal) | `Models.Nest.build(kind)` | dome Ø44 (r 22) x 18 H | squashed Ball 44 x 36 x 44 centred at y 0 (ground hides the lower half), BrainMagenta ForceField 0.35, CanCollide false; Neon rim Cylinder ring Ø44 x 1.2; a Straw nest bowl inside (Cylinder Ø16 + 10 twig Wedges in a ring + 2 egg Balls); kind "Start": white "START" sign + the **gate** (a BrainMagenta ForceField wall with a Neon top bar across the open side, drops into the ground at Countdown 0); kind "Goal": a LoafGold arch (3 Blocks) with "GOAL" SurfaceGui + a LoafGold Neon finish ring on the floor | <= 28 parts | new (silo nest twig ring idea) |
+| ★ Field ground | `Models.Ground.build()` | 260 x 580 | 4 big Snow slabs, a SteelSlate runway down the centreline, 2 Concrete pads under the nests, SnowShade drift Wedges along the edges | <= 16 parts | new |
 | ★ Perimeter fence | `Models.Fence.segment(len)` | 40 L x 10 H | 2 OliveDark posts, 2 Metal rails, SteelSlate 0.4-transparency mesh Block, 4 bulbs. Visible boundary; the ceiling (y 110) is shown by a faint snow-cloud layer | <= 8 per segment | new |
 | ★ Hangar (cover) | `Models.Cover.hangar()` | 44 W x 22 H x 32 D | half-Cylinder ArmyOlive roof, SteelSlate end walls, door Block, Snow cap, stencil number SurfaceGui | <= 12 | new |
 | ★ Water tower (cover) | `Models.Cover.waterTower()` | 14 W x 26 H | 4 leg Cylinders, 2 brace Blocks, ArmyOlive tank Cylinder, Ball-half roof, Snow cap | <= 12 | new |
@@ -180,23 +180,24 @@ Pivot: local origin at the **base centre (y = 0), facing -Z**, unless noted.
 | Nest idle | wings folded (roll -30, yaw 80), head bob 2 Hz |
 | Turret | Dome yaw follows the aim (max 180°/s for a human), Mount pitch -10..+70, Barrels kick back 0.4 stud + spin 90° per shot, Beret wobble ±4°, Nose wiggle on a poof |
 
-## Layout notes (for the world-builder)
-Field 280 (X) x 480 (Z), ground y 0, ceiling y 110. Centreline runs Start (south, +Z) -> Goal (north, -Z).
-- **Start nest** at (0, 0, 200), open side facing -Z with the gate. **Goal nest** at (0, 0, -200), open side facing +Z.
-  360 studs nest to nest: ~9 s straight at 42 studs/s, 15-20 s weaving; the 30-s timer has slack.
-- **Turret tower** at (0, 0, 0), dome centre y 40: 180 studs to each nest, so a snowball (150 studs/s) needs 1.2 s at
-  the ends (dodgeable) and 0.3 s point-blank (pass the tower with cover between you).
-- **Lobby** at (0, 30, 290) behind the Start nest, facing -Z: spawn view frames Start (front), Turret (middle) and the
+## Layout notes (for the world-builder; numbers from GDD v3, which win)
+Field 260 (X) x 580 (Z), ground y 0, ceiling y 110. Centreline runs Start (south, +Z) -> Goal (north, -Z).
+- **Start nest** dome r 22 at (0, 0, 260), open side facing -Z with the gate. **Goal nest** r 22 at (0, 0, -260),
+  open side facing +Z. Crossing 12-15 s at flight speed.
+- **Turret tower** at (0, 0, 0), dome centre y 40: ~240 studs from each dome edge, so a snowball (150 studs/s) needs
+  ~1.6 s at the ends (easy to dodge) and gets fast near the tower.
+- **Open zone r 40 around the tower:** no cover inside it (the danger ring every lane must cross). Mark its edge with
+  a SnowShade drift ring so pigeons see where cover ends.
+- **Lobby** at (0, 30, 350) behind the Start nest, facing -Z: spawn view frames Start (front), Turret (middle) and the
   Goal's gold arch (back) in one shot.
-- **Cover in 3 bands** (all <= 26 tall), mirrored left/right but not identical so routes differ:
-  band 1 (z 110..140): crate stacks and 2 bunkers, easy first hops; band 2 (z -40..60, around the tower): hangars at
-  (±80, 0, 30), water tower (-70, 0, -40), radar (75, 0, -45), no cover within 30 studs of the tower (a danger ring);
-  band 3 (z -110..-150): 2 hangars at (±60, 0, -130) forming a 50-stud funnel to the Goal. Pines only on the outer
-  edges (|x| > 110) as low cover.
-- **Lanes:** a clear centre runway (fast, exposed), two flank lanes (x ±100, more cover, longer). Gaps >= 18 studs.
+- **Lanes and cover:** 3 lanes: centre runway (x 0, fast, exposed), flanks (x ±80). Along each lane, one cover piece
+  every **60-100 studs** (all <= 26 tall), staggered between lanes so no straight sightline runs through: e.g. crates
+  and bunkers at z ±190, hangars at (±80, 0, ±120), water tower (-80, 0, 60), radar (80, 0, -60), crate stacks on the
+  runway edge (±20, 0, ±150) under 8 tall. Mirror left/right but not identically so routes differ. Pines only on the
+  outer edges (|x| > 105). Gaps >= 18 studs.
 - **Colour leads the eye:** magenta domes at both ends (safety), LoafGold arch on the Goal only (where to finish),
   LaserRed only on the turret and its shots (danger in the middle), KeyCyan chevrons on the ground every 60 studs
   along the runway pointing to the Goal.
-- **Sightlines:** nothing on the centreline taller than 8 studs between the nests and the tower, so Start, Turret and
-  Goal always see each other; the Goal arch top (y 30) is visible over every cover piece from the Start.
+- **Sightlines:** nothing on the centreline taller than 8 studs, so Start, Turret and Goal always see each other; the
+  Goal arch top (y 30) is visible over every cover piece from the Start.
 - Far backdrop (no collision): low snowy hills (SnowShade Wedges) and pine clumps under 40 tall.
