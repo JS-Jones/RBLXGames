@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Owner showcase (1920x1080): pigeons mid-DASH in front of the Snowball Turret on its field-centre tower, snowy
-blue-sky backdrop, labels. Uses the cached nodes of pigeon/ and snowcone/ (run their build.py first).
+"""Owner showcase (1920x1080): pigeons mid-DASH in front of the Turret on its field-centre tower, sunny
+military-base backdrop (grass, concrete pads, crates, round trees), labels. Uses the cached nodes of pigeon/ and
+turret/ (run their build.py first).
 
     python3 games/004-bird-brain-heist/assets/showcase.py      ->  games/004-bird-brain-heist/assets/showcase.png
 """
@@ -24,7 +25,7 @@ def mod(name):
     return m
 
 
-PG, SC = mod("pigeon"), mod("snowcone")
+PG, SC = mod("pigeon"), mod("turret")
 W, H = 1920, 1080
 SCALE = 0.5                       # fit the renderer's shadow window
 FONTS = ["/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
@@ -45,39 +46,44 @@ def place(nodes, P, tag, Rw, tw, out_nodes, out_P):
         out_P[nm] = (Rw @ R, Rw @ np.asarray(t) + tw)
 
 
-def pine(name, base, h, out_nodes, out_P):
-    g, sn = rgb(46, 98, 76), rgb(232, 240, 252)
-    parts = [(K.lathe([(0, 0), (0.7, 0), (0.7, h * 0.25), (0, h * 0.25)], 8), rgb(108, 76, 52))]
-    for i, (r, y0, y1) in enumerate(((h * 0.32, 0.2, 0.55), (h * 0.25, 0.42, 0.78), (h * 0.17, 0.64, 1.0))):
-        parts.append((K.lathe([(0, y0 * h), (r, y0 * h), (r * 0.3, y1 * h), (0, y1 * h)], 10), g))
-        parts.append((K.lathe([(r * 0.62, (y0 + (y1 - y0) * 0.38) * h), (r * 0.3, y1 * h - 0.02 * h), (0, y1 * h),
-                               (0, (y0 + (y1 - y0) * 0.38) * h + 0.3)], 10), sn))
+def tree(name, base, h, out_nodes, out_P):
+    """Round cartoon tree: trunk + 2 overlapping canopy balls."""
+    parts = [(K.lathe([(0, 0), (0.8, 0), (0.6, h * 0.45), (0, h * 0.45)], 8), rgb(108, 76, 52)),
+             (M.sphere((0, h * 0.62, 0), h * 0.3, 14, 10), rgb(70, 150, 70)),
+             (M.sphere((h * 0.12, h * 0.8, h * 0.05), h * 0.22, 14, 10), rgb(96, 176, 84))]
     for j, (p, c) in enumerate(parts):
         nm = f"{name}_{j}"
         out_nodes.append(SC.flat_node(nm, p, c))
         out_P[nm] = (np.eye(3), np.asarray(base, float))
 
 
+def crates(name, base, rng, out_nodes, out_P):
+    for j in range(3):
+        c = np.array([rng.uniform(-3, 3), 1.6 + (3.2 if j == 2 else 0), rng.uniform(-3, 3) if j < 2 else 0])
+        if j == 2:
+            c[0] = 0
+        nm = f"{name}_{j}"
+        out_nodes.append(SC.flat_node(nm, K.rbox(c, (1.6, 1.6, 1.6), 0.2, 2, 0, (0, 1, 0)), rgb(104, 124, 72)))
+        out_P[nm] = (np.eye(3), np.asarray(base, float))
+
+
 def main():
     pn, sn = PG.load(), SC.load()
     nodes, P = [], {}
-    # turret: yaw toward the flock, cannons up a little, eyes charged red
-    tp = SC.pose(yaw=22, pitch=6, recoil=0.0)
-    place([M.as_render(nd) for nd in sn], tp, "T_", np.eye(3), np.zeros(3), nodes, P)
-    for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-        nodes.append(M.ball_node("T_" + nm, SC.EYES[s], SC.EYE_D / 2, SC.RED, 1.3))
-        P["T_" + nm] = tp["Dome"]
+    # turret: swung toward the flock, barrel up a little, shot READY (red status light + sight lens)
+    tp = SC.pose(yaw=24, pitch=8, recoil=0.0, radar=40)
+    place([M.as_render(nd) for nd in sn] + SC.light_nodes(True), tp, "T_", np.eye(3), np.zeros(3), nodes, P)
     for t in SC.tower_nodes(ground=True):
-        if t["name"] == "T_ground":
-            t["col"] = np.tile(np.asarray(rgb(190, 210, 245), np.float32), (4, 4, 1))
         nodes.append(t)
         P[t["name"]] = (np.eye(3), np.zeros(3))
-    # pines on the field edges (far) + the magenta Goal nest dome on the horizon
+    # round trees and olive crate stacks around the base + the magenta Goal nest dome on the horizon
     rng = np.random.default_rng(7)
-    for i in range(16):
+    for i in range(14):
         a = rng.uniform(0.9, 2.6) * (1 if i % 2 else -1)
-        d = rng.uniform(70, 120)
-        pine(f"pine{i}", (np.sin(a) * d + 30, -SC.TOWER_H, np.cos(a) * d + 40), rng.uniform(14, 24), nodes, P)
+        d = rng.uniform(60, 120)
+        tree(f"tree{i}", (np.sin(a) * d + 30, -SC.TOWER_H, np.cos(a) * d + 40), rng.uniform(14, 22), nodes, P)
+    for i, (x, z) in enumerate(((-30, 20), (26, 34), (-18, 60))):
+        crates(f"crate{i}", (x, -SC.TOWER_H, z), rng, nodes, P)
     dome = M.sphere((-95, -SC.TOWER_H, 120), 24, 32, 16)
     nodes.append(SC.flat_node("nest", dome, rgb(236, 64, 196), 0.35))
     P["nest"] = (np.eye(3), np.zeros(3))
@@ -109,13 +115,13 @@ def main():
     for tag, pz, tint, pos, yw, sc in flock:
         Rw = M.rot((0, 1, 0), yw) * sc
         place([M.as_render(nd, tint) for nd in pn], pz, tag, Rw, pos - np.array([0, 2.2, 0]), nodes, P)
-    Rm, tm = tp["Barrels"]                  # a snowball from the left cannon, just missing pigeon A
-    muzzle = Rm @ np.array([SC.CX, SC.MP[1], -SC.BAR_H[1]]) + tm
+    Rm, tm = tp["Barrel"]                   # a paint shell from the cannon, just missing pigeon B
+    muzzle = Rm @ np.array([0.0, SC.MP[1], -SC.BRAKE[1] - 0.5]) + tm
     aim = flock[1][3] + head * 3.0 + np.array([0, 2.0, 0])   # just over pigeon B's head
     balls = [muzzle + (aim - muzzle) * 0.55]
     for i, pos in enumerate(balls):
         nm = f"ball{i}"
-        nodes.append(M.ball_node(nm, pos, 1.0, rgb(236, 242, 255), 0.9))
+        nodes.append(M.ball_node(nm, pos, 1.0, SC.SHELL, 0.6))
         P[nm] = (np.eye(3), np.zeros(3))
 
     im = M.shot(nodes, P, eye, tgt, W, H, fov, "", scale=SCALE).convert("RGBA")
@@ -138,13 +144,13 @@ def main():
     fx = fx.filter(ImageFilter.GaussianBlur(1.4))
     im = Image.alpha_composite(im, fx)
     db = ImageDraw.Draw(im)
-    for pos in balls:                                   # crisp toon snowball (ink rim, blue shade, highlight)
+    for pos in balls:                                   # crisp toon paint shell (ink rim, shade, highlight)
         c = proj(pos)
         rad = fl * 1.0 / ((pos - e) @ f)
         db.ellipse([c[0] - rad - 4, c[1] - rad - 4, c[0] + rad + 4, c[1] + rad + 4], fill=(22, 26, 48))
-        db.ellipse([c[0] - rad, c[1] - rad, c[0] + rad, c[1] + rad], fill=(200, 216, 244))
-        db.ellipse([c[0] - rad * 0.92, c[1] - rad * 0.95, c[0] + rad * 0.8, c[1] + rad * 0.7], fill=(250, 252, 255))
-        db.ellipse([c[0] - rad * 0.5, c[1] - rad * 0.6, c[0] - rad * 0.1, c[1] - rad * 0.25], fill=(255, 255, 255))
+        db.ellipse([c[0] - rad, c[1] - rad, c[0] + rad, c[1] + rad], fill=(214, 92, 20))
+        db.ellipse([c[0] - rad * 0.92, c[1] - rad * 0.95, c[0] + rad * 0.8, c[1] + rad * 0.7], fill=(255, 132, 36))
+        db.ellipse([c[0] - rad * 0.5, c[1] - rad * 0.6, c[0] - rad * 0.1, c[1] - rad * 0.25], fill=(255, 236, 200))
 
     d = ImageDraw.Draw(im)
     ink, stroke = (22, 26, 48), 6
@@ -160,17 +166,17 @@ def main():
         label((box[0], box[1] + 4), sub, 28, (255, 255, 255), "la")
 
     label((56, 40), "DON'T SHOOT THE PIGEONS!", 84, (255, 198, 40))
-    label((60, 135), "The hero models: the Pigeon and the Snowball Turret", 34)
+    label((60, 135), "The hero models: the Pigeon and the Turret", 34)
     pa = proj(flock[0][3] + np.array([0, -2.6, 0]))
     label((pa[0] - 40, pa[1] + 20), "PIGEON: DASH!", 50, (236, 64, 196))
     label((pa[0] - 40, pa[1] + 78), "wings tucked, 0.3 s burst, every pigeon from spawn", 28)
     tx, ty = 1235, 480
-    label((tx, ty), "SNOWBALL TURRET", 50, (255, 92, 100))
-    label((tx, ty + 58), "player-manned, twin snowball cannons", 28)
-    label((tx, ty + 96), "Snowman = default skin; red eyes = shot ready", 28)
+    label((tx, ty), "THE TURRET", 50, (255, 92, 100))
+    label((tx, ty + 58), "player-manned sentry, fires toy paint shells", 28)
+    label((tx, ty + 96), "red status light + sight lens = shot ready", 28)
     pc = proj(flock[2][3] + np.array([0, -2.6, 0]))
     label((pc[0], pc[1] + 20), "GOLD SKIN", 40, (255, 198, 40), "ma")
-    label((W - 30, H - 24), "original meshes, group-owned  |  pigeon 6.2k tris  |  turret 18.5k tris", 24,
+    label((W - 30, H - 24), "original meshes, group-owned  |  pigeon 6.2k tris  |  turret 10.4k tris", 24,
           (236, 242, 255), "rd")
     out = os.path.join(HERE, "showcase.png")
     im.convert("RGB").save(out)

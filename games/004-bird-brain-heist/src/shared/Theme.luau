@@ -7,22 +7,23 @@
 
 	COLOUR JOBS (never break these; style.md "Palette"):
 		BrainMagenta = the PIGEON TEAM / safety (nest domes, gate, pigeon UI and tags, glide trails). No default helmet.
-		LaserRed     = THREAT only (snowball trails, crosshair + cooldown ring, aim line, firing eyes, PIGEON SWEEP).
+		LaserRed     = THREAT only (turret status light = shot ready, shot trails, crosshair, aim line, PIGEON SWEEP).
 		LoafGold     = REWARD / win (Crumbs, the Goal arch + finish ring, results).
 		KeyCyan      = pigeon MOVES (DASH streak, DASH/ability buttons, shields, chevrons to the Goal).
-		ArmyOlive / SteelSlate = hardware and heavy masses. Snow = the ground. PigeonSlate = feathers.
+		ArmyOlive / SteelSlate = hardware and steel. Grass = the ground. PigeonSlate = feathers.
+		Look (owner 2026-12-14): sunny cartoon military base, NO snow/holiday dressing.
 		Rarity colours (Frost, SkyBlue, Violet, Ember) = card/upgrade frames ONLY.
 
 	Colors      { [token]: Color3 }  core 8, support, rarity, kit World + UI aliases
 	Materials   { [token]: Enum.Material }
 	Lighting    { Base, Draft, Crossing, Sweep, Results }: Base is a full preset { Lighting, Atmosphere,
 	            ColorCorrection, Bloom, SunRays }; the others are partial layers over Base (Tween = seconds; Blur.Size)
-	Snowfall    client particle settings (off in the turret view)
+	Clouds      Terrain.Clouds settings
 	Pigeon      skins, part colours, glide trail, poses (Dash included), M2 helmet cosmetic
-	Turret      skins (Snowman = default), eyes, snowball, aim line, recoil, tower
-	Nest        Start/Goal domes, gate, goal arch, chevrons, positions
+	Turret      skins (Sentry = default), status light, shot, aim line, recoil, tower
+	Nest, Field  Start/Goal domes, gate, goal arch, chevrons; field anchors
 	Fx          poof, dash, shield, poop, window splat, stamps
-	Bulbs       holiday bulb colours (never red)
+	Lights      runway edge light colours (never red)
 	Rarity, RarityFx   card frame colours and their glow/shine/gradient
 	Phase       round phase colours
 	UI          fonts, radius, strokes, padding, text sizes, buttons, draft cards, reveal banner, HUD
@@ -35,23 +36,23 @@ local Theme = {}
 
 local P = {
 	-- Core palette (8)
-	PigeonSlate = rgb(124, 138, 170),
+	PigeonSlate = rgb(104, 116, 150),
 	BrainMagenta = rgb(236, 64, 196),
 	LaserRed = rgb(255, 44, 56),
 	LoafGold = rgb(255, 198, 40),
 	KeyCyan = rgb(70, 224, 255),
-	ArmyOlive = rgb(104, 124, 72),
-	SteelSlate = rgb(62, 74, 96),
-	Snow = rgb(232, 240, 252),
+	ArmyOlive = rgb(96, 112, 60),
+	SteelSlate = rgb(70, 80, 96),
+	Grass = rgb(118, 192, 78),
 	-- Support
-	OliveDark = rgb(74, 90, 52),
-	SnowShade = rgb(196, 212, 236),
-	PineGreen = rgb(46, 98, 76),
+	OliveDark = rgb(66, 80, 40),
+	Tarmac = rgb(196, 186, 160),
+	Sand = rgb(226, 204, 150),
+	LeafGreen = rgb(52, 128, 60),
 	Bark = rgb(108, 76, 52),
 	Straw = rgb(214, 178, 112),
 	Coal = rgb(34, 36, 44),
-	Carrot = rgb(255, 132, 36),
-	BeretMaroon = rgb(120, 40, 64),
+	Stencil = rgb(240, 236, 220),
 	NeckTeal = rgb(40, 170, 150),
 	NeckPurple = rgb(130, 80, 190),
 	EyeOrange = rgb(255, 150, 40),
@@ -60,7 +61,7 @@ local P = {
 	Chrome = rgb(214, 222, 232), -- M2 helmet cosmetic only
 	Ink = rgb(22, 26, 48),
 	SplatWhite = rgb(252, 252, 244),
-	BulbGreen = rgb(90, 220, 130),
+	Smoke = rgb(222, 226, 232),
 	White = rgb(255, 255, 255),
 	PanelNavy = rgb(28, 36, 72),
 	PanelNavyDark = rgb(16, 20, 44),
@@ -83,15 +84,15 @@ Theme.Colors = {
 	KeyCyan = P.KeyCyan,
 	ArmyOlive = P.ArmyOlive,
 	SteelSlate = P.SteelSlate,
-	Snow = P.Snow,
+	Grass = P.Grass,
 	OliveDark = P.OliveDark,
-	SnowShade = P.SnowShade,
-	PineGreen = P.PineGreen,
+	Tarmac = P.Tarmac,
+	Sand = P.Sand,
+	LeafGreen = P.LeafGreen,
 	Bark = P.Bark,
 	Straw = P.Straw,
 	Coal = P.Coal,
-	Carrot = P.Carrot,
-	BeretMaroon = P.BeretMaroon,
+	Stencil = P.Stencil,
 	NeckTeal = P.NeckTeal,
 	NeckPurple = P.NeckPurple,
 	EyeOrange = P.EyeOrange,
@@ -100,18 +101,18 @@ Theme.Colors = {
 	Chrome = P.Chrome,
 	Ink = P.Ink,
 	SplatWhite = P.SplatWhite,
-	BulbGreen = P.BulbGreen,
+	Smoke = P.Smoke,
 	Frost = P.Frost,
 	SkyBlue = P.SkyBlue,
 	Violet = P.Violet,
 	Ember = P.Ember,
 	EmberLight = P.EmberLight,
-	-- Kit World aliases (Kit.World.Util tokens): the lobby loft
-	Floor = P.Straw,
-	FloorAlt = rgb(196, 160, 98),
-	Trim = P.ArmyOlive,
-	Wall = P.Bark,
-	WallDark = rgb(84, 58, 40),
+	-- Kit World aliases (Kit.World.Util tokens): the lobby = an olive barracks deck
+	Floor = P.Tarmac,
+	FloorAlt = P.Sand,
+	Trim = P.OliveDark,
+	Wall = P.ArmyOlive,
+	WallDark = P.OliveDark,
 	Panel = P.PanelNavy,
 	Accent = P.LoafGold,
 	Glow = P.BrainMagenta,
@@ -123,7 +124,7 @@ Theme.Colors = {
 	Bronze = rgb(205, 128, 72),
 	Text = P.White,
 	TextStroke = P.Ink,
-	Plant = P.PineGreen,
+	Plant = P.LeafGreen,
 	Pot = P.ArmyOlive,
 	Spawn = P.BrainMagenta,
 	-- Kit UI aliases (Kit.Shared.Theme tokens)
@@ -138,18 +139,17 @@ Theme.Colors = {
 
 Theme.Materials = {
 	Default = Enum.Material.SmoothPlastic,
-	Snow = Enum.Material.Snow, -- big ground and roof slabs only
-	Metal = Enum.Material.Metal, -- tower collar, fences, water tower legs
-	Concrete = Enum.Material.Concrete, -- runway, pads, bunkers, tower base
+	Grass = Enum.Material.Grass, -- big ground slabs only
+	Concrete = Enum.Material.Concrete, -- runway, pads, paths, bunkers, tower base
+	Metal = Enum.Material.Metal, -- turret barrels + mount, tower shaft, fences, water tower legs, radar dish
 	ForceField = Enum.Material.ForceField, -- nest domes, the Start gate, shield bubbles only
 	Neon = Enum.Material.Neon, -- accents only (< 3% of world volume)
-	Wood = Enum.Material.WoodPlanks, -- the lobby walls only
 	-- No Glass anywhere (Roblox hides semi-transparent parts behind it).
 	Glass = Enum.Material.SmoothPlastic,
 	-- Kit World aliases
-	Floor = Enum.Material.WoodPlanks,
+	Floor = Enum.Material.Concrete,
 	Trim = Enum.Material.SmoothPlastic,
-	Wall = Enum.Material.WoodPlanks,
+	Wall = Enum.Material.SmoothPlastic,
 	Panel = Enum.Material.SmoothPlastic,
 	Glow = Enum.Material.Neon,
 	Plant = Enum.Material.SmoothPlastic,
@@ -160,31 +160,31 @@ Theme.Materials = {
 Theme.Lighting = {
 	Base = {
 		Lighting = {
-			ClockTime = 14.2,
-			GeographicLatitude = 35,
-			Brightness = 2.6,
-			Ambient = rgb(112, 122, 150),
-			OutdoorAmbient = rgb(150, 164, 198),
-			EnvironmentDiffuseScale = 0.6,
+			ClockTime = 14.5,
+			GeographicLatitude = 30,
+			Brightness = 3,
+			Ambient = rgb(120, 118, 112),
+			OutdoorAmbient = rgb(150, 148, 140),
+			EnvironmentDiffuseScale = 0.7,
 			EnvironmentSpecularScale = 0.4,
 			GlobalShadows = true,
-			ShadowSoftness = 0.35,
-			ExposureCompensation = -0.15,
+			ShadowSoftness = 0.25,
+			ExposureCompensation = 0,
 			FogStart = 0,
 			FogEnd = 100000,
-			FogColor = rgb(206, 224, 248),
+			FogColor = rgb(199, 222, 255),
 		},
 		Atmosphere = {
-			Density = 0.24,
-			Offset = 0.1,
-			Color = rgb(206, 224, 248),
-			Decay = rgb(120, 150, 204),
-			Glare = 0,
-			Haze = 0.6,
+			Density = 0.26,
+			Offset = 0.15,
+			Color = rgb(199, 222, 255),
+			Decay = rgb(106, 140, 200),
+			Glare = 0.2,
+			Haze = 1.2,
 		},
-		ColorCorrection = { Brightness = 0, Contrast = 0.12, Saturation = 0.18, TintColor = rgb(248, 250, 255) },
-		Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.35 },
-		SunRays = { Intensity = 0.05, Spread = 0.4 },
+		ColorCorrection = { Brightness = 0.02, Contrast = 0.1, Saturation = 0.2, TintColor = rgb(255, 252, 244) },
+		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.3 },
+		SunRays = { Intensity = 0.08, Spread = 0.5 },
 	},
 	-- card draft + reveal: calm, world blurred behind the cards
 	Draft = {
@@ -195,7 +195,7 @@ Theme.Lighting = {
 	-- the crossing: back to Base
 	Crossing = {
 		Tween = 0.4,
-		ColorCorrection = { Saturation = 0.18, Contrast = 0.12, TintColor = rgb(248, 250, 255) },
+		ColorCorrection = { Saturation = 0.2, Contrast = 0.1, TintColor = rgb(255, 252, 244) },
 		Blur = { Size = 0 },
 	},
 	-- PIGEON SWEEP (last 10 s): pulse between TintColor and TintPulse at PulseHz
@@ -207,25 +207,14 @@ Theme.Lighting = {
 	},
 	Results = {
 		Tween = 1,
-		ColorCorrection = { Saturation = 0.1, Contrast = 0.08, TintColor = rgb(248, 250, 255) },
-		Bloom = { Intensity = 0.6 },
+		ColorCorrection = { Saturation = 0.12, Contrast = 0.08, TintColor = rgb(255, 252, 244) },
+		Bloom = { Intensity = 0.5 },
 		Blur = { Size = 0 },
 	},
 }
 
--- Client snowfall (a part 40 studs above the camera); off in the turret view
-Theme.Snowfall = {
-	Height = 40,
-	Area = Vector3.new(140, 1, 140),
-	Rate = 35,
-	SizeMin = 0.15,
-	SizeMax = 0.35,
-	SpeedMin = 6,
-	SpeedMax = 10,
-	Transparency = 0.2,
-	Color = P.White,
-	Lifetime = 6,
-}
+-- Terrain.Clouds (puffy summer clouds; no weather particles)
+Theme.Clouds = { Cover = 0.5, Density = 0.6, Color = P.White }
 
 Theme.Pigeon = {
 	Size = Vector3.new(2.6, 3.0, 4.4), -- body W x H x L
@@ -274,50 +263,54 @@ Theme.Pigeon = {
 	InvisibleTransparency = 0.85, -- M2 Invisibility card
 }
 
--- The turret (a player mans it). Mesh = MeshIds.Snowcone; "Snowman" is the default skin (M2 adds shop skins).
+-- The turret (a player mans it): a military sentry/AA unit. "Sentry" is the default skin (M2 adds shop skins; the old
+-- snowman mesh MeshIds.Snowcone becomes one of them).
 Theme.Turret = {
-	DomeDiameter = 12,
-	DefaultSkin = "Snowman",
+	DefaultSkin = "Sentry",
 	Skins = {
-		Snowman = {
-			Dome = P.ArmyOlive,
-			Ring = P.OliveDark,
-			Face = P.Snow,
-			Visor = P.SteelSlate,
-			Coal = P.Coal,
-			Nose = P.Carrot,
-			Beret = P.BeretMaroon,
-			Badge = P.LoafGold,
-			Mount = P.OliveDark,
-			Barrels = P.OliveDark,
-			MuzzlePlate = P.SteelSlate,
-			MuzzleRing = P.LaserRed, -- Neon
-			Strap = P.OliveDark,
+		Sentry = {
+			Housing = P.ArmyOlive,
+			Trim = P.OliveDark,
+			Base = P.SteelSlate,
+			Mount = P.SteelSlate,
+			Barrels = P.SteelSlate,
+			SightHood = P.SteelSlate,
+			Stencil = P.Stencil,
 		},
 	},
-	Eyes = { Idle = P.Coal, Firing = P.LaserRed, FiringHold = 0.3, Splatted = P.SplatWhite, Diameter = 1.2 },
-	Snowball = {
+	-- the shot-ready tell: LaserRed Neon light on the housing (+ one under the tower platform)
+	StatusLight = {
+		Ready = P.LaserRed,
+		Reloading = P.Coal,
+		Fire = P.White,
+		FireFlash = 0.15,
+		Diameter = 1.2,
+		Material = Enum.Material.Neon,
+	},
+	Shot = {
 		Color = P.SplatWhite,
-		Diameter = 1.6,
+		Core = P.White, -- Neon core ball, half size
 		Trail = P.LaserRed,
 		TrailEnd = P.White,
 		TrailLifetime = 0.4,
 		TrailWidth = 1.2,
+		MissPuff = P.Tarmac,
 		HitPuff = 5,
 		HitPuffTime = 0.2,
 	},
 	AimLine = { Color = P.LaserRed, Width = 0.15, Transparency = 0.5, Length = 120 }, -- turret player only
-	Recoil = { KickStuds = 0.4, BarrelSpinDeg = 90, BeretWobble = 4 },
+	Recoil = { KickStuds = 0.4, KickOut = 0.08, KickBack = 0.2 },
 	Turn = { MaxYawDegPerSec = 180, PitchMin = -10, PitchMax = 70 },
 	Tower = {
-		Base = P.SteelSlate,
+		Base = P.Tarmac,
 		BaseMaterial = Enum.Material.Concrete,
 		Shaft = P.SteelSlate,
+		ShaftMaterial = Enum.Material.Metal,
 		Buttress = P.ArmyOlive,
 		Platform = P.OliveDark,
-		SnowCap = P.SnowShade,
+		Stripe = P.Stencil,
 		Height = 34,
-		DomeCentreY = 40,
+		SightY = 40,
 	},
 	Position = Vector3.new(0, 0, 0),
 }
@@ -330,6 +323,7 @@ Theme.Nest = {
 	DomeSize = Vector3.new(44, 36, 44), -- squashed Ball centred at y 0 (r 22, GDD v3)
 	Rim = P.BrainMagenta, -- Neon
 	Bowl = P.Straw,
+	Pad = P.Tarmac,
 	Twigs = P.Bark,
 	Eggs = P.SplatWhite,
 	Gate = {
@@ -352,14 +346,14 @@ Theme.Field = {
 	Size = Vector3.new(260, 110, 580), -- X, ceiling Y, Z (GDD v3)
 	CoverMaxHeight = 26,
 	CoverGapMin = 18,
-	TowerClearRadius = 40, -- open zone, no cover
+	TowerClearRadius = 40, -- open zone, no cover (a Tarmac disc on the grass)
 	CoverSpacingMin = 60, -- per lane
 	CoverSpacingMax = 100,
 	LaneX = { -80, 0, 80 },
 	LobbyPos = Vector3.new(0, 30, 350),
 }
 
-Theme.Bulbs = { P.KeyCyan, P.LoafGold, P.BrainMagenta, P.BulbGreen } -- never red
+Theme.Lights = { P.KeyCyan, P.LoafGold } -- runway edge lights; never red
 
 Theme.Fx = {
 	Poof = {
@@ -396,7 +390,7 @@ Theme.Fx = {
 	Shield = { Color = P.KeyCyan, Material = Enum.Material.ForceField, Transparency = 0.5, Diameter = 6, PopFeathers = 8 },
 	PoopDrop = { Color = P.SplatWhite, Diameter = 0.8 },
 	WindowSplat = { Color = P.SplatWhite, Blobs = 4, Hold = 1.5 }, -- the turret player's ScreenGui
-	Smoke = { Color = P.SnowShade, Transparency = 0.2, Diameter = 24 }, -- M2
+	Smoke = { Color = P.Smoke, Transparency = 0.2 }, -- M2 (radius from the GDD)
 	RadarPing = P.LaserRed, -- M2 Highlight
 	Stamps = {
 		Poof = { Text = "POOF!", Color = P.White, Stroke = P.Ink },
