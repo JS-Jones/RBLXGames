@@ -1,368 +1,365 @@
-# Tech contract v1: Bird Brain Heist (game 004)
+# Tech contract v3: Don't Shoot the Pigeons! (game 004)
 
-Owner: gameplay-engineer. Binding: `owner-notes.md` (binding block), `pitch.md` **Producer decision** (the M1/M2 split),
-`gdd.md` v1, `sheet.md`, `style.md` (models, nodes, layout), `decisions.md`. Every number lives in
-`src/shared/Config.luau` (GDD §5-§12, §17 1:1), every string in `Content.luau`, every look in `Theme.luau`.
-"§n" = GDD section. **M1** = core build (4A, the loop QA proves), **M2** = full build (4B).
+Owner: gameplay-engineer. Binding: `owner-notes.md` (current block), `redesign-v3.md`, `gdd.md` v3, `sheet.md`,
+`style.md` (models, layout), `decisions.md`, `advice.md` #1 (its must-fixes are folded in below, marked **A1.n**).
+Every number lives in `src/shared/Config.luau` (GDD §5-§9, §17 1:1), every string in `Content.luau`, every look in
+`Theme.luau`. "§n" = GDD section. **M1** = core build (4A), **M2** = full build (4B). v1 (heist) is retired.
 
 ## 1. Reuse first
-### 1.1 Kit v2 (configured in `src/server/Game/KitConfig.luau` from Config; pattern `scripts/kitdemo`)
+### 1.1 Kit v2 (configured only in `src/server/Game/KitConfig.luau`, from Config; pattern `scripts/kitdemo`)
 | Kit | Use | M |
 |---|---|---|
-| `Rounds` | `lobby 15, countdown 5, roundTime 150, results 8, minPlayers 1, entry "auto", earlyEnd "none", lateJoin true, lateJoinUntil 120`. Loaf home → `Rounds.endNow("loaf")`, called from `Game.tick` only; clock → kit `timeout`; no pigeons left → `endNow("empty")`. Headline from `reason`, never the kit `winner` | M1 |
-| `Lives` | **off** (a poof costs the card and the wave wait) | - |
-| `Score` | round score = §11 points via `Scoring.award` only; `leaderstats { "Coins", "Score" }` with label Coins → "Crumbs" (kit fix K2); top `BBH_TopScore_v1` | M1 |
-| `Currency` | `name "Crumbs", perPoint 0.25, minimum 10, winBonus 25, maxPerRound 400` + `won`/`qualifies` (kit fix K1) | M1 |
-| `Podium` | anchor `PodiumAnchor` (kit lobby on the balcony), top 3 round scores | M1 |
-| `NextGoal` | kit defaults ("Best", "Play"); M2 adds shop/daily/collection sources | M1 |
-| `Net`, `Announce`, `Clock`, `Hooks`, `RateLimit` | every game remote (§4); Announce "VAULT CRACKED!", "{name} GOT THE LOAF!", "ALARM MALFUNCTION!" | M1 |
-| `Shop` | kinds `skin` (feather Color), `hat`, `trail`, `ammo`; `onEquip = Look.apply` (kit fix K3) | M2 |
-| `Collection` | Loaf Crumb Hats, tiers C60/R28/E10/L2, 1 slot (hat override) | M2 |
-| `Boards` | `FastestHeist` (`bestHeist`, max), `MostPoofs` (`turretPoofs`), `LoavesHome` (`loavesHome`) | M2 |
-| `Daily`, `Milestones`, `Social`, `Invites` | §15 tables, fed by `Kit.count` from `Scoring` | M2 |
-| `Robux`, `Offers`, `Events` | §15 keys, ids 0 until the owner says go; `Events { order = {}, feverMult = 2 }` (paid FEVER only: BreadRain grant = `Events.queueFever`, returns true) | M2 |
-| `Prestige`, `Stations` | off | - |
-| UI | `HudLayout` (every always-on element is a slot), `RoundHud`, `Results`, `Leaderboard`, `Feedback`, `Feed` (M1); `Shop`, `Collection`, `Robux`, `Goals`, `Invite`, `Daily`, `BoardWall`, `Tags` (M2) | M1/M2 |
-| `Kit.World.Lobby` | the balcony lobby at `(0, 30, 300)` facing -Z (world-builder); `include.EntryPad = false` (auto entry) | M1 |
+| `Rounds` | **1 kit round = 1 match.** `lobby 20, countdown 5, roundTime 900` (safety cap), `results 10, minPlayers 2, entry "auto", earlyEnd "none", lateJoin true, lateJoinUntil 150`. Every end goes through `Match.finish(reason)` → `Rounds.endNow(reason)`; reasons `survived`, `wipe`, `turretLeft`, `flockLeft`, `short`, `error` | M1 |
+| `Lives` | **off** (1 hit = out; shields are game state) | - |
+| `Score` | score = Crumbs earned this match, only via `Scoring.award`; `leaderstats { "Coins", "Wins" }`, label Coins → "Crumbs" (K2); live board; top `DSP_TopScore_v1` | M1 |
+| `Currency` | `name "Crumbs", perPoint 1, minimum 0, winBonus 0, maxPerRound 1000`; `won` (K1) | M1 |
+| `Podium` | `World.Lobby.PodiumAnchor` (barn balcony), top 3 match scores | M1 |
+| `NextGoal` | kit defaults ("Beat your best", "Play again"); M2 adds shop/daily | M1 |
+| `Net`, `RateLimit`, `Clock`, `Hooks`, `Announce` | every remote (§5); Announce "FINAL ROUND!", "FLOCK WIPED!", "THE TURRET FLED!" | M1 |
+| `Rarity` | `Rarity.roll` for card rarity slots (§8); odds come from `Cards.odds` | M1 |
+| `Shop` (K3), `Boards`, `Daily`, `Milestones`, `Social`, `Invites` | GDD §14 tables; fed by `Kit.count` from `Scoring` | M2 |
+| `Robux`, `Offers`, `Events` | §14 keys, **ids 0** until the owner says go; BreadRain = `Events.queueFever` | M2 |
+| `Collection`, `Prestige`, `Stations` | off | - |
+| UI | `HudLayout` (every always-on element is a slot), `RoundHud`, `Results`, `Leaderboard`, `Feedback`, `Feed` (M1); `Shop`, `Goals`, `Invite`, `Daily`, `BoardWall`, `Robux`, `Tags` (M2) | M1/M2 |
+| `Kit.World.Lobby` | the barn-balcony lobby at (0, 30, 350) facing -Z; `include.EntryPad = false` | M1 |
 | `lib/Sfx` | every sound by `AudioIds` name (0 = silent) | M1 |
 
-### 1.2 Kit fixes (in `lib/Kit`, each with a kitdemo test; never forked; gameplay-engineer at the start of 4A)
-| # | Fix | Hit by 004 | Test |
-|---|---|---|---|
-| K1 | `cfg.currency.won(h, reason, entry) -> boolean?` replaces "rank 1" for the Winner line, `d.wins` and `Kit.count wins` when set; `cfg.currency.qualifies(h) -> boolean` gates the Minimum line; Results payload gains `you.won` | M1 (team win, min only with ≥ 1 action) | `scripts/kitdemo/tests/150_kit_fixes.luau` |
-| K2 | `score.labels = { Coins = "Crumbs" }` → `Handles.setStatLabels` (leaderstat display names; 003 open item) | M1 | same file |
-| K3 | Shop: `onEquip` returning `false` falls through to `Shop.defaultLook`; `Shop.apply` applies every kind in the catalog, not only skin/trail (003 advisor #2 item 8) | M2 | same file |
-| - | 003's Robux "grant false retried forever" and Offers "grant overrides amount": **not hit** (every 004 grant returns true; packs are amount-only). Left open in `003/design/kit-requests.md` | - | - |
+### 1.2 Kit fixes = `REQUEST for kit` (done by gameplay-engineer in build step 1, each with a kitdemo test)
+| # | Fix | Test |
+|---|---|---|
+| K1 | `cfg.currency.won(h, reason, entry) -> boolean?` decides the Winner line, `d.wins` and `Kit.count wins`. **The default `nil` path must equal today's `rank == 1 and score > 0` exactly** (A1.8). `qualifies` optional in the payout ctx; `you.won` is additive in the Results payload. `won` runs in the payout loop BEFORE `onRoundEnd` (Server/init.luau ~283 vs ~329), so 004 clears match state only in `onRoundEnd` | `150_kit_fixes` |
+| K2 | `score.labels = { Coins = "Crumbs" }`: a key → label map; the IntValue is created with `Name = label` and `Handles.setStat` looks up the label (renaming alone would freeze the stat, Handles.luau:171). Plus leaderstat key `"Wins"` (from `d.wins`, refreshed at payout). 003's `{ "Coins", "Score" }` with no labels stays byte-identical | `150_kit_fixes` |
+| K3 | Shop `onEquip` fallthrough + `Shop.apply` for every kind (M2 only; not touched in 4A) | - |
+Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 
-### 1.3 Catalog and earlier games (adapt, by path)
-- **003** `src/server/Game/Assets.luau` (LoadAsset, 3 tries, `Status_<name>` attrs, fallback at once, swap on flip) → `Game/Assets` for
-  `MeshIds { Pigeon, Snowcone, VaultDoor, Loaf }` · `Game/Ctx.luau` + `KitConfig.luau` split (002 pattern) · `Game/Bots.luau`
-  structure (virtual movers, seeded policies, `simulate*`) · `Game/Actors.luau` pos abstraction + ring buffer (real = root,
-  fake = virtual body) · `Game/Blockout.luau` (grey-box anchors for tests before the world lands) · contract §14 / advice #2:
-  everything on `Clock.now()`, judge at event time with buffered positions, no `task.wait` in gameplay. **Not reused:** shot
-  rewind/FK (004 pellets are server-simulated projectiles, so the server's own positions are the truth, §5.3).
-- **002** `World/Sky.luau` (Theme lighting presets), `Models/Scenery.luau` (pines), `client/App.luau` (pcall-guarded Start).
-- **001** `Models/Ghosts` primitive style (pigeon fallback), `Pickups` float/bob (cards).
-- **New:** pigeon flight (`Shared/Flight`), waves + catapult arc, cards/vault/loaf, turret seat + Minigun, pellet sim, SNOWCONE AI, poop/jam.
+### 1.3 Earlier games and catalog (adapt by path)
+- **003** `src/server/Game/Assets.luau` (LoadAsset, 3 tries, `Status_<name>` attrs, fallback at once, swap on flip) →
+  `Game/Assets` for `MeshIds { Pigeon, Snowcone }` · `Ctx.luau` + `KitConfig.luau` split · `Actors.luau` (position
+  abstraction real/fake + ring buffer) · `Bots.luau` (virtual bodies, seeded policies, `simulate*`) · `Blockout.luau`.
+- **002** (`studio/catalog/002-mega-ball-drop.md`) `client/App.luau` pcall-guarded Start · `World/Sky.luau` presets ·
+  `Models/Scenery.luau` trees (pines) · HudLayout slot usage. **001** `Models/Ghosts` primitive style (pigeon fallback).
+- **004 v1** (kept): `src/character` empty Animate/Health overrides, the StarterCharacter plan, Guard and pellet ideas
+  with A1 fixes. **New:** match phases, card system, snowball sim, Dash, Seat v3.
 
 ## 2. File tree and owners (every file has exactly one owner)
 | Path | Owner | Purpose |
 |---|---|---|
-| `default.project.json` | gameplay-engineer | Rojo map (§10) |
+| `default.project.json` | gameplay-engineer | Rojo map (§11) |
 | `src/server/Main.server.luau` | gameplay-engineer | `require(script.Parent.Game).Start()` only |
-| `src/server/Game/init.luau` | gameplay-engineer | wiring, Kit start, hooks, tick order, `Game.Test` (§9) |
-| `src/server/Game/KitConfig.luau`, `Ctx.luau` | gameplay-engineer | Kit cfg; shared state, `Ctx.now/emit/emitAll/attr/solidParams` |
-| `src/server/Game/Assets.luau` | gameplay-engineer | mesh loading (§1.3) |
-| `src/server/Game/Actors.luau` | gameplay-engineer | per-handle state, pigeon character shell + dress, position source, 2 s buffer, guard checks (§5.2) |
-| `src/server/Game/Waves.luau` | gameplay-engineer | wave clock, queue, holding, catapult launch, protection |
-| `src/server/Game/Pigeons.luau` | gameplay-engineer | feathers, regen, poof, reset/death, AFK, lone-pigeon rule |
-| `src/server/Game/Cards.luau` | gameplay-engineer | pads, spawn/refill, pickup, drops, delivery |
-| `src/server/Game/Vault.luau` | gameplay-engineer | need, points, open, malfunction, Golden Loaf (carry, fumble, return, home) |
-| `src/server/Game/Turret/init.luau` | gameplay-engineer | mode, aim/yaw/pitch, heat, firing, blind/jam, takeover |
-| `src/server/Game/Turret/Seat.luau` | gameplay-engineer | rotation pick (§6.1) |
-| `src/server/Game/Turret/Snowcone.luau` | gameplay-engineer | NPC brain (§6.3) |
-| `src/server/Game/Pellets.luau` | gameplay-engineer | server pellet sim, hits, batch replication (§5.3) |
-| `src/server/Game/Poop.luau` | gameplay-engineer | droppings sim, splat, jam |
-| `src/server/Game/Scoring.luau` | gameplay-engineer | every point (§11), stats, `Kit.count`, round result |
-| `src/server/Game/Bots.luau`, `Blockout.luau` | gameplay-engineer | headless bots + sims (§9); test-only grey box with the §7 anchors |
-| `src/server/Game/Monetization.luau` (M2) | gameplay-engineer | Robux/Offers config + grants |
-| `src/character/Animate.client.luau`, `Health.server.luau` | gameplay-engineer | empty overrides: no default R15 animations or regen on the pigeon rig |
-| `src/shared/Config.luau`, `Rules.luau`, `Flight.luau` | gameplay-engineer | numbers; PURE rules (§3.1); PURE flight (§3.2) |
-| `store/products.json` (M2) | gameplay-engineer | passes/products (+ icons by art-director) |
-| `src/shared/Content.luau` | game-designer | all text (exists) |
-| `src/shared/Theme.luau`, `ImageIds.luau` | art-director | looks (exists) / uploaded images (M2) |
-| `src/shared/MeshIds.luau` | world-builder | `{ Pigeon, Snowcone, VaultDoor, Loaf }`, 0 = fallback |
-| `src/shared/AudioIds.luau`, `audio/*` | audio-composer | names → ids, M1 stub all 0 |
-| `src/shared/Models/*`, `assets/*` | world-builder | models (§7.2) and mesh generators |
-| `src/server/World/*` | world-builder | `World.Build()` idempotent (§7.1), Sky, Lobby (kit) |
-| `src/client/*` | ui-engineer | App, Ctx, Pilot, Cam, PigeonView, TurretView, TurretControls, PelletView, Pickups, Fx, Hud, HudSlots, Onboarding, Snowfall (§8) |
-| `tests/*.luau` | qa-playtester | headless suite (§9) |
+| `src/server/Game/init.luau` | gameplay-engineer | wiring, Kit start, `tick` order, `Game.Test` (§10) |
+| `src/server/Game/KitConfig.luau`, `Ctx.luau` | gameplay-engineer | Kit cfg; shared state, `Ctx.now/emit/emitAll/attr` |
+| `src/server/Game/Assets.luau` | gameplay-engineer | mesh load + fallback (003) |
+| `src/server/Game/Character.luau` | gameplay-engineer | StarterCharacter, dress Look, collision groups, CharacterAdded/Removing |
+| `src/server/Game/Actors.luau`, `Guard.luau` | gameplay-engineer | pos/vel source (real root / fake body), 2 s buffer, `ownerLag`; distance-budget Guard (§4.3) |
+| `src/server/Game/Match.luau` | gameplay-engineer | the phase machine inside the kit round (§3), roster, end rules, `finish` |
+| `src/server/Game/Seat.luau` | gameplay-engineer | turret rotation pick (§6.1) |
+| `src/server/Game/Pigeons.luau` | gameplay-engineer | states, nests, crossing, sweep, hit/shield/poof, Dash checks, abilities |
+| `src/server/Game/Turret.luau` | gameplay-engineer | aim, fire, cooldown, volleys, Snow Storm, Radar, splat, AFK |
+| `src/server/Game/Snowballs.luau` | gameplay-engineer | projectile sim, hit tests, close calls, splash, batch replication (§6.3) |
+| `src/server/Game/Draft.luau` | gameplay-engineer | offers, picks, auto-pick, apply derived stats, Reveal (§7) |
+| `src/server/Game/Scoring.luau` | gameplay-engineer | every Crumb (§9), stats, `Kit.count`, match result |
+| `src/server/Game/Bots.luau`, `Blockout.luau` | gameplay-engineer | headless bots + sims; test grey box with the §8 anchors |
+| `src/server/Game/Ghosts.luau`, `Hazards.luau`, `Practice.luau`, `Monetization.luau` | gameplay-engineer | M2 |
+| `src/character/Animate.client.luau`, `Health.server.luau` | gameplay-engineer | empty overrides (exist) |
+| `src/shared/Config.luau`, `Rules.luau`, `Flight.luau`, `Cards.luau` | gameplay-engineer | numbers; PURE rules; PURE flight + Dash; PURE card data (§4, §7) |
+| `src/client/Main.client.luau` | gameplay-engineer | thin: pcall `Control.Start()`, then `View.Start()`, then `UI.Start()` |
+| `src/client/Control/*` (`init`, `Pilot`, `Cam`, `Input`, `Buttons`) | gameplay-engineer | flight controller, all cameras (pigeon, turret, spectate), input incl. **DASH** and turret aim/fire, FLAP/DASH/FIRE/ZOOM touch buttons (A1.7, Producer split) |
+| `store/products.json` (M2) | gameplay-engineer | passes/products |
+| `src/client/UI/*` | ui-engineer | HUD slots, Draft screen, Reveal/Recap banners, crosshair + cooldown ring, ability buttons 1-3 + STORM, chips, spectate bar, onboarding, Results |
+| `src/client/View/*` | ui-engineer | PigeonView (poses, scale, invis, shields), TurretView (dome/eyes from attrs), SnowballView, PoopView, Fx (poof, dash streak for others, splat overlay), Snowfall |
+| `src/shared/Content.luau` | game-designer | all text (card ids = §7 ids) |
+| `src/shared/Theme.luau`, `ImageIds.luau` | art-director | looks / uploaded images (M2) |
+| `src/shared/MeshIds.luau`, `src/shared/Models/*`, `assets/*` | world-builder | mesh ids; models (style list); generators |
+| `src/server/World/*` | world-builder | `World.Build()` idempotent (§8), Sky, Lobby (kit) |
+| `src/shared/AudioIds.luau`, `audio/*` | audio-composer | names → ids (M1 stub all 0) |
+| `tests/*.luau` | qa-playtester | headless suite (§10) |
 
-## 3. Shared pure modules (gameplay-engineer; required by server, client and bots)
-### 3.1 `Shared/Rules`
-```lua
-Rules.vaultNeed(n: number): number               -- clamp(5 + 3*(n-1), 5, 40)
-Rules.jamAt(n: number): number                   -- 5 / 6 / 7 / 8 at n < 9 / >= 9 / >= 13 / >= 17
-Rules.whiteCount(n): number  Rules.goldCount(n): number   -- clamp(3+n,4,10); 1 / 2 (n>=6) / 3 (n>=12)
-Rules.maxFeathers(n: number, humanTurret: boolean, loaf: boolean): number   -- 3, 4 lone (n<=2 vs human), +2 loaf
-Rules.nextWave(now: number, roundStart: number, minWait: number): number    -- first k*5 tick >= now + 3
-Rules.tier(elapsed: number, loafOut: boolean): "CADET" | "SERGEANT" | "ANGRY"
-Rules.restMult(n: number): number  Rules.fireRate(n: number): number         -- max(0.5, 1-0.06(n-1)); 8 / 10
-Rules.arc(a: CFrame, peak: Vector3, b: Vector3, t: number): (Vector3, Vector3)  -- catapult pos, vel at t in [0, 2]
-Rules.muzzle(pivot: CFrame, yaw: number, pitch: number): CFrame              -- barrel tip (Config.Turret.Muzzle offset)
-Rules.aimAngles(pivot: CFrame, dir: Vector3): (number, number)               -- yaw, pitch (clamped -10..85)
-Rules.turnToward(cur: number, want: number, maxDelta: number): number        -- wrapped angle step
-Rules.spread(dir: Vector3, deg: number, rng: Random): Vector3                -- uniform in a cone
-Rules.segSphere(p0: Vector3, p1: Vector3, c: Vector3, r: number): number?    -- first contact fraction 0..1
-Rules.lead(from: Vector3, pos: Vector3, vel: Vector3, speed: number, frac: number): Vector3   -- aim point
-Rules.heat(h: { heat: number, over: number, idle: number }, dt: number, shots: number, now: number) -> same
-Rules.inBox(cf: CFrame, size: Vector3, p: Vector3, pad: number): boolean
-Rules.pickTurret(c: { { id: number, turns: number, lastTurn: number, eligible: boolean } }, rng: Random): number?
-Rules.pickTarget(c: { { id: number, rank: number, dist: number, los: boolean, last: boolean } }): number?
-    -- rank: loaf 4 > gold 3 > card 2 > none 1; nearest within rank; skips `last` when another LOS target exists
-Rules.speedCap(carrying: string, boost: boolean): (number, number)          -- (horizontal, climb) caps for Guard
-```
-### 3.2 `Shared/Flight` (THE feel: client Pilot, bots and Guard use the same numbers)
-```lua
-export type Body = { pos: Vector3, vel: Vector3, grounded: boolean, heading: Vector3 }
-export type Input = { move: Vector3, flap: boolean, flapPressed: boolean }   -- move: world XZ, |move| <= 1
-export type Mods = { maxH: number, climb: number, sink: number, accelH: number }
-Flight.mods(carrying: "" | "white" | "gold" | "loaf", boost: boolean?): Mods   -- 42/37/28, +30/+28/+20, -16
-Flight.target(b: Body, i: Input, m: Mods, bounds: { min: Vector3, max: Vector3 }): Vector3
-    -- desired velocity: steer (turn <= 360°/s), no-stick drift 10 along heading, flapPressed → vy = max(vy, 18),
-    -- held → climb, else glide sink; ceiling Y 110 (vy <= 0 above); soft wall: +30 studs/s inward past the edge
-Flight.step(b: Body, i: Input, m: Mods, dt: number, bounds): Body
-    -- accel-limited velocity (80 h, 90 up, 45 down) toward target; integrates pos (bots only; ground y >= 0 →
-    -- grounded, waddle 16). The client feeds the returned vel into its LinearVelocity, physics moves the root.
-```
+## 3. The match state machine (`Match`; inside the kit's Playing phase)
+Kit Lobby (20 s, free-fly, Seat pick) → kit Playing = **10 x [Draft 10 → Reveal 3 → Countdown 3 → Crossing ≤ 30 →
+Recap 4]** → kit Results 10. All deadlines are `Clock` times checked in `Match.step`; nothing yields.
+| Phase | Enter | Leave when | On leave |
+|---|---|---|---|
+| `Draft` | `Draft.open(round)`: offers to every living pigeon + the turret (own `draft` event); pigeons in `nest` | `PhaseEndsAt` (10 s), or 1 s after everyone picked | auto-pick a random offered card for non-pickers (`autoPicked = true`) |
+| `Reveal` | `reveal` to all: `{ turret = id, flock = { [id]: count } }` | 3 s | - |
+| `Countdown` | refill per-round uses + shields (§7.3); siren | 3 s | `GateOpen = true`, `NestSafeUntil = now + 1` |
+| `Crossing` | `CrossEndsAt = now + 30`, `SweepAt = CrossEndsAt - 10`; turret fire unlocked | no living pigeon outside the Goal, or `CrossEndsAt` (Sweep: everyone not `crossed` → poof, cause `sweep`) | `GateOpen = false`, turret fire locked, snowballs/poops cleared |
+| `Recap` | `recap { crossed, poofed, round }`; survivors stay `crossed` | 4 s | wipe → `finish("wipe")`; round 10 → `finish("survived")`; else survivors → `Pigeons.toNest` (teleport), round + 1, `Draft` |
+- **Kit hooks:** `onStart(handles)` → `Match.begin` (fewer than 2 present → `finish("short")`); `onEnter(h, late)` →
+  `Match.join` (late: flies from the next Draft if that round ≤ 4, else `spectate`); `onEnd` → nothing;
+  `isOut(h)` → state is `out`/`spectate`; `onRoundEnd` (kit hook) → `Match.clear()` (the ONLY place state is reset, K1).
+- **Immediate ends (any phase):** turret leaves, or turret AFK (no aim *value* change for 15 s while ≥ 1 pigeon is
+  outside a nest) → `finish("turretLeft")` (living pigeons +25 and a Win; AFK turret no finish +10). Last pigeon leaves
+  → `finish("flockLeft")` (turret keeps pay, no wipe bonus, nobody wins). Last pigeon poofs mid-Crossing → Crossing
+  ends → Recap → `finish("wipe")`. `Rounds.timeLeft() <= 1` → `finish("survived")` if any pigeon alive, else `wipe`.
+- `Match.finish(reason)`: `Scoring.endLines(reason)` (finish +10, wipe +50, full flight +100, turretLeft +25), stats,
+  then `Rounds.endNow(reason)`. Idempotent (a second call is ignored).
+- **Robustness:** `Game.tick` runs Actors → Guard → Match → Turret → Snowballs → Pigeons → Scoring flush, each in a
+  pcall; an error counts `stats.errors`; 3 in one match → `finish("error")` (kit returns to lobby).
 
-## 4. Remotes (Kit `Net`, server-created in `ReplicatedStorage.Remotes`; all inbound need a loaded player)
+## 4. Pigeons, flight and DASH
+### 4.1 Character (`Character`; client-owned physics, server-validated)
+- `Game.Start` builds `StarterPlayer.StarterCharacter`: `HumanoidRootPart` (2.6³ invisible Block, the hitbox centre,
+  CustomPhysicalProperties friction 0), `Humanoid` (JumpPower 0, `RequiresNeck = false`, `BreakJointsOnDeath =
+  false`, NameDisplay Occluded), no limbs. `Look` = mesh clone (`ReplicatedStorage.Assets.Pigeon`) or
+  `Models.Pigeon.fallback(skin)`, welded, Massless, no collide/query/touch; re-dressed when `Status_Pigeon` flips.
+- **One controller everywhere (A1.3):** pigeons always fly with `PlatformStand = true`, `LinearVelocity` +
+  `AlignOrientation` on (lobby balcony, free-fly, match). "Grounded" = client raycast down (roofs too) → waddle.
+  The Humanoid never walks. Client on CharacterAdded: `SetStateEnabled(false)` for FallingDown, Ragdoll, GettingUp,
+  Climbing, Swimming, Seated. Server: `pcall(root.SetNetworkOwner, root, player)` after every un-anchor.
+- Collision groups (guarded by `IsCollisionGroupRegistered`): `Pigeons` (no pigeon-pigeon), `Solid` (world, cover),
+  `Look` (nothing). The turret's character: root anchored at `World.Tower.Cab`, Look hidden, role `turret`.
+- **Reset / death** (Humanoid.Died, CharacterRemoving mid-match) = poof, no turret credit; CharacterAdded → re-dress
+  and place by state (nest / spectate / lobby). Below Y -10 = poof (no credit).
+
+### 4.2 `Shared/Flight` (pure; Pilot, bots and Guard use the same numbers; GDD §5 values)
+```lua
+export type Body = { pos: Vector3, vel: Vector3, heading: Vector3, grounded: boolean, dashT: number, dashDir: Vector3 }
+export type Input = { move: Vector3, flap: boolean, flapPressed: boolean }    -- move: camera-relative world XZ, |move| <= 1
+export type Mods = { maxH: number, climb: number, sink: number, accelH: number, dashMult: number, dashTime: number }
+export type Zone = { kind: "free" | "sealed" | "pushOut" | "goal", center: Vector3, radius: number }
+Flight.mods(d: { speedMult: number, climbMult: number, slowMult: number? }): Mods  -- 42 x speed, +30 x climb, -16, x2.5, 0.3 s
+Flight.target(b: Body, i: Input, m: Mods, z: Zone, bounds: { min: Vector3, max: Vector3 }): Vector3
+  -- steer (turn ≤ 360°/s), no-stick drift 10, flapPressed → vy = max(vy, 18), held → climb else sink; ceiling Y 110;
+  -- soft field wall +30 inward; "sealed"/"goal" = soft sphere wall (stay inside); "pushOut" = +30 outward from center;
+  -- while dashT > 0: flat (vy 0), |v| = maxH x dashMult along dashDir; then eases to maxH over 0.2 s
+Flight.step(b: Body, i: Input, m: Mods, dt: number, z: Zone, bounds, groundY: number): Body   -- accel 80 h / 90 up / 45 down
+Flight.dash(b: Body, i: Input, m: Mods): Body          -- dashT = m.dashTime, dashDir = move or heading (flat unit)
+Flight.guardSpeed(m: Mods): number                     -- 3D cap used by Guard = sqrt(maxH² + climb²)
+```
+`Rules.dashUse(s: { charges: number, max: number, cooldown: number, nextAt: number }, now: number) -> (boolean, s)`:
+charges refill one per `cooldown` (3.0 s, from dash start), sequentially. Client and server run the same function.
+
+### 4.3 Client control (`Control/*`, gameplay-engineer)
+- **Pilot:** each RenderStepped reads `b.pos = root.Position`, `b.vel = root.AssemblyLinearVelocity` (physics is the
+  truth, never integrates its own pos), builds `Input`, calls `Flight.step`, feeds `vel` to `LinearVelocity`, faces
+  `AlignOrientation` along heading (pitch ±25° from vy, bank ±30° from turn). Zone from `PigeonState` + `MatchPhase`
+  (`nest` → sealed Start r 20; after `NestSafeUntil` → pushOut; `crossed` → goal). Rebinds on every CharacterAdded.
+  Any error → plain hover (vy 0), never a frozen bird (A1 watch-out c). `GameEvent snap {pos}` → reset body (pos, vel 0).
+  Exposes `Pilot.dashed: BindableEvent` (View plays the local streak/FOV kick instantly).
+- **Input:** WASD/thumbstick (ControlModule `GetMoveVector`, camera-relative), FLAP = Space / ButtonA / FLAP button
+  (hold tracked from the button's InputBegan to `UIS.InputEnded` of THAT InputObject, A1 step 2), DASH = Shift /
+  double-tap a direction within 0.25 s / RB / DASH button; abilities 1/2/3 (E = 1) / X Y LB → `Input.ability(slot)`.
+  Dash is predicted locally with `Rules.dashUse` from the replicated attrs, then fires `Dash(dir)`.
+  Turret: mouse locked + LMB, drag on the right 3/4 + tap-to-shoot (< 0.2 s, < 12 px; dir = muzzle → camera-ray hit),
+  RT/right stick (aim slowdown 40 % near pigeons), zoom RMB/LT/ZOOM (FOV 70 → 40). Sends `TurretAim` at a steady
+  15 Hz while seated (A1.5); muzzle puff, recoil and FOOMP fire locally on click (A1.6) via `Input.fired` event.
+- **Cam:** pigeon 14 behind, 5 up, 12° down, FOV 75, 0.25 s heading lag, right-drag orbit recentres 1.5 s, FOV +8
+  dash kick; turret 6 up / 10 behind `World.Tower.Pivot`, client-predicted aim, pitch -60..+80; spectate (◀ ▶).
+- **Buttons:** FLAP 128 px, DASH 104 px (cooldown wipe + charge pips from attrs), FIRE 128 px, ZOOM, as HudLayout
+  BR slots (styled from Theme). Ability buttons 1-3 and STORM are ui-engineer's and call `Input.ability(slot)`.
+
+### 4.4 States and checks (`Pigeons`, `Guard`)
+Player attr `PigeonState`: `free` (lobby / waiting, no threat) · `nest` (sealed in Start) · `fly` · `crossed` ·
+`out` (poofed: root anchored at `World.Spectate`, Look hidden, spectate cam) · `spectate` (late joiner) · `turret`.
+- **Nest seal:** in `nest` the server snaps a root farther than r 22 + 6 from the Start centre (after the teleport
+  grace). **Goal:** in Crossing, a `fly` root within r 22 + 2 of the Goal centre → `crossed` (§9 points, `CrossedRound`).
+- **Start safety:** pigeons inside the Start dome can't be hit and the dome stops snowballs until `NestSafeUntil`;
+  after it, the client pushes out at 30 studs/s and the Start dome no longer blocks.
+- **Guard (A1.2), 10 Hz, real players only, LOG-ONLY in M1** (`Config.Guard.Enforce = false`): token bucket per
+  player: `budget += guardSpeed(mods) x 1.5 x dt`, capped at 2 s of travel; spend the buffered displacement; a valid
+  `Dash` adds `105 x speedMult x 0.35`. Violation = budget < 0 on **2 consecutive checks** → `stats.guard += 1`
+  (+ snap only when Enforce). Every snap (Guard, seal, bounds, Recap teleport) = `PivotTo` + own `GameEvent snap {pos}`.
+  After any server teleport, Guard skips until the root is within 10 of the target or 1.5 s passed. Outside `Bounds`
+  + 25 → snap inside (always). Enforce flips after one live session with 0 false flags.
+
+## 5. Remotes (Kit `Net`, created by the server in `ReplicatedStorage.Remotes`; inbound need a loaded player)
 | Name | Dir | Args | Rate | Server validation |
 |---|---|---|---|---|
-| `TurretAim` | C→S unreliable | `dir vec3`, `firing bool`, `assist bool` | 22/s, burst 26 | sender is the current human turret; `|dir|` in 0.98..1.02 (else ignored); sets want yaw/pitch, `firing`, assist flag; refreshes turret AFK |
-| `Poop` | C→S event | none | 2/s, burst 3 | Playing, role pigeon, state `fly`, not loaf carrier, `RateLimit.cooldown(id, "poop", 3)`; spawns at the SERVER position |
-| `Active` | C→S event | none | 1/s, burst 2 | stamps `lastInput` (pigeon AFK 45 s; any real input on the client) |
-| `TurretOptOut` | C→S event | `on bool` | 1/s, burst 2 | sets the seat opt-out (server memory by UserId) |
-| `GameEvent` | S→C out | `kind str, data table?` | - | §4.1 |
-| `PelletBatch` | S→C out | `spawns { {id, o: Vector3, d: Vector3, t0} }, ends { {id, p: Vector3, hit: number?} }` | ≤ 1 per Heartbeat | only when non-empty |
-Sit Out / Play = kit `SitOut` / `Enter` actions. **No remote carries a position, pickup, delivery, hit, damage or point
-value**: pickups, deliveries, loaf grabs, home, splats and hits are all detected by the server from its own positions.
+| `TurretAim` | C→S unreliable | `dir vec3`, `assist bool` | 20/s, burst 24 | sender is the turret; `|dir|` 0.98..1.02; writes `TurretYaw/TurretPitch` (≤ 15 Hz, quantized 0.5°); AFK compares values |
+| `TurretFire` | C→S event | `dir vec3` | 6/s, burst 6 | turret; `MatchPhase == "Crossing"`; `now >= TurretReadyAt - 0.05`; unit dir; not during Storm (storm fires itself) |
+| `TurretAbility` | C→S event | `id enum {"SnowStorm"}` | 2/s, burst 2 | turret owns it, uses left this round, Crossing |
+| `Dash` | C→S event | `dir vec3` (flat; zero = heading) | 4/s, burst 4 | pigeon in `free`/`fly`/`crossed` (never `nest`/Countdown); `Rules.dashUse` with 0.15 s tolerance; ok → charge spent, `DashAt` attr, Guard budget, `stats.dashes`; else logged |
+| `PigeonAbility` | C→S event | `id enum {"PoopBomb","Invisibility"}` (M2: Decoy, Smoke, MindSwap) | 3/s, burst 3 | `fly`, owns the card, uses left; Poop: within 120 of `Tower.Pivot` + LOS raycast vs `Solid` |
+| `DraftPick` | C→S event | `id` | 2/s, burst 3 | `MatchPhase == "Draft"`, id in this player's offer, not picked yet |
+| `Snowballs` | S→C out (reliable) | `spawns { {id, o, d, speed, r, t0} }`, `ends { {id, p, kind} }` | ≤ 1/Heartbeat, non-empty only | kind `pigeon` / `shield` / `wall` / `dome` / `expire` |
+| `GameEvent` | S→C out | `kind str, data table?` | - | §5.1 |
+**No remote carries a position, hit, crossing or Crumb value**; the server detects all of them from its own state.
 
-### 4.1 GameEvent kinds (to one = own client; all = everyone)
-own: `points {n, key, pos?}`, `pickup {kind, saved}`, `deliver {kind, pts}`, `hint {id}`, `edge`, `turretNext`,
-`welcome {first}`, `dodged`, `hitYou`, `wave {at}`, `afk` · all: `poof {id, pos, by?}`, `ruffle {id}`, `drop {kind, pos}`,
-`poopDrop {id, p, v, t0}`, `poopEnd {id, p, splat}`, `splat {by}`, `jam`, `vaultOpen {malfunction}`, `loafGrab {name}`,
-`loafDrop {pos}`, `loafReturn`, `loafHome {name}`, `lostYou {id}`, `takeover`, `taunt {key}`, `roundResult` (§6.6).
+### 5.1 GameEvent kinds (own = to one player; all = everyone)
+own: `snap {pos}`, `knock {dir}` (client adds +8-stud shove impulse; the root is client-owned), `draft {round, endsAt,
+offer {ids}, stacks}`, `picked {id, auto}`, `points {n, key, pos?}`, `hint {id}`, `welcome {first}`, `youTurret`,
+`closeCall`, `splatYou` · all: `phase {name, round, endsAt}`, `reveal {turret, flock}`, `recap {round, crossed, poofed}`,
+`poof {id, pos, cause}`, `pop {id, pos}`, `crossed {id, first}`, `poopDrop {id, from, t0, eta}`, `splat {by}`,
+`radar`, `sweep`, `finalRound`, `matchEnd {reason, side, mvp, turret {name, poofs, pops}}`.
 
-## 5. Pigeons
-### 5.1 Character (option chosen: **a custom Humanoid StarterCharacter, client-owned physics, server-validated**)
-- `Game.Start` builds `StarterPlayer.StarterCharacter` before any player joins: `HumanoidRootPart` (2.6³ invisible Block,
-  CanCollide true, the hitbox centre), `Humanoid` (RigType R15, HipHeight `Config.Pigeon.HipHeight`, WalkSpeed 16,
-  JumpPower 0 so the Roblox jump button hides, `BreakJointsOnDeath false`, NameDisplay Occluded), no limbs.
-  `LoadCharacterAppearance = false`. `src/character` overrides `Animate`/`Health`.
-- **Dress:** `Actors.dress(h, char)` welds `Look` = clone of `ReplicatedStorage.Assets.Pigeon` (mesh, Status `mesh`) or
-  `Models.Pigeon.fallback(skin)`, pivot at `Config.Pigeon.LookOffset` from the root; all Look parts CanCollide/
-  CanQuery/CanTouch false, Massless. Re-dressed when `Status_Pigeon` flips, on skin equip (M2), hidden for the turret.
-- **Why:** the owner's client moves its own pigeon (zero input lag, the make-or-break feel), Roblox replicates and
-  interpolates it for free, the thumbstick + ControlModule still work, and the lobby waddle is a normal Humanoid. A
-  server-simulated body would add a full ping of lag to every flap. Cost: we must police speed (§5.2).
-- **Flight on the client (`client/Pilot`, ui-engineer):** in states `fly`: `Humanoid.PlatformStand = true`, a
-  `LinearVelocity` (Vector mode, MaxForce 1e6) on a root attachment fed `Flight.step(...).vel` every RenderStepped, an
-  `AlignOrientation` facing the heading (pitch ±25° from vy, bank ±30° from turn). On the ground (`grounded`) the
-  Humanoid walks; a FLAP press takes off. Input: ControlModule `GetMoveVector()` made camera-relative; FLAP = Space /
-  ButtonA / custom 128 px touch button (sinks the action); POOP = F / LMB / ButtonX / 96 px button. Others see poses
-  from the replicated velocity (vy > 4 = flap). Network owner = the player (re-set by the server after every un-anchor).
-- **Collision groups** (Game.Start, guarded by `IsCollisionGroupRegistered`): `Pigeons` (no pigeon-pigeon collision),
-  `Solid` (world), `Ghost` (Look parts, nothing). Pigeons collide with `Solid`: cover is physical.
+## 6. Turret and snowballs
+### 6.1 Seat (`Seat`, pure core `Rules.pickTurret`)
+At kit Lobby (and on every join/leave while in Lobby): candidates = queued, present, not flagged AFK last match.
+Order: fewest turret turns (server memory by UserId, survives rejoin) → longest since last turn → random; never the
+same player twice in a row if anyone else is eligible. `TurretNext` workspace attr (UserId; 0 = waiting) + own
+`youTurret`. At `onStart`: re-pick if the pick left; set `TurretPlayer`, `Role`, turns += 1.
 
-### 5.2 States, positions, guard (`Actors`, `Pigeons`, `Waves`)
-- Player attribute `PigeonState`: `lobby` (balcony) → `waiting` (root anchored at `Silo.Holding`, silo cam) → `launch`
-  (2.0 s arc) → `fly` → `poofed` (0.6 s FX, then `waiting`) · `turret` · `afk` (balcony, out of the round).
-- **Position source:** `Actors.pos(h)`/`vel(h)`: real = root `Position`/`AssemblyLinearVelocity`; fake = the virtual
-  `Flight.Body`. A 2 s ring buffer at 10 Hz (`{t, pos}`) feeds lead prediction and Guard.
-- **Launch:** at the wave tick the server PivotTos the root to `Silo.LaunchRing`, un-anchors, `SetNetworkOwner(player)`,
-  sets `LaunchAt`, `ProtectedUntil = LaunchAt + 2.5`, state `launch`. The client runs `Rules.arc(LaunchRing.CFrame,
-  ArcPeak.Position, ArcEnd.Position, t)` by CFrame (no input) then hands over to Pilot. Fakes follow the same arc.
-- **Guard (10 Hz, `fly` only, skipped 0.5 s after any server teleport):** horizontal displacement over the last 0.5 s ≤
-  `cap.h x 1.2 x 0.5 + 4`, rise ≤ `40 x 0.5 + 4` (`Rules.speedCap`); during `launch` within 15 studs of `Rules.arc`.
-  Violation → PivotTo the last good buffered position, zero velocity, `stats.guard += 1`. Outside `Bounds` + 25 →
-  snap inside; Y < -10 → poof (no credit); root inside a `Solid` part for > 1 s → lift above its bounding box + 3.
-- **Feathers:** attrs `Feathers`, `MaxFeathers` (`Rules.maxFeathers`, recomputed on join/leave/loaf); hit → -1,
-  `ruffle`; regen +1 per 2.5 s after 3 s without a hit. 0 → `Pigeons.poof(h, by?)`: card/loaf drop at the server position,
-  `poof` event, state `poofed` → `waiting` with `NextWaveAt = Rules.nextWave(...)`.
-- **Reset / death** (Humanoid.Died, CharacterRemoving in a round) = poof with no credit; CharacterAdded → dress, then
-  `waiting` (in round) or `lobby`. **AFK:** no `Active` for 45 s while in the round → `afk`, balcony, not counted in
-  need, no Minimum (K1 `qualifies`). A new `Active` puts them back through the next wave.
+### 6.2 `Turret` (one server object; workspace attrs replicate it)
+- Fire: on a valid `TurretFire(dir)` → volley of `Shots` snowballs `Rules.volley(dir, n, 6°)` (a flat V), origin
+  `Pivot + dir x Config.Turret.Barrel` (7), `TurretReadyAt = now + Cooldown`. Snow Storm: `StormUntil = now + secs`,
+  auto-fires along the last `TurretAim` dir every 0.25 s (no click spam). Radar Ping (if owned): `RadarPingAt` every
+  `RadarEvery` s during Crossing + `radar` event. Splatted (`TurretSplatUntil`) = view smear only; fire still works.
+- Fire is locked outside Crossing ("LOADING..."). Turret stats are the derived upgrade values (§7.3).
 
-### 5.3 Pellets (`Pellets`; option chosen: **server-owned projectiles, client-drawn**)
-- `Pellets.fire(origin, dir, opts { owner: "human"|"npc", assist: boolean, burst: number? })`: id, `t0 = Clock.now()`,
-  speed 240, life 1.15 s; queued in this frame's `PelletBatch.spawns`.
-- **Step (every tick, also at dt 0.25 in sims):** segment `p(tPrev) → p(tNow)`; first contact among (a) every pigeon in
-  `fly`/`launch` with `now >= ProtectedUntil`, sphere at `Actors.pos` with r = 2.2 + 0.8 (+1.0 if assist), via
-  `Rules.segSphere`; (b) one `workspace:Raycast` against `World.Solid`. Hit pigeon → `Pigeons.hit(h, "pellet")`,
-  `Scoring` turret points; wall/expiry → end. Ends go into `PelletBatch.ends`.
-- **Why it's cheap and fair:** ≤ 10 pellets/s, ≤ 12 alive, ~20 sphere tests + 1 ray each per tick (< 0.05 ms). The server
-  tests against its own replicated positions (no rewind needed: travel time dominates and the pigeon's server position
-  is ~half a ping behind its own view, which the +0.8 tolerance covers). Clients draw pellets from `o + d*240*(now-t0)`
-  with `GetServerTimeNow`, so every screen agrees and nobody can claim a hit.
+### 6.3 `Snowballs` (server-owned, client-drawn)
+- `Snowballs.spawn(o, d, opts { speed, r, splash, volley: number }) -> id`; life = `Config.Snowball.Range / speed`
+  (range 300). Stepped every Heartbeat (and at the sim dt): segment `p(tPrev) → p(tNow)`, first contact of:
+  (a) every hittable pigeon (`fly`; not invulnerable; not inside a safe Start dome) as a sphere at
+  **`Rules.lagPos(pos, vel, ownerLag)` = pos + vel x clamp(ownerLag, 0, 0.15)** (A1.4; `ownerLag` from
+  `player:GetNetworkPing()`, halved if `Config.Hit.PingIsRTT`; fakes 0), radius `Rules.hitRadius(scale, r, assist)`
+  = 2.2 x scale + r + 0.5 (+0.75 when the last `TurretAim.assist` was true) via `Rules.segSphere`;
+  (b) nest domes as math spheres (Goal always, Start until `NestSafeUntil`); (c) one `workspace:Raycast` vs
+  `World.Solid`; (d) `Bounds` exit / expiry. Splash (r > 0): every hittable pigeon within `splash` of the end point.
+- Hit → `Pigeons.hit(h, { by = turret, volley })`: shields > 0 → shield −1, `InvulnUntil = now + 0.5`, `knock`, pop
+  points; else Second Chance → respawn in Start + 2 s bubble; else **poof** (`out`). Two hits in one step: first pops,
+  second poofs (order = contact fraction). Close call: per snowball the min distance to each `fly` pigeon it did not
+  hit; ≤ 6 at its end → +1 (max 5/round). Volley with 2+ pigeon hits (or Storm hits within 0.3 s) → MULTI-HIT +5.
+- Clients (`View/SnowballView`, ui-engineer): draw from the muzzle and ease the time offset to the true
+  `GetServerTimeNow() - t0` over 0.15 s (A1.6); `ends` places the puff. Poop Bomb: server-timed homing lob
+  (`eta = dist / 80`, lands if LOS held at launch) → `TurretSplatUntil = max(cur, now + 1.5)`, +3, `splat`.
 
-## 6. Turret, NPC, objectives
-### 6.1 Seat (`Turret/Seat`)
-At `Phase → Lobby`: candidates = queued, present, not AFK, flown ≥ 1 round as a pigeon this server session, not opted
-out; only if ≥ 2 queued players. `Rules.pickTurret` (fewest turns by UserId → oldest last turn → random). workspace
-`TurretNext` (UserId, 0 = SNOWCONE) + own `turretNext`. Re-picked if they leave/opt out before the countdown ends. At
-`RoundStart`: still valid and ≥ 1 pigeon remains → human; else SNOWCONE. Turn counts live in server memory.
+## 7. Cards and upgrades as data (`Shared/Cards`, pure; `Game/Draft` applies them server-side)
+### 7.1 Definitions (ids = Content keys; M1 rows marked; values Config → `Cards.Defs`)
+```lua
+export type Def = { id: string, side: "pigeon" | "turret", rarity: 1 | 2 | 3 | 4, max: number, m: number,  -- m: 1 = M1, 2 = M2
+                    kind: "passive" | "ability" | "perMatch" }
+```
+| Pigeon id | R | max | Effect per stack (derived field) |
+|---|---|---|---|
+| `SpeedFeathers` | C | 5 | `speedMult` +0.12 (Dash scales) |
+| `FeatherShield` | C | 3 | `shieldsPerRound` +1 (small-flock free ones count) |
+| `PoopBomb` | C | 3 | `poopUses` +1 (ability) |
+| `DashPlus` | R | 5 | `dashMax` +1 up to 3, then `dashCooldown` −0.5 (to 1.5) |
+| `SmallerBird` | R | 3 | `scale` x0.8 (floor 0.5): hitbox and Look |
+| `Invisibility` | E | 3 | ability 1/round, `invisSecs` 5 + 2 per extra |
+| `SecondChance` | L | 2 | `secondChances` +1 per match |
+| Turret id | R | max | Effect per stack |
+| `FasterReload` | C | 6 | `cooldown` −0.2 (floor 0.8) |
+| `BiggerSnowball` | C | 4 | `radius` +0.375 (cap 3.0) |
+| `FasterShot` | C | 4 | `speed` +30 (cap 270) |
+| `SplashShot` | R | 4 | `splash` 5, +1.5 per extra (cap 9.5) |
+| `RadarPing` | R | 3 | `radarEvery` 6, −1.5 per extra (floor 3) |
+| `DoubleShot` | E | 3 | `shots` +1 (cap 4) |
+| `SnowStorm` | L | 3 | `stormSecs` 3, +1 per extra (cap 5), 1 use/round |
+M2 rows (BiggerFlap, DecoyPigeon, FlockUp, SmokeCloud, MindSwap; Piercing, Homing, NetShot, FreezeField) are added to
+the same table with `m = 2` and their fields; `Cards.pool(side, milestone)` filters by `m`.
 
-### 6.2 Turret core (`Turret/init`; one gun for both drivers)
-- workspace attrs: `TurretMode` ("npc"|"human"), `TurretPlayer` (UserId), `TurretYaw`, `TurretPitch` (20 Hz, on change),
-  `TurretHeat` (0-100, 10 Hz), `OverheatUntil`, `BlindUntil`, `JamUntil`, `WipedUntil`, `Splats`, `JamAt`, `TurretTier`.
-- Human: the character root is anchored inside `Tower.Cab` (Look hidden, state `turret`, never targetable, can't touch
-  pickups). Yaw ≤ 270°/s and pitch -10..85° toward the last `TurretAim.dir` (`Rules.turnToward`). Fire while `firing`
-  after 0.3 s spin-up at `Rules.fireRate(n)`, `Rules.spread(barrelDir, 1.0)`, from `Rules.muzzle`; heat +3.5/shot,
-  cool 45/s after 0.25 s idle, 100 → overheat 1.8 s. No fire while blind/jammed/overheated.
-- **Takeover:** turret player leaves, or no `TurretAim` change for 20 s → `TurretMode = "npc"` at the current tier,
-  `takeover` event; an AFK turret player becomes a pigeon at the next wave. Score kept.
-- **Camera (client `Cam`, ui-engineer):** Scriptable, 12 behind/above `Rules.muzzle` along the client's own predicted
-  aim (instant feel), FOV 70; mouse locked; touch = drag on the right 2/3 + FIRE; gamepad right stick + RT. Assist
-  (touch/gamepad): 4° sticky (drag x0.5), lead dot on the pigeon nearest the reticle within 10° (`Rules.lead`), and
-  `assist = true` (+1.0 hit radius server-side; a spoofed flag gains 1 stud, accepted risk).
+### 7.2 Roll and stacking (pure)
+```lua
+Cards.odds(side, s: number, flock: number): { number }    -- 60/28/10/2 + s x (-2, +1, +0.7, +0.3); M2 rows 5+: E/L x0.75 / x0.5
+Cards.offer(rng: Random, side, stacks: { [string]: number }, s: number, flock: number, n: number, milestone: number): { string }
+  -- n distinct ids: each slot `Rarity.roll`s a tier, picks a random eligible id (stack < max, not already offered);
+  -- none in that tier → next lower tier, then higher; fewer than n eligible overall → shorter offer (0 = skip draft)
+Cards.canPick(id, stacks): boolean    Cards.add(stacks, id): stacks    Cards.offerSize(side, flock): number  -- pigeon 4 if flock 1
+Cards.derive(side, stacks, flock): Derived    -- all §7.1 fields from base + stacks; M2: turret effect x1.25/x1.5 at 5+/10+
+Cards.startStacks(flock: number): stacks      -- { FeatherShield = 2 } (1 pigeon), 1 (2 pigeons), {} otherwise
+```
+`s` = rounds this pigeon has crossed (pigeons) or `round - 1` (turret). `flock` = pigeons at match start.
 
-### 6.3 SGT. SNOWCONE (`Turret/Snowcone`, 10 Hz brain + per-tick aim; Clock deadlines only)
-States (workspace `LaserState`, `LaserTarget` id, `LockEndsAt`): `scan` → `sweep` (0.3 s, turn at tier speed) →
-`lock` (0.5 s; tracks; LOS raycast muzzle → target every tick against `Solid`) → `burst` (n pellets at 10/s toward
-`Rules.lead(muzzle, pos, vel, 240, tierLead)` + tier spread) → `rest` (tier rest x `Rules.restMult(n)`). Target =
-`Rules.pickTarget` over `fly` pigeons with LOS, not protected. LOS lost in `lock` → `lostYou`, `dodged` +5, rest.
-A burst whose pellets all end with 0 hits → `dodged` +5 to its target. Blind/jam → stays in `rest`. Taunts every 8-12 s
-and on events (`taunt {key}`, keys from `Content.Taunts`). Lobby demo sweep is client-only (`TurretView`).
+### 7.3 Applying (`Draft`, server-side only)
+Stacks live in server memory per match (`Draft.stacks[h]`). After every pick: `Cards.derive` → player attrs
+(`SpeedMult`, `ClimbMult`, `Scale`, `DashMax`, `DashCooldown`, `ShieldsMax`, `PoopMax`, `InvisSecs`,
+`SecondChances`, `Cards` = JSON stacks) or workspace attrs for the turret (`TurretCooldown`, `BallRadius`,
+`BallSpeed`, `Splash`, `Shots`, `RadarEvery`, `StormSecs`, `TurretCards` JSON). At each Countdown: `Shields =
+ShieldsMax`, `PoopLeft = PoopMax`, `InvisLeft = 1 if owned`, `StormLeft = 1 if owned`. Every system reads only these
+derived values; no system knows card ids (except Draft and the ability remote enums).
 
-### 6.4 Cards (`Cards`)
-Pads `World.Pads.W1..W10`, `G1..G3`; pad attr `Card` = "" | "white" | "gold". Active counts `Rules.whiteCount/goldCount`
-(recomputed on join/leave); W1/W2 first at round start and on refill; refill 5 s / 12 s at a random empty pad. Pickup
-(10 Hz): a `fly`/`launch` pigeon within 7 (+3 tolerance) and not carrying → attr `Carrying`, `pickup`; drops live in
-`World.Drops` as invisible anchored Parts (attrs `Kind`, `ExpiresAt`), 8 s, "SAVED!" +5 on grab, fizzle → refill.
-Delivery: carrier inside `Rules.inBox(Vault.Slot, pad 3)` → `deliver`, `Vault.add(1|3)` (only while shut), points.
-
-### 6.5 Vault and Golden Loaf (`Vault`)
-workspace `VaultPoints`, `VaultNeed` (grows on join only in the first 60 s; shrinks on leave/AFK any time),
-`VaultOpen`, `Malfunction`, `LoafState` ("none"|"pedestal"|"carried"|"dropped"), `LoafCarrier`, `LoafPos`,
-`LoafReturnAt`. Points ≥ need → open; elapsed ≥ 100 s shut → malfunction open (loaf bonus x0.5). Loaf grab within 7 of
-`Vault.Pedestal` or the dropped loaf (dropper blocked 1 s) drops any card; carrier mods `Flight.mods("loaf")`, +2
-feathers, no poop. Fumble on poof/leave; 15 s untouched → pedestal + `loafReturn`. Loaf inside `Silo.Home` (r 22) →
-`Scoring.loafHome`, `Rounds.endNow("loaf")` from the tick (home beats the clock in the same step).
-
-### 6.6 Scoring and the round result (`Scoring`)
-`Scoring.award(h, key, n?)` → `Score.add` + `points` event; keys = `Config.Points` (§11 table 1:1; loaf carry +2/s
-accrued per tick). Stats (saved `data.game`): `cards`, `splats`, `turretPoofs`, `loavesHome`, `roundsPigeon`,
-`roundsTurret`, `bestHeist` (tenths), `hintsDone` (bool). `Kit.count` per stat (M2 consumers). `actions[h]` → K1
-`qualifies`. Round end (`onRoundEnd`): `roundResult { side = "pigeons"|"turret"|"none", reason, malfunction, mvp =
-{id, name, score} (top pigeon), turret = { name, hits, poofs }, seconds }`; K1 `won` = pigeons side on "loaf", the human
-turret on "timeout"; "empty" → nobody. `AnalyticsService` custom events: reason, seconds, n, vaultOpenAt.
-
-### 6.7 Poop (`Poop`)
-Dropping at the server position with `v = 0.5 x horizontal vel`, gravity 120; stepped like pellets. Contact with the
-sphere `Tower.Dome` (r 10) → splat: `BlindUntil = max(BlindUntil, now + 1.5)` (no extension if already blind), splat +25,
-`Splats += 1` unless `now < WipedUntil`; `Splats >= Rules.jamAt(n)` → `JamUntil = now + 4`, `WipedUntil = JamUntil + 6`,
-`Splats = 0`, JAM +50. Hit `Solid` or y ≤ 0 → `poopEnd {splat = false}` (client "MISS" puff).
-
-## 7. World and models (world-builder)
-### 7.1 Anchors (`World.Build()` → `workspace.World`, idempotent; ground y 0; runway Silo +Z → Vault -Z; style layout)
+## 8. World anchors (`World.Build()` → `workspace.World`, idempotent; world-builder; Blockout mirrors them)
+Field X -130..130, Z -290..290, ground Y 0, ceiling Y 110. **Start nest (0, 0, +260), Goal nest (0, 0, -260)**
+(style.md orientation; GDD §10 lists the signs the other way round: game-designer to sync §10).
 | Path | Kind | Notes | M |
 |---|---|---|---|
-| `World.Solid` | Folder | EVERY collidable world part (ground, cover, tower, vault, silo, fences) | M1 |
-| `World.Bounds` | Part (invisible, no collide/query/touch) | play box 420 x 120 x 520, bottom at y 0 | M1 |
-| `World.Silo.Holding` | Part (invisible) | hidden spot inside the silo for waiting roots | M1 |
-| `World.Silo.LaunchRing` / `ArcPeak` / `ArcEnd` | Parts (invisible) | arc start (LookVector = launch dir), peak, end (~y 55, z 120) | M1 |
-| `World.Silo.Home` | Part (invisible ball, Size 44) | the loaf delivery zone in the nest bowl | M1 |
-| `World.Silo.SiloCam` | Part (invisible) | camera CFrame while waiting | M1 |
-| `World.Pads.W1..W10`, `G1..G3` | Parts (invisible, 1³) | card centre points. **W1, W2 within 5 studs of `Rules.arc`** (QA test); G within 40-70 of the tower | M1 |
-| `World.Drops` | Folder | empty; the game fills it | M1 |
-| `World.Vault.Slot` | Part (invisible) | delivery box 20 x 14 x 10 at the slot ring (style y 23; see §12) | M1 |
-| `World.Vault.Pedestal` | Part | the loaf rest point (top centre) | M1 |
-| `World.Vault.Door`, `LockLights.L1..L12` | Model, Neon Balls | client-animated (door swing, lights by `VaultPoints/VaultNeed`) | M1 |
-| `World.Tower.Pivot` | Part (invisible) | dome centre; LookVector = rest forward; yaw/pitch pivot | M1 |
-| `World.Tower.Dome` | Part (invisible ball, Size 20) | the splat sphere | M1 |
+| `World.Solid` | Folder | EVERY collidable world part (ground, cover, fences, tower shaft/base; NOT the turret dome) | M1 |
+| `World.Bounds` | Part (invisible, no collide/query/touch) | Size 260 x 110 x 580, centre (0, 55, 0) | M1 |
+| `World.Nests.Start`, `World.Nests.Goal` | Part (invisible Ball, Size 44) | dome centre at ground level; radius = Size.X/2 | M1 |
+| `World.Nests.Start.Spawns` | Folder of 20 Parts | spawn points inside the dome (≥ 5 apart, y 4-8) for nest teleports | M1 |
+| `World.Nests.Start.Gate` | Model | the gate wall; client drops it on `GateOpen` | M1 |
+| `World.Tower.Pivot` | Part (invisible) | dome centre (style: y 40); snowball origin = Pivot + dir x 7; poop target sphere r 7 | M1 |
 | `World.Tower.Cab` | Part (invisible) | sealed spot for the turret player's root | M1 |
-| `World.Tower.Snowcone` | Model | nodes `Ring`, `Dome`, `Nose`, `Beret`, `Mount`, `Barrels`, `EyeL`, `EyeR` (mesh or fallback); client-posed | M1 |
-| `World.Lobby` (kit `KitLobby` at (0,30,300)), `World.Lobby.Balcony` | kit Model, Part | Spawn, PodiumAnchor; Balcony = AFK/late-join spot | M1 |
-| `World.Lobby.ShopStand`, `BoardWall.BoardFace`, booths | kit | | M2 |
-Muzzle: `Config.Turret.Muzzle = CFrame.new(0, -1.5, -9)` from `Pivot` after yaw/pitch (the Snowcone model must match).
-### 7.2 Models (`src/shared/Models`, names exact; style.md model list)
-`Models.Pigeon.build(src: Model?, skin?)` / `.fallback(skin?)` → Model, PrimaryPart `Body`, nodes `Body, Head, WingL,
-WingR, Tail, Bulb`, Motor6Ds `Head, WingL, WingR, Tail` (part0 Body) · `Models.Pigeon.pose(m, s: { flap: boolean, vy,
-speed, turn, carrying, idle, t })` (Motor6D.Transform, pure table, style "Poses") · `Models.Card.build(kind)` /
-`.carried(kind)` · `Models.Loaf.build(src?)` / `.fallback()` / `.beacon()` · `Models.Snowcone.build(src?)` / `.fallback()`
-/ `.laser(eye)` / `.jamShell()` · `Models.Vault.*`, `Silo.*`, `Tower`, `Cover.*`, `Scenery.*`, `Fence`, `Ground`, `Barn`
-(World only) · `Models.Fx.poof/poopDrop/pellet()`. Mesh and fallback use the same node names (`Assets.verify`).
+| `World.Tower.Turret` | Model | nodes `Ring, Dome, Nose, Beret, Mount, Barrels, EyeL, EyeR` (mesh or fallback); TurretView poses it | M1 |
+| `World.Spectate` | Part (invisible) | hidden spot for `out`/`spectate` roots | M1 |
+| `World.Lobby` (kit, (0, 30, 350)), `.Spawn`, `.PodiumAnchor`, `.Balcony` | kit | lobby free-fly starts here; NEXT TURRET board | M1 |
+| `World.Hazards`, `World.Practice` | Folders | searchlight/wind/shuffle points; practice rings + dummy | M2 |
+GDD's "muzzle Y 36" syncs to the Pivot anchor (the anchor wins; tests read it). Models: names exact per style.md.
 
-## 8. Replicated state and client (ui-engineer builds on these)
-**workspace:** kit `KitPhase`, `KitTimeLeft`, `KitPhaseEndsAt`, `KitRound`; game `RoundStartAt`, `WaveAt`, §6.2, §6.3,
-§6.5 attrs, `TurretNext`. **Pad parts:** `Card`. **Drops:** `Kind`, `ExpiresAt`. **Player (public):** `Role`
-("pigeon"|"turret"|""), `PigeonState`, `Feathers`, `MaxFeathers`, `Carrying` (""|"white"|"gold"|"loaf"), `LaunchAt`,
-`ProtectedUntil`, `NextWaveAt`, `PoopReadyAt`. Private data (owned items, stats, hints) via kit State only.
-Client modules: `Pilot` (flight, arc, edge push), `Cam` (pigeon 14/5/12°/FOV 75, 0.25 s heading lag, right-drag orbit
-recentres 1.5 s; silo cam; turret cam), `PigeonView` (poses, carried card/loaf, gold Highlight, overhead feathers),
-`TurretView` (dome/mount/barrels from attrs, eyes, laser + lock ring, splats, jam shell, lobby sweep), `TurretControls`,
-`PelletView`, `Pickups` (pads, drops with ring timer, loaf + beacon, vault lights/door), `Fx`, `Hud` + `HudSlots` (§13),
-`Onboarding` (§14; first join from `welcome.first`, hints once while `hintsDone` is false), `Snowfall`. Every module
-Start in a pcall (002 `App`). `Active` fires on any real input (≤ 1/s).
+## 9. Scoring and replicated state
+`Scoring.award(h, key, n?)` → `Score.add` + own `points` event; keys = `Config.Points` (GDD §9 1:1): `poof 10, pop 2,
+multi 5, wipe 50, cross 5 x R, first 5, closeCall 1 (≤ 5/round), splat 3, fullFlight 100, finish 10, turretFled 25`.
+Saved `data.game.stats = { crossings, fullFlights, turretPoofs, turretWipes, matches, dashes, splats }` (+ `Kit.count`).
+K1 `won`: `survived` → pigeons with `CrossedRound == 10`; `wipe` → the turret; `turretLeft` → living pigeons;
+else nobody. Finish +10 skips AFK (M1 proxy: a pigeon poofed by the Sweep, or the AFK turret).
+**workspace:** kit `KitPhase/KitTimeLeft/KitPhaseEndsAt/KitRound/KitWaiting`; game `MatchPhase` ("" | Draft | Reveal
+| Countdown | Crossing | Recap), `MatchRound`, `PhaseEndsAt`, `CrossEndsAt`, `SweepAt`, `GateOpen`, `NestSafeUntil`,
+`FlockStart`, `FlockAlive`, `FlockCrossed`, `TurretNext`, `TurretPlayer`, `TurretYaw`, `TurretPitch`, `TurretReadyAt`,
+`TurretSplatUntil`, `StormUntil`, `RadarPingAt`, §7.3 turret stats. **Player (public):** `Role`, `PigeonState`,
+`Shields`, `InvulnUntil`, `SecondChances`, `CrossedRound`, `DashCharges`, `DashNextAt`, `DashAt`, `InvisUntil`,
+`PoopLeft`, `InvisLeft`, §7.3 pigeon stats. Private data (owned items, stats, hints) via kit State only.
+Accepted risk: `InvisUntil` is public (the turret's client could ignore it); M1 accepts, the server still hit-tests.
 
-## 9. Test hooks (`Game.Test`; headless: tests require modules and call these; no server script runs)
+## 10. Test hooks (`Game.Test`; headless: tests require modules and call these; no server script runs)
 ```lua
-Game.Test.boot(seed: number?)   -- World.Build() (Blockout if World is missing) + Game.Start({ manual = true, seed })
-                                -- + Kit.Test.reset(); skips Assets (fallbacks); fake Clock
-Game.Test.add(name: string, opts: { role: ("pigeon" | "turret")?, pos: Vector3? }?): Handle   -- fake + virtual body
-Game.Test.remove(h)   toRound(): boolean   run(seconds: number, dt: number?)   events(h?): { any }   stats(): Stats
-Game.Test.place(h, pos: Vector3, vel: Vector3?)   pos(h): Vector3   state(h): { state: string, feathers: number,
-    maxFeathers: number, carrying: string, protectedUntil: number, nextWaveAt: number }
-Game.Test.fly(h, input: Flight.Input, seconds: number)   -- Flight.step on the virtual body at the run dt
-Game.Test.launch(h)   finishLaunch(h)                    -- force this wave / jump to the arc end
-Game.Test.hit(h, n: number?)   poof(h, cause: string?)   -- the real Pigeons paths
-Game.Test.poop(h): (boolean, string?)                    -- exact `Poop` remote path (Kit.Test.remote)
-Game.Test.setTurret(mode: "npc" | "human" | "aimer", h: Handle?)
-Game.Test.aim(h, dir: Vector3, firing: boolean, assist: boolean?): (boolean, string?)   -- exact `TurretAim` path
-Game.Test.fire(origin: Vector3, dir: Vector3, opts: { assist: boolean? }?): number      -- one pellet, returns id
-Game.Test.turret(): { mode: string, yaw: number, pitch: number, heat: number, overheatUntil: number, blindUntil: number,
-    jamUntil: number, wipedUntil: number, splats: number, jamAt: number, tier: string }
-Game.Test.snowcone(): { state: string, target: number?, lockEndsAt: number, bursts: number, zeroHit: number }
-Game.Test.cards(): { pads: { [string]: string }, drops: { { kind: string, pos: Vector3, expiresAt: number } } }
-Game.Test.vault(): { points: number, need: number, open: boolean, malfunction: boolean, openAt: number?,
-    loaf: { state: string, carrier: number?, pos: Vector3? } }
-Game.Test.seat(): number?                                 -- runs the lobby pick now; UserId or nil (SNOWCONE)
-Game.Test.bot(h, policy: "still" | "straight" | "juke" | "card" | "novice")
-Game.Test.simulateRound(names: { string }, seed: number, opts: { policy: string?, turret: ("npc" | "aimer")?,
-    maxSeconds: number?, dt: number? }?) : { reason: string, seconds: number, vaultOpenAt: number?, malfunction: boolean,
-    loafCarries: number, side: string, pigeons: { [string]: { score: number, delivered: number, poofs: number,
-    lives: { number }, dodges: number, splats: number, firstSlotAt: number? } }, turret: { hits: number, poofs: number,
-    bursts: number, zeroHitBursts: number } }
+Game.Test.boot(seed: number?)            -- World.Build() (Blockout if World missing) + Game.Start({ manual = true, seed })
+                                         -- + Kit.Test.reset(); fallbacks only; fake Clock
+Game.Test.add(name, opts: { pos: Vector3? }?): Handle    remove(h)    run(seconds, dt: number?)    events(h?): { any }
+Game.Test.startMatch(turret: Handle?): boolean           -- skip the kit lobby; forced or Seat pick
+Game.Test.skip(): string                 -- jump to the next MatchPhase, returns it
+Game.Test.match(): { phase: string, round: number, endsAt: number, alive: number, crossed: number, ended: string? }
+Game.Test.place(h, pos, vel: Vector3?)   pos(h): Vector3    fly(h, input: Flight.Input, seconds)
+Game.Test.state(h): { state: string, shields: number, invulnUntil: number, secondChances: number, crossedRound: number,
+    stacks: { [string]: number }, derived: Cards.Derived, dash: { charges: number, nextAt: number }, score: number }
+Game.Test.offer(h): { string }    pick(h, id): (boolean, string?)       -- exact `DraftPick` path
+Game.Test.give(h, id, n: number?)                                       -- add stacks + re-derive
+Game.Test.dash(h, dir): (boolean, string?)    ability(h, id): (boolean, string?)        -- exact remote paths
+Game.Test.aim(h, dir, assist: boolean?): boolean    fire(h, dir): (boolean, string?)     -- exact remote paths
+Game.Test.shoot(origin, dir, opts?): number    hit(h)    poof(h, cause: string?)
+Game.Test.turret(): { player: number?, readyAt: number, derived: Cards.Derived, splatUntil: number, stormUntil: number }
+Game.Test.seat(): number?                                               -- Seat pick now (UserId or nil)
+Game.Test.guard(h, displacement: Vector3, dt: number): number           -- feed Guard; returns budget
+Game.Test.bot(h, policy: "still" | "straight" | "route" | "even")    aimer(on: boolean, opts?)
+Game.Test.simulateMatch(names: { string }, seed: number, opts: { policy: string?, turret: ("aimer" | "none")?,
+    maxSeconds: number?, dt: number? }?): { reason: string, rounds: number, seconds: number, side: string,
+    pigeons: { [string]: { score: number, crossed: number, outRound: number?, cards: { string } } },
+    turret: { shots: number, hits: number, poofs: number, pops: number, cards: { string } } }
+Game.Test.stats(): { guard: number, snaps: number, errors: number, dashes: number }
 ```
-**Bots (`Game/Bots`, virtual bodies via `Flight.step`, seeded):** `straight` (straight line at y 50 in the open),
-`juke` (reverses lateral direction within 0.3 s of `LockEndsAt - 0.5`), `card` (nearest card → slot at y ≥ 35, poops
-when within 15 of the dome horizontally), `novice` (card bot + 0.6 s reaction, 25 % wrong steers, flaps in bursts: the
-core-gate stand-in), `still`. Turret `aimer`: nearest LOS target, 150 ms reaction, 70 % lead, spread 1.0°, real
-`TurretAim` path. Sims at dt 0.25, ≤ 10 seeds per file, `--per-file --jobs 3`.
-**M1 must-pass:** every Rules formula (need, jam, counts, feathers, nextWave 3-8 s, tiers, restMult); Flight numbers
-(ground → y 40 < 2 s holding flap; glide -16; caps 42/37/28; drift 10; ceiling 110; edge push); arc passes W1/W2 ≤ 5;
-wave wait 3-8 s and protection 2.5 s (pellets pass through); pickup radius, one card each, first touch wins, drop 8 s +
-SAVED +5, fizzle refill; delivery adds 1/3 and points; need grows ≤ 60 s only, shrinks on leave; open at need;
-malfunction at 100 s with x0.5; loaf grab/fumble/1 s dropper block/15 s return/home ends the round "loaf"; timeout →
-turret side; pellet hit -1 feather, 3 → poof, card drops at the server position; heat/overheat 1.8 s; blind 1.5 s no
-fire; 5th splat jams 4 s, wiped 6 s doesn't count; Poop cooldown 3 s and refusals (not flying, loaf carrier, bad args);
-TurretAim refusals (not the turret, non-unit, NaN, > 22/s); seat pick order, re-pick on leave, takeover on leave/AFK 20 s;
-Guard snaps a 2x-speed mover; AFK 45 s → out, need shrinks, no Minimum; K1/K2 payouts (winning side +25, cap 400);
-`HudLayout.check(HudSlots)` empty; GDD §3 bands as regression alarms (pigeon win 45-60 % vs NPC, vault median 60-90 s,
-malfunction ≤ 25 %, life 15-30 s, juke ≥ 60 % zero-hit bursts, straight poofed within 2 bursts ≥ 85 %, novice first
-slot ≤ 30 s ≥ 80 %).
+**Bots** (`Game/Bots`, virtual bodies via `Flight.step`, seeded): `straight` (centre line, y 20), `route` (lane +
+cover hops, no dash), `even` (route + 50 % turn/dash 0.25 s after a shot within 120); turret `aimer` (150 ms
+reaction, 80 % lead, ±1.5° noise, nearest exposed pigeon, real `TurretFire` path). Sims dt 0.25, ≤ 10 seeds per file.
+**M1 must-pass:** Flight numbers (ground → y 40 < 2 s; glide −16; cap 42 x mult; drift 10; ceiling; edge; sealed and
+goal spheres; push-out); Dash (31.5 ± 2 studs, flat, cooldown 3.0, charges, refused in nest/Countdown); dashUse;
+phase timings 10/3/3/30/4 and early ends (all picked +1 s, all crossed); Sweep poofs at 0; wipe/survived/turretLeft/
+flockLeft/short reasons + payouts + K1 wins; late join ≤ R4 only; Seat order + never twice; TurretFire refusals
+(not turret, not Crossing, early, non-unit, NaN); lag-forwarded hit vs a juke (behind-pass misses); shields, invuln,
+Second Chance, poof; domes stop snowballs; close call cap; multi-hit; Cards (odds sum 100 every s, offers distinct,
+caps never exceeded, derive values, small-flock stacks, 4-card lone offer); Guard: a 2x-speed mover flags, a 300 ms
+burst-replicated normal flight doesn't; `HudLayout.check` empty; one no-softlock `simulateMatch` per flock 1 / 3.
+Band sims (wipe 40-50 %, duel 25-33 %) run after the first playable upload (A1 cut list).
 
-## 10. Project file and character
-`default.project.json` (done): name `BirdBrainHeist`; `src/shared` → `ReplicatedStorage.Shared`, `../../lib` →
-`ReplicatedStorage.Lib`, `src/server` → `ServerScriptService.Server`, `src/client` → `StarterPlayerScripts.Client`,
-`src/character` → `StarterCharacterScripts`; Lighting Future; Workspace StreamingEnabled false; Players
-`CharacterAutoLoads`, `RespawnTime 2`; StarterPlayer `LoadCharacterAppearance false`, `CharacterWalkSpeed 16`,
-`CharacterUseJumpPower true`, `CharacterJumpPower 0` (FLAP replaces jump), `AutoJumpEnabled false`,
-`EnableMouseLockOption false`. MaxPlayers 20 = slot setting (Producer).
+## 11. Project file (`default.project.json`)
+Name `DontShootThePigeons`; `src/shared` → `ReplicatedStorage.Shared`, `../../lib` → `ReplicatedStorage.Lib`,
+`src/server` → `ServerScriptService.Server`, `src/client` → `StarterPlayerScripts.Client`, `src/character` →
+`StarterCharacterScripts`; Lighting Future; StreamingEnabled false; `CharacterAutoLoads`, `RespawnTime 2`;
+StarterPlayer `LoadCharacterAppearance false`, `CharacterJumpPower 0` (FLAP replaces jump; the phone check confirms
+the default Jump button is gone), `AutoJumpEnabled false`, `EnableMouseLockOption false`. MaxPlayers 20 (slot).
 
-## 11. Edge cases and robustness
-Every wait is a Clock deadline checked in a step function; nothing in gameplay yields. `Game.tick` runs systems in
-order Actors → Waves → Turret/Snowcone → Pellets → Poop → Pigeons (regen) → Cards → Vault → Scoring flush, each in a
-pcall (an error counts in `stats.errors`; 3 in a round → `Rounds.endNow("error")`; kit returns to the lobby). Round
-end/start clears pellets, poops, drops, carry attrs, loaf, splats, heat; every pigeon → `lobby` at the balcony spawn.
-Solo: pigeon vs SNOWCONE, need 5. 2 players: human turret vs a lone pigeon (4 feathers). All pigeons leave → "empty".
-Join after 120 s → balcony with the next-round countdown. Simultaneous pickups: the first in tick order wins.
+## 12. M1 / M2 and build order
+**M1 (4A):** lobby free-fly + 2-player start + Seat, flight + DASH, the 5-phase round, snowball + shields + poof,
+10-round match and every end reason, the 7 + 7 draft with Reveal, small-flock rule (flock 1 / 2 / 3-4 rows), Crumbs
++ Results + Podium, spectate when out. **M2 (4B):** full card lists, Ghosts, hazards, practice course, rows 5+, shop
+(K3), boards, daily, milestones, Robux/Offers/Events, invites, audio, polish.
+**Build order** (each step ends with green tests or a Saved upload):
+1. **Pure core:** Config, Rules, Flight (+ Dash), Cards with tests; K1 + K2 with the full kitdemo suite.
+   *Check:* luau_test green; 002, 003, kitdemo build.
+2. **Flyable Saved build (v1):** StarterCharacter + collision groups, Blockout if World isn't ready, `free` state
+   everywhere (no match yet), Guard log-only + `snap`, server `Dash`; client Main + Control (Pilot, Cam, Input,
+   FLAP/DASH buttons), PigeonView fallback (ui-engineer) or the bare Look. *Check:* publish `--saved`; Producer runs
+   a **2-min live flight check** (desktop + phone): takeoff, climb, glide, turn, DASH, wall scrape, ceiling, edge.
+3. **Match skeleton (Saved v2):** KitConfig, Seat, Match phases, nests/gate/seal/goal/Sweep/Recap teleports,
+   Scoring + end reasons, spectate; ui-engineer's phase HUD. *Check:* timing/end/late-join tests, no-softlock sim.
+4. **Turret + snowballs (Saved v3):** Turret, Snowballs, hit/shield/poof, turret Cam + aim input, SnowballView.
+   *Check:* refusal + hit-fairness tests; **2-account live check** of aiming, dodging and the crosshair warning.
+5. **Draft (Saved v4):** Cards + Draft + effects + Poop/Invis/Storm/Radar + small-flock + Reveal; ui-engineer's Draft
+   screen and ability buttons. *Check:* card tests; a full 2-account match.
+6. **Bots, sims, Guard enforce** (if the step 2-5 logs show 0 false flags), mesh swap → core gate (4A).
 
-## 12. M1 / M2 split (= Producer decision) and notes
-**M1 (4A):** Game init/KitConfig/Ctx/Assets/Actors/Waves/Pigeons/Cards/Vault/Turret (+Seat, Snowcone)/Pellets/Poop/
-Scoring/Bots/Blockout; Rules, Flight, Config; kit fixes K1, K2; Kit Rounds, Score, Currency, Podium, NextGoal, Net,
-Announce; World (all §7.1 M1 anchors, base, cover, silo, vault, tower, kit lobby) with the 4 hero meshes + fallbacks;
-client Pilot, Cam, PigeonView, TurretView, TurretControls (assist), PelletView, Pickups, Fx, Hud (§13), Onboarding
-(§14), Snowfall; AudioIds stub. **Out of M1:** bump-steal, crown, streak/chains, demo/decoy pigeons, weapon roulette.
-**M2 (4B):** weapon rotation (Flak, Net), Rocket Pigeon, bump-steal + MVP crown, poof chains, decoys + lobby demo
-pigeons, Shop (K3) + Collection, Boards, Daily, Milestones, Social, Invites, Robux/Offers/Events + booths, audio, polish.
-**Build order (tests at each step):** (1) Rules/Flight/Config + K1/K2 · (2) Actors + Waves + Pigeons on fakes · (3)
-Cards + Vault + Loaf · (4) Pellets + Turret human path · (5) Snowcone · (6) Poop/jam · (7) Scoring + bots + sims ·
-(8) StarterCharacter + Assets on a real server.
-**Notes for others:**
-- GDD §7 puts the vault slot at Y 40; style.md puts the door centre and slot ring at y 23. The `Vault.Slot` anchor wins
-  (style y 23): lower is only easier for the < 2 s rule. (game-designer / world-builder: keep sheet and style in sync.)
-- GDD §5 "Roblox Jump button 1.3x" is implemented as the style.md custom 128 px FLAP button (JumpPower 0 hides the
-  default one; the pigeon takes off from the ground with FLAP).
-- Pigeon AFK needs real input, so a tiny `Active` remote exists (the server can't tell drifting from steering).
+## 13. Notes and design issues
+- GDD §10 nest Z signs and "muzzle Y 36" vs style.md: the §8 anchors win (game-designer: sync §10 and sheet).
+- Snow Storm auto-fires along the aim every 0.25 s instead of needing clicks (same rate as written; phone-friendly).
+- Pigeon AFK has no input remote in M1 (A1 cut): "AFK" = poofed by the Sweep. Good enough for finish +10 and the seat skip.
+- The lobby uses the same flight controller (no Humanoid walking anywhere): it removes the walk/fly switch A1.3
+  warns about and gives the lone waiting player free-fly for free.

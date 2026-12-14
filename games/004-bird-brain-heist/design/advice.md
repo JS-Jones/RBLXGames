@@ -92,3 +92,6 @@ must fall back to a plain hover (vy = 0), never a frozen pigeon.
 
 Lessons: A client-owned mover's server check must be a burst-tolerant distance budget plus a client reset event,
 never a short-window speed snap. Order the core build so the untestable-headless part (feel) is uploaded first.
+
+## #2 v3 contract (2026-12-14): no separate advisor review
+The v3 contract keeps the architecture advisor #1 reviewed (flight, Guard, shots, kit fixes) and only swaps the rules layer. Producer skipped a 2nd plan review to reach a flyable build fast; the advisor reviews at the M1 gate.

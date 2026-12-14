@@ -1,8 +1,8 @@
 {
-  "phase": "preproduction",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-14T15:39Z",
+  "updated": "2026-12-14T15:54Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "RESTARTED on owner redesign v3 'Don't Shoot the Pigeons!' (design/redesign-v3.md). Redo GDD/sheet/Content + style; finish pigeon + turret meshes and show the owner.",
-  "next": "Then the engineer revises contract (keep advisor #1 fixes), then flyable Saved build"
+  "now": "v3 contract done (365 lines). Pigeon mesh approved by owner; turret mesh being redesigned as a military unit.",
+  "next": "Engineer: build steps 1-2 (kit K1/K2, Flight, flyable Saved build). Then world + HUD/draft in parallel."
 }
