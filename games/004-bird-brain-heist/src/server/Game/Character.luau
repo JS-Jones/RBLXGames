@@ -137,6 +137,7 @@ local function primitive(): Model
 		deco(head, prim(m, "Pupil", Enum.PartType.Ball, Vector3.new(0.28, 0.28, 0.28), Vector3.new(0.72 * sx, 3.78, -2.45), P.Pupil))
 		deco(body, prim(m, "Foot", Enum.PartType.Block, Vector3.new(0.4, 0.3, 0.8), Vector3.new(0.6 * sx, 0.15, -0.2), P.Feet))
 	end
+	m.WorldPivot = CFrame.new()
 	return m
 end
 
@@ -198,9 +199,8 @@ function Character.dress(char: Model)
 		return
 	end
 	-- model space -> rig: the Look's feet sit LookDrop below the root centre
-	local bodyModel = body.CFrame
 	m:PivotTo(CFrame.new())
-	bodyModel = body.CFrame
+	local bodyModel = body.CFrame
 	local rootModel = CFrame.new(0, Config.Flight.LookDrop, 0) -- the root centre in model space
 	motor("Body", root, body, rootModel, rootModel, bodyModel).Name = "RootJoint"
 	for node, pivot in Character.Joints do

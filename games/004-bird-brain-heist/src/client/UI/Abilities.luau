@@ -3,8 +3,9 @@
 	Abilities: the card ability buttons (style.md "Buttons"; contract §4.3). HudSlots "Abilities" (pigeon, up to 3
 	80 px round buttons: white face, KeyCyan stroke, the card icon, uses left as a magenta badge, key hint 1/2/3) and
 	"StormBtn" (turret, BARRAGE: LaserRed, uses left). Buttons only send intents:
-	  pigeon: Control.Input.ability(slot) when Control/Input has it, else the `PigeonAbility(id)` remote
-	  turret: Control.Input.storm() when present, else the `TurretAbility(id)` remote
+	  Control/Input.ability(slot) (keys 1/2/3, E = 1, X/Y/LB, and these buttons) fires Input.abilityRequested; this
+	  module listens and sends `PigeonAbility(id)` (pigeon) or `TurretAbility("Barrage")` (turret, slot 1). Without
+	  Control/Input the buttons send the remote directly.
 	Slot order = HudMath.abilities (PoopBomb, Invisibility): Control/Input maps keys 1/2/3 with the same function.
 	"INVISIBLE 4" counts down over the buttons while InvisUntil > now.
 	Abilities.Start()   Abilities.ids(): { string }   (the ability id per slot right now)
@@ -57,26 +58,62 @@ local function stormId(): string
 	return "Barrage"
 end
 
-local function usePigeon(slot: number, id: string)
+local function fireAbility(slot: number)
+	if Ctx.isTurret() then
+		if slot == 1 and Ctx.phase() == "Crossing" then
+			Ctx.fire("TurretAbility", stormId())
+		end
+		return
+	end
+	local a = HudMath.abilities(attrs())[slot]
+	if a and a.left > 0 and Ctx.state() == "fly" then
+		Ctx.fire("PigeonAbility", a.id)
+	end
+end
+
+-- one path for keys and buttons: Control/Input.ability(slot) fires Input.abilityRequested, which this module turns
+-- into the remote; without Control/Input the button fires the remote itself
+local wired = false
+local function usePigeon(slot: number, _id: string)
 	local Input = Ctx.control("Input")
-	if Input and type(Input.ability) == "function" then
+	if wired and Input and type(Input.ability) == "function" then
 		local ok = pcall(Input.ability, slot)
 		if ok then
 			return
 		end
 	end
-	Ctx.fire("PigeonAbility", id)
+	fireAbility(slot)
 end
 
 local function useStorm()
 	local Input = Ctx.control("Input")
-	if Input and type(Input.storm) == "function" then
-		local ok = pcall(Input.storm)
+	if wired and Input and type(Input.ability) == "function" then
+		local ok = pcall(Input.ability, 1)
 		if ok then
 			return
 		end
 	end
-	Ctx.fire("TurretAbility", stormId())
+	fireAbility(1)
+end
+
+local function wireInput()
+	task.spawn(function()
+		for _ = 1, 20 do
+			local Input = Ctx.control("Input")
+			local ev = Input and Input.abilityRequested
+			if ev and typeof(ev) == "Instance" and ev:IsA("BindableEvent") then
+				ev.Event:Connect(function(slot: any)
+					local n = tonumber(slot)
+					if n then
+						fireAbility(n)
+					end
+				end)
+				wired = true
+				return
+			end
+			task.wait(6)
+		end
+	end)
 end
 
 local function roundButton(parent: Instance, color: Color3, stroke: Color3, props: Map?): TextButton
@@ -115,6 +152,7 @@ end
 function Abilities.Start()
 	local KitUI = Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI")
 	HudLayout = require(KitUI:WaitForChild("HudLayout")) :: any
+	wireInput()
 	local screen = Style.screen("DSPAbilities", 7, false)
 
 	-- pigeon row --------------------------------------------------------------------------------------------------------

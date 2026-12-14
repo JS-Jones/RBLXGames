@@ -164,8 +164,8 @@ local function wingTips(root: BasePart, look: Instance?): (Attachment, Attachmen
 		local a = if look then look:FindFirstChild(name, true) else nil
 		return if a and a:IsA("Attachment") then a else nil
 	end
-	local l = find("WingTipL") or find("TipL")
-	local r = find("WingTipR") or find("TipR")
+	local l = find("TipL0") or find("WingTipL")
+	local r = find("TipR0") or find("WingTipR")
 	local half = (Theme.Pigeon.Wingspan or 7.2) / 2
 	if not l then
 		local a = root:FindFirstChild("DSPTipL") :: Attachment?
@@ -274,9 +274,49 @@ function Fx.dash(character: Model?, isLocal: boolean)
 	end
 	local D = F.Dash
 	local secs = (Ctx.cfg("Dash.Time", 0.3) :: number) + D.TrailExtra
-	local l, r = wingTips(root, character:FindFirstChild("Look"))
-	streak(l, secs)
-	streak(r, secs)
+	local look = character:FindFirstChild("Look")
+	-- the model's own glide trails (Models.Pigeon "GlideL" / "GlideR") turn into the KeyCyan -> white streak
+	local glides: { Trail } = {}
+	if look then
+		for _, n in { "GlideL", "GlideR" } do
+			local t = look:FindFirstChild(n, true)
+			if t and t:IsA("Trail") then
+				table.insert(glides, t)
+			end
+		end
+	end
+	if #glides > 0 then
+		for _, t in glides do
+			local old = { color = t.Color, life = t.Lifetime, light = t.LightEmission, tr = t.Transparency, ws = t.WidthScale }
+			local tok = (tonumber(t:GetAttribute("DSPDashTok")) or 0) + 1
+			t:SetAttribute("DSPDashTok", tok)
+			if t:GetAttribute("DSPHome") == nil then
+				t:SetAttribute("DSPHome", true)
+				t:SetAttribute("DSPLife", old.life)
+				t:SetAttribute("DSPLight", old.light)
+			end
+			t.Color = ColorSequence.new(D.TrailStart, D.TrailEnd)
+			t.Lifetime = D.TrailLifetime
+			t.LightEmission = D.TrailLightEmission
+			t.Transparency = NumberSequence.new(0.05, 1)
+			t.WidthScale = NumberSequence.new(1, 0)
+			task.delay(secs, function()
+				if t:GetAttribute("DSPDashTok") ~= tok then
+					return
+				end
+				local G = Theme.Pigeon.GlideTrail
+				t.Color = ColorSequence.new(G.Color)
+				t.Lifetime = tonumber(t:GetAttribute("DSPLife")) or G.Lifetime
+				t.LightEmission = tonumber(t:GetAttribute("DSPLight")) or 0
+				t.Transparency = NumberSequence.new(G.Transparency, 1)
+				t.WidthScale = old.ws
+			end)
+		end
+	else
+		local l, r = wingTips(root, look)
+		streak(l, secs)
+		streak(r, secs)
+	end
 	local back = -root.CFrame.LookVector
 	Fx.feathers(root.Position + back * 1.5, D.FeatherBurst, D.FeatherColors, 4, back * 1.2)
 	if isLocal then

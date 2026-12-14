@@ -308,7 +308,7 @@ local function buildStatus(screen: ScreenGui): () -> ()
 			text = HudMath.lobbyText(Content, {
 				waiting = Ctx.wattr("KitWaiting") == true,
 				players = #Players:GetPlayers(),
-				min = Ctx.cfg("Match.MinPlayers", 2),
+				min = Ctx.cfg("Rounds.minPlayers", 2),
 				nextId = nextId,
 				myId = Ctx.player.UserId,
 				nextName = np and Ctx.Format.name(np.DisplayName, 12),

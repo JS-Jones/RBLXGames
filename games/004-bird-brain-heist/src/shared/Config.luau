@@ -107,7 +107,7 @@ Config.Guard = {
 -- The turret and its paint shell (GDD §6; base NEVER scales with server size)
 Config.Turret = {
 	Cooldown = 2.0,
-	Barrel = 7,
+	Barrel = 17, -- muzzle distance from World.Tower.Pivot (Models.Turret Muzzle)
 	FireSlack = 0.05,
 	AimHz = 15,
 	AimQuant = 0.5, -- deg

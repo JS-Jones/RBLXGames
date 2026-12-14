@@ -8,6 +8,9 @@
 	Ctx.wattr(key, value)              a workspace attribute
 	Ctx.stats                          { guard, snaps, errors, dashes }   Ctx.resetStats()
 	Ctx.anchors                        resolved world anchors (see Game.resolveAnchors)
+	Ctx.M                              the running match { active, phase, round, turret, safeUntil, flock, ended }
+	Ctx.S                              late-bound systems (Pigeons, Turret, Shells, Scoring, Match, Draft)
+	Ctx.handles(): { Handle }          present handles      Ctx.solidParams(): RaycastParams (World.Solid only)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -29,9 +32,47 @@ Ctx.anchors = {
 	solid = nil :: Instance?,
 }
 Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0 }
+-- the running match (Match owns it; other systems only read): phase "" = no match
+Ctx.M = {
+	active = false,
+	phase = "",
+	round = 0,
+	turret = nil :: any,
+	safeUntil = 0,
+	flock = 0,
+	ended = nil :: string?,
+}
+Ctx.S = {} :: { [string]: any } -- late-bound systems (avoid require cycles): Pigeons, Turret, Shells, Scoring, Match
 
 function Ctx.resetStats()
 	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0 }
+-- the running match (Match owns it; other systems only read): phase "" = no match
+Ctx.M = {
+	active = false,
+	phase = "",
+	round = 0,
+	turret = nil :: any,
+	safeUntil = 0,
+	flock = 0,
+	ended = nil :: string?,
+}
+Ctx.S = {} :: { [string]: any } -- late-bound systems (avoid require cycles): Pigeons, Turret, Shells, Scoring, Match
+end
+
+function Ctx.handles(): { any }
+	return Kit.Handles.all()
+end
+
+local solidParams: RaycastParams? = nil
+function Ctx.solidParams(): RaycastParams
+	local rp = solidParams
+	if not rp then
+		rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = if Ctx.anchors.solid then { Ctx.anchors.solid :: Instance } else {}
+		solidParams = rp
+	end
+	return rp :: RaycastParams
 end
 
 function Ctx.now(): number

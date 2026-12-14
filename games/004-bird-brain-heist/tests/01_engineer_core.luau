@@ -184,7 +184,9 @@ test("character: the Look dresses a rig with node joints (fallback)", function()
 	expect(look ~= nil, "no Look")
 	for _, n in { "Body", "Head", "WingL", "WingR", "Tail" } do
 		local p = look:FindFirstChild(n)
-		expect(p ~= nil and p:FindFirstChild(n) ~= nil and p:FindFirstChild(n):IsA("Motor6D"), "joint " .. n)
+		local jn = if n == "Body" then "RootJoint" else n
+		local j = look.Body:FindFirstChild(jn)
+		expect(p ~= nil and j ~= nil and j:IsA("Motor6D"), "joint " .. n)
 		expect(p.CanCollide == false and p.Massless, "look part physics " .. n)
 	end
 	local feet = (look :: any).Body.Position.Y - 1.671
