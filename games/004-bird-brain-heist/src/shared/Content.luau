@@ -9,7 +9,7 @@
 	TONE: comedy, family friendly. Pigeons POOF into feathers, get bonked, splatted, swept. Never "kill", "die",
 	"shoot dead" or anything gory. The turret is a grumpy cartoon sergeant, never cruel.
 	Tags: (M2) = only used by the full build; harmless to keep in M1.
-	The heist strings (keycards, vault, loaf, SGT. SNOWCONE) were removed in v3.
+	The heist strings (keycards, vault, loaf, the old NPC turret) were removed in v3.
 ]]
 
 local Content = {}
@@ -308,7 +308,7 @@ Content.Hud = {
 -- BIG BRAIN, the flock boss (barn balcony speech bubble + round lines).
 Content.BigBrain = {
 	Lobby = {
-		"Agents! Cross the airfield. Don't get bonked.",
+		"Agents! Cross the base. Don't get bonked.",
 		"One shell and you're feathers.",
 		"Dash! Dash like the wind!",
 		"Hide behind hangars. Shells can't pass.",
@@ -342,7 +342,7 @@ Content.Taunts = {
 		"I JUST GOT POLISHED!",
 	},
 	Win = {
-		"AIRFIELD SECURED.",
+		"BASE SECURED.",
 		"NOT TODAY, FEATHERBRAINS.",
 	},
 	Lose = {
@@ -386,11 +386,11 @@ Content.Results = {
 
 -- World signs (SurfaceGui), <= 3 short lines each.
 Content.Signs = {
-	Balcony = "DON'T SHOOT\nTHE PIGEONS!\nCross the airfield. 10 rounds.",
+	Balcony = "DON'T SHOOT\nTHE PIGEONS!\nCross the base. 10 rounds.",
 	StartNest = "START NEST\nWait for the siren",
 	GoalNest = "GOAL NEST\nFLY IN HERE!",
 	Turret = "TURRET\nON DUTY",
-	Fence = "ARMY AIRFIELD\nNO PIGEONS\nNO EXCEPTIONS",
+	Fence = "ARMY BASE\nNO PIGEONS\nNO EXCEPTIONS",
 	TurretQueue = "TURRET SEAT\nEveryone gets a turn!",
 	HowTo = "HOLD JUMP = FLAP\nSHIFT / DASH = DODGE\nGET TO THE GOAL!",
 	Cards = "PICK CARDS\nTHEY STACK\nBEAT THE TURRET",

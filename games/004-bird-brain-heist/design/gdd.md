@@ -1,13 +1,13 @@
 # Game design: Don't Shoot the Pigeons!, v3 (at most 400 lines; keep design/sheet.md in sync)
 
 Binding: `owner-notes.md` (current block) and `redesign-v3.md`. The heist loop (keycards, vault, Golden Loaf, NPC
-SGT. SNOWCONE) is OUT. Flight, look, tone, models and Kit setup carry over. (rev 3b) No snowy theme: a sunny cartoon military base; the projectile is a paint shell. Genre: asymmetric 1-vs-many survival
+the old NPC turret) is OUT. Flight, look, tone, models and Kit setup carry over. (rev 3b) Setting: a sunny cartoon military base; the projectile is "the shot" (a paint shell). Genre: asymmetric 1-vs-many survival
 (`design/genre-checklist.md`). Every number below goes 1:1 into `src/shared/Config.luau` (programmer-owned) so QA
 tunes there. All text is in `src/shared/Content.luau`. Tags: **M1** = core build (Phase 4A), **M2** = full build.
 `(rev 3)` = everything in this file is new in the v3 rewrite unless it says "kept".
 
 ## 1. The game in one breath
-One player is the **turret** in the middle of a sunny army airfield. Everyone else is a **mind-controlled
+One player is the **turret** in the middle of a sunny military base. Everyone else is a **mind-controlled
 pigeon** who must fly from the magenta Start nest to the Goal nest at the far end. One shell = poof into feathers,
 out for the match. Survivors go back and do it again, **10 rounds**. Before every round each pigeon drafts 1 of 3
 **cards** and the turret drafts 1 of 3 **upgrades**; both stack, so round 10 is chaos. Anyone alive after round 10:
@@ -106,11 +106,11 @@ steady 15 Hz (unit vector) and a `fire` request with the aim vector; the server 
 | Value | Number |
 |---|---|
 | Fire cooldown | **2.0 s** (cooldown ring around the crosshair; "click" + ring flash when ready) |
-| Projectile | visible chunky **paint shell r 1.5** (cartoon round, bright paint-coloured, white streak trail), **150 studs/s**, straight (no gravity), life 2.0 s (range 300) |
+| Projectile | visible chunky **paint shell r 1.5** ("the shot": bright white round, LaserRed trail per style.md), **150 studs/s**, straight (no gravity), life 2.0 s (range 300) |
 | Hit test | server steps it each Heartbeat; sphere vs pigeon sphere (r 2.2) at `pos + vel * clamp(ownerLag, 0, 0.15)`, tolerance +0.5 (advice #1 fix 4); touch/gamepad turret +0.75 more |
 | Stops on | world geometry (cover), nest domes (pops with a puff on the magenta shell), field edge |
 | Hit | shield → "POP!" (shield bubble bursts, pigeon flung 8 studs, 0.5 s invulnerable); no shield → **POOF** (feathers, "coo!"), out for the match |
-| Miss | paint-splat puff where it lands + soft "thud" (every shot responds) |
+| Miss | dust puff where it lands + soft "thud" (every shot responds) |
 | Turret feel | muzzle puff, barrel recoil and "FOOMP" play locally on click (advice #1 fix 6); hit marker + rising "pop" pitch per poof within 4 s |
 | **Crosshair warning** (pigeon readability) | when the turret's shot is ready and its aim ray passes within 10 studs of you, a red edge glow points at the turret + a soft tick (tunable `warnRadius`, set 0 to disable) |
 Fire is locked during Draft/Reveal/Countdown ("LOADING..."). The server ignores aim > 20 Hz, NaN or non-unit vectors,

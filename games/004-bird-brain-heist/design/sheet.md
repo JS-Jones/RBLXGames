@@ -1,6 +1,6 @@
 # Game sheet: Don't Shoot the Pigeons! (v3; 1 page; most agents read only this; detail in gdd.md)
 
-- **Hook (1 line):** one friend is the turret, everyone else is a pigeon flying across an army airfield;
+- **Hook (1 line):** one friend is the turret, everyone else is a pigeon flying across a sunny military base;
   one shell = POOF; survive 10 rounds while both sides draft stacking cards.
 - **Core loop (30 s):** draft 1 of 3 cards (10 s) → Reveal: see the turret's upgrade (3 s) → siren, gate drops (3 s)
   → DASH out of the Start nest, hop cover, dodge visible shells, poop the turret → dive into the Goal nest
@@ -38,7 +38,7 @@
 - **M1 (core):** lobby + 2-player start + turret rotation, flight + Dash, the 6-phase round, shell + poof,
   10-round match, the 7 + 7 draft with Reveal, small-flock shields, Crumbs, results, spectate when out, free-fly
   when waiting. **M2:** full card lists, ghosts, hazards, practice course, server-size rows 5+, shop, boards, Robux.
-- **Look:** sunny cartoon army airfield: bright sky, olive drab, candy red, **magenta** nest domes. Landmarks: the
+- **Look:** sunny cartoon military base: bright sky, olive drab, candy red, **magenta** nest domes. Landmarks: the
   turret tower in the centre, Start and Goal nests at each end, hangars/water tower/radar dish/crates/pines
   in 3 lanes (gaps ≥ 18, a hop ≤ 2.5 s, no cover within 40 of the tower or 30 of a nest). Field 260 x 580.
 - **Onboarding (first 15 s):** barn balcony looks over the field and the turret → intro 3 lines → first Draft with
