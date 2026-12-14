@@ -18,7 +18,7 @@
 - Good-looking models matter (mesh pipeline from game 003 works; part-built fallback). (2026-12-13)
 - Default pigeon has NO mind-control helmet; the helmet becomes a later hat/skin cosmetic. (2026-12-14)
 - Pigeon model approved as is (v2, no helmet). (2026-12-14)
-- Turret: COMPLETE redesign to look like a real military unit (no snowman face/beret as the default). (2026-12-14)
+- Turret: military sentry design (asset 104936623661598) APPROVED by the owner. (2026-12-14)
 - Production RESTARTED on the v3 redesign (design/redesign-v3.md). Show the owner the pigeon and turret models when done. (2026-12-14)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -74,3 +74,6 @@ What it means: turret base stays 1 shot / 2 s for any server size; card strength
 
 ### 2026-12-14, chat
 > You do not need to have a snowy theme
+
+### 2026-12-14, chat
+> I like how the turret looks, proceed with the rest if the game
