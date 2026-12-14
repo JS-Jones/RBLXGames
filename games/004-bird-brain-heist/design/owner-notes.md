@@ -16,7 +16,7 @@
 - All gates (A, B, C) waived: the studio makes every call itself; escalate only true owner-only blockers. (2026-12-13)
 - Small scope, core loop fun first, readable at a glance. (2026-12-13)
 - Good-looking models matter (mesh pipeline from game 003 works; part-built fallback). (2026-12-13)
-- Production is STOPPED until the owner says to restart. (2026-12-13)
+- Production RESTARTED on the v3 redesign (design/redesign-v3.md). Show the owner the pigeon and turret models when done. (2026-12-14)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
 
@@ -59,3 +59,6 @@ What it means: the heist loop is replaced by a 10-round crossing gauntlet with a
 > What art styles are you using?
 
 What it means: turret base stays 1 shot / 2 s for any server size; card strength/odds may scale instead. Name = "Don't Shoot the Pigeons!". Dash is a base pigeon ability (the Dash card becomes an upgrade to it).
+
+### 2026-12-14, chat
+> Restart production on the project and show me the pigeon and turret once you are done with it

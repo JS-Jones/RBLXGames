@@ -1,8 +1,8 @@
 {
-  "phase": "paused",
+  "phase": "preproduction",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-13T11:43Z",
+  "updated": "2026-12-14T15:39Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "STOPPED by owner during 4A (2026-12-13). Done: concept (idea 8/10), GDD/sheet/Content, style/Theme, contract (advisor #1 GO WITH CHANGES, not yet applied), project builds. Partial: hero mesh generators (pigeon, snowcone, loaf; no upload confirmed). No Saved build.",
-  "next": "Only if the owner restarts: engineer applies advice.md #1 to contract.md, then flyable Saved build (step 2)."
+  "now": "RESTARTED on owner redesign v3 'Don't Shoot the Pigeons!' (design/redesign-v3.md). Redo GDD/sheet/Content + style; finish pigeon + turret meshes and show the owner.",
+  "next": "Then the engineer revises contract (keep advisor #1 fixes), then flyable Saved build"
 }

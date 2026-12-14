@@ -6,3 +6,4 @@
 - 2026-12-13 03:05Z Phase 2 done; 5 designer calls accepted (decisions.md).
 - 2026-12-13 03:16Z Advisor #1 tech plan: GO WITH CHANGES; ownership: engineer owns Flight+Pilot+Cam; gates waived so straight into 4A.
 - 2026-12-13 11:43Z Owner: 'Stop production' (2026-12-13). Agents stopped (engineer + world-builder had also hit the usage limit). Phase -> paused.
+- 2026-12-14 15:39Z Owner redesign v3 + restart (2026-12-14).
