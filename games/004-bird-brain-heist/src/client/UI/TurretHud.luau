@@ -42,7 +42,6 @@ function TurretHud.Start()
 	scale.Parent = root
 
 	-- the cross: 4 ticks + a centre dot
-	local ticks: { Frame } = {}
 	for i = 0, 3 do
 		local a = i * math.pi / 2
 		local t = Instance.new("Frame")
@@ -53,7 +52,6 @@ function TurretHud.Start()
 		t.BorderSizePixel = 0
 		Style.stroke(t, X.Stroke, 1.5)
 		t.Parent = root
-		table.insert(ticks, t)
 	end
 	local dot = Instance.new("Frame")
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
