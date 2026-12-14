@@ -142,8 +142,15 @@ def ball_node(name, c, r, color, emissive=1.4):
 SKY_TOP, SKY_LOW = rgb(120, 170, 235), rgb(214, 230, 250)
 
 
-def shot(nodes, poses, eye, tgt, W, H, fov, label=""):
-    """Render over a winter sky; nodes are render dicts, poses name -> (R, t)."""
+def shot(nodes, poses, eye, tgt, W, H, fov, label="", scale=1.0):
+    """Render over a winter sky; nodes are render dicts, poses name -> (R, t).
+    scale < 1 shrinks the whole scene and camera uniformly (same image) so tall scenes fit the renderer's fixed
+    26-stud shadow-map window."""
+    if scale != 1.0:
+        nodes = [dict(nd, v=nd["v"] * scale) for nd in nodes]
+        poses = {k: (R, np.asarray(t, np.float64) * scale) for k, (R, t) in poses.items()}
+        eye = np.asarray(eye, np.float64) * scale
+        tgt = np.asarray(tgt, np.float64) * scale
     raw = render(nodes, poses, eye, tgt, W, H, fov, floor=False, bg=False)
     # find coverage by rendering again with a sentinel background is costly; use the visibility pass directly
     hit = _coverage(nodes, poses, eye, tgt, W, H, fov)
@@ -172,6 +179,7 @@ def _coverage(nodes, poses, eye, tgt, W, H, fov):
         d = v - e
         zc = d @ f
         pp = np.stack([W / 2 + fl * (d @ r) / zc, H / 2 - fl * (d @ u) / zc, zc], 1)[nd["f"]]
+        pp[(pp[:, :, 2] < 0.1).any(1)] = np.nan          # same near-clip as the renderer
         P.append(pp)
     ids, _, _ = rasterize(np.concatenate(P), W, H)
     return (ids >= 0).reshape(H, W)

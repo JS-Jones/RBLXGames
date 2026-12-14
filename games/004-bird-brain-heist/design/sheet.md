@@ -1,47 +1,45 @@
-# Game sheet: Bird Brain Heist (1 page; most agents read only this; detail in gdd.md)
+# Game sheet: Don't Shoot the Pigeons! (v3; 1 page; most agents read only this; detail in gdd.md)
 
-- **Hook (1 line):** mind-controlled pigeons rob a snowy army base's Giant Vault while one player (or the NPC SGT.
-  SNOWCONE) mans the turret; poop on its window to blind it.
-- **Core loop (30 s):** catapult out of the silo → grab a keycard (white 1 pt / gold 3 pts by the turret) → dodge the
-  laser and pellets → fly into the vault slot (BEEP, +10/+30) → next card, or poof, drop your card (8 s glow, anyone
-  grabs it) and relaunch with the next flock wave in 3-8 s. Poop the dome on the way past.
-- **Round (kit):** lobby 15 s (countdown 5) → **150 s** round → results 8 s. No lives. Vault need
-  `5 + 3 x (pigeons-1)` (5-40) opens it at ~60-90 s; still shut at **100 s** = ALARM MALFUNCTION (opens, loaf bonus
-  x0.5). Then the **Golden Loaf** carry to the silo's Home ring. Loaf home = PIGEONS WIN; 0:00 = TURRET WINS.
-- **Flight (pinned):** hold Jump = climb **+30 studs/s** (press pops vy to +18); release = glide sink **-16**;
-  horizontal **42** studs/s (card **37**, -12 %; loaf **28**, climb +20); no stick = 10 studs/s drift; ground → vault
-  slot (Y 40) in ~1.4 s. Camera 14 behind / 5 up / 12° down, follows heading. Ceiling Y 110. Mobile = stick + hold
-  Jump + POOP button. Pigeon = 3 feathers (pellet = -1; regen 1 per 2.5 s after 3 s), 4 if ≤ 2 pigeons vs a human.
-- **Turret:** human from **2 players** (fewest turns → longest wait → random; must have flown 1 round; "YOU'RE TURRET
-  NEXT ROUND" in lobby), else SNOWCONE. **Pellet Minigun:** 8/s (10 at ≥ 10 pigeons), 240 studs/s, 1.0° spread,
-  heat 3.5/shot → overheat 1.8 s. Touch assist: 4° sticky, lead dot, +1 stud hit radius. Server spawns/moves every
-  pellet. **SNOWCONE:** sweep 0.3 s → **red laser lock 0.5 s** → burst; LOS broken = "DODGED!" +5. Tiers CADET (0-50 s,
-  3 pellets, 2.6°) / SERGEANT (50-100 s, 4, 2.0°) / ANGRY (100 s+ or loaf out, 5, 1.4°). Taunts every 8-12 s.
-- **Twist as a rule (M2):** the turret's WEAPON swaps every round: Minigun (juke) → Snowball Flak (no bursts below
-  Y 20: fly low) → Net Cannon (grounds 2 s: spread out). 3-s lobby roulette with a tip. Pigeon controls never swap.
-- **Bonus (M2):** Rocket Pigeon pickup: 1 on the map, every 35 s; 4 s of x1.6 speed, x1.4 climb, +1 feather.
-- **Threats:** turret pellets (3 hits = poof), the laser-lock bursts, losing your card, the loaf fumble.
-  **Difficulty target:** pigeons win 45-60 % solo vs SNOWCONE, 40-60 % vs a human; vault opens median 60-90 s;
-  malfunction ≤ 25 %; pigeon life 15-30 s; juke bot dodges ≥ 60 % of bursts; new mobile pigeon slots a card ≤ 30 s.
-- **Scoring:** pigeon: white +10, gold +30, rescue a dropped card +5, dodge +5, splat +25, JAM +50, loaf grab +20,
-  carry +2/s, loaf home +150 carrier / +50 every pigeon (x0.5 after malfunction). Turret: hit +2, poof +15,
-  carrier +10 / gold +20 / loaf +40 extra, turret win +150. Winning side +25 crumbs.
-- **Poop:** 3 s cooldown, falls (inherits 50 % speed). Splat = 1.5 s blind + no fire ("MY EYES!"). **5th splat =
-  JAM 4 s** (6/7/8 at ≥ 9/13/17 pigeons), dome turns white; then 6 s "freshly wiped" where splats don't count.
-- **PvP / social:** 1 turret vs the flock every round; live round board; podium. M2: bump-steal (2 s immunity,
-  "STOLEN BY X", no loaf bumps), MVP crown, turret poof chains (DOUBLE POOF ... FLOCK BUSTER x5), decoy pigeons.
-- **Kit settings:** Rounds (above, entry auto, late join ≤ 120 s), Lives off, Score, Currency **Breadcrumbs**
-  ("Crumbs": 0.25/point, min 10 with ≥ 1 action, win +25, cap 400), Podium, NextGoal, HudLayout. M2: Shop (feather
-  skins, helmets, trails, turret ammo skins), Collection (Loaf Crumb Hats, 35 % drop on loaf home, C60/R28/E10/L2,
-  1 slot), Boards (Fastest Heist, Most Poofs, Loaves Home), Daily, Milestones, Robux (ids 0), paid FEVER only.
-- **M1 (core):** flight, waves + catapult, keycards + vault + drop-on-poof, malfunction, loaf carry, Pellet Minigun
-  (human from 2 players + touch assist), SNOWCONE (laser lock, tiers, taunts), poop + jam, scoring, crumbs, results.
-  **M2:** weapon rotation, Rocket Pigeon, bump-steal + crown, chains, decoys + lobby demo pigeons, shop, collection,
-  boards, daily, milestones, Robux.
-- **Look:** snowy holiday army base, bright and readable from the air: white snow, olive-drab and candy-red, gold
-  for anything worth stealing. Landmarks: the farm silo (catapult, Home ring), the turret dome tower in the centre,
-  the Giant Vault door on the far side with its glowing slot. Key models: pigeon (tin helmet + antenna), SNOWCONE
-  dome, Golden Loaf, keycards, BIG BRAIN on the balcony.
-- **Onboarding (first 15 s):** spawn on the farm balcony facing the base, SNOWCONE's laser sweeping → first wave:
-  siren "FLOCK INCOMING!" + catapult while the 3 intro lines play → the arc flies through a card ("GOT IT!") →
-  "HOLD JUMP TO FLAP" → the vault arrow.
+- **Hook (1 line):** one friend is the snowman turret, everyone else is a pigeon flying across an army airfield;
+  one snowball = POOF; survive 10 rounds while both sides draft stacking cards.
+- **Core loop (30 s):** draft 1 of 3 cards (10 s) → Reveal: see the turret's upgrade (3 s) → siren, gate drops (3 s)
+  → DASH out of the Start nest, hop cover, dodge visible snowballs, poop the turret → dive into the Goal nest
+  "CROSSED! +5xR" → recap "6 crossed, 2 poofed" (4 s) → back to Start. Turret: pick an upgrade, lead shots, pop shields.
+- **Match (Kit round = 1 match):** Kit lobby 20 s (countdown 5, **min 2 players**) → 10 rounds of Draft 10 / Reveal 3 /
+  Countdown 3 / Crossing **≤ 30 s** / Recap 4 → Results 10 s. ~5.8 min. Sweep alarm at 10 s left; at 0 stragglers are
+  poofed. Pigeons win if anyone crosses round 10; turret wins on a wipe. No Kit lives: 1 hit = out (shields absorb).
+- **Flight (kept):** hold Jump climb **+30** (press pops vy to +18), release glide **-16**, horizontal **42** studs/s,
+  10 drift, ceiling Y 110, hitbox r 2.2. **Base DASH:** 0.3 s at 2.5x (**105** studs/s, ~31 studs), flat, steer
+  direction, **3.0 s** cooldown, 1 charge; trail + whoosh + FOV kick + ring on the button. Shift / double-tap (PC),
+  DASH button (mobile), RB (pad).
+- **Turret (base never scales):** centre tower (0,0,0), muzzle Y 36. **1 shot / 2.0 s**, visible snowball **r 1.5 at
+  150 studs/s**, straight, range 300; stops on cover and nest domes. Mouse aim + click; phone drag-aim + tap-to-shoot
+  or FIRE; ZOOM. Crosshair warning: red edge glow on pigeons within 10 studs of the ready aim ray.
+  Seat: fewest turns → longest wait → random, never twice in a row; lobby "NEXT TURRET: name".
+- **Twist as a rule (the draft):** each round pigeons pick 1 of 3 cards, turret 1 of 3 upgrades; they stack; Reveal
+  shows the other side's picks so counters matter. Rarity C60/R28/E10/L2, shifting toward rare each round.
+  **M1 pigeon:** Speed Feathers C, Feather Shield C, Poop Bomb C, Dash+ R, Smaller Bird R, Invisibility E, Second
+  Chance L. **M1 turret:** Faster Reload C, Bigger Snowball C, Faster Shot C, Splash Shot R, Radar Ping R, Double Shot
+  E, Snow Storm L. Small flocks: 1 pigeon starts with 2 free shields + 4-card offers; 2 pigeons, 1 free shield.
+- **Bonus (M2):** Ghost Pigeons (poofed players splat the turret's view every 8 s, +2) and field hazards at R3
+  Searchlight, R5 Wind Gusts, R7 Cover Shuffle.
+- **Threats / targets:** the turret (duel accuracy **25-33 %** at 80-160 studs), the open kill zone (r 40 around the
+  tower), the Sweep. **Wipe rate 40-50 %** per flock size; crossing no cards **12-15 s** (11.3 straight);
+  lone pigeon median reaches round 5+; straight bot poofed within 3 rounds ≥ 85 %.
+- **Crumbs (score 1:1):** turret poof 10, shield pop 2, multi-hit +5, wipe +50. Pigeon cross 5 x round, first
+  across +5, close call +1 (≤ 5/round), Poop Bomb splat +3, survive all 10 +100. Everyone finishing +10.
+- **PvP / social:** 1 turret vs the flock every round, rotating seat; pigeons race for FIRST ACROSS; live board;
+  podium; M2 ghosts and invites.
+- **Kit settings:** Rounds (above, entry auto, late joiners fly from the next Draft up to round 4), Lives off,
+  Score, Currency **Crumbs** (perPoint 1, minimum 0, cap 1000; finish +10 is a score line), Podium, NextGoal, HudLayout. M2: Shop (skins,
+  hats, Dash trails, poof effects, snowball skins, turret skins incl. Golden Loaf Hat), Boards (Rounds Survived,
+  Turret Poofs, Full Flights), Daily, Milestones, Robux (ids 0): VIP 199, 2x Crumbs 149, Golden Feathers 99,
+  packs 25/99/299, Bread Rain 199, Rookie Flock 49.
+- **M1 (core):** lobby + 2-player start + turret rotation, flight + Dash, the 6-phase round, snowball + poof,
+  10-round match, the 7 + 7 draft with Reveal, small-flock shields, Crumbs, results, spectate when out, free-fly
+  when waiting. **M2:** full card lists, ghosts, hazards, practice course, server-size rows 5+, shop, boards, Robux.
+- **Look:** snowy cartoon army airfield: white snow, olive drab, candy red, **magenta** nest domes. Landmarks: the
+  snowman turret tower in the centre, Start and Goal nests at each end, hangars/water tower/radar dish/crates/pines
+  in 3 lanes (gaps ≥ 18, a hop ≤ 2.5 s, no cover within 40 of the tower or 30 of a nest). Field 260 x 580.
+- **Onboarding (first 15 s):** barn balcony looks over the field and the turret → intro 3 lines → first Draft with
+  "PICK 1 CARD. THEY STACK!" → gate drop "HOLD JUMP TO FLAP" → "DASH TO DODGE!".

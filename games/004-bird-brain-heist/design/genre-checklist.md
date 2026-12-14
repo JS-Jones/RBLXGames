@@ -1,47 +1,48 @@
-# Genre checklist: survival (asymmetric 1-vs-many), adapted to a flying heist
+# Genre checklist: survival (asymmetric 1-vs-many), adapted to a 10-round crossing gauntlet (v3)
 
-Copied from `studio/genres/survival.md` (closest fit: one threat vs the team, objectives, a round timer). No
-flying-heist genre file exists; the extra items at the bottom are game-specific. § = `design/gdd.md` section.
+Copied from `studio/genres/survival.md` (one player threat vs the flock, rounds, a win for each side). § =
+`design/gdd.md` section. Game-specific items at the bottom.
 
 ## Core conventions
-- [x] One iconic threat readable in < 2 s: the turret dome / SGT. SNOWCONE on its central tower, red laser (§9, §14)
-- [x] Objectives that force players out of hiding with visible progress: keycards → vault meter %, gold cards in the turret's view (§7, §13)
-- [x] Both win conditions on the HUD: two-sided vault meter + clock; loaf distance-to-home arrow (§11, §13)
-- [x] Round timer with escalation: 150 s, SNOWCONE tiers CADET → SERGEANT → ANGRY, malfunction, loaf finale (§4, §8, §9)
-- [x] Chase spaces with cover for juking: hangars, water tower, snow walls, fuel tanks break line of sight (§9)
-- [x] Hiding allowed, never permanent: hiding scores nothing; cards and the loaf only score in the open; loaf returns after 15 s untouched (§7, §8)
-- [x] Rescue by teammates on a visible timer: dropped cards glow 8 s with a ring timer, the loaf 15 s ("SAVED!" +5) (§7, §8)
-- [x] Eliminated players keep a view: poofed pigeons watch from the silo cam, back in 3-8 s (§6)
-- [x] Lobby with countdown and a round variant: 15 s lobby; turret pick shown; M2 weapon roulette (§9, §15)
+- [x] One iconic threat readable in < 2 s: the snowman turret dome on the centre tower, white snowballs (§6, §15)
+- [x] Objectives that force players out of hiding with visible progress: you must cross to the Goal nest; ROUND x/10 and survivors left on the HUD (§7, §12)
+- [x] Both win conditions on the HUD: ROUND 3/10 (pigeons) and "7 LEFT" (turret) (§12)
+- [x] Round timer with phases and escalation: Draft/Reveal/Countdown/Crossing/Recap, Sweep alarm, upgrades stack, FINAL ROUND; M2 hazards at R3/5/7 (§7, §8, §10)
+- [x] Chase spaces with cover for juking: 3 lanes, cover every 60-100 studs, open kill zone r 40 at the tower (§10)
+- [x] Hiding allowed, never permanent: the 30 s timer + PIGEON SWEEP poofs stragglers; the Start nest pushes out 1 s after the gate (§7)
+- [ ] Rescue by teammates on a timer: N/A, one hit = out for the match is the owner's rule; the answer is Second Chance (Legendary card) and the shields (§8)
+- [x] Eliminated players keep a view or role: M1 spectate a living pigeon; M2 Ghost Pigeons splat the turret (§11, §13)
+- [x] Lobby with countdown and a round variant: 20 s lobby, NEXT TURRET shown; every round's draft changes the rules (§2, §8)
 
 ## Feedback and readability
-- [x] Every attack telegraphed long enough for a phone: 0.3 s sweep + 0.5 s solid laser lock with a rising beep (§9)
-- [x] Proximity cue: the laser beam on you + lock beep; gold carriers glow so they know they're priority (§7, §9)
-- [x] Objective markers and counter: vault arrow while carrying, card pads glow, meter % (§13)
-- [x] Teammate status: carriers show cards/glow, dropped cards blink, loaf beacon (§7, §8)
-- [x] Getting caught is funny, never gory: POOF into feathers, a cartoon "coo!", wave countdown (§5, §6)
-- [x] Near misses celebrated: "DODGED!" +5 on a broken lock or empty burst; "SAVED!" on a rescue (§9, §11)
-- [x] Threat's vulnerable state visible: splat blot, white JAMMED dome, OVERHEAT on the heat bar (§9, §10)
+- [x] Every attack telegraphed long enough for a phone: visible snowball at 150 studs/s (0.5-1 s flight at mid range), cooldown known, crosshair warning glow (§6)
+- [x] Proximity cue: red edge glow + tick when the ready aim ray is within 10 studs of you (§6)
+- [x] Objective markers and counter: Goal nest glows magenta (visible from the Start), crossing timer, survivors left (§10, §12)
+- [x] Teammate status: shield bubbles on every pigeon, survivor count, recap "6 crossed, 2 poofed" (§7, §8)
+- [x] Getting caught is funny, never gory: POOF into feathers, "coo!", spectate (§6, §11)
+- [x] Near misses celebrated: CLOSE CALL +1, SHIELD POP, FIRST ACROSS (§9)
+- [x] Threat's vulnerable state visible: 2 s reload ring, Poop Bomb splat blinds 1.5 s (§6, §8)
 
 ## Difficulty and fail states
-- [x] The threat can win: turret wins on the clock; target pigeon win 40-60 % (§3)
-- [x] Scales with players: vault need, gold cards, fire rate, jam threshold, SNOWCONE rest; lone pigeon rule (§7, §9, §10, §12)
-- [x] Spawn protection, no spawn camping: 2.5 s launch bubble; the silo is out of reach until the arc ends (§6)
-- [x] AI never stuck or exploited: SNOWCONE is a fixed dome (no pathing); requires LOS; can't repeat a target (§9)
-- [x] Power-ups rare and modest: Rocket Pigeon 1 at a time, every 35 s, 4 s (M2, §15); no immunity
-## Multiplayer in this genre
-- [x] Solo works: pigeon vs SGT. SNOWCONE, need 5 (§12)
-- [x] Join and leave mid-round handled, incl. leaving while carrying and the turret leaving (§12)
-- [x] AFK players don't stall or farm: AFK pigeon 45 s → out, no minimum; AFK turret 20 s → SNOWCONE (§12)
-- [x] Results with winner side, MVP stats, podium: kit Results + Podium; turret poofs vs heist time (§2, §11)
-- [x] Light survivor-vs-survivor interaction that can't grief: M1 = race for cards/rescues and the round board; M2 bump-steal with 2 s immunity, no loaf bumps (§15)
-- [x] Visible cosmetics in the round: M2 feather skins, helmets, trails, ammo skins, loaf hats (§15)
-- [x] Saved progression and brag stats: crumbs, cards/splats/poofs/loaves stats, M2 boards (§2, §18)
-- [x] Fair monetization: passes are crumb multipliers and cosmetics; nothing buys feathers, speed or the seat (§15)
+- [x] The threat can win: wipe target 40-50 % per flock size; straight bot poofed ≥ 85 % in 3 rounds (§3)
+- [x] Scales with players without touching the turret base: small-flock shields, card odds and upgrade strength per flock size (§8)
+- [x] Spawn protection, no spawn camping: nests are domes snowballs can't pass; 1 s push-out after the gate (§7, §10)
+- [x] AI never stuck or exploited: N/A for an AI (the threat is a player in a fixed dome); pigeons are pushed out of geometry, Y -10 = poof (§11)
+- [x] Power-ups rare and modest: Legendary 2 %, every card capped, nothing makes a pigeon immune (§8)
 
-## Additions for a flying heist (game-specific)
-- [x] Flight numbers pinned and mobile-first: hold Jump climb, release glide, stick steers, auto camera (§5)
-- [x] The turret role is playable on touch: aim assist, lead dot, hold FIRE button (§9)
-- [x] The threat role rotates fairly and is announced before the round (§9)
-- [x] A climax every round: ALARM MALFUNCTION opens the vault at 100 s (§8)
-- [x] Server-authoritative pellets and pigeon speed checks (§9, §16)
+## Multiplayer in this genre
+- [x] Solo works: N/A by owner rule (minimum 2); a lone player free-flies (M1) / runs the practice course (M2) and gets INVITE (§11)
+- [x] Join and leave mid-match handled, incl. the turret leaving or going AFK (§11)
+- [x] AFK players don't stall or farm: Sweep, AFK flag, no minimum, skipped for the seat; AFK turret ends the match (§11)
+- [x] Results with winner side, MVP stats, podium: Kit Results + Podium, recap lines (§2, §9)
+- [x] Light survivor-vs-survivor interaction that can't grief: FIRST ACROSS race, live board; pigeons don't collide (§9)
+- [x] Visible cosmetics in the round: M2 skins, hats, Dash trails, poof effects, turret and snowball skins (§14)
+- [x] Saved progression and brag stats: Crumbs, Wins, crossings, full flights, turret poofs; M2 boards (§18, §14)
+- [x] Fair monetization: Crumbs and cosmetics only; nothing sold touches cards, shields, speed or the seat (§14)
+
+## Additions for this game
+- [x] Flight numbers pinned and mobile-first; base DASH with full feel spec (§5)
+- [x] The turret is playable on touch: drag-aim, tap-to-shoot, FIRE, ZOOM, +0.75 hit tolerance (§6)
+- [x] The turret seat rotates fairly and is announced in the lobby (§6)
+- [x] The draft is readable: rarity colours, 1-line effects, stack counts, the Reveal shows counters (§8)
+- [x] Server-authoritative snowballs, abilities, draft picks and pigeon movement budget (§6, §16)

@@ -141,7 +141,7 @@ def helmet():
             (HR * np.cos(np.radians(a0 + 2.5)), HR * np.sin(np.radians(a0 + 2.5)))]
     prof += [(HR * np.cos(t), HR * np.sin(t)) for t in np.radians(np.linspace(a0 + 6, 90, 16))]
     prof[-1] = (0.0, HR)
-    return K.lathe(prof, 64, C, HAX, M_OLIVE)
+    return K.lathe(prof, 48, C, HAX, M_OLIVE)
 
 
 def strap():
@@ -181,16 +181,16 @@ def hopper():
     for x, z in ((-1.5, -0.55), (0.0, -0.6), (1.5, -0.5), (-0.8, 0.55), (0.8, 0.6), (-1.8, 0.6), (1.85, 0.55), (0.0, 0.0)):
         r = 0.72 + rng.uniform(-0.06, 0.06)
         y = HOP[1] + 1.35 + (0.35 if (x, z) == (0.0, 0.0) else 0.0)
-        parts.append(M.sphere(HOP + np.array([x, y - HOP[1], z]), r, 12, 8, mat=M_SNOWBALL))
+        parts.append(M.sphere(HOP + np.array([x, y - HOP[1], z]), r, 10, 6, mat=M_SNOWBALL))
     for s in (-1, 1):
         path = [HOP + np.array([2.2 * s, -0.4, -0.2]), HOP + np.array([3.6 * s, -0.6, -1.6]),
                 np.array([5.6 * s, MP[1] - 0.6, 2.6]), np.array([6.1 * s, MP[1] - 0.2, 1.2])]
-        parts.append(K.sweep(K.catmull(np.array(path), 24), 0.3, seg=8, samples=40, mat=M_STEEL))
+        parts.append(K.sweep(K.catmull(np.array(path), 24), 0.3, seg=6, samples=26, mat=M_STEEL))
     return K.merge(parts)
 
 
 def dome():
-    head = M.organic(head_sdf, (-6.4, 0.6, -6.8), (6.4, 13.4, 6.4), 0.075, 4600, M_SNOW, smooth=5)
+    head = M.organic(head_sdf, (-6.4, 0.6, -6.8), (6.4, 13.4, 6.4), 0.075, 3800, M_SNOW, smooth=5)
     # material split on the organic head: coal grin, snow
     c = head.v[head.f].mean(1)
     mat = np.full(len(head.f), M_SNOW, np.int32)
@@ -406,7 +406,8 @@ JOINTS = {
     "Nose": ("Dome", NOSE0.round(3).tolist(), "weld; wiggle (yaw/pitch) about the base"),
     "Beret": ("Dome", BERET_BASE.round(3).tolist(), "weld; wobble +-4 deg about the base"),
     "Mount": ("Dome", MP.round(3).tolist(), "pitch about +X, -10..+70 deg (+ = up)"),
-    "Barrels": ("Mount", [0.0, float(MP[1]), float(MP[2])], "spin about the Z axis (720 deg/s firing)"),
+    "Barrels": ("Mount", [0.0, float(MP[1]), float(MP[2])], "weld to Mount; recoil: slide 0.8 stud along local +Z and "
+                "spring back in 0.25 s on each shot"),
 }
 
 
@@ -428,38 +429,82 @@ def pivots(nodes):
     for c, (par, piv, kind) in JOINTS.items():
         out["joints"][c] = {"part0": par, "pivot": piv, "kind": kind}
     for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-        out["codeParts"][nm] = {"parent": "Dome", "shape": "Ball", "diameter": 1.2, "pos": EYES[s].round(3).tolist(),
-                                "material": "Neon", "color": "Coal 34,36,44 idle; LaserRed 255,44,56 locking"}
-    out["codeParts"]["Muzzle"] = {"parent": "Barrels", "pos": [0.0, float(MP[1]), float(BAR_Z[1]) - 0.1],
-                                  "note": "pellet spawn / laser origin at Mount pitch 0"}
+        out["codeParts"][nm] = {"parent": "Dome", "shape": "Ball", "diameter": EYE_D, "pos": EYES[s].round(3).tolist(),
+                                "material": "Neon", "color": "Coal 34,36,44 while reloading; LaserRed 255,44,56 when the "
+                                "shot is charged (pigeons read 'ready to fire')"}
+    for s, nm in ((-1, "MuzzleL"), (1, "MuzzleR")):
+        out["codeParts"][nm] = {"parent": "Barrels", "pos": [CX * s, float(MP[1]), -BAR_H[1] - 0.2],
+                                "note": "snowball spawn at Mount pitch 0 (alternate L/R; Double Shot fires both)"}
+    out["skins"] = "default = Snowman (this texture). Other turret skins (M2) = new Dome/Nose/Beret textures, same nodes"
     return out
 
 
-def pose(yaw=0.0, pitch=0.0, spin=0.0):
+def pose(yaw=0.0, pitch=0.0, recoil=0.0):
     P = {"Ring": (np.eye(3), np.zeros(3))}
     Ry = M.rot((0, 1, 0), yaw)
     P["Dome"] = (Ry, np.zeros(3))
     P["Nose"] = P["Beret"] = P["Dome"]
     Rp, tp = M.about(M.rot((1, 0, 0), pitch), MP)
     P["Mount"] = (Ry @ Rp, Ry @ tp)
-    Rs, ts = M.about(M.rot((0, 0, 1), spin), np.array([0, MP[1], 0]))
-    P["Barrels"] = (Ry @ Rp @ Rs, Ry @ (Rp @ ts + tp))
+    P["Barrels"] = (Ry @ Rp, Ry @ (Rp @ np.array([0, 0, recoil]) + tp))
     P["EyeL"] = P["EyeR"] = P["Dome"]
     return P
 
 
-def previews(nodes, eye_col=COAL):
-    def scene(P, ec):
+# ---------------- preview-only tower (the world-builder part-builds the real one: Models.Tower) ----------------
+TOWER_H = 48.0
+BULBS = [rgb(70, 224, 255), rgb(255, 198, 40), rgb(90, 220, 130)]
+
+
+def flat_node(name, part, color, emissive=0.0):
+    part = K.weld_split(part, 35)
+    n = part.n if part.n is not None else K.vertex_normals(part.v, part.f)
+    return dict(name=name, v=part.v, f=part.f, n=n, tan=np.tile([1.0, 0, 0, 1], (len(part.v), 1)),
+                uv=np.zeros((len(part.v), 2)) + 0.5, col=np.tile(np.asarray(color, np.float32), (4, 4, 1)),
+                nrm=np.tile([0.5, 0.5, 1.0], (4, 4, 1)).astype(np.float32),
+                mr=np.tile([1.0, 0.6, 0.0], (4, 4, 1)).astype(np.float32), emissive=emissive)
+
+
+def tower_nodes(ground=True):
+    """SteelSlate octagon shaft, ArmyOlive splayed foot, OliveDark platform with a snow lip, ladder, holiday bulbs."""
+    T = -TOWER_H
+    out = [flat_node("T_shaft", K.lathe([(0, T), (5.0, T), (5.0, -2.2), (0, -2.2)], 8, phase=np.pi / 8), STEEL),
+           flat_node("T_foot", K.lathe([(0, T), (9.0, T), (8.6, T + 1.0), (5.2, T + 9.0), (0, T + 9.0)], 4, phase=np.pi / 4), OLIVE),
+           flat_node("T_collar", K.lathe([(0, -9.0), (5.6, -9.0), (5.6, -7.6), (0, -7.6)], 8, phase=np.pi / 8), OLIVED),
+           flat_node("T_band", K.lathe([(0, -27.0), (5.5, -27.0), (5.5, -25.8), (0, -25.8)], 8, phase=np.pi / 8), OLIVED),
+           flat_node("T_plat", K.lathe([(0, -2.6), (6.0, -2.6), (8.0, -1.4), (8.0, 0.0), (0, 0.0)], 32), OLIVED),
+           flat_node("T_snow", K.lathe([(6.6, 0.0), (8.1, 0.0), (8.3, 0.25), (8.0, 0.55), (7.0, 0.5), (6.6, 0.0)], 32), SNOW * 0.96)]
+    rails = [K.rbox((x, T / 2 - 1, -5.25), (0.22, -T / 2 - 1.5, 0.22), 0.08, 2, 0) for x in (-1.3, 1.3)]
+    rungs = [K.rbox((0, y, -5.25), (1.3, 0.12, 0.14), 0.05, 2, 0) for y in np.arange(T + 2, -3, 2.2)]
+    out.append(flat_node("T_ladder", K.merge(rails + rungs), OLIVED * 0.8))
+    for i in range(12):
+        a = 2 * np.pi * (i + 0.5) / 12
+        out.append(flat_node(f"T_bulb{i}", M.sphere((np.sin(a) * 8.05, -0.9, -np.cos(a) * 8.05), 0.42, 10, 6),
+                             BULBS[i % 3], 1.4))
+    if ground:
+        radii = np.concatenate([np.geomspace(700, 9, 40), [0.0]])          # small tris: near-clip safe
+        out.append(flat_node("T_ground", K.lathe([(r, T) for r in radii], 72), SNOW))
+    return out
+
+
+def previews(nodes):
+    def scene(P, ec, tower=True, ground=False):
         ns = [M.as_render(nd) for nd in nodes]
         for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-            ns.append(M.ball_node(nm, EYES[s], 0.6, ec, 1.3 if ec is RED else 1.0))
+            ns.append(M.ball_node(nm, EYES[s], EYE_D / 2, ec, 1.3 if ec is RED else 0.0))
+        if tower:
+            for t in tower_nodes(ground):
+                ns.append(t)
+                P[t["name"]] = (np.eye(3), np.zeros(3))
         return ns, P
-    shots = [("iso", scene(pose(-30, 8), COAL), (-26, 18, -30), (0, 6.5, -2), 36, "SGT. SNOWCONE iso (idle, coal eyes)"),
-             ("side", scene(pose(0, 0), COAL), (-36, 7, -2), (0, 6.5, -2.5), 34, "Side"),
-             ("front", scene(pose(0, 25, 20), RED), (6, 7.5, -30), (0, 7.3, -2), 36, "Front 3/4, locked (red eyes), aim up 25")]
-    for key, (ns, P), eye, tgt, fov, lab in shots:
+    shots = [("iso", scene(pose(18, 10), COAL), (-30, 9, -38), (0, 3.0, -2), 38,
+              "Snowball Turret (Snowman skin) on its tower, iso hero", 1.0),
+             ("front", scene(pose(0, 18), RED), (5, 5.5, -33), (0, 5.5, -2), 36, "Front, shot charged (red eyes), aim up 18", 1.0),
+             ("side", scene(pose(0, 8), COAL, True, True), (-92, -16, -26), (0, -20, -1), 42,
+              "Side: the field-centre tower (48 studs), lollipop silhouette", 0.42)]
+    for key, (ns, P), eye, tgt, fov, lab, k in shots:
         t0 = time.time()
-        im = M.shot(ns, P, eye, tgt, 900, 700, fov, lab)
+        im = M.shot(ns, P, eye, tgt, 900, 700, fov, lab, scale=k)
         M.with_inset(im, 64, 3).save(os.path.join(HERE, f"preview_{key}.png"))
         print(f"  preview_{key}: {time.time() - t0:.1f}s", flush=True)
 
