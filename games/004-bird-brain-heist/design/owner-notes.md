@@ -9,6 +9,9 @@
 - After every round each pigeon picks 1 of 3 cards (abilities such as 5 s invisibility, speed boost, poop); cards have rarities and stack. (2026-12-14)
 - After every round the turret picks 1 of 3 upgrades that help it shoot birds down faster. (2026-12-14)
 - Money: turret = by pigeons shot down; pigeon = by rounds survived. (2026-12-14)
+- Name: "Don't Shoot the Pigeons!" (2026-12-14)
+- The turret's starting abilities do NOT scale with server size; balance big servers through the card abilities instead. (2026-12-14)
+- Every pigeon starts with a nice-feeling DASH ability from spawn. (2026-12-14)
 - Tone: cartoony military base, comedy, no gore; pigeons poof into feathers. (2026-12-13)
 - All gates (A, B, C) waived: the studio makes every call itself; escalate only true owner-only blockers. (2026-12-13)
 - Small scope, core loop fun first, readable at a glance. (2026-12-13)
@@ -47,3 +50,12 @@ What it means: production of game 004 is stopped; phase set to paused. Nothing r
 > Expand on this idea
 
 What it means: the heist loop is replaced by a 10-round crossing gauntlet with a roguelite card draft for both sides. Flight, look and tone carry over.
+
+### 2026-12-14, chat
+> Turret initial abilities do not need to scale with with server size, but you can adjust the card abilities. Let's go with don't shoot the pigeons
+>
+> Also for the pigeon please give some nice dashing ability at spawn.
+>
+> What art styles are you using?
+
+What it means: turret base stays 1 shot / 2 s for any server size; card strength/odds may scale instead. Name = "Don't Shoot the Pigeons!". Dash is a base pigeon ability (the Dash card becomes an upgrade to it).
