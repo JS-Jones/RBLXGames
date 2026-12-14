@@ -66,7 +66,10 @@ test("guide chain: pile -> train -> pile2 -> upgrades -> supersize -> done (save
 	-- the shape step ends when any shape beyond the plain ball is owned
 	T.grant(h, 1e6)
 	local bought = Kit.Test.action(h, "Buy", "shape_cube")
-	expect(bought.ok and T.guide(h) == "supersize", "a shape bought -> supersize: " .. tostring(bought.reason) .. " " .. T.guide(h))
+	expect(bought.ok and T.guide(h) == "goals", "a shape bought -> goals: " .. tostring(bought.reason) .. " " .. T.guide(h))
+	-- owner 2026-12-14: claim the first GOALS milestone (Strength 5 makes the Strength 3 step claimable)
+	local cl = T.claim(h, "strength")
+	expect(cl and cl.ok and T.guide(h) == "supersize", "a milestone claimed -> supersize: " .. T.guide(h))
 	-- supersizeReady flips (and is pushed) only when the next Supersize is affordable
 	Kit.Currency.spend(h, Kit.Currency.balance(h))
 	T.run(0.6)
@@ -184,6 +187,9 @@ test("owner 2026-12-13: the Pile is closed during 'train' and during 'supersize'
 	T.grant(h, 1e6)
 	expect(Kit.Test.action(h, "Buy", "shape_cube").ok, "buy a cube")
 	Kit.Currency.spend(h, Kit.Currency.balance(h))
+	if T.guide(h) == "goals" then
+		expect(T.claim(h, "strength").ok, "claim the first milestone")
+	end
 	expect(T.guide(h) == "supersize", "supersize step: " .. T.guide(h))
 	expect(T.pickUp(h) > 0, "supersize step, not affordable: the Pile stays open")
 	T.Ctx.players[h].carry = 0

@@ -28,6 +28,7 @@ local Hud = require(script.Parent.Hud)
 local Pointer = require(script.Parent.Pointer)
 local Upgrades = require(script.Parent.Upgrades)
 local Supersize = require(script.Parent.Supersize)
+local Goals = require(script.Parent.Goals)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 
@@ -126,7 +127,7 @@ Guide.supersizePad = supersizePad
 -- Where the ground arrows lead right now (nil = hidden).
 local function target(s: any, root: BasePart): Vector3?
 	local g = Guide.step(s)
-	if g == nil or g == "done" or g == "upgrades" or g == "shape" then
+	if g == nil or g == "done" or g == "upgrades" or g == "shape" or g == "goals" then
 		return nil
 	end
 	if num("Deck") > 0 or num("SlideDeck") > 0 then
@@ -491,6 +492,15 @@ local function uiTarget(g: string?, s: any): (GuiObject?, string?)
 		end
 		return nil, nil
 	end
+	if Goals.isOpen() then
+		if g == "goals" then
+			local b = Goals.milestoneTarget()
+			if b then
+				return b, if b.Name == "Claim" then GW.PointClaim else GW.PointMilestones
+			end
+		end
+		return nil, nil
+	end
 	if Upgrades.isOpen() then
 		if g == "upgrades" or g == "shape" then
 			local at = upgradesBuysAtOpen
@@ -517,6 +527,9 @@ local function uiTarget(g: string?, s: any): (GuiObject?, string?)
 	end
 	if g == "shape" then
 		return Hud.shopButton, GW.Shape
+	end
+	if g == "goals" then
+		return Goals.hudButton, GW.PointGoals
 	end
 	return nil, nil
 end

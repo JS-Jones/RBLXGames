@@ -350,3 +350,9 @@ Is there any change we can change the ball pit and what the player carries to ma
 → The pointer added the top-bar inset to every target, but the menus' ScreenGuis use different inset settings from the HUD. Now the pointer's ScreenGui copies the target ScreenGui's IgnoreGuiInset / ScreenInsets / SafeAreaCompatibility each frame and uses AbsolutePosition 1:1, so the ring and arrow line up with any button.
 "the highlight is still offset" (2026-12-14, on v145)
 → Copying the insets wasn't enough. The pointer now measures the target relative to its own full-screen frame (target.AbsolutePosition - holder.AbsolutePosition), which cancels any inset difference. Saved v147.
+
+## Owner requests, 2026-12-14 (verbatim)
+"its fixed, can we also have a quick thing in the tutorial before the supersize to show players to go to milestones and get the first reward.
+lets also reduce the first supersize to 200k"
+→ New guide step "goals" between "shape" and "supersize": the pointer goes GOALS → the MILESTONES tab → the first CLAIM ("CLAIM your reward!"). It's done when any milestone has been claimed, and skipped if none is claimable. The progress counter is now n/7.
+→ Supersize.Base 200e3 (was 500e3); later tiers ×5 (1M, 5M, …).

@@ -461,6 +461,50 @@ local function paintBadge()
 	end
 end
 
+-- tutorial pointer hooks (owner 2026-12-14: "show players to go to milestones and get the first reward")
+Goals.hudButton = nil :: GuiObject?
+
+function Goals.isOpen(): boolean
+	return modal ~= nil and modal.isOpen()
+end
+
+-- the next thing to tap inside the panel: the MILESTONES tab, then the first CLAIM there
+function Goals.milestoneTarget(): GuiObject?
+	if not (modal and modal.isOpen()) then
+		return nil
+	end
+	local body = modal.body
+	if tab ~= "milestones" then
+		local tabs = body:FindFirstChild("Tabs", true)
+		local want = string.upper(W.TabMilestones)
+		if tabs then
+			for _, b in tabs:GetChildren() do
+				if b:IsA("TextButton") and b.Text == want then
+					return b
+				end
+			end
+		end
+		return nil
+	end
+	for _, d in body:GetDescendants() do
+		if d:IsA("TextButton") and d.Name == "Claim" and d.Visible then
+			local shown = true
+			local a = d.Parent
+			while a and a ~= body do
+				if a:IsA("GuiObject") and not a.Visible then
+					shown = false
+					break
+				end
+				a = a.Parent
+			end
+			if shown then
+				return d
+			end
+		end
+	end
+	return nil
+end
+
 function Goals.open(which: string?)
 	if not modal then
 		return
@@ -549,6 +593,7 @@ function Goals.Start()
 	HudKit.corner(dot, 13)
 	dot.Parent = b
 	HudLayout.bind(b, "goals")
+	Goals.hudButton = b
 	local bt = Widgets.text(dot, "0", { Size = UDim2.fromScale(1, 1), ZIndex = 6 }, { max = 16 })
 	bt.Font = UI.Font
 	badge = bt

@@ -8,7 +8,8 @@
 	| "pile2"     | Strength >= 5, the post-training drop not done (saved guidePile)                             |
 	| "upgrades"  | guidePile, saved upgradesOpened not set (GuideSeen "upgrades")                              |
 	| "shape"     | upgradesOpened, no shape bought yet (owner 2026-12-13: "ask the player to buy the next shape")  |
-	| "supersize" | a shape bought, Supersize tier 0 (the client shows arrows only while supersizeReady)          |
+	| "goals"     | a shape bought, no GOALS milestone claimed yet and one is claimable (owner 2026-12-14)          |
+	| "supersize" | the goals step done, Supersize tier 0 (the client shows arrows only while supersizeReady)    |
 	| "done"      | after the first Supersize (any tier > 0), for good                                          |
 	Saved (data.game): guidePile (bool; the first drop that ends with tutorial >= 1 and Strength >= 5), upgradesOpened
 	(bool). Saves from before patch 4 (no guidePile key) with tutorial == Done and >= 2 drops start at "upgrades".
@@ -47,6 +48,21 @@ function Guide.hasShape(h: any): boolean
 	return false
 end
 
+-- owner 2026-12-14: "show players to go to milestones and get the first reward". Done once any milestone was claimed;
+-- skipped when nothing is claimable (so the step can never block)
+function Guide.goalsDone(h: any): boolean
+	local d = Ctx.data(h)
+	if d and type(d.milestones) == "table" then
+		for _, v in d.milestones do
+			if (tonumber(v) or 0) > 0 then
+				return true
+			end
+		end
+	end
+	local M = Ctx.sys.Milestones
+	return not M or M.claimable(h) <= 0
+end
+
 function Guide.of(h: any): string
 	local d = Ctx.data(h)
 	if not d then
@@ -66,6 +82,9 @@ function Guide.of(h: any): string
 	end
 	if not Guide.hasShape(h) then
 		return "shape"
+	end
+	if not Guide.goalsDone(h) then
+		return "goals"
 	end
 	return "supersize"
 end

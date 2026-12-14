@@ -39,7 +39,7 @@ local KitContent = Format.content(Content.Kit)
 local LocalPlayer = Players.LocalPlayer
 local O = Content.Onboarding
 local G = Content.Guide or {} -- patch 4: the guide chain's words
-local GUIDE_STEPS = { "pile", "train", "pile2", "upgrades", "shape", "supersize" }
+local GUIDE_STEPS = { "pile", "train", "pile2", "upgrades", "shape", "goals", "supersize" }
 local GUIDE_ORDER: { [string]: number } = {}
 for i, k in GUIDE_STEPS do
 	GUIDE_ORDER[k] = i
@@ -335,6 +335,9 @@ local function update()
 			color = Theme.Colors.Gold
 		elseif g == "shape" then
 			text = G.Shape -- owner 2026-12-13: Guide points at SHOP; done once any shape beyond the ball is owned
+			color = Theme.Colors.Gold
+		elseif g == "goals" then
+			text = G.Goals -- owner 2026-12-14: Guide points at GOALS -> MILESTONES -> CLAIM
 			color = Theme.Colors.Gold
 		elseif g == "supersize" then
 			text = G.Supersize
