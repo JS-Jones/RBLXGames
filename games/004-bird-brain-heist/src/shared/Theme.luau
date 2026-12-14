@@ -1,30 +1,32 @@
 --!strict
 --[[
-	Theme: every visual token for Bird Brain Heist (owner: art-director). Mirrors design/style.md.
+	Theme: every visual token for Don't Shoot the Pigeons! (owner: art-director). Mirrors design/style.md (v3).
 	Kit format: pass this table to Kit.World.Util.theme(Theme) / Kit.World.Lobby.Build(..., Theme) /
 	Kit.Shared.Theme.merge(Theme). Kit token names (Floor, Wall, Panel, Accent, Accent2, Glow, Good, Bad, ...) are
 	aliases inside Theme.Colors / Theme.Materials.
 
 	COLOUR JOBS (never break these; style.md "Palette"):
-		BrainMagenta = the PIGEON TEAM (helmet bulbs, silo nest, pigeon half of the meter, pigeon UI).
-		LaserRed     = THREAT only (laser, lock ring, pellet trails, locked eyes, ALARM, turret half of the meter).
-		LoafGold     = the PRIZE (gold cards, Golden Loaf, lock lights, Breadcrumbs, rewards).
-		KeyCyan      = PICK UP / DELIVER HERE (white card rims + pillars, the vault card slot, arrows).
+		BrainMagenta = the PIGEON TEAM / safety (nest domes, gate, pigeon UI and tags, glide trails). No default helmet.
+		LaserRed     = THREAT only (snowball trails, crosshair + cooldown ring, aim line, firing eyes, PIGEON SWEEP).
+		LoafGold     = REWARD / win (Crumbs, the Goal arch + finish ring, results).
+		KeyCyan      = pigeon MOVES (DASH streak, DASH/ability buttons, shields, chevrons to the Goal).
 		ArmyOlive / SteelSlate = hardware and heavy masses. Snow = the ground. PigeonSlate = feathers.
+		Rarity colours (Frost, SkyBlue, Violet, Ember) = card/upgrade frames ONLY.
 
-	Theme.Colors      { [token]: Color3 }  core 8, support, FX, kit World + UI aliases
-	Theme.Materials   { [token]: Enum.Material }
-	Theme.Lighting    { Base, LoafOut, Alarm, Results }: Base is a full preset { Lighting, Atmosphere,
-	                  ColorCorrection, Bloom, SunRays }; the others are partial layers over Base (Tween = seconds)
-	Theme.Snowfall    client particle settings (off in the turret view)
-	Theme.Pigeon      skins (feather Color shown through the texture alpha), part colours, helmet, poses
-	Theme.Snowcone    turret part colours, eye states, laser, pellets, jam/splat
-	Theme.Vault, Theme.Card, Theme.Loaf, Theme.Silo, Theme.Pillar   pickups and landmarks
-	Theme.Fx          poof, splat, stamps
-	Theme.Bulbs       holiday bulb colours (never red)
-	Theme.Rarity, Theme.Phase   kit tables
-	Theme.UI          fonts, radius, strokes, padding, text sizes, button sizes, meter
-	Theme.Font, Theme.FontBody, Theme.Radius   kit-compatible shortcuts
+	Colors      { [token]: Color3 }  core 8, support, rarity, kit World + UI aliases
+	Materials   { [token]: Enum.Material }
+	Lighting    { Base, Draft, Crossing, Sweep, Results }: Base is a full preset { Lighting, Atmosphere,
+	            ColorCorrection, Bloom, SunRays }; the others are partial layers over Base (Tween = seconds; Blur.Size)
+	Snowfall    client particle settings (off in the turret view)
+	Pigeon      skins, part colours, glide trail, poses (Dash included), M2 helmet cosmetic
+	Turret      skins (Snowman = default), eyes, snowball, aim line, recoil, tower
+	Nest        Start/Goal domes, gate, goal arch, chevrons, positions
+	Fx          poof, dash, shield, poop, window splat, stamps
+	Bulbs       holiday bulb colours (never red)
+	Rarity, RarityFx   card frame colours and their glow/shine/gradient
+	Phase       round phase colours
+	UI          fonts, radius, strokes, padding, text sizes, buttons, draft cards, reveal banner, HUD
+	Font, FontBody, Radius   kit-compatible shortcuts
 ]]
 
 local rgb = Color3.fromRGB
@@ -47,7 +49,6 @@ local P = {
 	PineGreen = rgb(46, 98, 76),
 	Bark = rgb(108, 76, 52),
 	Straw = rgb(214, 178, 112),
-	SiloSilver = rgb(196, 204, 214),
 	Coal = rgb(34, 36, 44),
 	Carrot = rgb(255, 132, 36),
 	BeretMaroon = rgb(120, 40, 64),
@@ -56,11 +57,9 @@ local P = {
 	EyeOrange = rgb(255, 150, 40),
 	BeakCream = rgb(236, 222, 196),
 	FootPink = rgb(236, 140, 150),
-	Chrome = rgb(214, 222, 232),
+	Chrome = rgb(214, 222, 232), -- M2 helmet cosmetic only
 	Ink = rgb(22, 26, 48),
 	SplatWhite = rgb(252, 252, 244),
-	VaultMetal = rgb(150, 162, 182),
-	Toasted = rgb(214, 140, 40),
 	BulbGreen = rgb(90, 220, 130),
 	White = rgb(255, 255, 255),
 	PanelNavy = rgb(28, 36, 72),
@@ -68,6 +67,12 @@ local P = {
 	TextDim = rgb(196, 208, 236),
 	Good = rgb(96, 226, 128),
 	Warn = rgb(255, 160, 50),
+	-- Rarity (card/upgrade frames only; chosen not to collide with the colour jobs)
+	Frost = rgb(176, 190, 214),
+	SkyBlue = rgb(52, 120, 255),
+	Violet = rgb(146, 76, 255),
+	Ember = rgb(255, 116, 20),
+	EmberLight = rgb(255, 214, 96),
 }
 
 Theme.Colors = {
@@ -84,7 +89,6 @@ Theme.Colors = {
 	PineGreen = P.PineGreen,
 	Bark = P.Bark,
 	Straw = P.Straw,
-	SiloSilver = P.SiloSilver,
 	Coal = P.Coal,
 	Carrot = P.Carrot,
 	BeretMaroon = P.BeretMaroon,
@@ -96,10 +100,13 @@ Theme.Colors = {
 	Chrome = P.Chrome,
 	Ink = P.Ink,
 	SplatWhite = P.SplatWhite,
-	VaultMetal = P.VaultMetal,
-	Toasted = P.Toasted,
 	BulbGreen = P.BulbGreen,
-	-- Kit World aliases (Kit.World.Util tokens): the Lobby Barn loft
+	Frost = P.Frost,
+	SkyBlue = P.SkyBlue,
+	Violet = P.Violet,
+	Ember = P.Ember,
+	EmberLight = P.EmberLight,
+	-- Kit World aliases (Kit.World.Util tokens): the lobby loft
 	Floor = P.Straw,
 	FloorAlt = rgb(196, 160, 98),
 	Trim = P.ArmyOlive,
@@ -107,10 +114,10 @@ Theme.Colors = {
 	WallDark = rgb(84, 58, 40),
 	Panel = P.PanelNavy,
 	Accent = P.LoafGold,
-	Glow = P.KeyCyan,
+	Glow = P.BrainMagenta,
 	Shop = P.BrainMagenta,
 	Collection = P.KeyCyan,
-	Play = P.BrainMagenta, -- the flock pad: pigeon team colour
+	Play = P.BrainMagenta, -- pigeon team colour
 	Gold = P.LoafGold,
 	Silver = rgb(205, 214, 228),
 	Bronze = rgb(205, 128, 72),
@@ -132,14 +139,15 @@ Theme.Colors = {
 Theme.Materials = {
 	Default = Enum.Material.SmoothPlastic,
 	Snow = Enum.Material.Snow, -- big ground and roof slabs only
-	Metal = Enum.Material.Metal, -- vault face/frame, silo, tower collar, fences
-	Concrete = Enum.Material.Concrete, -- runway, pads, bunkers, vault walls
+	Metal = Enum.Material.Metal, -- tower collar, fences, water tower legs
+	Concrete = Enum.Material.Concrete, -- runway, pads, bunkers, tower base
+	ForceField = Enum.Material.ForceField, -- nest domes, the Start gate, shield bubbles only
 	Neon = Enum.Material.Neon, -- accents only (< 3% of world volume)
-	Wood = Enum.Material.WoodPlanks, -- the Lobby Barn walls only
+	Wood = Enum.Material.WoodPlanks, -- the lobby walls only
 	-- No Glass anywhere (Roblox hides semi-transparent parts behind it).
 	Glass = Enum.Material.SmoothPlastic,
 	-- Kit World aliases
-	Floor = Enum.Material.WoodPlanks, -- barn loft floor
+	Floor = Enum.Material.WoodPlanks,
 	Trim = Enum.Material.SmoothPlastic,
 	Wall = Enum.Material.WoodPlanks,
 	Panel = Enum.Material.SmoothPlastic,
@@ -178,24 +186,30 @@ Theme.Lighting = {
 		Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.35 },
 		SunRays = { Intensity = 0.05, Spread = 0.4 },
 	},
-	-- vault open / loaf climax: warm and exciting
-	LoafOut = {
-		Tween = 1.5,
-		ColorCorrection = { Saturation = 0.26, TintColor = rgb(255, 244, 214) },
-		Bloom = { Intensity = 0.9 },
+	-- card draft + reveal: calm, world blurred behind the cards
+	Draft = {
+		Tween = 0.4,
+		ColorCorrection = { Saturation = 0.08, Contrast = 0.06 },
+		Blur = { Size = 10 },
 	},
-	-- ALARM MALFUNCTION: pulse between TintColor and TintPulse at PulseHz for Duration s, then LoafOut
-	Alarm = {
+	-- the crossing: back to Base
+	Crossing = {
+		Tween = 0.4,
+		ColorCorrection = { Saturation = 0.18, Contrast = 0.12, TintColor = rgb(248, 250, 255) },
+		Blur = { Size = 0 },
+	},
+	-- PIGEON SWEEP (last 10 s): pulse between TintColor and TintPulse at PulseHz
+	Sweep = {
 		Tween = 0.25,
-		Duration = 3,
-		PulseHz = 0.5,
-		ColorCorrection = { TintColor = rgb(255, 214, 214) },
-		TintPulse = rgb(255, 240, 240),
+		PulseHz = 1,
+		ColorCorrection = { TintColor = rgb(255, 222, 222) },
+		TintPulse = rgb(250, 246, 250),
 	},
 	Results = {
 		Tween = 1,
 		ColorCorrection = { Saturation = 0.1, Contrast = 0.08, TintColor = rgb(248, 250, 255) },
 		Bloom = { Intensity = 0.6 },
+		Blur = { Size = 0 },
 	},
 }
 
@@ -211,17 +225,6 @@ Theme.Snowfall = {
 	Transparency = 0.2,
 	Color = P.White,
 	Lifetime = 6,
-}
-
--- Light pillars over pickups (style.md rule 3)
-Theme.Pillar = {
-	Diameter = 0.6,
-	Height = 40,
-	Transparency = 0.35,
-	BobStuds = 0.5,
-	BobHz = 1,
-	SpinDegPerSec = 90,
-	DroppedPulseHz = 2,
 }
 
 Theme.Pigeon = {
@@ -246,111 +249,109 @@ Theme.Pigeon = {
 		Cere = P.BeakCream,
 		Feet = P.FootPink,
 	},
-	Helmet = {
+	-- the default pigeon has NO helmet (owner 2026-12-14); this is the M2 cosmetic's look
+	HelmetCosmetic = {
 		Cap = P.Chrome,
 		CapMaterial = Enum.Material.Metal,
 		Wire = rgb(150, 160, 176),
-		Antenna = rgb(150, 160, 176),
 		Bulb = P.BrainMagenta, -- Neon Ball, blinks 1 Hz
 		BulbDiameter = 0.5,
 		BlinkHz = 1,
 	},
-	GoldCarrierHighlight = { Color = P.LoafGold, FillTransparency = 0.8, OutlineTransparency = 0 },
-	LoafCarrierHighlight = { Color = P.LoafGold, FillTransparency = 0.6, OutlineTransparency = 0 },
+	-- wing-tip glide trail (team read from the turret's view)
+	GlideTrail = { Color = P.BrainMagenta, Transparency = 0.6, Lifetime = 0.3, Width = 0.5 },
+	NameTag = P.BrainMagenta,
 	-- code-driven poses, degrees (style.md "Poses")
 	Poses = {
 		Glide = { WingRoll = 8, TailSpread = 1 },
-		Flap = { WingRollUp = 65, WingRollDown = -35, Hz = 4, BodyBob = 0.3, TailPitch = -10 },
+		Flap = { WingRollUp = 55, WingRollDown = -35, Hz = 4, BodyBob = 0.3, TailPitch = -10 },
+		Dash = { WingYaw = 70, WingRoll = -20, HeadPitch = -10, Time = 0.3, BlendBack = 0.15 },
 		Dive = { WingYaw = 55, WingRoll = 20 },
-		Idle = { WingRoll = -80, HeadBobHz = 2 },
+		Idle = { WingRoll = -30, WingYaw = 80, HeadBobHz = 2 },
 		HeadLeadFactor = 0.5,
 	},
+	Ghost = { Color = P.White, Transparency = 0.6 }, -- M2
+	InvisibleTransparency = 0.85, -- M2 Invisibility card
 }
 
-Theme.Snowcone = {
+-- The turret (a player mans it). Mesh = MeshIds.Snowcone; "Snowman" is the default skin (M2 adds shop skins).
+Theme.Turret = {
 	DomeDiameter = 12,
-	Parts = {
-		Dome = P.ArmyOlive,
-		Ring = P.OliveDark,
-		Face = P.Snow,
-		Visor = P.SteelSlate,
-		Coal = P.Coal,
-		Nose = P.Carrot,
-		Beret = P.BeretMaroon,
-		Badge = P.LoafGold,
-		Mount = P.OliveDark,
-		Barrels = P.OliveDark,
-		MuzzlePlate = P.SteelSlate,
-		MuzzleRing = P.LaserRed, -- Neon
-		Strap = P.OliveDark,
+	DefaultSkin = "Snowman",
+	Skins = {
+		Snowman = {
+			Dome = P.ArmyOlive,
+			Ring = P.OliveDark,
+			Face = P.Snow,
+			Visor = P.SteelSlate,
+			Coal = P.Coal,
+			Nose = P.Carrot,
+			Beret = P.BeretMaroon,
+			Badge = P.LoafGold,
+			Mount = P.OliveDark,
+			Barrels = P.OliveDark,
+			MuzzlePlate = P.SteelSlate,
+			MuzzleRing = P.LaserRed, -- Neon
+			Strap = P.OliveDark,
+		},
 	},
-	Eyes = { Idle = P.Coal, Locking = P.LaserRed, Jammed = P.SplatWhite, Diameter = 1.2 },
-	Laser = {
-		Color = P.LaserRed,
-		Width = 0.35,
-		LightEmission = 1,
-		LockRingStart = 5,
-		LockRingEnd = 2,
-		LockTime = 0.5,
+	Eyes = { Idle = P.Coal, Firing = P.LaserRed, FiringHold = 0.3, Splatted = P.SplatWhite, Diameter = 1.2 },
+	Snowball = {
+		Color = P.SplatWhite,
+		Diameter = 1.6,
+		Trail = P.LaserRed,
+		TrailEnd = P.White,
+		TrailLifetime = 0.4,
+		TrailWidth = 1.2,
+		HitPuff = 5,
+		HitPuffTime = 0.2,
 	},
-	Pellet = { Color = P.White, Diameter = 0.8, Trail = P.LaserRed, TrailLifetime = 0.6 },
-	Splat = { Color = P.SplatWhite, Hold = 1.5, Count = 4 },
-	Jam = { Shell = P.SplatWhite, Drips = 6, Duration = 4 },
-	Turn = { MaxYawDegPerSec = 120, PitchMin = -10, PitchMax = 70, BarrelSpinDegPerSec = 720 },
-	Tower = { Shaft = P.SteelSlate, Buttress = P.ArmyOlive, Platform = P.OliveDark, SnowCap = P.SnowShade },
+	AimLine = { Color = P.LaserRed, Width = 0.15, Transparency = 0.5, Length = 120 }, -- turret player only
+	Recoil = { KickStuds = 0.4, BarrelSpinDeg = 90, BeretWobble = 4 },
+	Turn = { MaxYawDegPerSec = 180, PitchMin = -10, PitchMax = 70 },
+	Tower = {
+		Base = P.SteelSlate,
+		BaseMaterial = Enum.Material.Concrete,
+		Shaft = P.SteelSlate,
+		Buttress = P.ArmyOlive,
+		Platform = P.OliveDark,
+		SnowCap = P.SnowShade,
+		Height = 34,
+		DomeCentreY = 40,
+	},
+	Position = Vector3.new(0, 0, 0),
 }
 
-Theme.Vault = {
-	Face = P.SteelSlate,
-	Side = P.ArmyOlive,
-	Door = P.VaultMetal,
-	Inlay = P.LoafGold,
-	LockOff = P.Coal,
-	LockOn = P.LoafGold,
-	LockLights = 12,
-	SignText = P.LoafGold,
-	Slot = P.KeyCyan,
-	SlotFlash = P.White,
-	SlotDiameter = 14,
-	Beacon = P.LaserRed, -- alarm only
-	InsideGlow = rgb(255, 214, 120),
-	OpenAngle = 100,
-	OpenTime = 1.2,
-	WheelTurnPerCard = 120,
-}
-
-Theme.Card = {
-	White = { Body = P.White, Rim = P.KeyCyan, Pillar = P.KeyCyan, Size = Vector3.new(3.2, 2.0, 0.3) },
-	Gold = { Body = P.LoafGold, Rim = P.LoafGold, Pillar = P.LoafGold, Size = Vector3.new(4.16, 2.6, 0.39) },
-	Chip = P.LoafGold,
-	Stripe = P.SteelSlate,
-	CarriedScale = 0.75,
-	DroppedRing = P.White,
-}
-
-Theme.Loaf = {
-	Size = Vector3.new(3.0, 2.8, 5.0), -- W x H x L
-	CarriedScale = 0.8,
-	Crust = P.LoafGold,
-	Toasted = P.Toasted,
-	Shine = rgb(255, 240, 180),
-	Pillar = P.LoafGold,
-	PillarDiameter = 1.2,
-	PillarHeight = 120,
-	PillarTransparency = 0.3,
-	Light = { Color = rgb(255, 210, 120), Range = 16, Brightness = 2 },
-	Pedestal = P.SteelSlate,
-	PedestalRing = P.LoafGold,
-}
-
-Theme.Silo = {
-	Body = P.SiloSilver,
-	Bands = P.BrainMagenta,
-	Nest = P.Straw,
+-- Start / Goal nests (style.md model list + layout)
+Theme.Nest = {
+	Dome = P.BrainMagenta,
+	DomeMaterial = Enum.Material.ForceField,
+	DomeTransparency = 0.35,
+	DomeSize = Vector3.new(56, 44, 56), -- squashed Ball centred at y 0
+	Rim = P.BrainMagenta, -- Neon
+	Bowl = P.Straw,
+	Twigs = P.Bark,
 	Eggs = P.SplatWhite,
-	LaunchRing = P.BrainMagenta,
-	Beacon = P.BrainMagenta, -- on while the loaf is out
-	BeaconHeight = 120,
+	Gate = {
+		Color = P.BrainMagenta,
+		Material = Enum.Material.ForceField,
+		Transparency = 0.3,
+		TopBar = P.BrainMagenta,
+		DropTime = 0.4,
+	},
+	StartSign = { Text = "START", Color = P.White, Stroke = P.Ink },
+	GoalArch = { Color = P.LoafGold, Text = "GOAL", TextColor = P.Ink },
+	FinishRing = P.LoafGold, -- Neon
+	Chevron = { Color = P.KeyCyan, Spacing = 60 }, -- Neon ground chevrons pointing to the Goal
+	StartPos = Vector3.new(0, 0, 200),
+	GoalPos = Vector3.new(0, 0, -200),
+}
+
+Theme.Field = {
+	Size = Vector3.new(280, 110, 480), -- X, ceiling Y, Z
+	CoverMaxHeight = 26,
+	CoverGapMin = 18,
+	TowerClearRadius = 30,
 }
 
 Theme.Bulbs = { P.KeyCyan, P.LoafGold, P.BrainMagenta, P.BulbGreen } -- never red
@@ -364,39 +365,74 @@ Theme.Fx = {
 		PuffSize = 4,
 		PuffTime = 0.3,
 	},
+	Dash = {
+		TrailStart = P.KeyCyan,
+		TrailEnd = P.White,
+		TrailLifetime = 0.35,
+		TrailLightEmission = 0.6,
+		TrailExtra = 0.15, -- the streak stays on 0.15 s after the 0.3 s dash
+		FeatherBurst = 6,
+		FeatherColors = { P.White, P.PigeonSlate },
+		SpeedLines = {
+			Count = 14,
+			Color = P.White,
+			Thickness = 2,
+			LengthMin = 80,
+			LengthMax = 200,
+			Transparency = 0.3,
+			Time = 0.25,
+		},
+		FovKick = 8,
+		FovIn = 0.08,
+		FovOut = 0.3,
+		CameraKick = 0.4,
+		ReadyPulse = P.KeyCyan,
+	},
+	Shield = { Color = P.KeyCyan, Material = Enum.Material.ForceField, Transparency = 0.5, Diameter = 6, PopFeathers = 8 },
 	PoopDrop = { Color = P.SplatWhite, Diameter = 0.8 },
+	WindowSplat = { Color = P.SplatWhite, Blobs = 4, Hold = 1.5 }, -- the turret player's ScreenGui
+	Smoke = { Color = P.SnowShade, Transparency = 0.2, Diameter = 24 }, -- M2
+	RadarPing = P.LaserRed, -- M2 Highlight
 	Stamps = {
 		Poof = { Text = "POOF!", Color = P.White, Stroke = P.Ink },
 		Splat = { Text = "SPLAT!", Color = P.SplatWhite, Stroke = P.BrainMagenta },
-		Beep = { Color = P.KeyCyan, Stroke = P.Ink },
-		VaultOpen = { Text = "VAULT OPEN!", Color = P.LoafGold, Stroke = P.Ink },
-		Alarm = { Text = "ALARM MALFUNCTION!", Color = P.LaserRed, Stroke = P.White },
-		Jammed = { Text = "TURRET JAMMED!", Color = P.SplatWhite, Stroke = P.BrainMagenta },
+		Crossed = { Text = "SAFE!", Color = P.LoafGold, Stroke = P.Ink },
+		Sweep = { Text = "PIGEON SWEEP!", Color = P.LaserRed, Stroke = P.White },
+		Wipe = { Text = "FLOCK WIPED!", Color = P.LaserRed, Stroke = P.White },
+		Survived = { Text = "THE FLOCK SURVIVES!", Color = P.LoafGold, Stroke = P.Ink },
 	},
 	HitMarker = P.White,
 	HitMarkerPoof = P.LoafGold,
 }
 
+-- Card / upgrade rarity frames (style.md "Rarity colours"). Never used for any other job.
 Theme.Rarity = {
-	Common = rgb(196, 208, 236),
-	Uncommon = P.BulbGreen,
-	Rare = P.KeyCyan,
-	Epic = P.BrainMagenta,
-	Legendary = P.LoafGold,
-	Mythic = rgb(255, 120, 220),
+	Common = P.Frost,
+	Rare = P.SkyBlue,
+	Epic = P.Violet,
+	Legendary = P.Ember,
+}
+Theme.RarityFx = {
+	Common = { Glow = false, Shine = false },
+	Rare = { Glow = true, Shine = false },
+	Epic = { Glow = true, Shine = true },
+	Legendary = { Glow = true, Shine = true, Gradient = { P.Ember, P.EmberLight }, Sparkles = 8, Rays = 2 },
 }
 
 Theme.Phase = {
-	Lobby = P.KeyCyan,
+	Lobby = P.White,
+	Draft = P.BrainMagenta,
+	Reveal = P.LaserRed,
 	Countdown = P.LoafGold,
-	Playing = P.BrainMagenta,
+	Crossing = P.BrainMagenta,
+	Recap = P.LoafGold,
 	Results = P.LoafGold,
 }
 
 -- UI (style.md "UI look")
 Theme.UI = {
-	Font = Enum.Font.FredokaOne, -- titles and stamps
-	FontCallout = Enum.Font.Bangers, -- ALARM MALFUNCTION!, TURRET JAMMED!
+	Font = Enum.Font.FredokaOne, -- titles, stamps, card names
+	FontCallout = Enum.Font.Bangers, -- TURRET GOT: ..., PIGEON SWEEP!
 	FontBody = Enum.Font.GothamBold,
 	Radius = 14,
 	StrokeThickness = 3,
@@ -408,8 +444,9 @@ Theme.UI = {
 	PanelTransparency = 0.1,
 	Text = P.White,
 	TextDim = P.TextDim,
-	Primary = P.BrainMagenta, -- PLAY / pigeon actions
+	Primary = P.BrainMagenta, -- PLAY / pigeon side
 	PrimaryText = P.White,
+	TurretSide = P.LaserRed,
 	Buy = P.LoafGold,
 	BuyText = P.Ink,
 	Danger = P.LaserRed,
@@ -417,20 +454,60 @@ Theme.UI = {
 	MinTouch = 44,
 	ButtonHeight = 56,
 	FlapButton = { Size = 128, Color = P.White, Stroke = P.BrainMagenta, Text = P.Ink },
-	PoopButton = { Size = 96, Color = P.SplatWhite, Stroke = P.BrainMagenta, Text = rgb(120, 86, 50), Cooldown = P.Ink },
-	FireButton = { Size = 128, Color = P.LaserRed, Stroke = P.Ink, Text = P.White },
-	Meter = {
-		Width = 420,
-		Height = 34,
-		WidthMobile = 300,
-		HeightMobile = 28,
-		Pigeons = P.BrainMagenta,
-		Turret = P.LaserRed,
-		Back = P.PanelNavyDark,
-		Lock = P.LoafGold,
+	DashButton = {
+		Size = 104,
+		Color = P.White,
+		Stroke = P.KeyCyan,
+		StrokeThickness = 4,
+		Icon = P.KeyCyan,
+		Cooldown = P.Ink,
+		CooldownTransparency = 0.45,
+		ChargePip = P.KeyCyan,
 	},
-	CarryChip = { Size = 64, White = P.KeyCyan, Gold = P.LoafGold },
-	Crosshair = { Color = P.White, Stroke = P.Ink, Size = 28, Hit = P.LoafGold, AssistRing = P.LaserRed, LeadDot = P.LaserRed },
+	AbilityButton = { Size = 80, Color = P.White, Stroke = P.KeyCyan, Cooldown = P.Ink, Badge = P.BrainMagenta, Max = 3 },
+	PassiveChip = { Size = 36 },
+	FireButton = { Size = 128, Color = P.LaserRed, Stroke = P.Ink, Text = P.White },
+	Crosshair = { Color = P.White, Stroke = P.Ink, Size = 28, CooldownRing = P.LaserRed, Hit = P.LoafGold },
+	-- card-draft screen (style.md "Card-draft screen")
+	Draft = {
+		CardSize = Vector2.new(220, 300),
+		CardSizeMobile = Vector2.new(150, 210),
+		Gap = 24,
+		Face = P.PanelNavy,
+		FrameThickness = 6,
+		PigeonHeader = P.BrainMagenta,
+		TurretHeader = P.LaserRed,
+		IconDisc = 96,
+		NameSize = 26,
+		EffectSize = 18,
+		TimerBar = P.White,
+		TimerWarn = P.LaserRed,
+		TimerWarnAt = 3,
+		DealStagger = 0.08,
+		FlipTime = 0.3,
+		LegendaryPause = 0.3,
+		HoverLift = 8,
+		HoverScale = 1.05,
+		OwnedChip = 36,
+	},
+	-- reveal banner (3 s)
+	Reveal = {
+		Back = P.LaserRed,
+		Text = P.White,
+		Stroke = P.Ink,
+		TextSize = 56,
+		TipSize = 22,
+		SlideTime = 0.25,
+		Hold = 2.5,
+		HeightScale = 0.2,
+	},
+	Hud = {
+		Timer = P.White,
+		TimerWarn = P.LaserRed,
+		TimerWarnAt = 10,
+		FlockIcon = P.BrainMagenta,
+		Crumbs = P.LoafGold,
+	},
 	Stamp = { Rotation = -6, PopFrom = 0.6, PopPeak = 1.15, PopTime = 0.25, Hold = 0.8 },
 }
 

@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Mind-controlled Pigeon (game 004 hero mesh): SDF + marching cubes organic nodes, lathe/sweep helmet hardware,
-xatlas UVs, one baked RGBA colour PNG per node, one GLB with 5 nodes (Body, Head, WingL, WingR, Tail).
+"""Pigeon (game 004 hero mesh, "Don't Shoot the Pigeons!"): a plain cute cartoon pigeon. SDF + marching cubes organic
+nodes, xatlas UVs, one baked RGBA colour PNG per node, one GLB with 5 nodes (Body, Head, WingL, WingR, Tail).
+The old mind-control helmet is an OPTIONAL M2 hat: `--helmet` also writes out/helmet.glb (one node `Helmet`, same
+model frame as Head, weld it to Head); it is never part of the default pigeon.glb or the default previews.
 
     python3 games/004-bird-brain-heist/assets/pigeon/build.py              # build, export, previews
     python3 .../pigeon/build.py --render-only                              # previews from the cache
 
 Authored in the Roblox frame (+Y up, facing -Z, studs; origin = ground under the body, feet at y = 0). Export negates
 Z and flips the winding (Roblox mirrors Z on glTF import) so it lands exactly as authored. WingL is the bird's left
-(-X). Every node's joint pivot (Roblox model space) is in out/pivots.json, with the antenna bulb (a code Neon Ball).
+(-X). Every node's joint pivot (Roblox model space) is in out/pivots.json.
 Feather areas are painted with low alpha so MeshPart.Color recolours them (default PigeonSlate); eyes, beak, neck
-sheen, feet and helmet are opaque.
+sheen, feet, wing bars and tail band are opaque or strong.
 """
 import argparse
 import json
@@ -54,6 +56,9 @@ EYEC = {s: H + np.array([0.5 * s, 0.12, -0.66]) for s in (-1, 1)}
 EYE_R = 0.42
 BEAK_A = H + np.array([0, -0.2, -0.78])
 BEAK_B = H + np.array([0, -0.42, -1.5])
+TUFT = [(H + np.array([0.0, 0.8, -0.2]), H + np.array([0.0, 1.42, 0.12]), 0.2),
+        (H + np.array([-0.16, 0.78, -0.05]), H + np.array([-0.42, 1.22, 0.32]), 0.16),
+        (H + np.array([0.16, 0.78, -0.05]), H + np.array([0.42, 1.22, 0.32]), 0.16)]
 FOOT = []
 for s in (-1, 1):
     hip = (0.42 * s, 0.62, -0.25)
@@ -81,6 +86,8 @@ def head_sdf(p):
     d = sdf.smin(d, sdf.cap(p, NECK + np.array([0, -0.25, 0.1]), H + np.array([0, -0.2, 0.15]), 0.74), 0.35)
     d = sdf.smin(d, sdf.cap(p, BEAK_A, BEAK_B, 0.3, 0.08), 0.12)
     d = sdf.smin(d, sdf.ell(p, H + np.array([0, -0.04, -0.86]), (0.24, 0.15, 0.22)), 0.06)   # cere
+    for a, b, r in TUFT:                                                                       # cowlick tuft
+        d = sdf.smin(d, sdf.cap(p, a, b, r, 0.05), 0.1)
     return d
 
 
@@ -110,7 +117,6 @@ def all_sdf(p):
     d = np.minimum(d, wing_sdf(-1)(p))
     d = np.minimum(d, wing_sdf(1)(p))
     d = np.minimum(d, tail_sdf(p))
-    d = np.minimum(d, sdf.sph(p, HELM_C, HELM_R))
     return d
 
 
@@ -151,7 +157,7 @@ def eyes():
 
 # ---------------- paint ----------------
 def core_sdf(p):
-    return np.minimum(sdf.smin(body_sdf(p), head_sdf(p), 0.2), np.minimum(tail_sdf(p), sdf.sph(p, HELM_C, HELM_R)))
+    return np.minimum(sdf.smin(body_sdf(p), head_sdf(p), 0.2), tail_sdf(p))
 
 
 def ao(p, n, occ=None):
@@ -205,7 +211,8 @@ def paint_body(p, n, mat):
 
 
 def paint_head(p, n, mat):
-    col, alpha, occ = feather(p, n, None, core_sdf)
+    hood = np.clip((p[:, 1] - (H[1] - 0.55)) / 0.5, 0, 1) * 0.3      # rock-pigeon darker hood: eyes pop
+    col, alpha, occ = feather(p, n, hood, core_sdf)
     col = col.copy()
     alpha = alpha.copy()
     # neck sheen on the lower neck
@@ -279,15 +286,15 @@ def paint_head(p, n, mat):
 
 def paint_wing(s):
     def fn(p, n, mat):
-        x = -s * p[:, 0]                       # outward distance, positive
+        x = s * p[:, 0]                        # outward distance, positive (WingL s = -1 lives at -X)
         z = p[:, 2]
         bars = np.zeros(len(p))
         inner = np.clip((2.75 - x) / 0.25, 0, 1) * np.clip((x - 1.2) / 0.2, 0, 1)
         for zc in (0.05, 0.42):
-            bars = np.maximum(bars, np.clip(1 - np.abs(z - zc - 0.05 * (x - 1.8)) / 0.11, 0, 1) * inner)
-        prim = np.clip((x - 3.0) / 0.4, 0, 1) * np.clip((z - 0.15) / 0.3, 0, 1)
+            bars = np.maximum(bars, np.clip((1 - np.abs(z - zc - 0.05 * (x - 1.8)) / 0.15) * 2.5, 0, 1) * inner)
+        prim = np.clip((x - 2.85) / 0.35, 0, 1) * np.clip((z + 0.2) / 0.3, 0, 1)
         top = n[:, 1] > -0.2
-        dark = np.maximum(bars * 0.62 * top, prim * 0.45)
+        dark = np.maximum(bars * 0.85 * top, prim * 0.72)
         col, alpha, _ = feather(p, n, dark)
         under = n[:, 1] < -0.4
         col[under] = col[under] * 0.85 + WHITE * 0.15
@@ -297,7 +304,7 @@ def paint_wing(s):
 
 def paint_tail(p, n, mat):
     r = np.linalg.norm((p - TAILP)[:, [0, 2]], axis=1)
-    band = np.clip((r - 1.3) / 0.12, 0, 1) * 0.7
+    band = np.clip((r - 1.3) / 0.12, 0, 1) * 0.85
     col, alpha, _ = feather(p, n, band)
     return col, alpha
 
@@ -314,9 +321,14 @@ ORDER = ["Body", "Head", "WingL", "WingR", "Tail"]
 
 
 def build_head():
-    hw = K.merge([helmet(), eyes()])
-    org = M.organic(head_sdf, (-1.2, 2.2, -3.1), (1.2, 4.6, -0.3), 0.035, 2950 - hw.tris(), FEATH)
+    hw = eyes()
+    org = M.organic(head_sdf, (-1.2, 2.2, -3.1), (1.2, 5.3, -0.3), 0.035, 2600 - hw.tris(), FEATH)
     return K.merge([org, hw])
+
+
+def build_helmet():
+    """Optional M2 hat (old mind-control helmet): chrome cap, coiled wires, antenna. Bulb = a code Neon Ball."""
+    return M.build_node("Helmet", helmet(), 256, paint_head)
 
 
 def build(name):
@@ -340,12 +352,14 @@ def pivots(nodes):
                                     "tris": int(len(nd["f"]))}
     for c, (par, piv) in JOINTS.items():
         out["joints"][c] = {"part0": par, "pivot": np.round(piv, 3).tolist()}
-    out["codeParts"]["AntennaBulb"] = {"parent": "Head", "shape": "Ball", "diameter": BULB_D, "pos": BULB.round(3).tolist(),
-                                       "color": [236, 64, 196], "material": "Neon"}
+    out["optionalHat"] = {"file": "helmet.glb (M2, not uploaded)", "node": "Helmet", "weldTo": "Head",
+                          "bulb": {"shape": "Ball", "diameter": BULB_D, "pos": BULB.round(3).tolist(),
+                                   "color": [236, 64, 196], "material": "Neon"}}
     out["codeParts"]["CarryAttach"] = {"parent": "Body", "pos": [0, -0.25, -0.35], "note": "card centre, under the feet"}
     out["defaultColor"] = [124, 138, 170]
     out["poseNotes"] = ("wing R = Yaw(-yaw*s) * Roll(roll*s) about the shoulder (s = -1 WingL, +1 WingR; roll + = tip up). "
                         "Glide roll 8; flap roll +55..-35; dive roll 20 yaw 55; folded idle roll -30 yaw 80 "
+                        "dash (wings tucked) roll -10 yaw 82, body pitch -12, head pitch +8, tail pitch +6 "
                         "(previewed in preview_poses.png). Head/Tail pitch about +X at their pivots.")
     return out
 
@@ -362,19 +376,18 @@ def pose(wing_roll=0.0, wing_yaw=0.0, head_pitch=0.0, tail_pitch=0.0, body=(np.e
         P[nm] = chain(*M.about(R, SH[s]))
     P["Head"] = chain(*M.about(M.rot((1, 0, 0), head_pitch), NECK))
     P["Tail"] = chain(*M.about(M.rot((1, 0, 0), tail_pitch), TAILP))
-    P["Bulb"] = P["Head"]
     return P
 
 
 def previews(nodes):
     def scene(tint, P):
         ns = [M.as_render(nd, tint) for nd in nodes]
-        ns.append(M.ball_node("Bulb", BULB, BULB_D / 2, MAGENTA * 1.0, 1.25))
         return ns, P
     glide = pose(wing_roll=8, tail_pitch=0)
     flap = pose(wing_roll=55, tail_pitch=-10)
     fold = pose(wing_roll=-30, wing_yaw=80)
     dive = pose(wing_roll=20, wing_yaw=55, body=M.about(M.rot((1, 0, 0), -35), (0, 2, 0)))
+    dash = pose(wing_roll=-10, wing_yaw=82, head_pitch=8, tail_pitch=6, body=M.about(M.rot((1, 0, 0), -12), (0, 2, 0)))
     shots = {
         "iso": (scene(SLATE, glide), (-9.5, 8.5, -10.5), (0, 2.1, 0.2), 38, "Pigeon glide, iso (default slate)"),
         "side": (scene(SLATE, glide), (-13, 2.6, -0.6), (0, 2.2, 0.2), 32, "Side (glide)"),
@@ -387,15 +400,16 @@ def previews(nodes):
         im = M.shot(ns, P, eye, tgt, 900, 700, fov, lab)
         M.with_inset(im, 64, 3).save(os.path.join(HERE, f"preview_{key}.png"))
         print(f"  preview_{key}: {time.time() - t0:.1f}s", flush=True)
-    # poses + recolour strip: fold (idle), dive, gold skin glide, alpha-ignored check
+    # poses sheet (3 x 2): glide, flap, DASH, dive, idle, gold skin; each tile has a game-size inset
     tiles = []
-    for (tint, P), lab in (((SLATE, fold), "idle (folded)"), ((SLATE, dive), "dive"),
-                           ((rgb(255, 198, 40), glide), "skin: Color = gold"), ((None, glide), "alpha ignored")):
+    for (tint, P), lab, eye in (((SLATE, glide), "glide", (-9.5, 8.0, -10.5)), ((SLATE, flap), "flap (up)", (-9.5, 8.0, -10.5)),
+                                ((SLATE, dash), "DASH (wings tucked)", (-11, 5.5, -7.5)), ((SLATE, dive), "dive", (-9.5, 8.0, -10.5)),
+                                ((SLATE, fold), "idle (folded)", (-9.5, 8.0, -10.5)), ((rgb(255, 198, 40), glide), "skin: Color = gold", (-9.5, 8.0, -10.5))):
         ns, PP = scene(tint, P)
-        tiles.append(M.shot(ns, PP, (-9.5, 8.0, -10.5), (0, 2.1, 0.2), 900 // 2, 700 // 2, 40, lab))
-    strip = Image.new("RGB", (900, 700))
+        tiles.append(M.with_inset(M.shot(ns, PP, eye, (0, 2.3, 0.2), 600, 450, 42, lab), 32, 3))
+    strip = Image.new("RGB", (1800, 900))
     for i, t in enumerate(tiles):
-        strip.paste(t, ((i % 2) * 450, (i // 2) * 350))
+        strip.paste(t, ((i % 3) * 600, (i // 3) * 450))
     strip.save(os.path.join(HERE, "preview_poses.png"))
 
 
@@ -418,6 +432,7 @@ def main():
     ap.add_argument("--nodes", default="")
     ap.add_argument("--render-only", action="store_true")
     ap.add_argument("--no-render", action="store_true")
+    ap.add_argument("--helmet", action="store_true", help="also write the optional M2 hat out/helmet.glb")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if not a.render_only:
@@ -434,6 +449,9 @@ def main():
         json.dump(pivots(nodes), fh, indent=1)
     print(f"pigeon.glb: {tris} tris {({nd['name']: len(nd['f']) for nd in nodes})}, "
           f"{os.path.getsize(os.path.join(OUT, 'pigeon.glb')) / 1e3:.0f} kB")
+    if a.helmet:
+        hn = build_helmet()
+        print(f"helmet.glb (optional hat): {M.export([hn], os.path.join(OUT, 'helmet.glb'))} tris")
     if not a.no_render:
         previews(nodes)
 

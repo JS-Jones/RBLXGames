@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""SGT. SNOWCONE, the snowman turret (game 004 hero mesh). One GLB, 6 nodes: Ring (static collar), Dome (yaw: army
-helmet over a lumpy snowman face, SteelSlate visor band, coal grin, chin strap, chin brackets), Nose (carrot),
-Beret (maroon, tilted, gold star badge), Mount (pitch: gun drum + trunnions under the chin), Barrels (spin: 4-barrel
-pellet minigun, muzzle plate, LaserRed muzzle ring).
+"""The Snowball Turret, default skin "Snowman" (game 004 hero mesh, player-manned; no NPC). One GLB, 6 nodes:
+Ring (static armoured collar), Dome (yaw: army helmet over a lumpy snowman face with a coal grin, chin strap, two
+trunnion "ear" hubs and a snowball hopper on the back with feed hoses), Nose (carrot), Beret (maroon, tilted, gold
+star badge), Mount (pitch: axle stubs + breech blocks), Barrels (twin chunky snowball cannons, one either side of
+the face, banded, LaserRed muzzle lips, a snowball loaded in each bore; recoil along +Z).
+The 2 coal eyes are code Neon Balls (Coal idle, LaserRed when the shot is charged = "ready to fire" tell).
 
     python3 games/004-bird-brain-heist/assets/snowcone/build.py [--nodes Dome,Beret] [--render-only]
 
@@ -32,7 +34,8 @@ SNOW, SNOWSH, COAL = rgb(242, 246, 252), rgb(196, 212, 236), rgb(34, 36, 44)
 CARROT, MAROON, GOLD, RED = rgb(255, 132, 36), rgb(120, 40, 64), rgb(255, 198, 40), rgb(255, 44, 56)
 CREAM = rgb(236, 222, 196)
 
-(M_OLIVE, M_OLIVED, M_SNOW, M_VISOR, M_COAL, M_CARROT, M_BERET, M_GOLD, M_STEEL, M_STRAP, M_RING, M_BARREL) = range(12)
+(M_OLIVE, M_OLIVED, M_SNOW, M_VISOR, M_COAL, M_CARROT, M_BERET, M_GOLD, M_STEEL, M_STRAP, M_RING, M_BARREL,
+ M_SNOWBALL) = range(13)
 
 C = np.array([0.0, 7.0, 0.0])        # dome (head) centre; Dome yaw axis = world Y through x = z = 0
 R = 5.8                              # snow head radius
@@ -40,18 +43,20 @@ HR = 6.12                            # helmet radius
 TILT = 12.0
 HAX = np.array([0, np.cos(np.radians(TILT)), np.sin(np.radians(TILT))])   # helmet axis tipped back
 HB = 1.0                             # brim plane height along HAX
-VIS = (0.55, 1.9)                    # visor band, height above C
-EYE_Y = C[1] + 1.22
+EYE_Y = C[1] + 1.05
+EYE_D = 1.6
 EYES = {s: None for s in (-1, 1)}
 for s in (-1, 1):
-    x = 1.95 * s
-    z = -np.sqrt((R + 0.32) ** 2 - x * x - (EYE_Y - C[1]) ** 2)
-    EYES[s] = np.array([x, EYE_Y, z + 0.18])
+    x = 2.0 * s
+    z = -np.sqrt((R - 0.2) ** 2 - x * x - (EYE_Y - C[1]) ** 2)
+    EYES[s] = np.array([x, EYE_Y, z])
 NOSE0 = np.array([0, C[1] - 0.35, -np.sqrt(R * R - 0.35 ** 2) + 0.25])
 NOSE_LEN = 3.0
 NOSE_AX = sdf.nrm((0, -0.06, -1)).astype(np.float64)
-MP = np.array([0.0, 2.8, -4.3])      # Mount pitch pivot (axis X)
-BAR_Z = (-5.5, -12.4)                # barrels span (spin axis Z through MP.y)
+MP = np.array([0.0, C[1] - 1.35, 0.0])   # Mount pitch pivot (axle along X through both ear hubs)
+CX = 7.35                                 # cannon axis offset from the centre line
+BAR_H = (-2.3, 7.5)                       # cannon span along -Z (breech .. muzzle) at pitch 0
+HOP = np.array([0.0, C[1] - 2.5, 8.1])   # snowball hopper centre (back of the dome)
 BERET_TILT = 15.0
 BDIR = (M.rot((0, 0, 1), -BERET_TILT) @ np.array([0, 1.0, 0.12]))
 BDIR /= np.linalg.norm(BDIR)
@@ -73,12 +78,8 @@ GRIN = grin_pts()
 # ---------------- SDFs ----------------
 def head_sdf(p):
     d = sdf.sph(p, C, R) + sdf.fbm(p, 2.2, 3, 5) * 0.16
-    q = p - C
-    r = sdf.L(q)
-    band = np.maximum(np.abs(r - (R + 0.12)) - 0.3, np.abs(q[:, 1] - (VIS[0] + VIS[1]) / 2) - (VIS[1] - VIS[0]) / 2)
-    front = (-q[:, 2] / np.maximum(r, 1e-6)) - np.cos(np.radians(64))       # > 0 inside the front cone
-    band = np.maximum(band, -front * 3.0)
-    d = sdf.smin(d, band, 0.12)
+    for s in (-1, 1):                                    # soft brow bumps over the coal eyes (expression)
+        d = sdf.smin(d, sdf.ell(p, EYES[s] + np.array([0.15 * s, 0.95, 0.15]), (1.15, 0.38, 0.5)), 0.35)
     for g in GRIN:
         d = sdf.smin(d, sdf.ell(p, g, (0.42, 0.36, 0.34)), 0.12)
     return d
@@ -107,7 +108,10 @@ def beret_frame():
 def occ_sdf(p):
     d = sdf.sph(p, C, HR + 0.1)
     d = np.minimum(d, sdf.cyl(p, (0, 0, 0), (0, 1.6, 0), 6.5))
-    d = np.minimum(d, sdf.cyl(p, (0, MP[1], -3.0), (0, MP[1], BAR_Z[1]), 1.3))
+    for s in (-1, 1):
+        d = np.minimum(d, sdf.cyl(p, (CX * s, MP[1], -BAR_H[0]), (CX * s, MP[1], -BAR_H[1]), 1.3))
+        d = np.minimum(d, sdf.cyl(p, (5.3 * s, MP[1], 0), (6.9 * s, MP[1], 0), 1.8))
+    d = np.minimum(d, sdf.rbox(p, HOP, (2.4, 1.5, 1.25), 0.3))
     d = np.minimum(d, sdf.ell(p, BERET_BASE + BDIR * 0.75, (3.4, 1.0, 3.4)))
     d = np.minimum(d, sdf.cap(p, NOSE0, NOSE0 + NOSE_AX * NOSE_LEN, 0.65, 0.12))
     return d
@@ -154,26 +158,46 @@ def strap():
     return K.sweep(np.array(pts), 0.2, seg=8, samples=60, mat=M_STRAP)
 
 
-def brackets():
+def hubs():
+    """Trunnion 'ear' hubs on both sides of the head: the cannons pivot here."""
     out = []
     for s in (-1, 1):
-        out.append(K.rbox((1.75 * s, MP[1] + 1.05, MP[2] + 0.25), (0.22, 1.35, 0.75), 0.12, 3, M_OLIVED, (0, 1, 0)))
+        o = np.array([4.9 * s, MP[1], 0.0])
+        out.append(K.lathe([(0, 0), (1.85, 0), (1.95, 0.12), (1.95, 1.05), (1.8, 1.2), (0.85, 1.2), (0.85, 1.35), (0, 1.35)],
+                           32, o, (s, 0, 0), M_OLIVED))
+        for i in range(6):
+            a = 2 * np.pi * i / 6
+            c = o + np.array([1.2 * s, np.cos(a) * 1.4, np.sin(a) * 1.4])
+            out.append(K.lathe([(0, 0), (0.2, 0), (0.18, 0.1), (0.1, 0.16), (0, 0.18)], 8, c, (s, 0, 0), M_STEEL))
     return K.merge(out)
+
+
+def hopper():
+    """Snowball hopper on the back: an open olive bin heaped with snowballs, a bracket to the dome, 2 feed hoses."""
+    parts = [K.rbox(HOP, (2.4, 1.5, 1.25), 0.3, 4, M_OLIVE, (1, 0, 0)),
+             K.rbox(HOP + np.array([0, 1.45, 0]), (2.55, 0.18, 1.4), 0.1, 3, M_OLIVED, (1, 0, 0)),
+             K.rbox(HOP + np.array([0, 0.2, -1.6]), (1.2, 0.9, 0.9), 0.2, 3, M_OLIVED, (1, 0, 0))]
+    rng = np.random.default_rng(4)
+    for x, z in ((-1.5, -0.55), (0.0, -0.6), (1.5, -0.5), (-0.8, 0.55), (0.8, 0.6), (-1.8, 0.6), (1.85, 0.55), (0.0, 0.0)):
+        r = 0.72 + rng.uniform(-0.06, 0.06)
+        y = HOP[1] + 1.35 + (0.35 if (x, z) == (0.0, 0.0) else 0.0)
+        parts.append(M.sphere(HOP + np.array([x, y - HOP[1], z]), r, 12, 8, mat=M_SNOWBALL))
+    for s in (-1, 1):
+        path = [HOP + np.array([2.2 * s, -0.4, -0.2]), HOP + np.array([3.6 * s, -0.6, -1.6]),
+                np.array([5.6 * s, MP[1] - 0.6, 2.6]), np.array([6.1 * s, MP[1] - 0.2, 1.2])]
+        parts.append(K.sweep(K.catmull(np.array(path), 24), 0.3, seg=8, samples=40, mat=M_STEEL))
+    return K.merge(parts)
 
 
 def dome():
     head = M.organic(head_sdf, (-6.4, 0.6, -6.8), (6.4, 13.4, 6.4), 0.075, 4600, M_SNOW, smooth=5)
-    # material split on the organic head: visor band, coal grin, snow
+    # material split on the organic head: coal grin, snow
     c = head.v[head.f].mean(1)
-    q = c - C
-    r = np.linalg.norm(q, axis=1)
     mat = np.full(len(head.f), M_SNOW, np.int32)
-    vis = (r > R + 0.02) & (q[:, 1] > VIS[0] - 0.12) & (q[:, 1] < VIS[1] + 0.12) & (-q[:, 2] / r > np.cos(np.radians(68)))
-    mat[vis] = M_VISOR
     for g in GRIN:
         mat[np.linalg.norm((c - g) / [0.46, 0.4, 0.4], axis=1) < 1.0] = M_COAL
     head.mat = mat
-    return K.merge([head, helmet(), strap(), brackets()])
+    return K.merge([head, helmet(), strap(), hubs(), hopper()])
 
 
 def nose():
@@ -237,34 +261,26 @@ def beret():
 
 
 def mount():
-    ax = (0, 0, -1)
-    o = np.array([0, MP[1], 0])
-    drum = K.lathe([(0, 2.9), (1.1, 2.9), (1.3, 3.1), (1.35, 3.4), (1.35, 5.3), (1.25, 5.55), (0.9, 5.65), (0, 5.65)],
-                   32, o, ax, M_OLIVED)
-    parts = [drum]
+    parts = []
     for s in (-1, 1):
-        parts.append(K.lathe(bev(0.55, 0.0, 0.42, 0.06), 16, MP + np.array([1.38 * s, 0, 0]), (s, 0, 0), M_STEEL))
-    # ammo box on the left of the drum
-    parts.append(K.rbox((-1.75, MP[1] - 0.35, -4.35), (0.45, 0.8, 0.95), 0.12, 3, M_OLIVE, (0, 1, 0)))
-    parts.append(K.sweep([(-1.45, MP[1] + 0.35, -4.3), (-1.2, MP[1] + 1.05, -4.6), (-0.6, MP[1] + 1.2, -5.0),
-                          (-0.15, MP[1] + 0.95, -5.4)], 0.14, seg=6, samples=24, mat=M_STEEL))
+        parts.append(K.lathe(bev(0.75, 0.0, 1.6, 0.1), 20, np.array([5.9 * s, MP[1], 0]), (s, 0, 0), M_STEEL))  # axle stub
+        parts.append(K.rbox((CX * s, MP[1], 0.6), (1.45, 1.5, 1.7), 0.35, 4, M_OLIVED, (0, 0, 1)))           # breech block
     return K.merge(parts)
 
 
 def barrels():
-    ax = (0, 0, -1)
-    o = np.array([0, MP[1], 0])
-    z0, z1 = -BAR_Z[0], -BAR_Z[1]
-    parts = [K.lathe(bev(0.5, z0 - 0.3, z1 - 0.2, 0.05), 16, o, ax, M_STEEL)]        # spindle
-    for i in range(4):
-        a = np.pi / 4 + i * np.pi / 2
-        c = o + np.array([np.cos(a) * 0.72, np.sin(a) * 0.72, 0])
-        parts.append(K.lathe([(0.0, z0), (0.36, z0), (0.4, z0 + 0.06), (0.4, z1 + 0.1), (0.36, z1 + 0.18),
-                              (0.22, z1 + 0.18), (0.2, z1 - 0.1), (0.0, z1 - 0.1)], 14, c, ax, M_BARREL))
-    for zc in (6.9, 9.6):
-        parts.append(K.lathe(bev(1.3, zc, zc + 0.55, 0.08)[1:-1] + [(1.05, zc + 0.55), (1.05, zc)], 32, o, ax, M_OLIVED))
-    parts.append(K.lathe([(1.05, 11.35), (1.32, 11.35), (1.42, 11.45), (1.42, 11.85), (1.3, 11.95), (1.05, 11.95)],
-                         32, o, ax, M_STEEL))
+    parts = []
+    prof = [(0, BAR_H[0]), (0.8, BAR_H[0]), (1.15, BAR_H[0] + 0.3), (1.25, BAR_H[0] + 0.7), (1.25, 5.6), (1.45, 5.8),
+            (1.62, 6.3), (1.62, 7.25), (1.5, BAR_H[1]), (1.0, BAR_H[1]), (0.95, 7.3), (0.95, 6.3), (0, 6.3)]
+    for s in (-1, 1):
+        o = np.array([CX * s, MP[1], 0.0])
+        parts.append(K.lathe(prof, 32, o, (0, 0, -1), M_BARREL))
+        for h in (2.3, 4.4):                                                     # reinforcing bands
+            parts.append(K.lathe(bev(1.42, h, h + 0.55, 0.1)[1:-1] + [(1.2, h + 0.55), (1.2, h)], 32, o, (0, 0, -1), M_OLIVED))
+        parts.append(M.sphere(o + np.array([0, 0, -7.05]), 0.9, 16, 10, mat=M_SNOWBALL))   # loaded snowball
+        # sight post on the left cannon only (asymmetry = toy charm)
+        if s < 0:
+            parts.append(K.rbox(o + np.array([0, 1.45, -5.2]), (0.18, 0.35, 0.3), 0.08, 2, M_STEEL, (0, 1, 0)))
     return K.merge(parts)
 
 
@@ -327,16 +343,11 @@ def paint(p, n, mat):
         c[ch] = CREAM
         c[ch & (np.abs(q[:, 0]) > 0)] *= 1.0
         col[h] = c
-    # visor: glossy SteelSlate with two painted reflection streaks
-    v = mat == M_VISOR
-    if v.any():
-        q = p[v] - C
-        c = col[v].copy()
-        y = q[:, 1] - (VIS[0] + VIS[1]) / 2
-        diag = q[:, 0] * 0.55 + y
-        c[(np.abs(diag - 1.6) < 0.22) | (np.abs(diag - 2.2) < 0.08)] = rgb(150, 166, 196)
-        c = c * (0.85 + 0.25 * np.clip(-n[v, 2], 0, 1))[:, None]
-        col[v] = c
+    # snowballs: bright packed snow, a soft blue underside
+    sb = mat == M_SNOWBALL
+    if sb.any():
+        t = np.clip(-n[sb, 1] * 0.6 + 0.12 * sdf.fbm(p[sb].astype(np.float32), 0.3, 2, 2), 0, 1)
+        col[sb] = rgb(250, 252, 255) + (SNOWSH - rgb(250, 252, 255)) * t[:, None]
     # coal grin pebbles: matte with a dull top highlight
     g = mat == M_COAL
     if g.any():
@@ -369,22 +380,18 @@ def paint(p, n, mat):
         c[seam] = OLIVED * 0.6
         c[p[r, 1] < 0.45] = OLIVED * 0.85
         col[r] = c
-    # barrels: steel muzzles, LaserRed muzzle ring on the plate
+    # cannons: olive tube, worn top highlight, steel breech cap, LaserRed muzzle lip, coal bore
     br = mat == M_BARREL
     if br.any():
-        z = -p[br, 2]
-        c = col[br].copy()
-        c[z > -BAR_Z[1] - 0.45] = STEEL
-        c[z > -BAR_Z[1] + 0.05] = COAL * 0.6
+        h = -p[br, 2]
+        rr = np.hypot(np.abs(p[br, 0]) - CX, p[br, 1] - MP[1])
+        c = col[br] * (1 + 0.05 * sdf.fbm(p[br].astype(np.float32), 0.6, 2, 7))[:, None]
+        c[h < BAR_H[0] + 0.75] = STEEL * 1.15
+        c[(h > 7.0) & (rr > 0.99)] = RED
+        c[(h > 6.25) & (rr < 0.99)] = COAL * 0.7
+        c[(h > 5.55) & (h < 6.95) & (rr > 1.3)] = OLIVED
         col[br] = c
-    st = mat == M_STEEL
-    if st.any():
-        rr = np.hypot(p[st, 0], p[st, 1] - MP[1])
-        plate = (-p[st, 2] > 11.3) & (-p[st, 2] < 12.0) & (rr > 1.0)
-        c = col[st].copy()
-        c[plate & (rr > 1.36)] = RED
-        col[st] = c
-    keep = (mat == M_GOLD) | (mat == M_VISOR)
+    keep = (mat == M_GOLD) | (mat == M_VISOR) | (mat == M_SNOWBALL)
     out = np.where(keep[:, None], col, shade(col, occ, n))
     return np.clip(out, 0, 1), np.ones(N)
 
