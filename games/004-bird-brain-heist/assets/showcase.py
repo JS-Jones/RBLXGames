@@ -62,12 +62,14 @@ def main():
     pn, sn = PG.load(), SC.load()
     nodes, P = [], {}
     # turret: yaw toward the flock, cannons up a little, eyes charged red
-    tp = SC.pose(yaw=-24, pitch=14, recoil=0.0)
+    tp = SC.pose(yaw=22, pitch=6, recoil=0.0)
     place([M.as_render(nd) for nd in sn], tp, "T_", np.eye(3), np.zeros(3), nodes, P)
     for s, nm in ((-1, "EyeL"), (1, "EyeR")):
         nodes.append(M.ball_node("T_" + nm, SC.EYES[s], SC.EYE_D / 2, SC.RED, 1.3))
         P["T_" + nm] = tp["Dome"]
     for t in SC.tower_nodes(ground=True):
+        if t["name"] == "T_ground":
+            t["col"] = np.tile(np.asarray(rgb(190, 210, 245), np.float32), (4, 4, 1))
         nodes.append(t)
         P[t["name"]] = (np.eye(3), np.zeros(3))
     # pines on the field edges (far) + the magenta Goal nest dome on the horizon
@@ -76,57 +78,73 @@ def main():
         a = rng.uniform(0.9, 2.6) * (1 if i % 2 else -1)
         d = rng.uniform(70, 120)
         pine(f"pine{i}", (np.sin(a) * d + 30, -SC.TOWER_H, np.cos(a) * d + 40), rng.uniform(14, 24), nodes, P)
-    dome = M.sphere((70, -SC.TOWER_H, 110), 22, 32, 16)
+    dome = M.sphere((-95, -SC.TOWER_H, 120), 24, 32, 16)
     nodes.append(SC.flat_node("nest", dome, rgb(236, 64, 196), 0.35))
     P["nest"] = (np.eye(3), np.zeros(3))
-    # the flock: three pigeons mid-DASH crossing in front of the turret (to camera-right), one gliding
+    eye, tgt = np.array([-34.0, 5.0, -46.0]), np.array([-3.0, 1.5, -4.0])
+    fov = 38
+    from render import look
+    e, f, r, u = look(eye, tgt)
+    fl = 0.5 * H / np.tan(np.radians(fov) / 2)
+
+    def unproj(sx, sy, depth):
+        return e + f * depth + r * (sx - W / 2) / fl * depth - u * (sy - H / 2) / fl * depth
+
+    def proj(p):
+        d = np.asarray(p, float) - e
+        z = d @ f
+        return np.array([W / 2 + fl * (d @ r) / z, H / 2 - fl * (d @ u) / z])
+
+    head = r - f * 0.25                     # heading: screen-right, slightly toward the camera
+    head /= np.linalg.norm(head)
+    yaw = np.degrees(np.arctan2(-head[0], -head[2]))
     dash = PG.pose(wing_roll=-10, wing_yaw=82, head_pitch=8, tail_pitch=6,
                    body=M.about(M.rot((1, 0, 0), -12), (0, 2, 0)))
     glide = PG.pose(wing_roll=8)
     flap = PG.pose(wing_roll=55, tail_pitch=-10)
-    flock = [("A_", dash, PG.SLATE, (-13.0, 1.0, -23.0), 118, 1.55),
-             ("B_", dash, PG.SLATE, (-21.0, 4.5, -18.0), 112, 1.25),
-             ("C_", glide, rgb(255, 198, 40), (-28.0, -2.5, -10.0), 100, 1.15),
-             ("D_", flap, PG.SLATE, (-4.0, 8.5, -30.0), 128, 1.1)]
-    for tag, pz, tint, pos, yaw, sc in flock:
-        Rw = M.rot((0, 1, 0), yaw) * sc
-        place([M.as_render(nd, tint) for nd in pn], pz, tag, Rw, np.asarray(pos), nodes, P)
-    # snowballs in flight from the left cannon toward the flock
-    for i, (pos, r) in enumerate((((-6.5, 3.2, -16.0), 0.9), ((-0.5, 4.6, -27.0), 0.7))):
+    flock = [("A_", dash, PG.SLATE, unproj(560, 700, 26), yaw, 1.0),
+             ("B_", dash, PG.SLATE, unproj(330, 470, 36), yaw + 8, 1.0),
+             ("C_", glide, rgb(255, 198, 40), unproj(1560, 760, 30), yaw - 15, 1.0),
+             ("D_", flap, PG.SLATE, unproj(1480, 330, 52), yaw - 25, 1.0)]
+    for tag, pz, tint, pos, yw, sc in flock:
+        Rw = M.rot((0, 1, 0), yw) * sc
+        place([M.as_render(nd, tint) for nd in pn], pz, tag, Rw, pos - np.array([0, 2.2, 0]), nodes, P)
+    Rm, tm = tp["Barrels"]                  # a snowball from the left cannon, just missing pigeon A
+    muzzle = Rm @ np.array([SC.CX, SC.MP[1], -SC.BAR_H[1]]) + tm
+    aim = flock[1][3] + head * 3.0 + np.array([0, 2.0, 0])   # just over pigeon B's head
+    balls = [muzzle + (aim - muzzle) * 0.55]
+    for i, pos in enumerate(balls):
         nm = f"ball{i}"
-        nodes.append(M.ball_node(nm, pos, r, rgb(250, 252, 255), 0.15))
+        nodes.append(M.ball_node(nm, pos, 1.0, rgb(236, 242, 255), 0.9))
         P[nm] = (np.eye(3), np.zeros(3))
 
-    eye, tgt = np.array([-40.0, 7.0, -58.0]), np.array([-4.0, 0.0, -6.0])
-    fov = 40
     im = M.shot(nodes, P, eye, tgt, W, H, fov, "", scale=SCALE).convert("RGBA")
 
-    # 2D juice: speed streaks behind the dashers, snowball trails, labels
-    from render import look
-    e, f, r, u = look(eye * SCALE, tgt * SCALE)
-    fl = 0.5 * H / np.tan(np.radians(fov) / 2)
-
-    def proj(p):
-        d = np.asarray(p, float) * SCALE - e
-        z = d @ f
-        return np.array([W / 2 + fl * (d @ r) / z, H / 2 - fl * (d @ u) / z])
-
-    fx = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fx = Image.new("RGBA", (W, H), (0, 0, 0, 0))     # 2D juice: speed streaks, the snowball's trail
     dr = ImageDraw.Draw(fx)
-    for tag, pz, tint, pos, yaw, sc in flock[:2]:
-        fwd = M.rot((0, 1, 0), yaw) @ np.array([0, 0, -1.0])
-        c = np.asarray(pos) + np.array([0, 2.2 * sc, 0])
-        for k, off in enumerate((-0.9, -0.3, 0.3, 0.9)):
-            side = np.cross(fwd, [0, 1, 0]) * off * sc
-            a = proj(c + side - fwd * 2.8 * sc)
-            b = proj(c + side - fwd * (7.5 + 2 * (k % 2)) * sc)
-            dr.line([tuple(a), tuple(b)], fill=(255, 255, 255, 170), width=7 - k % 2 * 2)
-    for pos in ((-6.5, 3.2, -16.0), (-0.5, 4.6, -27.0)):
-        a, b = proj(pos), proj(np.asarray(pos) + np.array([3.2, 0.6, 7.5]))
-        dr.line([tuple(a), tuple(b)], fill=(255, 44, 56, 150), width=9)
-        dr.line([tuple(a), tuple(b)], fill=(255, 255, 255, 200), width=4)
-    fx = fx.filter(ImageFilter.GaussianBlur(1.6))
+    for tag, pz, tint, pos, yw, sc in flock[:2]:
+        fwd = M.rot((0, 1, 0), yw) @ np.array([0, 0, -1.0])
+        side_v = np.cross(fwd, [0, 1, 0])
+        for k, (off, up) in enumerate(((-1.0, 0.2), (-0.4, 1.0), (0.4, -0.3), (1.0, 0.6), (0.0, -0.9))):
+            c = pos + side_v * off + np.array([0, up, 0])
+            a = proj(c - fwd * 3.2)
+            b = proj(c - fwd * (8.5 + 2.5 * (k % 2)))
+            dr.line([tuple(a), tuple(b)], fill=(255, 255, 255, 190), width=8 - 2 * (k % 2))
+    for pos in balls:
+        dv = (aim - muzzle) / np.linalg.norm(aim - muzzle)
+        a, b = proj(pos - dv * 1.0), proj(muzzle + (pos - muzzle) * 0.35)
+        dr.line([tuple(a), tuple(b)], fill=(255, 44, 56, 140), width=14)
+        dr.line([tuple(a), tuple(b)], fill=(255, 255, 255, 220), width=6)
+    fx = fx.filter(ImageFilter.GaussianBlur(1.4))
     im = Image.alpha_composite(im, fx)
+    db = ImageDraw.Draw(im)
+    for pos in balls:                                   # crisp toon snowball (ink rim, blue shade, highlight)
+        c = proj(pos)
+        rad = fl * 1.0 / ((pos - e) @ f)
+        db.ellipse([c[0] - rad - 4, c[1] - rad - 4, c[0] + rad + 4, c[1] + rad + 4], fill=(22, 26, 48))
+        db.ellipse([c[0] - rad, c[1] - rad, c[0] + rad, c[1] + rad], fill=(200, 216, 244))
+        db.ellipse([c[0] - rad * 0.92, c[1] - rad * 0.95, c[0] + rad * 0.8, c[1] + rad * 0.7], fill=(250, 252, 255))
+        db.ellipse([c[0] - rad * 0.5, c[1] - rad * 0.6, c[0] - rad * 0.1, c[1] - rad * 0.25], fill=(255, 255, 255))
 
     d = ImageDraw.Draw(im)
     ink, stroke = (22, 26, 48), 6
@@ -141,17 +159,19 @@ def main():
         label((box[0], box[1] - 6), text, 46, col, "ld")
         label((box[0], box[1] + 4), sub, 28, (255, 255, 255), "la")
 
-    label((60, 50), "DON'T SHOOT THE PIGEONS!", 88, (255, 198, 40))
-    label((64, 150), "Hero models: the Pigeon and the Snowball Turret (Snowman skin)", 34)
-    a_head = proj(np.array(flock[0][3]) + np.array([0, 3.6 * 1.55, 0]))
-    callout(a_head, (190, 880), "PIGEON - DASH!", "wings tucked, 0.3 s burst (every pigeon, from spawn)", (236, 64, 196))
-    t_face = proj(np.array([0.0, 9.5, -6.0]))
-    callout(t_face, (1180, 300), "SNOWBALL TURRET", "player-manned, twin snowball cannons, red eyes = shot ready",
-            (255, 44, 56))
-    c_pt = proj(np.array(flock[2][3]) + np.array([0, 2.6, 0]))
-    callout(c_pt, (40, 640), "SKINS", "feather colour = one MeshPart.Color (gold shown)", (255, 198, 40))
-    label((W - 40, H - 30), "original meshes, uploaded group-owned  |  pigeon 6.2k tris, turret 18.5k tris", 24,
-          (220, 230, 250), "rd")
+    label((56, 40), "DON'T SHOOT THE PIGEONS!", 84, (255, 198, 40))
+    label((60, 135), "The hero models: the Pigeon and the Snowball Turret", 34)
+    pa = proj(flock[0][3] + np.array([0, -2.6, 0]))
+    label((pa[0] - 40, pa[1] + 20), "PIGEON: DASH!", 50, (236, 64, 196))
+    label((pa[0] - 40, pa[1] + 78), "wings tucked, 0.3 s burst, every pigeon from spawn", 28)
+    tx, ty = 1235, 480
+    label((tx, ty), "SNOWBALL TURRET", 50, (255, 92, 100))
+    label((tx, ty + 58), "player-manned, twin snowball cannons", 28)
+    label((tx, ty + 96), "Snowman = default skin; red eyes = shot ready", 28)
+    pc = proj(flock[2][3] + np.array([0, -2.6, 0]))
+    label((pc[0], pc[1] + 20), "GOLD SKIN", 40, (255, 198, 40), "ma")
+    label((W - 30, H - 24), "original meshes, group-owned  |  pigeon 6.2k tris  |  turret 18.5k tris", 24,
+          (236, 242, 255), "rd")
     out = os.path.join(HERE, "showcase.png")
     im.convert("RGB").save(out)
     print(out)
