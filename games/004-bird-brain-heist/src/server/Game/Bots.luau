@@ -6,8 +6,8 @@
 	Bots.set(h, policy)       pigeon: "still" | "straight" | "route" | "even"; turret: "aimer"
 	Bots.step(dt)             every bot (Game.tick calls it first)      Bots.reset(seed?)
 	Policies: straight = centre line at y 20; route = a seeded lane (x -80 / 0 / 80) low at y 14 with cover hops;
-	even = route + a 50 % sideways DASH 0.25 s after a shell spawns within 120; aimer = 150 ms reaction, 80 % lead,
-	+-1.5 deg noise, nearest exposed flying pigeon (line of sight vs World.Solid).
+	even = route + a 50 % sideways DASH 0.25 s after a shell spawns within 120; aimer = 150 ms reaction, 80-110 % lead,
+	+-1.5 deg noise, nearest exposed flying pigeon within 170 (line of sight vs World.Solid).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -139,7 +139,7 @@ local function stepAimer(b: Bot, now: number)
 			local p = Actors.pos(x)
 			if p then
 				local d = (p - pivot).Magnitude
-				if d < bestD and d < Config.Shell.Range and exposed(pivot, p) then
+				if d < bestD and d < 170 and exposed(pivot, p) then -- waits for a fair shot (duel band 80-160)
 					best, bestD = x, d
 				end
 			end
@@ -156,7 +156,7 @@ local function stepAimer(b: Bot, now: number)
 		local v = Actors.vel(best)
 		local speed = tonumber(workspace:GetAttribute("BallSpeed")) or Config.Shell.Speed
 		local t = (p - pivot).Magnitude / speed
-		local aimAt = p + v * t * 0.8
+		local aimAt = p + v * t * rng:NextNumber(0.8, 1.1) -- an imperfect human lead
 		local dir = (aimAt - pivot).Unit
 		local noise = CFrame.Angles(math.rad(rng:NextNumber(-1.5, 1.5)), math.rad(rng:NextNumber(-1.5, 1.5)), 0)
 		aimDir = (noise:VectorToWorldSpace(dir)).Unit

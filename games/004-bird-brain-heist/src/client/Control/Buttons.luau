@@ -1,20 +1,18 @@
 --!strict
 --[[
-	Control/Buttons: the pigeon's touch buttons (contract §4.3). FLAP sits exactly where Roblox's (hidden, JumpPower 0)
-	jump button was, 1.3x its size on phones (Config.Buttons.Flap on bigger screens); DASH sits to its left with a
-	cooldown wipe, charge pips and a flash when a charge is back. Touch-only devices; FIRE / ZOOM join in step 4.
-	Placement comes from Lib.Kit.UI.HudLayout's touch zones, so HudLayout BR slots (stacked above the jump zone) never
-	overlap them. QA / ui-engineer: Buttons.rects(w, h, small) is pure and returns { Flap, Dash } rects for checks.
+	Control/Buttons: the touch buttons Control owns (contract §4.3): pigeon FLAP + DASH (cooldown wipe, charge pips,
+	a flash when a charge is back), turret FIRE (cooldown wipe) + ZOOM (toggle). Touch-only devices. Each is placed
+	with Lib.Kit.UI.HudLayout.bind(button, "FlapBtn" | "DashBtn" | "FireBtn" | "ZoomBtn", UI.HudSlots.slots,
+	UI.HudSlots.opts) so the HUD overlap check sees them (ui-engineer's slot list; a local copy if UI is missing).
+	Ability buttons and BARRAGE are UI/Abilities (they listen to Input.abilityRequested).
 
 	Buttons.Start()
-	Buttons.rects(w, h, small): { [string]: { x, y, w, h } }
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Content = require(ReplicatedStorage.Shared.Content)
 local HudLayout = require(ReplicatedStorage.Lib.Kit.UI.HudLayout)
@@ -22,25 +20,30 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 
 local Input = require(script.Parent.Input)
 local Pilot = require(script.Parent.Pilot)
+local Aim = require(script.Parent.Aim)
 
 local Buttons = {}
 
 local player = Players.LocalPlayer
 local UI = Theme.UI
 
-function Buttons.rects(w: number, h: number, small: boolean?): { [string]: { x: number, y: number, w: number, h: number } }
-	local L = HudLayout.compute({}, w, h, { touch = true, small = small })
-	local j = L.zones.jump
-	local flap = if L.small then math.floor(j.w * 1.3) else Config.Buttons.Flap
-	local dash = math.floor(flap * Config.Buttons.Dash / Config.Buttons.Flap)
-	local cx, cy = j.x + j.w / 2, j.y + j.h / 2
-	local fx = math.min(cx - flap / 2, w - flap - 6)
-	local fy = math.min(cy - flap / 2, h - flap - 6)
-	local gap = if L.small then 10 else 16
-	return {
-		Flap = { x = math.floor(fx), y = math.floor(fy), w = flap, h = flap },
-		Dash = { x = math.floor(fx - gap - dash), y = math.floor(fy + flap - dash), w = dash, h = dash },
-	}
+local FALLBACK_SLOTS = {
+	{ name = "DashBtn", anchor = "BR", w = 104, h = 104, group = "pDash", phone = { w = 80, h = 80 } },
+	{ name = "ZoomBtn", anchor = "BR", w = 88, h = 88, group = "tZoom", phone = { w = 68, h = 68 } },
+	{ name = "FireBtn", anchor = "BR", w = 128, h = 128, row = true, group = "tFire", phone = { w = 96, h = 96 } },
+	{ name = "FlapBtn", anchor = "BR", w = 128, h = 128, group = "pFlap", phone = { w = 96, h = 96 } },
+}
+
+local function slots(): (any, any)
+	local ui = script.Parent.Parent:FindFirstChild("UI")
+	local mod = ui and ui:FindFirstChild("HudSlots")
+	if mod and mod:IsA("ModuleScript") then
+		local ok, res = pcall(require, mod)
+		if ok and type(res) == "table" and res.slots then
+			return res.slots, res.opts
+		end
+	end
+	return FALLBACK_SLOTS, { exclusive = { { "pDash", "tZoom" }, { "pDash", "tFire" }, { "pFlap", "tZoom" }, { "pFlap", "tFire" } } }
 end
 
 local function round(parent: Instance, name: string, color: Color3, stroke: Color3, thick: number): Frame
@@ -64,8 +67,8 @@ local function label(parent: Instance, text: string, color: Color3): TextLabel
 	local t = Instance.new("TextLabel")
 	t.Name = "Label"
 	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(0.86, 0.4)
-	t.Position = UDim2.fromScale(0.07, 0.3)
+	t.Size = UDim2.fromScale(0.86, 0.36)
+	t.Position = UDim2.fromScale(0.07, 0.32)
 	t.Font = UI.Font
 	t.TextScaled = true
 	t.Text = text
@@ -75,6 +78,30 @@ local function label(parent: Instance, text: string, color: Color3): TextLabel
 	return t
 end
 
+local function wipeOf(parent: Instance, color: Color3, transparency: number): Frame
+	local w = Instance.new("Frame")
+	w.Name = "Wipe"
+	w.BackgroundColor3 = color
+	w.BackgroundTransparency = transparency
+	w.AnchorPoint = Vector2.new(0, 1)
+	w.Position = UDim2.fromScale(0, 1)
+	w.Size = UDim2.fromScale(1, 0)
+	w.ZIndex = 2
+	local wc = Instance.new("UICorner")
+	wc.CornerRadius = UDim.new(0.5, 0)
+	wc.Parent = w
+	w.Parent = parent
+	return w
+end
+
+local function pressed(f: Frame, fn: (InputObject) -> ())
+	f.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
+			fn(io)
+		end
+	end)
+end
+
 function Buttons.Start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ControlButtons"
@@ -82,26 +109,22 @@ function Buttons.Start()
 	gui.IgnoreGuiInset = false
 	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local sl, opts = slots()
 
-	local FB, DB = UI.FlapButton, UI.DashButton
-	local flap = round(gui, "Flap", FB.Color, FB.Stroke, UI.StrokeThickness)
+	local FB, DB, XB = UI.FlapButton, UI.DashButton, UI.FireButton
+	local flap = round(gui, "FlapBtn", FB.Color, FB.Stroke, UI.StrokeThickness)
 	label(flap, Content.Buttons.Flap, FB.Text)
-	local dash = round(gui, "Dash", DB.Color, DB.Stroke, DB.StrokeThickness)
+	local dash = round(gui, "DashBtn", DB.Color, DB.Stroke, DB.StrokeThickness)
 	local dashLabel = label(dash, Content.Buttons.Dash, DB.Icon)
-	-- cooldown wipe: an ink disc that drains downward as the charge refills
-	local wipe = Instance.new("Frame")
-	wipe.Name = "Wipe"
-	wipe.BackgroundColor3 = DB.Cooldown
-	wipe.BackgroundTransparency = DB.CooldownTransparency
-	wipe.AnchorPoint = Vector2.new(0, 1)
-	wipe.Position = UDim2.fromScale(0, 1)
-	wipe.Size = UDim2.fromScale(1, 0)
-	wipe.ZIndex = 2
-	wipe.ClipsDescendants = true
-	local wc = Instance.new("UICorner")
-	wc.CornerRadius = UDim.new(0.5, 0)
-	wc.Parent = wipe
-	wipe.Parent = dash
+	local dashWipe = wipeOf(dash, DB.Cooldown, DB.CooldownTransparency)
+	local fire = round(gui, "FireBtn", XB.Color, XB.Stroke, UI.StrokeThickness)
+	label(fire, Content.Buttons.Fire, XB.Text)
+	local fireWipe = wipeOf(fire, DB.Cooldown, DB.CooldownTransparency)
+	local zoom = round(gui, "ZoomBtn", DB.Color, XB.Stroke, UI.StrokeThickness)
+	local zoomLabel = label(zoom, Content.Buttons.Zoom, XB.Stroke)
+	for _, pair in { { flap, "FlapBtn" }, { dash, "DashBtn" }, { fire, "FireBtn" }, { zoom, "ZoomBtn" } } do
+		HudLayout.bind(pair[1], pair[2], sl, opts)
+	end
 	local pips = Instance.new("Frame")
 	pips.Name = "Pips"
 	pips.BackgroundTransparency = 1
@@ -115,23 +138,9 @@ function Buttons.Start()
 	pl.Parent = pips
 	pips.Parent = dash
 
-	local function place()
-		local size = gui.AbsoluteSize
-		local small = math.min(size.X, size.Y + 58) <= 500
-		local r = Buttons.rects(size.X, size.Y, small)
-		flap.Position = UDim2.fromOffset(r.Flap.x, r.Flap.y)
-		flap.Size = UDim2.fromOffset(r.Flap.w, r.Flap.h)
-		dash.Position = UDim2.fromOffset(r.Dash.x, r.Dash.y)
-		dash.Size = UDim2.fromOffset(r.Dash.w, r.Dash.h)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	place()
-
-	flap.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
-			Input.flapBegin(io)
-			flap.BackgroundTransparency = 0.35
-		end
+	pressed(flap, function(io)
+		Input.flapBegin(io)
+		flap.BackgroundTransparency = 0.35
 	end)
 	-- the hold ends only when THAT touch ends (a thumbstick release must not end the flap)
 	UserInputService.InputEnded:Connect(function(io)
@@ -140,10 +149,14 @@ function Buttons.Start()
 			flap.BackgroundTransparency = 0.1
 		end
 	end)
-	dash.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
-			Input.requestDash()
-		end
+	pressed(dash, function()
+		Input.requestDash()
+	end)
+	pressed(fire, function()
+		Aim.fire()
+	end)
+	pressed(zoom, function()
+		Aim.toggleZoom()
 	end)
 
 	local shownPips = -1
@@ -151,16 +164,29 @@ function Buttons.Start()
 	RunService.RenderStepped:Connect(function()
 		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		local s = player:GetAttribute("PigeonState")
+		local turret = s == "turret"
 		local flying = s == nil or s == "free" or s == "nest" or s == "fly" or s == "crossed"
-		gui.Enabled = touch and flying and player:GetAttribute("Role") ~= "turret"
+		gui.Enabled = touch and (flying or turret)
 		if not gui.Enabled then
 			return
 		end
-		local d = Pilot.dashState()
+		flap.Visible = not turret
+		dash.Visible = not turret
+		fire.Visible = turret
+		zoom.Visible = turret
 		local now = workspace:GetServerTimeNow()
+		if turret then
+			local readyAt = tonumber(workspace:GetAttribute("TurretReadyAt")) or 0
+			local cd = tonumber(workspace:GetAttribute("TurretCooldown")) or 2
+			local live = workspace:GetAttribute("MatchPhase") == "Crossing"
+			fireWipe.Size = UDim2.fromScale(1, if not live then 1 else math.clamp((readyAt - now) / math.max(0.05, cd), 0, 1))
+			zoomLabel.TextTransparency = if Aim.zoomed() then 0 else 0.3
+			return
+		end
+		local d = Pilot.dashState()
 		local charges, nextAt = Rules.dashState(d, now)
 		local frac = if charges >= d.max then 0 else math.clamp((nextAt - now) / math.max(0.05, d.cooldown), 0, 1)
-		wipe.Size = UDim2.fromScale(1, if charges > 0 then 0 else frac)
+		dashWipe.Size = UDim2.fromScale(1, if charges > 0 then 0 else frac)
 		dashLabel.TextTransparency = if charges > 0 then 0 else 0.4
 		if d.max ~= shownPips then
 			shownPips = d.max
@@ -191,7 +217,6 @@ function Buttons.Start()
 			end
 		end
 		if wasCharges >= 0 and charges > wasCharges then
-			-- a charge is back: a quick flash of the ring
 			dash.BackgroundColor3 = DB.Stroke
 			task.delay(0.12, function()
 				dash.BackgroundColor3 = DB.Color

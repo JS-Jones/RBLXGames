@@ -55,15 +55,15 @@ Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 | `src/server/Game/Seat.luau` | gameplay-engineer | turret rotation pick (§6.1) |
 | `src/server/Game/Pigeons.luau` | gameplay-engineer | states, nests, crossing, sweep, hit/shield/poof, Dash checks, abilities |
 | `src/server/Game/Turret.luau` | gameplay-engineer | aim, fire, cooldown, volleys, Barrage, Radar, splat, AFK |
-| `src/server/Game/Snowballs.luau` | gameplay-engineer | projectile sim, hit tests, close calls, splash, batch replication (§6.3) |
+| `src/server/Game/Shells.luau` (remote `Snowballs`) | gameplay-engineer | projectile sim, hit tests, close calls, splash, batch replication (§6.3) |
 | `src/server/Game/Draft.luau` | gameplay-engineer | offers, picks, auto-pick, apply derived stats, Reveal (§7) |
 | `src/server/Game/Scoring.luau` | gameplay-engineer | every Crumb (§9), stats, `Kit.count`, match result |
-| `src/server/Game/Bots.luau`, `Blockout.luau` | gameplay-engineer | headless bots + sims; test grey box with the §8 anchors |
+| `src/server/Game/Bots.luau` | gameplay-engineer | headless bots + sims (the World is always built; no grey box) |
 | `src/server/Game/Ghosts.luau`, `Hazards.luau`, `Practice.luau`, `Monetization.luau` | gameplay-engineer | M2 |
 | `src/character/Animate.client.luau`, `Health.server.luau` | gameplay-engineer | empty overrides (exist) |
 | `src/shared/Config.luau`, `Rules.luau`, `Flight.luau`, `Cards.luau` | gameplay-engineer | numbers; PURE rules; PURE flight + Dash; PURE card data (§4, §7) |
 | `src/client/Main.client.luau` | gameplay-engineer | thin: pcall `Control.Start()`, then `View.Start()`, then `UI.Start()` |
-| `src/client/Control/*` (`init`, `Pilot`, `Cam`, `Input`, `Buttons`) | gameplay-engineer | flight controller, all cameras (pigeon, turret, spectate), input incl. **DASH** and turret aim/fire, FLAP/DASH/FIRE/ZOOM touch buttons (A1.7, Producer split) |
+| `src/client/Control/*` (`init`, `Pilot`, `Aim`, `Cam`, `Input`, `Buttons`) | gameplay-engineer | flight controller, all cameras (pigeon, turret, spectate), input incl. **DASH** and turret aim/fire, FLAP/DASH/FIRE/ZOOM touch buttons (A1.7, Producer split) |
 | `store/products.json` (M2) | gameplay-engineer | passes/products |
 | `src/client/UI/*` | ui-engineer | HUD slots, Draft screen, Reveal/Recap banners, crosshair + cooldown ring, ability buttons 1-3 + STORM, chips, spectate bar, onboarding, Results |
 | `src/client/View/*` | ui-engineer | PigeonView (poses, scale, invis, shields), TurretView (dome/eyes from attrs), SnowballView, PoopView, Fx (poof, dash streak for others, splat overlay), Snowfall |
@@ -148,10 +148,11 @@ charges refill one per `cooldown` (3.0 s, from dash start), sequentially. Client
   15 Hz while seated (A1.5); muzzle puff, recoil and FOOMP fire locally on click (A1.6) via `Input.fired` event.
 - **Cam:** pigeon 14 behind, 5 up, 12° down, FOV 75, 0.25 s heading lag, right-drag orbit recentres 1.5 s, FOV +8
   dash kick; turret 6 up / 10 behind `World.Tower.Pivot`, client-predicted aim, pitch -60..+80; spectate (◀ ▶).
-- **Buttons** (touch-only devices): FLAP sits IN HudLayout's reserved `jump` zone (the hidden jump button's spot;
-  1.3x on phones, 128 px else), DASH 104 px to its left (cooldown wipe + charge pips), FIRE 128 px, ZOOM. BR slots
-  stack above the jump zone, so they never overlap; `Control.Buttons.rects(w, h, small)` (pure) gives the rects for
-  QA's overlap test. Ability buttons 1-3 and BARRAGE are ui-engineer's and call `Input.ability(slot)`.
+- **Buttons** (touch-only devices): FLAP/DASH (pigeon), FIRE/ZOOM (turret), bound with `HudLayout.bind(btn,
+  "FlapBtn"|"DashBtn"|"FireBtn"|"ZoomBtn", UI.HudSlots.slots, UI.HudSlots.opts)`. `Input.ability(slot)` only fires
+  `Input.abilityRequested`; UI/Abilities sends PigeonAbility / TurretAbility. **Aim** (turret): mouse lock / drag /
+  tap-to-shoot / pad, 15 Hz `TurretAim`, `Aim.fired`. **Cam.spectate(±1)** cycles the watched pigeon.
+  TurretYaw/TurretPitch = world degrees (`CFrame.fromOrientation(rad(pitch), rad(yaw), 0)`); event ids = UserIds.
 
 ### 4.4 States and checks (`Pigeons`, `Guard`)
 Player attr `PigeonState`: `free` (lobby / waiting, no threat) · `nest` (sealed in Start) · `fly` · `crossed` ·

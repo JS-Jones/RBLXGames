@@ -46,17 +46,6 @@ Ctx.S = {} :: { [string]: any } -- late-bound systems (avoid require cycles): Pi
 
 function Ctx.resetStats()
 	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0 }
--- the running match (Match owns it; other systems only read): phase "" = no match
-Ctx.M = {
-	active = false,
-	phase = "",
-	round = 0,
-	turret = nil :: any,
-	safeUntil = 0,
-	flock = 0,
-	ended = nil :: string?,
-}
-Ctx.S = {} :: { [string]: any } -- late-bound systems (avoid require cycles): Pigeons, Turret, Shells, Scoring, Match
 end
 
 function Ctx.handles(): { any }

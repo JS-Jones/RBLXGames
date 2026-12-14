@@ -103,6 +103,21 @@ local function zoneFor(s: string): Flight.Zone?
 			return { kind = "pushOut", center = c, radius = r }
 		end
 		return { kind = "sealed", center = c, radius = r }
+	elseif s == "fly" then
+		-- after NestSafeUntil the open Start nest pushes stragglers out (30 studs/s)
+		local c, r = nest("Start")
+		local safeUntil = workspace:GetAttribute("NestSafeUntil")
+		if
+			c
+			and root
+			and workspace:GetAttribute("MatchPhase") == "Crossing"
+			and type(safeUntil) == "number"
+			and workspace:GetServerTimeNow() >= safeUntil
+			and ((root :: BasePart).Position - c).Magnitude < r
+		then
+			return { kind = "pushOut", center = c, radius = r }
+		end
+		return nil
 	elseif s == "crossed" then
 		local c, r = nest("Goal")
 		return if c then { kind = "goal", center = c, radius = r } else nil
