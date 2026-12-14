@@ -314,3 +314,10 @@ Is there any change we can change the ball pit and what the player carries to ma
 → The GOLDEN HOUR / FEVER / effect status chips are hidden (Events.luau EffectChips). The FEVER countdown stays, and so do the next-event pill and all event logic, banners, sounds and effects.
 → The live Golden Hour round scoreboard (Kit Leaderboard, Playing/Results phases) is off.
 → The carried stack shows each player's equipped shape (everyone sees it). The Ball Pile shows YOUR shape (local only).
+
+## Owner request, 2026-12-14 (verbatim)
+"Lets make the environment more interactive as we climb the tower - so what we have for level 10 right now - all the space stuff should appear at around level 8. We are bascially bringing everything down. Then for level 9 and 10 do something new whether that is deep space, or heaven or something"
+→ Sky keys compressed: dusk at 180, night at 196, full space by Y 212 (floor 8, Edge of the Sky). Stars, the Moon, planets and shooting stars now start at floors 7-8.
+→ Floor 9 (Moonwalk) is DEEP SPACE: a violet nebula night, glowing nebula clouds that pulse, a close ringed giant planet, and asteroids tumbling past both sides of the tower.
+→ Floor 10 (Star Summit) is HEAVEN: daylight gold sky, a golden sun with slow-turning light rays, a cloud floor below you, golden halos rising around the tower, and gold sparkles drifting around you.
+→ All client-side, outside the board's playfield strip, faded by camera height.

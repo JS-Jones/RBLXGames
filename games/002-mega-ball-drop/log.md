@@ -20,3 +20,4 @@
 - 2026-12-13 23:48Z Owner: reset ONE player's stats (thedragonstriker25, userId 171560416): removed their MegaBallDrop_v5 blob and their BestDrop/Tickets/Supersize/Invites v5 entries. Receipts kept. Other players untouched.
 - 2026-12-14 00:39Z Owner: hide event chips (keep FEVER countdown), drop the Golden Hour board, shapes on the carried stack and the Pile. Saved v137, 45/45.
 - 2026-12-14 00:55Z resetdata: thedragonstriker25 (171560416) and EphemeralOne1 (12178800051) reset (v5 stores; receipts kept)
+- 2026-12-14 00:58Z Owner: space down to F8, deep space F9, heaven F10 (client Environment + Theme.SkyKeys). Saved v139.

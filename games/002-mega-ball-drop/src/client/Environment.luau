@@ -548,6 +548,8 @@ local function stepSpace(dt: number, camY: number, now: number)
 	local S = E.Stars or {}
 	local from, to = S.FadeFrom or 200, S.FadeTo or 240
 	local alpha = math.clamp((camY - from) / math.max(to - from, 1), 0, 1)
+	-- owner 2026-12-14: the stars give way to heaven above floor 9
+	alpha *= math.clamp(((S.HideAbove or 1e9) + 8 - camY) / 8, 0, 1)
 	alpha = math.floor(alpha * 20 + 0.5) / 20
 	if alpha ~= starAlpha then
 		starAlpha = alpha
@@ -563,7 +565,8 @@ local function stepSpace(dt: number, camY: number, now: number)
 			s.Color = if s.Color == starColors[i] then starColors[i]:Lerp(C.Backboard, 0.6) else starColors[i]
 		end
 	end
-	setShown(spaceParts, camY >= ((E.Moon and E.Moon.ShowFrom) or 200), spaceShown)
+	local Mo = E.Moon or {}
+	setShown(spaceParts, camY >= (Mo.ShowFrom or 200) and camY < (Mo.HideAbove or 1e9), spaceShown)
 	-- shooting star
 	local sh, tr = shooter, shooterTrail
 	if not sh or not tr then
@@ -571,7 +574,7 @@ local function stepSpace(dt: number, camY: number, now: number)
 	end
 	if shootT < 0 then
 		shootNext -= dt
-		if shootNext <= 0 and camY >= 200 then
+		if shootNext <= 0 and camY >= ((E.Moon and E.Moon.ShowFrom) or 200) and camY < ((E.Moon and E.Moon.HideAbove) or 1e9) then
 			shootT = 0
 			shootNext = (E.ShootingStarEvery or 12) * (0.7 + math.random() * 0.6)
 			local side = if math.random() < 0.5 then -1 else 1
@@ -590,6 +593,197 @@ local function stepSpace(dt: number, camY: number, now: number)
 		return
 	end
 	sh.CFrame = CFrame.new(shootFrom + shootDir * 220 * shootT)
+end
+
+-- Deep space (floor 9) and heaven (floor 10) (owner 2026-12-14) ---------------------------------------------------------
+-- Everything sits outside the board's playfield strip (|x| > 75 or far behind it) and fades by camera height.
+type Fader = { part: BasePart, base: number }
+local deepFaders: { Fader } = {}
+local asteroids: { { part: BasePart, pos: Vector3, vel: Vector3, spin: Vector3, rot: CFrame } } = {}
+local nebulae: { { part: BasePart, base: number, phase: number } } = {}
+local deepAlpha = -1
+
+local heavenFaders: { Fader } = {}
+local rays: { { part: BasePart, ang: number } } = {}
+local halos: { { part: BasePart, x: number, z: number, y0: number, speed: number } } = {}
+local heavenAlpha = -1
+local sunPos = Vector3.new(0, 360, -460)
+local sparkHost: BasePart? = nil
+local sparkEmitter: ParticleEmitter? = nil
+
+local function fader(list: { Fader }, p: BasePart, base: number)
+	p.Transparency = 1
+	table.insert(list, { part = p, base = base })
+end
+
+local function setAlpha(list: { Fader }, a: number)
+	for _, f in list do
+		f.part.Transparency = 1 - (1 - f.base) * a
+	end
+end
+
+local function sideX(rng: Random, minAbs: number, maxAbs: number): number
+	local x = rng:NextNumber(minAbs, maxAbs)
+	return if rng:NextNumber() < 0.5 then -x else x
+end
+
+local function buildDeep(rng: Random)
+	local D = E.Deep or {}
+	local cols = D.Nebula or { C.Violet, C.Pink, C.Peg }
+	-- nebula clouds: big soft neon blobs far behind and around the tower
+	for i = 1, 14 do
+		local az = rng:NextNumber(-math.pi * 0.95, -math.pi * 0.05) -- behind (negative z) and to the sides
+		local r = rng:NextNumber(330, 560)
+		local pos = Vector3.new(math.cos(az) * r, rng:NextNumber(200, 420), -60 + math.sin(az) * r)
+		local size = rng:NextNumber(70, 160)
+		local p = part("Nebula", Vector3.one * size, cols[(i - 1) % #cols + 1], Enum.Material.Neon, Enum.PartType.Ball)
+		p.CFrame = CFrame.new(pos)
+		local base = rng:NextNumber(0.82, 0.9)
+		fader(deepFaders, p, base)
+		table.insert(nebulae, { part = p, base = base, phase = rng:NextNumber(0, math.pi * 2) })
+	end
+	-- a close ringed giant
+	local gpos = Vector3.new(-230, 250, -300)
+	local giant = part("Giant", Vector3.one * 110, D.Giant or C.Peg, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	giant.CFrame = CFrame.new(gpos)
+	fader(deepFaders, giant, 0)
+	for i, w in { 210, 250 } do
+		local ring = part("GiantRing", Vector3.new(0.6, w, w), (D.Giant or C.Peg):Lerp(C.Flash, 0.3 + i * 0.15), Enum.Material.Neon, Enum.PartType.Cylinder)
+		ring.CFrame = CFrame.new(gpos) * CFrame.Angles(0.3, 0.4, math.pi / 2 - 0.35)
+		fader(deepFaders, ring, 0.35)
+	end
+	-- asteroids tumbling slowly past both sides of the tower, at the climber's height
+	for _ = 1, D.AsteroidCount or 16 do
+		local s = rng:NextNumber(4, 11)
+		local p = part("Asteroid", Vector3.new(s, s * rng:NextNumber(0.6, 0.9), s * rng:NextNumber(0.7, 1)), D.Asteroid or C.Metal, Enum.Material.Slate)
+		local pos = Vector3.new(sideX(rng, 85, 240), rng:NextNumber(215, 275), rng:NextNumber(-260, 60))
+		fader(deepFaders, p, 0)
+		table.insert(asteroids, {
+			part = p,
+			pos = pos,
+			vel = Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(-0.6, 0.6), rng:NextNumber(-2, 2)),
+			spin = Vector3.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6)),
+			rot = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0),
+		})
+		p.CFrame = CFrame.new(pos)
+	end
+end
+
+local function stepDeep(dt: number, camY: number, now: number)
+	local D = E.Deep or {}
+	local from, hide = D.ShowFrom or 226, D.HideAbove or 252
+	local a = math.clamp((camY - from) / 12, 0, 1) * math.clamp((hide + 8 - camY) / 8, 0, 1)
+	a = math.floor(a * 20 + 0.5) / 20
+	if a ~= deepAlpha then
+		deepAlpha = a
+		setAlpha(deepFaders, a)
+	end
+	if a <= 0 then
+		return
+	end
+	for _, n in nebulae do
+		n.part.Transparency = 1 - (1 - n.base) * a * (0.75 + 0.25 * math.sin(now * 0.6 + n.phase))
+	end
+	local parts, cfs = {}, {}
+	for _, ast in asteroids do
+		ast.pos += ast.vel * dt
+		-- wrap: keep them drifting around the tower sides
+		if math.abs(ast.pos.X) > 260 then
+			ast.pos = Vector3.new(-math.sign(ast.pos.X) * 90, ast.pos.Y, ast.pos.Z)
+		elseif math.abs(ast.pos.X) < 80 then
+			ast.pos = Vector3.new(math.sign(ast.pos.X) * 250, ast.pos.Y, ast.pos.Z)
+		end
+		ast.rot *= CFrame.Angles(ast.spin.X * dt, ast.spin.Y * dt, ast.spin.Z * dt)
+		table.insert(parts, ast.part)
+		table.insert(cfs, CFrame.new(ast.pos) * ast.rot)
+	end
+	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+local function buildHeaven(rng: Random)
+	local H = E.Heaven or {}
+	-- the golden sun behind the summit, with a soft glow shell
+	local sun = part("HeavenSun", Vector3.one * 90, H.Sun or C.Gold, Enum.Material.Neon, Enum.PartType.Ball)
+	sun.CFrame = CFrame.new(sunPos)
+	fader(heavenFaders, sun, 0)
+	local glow = part("HeavenGlow", Vector3.one * 150, H.Sun or C.Gold, Enum.Material.Neon, Enum.PartType.Ball)
+	glow.CFrame = CFrame.new(sunPos)
+	fader(heavenFaders, glow, 0.85)
+	-- 10 slow-turning light rays fanning out from the sun
+	for i = 1, 10 do
+		local r = part("HeavenRay", Vector3.new(420, 7, 1), H.Ray or C.Gold, Enum.Material.Neon)
+		fader(heavenFaders, r, 0.7)
+		table.insert(rays, { part = r, ang = (i - 1) / 10 * math.pi * 2 })
+	end
+	-- the cloud floor you have climbed above (below the summit deck, all around)
+	for _ = 1, H.CloudCount or 26 do
+		local big = rng:NextNumber(26, 50)
+		local c = part("HeavenCloud", Vector3.new(big, big * 0.45, big * 0.8), H.Cloud or C.Cloud, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		c.CFrame = CFrame.new(sideX(rng, 70, 330), rng:NextNumber(228, 244), rng:NextNumber(-380, 160))
+		fader(heavenFaders, c, 0.05)
+	end
+	-- golden halos drifting upward around the tower
+	for i = 1, H.HaloCount or 8 do
+		local h = part("Halo", Vector3.new(0.6, 9, 9), H.Halo or C.Gold, Enum.Material.Neon, Enum.PartType.Cylinder)
+		fader(heavenFaders, h, 0.2)
+		table.insert(halos, { part = h, x = sideX(rng, 75, 150), z = rng:NextNumber(-150, 20), y0 = rng:NextNumber(0, 60), speed = 4 + i * 0.4 })
+	end
+	-- gold sparkles that drift around YOU (a host part follows the camera)
+	local host = part("HeavenSparkHost", Vector3.one, H.Halo or C.Gold)
+	host.Transparency = 1
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(H.Halo or C.Gold, C.Flash)
+	e.LightEmission = 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(2.5, 4)
+	e.Speed = NumberRange.new(0.5, 1.5)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Acceleration = Vector3.new(0, 1.2, 0)
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Rate = 0
+	e.Parent = host
+	host.Size = Vector3.new(40, 20, 40)
+	sparkHost = host
+	sparkEmitter = e
+end
+
+local function stepHeaven(_dt: number, camY: number, now: number)
+	local H = E.Heaven or {}
+	local a = math.clamp((camY - (H.ShowFrom or 250)) / 10, 0, 1)
+	a = math.floor(a * 20 + 0.5) / 20
+	if a ~= heavenAlpha then
+		heavenAlpha = a
+		setAlpha(heavenFaders, a)
+		local e = sparkEmitter
+		if e then
+			e.Rate = if a > 0.5 and not Ctx.reducedMotion() then 18 else 0
+		end
+	end
+	if a <= 0 then
+		return
+	end
+	local parts, cfs = {}, {}
+	local turn = now * 0.06
+	for _, r in rays do
+		local ang = r.ang + turn
+		table.insert(parts, r.part)
+		table.insert(cfs, CFrame.new(sunPos) * CFrame.Angles(0, 0, ang) * CFrame.new(210 + 46, 0, 1))
+	end
+	for _, h in halos do
+		local y = 245 + ((now * h.speed + h.y0) % 70)
+		table.insert(parts, h.part)
+		table.insert(cfs, CFrame.new(h.x, y, h.z) * CFrame.Angles(0, now * 0.8, math.pi / 2))
+	end
+	local cam = workspace.CurrentCamera
+	local host = sparkHost
+	if cam and host then
+		table.insert(parts, host)
+		table.insert(cfs, CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 18))
+	end
+	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- The world's TOP beacon (pulse) and the hidden world backdrop ----------------------------------------------------------
@@ -669,6 +863,8 @@ local function step(dt: number)
 	stepWind(dt, camY, now)
 	stepJet(dt, camY)
 	stepSpace(dt, camY, now)
+	stepDeep(dt, camY, now)
+	stepHeaven(dt, camY, now)
 	local bc = beacon
 	if bc and bc.Parent then
 		local gold = E.Beacon or C.Gold
@@ -700,6 +896,8 @@ function Environment.Start()
 	buildWind()
 	buildJet()
 	buildSpace(rng)
+	buildDeep(rng)
+	buildHeaven(rng)
 	adoptWorld()
 	smoothY = camHeight()
 	stepClouds(0)

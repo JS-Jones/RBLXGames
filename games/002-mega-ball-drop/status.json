@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-14T00:55Z",
-  "lastGoodVersion": 137,
+  "updated": "2026-12-14T00:58Z",
+  "lastGoodVersion": 139,
   "published": 65,
-  "now": "Saved v137 on slot 2 (live still v65): event status chips hidden (FEVER countdown + next-event pill kept), live Golden Hour scoreboard off, carried stack + Pile show the equipped shape. Tests 30,50,75,90,91 45/45; full suite 178/178 on v134.",
-  "next": "Owner playtest of v137."
+  "now": "Saved v139 on slot 2 (live still v65): space look by floor 8, floor 9 deep space (nebulae, giant, asteroids), floor 10 heaven (gold sun + rays, cloud floor, halos, sparkles). Plus v137 (shapes on stack/pile, no event chips). Tests 50/90/91 31/31; full suite 178/178 on v134.",
+  "next": "Owner playtest of the top floors on v139."
 }

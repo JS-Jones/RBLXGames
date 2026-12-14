@@ -204,15 +204,19 @@ Theme.Bands = {
 -- AtmColor, Decay, Tint, Sat, Stars (Sky.StarCount), Bloom.
 Theme.SkyFollow = 1.5
 Theme.SkyKeys = {
+	-- owner 2026-12-14: "bring everything down": the space look that was floor 10 now arrives by floor 8 (Y 215); floor 9
+	-- (Moonwalk, Y 239) is DEEP SPACE (violet nebula night) and floor 10 (Star Summit, Y 263) is a golden HEAVEN.
 	{ Y = 0, Clock = 14, Bright = 2.2, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.22, Haze = 0.8, AtmColor = rgb(200, 225, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0, Stars = 0, Bloom = 0.35 },
 	{ Y = 95, Clock = 14, Bright = 2.2, Amb = rgb(110, 110, 135), Out = rgb(150, 150, 175), Dens = 0.2, Haze = 0.8, AtmColor = rgb(195, 222, 255), Decay = rgb(110, 150, 215), Tint = rgb(255, 255, 255), Sat = 0, Stars = 0, Bloom = 0.35 },
 	{ Y = 125, Clock = 14, Bright = 2.38, Amb = rgb(130, 130, 150), Out = rgb(175, 175, 195), Dens = 0.32, Haze = 2, AtmColor = rgb(230, 238, 255), Decay = rgb(160, 190, 235), Tint = rgb(250, 252, 255), Sat = -0.07, Stars = 0, Bloom = 0.35 },
 	{ Y = 150, Clock = 14.5, Bright = 2.38, Amb = rgb(120, 120, 145), Out = rgb(165, 165, 190), Dens = 0.12, Haze = 0.6, AtmColor = rgb(175, 210, 255), Decay = rgb(100, 150, 230), Tint = rgb(255, 255, 255), Sat = 0.06, Stars = 0, Bloom = 0.35 },
-	{ Y = 167, Clock = 15, Bright = 2.29, Amb = rgb(110, 115, 145), Out = rgb(150, 160, 190), Dens = 0.08, Haze = 0.4, AtmColor = rgb(150, 190, 255), Decay = rgb(90, 140, 230), Tint = rgb(245, 250, 255), Sat = 0.06, Stars = 0, Bloom = 0.4 },
-	{ Y = 191, Clock = 16.8, Bright = 1.87, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = -0.02, Stars = 500, Bloom = 0.45 },
-	{ Y = 215, Clock = 18.3, Bright = 1.27, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = -0.02, Stars = 2500, Bloom = 0.55 },
-	{ Y = 239, Clock = 23.5, Bright = 0.85, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.03, Stars = 5000, Bloom = 0.65 },
-	{ Y = 263, Clock = 23.5, Bright = 0.85, Amb = rgb(125, 115, 160), Out = rgb(140, 130, 185), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(255, 240, 220), Sat = 0.08, Stars = 5000, Bloom = 0.75 },
+	{ Y = 165, Clock = 15.5, Bright = 2.2, Amb = rgb(110, 115, 145), Out = rgb(150, 160, 190), Dens = 0.08, Haze = 0.4, AtmColor = rgb(150, 190, 255), Decay = rgb(90, 140, 230), Tint = rgb(245, 250, 255), Sat = 0.06, Stars = 0, Bloom = 0.4 },
+	{ Y = 180, Clock = 16.8, Bright = 1.87, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = -0.02, Stars = 500, Bloom = 0.45 },
+	{ Y = 196, Clock = 18.3, Bright = 1.27, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = -0.02, Stars = 2500, Bloom = 0.55 },
+	{ Y = 212, Clock = 23.5, Bright = 0.85, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.03, Stars = 5000, Bloom = 0.65 },
+	{ Y = 236, Clock = 0, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
+	{ Y = 246, Clock = 0, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
+	{ Y = 260, Clock = 12, Bright = 3, Amb = rgb(255, 230, 185), Out = rgb(255, 225, 180), Dens = 0.25, Haze = 1.6, AtmColor = rgb(255, 238, 205), Decay = rgb(255, 200, 140), Tint = rgb(255, 242, 215), Sat = 0.12, Stars = 0, Bloom = 1 },
 }
 
 -- Client environment beats (ui-engineer, Client/Environment). ShowFrom/HideAbove are camera Y.
@@ -222,9 +226,17 @@ Theme.Environment = {
 	Balloons = { Count = 4, Colors = { rgb(255, 50, 90), rgb(250, 220, 60), rgb(60, 200, 230), rgb(90, 220, 120) }, ShowFrom = 60, HideAbove = 160 },
 	Wind = { Color = rgb(255, 255, 255), Every = 2, ShowFrom = 150, HideAbove = 200 },
 	Jet = { Body = rgb(250, 250, 255), Stripe = rgb(232, 62, 150), Every = 40, ShowFrom = 140 },
-	Horizon = { Color = rgb(130, 175, 215), ShowFrom = 180 },
-	Stars = { Count = 80, Colors = { rgb(255, 255, 255), rgb(120, 235, 255), rgb(255, 240, 190) }, FadeFrom = 200, FadeTo = 240 },
-	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 70, ShowFrom = 200 },
+	Horizon = { Color = rgb(130, 175, 215), ShowFrom = 165 },
+	-- owner 2026-12-14: space arrives by floor 8 and gives way to heaven at floor 10 (HideAbove)
+	Stars = { Count = 80, Colors = { rgb(255, 255, 255), rgb(120, 235, 255), rgb(255, 240, 190) }, FadeFrom = 175, FadeTo = 205, HideAbove = 252 },
+	Moon = { Color = rgb(225, 225, 240), Shade = rgb(180, 180, 205), Diameter = 70, ShowFrom = 185, HideAbove = 252 },
+	-- floor 9 DEEP SPACE: glowing nebula clouds, a close ringed giant and tumbling asteroids drifting past the tower
+	Deep = { ShowFrom = 226, HideAbove = 252, Nebula = { rgb(170, 70, 255), rgb(255, 70, 190), rgb(60, 220, 230) },
+		Asteroid = rgb(120, 110, 130), Giant = rgb(80, 200, 220), AsteroidCount = 16 },
+	-- floor 10 HEAVEN: a golden sun with slow rotating light rays, a cloud floor below, rising golden halos and gold
+	-- sparkles drifting around YOU
+	Heaven = { ShowFrom = 250, Sun = rgb(255, 235, 170), Ray = rgb(255, 225, 140), Cloud = rgb(255, 250, 240),
+		Halo = rgb(255, 210, 80), CloudCount = 26, HaloCount = 8 },
 	ShootingStarEvery = 12,
 	Beacon = rgb(255, 200, 40),
 }
