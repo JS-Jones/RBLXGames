@@ -2,7 +2,8 @@
 --[[
 	Kit.Server.Currency: the saved soft currency (Store blob key `coins`). No Robux anywhere.
 	Currency.Start({ name = "Coins", perPoint = 0.1, minimum = 10, winBonus = 20, maxPerRound = 2000 })
-	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct? }
+	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct?, won?, qualifies? }
+		won (K1) overrides "rank 1 with score > 0" when not nil; qualifies = false skips the Minimum line.
 		lines (in order, zero lines skipped except Score): { { key = "Score" | "Minimum" | "Winner" | "Friends" | "Cap",
 		amount } }. Score = floor(score * perPoint); Minimum tops it up to `minimum`; Winner = winBonus when
 		rank 1 with score > 0; Friends = floor(subtotal * friendPct / 100). Over maxPerRound, a NEGATIVE "Cap" line is
@@ -37,17 +38,20 @@ function Currency.name(): string
 	return S.name
 end
 
-function Currency.payout(ctx: { score: number, rank: number?, players: number?, friendPct: number? }): ({ Line }, number)
+function Currency.payout(
+	ctx: { score: number, rank: number?, players: number?, friendPct: number?, won: boolean?, qualifies: boolean? }
+): ({ Line }, number)
 	local lines: { Line } = {}
 	local score = math.max(0, ctx.score or 0)
 	local base = math.floor(score * S.perPoint)
 	table.insert(lines, { key = "Score", amount = base })
 	local sub = base
-	if sub < S.minimum then
+	if sub < S.minimum and ctx.qualifies ~= false then
 		table.insert(lines, { key = "Minimum", amount = S.minimum - sub })
 		sub = S.minimum
 	end
-	if ctx.rank == 1 and score > 0 and S.winBonus > 0 then
+	local isWinner = if ctx.won ~= nil then ctx.won else (ctx.rank == 1 and score > 0)
+	if isWinner and S.winBonus > 0 then
 		table.insert(lines, { key = "Winner", amount = S.winBonus })
 		sub += S.winBonus
 	end

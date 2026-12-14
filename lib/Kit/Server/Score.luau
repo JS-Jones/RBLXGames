@@ -5,7 +5,8 @@
 
 	Score.Start({ leaderstats = { "Score", "Lives", "Best" }, top = { store = "KitTop_v1", size = 10,
 	              refresh = 60, writeEvery = 30 } | false, live = true })
-		leaderstats: which leaderstats exist, in order ("Score" | "Lives" | "Best" | "Coins")
+		leaderstats: which leaderstats exist, in order ("Score" | "Lives" | "Best" | "Coins" | "Wins")
+		labels: { key = display name } (e.g. { Coins = "Crumbs" }); keys stay the API names
 		top.store: an OrderedDataStore. Every call is task.spawn + pcall; fake ids (< 0) never reach it. If it's
 		unavailable, the top 10 is built from this server's bests (memory), so a headless test still works.
 	Score.beginRound()  Score.enter(h)  Score.add(h, n, reason?): number   (only for handles entered this round)
@@ -76,9 +77,9 @@ local function ensureState()
 	topValue = sv(Protocol.State.Top)
 end
 
-function Score.Start(settings: { leaderstats: { string }?, top: any?, live: boolean? }?)
+function Score.Start(settings: { leaderstats: { string }?, labels: { [string]: string }?, top: any?, live: boolean? }?)
 	local s = settings or {}
-	Handles.setStatOrder(s.leaderstats or { "Score", "Lives", "Best" })
+	Handles.setStatOrder(s.leaderstats or { "Score", "Lives", "Best" }, s.labels)
 	if s.top == false then
 		top = nil
 	elseif type(s.top) == "table" then

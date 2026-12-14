@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""The Snowball Turret, default skin "Snowman" (game 004 hero mesh, player-manned; no NPC). One GLB, 6 nodes:
-Ring (static armoured collar), Dome (yaw: army helmet over a lumpy snowman face with a coal grin, chin strap, two
-trunnion "ear" hubs and a snowball hopper on the back with feed hoses), Nose (carrot), Beret (maroon, tilted, gold
-star badge), Mount (pitch: axle stubs + breech blocks), Barrels (twin chunky snowball cannons, one either side of
-the face, banded, LaserRed muzzle lips, a snowball loaded in each bore; recoil along +Z).
-The 2 coal eyes are code Neon Balls (Coal idle, LaserRed when the shot is charged = "ready to fire" tell).
+"""The Snowball Turret (game 004 hero mesh, player-manned): a chunky toy-army sentry gun emplacement.
+One GLB, 6 nodes:
+  Base    static: steel deck, hazard-striped ring, a 2-layer sandbag wall
+  Ring    yaw about +Y: armoured turntable with a hazard-striped skirt and bolts
+  Head    weld to Ring: angular armoured housing (camo olive, panel lines, rivets, white army stars), snowball ammo box
+          with a feed chute, commander hatch, beacon housing, radar mast, whip antenna
+  Radar   spin about +Y on its mast (weld chain Ring -> Head -> Radar)
+  Mount   pitch about +X: round gun mantlet + sight box
+  Barrel  weld to Mount, recoil along local +Z: heavy barrel, fume-extractor bulge, clamp, muzzle brake with vents,
+          LaserRed muzzle ring, a big snowball loaded in the bore
+Code parts (out/pivots.json): StatusLight (Neon Ball in the beacon housing on Head) and SightLens (Neon disc on Mount):
+Coal/dim while reloading, LaserRed when the shot is ready.
 
-    python3 games/004-bird-brain-heist/assets/snowcone/build.py [--nodes Dome,Beret] [--render-only]
+    python3 games/004-bird-brain-heist/assets/turret/build.py [--nodes Head,Barrel] [--render-only]
 
-Roblox frame (+Y up, facing -Z, studs); origin = centre of the collar's base (the tower platform top), y = 0.
-Export negates Z (Roblox mirrors Z on glTF import). Pivots and the 2 code-made Neon eye Balls: out/pivots.json.
-Opaque colour textures only (not recolourable).
+Roblox frame (+Y up, facing -Z, studs); origin = deck base centre = the tower platform top, y = 0. Export negates Z
+(Roblox mirrors Z on glTF import). Opaque colour textures only.
 """
 import argparse
 import json
@@ -20,7 +25,7 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image
+from scipy.spatial import ConvexHull
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import meshlib as M  # noqa: E402
@@ -30,284 +35,239 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 
 OLIVE, OLIVED, STEEL = rgb(104, 124, 72), rgb(74, 90, 52), rgb(62, 74, 96)
+CAMO3 = rgb(140, 138, 92)
 SNOW, SNOWSH, COAL = rgb(242, 246, 252), rgb(196, 212, 236), rgb(34, 36, 44)
-CARROT, MAROON, GOLD, RED = rgb(255, 132, 36), rgb(120, 40, 64), rgb(255, 198, 40), rgb(255, 44, 56)
-CREAM = rgb(236, 222, 196)
+GOLD, RED, WHITE = rgb(255, 198, 40), rgb(255, 44, 56), rgb(240, 242, 236)
+SAND, SANDD = rgb(196, 170, 118), rgb(150, 126, 84)
+GUN = rgb(88, 100, 118)
 
-(M_OLIVE, M_OLIVED, M_SNOW, M_VISOR, M_COAL, M_CARROT, M_BERET, M_GOLD, M_STEEL, M_STRAP, M_RING, M_BARREL,
- M_SNOWBALL) = range(13)
+(M_OLIVE, M_OLIVED, M_STEEL, M_DARK, M_SAND, M_HAZ, M_SNOWBALL, M_BARREL, M_BRAKE, M_DECK, M_GUN) = range(11)
 
-C = np.array([0.0, 7.0, 0.0])        # dome (head) centre; Dome yaw axis = world Y through x = z = 0
-R = 5.8                              # snow head radius
-HR = 6.12                            # helmet radius
-TILT = 12.0
-HAX = np.array([0, np.cos(np.radians(TILT)), np.sin(np.radians(TILT))])   # helmet axis tipped back
-HB = 1.0                             # brim plane height along HAX
-EYE_Y = C[1] + 1.05
-EYE_D = 1.6
-EYES = {s: None for s in (-1, 1)}
-for s in (-1, 1):
-    x = 2.0 * s
-    z = -np.sqrt((R - 0.2) ** 2 - x * x - (EYE_Y - C[1]) ** 2)
-    EYES[s] = np.array([x, EYE_Y, z])
-NOSE0 = np.array([0, C[1] - 0.35, -np.sqrt(R * R - 0.35 ** 2) + 0.25])
-NOSE_LEN = 3.0
-NOSE_AX = sdf.nrm((0, -0.06, -1)).astype(np.float64)
-MP = np.array([0.0, C[1] - 1.35, 0.0])   # Mount pitch pivot (axle along X through both ear hubs)
-CX = 7.35                                 # cannon axis offset from the centre line
-BAR_H = (-2.3, 7.5)                       # cannon span along -Z (breech .. muzzle) at pitch 0
-HOP = np.array([0.0, C[1] - 2.5, 8.1])   # snowball hopper centre (back of the dome)
-BERET_TILT = 15.0
-BDIR = (M.rot((0, 0, 1), -BERET_TILT) @ np.array([0, 1.0, 0.12]))
-BDIR /= np.linalg.norm(BDIR)
-BERET_BASE = C + BDIR * (HR - 0.35)
-
-
-def grin_pts():
-    out = []
-    for x in (-2.1, -1.05, 0.0, 1.05, 2.1):
-        y = C[1] - 2.35 + 0.16 * x * x
-        z = -np.sqrt(R * R - x * x - (y - C[1]) ** 2)
-        out.append(np.array([x, y, z]))
-    return out
+DECK_R = 7.7
+RING_R, RING_Y = 5.7, (1.8, 3.0)
+HULL_SECTIONS = [  # (y, half-width, z front, z back, corner chamfer)
+    (3.0, 4.3, -3.8, 3.8, 0.8),
+    (5.0, 4.9, -4.9, 4.6, 0.9),
+    (8.4, 3.8, -2.6, 4.9, 0.8),
+    (9.2, 3.1, -1.9, 4.2, 0.7),
+]
+TOP_Y = 9.2
+BELT_Y = 5.0
+MP = np.array([0.0, 6.2, -4.3])          # Mount pitch pivot (trunnion axis X)
+MANT_R, MANT_W = 2.2, 2.7
+BAR_H = (4.4, 17.0)                       # barrel span along -Z (h = -z): breech .. muzzle front
+BRAKE = (14.6, 16.8)
+BALL_R = 1.05
+BALL_H = 16.65
+BOX = np.array([-5.75, 5.9, 0.8])        # ammo box centre (left side of the head, above the sandbags)
+BOX_H = np.array([0.95, 1.4, 2.0])
+BEACON = np.array([0.0, TOP_Y, 3.0])     # status light housing base
+HATCH = np.array([1.95, TOP_Y, 2.3])
+RADAR = np.array([-2.0, TOP_Y, 2.9])     # radar mast base
+RADAR_TOP = RADAR + np.array([0, 1.5, 0])
+ANT = np.array([3.25, 7.3, 4.55])        # whip antenna base (rear right)
+STAR_TOP = np.array([0.0, TOP_Y, 0.5])
+SIGHT = np.array([1.95, MP[1] + 2.2, -4.6])
 
 
-GRIN = grin_pts()
+# ---------------- helpers ----------------
+def hull_part(pts, mat):
+    pts = np.asarray(pts, np.float64)
+    h = ConvexHull(pts)
+    f = h.simplices.copy()
+    c = pts.mean(0)
+    fn = np.cross(pts[f[:, 1]] - pts[f[:, 0]], pts[f[:, 2]] - pts[f[:, 0]])
+    flip = np.einsum("ij,ij->i", fn, pts[f].mean(1) - c) < 0
+    f[flip] = f[flip][:, ::-1]
+    return K.weld_split(K.Part(pts, f, mat), 25)
 
 
-# ---------------- SDFs ----------------
-def head_sdf(p):
-    d = sdf.sph(p, C, R) + sdf.fbm(p, 2.2, 3, 5) * 0.16
-    for s in (-1, 1):                                    # soft brow bumps over the coal eyes (expression)
-        d = sdf.smin(d, sdf.ell(p, EYES[s] + np.array([0.15 * s, 0.95, 0.15]), (1.15, 0.38, 0.5)), 0.35)
-    for g in GRIN:
-        d = sdf.smin(d, sdf.ell(p, g, (0.42, 0.36, 0.34)), 0.12)
-    return d
+def octo(y, hw, zf, zb, ch):
+    return [(-hw + ch, y, zf), (hw - ch, y, zf), (hw, y, zf + ch), (hw, y, zb - ch), (hw - ch, y, zb), (-hw + ch, y, zb),
+            (-hw, y, zb - ch), (-hw, y, zf + ch)]
 
 
-def beret_sdf(p):
-    q = ((p - BERET_BASE) @ beret_frame()).astype(np.float32)   # beret-local: y along BDIR
-    droop = 0.1 * np.clip(-q[:, 0] - 0.5, 0, None) ** 2          # floppy overhang to the wearer's right (+X)
-    qq = q.copy()
-    qq[:, 1] = q[:, 1] + droop
-    d = sdf.ell(qq, (-0.9, 0.95, -0.1), (3.75, 0.72, 3.55))
-    band = sdf.L(np.stack([np.hypot(q[:, 0], q[:, 2]) - 2.85, q[:, 1] - 0.25], 1)) - 0.36
-    d = sdf.smin(d, band, 0.35)
-    d = sdf.smin(d, sdf.sph(q, (-0.8, 1.72, -0.1), 0.34), 0.18)
-    return np.maximum(d, -(q[:, 1] + 0.15))
-
-
-def beret_frame():
-    y = BDIR
-    x = np.cross(y, [0, 0, -1.0])
-    x /= np.linalg.norm(x)
-    z = np.cross(x, y)
-    return np.stack([x, y, z], 1).astype(np.float32)        # columns: local axes in world
-
-
-def occ_sdf(p):
-    d = sdf.sph(p, C, HR + 0.1)
-    d = np.minimum(d, sdf.cyl(p, (0, 0, 0), (0, 1.6, 0), 6.5))
-    for s in (-1, 1):
-        d = np.minimum(d, sdf.cyl(p, (CX * s, MP[1], -BAR_H[0]), (CX * s, MP[1], -BAR_H[1]), 1.3))
-        d = np.minimum(d, sdf.cyl(p, (5.3 * s, MP[1], 0), (6.9 * s, MP[1], 0), 1.8))
-    d = np.minimum(d, sdf.rbox(p, HOP, (2.4, 1.5, 1.25), 0.3))
-    d = np.minimum(d, sdf.ell(p, BERET_BASE + BDIR * 0.75, (3.4, 1.0, 3.4)))
-    d = np.minimum(d, sdf.cap(p, NOSE0, NOSE0 + NOSE_AX * NOSE_LEN, 0.65, 0.12))
-    return d
-
-
-# ---------------- geometry ----------------
 def bev(r, h0, h1, b=0.08):
     return [(0, h0), (r - b, h0), (r, h0 + b), (r, h1 - b), (r - b, h1), (0, h1)]
 
 
+def ss(e0, e1, x):
+    return np.clip((x - e0) / (e1 - e0), 0, 1)
+
+
+def star_mask(u, v, r_out, r_in=None):
+    """Inside a 5-point star (point up) in 2D coords u (right), v (up)."""
+    r_in = r_out * 0.42 if r_in is None else r_in
+    a = np.arctan2(u, v)                                   # 0 = up
+    t = np.abs(((a + np.pi / 5) % (2 * np.pi / 5)) - np.pi / 5)
+    p0 = np.array([r_out, 0.0])
+    p1 = r_in * np.array([np.cos(np.pi / 5), np.sin(np.pi / 5)])
+    e = p1 - p0
+    dx, dy = np.cos(t), np.sin(t)
+    s = (p0[0] * e[1] - p0[1] * e[0]) / (dx * e[1] - dy * e[0])
+    return np.hypot(u, v) < s
+
+
+# ---------------- geometry ----------------
+def base():
+    parts = [K.lathe([(0, 0), (DECK_R - 0.1, 0), (DECK_R, 0.1), (DECK_R, 0.45), (DECK_R - 0.15, 0.55), (0, 0.55)], 64,
+                     mat=M_DECK)]
+    rng = np.random.default_rng(11)
+    n = 15
+    for layer in range(2):
+        y = 0.55 + 0.46 + layer * 0.86
+        for i in range(n):
+            a = 2 * np.pi * (i + 0.5 * layer) / n + rng.uniform(-0.03, 0.03)
+            rr = 6.85 - layer * 0.12
+            c = np.array([np.sin(a) * rr, y, -np.cos(a) * rr])
+            R = M.rot((0, 1, 0), -np.degrees(a) + rng.uniform(-4, 4)) @ M.rot((0, 0, 1), rng.uniform(-3, 3))
+            parts.append(K.rbox(c, (1.42, 0.46, 0.72), 0.4, 3, M_SAND, (1, 0, 0), rotm=R))
+    return K.merge(parts)
+
+
 def ring():
-    prof = [(3.0, 0.0), (6.55, 0.0), (6.6, 0.12), (6.6, 0.42), (6.45, 0.55), (6.2, 1.25), (5.95, 1.45), (5.3, 1.6),
-            (3.0, 1.6), (3.0, 0.0)]
-    parts = [K.lathe(prof, 64, (0, 0, 0), (0, 1, 0), M_RING)]
+    y0, y1 = RING_Y
+    prof = [(0, y0), (RING_R - 0.15, y0), (RING_R, y0 + 0.15), (RING_R, y1 - 0.25), (RING_R - 0.25, y1), (0, y1)]
+    parts = [K.lathe(prof, 64, mat=M_HAZ)]
+    parts.append(K.lathe([(0, 0.55), (RING_R - 0.6, 0.55), (RING_R - 0.6, y0 + 0.05), (0, y0 + 0.05)], 32, mat=M_STEEL))
     for i in range(16):
         a = 2 * np.pi * (i + 0.5) / 16
-        d = np.array([np.sin(a), 0, -np.cos(a)])
-        c = d * 6.42 + np.array([0, 0.82, 0])
-        nrm_ = sdf.nrm(d + np.array([0, 0.55, 0])).astype(np.float64)
-        parts.append(K.lathe([(0, -0.2), (0.24, -0.2), (0.24, 0.0), (0.2, 0.1), (0.1, 0.16), (0, 0.18)], 10, c, nrm_, M_STEEL))
+        c = np.array([np.sin(a) * (RING_R - 0.35), y1, -np.cos(a) * (RING_R - 0.35)])
+        parts.append(K.lathe([(0, -0.05), (0.2, -0.05), (0.2, 0.08), (0.12, 0.16), (0, 0.18)], 8, c, (0, 1, 0), M_STEEL))
     return K.merge(parts)
 
 
-def helmet():
-    a0 = np.degrees(np.arcsin(HB / HR))
-    prof = [(0.0, HB - 0.3), (HR - 0.2, HB - 0.3), (HR + 0.42, HB - 0.2), (HR + 0.5, HB - 0.05), (HR + 0.45, HB + 0.12),
-            (HR * np.cos(np.radians(a0 + 2.5)), HR * np.sin(np.radians(a0 + 2.5)))]
-    prof += [(HR * np.cos(t), HR * np.sin(t)) for t in np.radians(np.linspace(a0 + 6, 90, 16))]
-    prof[-1] = (0.0, HR)
-    return K.lathe(prof, 48, C, HAX, M_OLIVE)
-
-
-def strap():
+def head():
     pts = []
-    for t in np.linspace(-1, 1, 13):
-        a = t * np.radians(95)
-        # a U under the chin: from one helmet side, down past the jaw, under the grin
-        x = np.sin(a) * 5.0
-        y = C[1] + 0.6 - (1 - abs(t) ** 1.6) * 4.6 - 0.3
-        z = -np.cos(a) * 3.1 - 0.3
-        v = np.array([x, y, z]) - C
-        v = v / np.linalg.norm(v) * (R + 0.08)
-        pts.append(C + v)
-    return K.sweep(np.array(pts), 0.2, seg=8, samples=60, mat=M_STRAP)
-
-
-def hubs():
-    """Trunnion 'ear' hubs on both sides of the head: the cannons pivot here."""
-    out = []
+    for y, hw, zf, zb, ch in HULL_SECTIONS:
+        pts += octo(y, hw, zf, zb, ch)
+    parts = [hull_part(pts, M_OLIVE)]
+    # side skirt plates (a second armour layer, slightly proud)
     for s in (-1, 1):
-        o = np.array([4.9 * s, MP[1], 0.0])
-        out.append(K.lathe([(0, 0), (1.85, 0), (1.95, 0.12), (1.95, 1.05), (1.8, 1.2), (0.85, 1.2), (0.85, 1.35), (0, 1.35)],
-                           32, o, (s, 0, 0), M_OLIVED))
-        for i in range(6):
-            a = 2 * np.pi * i / 6
-            c = o + np.array([1.2 * s, np.cos(a) * 1.4, np.sin(a) * 1.4])
-            out.append(K.lathe([(0, 0), (0.2, 0), (0.18, 0.1), (0.1, 0.16), (0, 0.18)], 8, c, (s, 0, 0), M_STEEL))
-    return K.merge(out)
-
-
-def hopper():
-    """Snowball hopper on the back: an open olive bin heaped with snowballs, a bracket to the dome, 2 feed hoses."""
-    parts = [K.rbox(HOP, (2.4, 1.5, 1.25), 0.3, 4, M_OLIVE, (1, 0, 0)),
-             K.rbox(HOP + np.array([0, 1.45, 0]), (2.55, 0.18, 1.4), 0.1, 3, M_OLIVED, (1, 0, 0)),
-             K.rbox(HOP + np.array([0, 0.2, -1.6]), (1.2, 0.9, 0.9), 0.2, 3, M_OLIVED, (1, 0, 0))]
-    rng = np.random.default_rng(4)
-    for x, z in ((-1.5, -0.55), (0.0, -0.6), (1.5, -0.5), (-0.8, 0.55), (0.8, 0.6), (-1.8, 0.6), (1.85, 0.55), (0.0, 0.0)):
-        r = 0.72 + rng.uniform(-0.06, 0.06)
-        y = HOP[1] + 1.35 + (0.35 if (x, z) == (0.0, 0.0) else 0.0)
-        parts.append(M.sphere(HOP + np.array([x, y - HOP[1], z]), r, 10, 6, mat=M_SNOWBALL))
+        sp = []
+        for y, hw in ((4.5, 5.15), (6.4, 4.8)):
+            for z in (-2.8, 3.2):
+                sp += [(s * hw, y, z), (s * (hw - 0.35), y, z)]
+        parts.append(hull_part(sp, M_OLIVED))
+    # ammo box + lid + latch + feed chute into the left cheek
+    parts.append(K.rbox(BOX, BOX_H, 0.22, 3, M_OLIVED, (0, 1, 0)))
+    parts.append(K.rbox(BOX + np.array([0, BOX_H[1] + 0.12, 0]), BOX_H * [1.08, 0.0, 1.05] + [0, 0.16, 0], 0.1, 2, M_HAZ,
+                        (1, 0, 0)))
+    parts.append(K.rbox(BOX + np.array([-BOX_H[0] - 0.08, 0.3, 0]), (0.14, 0.35, 0.5), 0.06, 2, M_STEEL, (0, 1, 0)))
+    for z in (-1.2, 1.2):                                   # brackets to the hull
+        parts.append(K.rbox(BOX + np.array([BOX_H[0] + 0.25, -0.6, z]), (0.45, 0.25, 0.3), 0.08, 2, M_STEEL, (0, 1, 0)))
+    chute = np.array([BOX + np.array([0.35, BOX_H[1] + 0.05, -1.2]), BOX + np.array([0.9, BOX_H[1] + 0.55, -2.4]),
+                      np.array([-3.1, MP[1] + 0.9, -3.3]), np.array([-2.55, MP[1] + 0.35, -3.6])])
+    parts.append(K.sweep(K.catmull(chute, 20), 0.42, seg=8, samples=24, mat=M_STEEL))
+    # commander hatch + handle
+    parts.append(K.lathe(bev(0.95, -0.05, 0.32, 0.08), 20, HATCH, (0, 1, 0), M_OLIVED))
+    parts.append(K.sweep([HATCH + (-0.4, 0.3, 0), HATCH + (-0.3, 0.6, 0), HATCH + (0.3, 0.6, 0), HATCH + (0.4, 0.3, 0)],
+                         0.09, seg=6, samples=12, mat=M_STEEL))
+    # beacon (the StatusLight ball sits in the cage): base, post, 4 cage bars + cap
+    parts.append(K.lathe([(0, -0.05), (0.85, -0.05), (0.85, 0.3), (0.35, 0.45), (0.35, 0.75), (0.8, 0.8), (0.8, 0.95),
+                          (0, 0.95)], 16, BEACON, (0, 1, 0), M_STEEL))
+    for i in range(4):
+        a = np.pi / 4 + i * np.pi / 2
+        o = BEACON + np.array([np.cos(a) * 0.7, 0.9, np.sin(a) * 0.7])
+        parts.append(K.lathe([(0, 0), (0.08, 0), (0.08, 1.3), (0, 1.3)], 6, o, (0, 1, 0), M_STEEL))
+    parts.append(K.lathe([(0, 2.15), (0.85, 2.15), (0.85, 2.3), (0.35, 2.5), (0, 2.5)], 16, BEACON, (0, 1, 0), M_STEEL))
+    # radar mast
+    parts.append(K.lathe([(0, -0.05), (0.42, -0.05), (0.42, 0.25), (0.18, 0.35), (0.18, 1.5), (0, 1.5)], 12, RADAR,
+                         (0, 1, 0), M_STEEL))
+    # whip antenna with a base mount and a ball tip
+    parts.append(K.rbox(ANT + np.array([0, 0.0, 0]), (0.3, 0.45, 0.3), 0.1, 2, M_STEEL, (0, 1, 0)))
+    parts.append(K.lathe([(0, 0.3), (0.14, 0.3), (0.09, 6.2), (0, 6.25)], 8, ANT, (0, 1, 0.08), M_DARK))
+    parts.append(M.sphere(ANT + sdf.nrm((0, 1, 0.08)).astype(np.float64) * 6.3, 0.22, 10, 6, mat=M_DARK))
+    # tow hooks / lifting eyes on the front corners
     for s in (-1, 1):
-        path = [HOP + np.array([2.2 * s, -0.4, -0.2]), HOP + np.array([3.6 * s, -0.6, -1.6]),
-                np.array([5.6 * s, MP[1] - 0.6, 2.6]), np.array([6.1 * s, MP[1] - 0.2, 1.2])]
-        parts.append(K.sweep(K.catmull(np.array(path), 24), 0.3, seg=6, samples=26, mat=M_STEEL))
+        parts.append(K.rbox((2.6 * s, TOP_Y - 0.05, -1.4), (0.25, 0.35, 0.3), 0.1, 2, M_STEEL, (0, 1, 0)))
     return K.merge(parts)
 
 
-def dome():
-    head = M.organic(head_sdf, (-6.4, 0.6, -6.8), (6.4, 13.4, 6.4), 0.075, 3800, M_SNOW, smooth=5)
-    # material split on the organic head: coal grin, snow
-    c = head.v[head.f].mean(1)
-    mat = np.full(len(head.f), M_SNOW, np.int32)
-    for g in GRIN:
-        mat[np.linalg.norm((c - g) / [0.46, 0.4, 0.4], axis=1) < 1.0] = M_COAL
-    head.mat = mat
-    return K.merge([head, helmet(), strap(), hubs(), hopper()])
-
-
-def nose():
-    prof = [(0.0, -0.3), (0.68, -0.3), (0.7, 0.0)]
-    for i, h in enumerate(np.linspace(0.2, NOSE_LEN - 0.25, 7)):
-        r = 0.68 * (1 - h / NOSE_LEN) + 0.08
-        prof.append((r - (0.04 if i % 2 else 0), h))
-    prof += [(0.1, NOSE_LEN - 0.05), (0.0, NOSE_LEN)]
-    return K.lathe(prof, 20, NOSE0, NOSE_AX, M_CARROT)
-
-
-def star_prism(c, nrm_, up, r_out, r_in, depth, mat):
-    nrm_ = np.asarray(nrm_, float) / np.linalg.norm(nrm_)
-    up = np.asarray(up, float) - nrm_ * (np.dot(up, nrm_))
-    up /= np.linalg.norm(up)
-    rt = np.cross(up, nrm_)
-    pts2 = []
-    for i in range(10):
-        a = np.pi / 2 + i * np.pi / 5
-        rr = r_out if i % 2 == 0 else r_in
-        pts2.append((np.cos(a) * rr, np.sin(a) * rr))
-    pts2 = np.array(pts2)
-    front = c + nrm_ * depth
-    back = c - nrm_ * 0.05
-    v = [front, back]
-    for x, y in pts2:
-        v.append(front + rt * x + up * y)
-    for x, y in pts2:
-        v.append(back + rt * x + up * y)
-    v = np.array(v)
-    f = []
-    for i in range(10):
-        a, b = 2 + i, 2 + (i + 1) % 10
-        f.append((0, a, b))
-        f.append((1, 12 + (i + 1) % 10, 12 + i))
-        f.append((a, 12 + i, b))
-        f.append((b, 12 + i, 12 + (i + 1) % 10))
-    p = K.Part(v, np.array(f), mat)
-    p = K.weld_split(p, 30)
-    fn = np.cross(p.v[p.f[:, 1]] - p.v[p.f[:, 0]], p.v[p.f[:, 2]] - p.v[p.f[:, 0]])
-    if (np.einsum("ij,ij->i", fn, p.v[p.f].mean(1) - c) < 0).mean() > 0.5:
-        p.f = p.f[:, ::-1]
-        p = K.weld_split(K.Part(p.v, p.f, p.mat), 30)
-    return p
-
-
-def beret():
-    b = M.organic(beret_sdf, (-6, 9.5, -5), (7, 15.5, 5), 0.06, 1750, M_BERET, smooth=5)
-    Fm = beret_frame().astype(np.float64)
-    # badge on the front of the crown (wearer's left = camera right), sat on the surface, facing out
-    o = BERET_BASE + Fm @ np.array([0.9, 0.95, 0.0])
-    dr = Fm @ sdf.nrm((0.3, -0.05, 1)).astype(np.float64)   # local +z = world front (-Z)
-    ts = np.linspace(0, 6, 600)
-    vals = beret_sdf((o + ts[:, None] * dr).astype(np.float32))
-    c = o + dr * ts[np.argmax(vals > 0)]
-    g = sdf.grad(beret_sdf, c[None].astype(np.float32))[0].astype(np.float64)
-    ln_w = g / np.linalg.norm(g)
-    c = c - ln_w * 0.08
-    star = star_prism(c, ln_w, Fm @ np.array([0, 1.0, 0]), 0.8, 0.35, 0.24, M_GOLD)
-    return K.merge([b, star])
+def radar():
+    o = RADAR_TOP
+    ax = sdf.nrm((0, 0.45, -1)).astype(np.float64)
+    prof = [(0, 0.0), (0.5, 0.06), (1.0, 0.22), (1.45, 0.45), (1.5, 0.56), (1.38, 0.5), (0.95, 0.32), (0.45, 0.16), (0, 0.1)]
+    parts = [K.lathe(prof, 24, o + ax * -0.25, ax, M_OLIVED),
+             K.lathe([(0, 0), (0.08, 0), (0.08, 0.9), (0, 0.9)], 6, o, ax, M_STEEL),
+             M.sphere(o + ax * 0.95, 0.2, 8, 6, mat=M_HAZ),
+             K.rbox(o + np.array([0, -0.1, 0.25]), (0.3, 0.3, 0.35), 0.1, 2, M_STEEL, (0, 1, 0))]
+    return K.merge(parts)
 
 
 def mount():
-    parts = []
+    parts = [K.lathe([(0, -MANT_W), (MANT_R - 0.25, -MANT_W), (MANT_R, -MANT_W + 0.25), (MANT_R, MANT_W - 0.25),
+                      (MANT_R - 0.25, MANT_W), (0, MANT_W)], 32, MP, (1, 0, 0), M_GUN)]
+    # gun shield collar on the front of the mantlet
+    parts.append(K.lathe(bev(1.75, 0.0, 0.75, 0.15), 24, MP + np.array([0, 0, -1.55]), (0, 0, -1), M_GUN))
+    # trunnion caps
     for s in (-1, 1):
-        parts.append(K.lathe(bev(0.75, 0.0, 1.6, 0.1), 20, np.array([5.9 * s, MP[1], 0]), (s, 0, 0), M_STEEL))  # axle stub
-        parts.append(K.rbox((CX * s, MP[1], 0.6), (1.45, 1.5, 1.7), 0.35, 4, M_OLIVED, (0, 0, 1)))           # breech block
+        parts.append(K.lathe(bev(0.85, 0.0, 0.3, 0.08), 16, MP + np.array([MANT_W * s, 0, 0]), (s, 0, 0), M_STEEL))
+    # sight box with a hood; the SightLens disc is a code part on its front
+    parts.append(K.rbox(SIGHT, (0.5, 0.45, 0.85), 0.14, 3, M_OLIVED, (0, 0, 1)))
+    parts.append(K.rbox(SIGHT + np.array([0, 0.43, -0.55]), (0.55, 0.08, 0.45), 0.05, 2, M_STEEL, (0, 0, 1)))
+    parts.append(K.rbox(SIGHT + np.array([0, -0.6, 0.3]), (0.22, 0.3, 0.22), 0.06, 2, M_STEEL, (0, 1, 0)))
     return K.merge(parts)
 
 
-def barrels():
-    parts = []
-    prof = [(0, BAR_H[0]), (0.8, BAR_H[0]), (1.15, BAR_H[0] + 0.3), (1.25, BAR_H[0] + 0.7), (1.25, 5.6), (1.45, 5.8),
-            (1.62, 6.3), (1.62, 7.25), (1.5, BAR_H[1]), (1.0, BAR_H[1]), (0.95, 7.3), (0.95, 6.3), (0, 6.3)]
-    for s in (-1, 1):
-        o = np.array([CX * s, MP[1], 0.0])
-        parts.append(K.lathe(prof, 32, o, (0, 0, -1), M_BARREL))
-        for h in (2.3, 4.4):                                                     # reinforcing bands
-            parts.append(K.lathe(bev(1.42, h, h + 0.55, 0.1)[1:-1] + [(1.2, h + 0.55), (1.2, h)], 32, o, (0, 0, -1), M_OLIVED))
-        parts.append(M.sphere(o + np.array([0, 0, -7.05]), 0.9, 16, 10, mat=M_SNOWBALL))   # loaded snowball
-        # sight post on the left cannon only (asymmetry = toy charm)
-        if s < 0:
-            parts.append(K.rbox(o + np.array([0, 1.45, -5.2]), (0.18, 0.35, 0.3), 0.08, 2, M_STEEL, (0, 1, 0)))
+def barrel():
+    o = np.array([0.0, MP[1], 0.0])
+    ax = (0, 0, -1)
+    b0, b1 = BAR_H
+    prof = [(0, b0), (1.6, b0), (1.68, b0 + 0.1), (1.68, 8.6), (1.38, 9.1), (1.25, 9.3), (1.25, 10.3), (1.55, 10.7),
+            (1.6, 11.2), (1.6, 12.0), (1.55, 12.4), (1.25, 12.8), (1.25, BRAKE[0]), (0, BRAKE[0])]
+    parts = [K.lathe(prof, 32, o, ax, M_BARREL)]
+    parts.append(K.lathe(bev(1.45, 13.4, 13.9, 0.08)[1:-1] + [(1.2, 13.9), (1.2, 13.4)], 32, o, ax, M_STEEL))  # clamp
+    bc = o + np.array([0, 0, -(BRAKE[0] + BRAKE[1]) / 2])
+    parts.append(K.rbox(bc, (1.8, 1.48, (BRAKE[1] - BRAKE[0]) / 2), 0.32, 4, M_BRAKE, (0, 0, 1)))
+    # muzzle ring (LaserRed paint) + the loaded snowball
+    parts.append(K.lathe([(1.05, BRAKE[1] - 0.05), (1.35, BRAKE[1] - 0.05), (1.4, BRAKE[1] + 0.25), (1.3, BRAKE[1] + 0.35),
+                          (1.08, BRAKE[1] + 0.35), (1.05, BRAKE[1] + 0.1)], 32, o, ax, M_BRAKE))
+    parts.append(M.sphere(o + np.array([0, 0, -BALL_H]), BALL_R, 18, 12, mat=M_SNOWBALL))
     return K.merge(parts)
 
 
 # ---------------- paint ----------------
+def occ_sdf(p):
+    d = sdf.cyl(p, (0, 0, 0), (0, 0.55, 0), DECK_R)
+    d = np.minimum(d, sdf.cyl(p, (0, 0.5, 0), (0, 2.35, 0), 7.5) + np.maximum(6.1 - sdf.L(p[:, [0, 2]]), 0))
+    d = np.minimum(d, sdf.cyl(p, (0, RING_Y[0], 0), (0, RING_Y[1], 0), RING_R))
+    d = np.minimum(d, sdf.rbox(p, (0, 6.1, 0.0), (4.4, 3.1, 4.3), 0.9))
+    d = np.minimum(d, sdf.rbox(p, BOX, BOX_H, 0.2))
+    d = np.minimum(d, sdf.cyl(p, (-MANT_W, MP[1], MP[2]), (MANT_W, MP[1], MP[2]), MANT_R))
+    d = np.minimum(d, sdf.cyl(p, (0, MP[1], -BAR_H[0]), (0, MP[1], -BAR_H[1]), 1.5))
+    return d
+
+
 def ao(p, n):
     base = occ_sdf(p.astype(np.float32))
     acc = np.zeros(len(p))
-    for i, d in enumerate((0.25, 0.6, 1.2)):
-        v = occ_sdf((p + n * d).astype(np.float32)) - base
-        acc += np.clip((d - v) / d, 0, 1) * (0.5 ** i)
+    for i, dd in enumerate((0.25, 0.6, 1.2)):
+        v = occ_sdf((p + n * dd).astype(np.float32)) - base
+        acc += np.clip((dd - v) / dd, 0, 1) * (0.5 ** i)
     return np.clip(1 - acc * 0.5, 0, 1)
 
 
-def shade(col, occ, n, k=0.45):
-    lit = 0.92 + 0.08 * np.clip(n[:, 1], -1, 1)
-    return col * ((1 - k) + k * occ)[:, None] * lit[:, None]
+def camo(p, base_col):
+    """Big crisp 3-tone toy camo (olive / dark olive / khaki)."""
+    a = sdf.fbm(p.astype(np.float32), 2.6, 2, 21)
+    b = sdf.fbm(p.astype(np.float32), 2.2, 2, 37)
+    c = np.tile(base_col, (len(p), 1))
+    c[a > 0.08] = rgb(62, 78, 44)
+    c[(b > 0.14) & (a <= 0.08)] = CAMO3
+    return c
 
 
-def chevrons(p):
-    """Sergeant stripes (3 up-pointing chevrons) on both helmet sides. Returns a 0/1 mask."""
-    u = p[:, 2] - 0.4
-    v = p[:, 1] - (C[1] + 3.0)
-    m = np.zeros(len(p), bool)
-    for k in range(3):
-        d = np.abs(v - (0.55 * k) + 0.62 * np.abs(u))
-        m |= (d < 0.17) & (np.abs(u) < 1.25)
-    return m & (np.abs(p[:, 0]) > 3.0)
+def rivet_rows(p, n, col, rows, axis_coord, pitch=0.75, rad=0.12):
+    """rows: list of (coord-fn value, target) lines; a rivet = bright dot with a dark lower lip."""
+    for val, target in rows:
+        along = axis_coord
+        d = np.hypot(val - target, (((along / pitch) % 1) - 0.5) * pitch)
+        dot = d < rad
+        lip = (d < rad + 0.06) & ~dot
+        col[lip] = col[lip] * 0.55
+        col[dot] = col[dot] * 1.35 + 0.05
+    return col
 
 
 def paint(p, n, mat):
@@ -315,99 +275,121 @@ def paint(p, n, mat):
     N = len(p)
     occ = ao(p, n)
     col = np.zeros((N, 3))
-    tab = {M_OLIVE: OLIVE, M_OLIVED: OLIVED, M_SNOW: SNOW, M_VISOR: STEEL, M_COAL: COAL, M_CARROT: CARROT,
-           M_BERET: MAROON, M_GOLD: GOLD, M_STEEL: STEEL, M_STRAP: OLIVED, M_RING: OLIVED, M_BARREL: OLIVED}
+    tab = {M_OLIVE: OLIVE, M_OLIVED: OLIVED, M_STEEL: STEEL, M_DARK: COAL, M_SAND: SAND, M_HAZ: GOLD,
+           M_SNOWBALL: SNOW, M_BARREL: OLIVE, M_BRAKE: GUN, M_DECK: STEEL, M_GUN: GUN}
     for k, c in tab.items():
         col[mat == k] = c
-    # snow: soft blue in hollows and underneath, sparkle-free (it must not glow)
-    s = mat == M_SNOW
-    if s.any():
-        lump = sdf.fbm(p[s].astype(np.float32), 0.9, 2, 8)
-        t = np.clip((1 - occ[s]) * 1.6 + np.clip(-n[s, 1], 0, 1) * 0.35 + 0.08 * lump, 0, 1)
-        col[s] = SNOW + (SNOWSH - SNOW) * t[:, None]
-    # helmet: panel seam, brim rivets, sergeant chevrons, worn top highlight
+    # hull: camo, panel lines, rivets, white stars (both sides + a big one on the roof for the air view)
     h = mat == M_OLIVE
     if h.any():
-        q = p[h] - C
-        hh = q @ HAX
-        c = col[h] * (1 + 0.05 * sdf.fbm(p[h].astype(np.float32), 0.8, 2, 3))[:, None]
-        seam = np.abs(q[:, 0]) < 0.07
-        c[seam & (hh > HB + 0.3)] = OLIVED
-        brim = hh < HB + 0.15
-        c[brim] = OLIVED * 1.06
-        e1 = np.cross(HAX, [1.0, 0, 0])
-        ang = np.arctan2(q @ np.array([1.0, 0, 0]), q @ e1)
-        rv = (~brim) & (hh < HB + 0.75) & (hh > HB + 0.35) & (np.abs(((ang / (2 * np.pi) * 24) % 1) - 0.5) < 0.1)
-        c[rv] = OLIVE * 1.35
-        ch = chevrons(p[h])
-        c[ch] = CREAM
-        c[ch & (np.abs(q[:, 0]) > 0)] *= 1.0
+        q, nn = p[h], n[h]
+        c = camo(q, OLIVE)
+        side = np.abs(nn[:, 0]) > 0.6
+        top = nn[:, 1] > 0.8
+        seam = (side & (np.abs(((q[:, 2] + 0.3) / 2.6 % 1) - 0.5) > 0.47)) | \
+               (top & (np.abs(((q[:, 2] - 0.2) / 1.9 % 1) - 0.5) > 0.465)) | (np.abs(q[:, 1] - BELT_Y) < 0.05)
+        c[seam] = OLIVED * 0.55
+        c[side] = rivet_rows(q[side], nn[side], c[side], [(q[side, 1], BELT_Y + 0.35), (q[side, 1], 8.05)], q[side, 2])
+        st = side & star_mask(-np.sign(q[:, 0]) * (q[:, 2] - 1.1), q[:, 1] - 6.9, 1.2)
+        stt = top & star_mask(q[:, 0] - STAR_TOP[0], -(q[:, 2] - STAR_TOP[2]), 1.5)
+        ring_t = top & (np.abs(np.hypot(q[:, 0] - STAR_TOP[0], q[:, 2] - STAR_TOP[2]) - 1.8) < 0.13)
+        c[st | stt | ring_t] = WHITE
+        # front glacis: hazard chevron band across the lower front edge
+        front = nn[:, 2] < -0.6
+        hz = front & (q[:, 1] < 4.75) & (q[:, 1] > 3.7)
+        stripe = ((q[:, 0] + q[:, 1]) / 0.8 % 1) < 0.5
+        c[hz & stripe] = GOLD
+        c[hz & ~stripe] = COAL * 1.2
         col[h] = c
-    # snowballs: bright packed snow, a soft blue underside
+    # dark olive pieces (skirts, box, hatch, dish): light camo-free with a top highlight + box stencil
+    od = mat == M_OLIVED
+    if od.any():
+        q = p[od]
+        c = col[od] * (1 + 0.15 * np.clip(n[od, 1], 0, 1))[:, None]
+        boxside = (np.abs(q[:, 0] - (BOX[0] - BOX_H[0])) < 0.05) & (np.abs(q[:, 1] - BOX[1]) < BOX_H[1])
+        band = boxside & (np.abs(q[:, 1] - (BOX[1] - 0.55)) < 0.16)
+        c[band] = GOLD
+        sb = boxside & (np.hypot(q[:, 2] - BOX[2], q[:, 1] - (BOX[1] + 0.35)) < 0.42)
+        c[sb] = WHITE                                       # a snowball stencil dot on the ammo box
+        col[od] = c
+    # hazard: yellow / black diagonal stripes (ring skirt, box lid, radar tip)
+    hz = mat == M_HAZ
+    if hz.any():
+        q = p[hz]
+        a = np.arctan2(q[:, 0], -q[:, 2]) * RING_R
+        u = np.where(np.hypot(q[:, 0], q[:, 2]) > RING_R - 0.7, a + q[:, 1], q[:, 0] + q[:, 2] + q[:, 1])
+        c = np.where(((u / 0.9) % 1 < 0.5)[:, None], GOLD, COAL * 1.15)
+        topf = (n[hz, 1] > 0.7) & (np.hypot(q[:, 0], q[:, 2]) < RING_R - 0.4)
+        c[topf] = STEEL * 1.1
+        col[hz] = c
+    # deck: steel with a hazard ring band between the turntable and the sandbags + plate seams
+    dk = mat == M_DECK
+    if dk.any():
+        q = p[dk]
+        r = np.hypot(q[:, 0], q[:, 2])
+        c = col[dk].copy()
+        band = (r > 5.9) & (r < 6.5) & (n[dk, 1] > 0.7)
+        stripe = ((np.arctan2(q[:, 0], -q[:, 2]) * 6.2 + r) / 0.9 % 1) < 0.5
+        c[band & stripe] = GOLD
+        c[band & ~stripe] = COAL * 1.2
+        seam = (n[dk, 1] > 0.7) & (r < 5.9) & ((np.abs(q[:, 0]) < 0.05) | (np.abs(q[:, 2]) < 0.05))
+        c[seam] = STEEL * 0.6
+        col[dk] = c
+    # sandbags: canvas with a tie seam, lighter tops
+    sd = mat == M_SAND
+    if sd.any():
+        q = p[sd]
+        t = sdf.fbm(q.astype(np.float32), 0.5, 2, 5) * 0.08
+        c = SAND * (0.9 + 0.12 * np.clip(n[sd, 1], 0, 1) + t)[:, None]
+        col[sd] = c
+    # barrel: olive with a steel breech band and a worn top highlight
+    br = mat == M_BARREL
+    if br.any():
+        hh = -p[br, 2]
+        c = col[br] * (1 + 0.1 * np.clip(n[br, 1], 0, 1))[:, None]
+        c[(hh > 10.65) & (hh < 12.45)] = OLIVED                  # fume extractor
+        c[hh < 5.0] = STEEL
+        col[br] = c
+    # muzzle brake: gun steel, dark vents on the sides, LaserRed muzzle ring
+    bk = mat == M_BRAKE
+    if bk.any():
+        q = p[bk]
+        hh = -q[:, 2]
+        c = col[bk].copy()
+        sidev = np.abs(n[bk, 0]) > 0.7
+        for vc in (15.05, 15.65, 16.25):
+            c[sidev & (np.abs(hh - vc) < 0.18) & (np.abs(q[:, 1] - MP[1]) < 0.85)] = COAL * 0.6
+        rr = np.hypot(q[:, 0], q[:, 1] - MP[1])
+        c[(hh > BRAKE[1] - 0.1) & (rr < 1.45) & (rr > 0.9)] = RED
+        c[(hh > BRAKE[1] - 0.2) & (rr <= 1.06) & (n[bk, 2] > -0.3)] = COAL * 0.5
+        front = (n[bk, 2] < -0.8) & (hh > BRAKE[1] - 0.1) & (rr >= 1.45)
+        c[front] = GUN * 0.8
+        col[bk] = c
+    gn = mat == M_GUN
+    if gn.any():
+        col[gn] = col[gn] * (1 + 0.12 * np.clip(n[gn, 1], 0, 1))[:, None]
     sb = mat == M_SNOWBALL
     if sb.any():
         t = np.clip(-n[sb, 1] * 0.6 + 0.12 * sdf.fbm(p[sb].astype(np.float32), 0.3, 2, 2), 0, 1)
         col[sb] = rgb(250, 252, 255) + (SNOWSH - rgb(250, 252, 255)) * t[:, None]
-    # coal grin pebbles: matte with a dull top highlight
-    g = mat == M_COAL
-    if g.any():
-        col[g] = COAL * (1 + 0.9 * np.clip(n[g, 1], 0, 1) ** 4)[:, None]
-    # carrot: groove rings + tip
-    cm = mat == M_CARROT
-    if cm.any():
-        h_ = (p[cm] - NOSE0) @ NOSE_AX
-        groove = np.abs((h_ / 0.42) % 1 - 0.5) < 0.07
-        c = col[cm].copy()
-        c[groove] = CARROT * 0.72
-        c[h_ > NOSE_LEN - 0.35] = CARROT * 0.85
-        col[cm] = c
-    # beret: band darker, felt noise
-    b = mat == M_BERET
-    if b.any():
-        q = (p[b] - BERET_BASE) @ beret_frame().astype(np.float64)
-        c = col[b] * (1 + 0.06 * sdf.vnoise(p[b].astype(np.float32), 0.15, 4))[:, None]
-        c[q[:, 1] < 0.35] *= 0.78
-        col[b] = c
-    gd = mat == M_GOLD
-    if gd.any():
-        col[gd] = GOLD * (0.85 + 0.25 * np.clip(n[gd] @ sdf.nrm((-0.3, 0.6, -0.7)), 0, 1))[:, None]
-    # ring: armour plate seams
-    r = mat == M_RING
-    if r.any():
-        a = np.arctan2(p[r, 0], -p[r, 2])
-        seam = np.abs(((a / (2 * np.pi) * 8) % 1) - 0.5) > 0.485
-        c = col[r].copy()
-        c[seam] = OLIVED * 0.6
-        c[p[r, 1] < 0.45] = OLIVED * 0.85
-        col[r] = c
-    # cannons: olive tube, worn top highlight, steel breech cap, LaserRed muzzle lip, coal bore
-    br = mat == M_BARREL
-    if br.any():
-        h = -p[br, 2]
-        rr = np.hypot(np.abs(p[br, 0]) - CX, p[br, 1] - MP[1])
-        c = col[br] * (1 + 0.05 * sdf.fbm(p[br].astype(np.float32), 0.6, 2, 7))[:, None]
-        c[h < BAR_H[0] + 0.75] = STEEL * 1.15
-        c[(h > 7.0) & (rr > 0.99)] = RED
-        c[(h > 6.25) & (rr < 0.99)] = COAL * 0.7
-        c[(h > 5.55) & (h < 6.95) & (rr > 1.3)] = OLIVED
-        col[br] = c
-    keep = (mat == M_GOLD) | (mat == M_VISOR) | (mat == M_SNOWBALL)
-    out = np.where(keep[:, None], col, shade(col, occ, n))
+    keep = mat == M_SNOWBALL
+    lit = 0.92 + 0.08 * np.clip(n[:, 1], -1, 1)
+    shaded = col * (0.55 + 0.45 * occ)[:, None] * lit[:, None]
+    out = np.where(keep[:, None], col, shaded)
     return np.clip(out, 0, 1), np.ones(N)
 
 
-NODES = {"Ring": (ring, 512), "Dome": (dome, 1024), "Nose": (nose, 256), "Beret": (beret, 512),
-         "Mount": (mount, 512), "Barrels": (barrels, 512)}
+NODES = {"Base": (base, 1024), "Ring": (ring, 512), "Head": (head, 1024), "Radar": (radar, 256),
+         "Mount": (mount, 512), "Barrel": (barrel, 512)}
 ORDER = list(NODES)
 
 JOINTS = {
-    "Ring": ("Root", None, "static, anchored on the tower"),
-    "Dome": ("Ring", [0.0, float(C[1]), 0.0], "yaw about +Y"),
-    "Nose": ("Dome", NOSE0.round(3).tolist(), "weld; wiggle (yaw/pitch) about the base"),
-    "Beret": ("Dome", BERET_BASE.round(3).tolist(), "weld; wobble +-4 deg about the base"),
-    "Mount": ("Dome", MP.round(3).tolist(), "pitch about +X, -10..+70 deg (+ = up)"),
-    "Barrels": ("Mount", [0.0, float(MP[1]), float(MP[2])], "weld to Mount; recoil: slide 0.8 stud along local +Z and "
-                "spring back in 0.25 s on each shot"),
+    "Base": ("Root", None, "static, anchored on the tower platform (origin = platform top centre)"),
+    "Ring": ("Base", [0.0, RING_Y[0], 0.0], "yaw about +Y (the whole turret turns)"),
+    "Head": ("Ring", [0.0, RING_Y[1], 0.0], "weld to Ring (or a second yaw for skins that want it)"),
+    "Radar": ("Head", RADAR_TOP.round(3).tolist(), "spin about +Y, 90 deg/s idle"),
+    "Mount": ("Head", MP.round(3).tolist(), "pitch about +X, -10..+70 deg (+ = up)"),
+    "Barrel": ("Mount", MP.round(3).tolist(), "weld to Mount; recoil: slide 1.0 stud along local +Z, spring back 0.3 s"),
 }
 
 
@@ -419,8 +401,11 @@ def build(name):
     return nd
 
 
+LENS = SIGHT + np.array([0, 0.0, -0.9])
+
+
 def pivots(nodes):
-    out = {"frame": "Roblox studs, model space: +Y up, facing -Z, origin = collar base centre (tower top), y 0",
+    out = {"frame": "Roblox studs, model space: +Y up, facing -Z, origin = deck base centre (tower platform top), y 0",
            "nodes": {}, "joints": {}, "codeParts": {}}
     for nd in nodes:
         lo, hi = nd["v"].min(0), nd["v"].max(0)
@@ -428,27 +413,35 @@ def pivots(nodes):
                                     "tris": int(len(nd["f"]))}
     for c, (par, piv, kind) in JOINTS.items():
         out["joints"][c] = {"part0": par, "pivot": piv, "kind": kind}
-    for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-        out["codeParts"][nm] = {"parent": "Dome", "shape": "Ball", "diameter": EYE_D, "pos": EYES[s].round(3).tolist(),
-                                "material": "Neon", "color": "Coal 34,36,44 while reloading; LaserRed 255,44,56 when the "
-                                "shot is charged (pigeons read 'ready to fire')"}
-    for s, nm in ((-1, "MuzzleL"), (1, "MuzzleR")):
-        out["codeParts"][nm] = {"parent": "Barrels", "pos": [CX * s, float(MP[1]), -BAR_H[1] - 0.2],
-                                "note": "snowball spawn at Mount pitch 0 (alternate L/R; Double Shot fires both)"}
-    out["skins"] = "default = Snowman (this texture). Other turret skins (M2) = new Dome/Nose/Beret textures, same nodes"
+    ready = "dim Coal 34,36,44 while reloading; LaserRed 255,44,56 Neon (+ PointLight) when the shot is ready"
+    out["codeParts"]["StatusLight"] = {"parent": "Head", "shape": "Ball", "diameter": 1.2,
+                                       "pos": (BEACON + np.array([0, 1.5, 0])).round(3).tolist(), "material": "Neon",
+                                       "color": ready}
+    out["codeParts"]["SightLens"] = {"parent": "Mount", "shape": "Cylinder (axis Z)", "size": [0.7, 0.7, 0.08],
+                                     "pos": LENS.round(3).tolist(), "material": "Neon", "color": ready}
+    out["codeParts"]["Muzzle"] = {"parent": "Barrel", "pos": [0.0, float(MP[1]), -BRAKE[1] - 0.5],
+                                  "note": "snowball spawn at Mount pitch 0, rest recoil; fire along Barrel -Z"}
+    out["skins"] = "default = Olive Drab camo (this texture). M2 turret skins = new textures on the same nodes"
     return out
 
 
-def pose(yaw=0.0, pitch=0.0, recoil=0.0):
-    P = {"Ring": (np.eye(3), np.zeros(3))}
+def pose(yaw=0.0, pitch=0.0, recoil=0.0, radar=0.0):
     Ry = M.rot((0, 1, 0), yaw)
-    P["Dome"] = (Ry, np.zeros(3))
-    P["Nose"] = P["Beret"] = P["Dome"]
+    P = {"Base": (np.eye(3), np.zeros(3)), "Ring": (Ry, np.zeros(3)), "Head": (Ry, np.zeros(3))}
+    Rr, tr = M.about(M.rot((0, 1, 0), radar), RADAR_TOP)
+    P["Radar"] = (Ry @ Rr, Ry @ tr)
     Rp, tp = M.about(M.rot((1, 0, 0), pitch), MP)
     P["Mount"] = (Ry @ Rp, Ry @ tp)
-    P["Barrels"] = (Ry @ Rp, Ry @ (Rp @ np.array([0, 0, recoil]) + tp))
-    P["EyeL"] = P["EyeR"] = P["Dome"]
+    P["Barrel"] = (Ry @ Rp, Ry @ (Rp @ np.array([0, 0, recoil]) + tp))
+    P["StatusLight"] = P["Head"]
+    P["SightLens"] = P["Mount"]
     return P
+
+
+def light_nodes(ready):
+    col, em = (RED, 1.5) if ready else (COAL * 1.6, 0.0)
+    return [M.ball_node("StatusLight", BEACON + np.array([0, 1.5, 0]), 0.6, col, em),
+            M.ball_node("SightLens", LENS, 0.34, col, em)]
 
 
 # ---------------- preview-only tower (the world-builder part-builds the real one: Models.Tower) ----------------
@@ -473,7 +466,7 @@ def tower_nodes(ground=True):
            flat_node("T_collar", K.lathe([(0, -9.0), (5.6, -9.0), (5.6, -7.6), (0, -7.6)], 8, phase=np.pi / 8), OLIVED),
            flat_node("T_band", K.lathe([(0, -27.0), (5.5, -27.0), (5.5, -25.8), (0, -25.8)], 8, phase=np.pi / 8), OLIVED),
            flat_node("T_plat", K.lathe([(0, -2.6), (6.0, -2.6), (8.0, -1.4), (8.0, 0.0), (0, 0.0)], 32), OLIVED),
-           flat_node("T_snow", K.lathe([(6.6, 0.0), (8.1, 0.0), (8.3, 0.25), (8.0, 0.55), (7.0, 0.5), (6.6, 0.0)], 32), SNOW * 0.96)]
+           flat_node("T_snow", K.lathe([(7.75, 0.0), (8.15, 0.0), (8.3, 0.25), (8.05, 0.45), (7.75, 0.4)], 32), SNOW * 0.96)]
     rails = [K.rbox((x, T / 2 - 1, -5.25), (0.22, -T / 2 - 1.5, 0.22), 0.08, 2, 0) for x in (-1.3, 1.3)]
     rungs = [K.rbox((0, y, -5.25), (1.3, 0.12, 0.14), 0.05, 2, 0) for y in np.arange(T + 2, -3, 2.2)]
     out.append(flat_node("T_ladder", K.merge(rails + rungs), OLIVED * 0.8))
@@ -483,25 +476,24 @@ def tower_nodes(ground=True):
                              BULBS[i % 3], 1.4))
     if ground:
         radii = np.concatenate([np.geomspace(700, 9, 40), [0.0]])          # small tris: near-clip safe
-        out.append(flat_node("T_ground", K.lathe([(r, T) for r in radii], 72), SNOW))
+        out.append(flat_node("T_ground", K.lathe([(r, T) for r in radii], 72), rgb(190, 210, 245)))
     return out
 
 
 def previews(nodes):
-    def scene(P, ec, tower=True, ground=False):
-        ns = [M.as_render(nd) for nd in nodes]
-        for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-            ns.append(M.ball_node(nm, EYES[s], EYE_D / 2, ec, 1.3 if ec is RED else 0.0))
+    def scene(P, ready, tower=True, ground=False):
+        ns = [M.as_render(nd) for nd in nodes] + light_nodes(ready)
         if tower:
             for t in tower_nodes(ground):
                 ns.append(t)
                 P[t["name"]] = (np.eye(3), np.zeros(3))
         return ns, P
-    shots = [("iso", scene(pose(18, 10), COAL), (-30, 9, -38), (0, 3.0, -2), 38,
-              "Snowball Turret (Snowman skin) on its tower, iso hero", 1.0),
-             ("front", scene(pose(0, 18), RED), (5, 5.5, -33), (0, 5.5, -2), 36, "Front, shot charged (red eyes), aim up 18", 1.0),
-             ("side", scene(pose(0, 8), COAL, True, True), (-92, -16, -26), (0, -20, -1), 42,
-              "Side: the field-centre tower (48 studs), lollipop silhouette", 0.42)]
+    shots = [("iso", scene(pose(28, 8, radar=30), False), (-32, 14, -38), (0, 4.5, -3), 40,
+              "Snowball Turret, iso hero (reloading: lights dim)", 1.0),
+             ("front", scene(pose(-18, 4, radar=60), True), (9, 12, -36), (0, 5.5, -3), 38,
+              "Front 3/4: shot READY (red status light + sight lens)", 1.0),
+             ("side", scene(pose(0, 20, radar=0), False, True, True), (-100, -10, -30), (0, -17, -4), 44,
+              "Side: the field-centre tower (48 studs)", 0.42)]
     for key, (ns, P), eye, tgt, fov, lab, k in shots:
         t0 = time.time()
         im = M.shot(ns, P, eye, tgt, 900, 700, fov, lab, scale=k)
@@ -539,11 +531,12 @@ def main():
     nodes = load()
     for nd in nodes:
         assert len(nd["f"]) <= 10000, nd["name"]
-    tris = M.export(nodes, os.path.join(OUT, "snowcone.glb"))
+    tris = M.export(nodes, os.path.join(OUT, "turret.glb"))
+    assert tris <= 20000, tris
     with open(os.path.join(OUT, "pivots.json"), "w") as fh:
         json.dump(pivots(nodes), fh, indent=1)
-    print(f"snowcone.glb: {tris} tris {({nd['name']: len(nd['f']) for nd in nodes})}, "
-          f"{os.path.getsize(os.path.join(OUT, 'snowcone.glb')) / 1e3:.0f} kB")
+    print(f"turret.glb: {tris} tris {({nd['name']: len(nd['f']) for nd in nodes})}, "
+          f"{os.path.getsize(os.path.join(OUT, 'turret.glb')) / 1e3:.0f} kB")
     if not a.no_render:
         previews(nodes)
 

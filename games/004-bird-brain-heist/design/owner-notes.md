@@ -12,7 +12,7 @@
 - Name: "Don't Shoot the Pigeons!" (2026-12-14)
 - The turret's starting abilities do NOT scale with server size; balance big servers through the card abilities instead. (2026-12-14)
 - Every pigeon starts with a nice-feeling DASH ability from spawn. (2026-12-14)
-- Tone: cartoony military base, comedy, no gore; pigeons poof into feathers. (2026-12-13)
+- Tone: cartoony military base, comedy, no gore; pigeons poof into feathers. NO snowy theme required (owner, 2026-12-14): drop snow/holiday dressing. (2026-12-14)
 - All gates (A, B, C) waived: the studio makes every call itself; escalate only true owner-only blockers. (2026-12-13)
 - Small scope, core loop fun first, readable at a glance. (2026-12-13)
 - Good-looking models matter (mesh pipeline from game 003 works; part-built fallback). (2026-12-13)
@@ -71,3 +71,6 @@ What it means: turret base stays 1 shot / 2 s for any server size; card strength
 
 ### 2026-12-14, chat (models review)
 > Pigeon is good, completely redesign the turret though to look like military unit
+
+### 2026-12-14, chat
+> You do not need to have a snowy theme

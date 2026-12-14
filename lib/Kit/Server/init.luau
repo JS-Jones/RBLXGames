@@ -9,8 +9,12 @@
 		remotes = { Click = { kind = "event", args = { "id" }, perSec = 8, burst = 12 } }?   -- see Net
 		rounds = { lobby, countdown, roundTime, results, minPlayers, entry, earlyEnd, lateJoin, lateJoinUntil }?
 		lives = { perRound = 3, loseOnDeath = false }?
-		score = { leaderstats = { "Score", "Lives", "Best" }, top = { store, size, refresh, writeEvery } | false }?
-		currency = { name, perPoint, minimum, winBonus, maxPerRound }?
+		score = { leaderstats = { "Score", "Lives", "Best" }, labels = { Coins = "Crumbs" }?,
+		          top = { store, size, refresh, writeEvery } | false }?   -- leaderstats may also list "Wins" (d.wins)
+		currency = { name, perPoint, minimum, winBonus, maxPerRound,
+		             won = fn(h, reason, entry) -> boolean?, qualifies = fn(h) -> boolean? }?
+		  won (K1): decides the Winner line, d.wins and the "wins" count (nil = rank 1 with score > 0);
+		  qualifies: false skips the Minimum line. Both run in the payout loop BEFORE hooks.onRoundEnd.
 		shop = { items, starter, onEquip?, onAbility?, abilityNeedsRound? }?          -- nil = no shop
 		collection = { tiers, items, slots, onEquip? }?                               -- nil = off
 		podium = { anchor, spacing, heights, avatars } | false                        -- default on ("PodiumAnchor")
@@ -288,12 +292,28 @@ local function onRoundEnd(reason: string, entered: { Handle })
 			winner = winner,
 		}
 		if e and Store.isLoaded(h) then
+			-- K1: an optional game-decided win (team games); nil keeps the default "rank 1 with score > 0"
+			local cur = cfg.currency or {}
+			local wonFn = cur.won
 			local won = winner ~= nil and winner.id == h.id
+			local wonCtx: boolean? = nil
+			if type(wonFn) == "function" then
+				local okW, w = pcall(wonFn, h, reason, e)
+				won = okW and w == true
+				wonCtx = won
+			end
+			local qualifies: boolean? = nil
+			if type(cur.qualifies) == "function" then
+				local okQ, q = pcall(cur.qualifies, h)
+				qualifies = not okQ or q ~= false
+			end
 			local lines, total = Currency.payout({
 				score = e.score,
 				rank = e.rank,
 				players = #ranking,
 				friendPct = Social.bonusPercent(h),
+				won = wonCtx,
+				qualifies = qualifies,
 			})
 			Currency.credit(h, total, "Round")
 			Store.update(h, function(d)
@@ -302,6 +322,7 @@ local function onRoundEnd(reason: string, entered: { Handle })
 					d.wins = (d.wins or 0) + 1
 				end
 			end)
+			Handles.setStat(h, "Wins", (Store.get(h) or {}).wins or 0)
 			Kit.count(h, "rounds", 1)
 			Kit.count(h, "score", e.score, "max")
 			Kit.count(h, "coins", total)
@@ -314,6 +335,7 @@ local function onRoundEnd(reason: string, entered: { Handle })
 				score = e.score,
 				best = best,
 				newBest = best > (bestBefore[h.id] or 0) and e.score == best,
+				won = won,
 			}
 			payload.coins = { lines = lines, total = total, balance = Currency.balance(h) }
 			payload.nextGoal = NextGoal.pick(h, { score = e.score })
@@ -332,6 +354,7 @@ end
 
 local function join(h: Handle)
 	Currency.publish(h)
+	Handles.setStat(h, "Wins", (Store.get(h) or {}).wins or 0)
 	Score.publish(h)
 	Lives.publish(h)
 	Shop.onJoin(h)
@@ -466,7 +489,12 @@ function Kit.Start(config: { [string]: any })
 	cfg = config
 	userHooks = config.hooks or {}
 	-- Handles + Store
-	Score.Start({ leaderstats = (config.score or {}).leaderstats, top = (config.score or {}).top, live = not config.manual })
+	Score.Start({
+		leaderstats = (config.score or {}).leaderstats,
+		labels = (config.score or {}).labels,
+		top = (config.score or {}).top,
+		live = not config.manual,
+	})
 	Store.Start(config.storeName or "KitGame_v1", config.saveDefaults)
 	Store.onLoaded(function(h)
 		join(h)

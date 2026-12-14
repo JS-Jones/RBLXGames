@@ -13,7 +13,10 @@
 	Handles.all(): { Handle }                    present handles in join order
 	Handles.remove(h)                            marks it gone (present = false) and forgets it
 	Handles.setAttr(h, key, value) / Handles.getAttr(h, key)
-	Handles.setStatOrder({ "Score", "Lives", ... })   which leaderstats exist, in display order (others ignored)
+	Handles.setStatOrder({ "Score", "Lives", ... }, labels?)   which leaderstats exist, in display order (others
+	                                             ignored); labels (K2) = { key = display name }: the IntValue is named
+	                                             by its label, setStat still takes the key
+	Handles.statName(key): string                the leaderstat IntValue name for a key (its label, else the key)
 	Handles.setStat(h, name, value)              updates the leaderstat (fakes: h.stats only)
 	Handles.character(h): Model?                 a real player's character (always nil for fakes)
 	Handles.removeFakes()                        drops every fake (tests)
@@ -35,6 +38,7 @@ export type Handle = {
 local byId: { [number]: Handle } = {}
 local byPlayer: { [Player]: Handle } = {}
 local statOrder: { string } = {}
+local statLabels: { [string]: string } = {}
 local nextFake = -1000
 local order = 0
 
@@ -60,7 +64,8 @@ local function ensureStats(player: Player)
 		folder.Name = "leaderstats"
 		folder.Parent = player
 	end
-	for _, name in statOrder do
+	for _, key in statOrder do
+		local name = Handles.statName(key)
 		if not folder:FindFirstChild(name) then
 			local v = Instance.new("IntValue")
 			v.Name = name
@@ -69,8 +74,13 @@ local function ensureStats(player: Player)
 	end
 end
 
-function Handles.setStatOrder(list: { string })
+function Handles.statName(key: string): string
+	return statLabels[key] or key
+end
+
+function Handles.setStatOrder(list: { string }, labels: { [string]: string }?)
 	statOrder = table.clone(list)
+	statLabels = if labels then table.clone(labels) else {}
 	for p in byPlayer do
 		ensureStats(p)
 	end
@@ -169,7 +179,7 @@ function Handles.setStat(h: Handle, name: string, value: number)
 	local p = h.player
 	if p then
 		local folder = p:FindFirstChild("leaderstats")
-		local v = folder and folder:FindFirstChild(name)
+		local v = folder and folder:FindFirstChild(Handles.statName(name))
 		if v and v:IsA("IntValue") then
 			v.Value = math.floor(value)
 		end
