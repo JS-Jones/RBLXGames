@@ -107,3 +107,47 @@ Creator video is the biggest lever for a "watch the balls fall" game: the fall i
 - sign and pay creator deals
 
 I won't contact creators or spend money on your behalf.
+
+---
+
+## Update 2026-12-14: how to spend a 75,000 Robux ad budget (from DevForum and creator-guide research)
+
+**Before any spend:**
+1. **Publish the latest build LIVE.** Players currently get v65. Every ad would send them to the old game. Then confirm the experience is Public and has passed the Maturity questionnaire.
+2. Set a baseline in Creator Hub analytics. Targets the forums agree on before scaling:
+   - average session ≥ 7–10 min
+   - D1 retention ≥ 10–15%
+   - D7 retention ≥ 20%
+
+**Money math:** 1 Ad Credit ≈ 263 Robux (rate from Sept 2025), so 75K R$ ≈ 285 Ad Credits ≈ $285 of ad spend. Credits are one-way (they can't go back to Robux). Ads Manager shows the exact conversion before you confirm. Reported costs:
+- Roblox: under $0.01 per play.
+- DevForum users: about $7–11 per 1,000 plays.
+- So expect roughly 25K–40K plays for the whole budget.
+
+**Plan (about 2 weeks):**
+| Phase | Robux | Days | What |
+|---|---|---|---|
+| 1. Test | 10,000 | 1–3 | Ads Manager, objective "Acquire new users". 3 ad versions (3 thumbnails / headlines, e.g. JACKPOT, "Can you reach the TOP?", the Supersize burst), about 3.3K each. Measure cost per play, session length and D1 for each. |
+| 2. Scale | 35,000 | 4–12 | Only the best ad, as a continuous campaign (about 3–4K/day, never all in one day). Pause if D1 falls below about 10%. |
+| 3. Creators | 20,000 | alongside 2 | 3–4 small Roblox TikTok / YouTube Shorts creators (5K–50K followers, simulator / obby audience), about 5K R$ each or pay-per-view. Brief: "reach Star Summit", "x1,000 jackpot", "first Supersize". Smaller creators with steady views beat one big name at this budget. |
+| 4. Reserve | 10,000 | after the first update | "Reactivate users" campaign, timed with a content update (new shape, skin or event) to bring testers back. |
+
+**Rules from the forums:**
+- Fix retention first; ads can't save a game that doesn't hold players.
+- Spread spend over days rather than one big burst.
+- Sponsored players behave about 20–30% worse than organic ones, so judge by trends.
+- Ship small updates every 1–2 weeks to keep the algorithm interested.
+- Thumbnails decide clicks, so A/B test them.
+
+Sources:
+- [Sponsored Experiences moving to Ads Manager](https://devforum.roblox.com/t/sponsored-experiences-moving-to-ads-manager/2661756)
+- [Ads for Creators: RDC recap](https://devforum.roblox.com/t/ads-for-creators-rdc-recap-and-what%E2%80%99s-next/3929106)
+- [How to advertise your Roblox game (in depth)](https://devforum.roblox.com/t/how-to-advertise-your-roblox-game-indepth/3767019)
+- [Game Advertising 101](https://devforum.roblox.com/t/game-advertising-101/574695)
+- [Does sponsoring improve retention?](https://devforum.roblox.com/t/does-sponsoring-improve-retention/4073864)
+- [How much to spend to get into the algorithm](https://devforum.roblox.com/t/how-much-money-should-i-spent-to-get-into-the-algorithm/4551439)
+- [Should I sponsor my game? (stats)](https://devforum.roblox.com/t/should-i-sponsor-my-game-see-the-stats/3245261)
+- [Ad credit exchange rate thread](https://devforum.roblox.com/t/ads-credit-exchange-rate-incorrect-for-18-robux-earnings/4680094)
+- [Roblox ad credits guide (metaclip)](https://metaclip.app/guides/roblox-ad-credits)
+- [Are Roblox ads worth it (metaclip)](https://metaclip.app/guides/are-roblox-ads-worth-it)
+- [2026 launch checklist (RoWatcher)](https://rowatcher.com/news/the-complete-roblox-game-launch-checklist-for-2026)
