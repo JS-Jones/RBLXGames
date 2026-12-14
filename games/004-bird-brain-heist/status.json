@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-14T16:16Z",
+  "updated": "2026-12-14T20:32Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Flyable build + world landed (Saved v10/11; engineer tests 15/15 on real server; kitdemo 95/95). Both meshes LoadAsset-tested. UI in progress.",
-  "next": "UI lands -> integrate, check.sh, Saved, QA; then crossing loop + turret shot + draft (engineer step 3+)"
+  "now": "World polish done (Saved v13, 1,174 parts). UI/View M1 landed (untested). Engineer building the match loop + turret shot + draft.",
+  "next": "Engineer lands -> check.sh, Saved, QA full-match tests + HUD layout, advisor M1 gate"
 }
