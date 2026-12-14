@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-14T01:10Z",
-  "lastGoodVersion": 143,
+  "updated": "2026-12-14T01:19Z",
+  "lastGoodVersion": 145,
   "published": 65,
-  "now": "Saved v143 on slot 2 (live still v65): deeper tutorial: smoother chevrons, on-screen Pointer inside menus (DROP, UPGRADES->BUY->close, SHOP->SHAPES->buy, SUPERSIZE->confirm), step progress 'n/6' and step-done beats. Tests 28,50,60,90 35/35.",
-  "next": "Owner playtest of the tutorial on a fresh account (/resetdata)."
+  "now": "Saved v145 on slot 2 (live still v65): tutorial pointer lines up inside menus (copies target insets). Plus v143 deeper tutorial.",
+  "next": "Owner playtest of the tutorial pointer."
 }
