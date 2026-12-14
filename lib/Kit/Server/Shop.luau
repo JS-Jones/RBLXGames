@@ -230,7 +230,7 @@ end
 
 function Shop.unequip(h: Handle, kind: string): (boolean, string?)
 	if not KINDS[kind] then
-		return false, "unknown"
+		return false, "bad" -- an invalid argument, as the protocol reports for every bad arg
 	end
 	Store.update(h, function(d)
 		d.shop.equipped[kind] = nil
