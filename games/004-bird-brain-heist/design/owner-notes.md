@@ -1,12 +1,19 @@
 # Owner notes on game 004 (binding; they override the general [USER] lessons for this game)
 
 ## Current binding rules (the Producer keeps this block current; agents read only this)
-- The core is the owner's idea: round-based; mind-controlled pigeons fly through a military space; a turret tries to shoot all the pigeons. Expand it, don't replace it. (2026-12-12)
-- Tone: cartoony military base, comedy, no gore. Pigeons poof into feathers and respawn. (2026-12-13, via lead)
+- REDESIGN (2026-12-14) replaces the heist loop (keycards, vault, Golden Loaf, SGT. SNOWCONE NPC turret are out):
+- Minimum 2 players to start. (2026-12-14)
+- 1 player is always the military turret: stationary in the middle of the field, 1 shot per 2 seconds. (2026-12-14)
+- Everyone else is a pigeon: fly from the safe zone at one end of the field to the safe zone at the other end. (2026-12-14)
+- A round ends when every pigeon is across or shot down; survivors go back to the first safe zone; repeat until round 10 or all pigeons are dead. (2026-12-14)
+- After every round each pigeon picks 1 of 3 cards (abilities such as 5 s invisibility, speed boost, poop); cards have rarities and stack. (2026-12-14)
+- After every round the turret picks 1 of 3 upgrades that help it shoot birds down faster. (2026-12-14)
+- Money: turret = by pigeons shot down; pigeon = by rounds survived. (2026-12-14)
+- Tone: cartoony military base, comedy, no gore; pigeons poof into feathers. (2026-12-13)
 - All gates (A, B, C) waived: the studio makes every call itself; escalate only true owner-only blockers. (2026-12-13)
-- Small scope, core loop fun first: one strong 30-second loop, readable at a glance (owner rejected game 003's first build). (2026-12-13, via lead)
-- Good-looking models matter (high-poly mesh pipeline from game 003 works; fallback = well-crafted part models). (2026-12-13, via lead)
-- The random roll is optional spice only. (2026-12-13, via lead)
+- Small scope, core loop fun first, readable at a glance. (2026-12-13)
+- Good-looking models matter (mesh pipeline from game 003 works; part-built fallback). (2026-12-13)
+- Production is STOPPED until the owner says to restart. (2026-12-13)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
 
@@ -22,3 +29,21 @@ What it means: gates A, B and C are waived for game 004.
 > Stop production
 
 What it means: production of game 004 is stopped; phase set to paused. Nothing resumes until the owner says so.
+
+### 2026-12-14, chat (redesign)
+> Ok let's redesign this a bit:
+> 2 players minimum to start game
+> 1 person is always the military turret : turrets can shoot one shot per 2 seconds, and is stationary at the middle of the field
+> All the other people are pidgeons and their goal is to fly from one safe zone on one end of the field to the other end of the field which is another safe zone.
+>
+> Once everyone is to the other side or shot down, the round resets: all the surviving pidegeons go back to the initial safe zone and keep going until round 10 or all the pigeon die.
+>
+> After every round, every pidgeon gets to choose 1 card out of 3 that helps them get across, this can be an ability like invisibility for 5 second or boost in speed, poop ability, etc each has a different rarity and the abilities stack on top of each other
+>
+> The turret also gets to choose an upgrade out of 3 that helps them shoot down birds faster.
+>
+> The amount of money that the player gets is based on how many pidegons they shot down or how many rounds they survived.
+>
+> Expand on this idea
+
+What it means: the heist loop is replaced by a 10-round crossing gauntlet with a roguelite card draft for both sides. Flight, look and tone carry over.
