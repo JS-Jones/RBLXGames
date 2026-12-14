@@ -34,7 +34,7 @@ Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 
 ### 1.3 Earlier games and catalog (adapt by path)
 - **003** `src/server/Game/Assets.luau` (LoadAsset, 3 tries, `Status_<name>` attrs, fallback at once, swap on flip) →
-  `Game/Assets` for `MeshIds { Pigeon, Snowcone }` · `Ctx.luau` + `KitConfig.luau` split · `Actors.luau` (position
+  `Game/Assets` for `MeshIds { Pigeon, Turret }` (loader = world-builder's `Shared/Models/Mesh`) · `Ctx.luau` + `KitConfig.luau` split · `Actors.luau` (position
   abstraction real/fake + ring buffer) · `Bots.luau` (virtual bodies, seeded policies, `simulate*`) · `Blockout.luau`.
 - **002** (`studio/catalog/002-mega-ball-drop.md`) `client/App.luau` pcall-guarded Start · `World/Sky.luau` presets ·
   `Models/Scenery.luau` trees (pines) · HudLayout slot usage. **001** `Models/Ghosts` primitive style (pigeon fallback).
@@ -54,7 +54,7 @@ Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 | `src/server/Game/Match.luau` | gameplay-engineer | the phase machine inside the kit round (§3), roster, end rules, `finish` |
 | `src/server/Game/Seat.luau` | gameplay-engineer | turret rotation pick (§6.1) |
 | `src/server/Game/Pigeons.luau` | gameplay-engineer | states, nests, crossing, sweep, hit/shield/poof, Dash checks, abilities |
-| `src/server/Game/Turret.luau` | gameplay-engineer | aim, fire, cooldown, volleys, Snow Storm, Radar, splat, AFK |
+| `src/server/Game/Turret.luau` | gameplay-engineer | aim, fire, cooldown, volleys, Barrage, Radar, splat, AFK |
 | `src/server/Game/Snowballs.luau` | gameplay-engineer | projectile sim, hit tests, close calls, splash, batch replication (§6.3) |
 | `src/server/Game/Draft.luau` | gameplay-engineer | offers, picks, auto-pick, apply derived stats, Reveal (§7) |
 | `src/server/Game/Scoring.luau` | gameplay-engineer | every Crumb (§9), stats, `Kit.count`, match result |
@@ -101,7 +101,10 @@ Recap 4]** → kit Results 10. All deadlines are `Clock` times checked in `Match
 - `Game.Start` builds `StarterPlayer.StarterCharacter`: `HumanoidRootPart` (2.6³ invisible Block, the hitbox centre,
   CustomPhysicalProperties friction 0), `Humanoid` (JumpPower 0, `RequiresNeck = false`, `BreakJointsOnDeath =
   false`, NameDisplay Occluded), no limbs. `Look` = mesh clone (`ReplicatedStorage.Assets.Pigeon`) or
-  `Models.Pigeon.fallback(skin)`, welded, Massless, no collide/query/touch; re-dressed when `Status_Pigeon` flips.
+  `Models.Pigeon.fallback(skin)` (same node names; built-in primitive pigeon until it lands), Massless, no
+  collide/query/touch; re-dressed when `Status_Pigeon` flips. Joints = Motor6Ds named by node and parented to it
+  (`Body`: root → Body, feet at the root's bottom face; `Head/WingL/WingR/Tail`: Body → node at the pivots.json
+  pivots): PigeonView poses them with `.Transform` (client-local).
 - **One controller everywhere (A1.3):** pigeons always fly with `PlatformStand = true`, `LinearVelocity` +
   `AlignOrientation` on (lobby balcony, free-fly, match). "Grounded" = client raycast down (roofs too) → waddle.
   The Humanoid never walks. Client on CharacterAdded: `SetStateEnabled(false)` for FallingDown, Ragdoll, GettingUp,
@@ -145,8 +148,10 @@ charges refill one per `cooldown` (3.0 s, from dash start), sequentially. Client
   15 Hz while seated (A1.5); muzzle puff, recoil and FOOMP fire locally on click (A1.6) via `Input.fired` event.
 - **Cam:** pigeon 14 behind, 5 up, 12° down, FOV 75, 0.25 s heading lag, right-drag orbit recentres 1.5 s, FOV +8
   dash kick; turret 6 up / 10 behind `World.Tower.Pivot`, client-predicted aim, pitch -60..+80; spectate (◀ ▶).
-- **Buttons:** FLAP 128 px, DASH 104 px (cooldown wipe + charge pips from attrs), FIRE 128 px, ZOOM, as HudLayout
-  BR slots (styled from Theme). Ability buttons 1-3 and STORM are ui-engineer's and call `Input.ability(slot)`.
+- **Buttons** (touch-only devices): FLAP sits IN HudLayout's reserved `jump` zone (the hidden jump button's spot;
+  1.3x on phones, 128 px else), DASH 104 px to its left (cooldown wipe + charge pips), FIRE 128 px, ZOOM. BR slots
+  stack above the jump zone, so they never overlap; `Control.Buttons.rects(w, h, small)` (pure) gives the rects for
+  QA's overlap test. Ability buttons 1-3 and BARRAGE are ui-engineer's and call `Input.ability(slot)`.
 
 ### 4.4 States and checks (`Pigeons`, `Guard`)
 Player attr `PigeonState`: `free` (lobby / waiting, no threat) · `nest` (sealed in Start) · `fly` · `crossed` ·
@@ -167,7 +172,7 @@ Player attr `PigeonState`: `free` (lobby / waiting, no threat) · `nest` (sealed
 |---|---|---|---|---|
 | `TurretAim` | C→S unreliable | `dir vec3`, `assist bool` | 20/s, burst 24 | sender is the turret; `|dir|` 0.98..1.02; writes `TurretYaw/TurretPitch` (≤ 15 Hz, quantized 0.5°); AFK compares values |
 | `TurretFire` | C→S event | `dir vec3` | 6/s, burst 6 | turret; `MatchPhase == "Crossing"`; `now >= TurretReadyAt - 0.05`; unit dir; not during Storm (storm fires itself) |
-| `TurretAbility` | C→S event | `id enum {"SnowStorm"}` | 2/s, burst 2 | turret owns it, uses left this round, Crossing |
+| `TurretAbility` | C→S event | `id enum {"Barrage"}` | 2/s, burst 2 | turret owns it, uses left this round, Crossing |
 | `Dash` | C→S event | `dir vec3` (flat; zero = heading) | 4/s, burst 4 | pigeon in `free`/`fly`/`crossed` (never `nest`/Countdown); `Rules.dashUse` with 0.15 s tolerance; ok → charge spent, `DashAt` attr, Guard budget, `stats.dashes`; else logged |
 | `PigeonAbility` | C→S event | `id enum {"PoopBomb","Invisibility"}` (M2: Decoy, Smoke, MindSwap) | 3/s, burst 3 | `fly`, owns the card, uses left; Poop: within 120 of `Tower.Pivot` + LOS raycast vs `Solid` |
 | `DraftPick` | C→S event | `id` | 2/s, burst 3 | `MatchPhase == "Draft"`, id in this player's offer, not picked yet |
@@ -182,7 +187,7 @@ offer {ids}, stacks}`, `picked {id, auto}`, `points {n, key, pos?}`, `hint {id}`
 `poof {id, pos, cause}`, `pop {id, pos}`, `crossed {id, first}`, `poopDrop {id, from, t0, eta}`, `splat {by}`,
 `radar`, `sweep`, `finalRound`, `matchEnd {reason, side, mvp, turret {name, poofs, pops}}`.
 
-## 6. Turret and snowballs
+## 6. Turret and paint shells (code identifiers keep `Snowballs`/`SnowballView`; players only ever see "shell")
 ### 6.1 Seat (`Seat`, pure core `Rules.pickTurret`)
 At kit Lobby (and on every join/leave while in Lobby): candidates = queued, present, not flagged AFK last match.
 Order: fewest turret turns (server memory by UserId, survives rejoin) → longest since last turn → random; never the
@@ -191,13 +196,13 @@ same player twice in a row if anyone else is eligible. `TurretNext` workspace at
 
 ### 6.2 `Turret` (one server object; workspace attrs replicate it)
 - Fire: on a valid `TurretFire(dir)` → volley of `Shots` snowballs `Rules.volley(dir, n, 6°)` (a flat V), origin
-  `Pivot + dir x Config.Turret.Barrel` (7), `TurretReadyAt = now + Cooldown`. Snow Storm: `StormUntil = now + secs`,
+  `Pivot + dir x Config.Turret.Barrel` (7), `TurretReadyAt = now + Cooldown`. Barrage: `StormUntil = now + secs`,
   auto-fires along the last `TurretAim` dir every 0.25 s (no click spam). Radar Ping (if owned): `RadarPingAt` every
   `RadarEvery` s during Crossing + `radar` event. Splatted (`TurretSplatUntil`) = view smear only; fire still works.
 - Fire is locked outside Crossing ("LOADING..."). Turret stats are the derived upgrade values (§7.3).
 
 ### 6.3 `Snowballs` (server-owned, client-drawn)
-- `Snowballs.spawn(o, d, opts { speed, r, splash, volley: number }) -> id`; life = `Config.Snowball.Range / speed`
+- `Snowballs.spawn(o, d, opts { speed, r, splash, volley: number }) -> id`; life = `Config.Shell.Range / speed`
   (range 300). Stepped every Heartbeat (and at the sim dt): segment `p(tPrev) → p(tNow)`, first contact of:
   (a) every hittable pigeon (`fly`; not invulnerable; not inside a safe Start dome) as a sphere at
   **`Rules.lagPos(pos, vel, ownerLag)` = pos + vel x clamp(ownerLag, 0, 0.15)** (A1.4; `ownerLag` from
@@ -230,12 +235,12 @@ export type Def = { id: string, side: "pigeon" | "turret", rarity: 1 | 2 | 3 | 4
 | `SecondChance` | L | 2 | `secondChances` +1 per match |
 | Turret id | R | max | Effect per stack |
 | `FasterReload` | C | 6 | `cooldown` −0.2 (floor 0.8) |
-| `BiggerSnowball` | C | 4 | `radius` +0.375 (cap 3.0) |
+| `BiggerShells` | C | 4 | `radius` +0.375 (cap 3.0) |
 | `FasterShot` | C | 4 | `speed` +30 (cap 270) |
 | `SplashShot` | R | 4 | `splash` 5, +1.5 per extra (cap 9.5) |
 | `RadarPing` | R | 3 | `radarEvery` 6, −1.5 per extra (floor 3) |
 | `DoubleShot` | E | 3 | `shots` +1 (cap 4) |
-| `SnowStorm` | L | 3 | `stormSecs` 3, +1 per extra (cap 5), 1 use/round |
+| `Barrage` | L | 3 | `stormSecs` 3, +1 per extra (cap 5), 1 use/round |
 M2 rows (BiggerFlap, DecoyPigeon, FlockUp, SmokeCloud, MindSwap; Piercing, Homing, NetShot, FreezeField) are added to
 the same table with `m = 2` and their fields; `Cards.pool(side, milestone)` filters by `m`.
 
@@ -271,7 +276,7 @@ Field X -130..130, Z -290..290, ground Y 0, ceiling Y 110. **Start nest (0, 0, +
 | `World.Nests.Start.Gate` | Model | the gate wall; client drops it on `GateOpen` | M1 |
 | `World.Tower.Pivot` | Part (invisible) | dome centre (style: y 40); snowball origin = Pivot + dir x 7; poop target sphere r 7 | M1 |
 | `World.Tower.Cab` | Part (invisible) | sealed spot for the turret player's root | M1 |
-| `World.Tower.Turret` | Model | nodes `Ring, Dome, Nose, Beret, Mount, Barrels, EyeL, EyeR` (mesh or fallback); TurretView poses it | M1 |
+| `World.Tower.Turret` | Model | `MeshIds.Turret` nodes (assets/turret/out/pivots.json): `Base` static, `Ring` yaw, `Head` welded to Ring, `Radar` spins, `Mount` pitch, `Barrel` welded to Mount (recoil +Z); code parts `StatusLight` (Head), `SightLens` (Mount), `Muzzle` (Barrel tip); same names in the fallback; TurretView poses it | M1 |
 | `World.Spectate` | Part (invisible) | hidden spot for `out`/`spectate` roots | M1 |
 | `World.Lobby` (kit, (0, 30, 350)), `.Spawn`, `.PodiumAnchor`, `.Balcony` | kit | lobby free-fly starts here; NEXT TURRET board | M1 |
 | `World.Hazards`, `World.Practice` | Folders | searchlight/wind/shuffle points; practice rings + dummy | M2 |
@@ -359,7 +364,7 @@ the default Jump button is gone), `AutoJumpEnabled false`, `EnableMouseLockOptio
 
 ## 13. Notes and design issues
 - GDD §10 nest Z signs and "muzzle Y 36" vs style.md: the §8 anchors win (game-designer: sync §10 and sheet).
-- Snow Storm auto-fires along the aim every 0.25 s instead of needing clicks (same rate as written; phone-friendly).
+- Barrage auto-fires along the aim every 0.25 s instead of needing clicks (same rate as written; phone-friendly).
 - Pigeon AFK has no input remote in M1 (A1 cut): "AFK" = poofed by the Sweep. Good enough for finish +10 and the seat skip.
 - The lobby uses the same flight controller (no Humanoid walking anywhere): it removes the walk/fly switch A1.3
   warns about and gives the lone waiting player free-fly for free.
