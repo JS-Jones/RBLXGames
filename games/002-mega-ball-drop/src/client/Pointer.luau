@@ -11,7 +11,6 @@
 	Pointer.set(target: GuiObject?, text: string?)   nil = hide (fades out)
 ]]
 
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 
 local Ctx = require(script.Parent.Ctx)
@@ -45,12 +44,21 @@ function Pointer.set(t: GuiObject?, s: string?)
 	end
 end
 
--- a target's top-left in full-screen pixels (this pointer ignores the top-bar inset; most HUD guis don't)
+-- owner 2026-12-14 ("the helper inside the UIs is always above the actual button"): menus and the HUD use different
+-- screen insets, so the pointer's own ScreenGui copies the TARGET's inset settings; then AbsolutePosition matches 1:1.
 local function screenPos(g: GuiObject): Vector2
 	local sg = g:FindFirstAncestorWhichIsA("ScreenGui")
-	if sg and not sg.IgnoreGuiInset then
-		local inset = GuiService:GetGuiInset()
-		return g.AbsolutePosition + inset
+	local mine = gui
+	if sg and mine then
+		if mine.IgnoreGuiInset ~= sg.IgnoreGuiInset then
+			mine.IgnoreGuiInset = sg.IgnoreGuiInset
+		end
+		if mine.ScreenInsets ~= sg.ScreenInsets then
+			mine.ScreenInsets = sg.ScreenInsets
+		end
+		if mine.SafeAreaCompatibility ~= sg.SafeAreaCompatibility then
+			mine.SafeAreaCompatibility = sg.SafeAreaCompatibility
+		end
 	end
 	return g.AbsolutePosition
 end
@@ -166,7 +174,6 @@ end
 
 function Pointer.Start()
 	local g = Widgets.screen("MBDPointer", 90, false)
-	g.IgnoreGuiInset = true
 	gui = g
 	local h = Instance.new("Frame")
 	h.Name = "Pointer"

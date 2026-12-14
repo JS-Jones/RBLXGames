@@ -344,3 +344,7 @@ Is there any change we can change the ball pit and what the player carries to ma
   - the "shape" step: SHOP, then the SHAPES tab, then the cheapest unowned shape's BUY ("Buy this shape!")
   - the "supersize" step: in the Supersize panel, SUPERSIZE and then the confirm button
 → The objective shows progress ("3/6  Grab more Mega Balls!"), and each finished step gives a "✓ Step done!" toast and chime.
+
+## Owner bug, 2026-12-14 (verbatim)
+"thats pretty good, only thing i see a problem with is that the helper inside the UIs is alawys above the actual button. see the images attached."
+→ The pointer added the top-bar inset to every target, but the menus' ScreenGuis use different inset settings from the HUD. Now the pointer's ScreenGui copies the target ScreenGui's IgnoreGuiInset / ScreenInsets / SafeAreaCompatibility each frame and uses AbsolutePosition 1:1, so the ring and arrow line up with any button.
