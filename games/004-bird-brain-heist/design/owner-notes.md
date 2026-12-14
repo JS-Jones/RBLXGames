@@ -19,6 +19,9 @@
 - Default pigeon has NO mind-control helmet; the helmet becomes a later hat/skin cosmetic. (2026-12-14)
 - Pigeon model approved as is (v2, no helmet). (2026-12-14)
 - Turret: military sentry design (asset 104936623661598) APPROVED by the owner. (2026-12-14)
+- Between MATCHES (not rounds) there is a lobby where players buy new birds, hats, etc. in shops. (2026-12-14)
+- Monetization: the owner asked the studio to design AND apply it (= owner go-ahead to create passes/products with scripts/create_products.py). Keep it honest (Kit v2 guardrails). (2026-12-14)
+- Add ~20 more cards for the turret and ~20 more for the pigeons. (2026-12-14)
 - Production RESTARTED on the v3 redesign (design/redesign-v3.md). Show the owner the pigeon and turret models when done. (2026-12-14)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -77,3 +80,8 @@ What it means: turret base stays 1 shot / 2 s for any server size; card strength
 
 ### 2026-12-14, chat
 > I like how the turret looks, proceed with the rest if the game
+
+### 2026-12-14, chat
+> In between matches (not rounds) please have a lobby where people can buy new birds, shops, hats, etc. also begin thinking of monetization and apply it. Add around 20 more cars for each turret and bird
+
+What it means: a between-match lobby with shops (birds, hats, more); monetization designed and applied (products created); ~20 more cards per side ("cars" = cards).
