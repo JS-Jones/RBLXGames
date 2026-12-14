@@ -13,7 +13,8 @@
 		Spectate, Bounds (Parts), Hazards, Practice (empty M2 folders)
 	Cover lanes (x -80 / 0 / +80): one piece every 60-100 studs, staggered; nothing in the open zone (r 40 round the
 	tower) or within 30 studs of a dome; nothing on the centreline taller than 5; cover <= 26 tall; trees |x| > 105.
-	Hand-placed; only the outer scatter (trees, hills) uses a seeded Random.
+	Hand-placed; only the outer scatter (trees, hills) uses a seeded Random. Solid.Dressing holds windsocks, flagpoles,
+	NO PIGEONS signs and pigeon targets; Decor.Backdrop the control tower, barracks and firing range outside the fence.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -86,6 +87,12 @@ local COVER: { { any } } = {
 	{ "sandbags", -24, 80, 0, 16 },
 	{ "sandbags", 26, -84, 0, 16 },
 	{ "sandbags", -22, -150, 0, 18 },
+	-- mid-height cover between the lanes (varied silhouettes: 9-10 tall, low and wide, a parked aircraft)
+	{ "bunker", -44, 40, 10 },
+	{ "fuelTanks", 42, -30, 90 },
+	{ "jet", 46, 60, 160 },
+	{ "jet", -44, 172, 30 },
+	{ "helicopter", -46, -62, 35 },
 	-- jeeps parked in pairs near the nests (>= 30 from a dome edge)
 	{ "jeep", -46, 214, 25 },
 	{ "jeep", -58, 228, 10 },
@@ -112,6 +119,15 @@ local function buildCover(solid: Instance)
 			m = Cover.sandbags(arg)
 		elseif kind == "radar" then
 			m = Cover.radar()
+		elseif kind == "bunker" then
+			m = Models.Props.bunker()
+		elseif kind == "fuelTanks" then
+			m = Models.Props.fuelTanks()
+		elseif kind == "jet" then
+			m = Models.Props.jet()
+		elseif kind == "helicopter" then
+			place(Models.Props.helipad(), solid, x, z, 0)
+			m = Models.Props.helicopter()
 		else
 			m = Cover.jeep()
 		end
@@ -122,7 +138,30 @@ local function buildCover(solid: Instance)
 	end
 end
 
+-- backdrop buildings outside the fence
+local BACKDROP = {
+	{ "controlTower", 172, 150, -90 },
+	{ "barracks", -182, 70, 0 },
+	{ "barracks", -182, -40, 0 },
+}
+
+local function nearBackdrop(x: number, z: number): boolean
+	for _, b in BACKDROP do
+		if math.abs(b[2] - x) < 34 and math.abs(b[3] - z) < 46 then
+			return true
+		end
+	end
+	return math.abs(x + 152) < 14 and z > 50 and z < 130
+end
+
+local DRESS_SPOTS = { Vector3.new(124, 0, 168), Vector3.new(124, 0, -20), Vector3.new(124, 0, -176), Vector3.new(-122, 0, 238), Vector3.new(122, 0, -238) }
+
 local function hangarClear(x: number, z: number): boolean
+	for _, p in DRESS_SPOTS do
+		if (Vector3.new(x, 0, z) - p).Magnitude < 14 then
+			return false
+		end
+	end
 	for _, c in COVER do
 		if c[1] == "hangar" or c[1] == "sandbags" or c[1] == "crates" then
 			if math.abs(c[3] - z) < 30 and math.abs(c[2] - x) < 40 then
@@ -143,7 +182,7 @@ local function buildTrees(solid: Instance, decor: Instance)
 			local x = sx * rng:NextNumber(110, 121)
 			local nearNest = (Vector3.new(x, 0, z) - START).Magnitude < 60 or (Vector3.new(x, 0, z) - GOAL).Magnitude < 60
 			if hangarClear(x, z) and not nearNest then
-				place(Models.Scenery.tree(rng:NextNumber(13, 19), rng:NextInteger(1, 1e6)), trees, x, z, rng:NextNumber(0, 360))
+				place(Models.Scenery.tree(rng:NextNumber(10, 24), rng:NextInteger(1, 1e6)), trees, x, z, rng:NextNumber(0, 360))
 			end
 			z += rng:NextNumber(34, 48)
 		end
@@ -156,7 +195,7 @@ local function buildTrees(solid: Instance, decor: Instance)
 		local z = math.sin(a) * rng:NextNumber(310, 420)
 		local inField = math.abs(x) < 140 and math.abs(z) < 300
 		local underLobby = math.abs(x) < 70 and z > 290 and z < 410
-		if not inField and not underLobby then
+		if not inField and not underLobby and not nearBackdrop(x, z) then
 			place(Models.Scenery.tree(rng:NextNumber(16, 26), rng:NextInteger(1, 1e6)), outer, x, z, rng:NextNumber(0, 360))
 		end
 	end
@@ -164,8 +203,8 @@ local function buildTrees(solid: Instance, decor: Instance)
 	local hills = folder(decor, "Hills")
 	for i = 1, 22 do
 		local a = (i - 1) / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
-		local r = rng:NextNumber(470, 560)
-		local size = Vector3.new(rng:NextNumber(170, 260), rng:NextNumber(40, 70), rng:NextNumber(120, 180))
+		local r = rng:NextNumber(540, 640)
+		local size = Vector3.new(rng:NextNumber(150, 230), rng:NextNumber(26, 44), rng:NextNumber(120, 170))
 		local col = if i % 2 == 0 then C.Grass else C.Grass:Lerp(C.LeafGreen, 0.35)
 		local h = Models.Scenery.hill(size, col)
 		h:PivotTo(CFrame.new(math.cos(a) * r, -8, math.sin(a) * r * 1.25) * CFrame.Angles(0, -a, 0))
@@ -199,6 +238,42 @@ local function buildFence(solid: Instance)
 	side(Vector3.new(130, 0, 290), -Vector3.xAxis, 260, -Vector3.zAxis)
 	side(Vector3.new(130, 0, -290), Vector3.zAxis, 580, -Vector3.xAxis)
 	side(Vector3.new(-130, 0, 290), -Vector3.zAxis, 580, Vector3.xAxis)
+end
+
+-- base life: taxiways, windsocks, flagpoles, signs, range targets
+local function buildDressing(solid: Instance, decor: Instance)
+	local P = Models.Props
+	local d = folder(solid, "Dressing")
+	-- taxiways from each hangar door (local -Z) to the runway
+	for _, c in COVER do
+		if c[1] == "hangar" then
+			local x, z = c[2], c[3] - 21
+			local len = math.abs(x) - 12
+			local t = U.add(decor, "Taxiway", "Block", Vector3.new(len, 0.1, 10), CFrame.new(math.sign(x) * (12 + len / 2), 0.04, z), C.Tarmac, M.Concrete)
+			t.CastShadow = false
+		end
+	end
+	place(P.windsock(), d, -122, 238, 0)
+	place(P.windsock(), d, 122, -238, 0)
+	for _, x in { -30, 30 } do
+		place(P.flagpole(), d, x, START.Z + 4, 0)
+	end
+	-- "NO PIGEONS" signs facing the waiting flock (+Z)
+	for _, x in { -32, 32 } do
+		place(P.noPigeonsSign(), d, x, 226, 180)
+	end
+	-- pigeon targets along the east fence, facing into the field (-X)
+	for _, z in { 168, -20, -176 } do
+		place(P.targetSign(), d, 124, z, 90)
+	end
+	-- outside: the firing range by the barracks, the control tower
+	local back = folder(decor, "Backdrop")
+	for _, b in BACKDROP do
+		place((P :: any)[b[1]](), back, b[2], b[3], b[4])
+	end
+	for i = 0, 4 do
+		place(P.targetSign(), back, -152, 120 - i * 14, -90)
+	end
 end
 
 local function buildGuides(decor: Instance)
@@ -307,6 +382,7 @@ function Field.Build(world: Model, opts: { meshes: boolean? })
 	buildFence(solid)
 	buildTrees(solid, decor)
 	buildGuides(decor)
+	buildDressing(solid, decor)
 	buildNests(world)
 	buildTower(world, solid, meshes)
 	anchor(world, "Bounds", CFrame.new(0, 55, 0), Vector3.new(260, 110, 580))

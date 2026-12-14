@@ -126,7 +126,7 @@ function Cover.waterTower(label: string?): Model
 		add(m, "Brace", "Block", Vector3.new(14, 0.5, 0.5), Util.at(0, 8, z, 0, 0, 35), C.SteelSlate, M.Metal)
 	end
 	local tank = solid(add(m, "Tank", "Cylinder", Vector3.new(7.4, 13, 13), Util.vcyl(0, 19.7, 0), C.ArmyOlive))
-	solid(Util.ellipsoid(m, "Roof", Vector3.new(13, 6, 13), CFrame.new(0, 23.0, 0), C.OliveDark))
+	solid(add(m, "Roof", "Ball", Vector3.one * 13, CFrame.new(0, 19.6, 0), C.OliveDark))
 	add(m, "Band", "Cylinder", Vector3.new(1.6, 13.3, 13.3), Util.vcyl(0, 19.4, 0), C.Stencil)
 	Util.text(tank, Enum.NormalId.Front, label or "W-2", C.Stencil, { name = "StencilF", stroke = false })
 	return finish(m, p)

@@ -17,6 +17,8 @@
 	         startRadar(model) (after parenting: frees the dish to spin on its motor hinge)
 	Scenery  Models.Scenery.tree(h?, seed?) / hill(size, color?)
 	Lobby    Models.Lobby.board() / setText(board, text)
+	Props    Models.Props.jet / helicopter / bunker / fuelTanks (cover); helipad / windsock / flagpole / targetSign /
+	         noPigeonsSign / controlTower / barracks (dressing)
 	Util     Models.Util (shared helpers)
 	Animation (client, per frame): Models.Turret.aim(World.Tower.Turret, dir, recoil) from TurretYaw/TurretPitch;
 	Turret.setLight(World.Tower, state) from TurretReadyAt; Pigeon.pose(look, Pigeon.Poses.Glide / Flap(t) / ...).
@@ -35,5 +37,6 @@ return {
 	Cover = require(script.Cover),
 	Scenery = require(script.Scenery),
 	Lobby = require(script.Lobby),
+	Props = require(script.Props),
 	Util = require(script.Util),
 }
