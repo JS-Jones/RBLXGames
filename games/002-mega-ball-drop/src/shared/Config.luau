@@ -191,7 +191,7 @@ Config.Upgrades = {
 Config.Training = {
 	XpBase = 20,
 	XpExp = 1.15,
-	XpEarly = { [3] = 45, [4] = 60 }, -- owner 2026-12-13: faster levels 4 and 5 (XP to go 3->4 and 4->5; was 70 and 98)
+	XpEarly = { [3] = 25, [4] = 30 }, -- owner 2026-12-13/14: fast levels 4 and 5 for the tutorial (XP 3->4, 4->5; was 70, 98, then 45, 60)
 	WalkBase = 16, -- rev 8: WalkSpeed = 16 + 1.0 (L - 1) up to WalkKnee, then + 0.5 per level, cap 56
 	WalkPer = 1.0,
 	WalkKnee = 11,

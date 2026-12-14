@@ -321,3 +321,7 @@ Is there any change we can change the ball pit and what the player carries to ma
 → Floor 9 (Moonwalk) is DEEP SPACE: a violet nebula night, glowing nebula clouds that pulse, a close ringed giant planet, and asteroids tumbling past both sides of the tower.
 → Floor 10 (Star Summit) is HEAVEN: daylight gold sky, a golden sun with slow-turning light rays, a cloud floor below you, golden halos rising around the tower, and gold sparkles drifting around you.
 → All client-side, outside the board's playfield strip, faded by camera height.
+
+## Owner request, 2026-12-14 (verbatim)
+"lets also decrease the threshold for level 4 and level 5 stenght some more, i want them to get through these levels quickly for the tutorial"
+→ Config.Training.XpEarly: level 3→4 takes 25 XP (was 45, originally 70) and 4→5 takes 30 (was 60, originally 98). Level 1→5 is now 119 XP (from 232 originally).
