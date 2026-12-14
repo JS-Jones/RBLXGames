@@ -24,3 +24,4 @@
 - 2026-12-14 01:00Z Owner: faster Strength 4-5 (XpEarly 25/30). Saved v140; tests 16,18,28,29,60,75 38/38 (bot training 30 s, 1st Supersize 3.6-4.6 min).
 - 2026-12-14 01:01Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
 - 2026-12-14 01:06Z Bug: moon jumping between floors 8-9 (ClockTime 23.5->0 ran backwards through a day). Fixed; test 31 guards it. Saved v142.
+- 2026-12-14 01:06Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
