@@ -19,3 +19,4 @@
 - 2026-12-13 23:20Z Shapes + multipliers. v133 failed 83 (Kit shop rejected kind 'shape'); added Kit shop.kinds (backward compatible). v134 full suite 178/178.
 - 2026-12-13 23:48Z Owner: reset ONE player's stats (thedragonstriker25, userId 171560416): removed their MegaBallDrop_v5 blob and their BestDrop/Tickets/Supersize/Invites v5 entries. Receipts kept. Other players untouched.
 - 2026-12-14 00:39Z Owner: hide event chips (keep FEVER countdown), drop the Golden Hour board, shapes on the carried stack and the Pile. Saved v137, 45/45.
+- 2026-12-14 00:55Z resetdata: thedragonstriker25 (171560416) and EphemeralOne1 (12178800051) reset (v5 stores; receipts kept)
