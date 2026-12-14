@@ -1,0 +1,70 @@
+{
+  "config": "src/shared/Config.luau",
+  "passes": [
+    {
+      "key": "VIP",
+      "name": "VIP Pigeon",
+      "desc": "x1.25 Crumbs from every match, a gold VIP name tag and the exclusive VIP Gold Beret hat. Cosmetic and Crumbs only: no match advantage.",
+      "robux": 149,
+      "icon": "pass_vip.png"
+    },
+    {
+      "key": "DoubleCrumbs",
+      "name": "2x Crumbs",
+      "desc": "Double Crumbs from every match, forever. Spend them on birds, hats, trails, poofs and turret skins.",
+      "robux": 249,
+      "icon": "pass_double.png"
+    },
+    {
+      "key": "ExoticFlock",
+      "name": "Exotic Flock: Phoenix, Robo-Pigeon, Peacock",
+      "desc": "Three exclusive birds you can't buy with Crumbs: the fiery Phoenix, the shiny Robo-Pigeon and the proud Peacock. Same size and hitbox as every bird.",
+      "robux": 299,
+      "icon": "pass_exotic.png"
+    },
+    {
+      "key": "GoldArsenal",
+      "name": "Gold Arsenal: Chrome Sentry + Glitter Bomb",
+      "desc": "An exclusive Chrome Sentry turret skin and the Glitter Bomb shot skin for your turns as the turret. Looks only: same speed and size.",
+      "robux": 199,
+      "icon": "pass_arsenal.png"
+    }
+  ],
+  "products": [
+    {
+      "key": "CrumbsS",
+      "name": "Crumb Bag",
+      "desc": "+750 Crumbs for the lobby shops.",
+      "robux": 25,
+      "icon": "dp_crumbs_s.png"
+    },
+    {
+      "key": "CrumbsM",
+      "name": "Crumb Sack",
+      "desc": "+3,500 Crumbs for the lobby shops.",
+      "robux": 99,
+      "icon": "dp_crumbs_m.png"
+    },
+    {
+      "key": "CrumbsL",
+      "name": "Crumb Truck",
+      "desc": "+12,000 Crumbs for the lobby shops.",
+      "robux": 299,
+      "icon": "dp_crumbs_l.png"
+    },
+    {
+      "key": "BreadRain",
+      "name": "Bread Rain (server x2 Crumbs, 10 min)",
+      "desc": "Make it rain bread: everyone in this server earns x2 Crumbs for 10 minutes, and the whole server sees your name.",
+      "robux": 199,
+      "icon": "dp_breadrain.png"
+    },
+    {
+      "key": "RookieFlock",
+      "name": "Rookie Flock Starter Pack",
+      "desc": "One-time starter pack: 2,000 Crumbs, the Parrot bird, the Pilot Cap and 30 minutes of x2 Crumbs.",
+      "robux": 49,
+      "icon": "dp_rookie.png"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ Copied from `studio/genres/survival.md` (one player threat vs the flock, rounds,
 - [x] Hiding allowed, never permanent: the 30 s timer + PIGEON SWEEP poofs stragglers; the Start nest pushes out 1 s after the gate (§7)
 - [ ] Rescue by teammates on a timer: N/A, one hit = out for the match is the owner's rule; the answer is Second Chance (Legendary card) and the shields (§8)
 - [x] Eliminated players keep a view or role: M1 spectate a living pigeon; M2 Ghost Pigeons splat the turret (§11, §13)
-- [x] Lobby with countdown and a round variant: 20 s lobby, NEXT TURRET shown; every round's draft changes the rules (§2, §8)
+- [x] Lobby with countdown and a round variant: 30 s lobby with shops and ready-up, NEXT TURRET shown; every round's draft changes the rules (§2, §8)
 
 ## Feedback and readability
 - [x] Every attack telegraphed long enough for a phone: visible shell at 150 studs/s (0.5-1 s flight at mid range), cooldown known, crosshair warning glow (§6)
@@ -36,7 +36,7 @@ Copied from `studio/genres/survival.md` (one player threat vs the flock, rounds,
 - [x] AFK players don't stall or farm: Sweep, AFK flag, no minimum, skipped for the seat; AFK turret ends the match (§11)
 - [x] Results with winner side, MVP stats, podium: Kit Results + Podium, recap lines (§2, §9)
 - [x] Light survivor-vs-survivor interaction that can't grief: FIRST ACROSS race, live board; pigeons don't collide (§9)
-- [x] Visible cosmetics in the round: M2 skins, hats, Dash trails, poof effects, turret and shell skins (§14)
+- [x] Visible cosmetics in the round: birds, hats, Dash trails, poof effects, turret and shell skins (§14)
 - [x] Saved progression and brag stats: Crumbs, Wins, crossings, full flights, turret poofs; M2 boards (§18, §14)
 - [x] Fair monetization: Crumbs and cosmetics only; nothing sold touches cards, shields, speed or the seat (§14)
 

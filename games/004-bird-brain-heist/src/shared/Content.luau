@@ -15,7 +15,7 @@
 local Content = {}
 
 Content.GameName = "Don't Shoot the Pigeons!"
-Content.Boss = "BIG BRAIN" -- the flock's boss on the barn balcony (announcer)
+Content.Boss = "BIG BRAIN" -- the flock's boss on the Hangar Deck (announcer)
 Content.TurretName = "THE TURRET" -- the turret, whoever sits in it
 
 -- Intro card on first join: 3 lines, ~0.6 s apart, <= 15 s, skippable. gdd §15
@@ -101,6 +101,20 @@ Content.Buttons = {
 	Locked = "LOCKED",
 	Close = "Close",
 	Skip = "Skip",
+	Ready = "READY",
+	NotReady = "NOT READY",
+	Blink = "BLINK", -- (B2)
+	ShowOff = "DANCE", -- (B2)
+	Disco = "DISCO", -- (B2)
+	FlockShield = "SHIELDS", -- (B2)
+	Crate = "CRATE", -- (Later)
+	SlowMo = "SLOW-MO", -- (Later)
+	Mega = "MEGA", -- (B2) turret
+	Emp = "EMP", -- (B2) turret
+	Lockdown = "LOCK", -- (B2) turret
+	Mortar = "MORTAR", -- (Later) turret
+	AirStrike = "STRIKE", -- (Later) turret
+	Preview = "PREVIEW",
 }
 
 -- Lobby (Kit lobby on the barn balcony). gdd §7, §11
@@ -118,6 +132,12 @@ Content.Lobby = {
 	MatchRunning = "Match in progress: round %d/10", -- %d = round
 	JoinNext = "You'll fly in the next round!",
 	JoinNextMatch = "You'll fly next match!",
+	Ready = "READY!",
+	ReadyCount = "%d/%d READY", -- ready, queued
+	AllReady = "EVERYONE'S READY!",
+	ShopsOpen = "Shops are open! Spend your Crumbs",
+	EquipNextMatch = "Equipped! You'll wear it next match.",
+	NewBirds = "NEW BIRDS!",
 }
 
 -- The card draft screen. gdd §8
@@ -142,35 +162,72 @@ Content.Rarity = {
 	Legendary = "LEGENDARY",
 }
 
--- Pigeon cards. Name <= 16, Desc <= 44 (one line on a phone card), Stack = what another copy adds. gdd §8
+-- Pigeon cards (29). Name <= 16, Desc <= 44 (one line on a phone card), Stack = what another copy adds. Full rules: design/cards.md.
+-- Untagged = M1 (built); (B2) = next build; (Later) = after B2.
 Content.Cards = {
 	SpeedFeathers = { Name = "Speed Feathers", Rarity = "Common", Desc = "+12% flight speed. Dash too!", Stack = "+12% more speed" },
-	FeatherShield = { Name = "Feather Shield", Rarity = "Common", Desc = "Survive 1 shell every round.", Stack = "+1 hit per round" },
+	FeatherShield = { Name = "Feather Shield", Rarity = "Common", Desc = "Survive 1 shot every round.", Stack = "+1 hit per round" },
 	PoopBomb = { Name = "Poop Bomb", Rarity = "Common", Desc = "Splat the turret's view for 1.5 s. 1/round.", Stack = "+1 use per round" },
 	DashPlus = { Name = "Dash+", Rarity = "Rare", Desc = "+1 Dash charge.", Stack = "+1 charge, then faster" },
 	SmallerBird = { Name = "Smaller Bird", Rarity = "Rare", Desc = "20% smaller. Harder to hit!", Stack = "20% smaller again" },
 	Invisibility = { Name = "Invisibility", Rarity = "Epic", Desc = "Vanish for 5 s, once per round.", Stack = "+2 s invisible" },
 	SecondChance = { Name = "Second Chance", Rarity = "Legendary", Desc = "Once per match: poofed? Back to Start!", Stack = "+1 more chance" },
-	BiggerFlap = { Name = "Bigger Flap", Rarity = "Common", Desc = "+15% climb speed.", Stack = "+15% more climb" }, -- (M2)
-	DecoyPigeon = { Name = "Decoy Pigeon", Rarity = "Rare", Desc = "A fake you flies on for 4 s. 1/round.", Stack = "+1 decoy per round" }, -- (M2)
-	FlockUp = { Name = "Flock Up", Rarity = "Epic", Desc = "Pigeons near you fly 10% faster.", Stack = "+10 studs range" }, -- (M2)
-	SmokeCloud = { Name = "Smoke Cloud", Rarity = "Epic", Desc = "A cloud the turret can't see into. 1/round.", Stack = "Bigger cloud" }, -- (M2)
-	MindSwap = { Name = "Mind Swap", Rarity = "Legendary", Desc = "Once per match: turret aim wobbles 3 s.", Stack = "+1.5 s wobble" }, -- (M2)
+	BiggerFlap = { Name = "Bigger Flap", Rarity = "Common", Desc = "+15% climb speed.", Stack = "+15% more climb" }, -- (B2)
+	LuckyFeather = { Name = "Lucky Feather", Rarity = "Common", Desc = "10% of hits just bounce off!", Stack = "+10% luck" }, -- (B2)
+	HeadStart = { Name = "Head Start", Rarity = "Common", Desc = "+40% speed for 2 s after the gate.", Stack = "+1 s of rush" }, -- (B2)
+	GlideMaster = { Name = "Glide Master", Rarity = "Common", Desc = "Glide longer: you sink slower.", Stack = "Sink even slower" }, -- (B2)
+	Adrenaline = { Name = "Adrenaline", Rarity = "Common", Desc = "Close calls recharge your Dash 1 s.", Stack = "+0.5 s recharge" }, -- (B2)
+	Hover = { Name = "Hover", Rarity = "Common", Desc = "Let go of the stick to hover still.", Stack = "Maxed at 1" }, -- (B2)
+	ShowOff = { Name = "Show Off", Rarity = "Common", Desc = "Dance! Not hit for 2 s = +3 Crumbs.", Stack = "+2 Crumbs" }, -- (B2)
+	DecoyPigeon = { Name = "Decoy Pigeon", Rarity = "Rare", Desc = "A fake you flies on for 4 s. 1/round.", Stack = "+1 decoy per round" }, -- (Later)
+	Boing = { Name = "Boing!", Rarity = "Rare", Desc = "Shield pops fling you toward the Goal.", Stack = "+10 studs fling" }, -- (B2)
+	NestEgg = { Name = "Nest Egg", Rarity = "Rare", Desc = "First across = +1 shield next round.", Stack = "+1 more shield" }, -- (B2)
+	QuietWings = { Name = "Quiet Wings", Rarity = "Rare", Desc = "Gliding makes you see-through.", Stack = "Even fainter" }, -- (B2)
+	Bodyguard = { Name = "Bodyguard", Rarity = "Rare", Desc = "Your shield can save a nearby pigeon.", Stack = "+5 studs reach" }, -- (B2)
+	FeatherBomb = { Name = "Feather Bomb", Rarity = "Rare", Desc = "Poofed? Your feathers hide the flock 3 s.", Stack = "Bigger cloud" }, -- (Later)
+	FlockUp = { Name = "Flock Up", Rarity = "Epic", Desc = "Pigeons near you fly 10% faster.", Stack = "+10 studs range" }, -- (B2)
+	SmokeCloud = { Name = "Smoke Cloud", Rarity = "Epic", Desc = "A cloud the turret can't see into. 1/round.", Stack = "Bigger cloud" }, -- (Later)
+	CrateDisguise = { Name = "Crate Disguise", Rarity = "Epic", Desc = "Hold still to become a crate. 1/round.", Stack = "+2 s as a crate" }, -- (Later)
+	Blink = { Name = "Blink", Rarity = "Epic", Desc = "Teleport 25 studs ahead. 1/round.", Stack = "+1 blink per round" }, -- (B2)
+	MirrorFeathers = { Name = "Mirror Feathers", Rarity = "Epic", Desc = "First hit bounces back: splat the turret!", Stack = "+1 more bounce" }, -- (B2)
+	BulletTime = { Name = "Bullet Time", Rarity = "Epic", Desc = "Shots near you go slow-mo 2 s. 1/round.", Stack = "+1 s slow-mo" }, -- (Later)
+	MindSwap = { Name = "Mind Swap", Rarity = "Legendary", Desc = "Once per match: turret aim wobbles 3 s.", Stack = "+1.5 s wobble" }, -- (B2)
+	DiscoPigeon = { Name = "Disco Pigeon", Rarity = "Legendary", Desc = "Once per match: shots become confetti 4 s!", Stack = "+2 s of party" }, -- (B2)
+	FlockShield = { Name = "Flock Shield", Rarity = "Legendary", Desc = "Once per match: +1 shield for every pigeon.", Stack = "+1 more use" }, -- (B2)
 }
 
--- Turret upgrades. Same limits. gdd §8
+-- Turret upgrades (30). Same limits and tags.
 Content.Upgrades = {
 	FasterReload = { Name = "Faster Reload", Rarity = "Common", Desc = "-0.2 s reload (min 0.8 s).", Stack = "-0.2 s more" },
-	BiggerShells = { Name = "Bigger Shells", Rarity = "Common", Desc = "Shells 25% bigger.", Stack = "+25% bigger" },
-	FasterShot = { Name = "Faster Shot", Rarity = "Common", Desc = "Shells fly 20% faster.", Stack = "+20% faster" },
-	SplashShot = { Name = "Splash Shot", Rarity = "Rare", Desc = "Shells burst: 5-stud splash.", Stack = "Bigger splash" },
+	BiggerShells = { Name = "Bigger Shells", Rarity = "Common", Desc = "Shots 25% bigger.", Stack = "+25% bigger" },
+	FasterShot = { Name = "Faster Shot", Rarity = "Common", Desc = "Shots fly 20% faster.", Stack = "+20% faster" },
+	SplashShot = { Name = "Splash Shot", Rarity = "Rare", Desc = "Shots burst: 5-stud splash.", Stack = "Bigger splash" },
 	RadarPing = { Name = "Radar Ping", Rarity = "Rare", Desc = "Every 6 s, reveal hidden pigeons.", Stack = "Pings 1.5 s sooner" },
-	DoubleShot = { Name = "Double Shot", Rarity = "Epic", Desc = "Fire 2 shells in a V.", Stack = "+1 shell" },
+	DoubleShot = { Name = "Double Shot", Rarity = "Epic", Desc = "Fire 2 shots in a V.", Stack = "+1 shot" },
 	Barrage = { Name = "Barrage", Rarity = "Legendary", Desc = "Once per round: 3 s of rapid fire!", Stack = "+1 s of barrage" },
-	Piercing = { Name = "Piercing Shot", Rarity = "Rare", Desc = "Shells fly through 1 pigeon.", Stack = "+1 more pigeon" }, -- (M2)
-	Homing = { Name = "Homing", Rarity = "Epic", Desc = "Shells curve toward pigeons.", Stack = "Curves harder" }, -- (M2)
-	NetShot = { Name = "Net Shot", Rarity = "Epic", Desc = "Every 3rd shot nets a pigeon 1.5 s.", Stack = "+0.5 s net" }, -- (M2)
-	JammerField = { Name = "Jammer Field", Rarity = "Legendary", Desc = "Pigeons near you fly 30% slower.", Stack = "Bigger jammer ring" }, -- (M2)
+	Scope = { Name = "Scope", Rarity = "Common", Desc = "Zoom in further.", Stack = "Even more zoom" }, -- (B2)
+	ShieldBreaker = { Name = "Shield Breaker", Rarity = "Common", Desc = "Popping a shield slows that bird 1.5 s.", Stack = "+0.5 s slow" }, -- (B2)
+	OpeningSalvo = { Name = "Opening Salvo", Rarity = "Common", Desc = "Fast reloads right after the gate.", Stack = "+1 fast shot" }, -- (B2)
+	TracerRounds = { Name = "Tracer Rounds", Rarity = "Common", Desc = "See where every shot flew.", Stack = "Maxed at 1" }, -- (B2)
+	Bounty = { Name = "Bounty", Rarity = "Common", Desc = "Top pigeon wears a star: +10 Crumbs.", Stack = "+5 Crumbs" }, -- (B2)
+	Piercing = { Name = "Piercing Shot", Rarity = "Rare", Desc = "Shots fly through 1 pigeon.", Stack = "+1 more pigeon" }, -- (B2)
+	Ricochet = { Name = "Ricochet", Rarity = "Rare", Desc = "Shots bounce once off cover.", Stack = "+1 bounce" }, -- (B2)
+	StickyPaint = { Name = "Sticky Paint", Rarity = "Rare", Desc = "Near misses paint birds orange 4 s.", Stack = "+2 s of paint" }, -- (B2)
+	CamoBarrel = { Name = "Camo Barrel", Rarity = "Rare", Desc = "Pigeons get less aim warning.", Stack = "Even sneakier" }, -- (B2)
+	WindCannon = { Name = "Wind Cannon", Rarity = "Rare", Desc = "Shots blow nearby birds sideways.", Stack = "Stronger gust" }, -- (B2)
+	SpotterDrone = { Name = "Spotter Drone", Rarity = "Rare", Desc = "A drone lights up birds near it.", Stack = "Bigger spotlight" }, -- (Later)
+	Homing = { Name = "Homing", Rarity = "Epic", Desc = "Shots curve toward pigeons.", Stack = "Curves harder" }, -- (B2)
+	NetShot = { Name = "Net Shot", Rarity = "Epic", Desc = "Every 3rd shot nets a pigeon 1.5 s.", Stack = "+0.5 s net" }, -- (B2)
+	FlakBurst = { Name = "Flak Burst", Rarity = "Epic", Desc = "Shots burst after 1.2 s of flight.", Stack = "Bigger burst" }, -- (B2)
+	Mortar = { Name = "Mortar", Rarity = "Epic", Desc = "Lob a big splash at a marked spot. 1/round.", Stack = "+1 mortar per round" }, -- (Later)
+	HotStreak = { Name = "Hot Streak", Rarity = "Epic", Desc = "Quick hits reload faster.", Stack = "+0.25 s faster" }, -- (B2)
+	ScatterShot = { Name = "Scatter Shot", Rarity = "Epic", Desc = "Shots split into 5 after 60 studs.", Stack = "+2 pellets" }, -- (Later)
+	EmpPulse = { Name = "EMP Pulse", Rarity = "Epic", Desc = "Birds near the tower lose Dash 3 s. 1/round.", Stack = "+20 studs range" }, -- (B2)
+	JammerField = { Name = "Jammer Field", Rarity = "Legendary", Desc = "Pigeons near you fly 30% slower.", Stack = "Bigger jammer ring" }, -- (B2)
+	MegaShell = { Name = "Mega Shell", Rarity = "Legendary", Desc = "Once per round: one HUGE slow shot!", Stack = "+1 per round" }, -- (B2)
+	Lockdown = { Name = "Lockdown", Rarity = "Legendary", Desc = "Once per match: Goal gate shuts 4 s.", Stack = "+2 s locked" }, -- (B2)
+	SentryDrone = { Name = "Sentry Drone", Rarity = "Legendary", Desc = "A mini sentry shoots every 5 s.", Stack = "Shoots 1 s faster" }, -- (Later)
+	AirStrike = { Name = "Air Strike", Rarity = "Legendary", Desc = "Once per match: a plane paints a lane!", Stack = "+1 strike" }, -- (Later)
 }
 
 -- Reveal step (3 s, both sides). gdd §7
@@ -184,17 +241,36 @@ Content.Reveal = {
 
 -- One-line counter tips shown under the Reveal when the turret picked a counter. gdd §8
 Content.Counters = {
-	RadarPing = "invisible birds get pinged!",
-	SplashShot = "don't fly in a clump!",
-	DoubleShot = "two shells: dodge wide!",
-	Barrage = "a barrage is coming!",
-	BiggerShells = "bigger shells: dodge earlier!",
-	FasterShot = "faster shells: use cover!",
 	FasterReload = "it shoots more often now!",
-	Piercing = "spread out!", -- (M2)
-	Homing = "dash late, it curves!", -- (M2)
-	NetShot = "every 3rd shot is a net!", -- (M2)
-	JammerField = "stay away from the tower!", -- (M2)
+	BiggerShells = "bigger shots: dodge earlier!",
+	FasterShot = "faster shots: use cover!",
+	SplashShot = "don't fly in a clump!",
+	RadarPing = "hidden birds get pinged!",
+	DoubleShot = "two shots: dodge wide!",
+	Barrage = "a barrage is coming!",
+	Scope = "it can see you from far away!",
+	ShieldBreaker = "shield pops slow you now!",
+	OpeningSalvo = "wait in cover after the gate!",
+	TracerRounds = "it sees its misses: keep juking!",
+	Bounty = "the leader has a star on them!",
+	Piercing = "spread out!",
+	Ricochet = "shots bounce off cover!",
+	StickyPaint = "near misses paint you!",
+	CamoBarrel = "less aim warning: stay alert!",
+	WindCannon = "shots blow you sideways!",
+	SpotterDrone = "fly low under the drone!",
+	Homing = "dash late, it curves!",
+	NetShot = "every 3rd shot is a net!",
+	FlakBurst = "shots burst far out: fly close!",
+	Mortar = "move off the red marker!",
+	HotStreak = "it reloads fast after a hit!",
+	ScatterShot = "shots split far out!",
+	EmpPulse = "keep wide or lose your Dash!",
+	JammerField = "stay away from the tower!",
+	MegaShell = "a HUGE slow shot is coming!",
+	Lockdown = "the Goal gate can shut!",
+	SentryDrone = "a mini sentry joins in!",
+	AirStrike = "watch for the red lane!",
 }
 
 -- Big announcements (centre banner, everyone). <= 40 chars. gdd §7
@@ -274,6 +350,29 @@ Content.Pops = {
 	Storm = "BARRAGE!",
 	Ping = "PING!",
 	GhostSplat = "SPLAT! +%d", -- (M2) ghost side
+	-- (B2 / Later) card callouts
+	Lucky = "LUCKY!",
+	Boing = "BOING!",
+	ReturnToSender = "RETURN TO SENDER!",
+	PartyTime = "PARTY TIME!",
+	ShowOff = "SHOW OFF! +%d", -- %d = crumbs
+	TookOne = "TOOK ONE FOR THE FLOCK!",
+	FlockShield = "FLOCK SHIELD!",
+	NestEgg = "NEST EGG! +1 SHIELD",
+	Blink = "BLINK!",
+	Rush = "HEAD START!",
+	DashRefund = "DASH RECHARGED!",
+	Painted = "PAINTED!",
+	Jammed = "NO DASH!",
+	Slowed = "SLOWED!",
+	Crate = "...I'M A CRATE.",
+	SlowMo = "BULLET TIME!",
+	MegaShell = "MEGA SHELL!",
+	Ricochet = "RICOCHET!",
+	BountyStar = "BOUNTY! +%d", -- %d = crumbs
+	Lockdown = "GOAL LOCKED %d", -- %d = seconds left
+	Mortar = "INCOMING MORTAR!",
+	AirStrike = "AIR STRIKE!",
 }
 
 -- Feed lines (small toasts, everyone). <= 40 chars.
@@ -287,6 +386,8 @@ Content.Feed = {
 	Joined = "%s joined the flock!",
 	Left = "%s flew away.",
 	Legendary = "%s drew a LEGENDARY card!", -- name
+	Bought = "%s got the %s!", -- name, item name (Rare or better only)
+	BreadRain = "%s made it rain bread! x2!",
 }
 
 -- HUD labels. gdd §12
@@ -397,12 +498,32 @@ Content.Signs = {
 	Shop = "FEATHER SHOP", -- (M2)
 	Boards = "HALL OF FEATHERS", -- (M2)
 	Practice = "PRACTICE\nDodge the dummy!", -- (M2)
+	BirdCoop = "BIRD COOP\nNew birds!",
+	HatRack = "HAT RACK",
+	TrailStand = "TRAILS & POOFS",
+	Armory = "TURRET ARMORY\nSkins & shots",
+	SupplyDrop = "SUPPLY DROP",
+	ReadyPad = "READY PAD\nStand here to ready up",
+	Vip = "VIP PIGEON",
+	DoubleCrumbs = "2x CRUMBS",
 }
 
 -- ProximityPrompt texts. (M2)
 Content.Prompts = {
 	Shop = "Shop",
 	ShopObject = "Feather Shop",
+	BirdCoop = "Browse",
+	BirdCoopObject = "Bird Coop",
+	HatRack = "Browse",
+	HatRackObject = "Hat Rack",
+	TrailStand = "Browse",
+	TrailStandObject = "Trails & Poofs",
+	Armory = "Browse",
+	ArmoryObject = "Turret Armory",
+	SupplyDrop = "Open",
+	SupplyDropObject = "Supply Drop",
+	Ready = "Ready up",
+	ReadyObject = "Ready Pad",
 }
 
 -- Field hazards (M2). Name <= 16, Tip <= 40. gdd §10
@@ -414,57 +535,84 @@ Content.Hazards = {
 
 -- Shop items (M2). Names <= 16 chars. gdd §14
 Content.Items = {
-	-- skins (feather colours)
-	CityGrey = "City Grey",
-	CloudWhite = "Cloud White",
-	SunsetOrange = "Sunset Orange",
-	MidnightBlue = "Midnight Blue",
-	Mint = "Minty Fresh",
-	Hologram = "Hologram",
+	-- birds (kind "bird"; whole new looks, same hitbox)
+	CityPigeon = "City Pigeon",
+	Dove = "Dove",
+	Sparrow = "Sparrow",
+	Seagull = "Seagull",
+	Duck = "Duck",
+	Crow = "Crow",
+	Parrot = "Parrot",
+	Owl = "Owl",
+	Flamingo = "Flamingo",
+	Toucan = "Toucan",
+	GoldenPigeon = "Golden Pigeon",
+	Phoenix = "Phoenix", -- Exotic Flock pass
+	RoboPigeon = "Robo-Pigeon", -- Exotic Flock pass
+	Peacock = "Peacock", -- Exotic Flock pass
 	-- hats
-	TinCan = "Tin Can Helmet",
-	Aviator = "Aviator Goggles",
-	Beret = "Army Beret",
+	NoHat = "No Hat",
+	MindHelmet = "Mind Helmet",
 	PilotCap = "Pilot Cap",
-	PartyCone = "Party Cone",
-	GoldenLoafHat = "Golden Loaf Hat",
+	PartyHat = "Party Hat",
+	ChefHat = "Chef Hat",
+	CowboyHat = "Cowboy Hat",
+	ArmyBeret = "Army Beret",
+	TopHat = "Top Hat",
+	VikingHelmet = "Viking Helmet",
+	RoyalCrown = "Royal Crown",
+	VipBeret = "VIP Gold Beret", -- VIP pass
 	-- Dash trails
 	FeatherStreak = "Feather Streak",
 	JetStream = "Jet Stream",
+	Bubbles = "Bubbles",
 	CandyStripe = "Candy Stripe",
+	Lightning = "Lightning",
 	Rainbow = "Rainbow",
+	GoldenComet = "Golden Comet",
 	-- poof effects
 	FeatherPoof = "Feathers",
 	Confetti = "Confetti",
-	StarBurst = "Star Burst",
-	GoldenCrumbs = "Golden Crumbs",
-	-- shell skins (turret ammo)
-	PaintShell = "Paint Shell",
-	Popcorn = "Popcorn",
-	Gumball = "Gumball",
-	Pie = "Cream Pie",
+	PopcornPoof = "Popcorn",
+	Fireworks = "Fireworks",
+	RubberDucks = "Rubber Ducks",
+	GoldCoins = "Gold Coins",
 	-- turret skins
-	Sergeant = "Sergeant",
+	Sentry = "Sentry",
+	DesertCamo = "Desert Camo",
+	JungleCamo = "Jungle Camo",
 	ToySoldier = "Toy Soldier",
-	RoboPenguin = "Robo-Penguin",
+	RoboSentry = "Robo Sentry",
 	DiscoDome = "Disco Dome",
-	-- Robux pass rewards
-	GoldenFeathers = "Golden Feathers",
-	GoldTrail = "Gold Trail",
-	VipBeret = "VIP Gold Beret",
+	GoldSentry = "Gold Sentry",
+	ChromeSentry = "Chrome Sentry", -- Gold Arsenal pass
+	-- shot skins
+	PaintShell = "Paint Shell",
+	WaterBalloon = "Water Balloon",
+	Tomato = "Tomato",
+	PopcornBall = "Popcorn Ball",
+	Gumball = "Gumball",
+	CreamPie = "Cream Pie",
+	RubberChicken = "Rubber Chicken",
+	GlitterBomb = "Glitter Bomb", -- Gold Arsenal pass
 }
 
 -- Robux store words (M2). Ids stay 0 ("SOON") until the owner approves. gdd §14
 Content.Store = {
-	VIP = { Name = "VIP Pigeon", Desc = "x1.5 Crumbs, gold beret, VIP tag" },
-	DoubleCrumbs = { Name = "2x Crumbs", Desc = "Double Crumbs forever" },
-	GoldenFeathers = { Name = "Golden Feathers", Desc = "Gold feathers + gold Dash trail" },
-	CrumbsS = { Name = "Crumb Bag", Desc = "+500 Crumbs" },
-	CrumbsM = { Name = "Crumb Sack", Desc = "+2,500 Crumbs" },
-	CrumbsL = { Name = "Crumb Truck", Desc = "+9,000 Crumbs" },
+	VIP = { Name = "VIP Pigeon", Desc = "x1.25 Crumbs, VIP tag, VIP Gold Beret" },
+	DoubleCrumbs = { Name = "2x Crumbs", Desc = "Double Crumbs from every match, forever" },
+	ExoticFlock = { Name = "Exotic Flock", Desc = "Phoenix, Robo-Pigeon and Peacock birds" },
+	GoldArsenal = { Name = "Gold Arsenal", Desc = "Chrome Sentry turret + Glitter Bomb shots" },
+	CrumbsS = { Name = "Crumb Bag", Desc = "+750 Crumbs" },
+	CrumbsM = { Name = "Crumb Sack", Desc = "+3,500 Crumbs" },
+	CrumbsL = { Name = "Crumb Truck", Desc = "+12,000 Crumbs" },
 	BreadRain = { Name = "Bread Rain", Desc = "x2 Crumbs for the whole server, 10 min" },
-	Starter = { Name = "Rookie Flock", Desc = "1,500 Crumbs, Aviator Goggles, 30 min x2" },
+	RookieFlock = { Name = "Rookie Flock", Desc = "2,000 Crumbs, Parrot, Pilot Cap, 30 min x2" },
 	Thanks = "Thanks, agent! Fly safe!",
+	CosmeticNote = "Looks and Crumbs only. No match power.",
+	DealTag = "TODAY +50%",
+	StarterTag = "ONE TIME",
+	Soon = "SOON",
 }
 
 -- Milestone and daily challenge labels (M2). gdd §14
@@ -515,13 +663,12 @@ Content.Kit = {
 		Cap = "Match limit",
 	},
 	Kinds = {
-		skin = "Feathers",
+		bird = "Birds",
 		hat = "Hats",
 		trail = "Dash Trails",
 		poof = "Poofs",
-		ammo = "Shells",
 		turret = "Turret Skins",
-		ability = "Moves",
+		shell = "Shots",
 	},
 	Reasons = {
 		funds = "Not enough Crumbs yet!",
