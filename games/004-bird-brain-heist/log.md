@@ -8,3 +8,4 @@
 - 2026-12-13 11:43Z Owner: 'Stop production' (2026-12-13). Agents stopped (engineer + world-builder had also hit the usage limit). Phase -> paused.
 - 2026-12-14 15:39Z Owner redesign v3 + restart (2026-12-14).
 - 2026-12-14 15:54Z v3 contract; owner approved pigeon, turret redesign requested; 4A started.
+- 2026-12-14 16:01Z Owner approved turret; 4A agents started (engineer, world, UI).
