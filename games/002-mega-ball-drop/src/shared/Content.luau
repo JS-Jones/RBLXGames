@@ -631,6 +631,15 @@ Content.Guide = {
 	Done = "You're a pro now!",
 	PileTrain = "Train STRENGTH to 5 first!",
 	Shape = "Buy a new SHAPE in the SHOP!", -- owner 2026-12-13: the tutorial step after UPGRADES
+	-- owner 2026-12-14: the on-screen pointer's labels (what to tap next, inside menus too)
+	PointDrop = "Hold DROP!",
+	PointBuy = "Tap BUY!",
+	PointClose = "Close, then SHOP!",
+	PointShapesTab = "Tap SHAPES!",
+	PointBuyShape = "Buy this shape!",
+	PointSupersize = "Tap to SUPERSIZE!",
+	StepDone = "Step done!",
+	Progress = "%d/%d  %s",
 	ShapeDone = "New shape! It pays more Tickets!",
 	PileSupersize = "SUPERSIZE first! Head to the pad!",
 }

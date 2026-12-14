@@ -25,6 +25,9 @@ local RunService = game:GetService("RunService")
 
 local Ctx = require(script.Parent.Ctx)
 local Hud = require(script.Parent.Hud)
+local Pointer = require(script.Parent.Pointer)
+local Upgrades = require(script.Parent.Upgrades)
+local Supersize = require(script.Parent.Supersize)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 
@@ -51,6 +54,10 @@ local computing = false
 local shown = false
 local lastTarget: Vector3? = nil
 local upgradesSeen = false -- opened locally (the server's flag follows GuideSeen)
+local gAlpha = 0 -- the whole trail's fade (0 hidden .. 1 shown): fades in / out instead of popping
+local armCF: { [number]: CFrame } = {} -- each arm's smoothed CFrame
+local upgradesBuysAtOpen: number? = nil -- the upgrade level sum when the guided Upgrades visit began
+local lastGuide: string? = nil
 local uiArrow: ScreenGui? = nil
 local uiArrowHolder: Frame? = nil
 
@@ -210,9 +217,27 @@ local function recompute(from: Vector3, to: Vector3)
 		if lastTarget and (lastTarget - to).Magnitude < 0.5 then
 			if ok and path.Status == Enum.PathStatus.Success then
 				local wps = path:GetWaypoints()
-				table.clear(points)
+				local raw = {}
 				for _, w in wps do
-					table.insert(points, w.Position)
+					table.insert(raw, w.Position)
+				end
+				-- owner 2026-12-14 ("smoother arrows"): round the path's corners (2 Chaikin passes, ends kept)
+				for _ = 1, 2 do
+					if #raw < 3 then
+						break
+					end
+					local out = { raw[1] }
+					for i = 1, #raw - 1 do
+						local a, b = raw[i], raw[i + 1]
+						table.insert(out, a:Lerp(b, 0.25))
+						table.insert(out, a:Lerp(b, 0.75))
+					end
+					table.insert(out, raw[#raw])
+					raw = out
+				end
+				table.clear(points)
+				for _, p in raw do
+					table.insert(points, p)
 				end
 			else
 				straight(from - Vector3.new(0, 2.8, 0), Vector3.new(to.X, from.Y - 2.8, to.Z))
@@ -373,6 +398,7 @@ local function finish()
 		return
 	end
 	done = true
+	Pointer.set(nil)
 	if bound then
 		bound = false
 		RunService:UnbindFromRenderStep("MBDGuide")
@@ -394,22 +420,143 @@ local function finish()
 	uiArrowHolder = nil
 end
 
+-- The tutorial's on-screen pointer (owner 2026-12-14: "pointing out which buttons to click in the UI"): what to tap
+-- next for this step, including the buttons INSIDE the Upgrades, Shop and Supersize menus.
+local function upgradeLevels(s: any): number
+	local n = 0
+	if type(s) == "table" and type(s.upgrades) == "table" then
+		for _, v in s.upgrades do
+			n += tonumber(v) or 0
+		end
+	end
+	return n
+end
+
+local function shopTarget(): (GuiObject?, string?)
+	if KitShop == nil then
+		shopOpen()
+	end
+	local m = KitShop and KitShop.modal
+	local body = m and m.body
+	if not body then
+		return nil, nil
+	end
+	-- on the Shapes tab: the cheapest shape you don't own yet
+	local shapes = (Ctx.Config.Cosmetics and Ctx.Config.Cosmetics.Shapes) or {}
+	local st = Ctx.state
+	local owned = type(st) == "table" and type(st.shop) == "table" and st.shop.owned or {}
+	for i, id in shapes do
+		if i > 1 and not table.find(owned, id) then
+			local card = body:FindFirstChild(id, true)
+			if card and card:IsA("GuiObject") and card.Visible then
+				local btn: GuiObject? = nil
+				for _, ch in card:GetChildren() do
+					if ch:IsA("TextButton") and ch.Name ~= "MBDInfo" then
+						btn = ch
+						break
+					end
+				end
+				return btn or card, GW.PointBuyShape
+			end
+			break
+		end
+	end
+	-- elsewhere in the shop: the Shapes tab
+	local tabs = body:FindFirstChild("Tabs", true)
+	local want = (Ctx.Content.Kit and Ctx.Content.Kit.Kinds and Ctx.Content.Kit.Kinds.shape) or "Shapes"
+	if tabs then
+		for _, b in tabs:GetChildren() do
+			if b:IsA("TextButton") and b.Text == want then
+				return b, GW.PointShapesTab
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function uiTarget(g: string?, s: any): (GuiObject?, string?)
+	if g == nil or g == "done" then
+		return nil, nil
+	end
+	-- a menu is open: point INSIDE it
+	if Supersize.isOpen() then
+		if g == "supersize" then
+			return Supersize.nextButton(), GW.PointSupersize
+		end
+		return nil, nil
+	end
+	if shopOpen() then
+		if g == "shape" then
+			return shopTarget()
+		end
+		return nil, nil
+	end
+	if Upgrades.isOpen() then
+		if g == "upgrades" or g == "shape" then
+			local at = upgradesBuysAtOpen
+			if at and upgradeLevels(s) <= at then
+				local b = Upgrades.affordableBuy()
+				if b then
+					return b, GW.PointBuy
+				end
+			end
+			if g == "shape" then
+				return Upgrades.closeButton(), GW.PointClose -- next stop: the SHOP
+			end
+		end
+		return nil, nil
+	end
+	-- the HUD
+	local deck = LocalPlayer:GetAttribute("Deck")
+	local carry = LocalPlayer:GetAttribute("Carry")
+	if (g == "pile" or g == "pile2") and type(deck) == "number" and deck > 0 and type(carry) == "number" and carry > 0 then
+		return Hud.dropButton, GW.PointDrop
+	end
+	if g == "upgrades" then
+		return Hud.upgradesButton, GW.Upgrades
+	end
+	if g == "shape" then
+		return Hud.shopButton, GW.Shape
+	end
+	return nil, nil
+end
+
 local function step(dt: number)
 	local s = Ctx.state
 	local g = Guide.step(s)
+	-- a step just finished: a little "done!" beat (not for the very first State)
+	if lastGuide ~= nil and g ~= lastGuide and g ~= nil then
+		Ctx.emit("GuideStepDone", lastGuide, g)
+	end
+	lastGuide = g
+	if Upgrades.isOpen() then
+		if upgradesBuysAtOpen == nil then
+			upgradesBuysAtOpen = upgradeLevels(s)
+		end
+	elseif upgradesBuysAtOpen ~= nil and g ~= "upgrades" and g ~= "shape" then
+		upgradesBuysAtOpen = nil
+	end
+	local pt, ptext = uiTarget(g, s)
+	Pointer.set(pt, ptext)
 	if g == "done" then
 		finish()
 		return
 	end
-	if g == "shape" then
-		placeUiArrow(not shopOpen(), "shop")
-	else
-		placeUiArrow(g == "upgrades" and not upgradesSeen, "upgrades")
-	end
 	local root = hrp()
 	local tgt = if root then target(s, root) else nil
+	local want = if root and tgt then 1 else 0
+	gAlpha += (want - gAlpha) * math.min(1, dt * 6)
 	if not root or not tgt then
-		hideAll()
+		if gAlpha < 0.03 then
+			hideAll()
+		elseif shown then
+			-- fade the last trail out where it is
+			for _, p in arms do
+				if p.Transparency < 1 then
+					p.Transparency = math.min(1, p.Transparency + dt * 4)
+				end
+			end
+		end
 		return
 	end
 	if not lastTarget or (lastTarget - tgt).Magnitude > 0.5 then
@@ -418,7 +565,7 @@ local function step(dt: number)
 		pathAt = 0
 	end
 	local now = os.clock()
-	if now - pathAt > 0.8 then
+	if now - pathAt > 0.5 then
 		pathAt = now
 		if #points < 2 then
 			straight(root.Position - Vector3.new(0, 2.8, 0), Vector3.new(tgt.X, root.Position.Y - 2.8, tgt.Z))
@@ -451,13 +598,22 @@ local function step(dt: number)
 			if flat.Magnitude < 0.05 then
 				flat = Vector3.new(0, 0, -1)
 			end
-			local base = CFrame.lookAt(pos + Vector3.new(0, 0.25, 0), pos + Vector3.new(0, 0.25, 0) + flat.Unit)
-			table.insert(moveParts, l)
-			table.insert(moveCFs, base * LEFT)
-			table.insert(moveParts, r)
-			table.insert(moveCFs, base * RIGHT)
-			-- fade in near you, fade out near the target
-			local fade = math.clamp(math.min((d - 3) / 6, (stopAt - d) / 6), 0, 1)
+			local lift = 0.25 + 0.12 * math.sin(now * 4 + d * 0.4) -- a gentle hover wave along the trail
+			local base = CFrame.lookAt(pos + Vector3.new(0, lift, 0), pos + Vector3.new(0, lift, 0) + flat.Unit)
+			-- smooth each chevron toward its spot (path re-routes glide); snap on the wrap-around jump
+			for k, cf in { base * LEFT, base * RIGHT } do
+				local idx = 2 * i - 2 + k
+				local prev = armCF[idx]
+				local nxt = cf
+				if prev and (prev.Position - cf.Position).Magnitude < 3.5 then
+					nxt = prev:Lerp(cf, math.min(1, dt * 14))
+				end
+				armCF[idx] = nxt
+				table.insert(moveParts, if k == 1 then l else r)
+				table.insert(moveCFs, nxt)
+			end
+			-- fade in near you, fade out near the target, and with the whole trail
+			local fade = math.clamp(math.min((d - 3) / 6, (stopAt - d) / 6), 0, 1) * gAlpha
 			local t = 1 - (1 - pulse) * fade
 			l.Transparency = t
 			r.Transparency = t

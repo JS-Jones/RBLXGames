@@ -329,3 +329,18 @@ Is there any change we can change the ball pit and what the player carries to ma
 ## Owner bug, 2026-12-14 (verbatim)
 "the moon seems to be jumping around a lot when i climb the stairs. this is especially true between floors 8 and 9."
 → Cause: the sky keys interpolated ClockTime from 23.5 (floor 8) to 0 (floor 9), which ran backwards through a whole day over about 24 studs of climbing, so Roblox's built-in sun and moon swept across the sky. Fix: the clock keys never go backwards (24, then a one-step switch to 36 = noon for heaven at Y 252; applySky wraps % 24), and Roblox's sky moon is hidden (Sky.MoonAngularSize = 0). The fixed client Moon part is the only moon.
+
+## Owner request, 2026-12-14 (verbatim)
+"I want to make the tutorial more in depth and fine tuned. So everything from smoother arrows, to pointing out which buttons to click in the UI, etc."
+→ Smoother ground arrows:
+  - the path's corners are rounded (Chaikin)
+  - each chevron glides toward its spot instead of snapping when the route changes
+  - a gentle hover wave runs along the trail
+  - the whole trail fades in and out instead of popping
+  - the route re-plans every 0.5 s
+→ A new on-screen Pointer (client Pointer.luau): a gliding, bouncing arrow with a label and a pulsing gold ring around the button to tap. It sits on whichever side of the button has room, above every menu. What it points at:
+  - on a deck in a tutorial drop: DROP ("Hold DROP!")
+  - the "upgrades" step: UPGRADES, then inside the panel the cheapest affordable BUY ("Tap BUY!"), then the panel's close button ("Close, then SHOP!")
+  - the "shape" step: SHOP, then the SHAPES tab, then the cheapest unowned shape's BUY ("Buy this shape!")
+  - the "supersize" step: in the Supersize panel, SUPERSIZE and then the confirm button
+→ The objective shows progress ("3/6  Grab more Mega Balls!"), and each finished step gives a "✓ Step done!" toast and chime.

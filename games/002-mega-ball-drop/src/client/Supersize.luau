@@ -250,6 +250,22 @@ local function build()
 	end)
 end
 
+-- tutorial pointer hooks (owner 2026-12-14): the button to tap next while the panel is open
+function Supersize.isOpen(): boolean
+	return modal ~= nil and modal.isOpen()
+end
+
+function Supersize.nextButton(): GuiObject?
+	if not (modal and modal.isOpen()) then
+		return nil
+	end
+	if confirming then
+		local row = confirmRow
+		return if row then row:FindFirstChildWhichIsA("TextButton") else nil -- "Do it!" (the first button)
+	end
+	return goBtn
+end
+
 function Supersize.open()
 	if not modal then
 		build()

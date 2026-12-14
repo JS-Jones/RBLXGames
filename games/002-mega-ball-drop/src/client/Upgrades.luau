@@ -231,6 +231,32 @@ local function build()
 	modal.onOpen(refresh)
 end
 
+-- tutorial pointer hooks (owner 2026-12-14): is the panel open, and the BUY button of the cheapest affordable row
+function Upgrades.isOpen(): boolean
+	return modal ~= nil and modal.isOpen()
+end
+
+function Upgrades.closeButton(): GuiObject?
+	local h = modal and modal.header
+	return if h then h:FindFirstChildWhichIsA("TextButton") else nil
+end
+
+function Upgrades.affordableBuy(): GuiObject?
+	local s = Ctx.state
+	if type(s) ~= "table" or type(s.costs) ~= "table" then
+		return nil
+	end
+	local b, best, bestCost = balance(), nil, math.huge
+	for _, id in IDS do
+		local cost = s.costs[id]
+		local r = rows[id]
+		if r and type(cost) == "number" and cost <= b and cost < bestCost then
+			best, bestCost = r.buy, cost
+		end
+	end
+	return best
+end
+
 function Upgrades.open()
 	if not modal then
 		build()

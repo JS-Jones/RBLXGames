@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-14T01:06Z",
-  "lastGoodVersion": 142,
+  "updated": "2026-12-14T01:10Z",
+  "lastGoodVersion": 143,
   "published": 65,
-  "now": "Saved v142 on slot 2 (live still v65): the moon no longer sweeps while climbing (clock keys never go backwards; one-step switch to noon for heaven; sky moon hidden). Plus v140 (faster Strength 4-5).",
-  "next": "Owner playtest of v142."
+  "now": "Saved v143 on slot 2 (live still v65): deeper tutorial: smoother chevrons, on-screen Pointer inside menus (DROP, UPGRADES->BUY->close, SHOP->SHAPES->buy, SUPERSIZE->confirm), step progress 'n/6' and step-done beats. Tests 28,50,60,90 35/35.",
+  "next": "Owner playtest of the tutorial on a fresh account (/resetdata)."
 }

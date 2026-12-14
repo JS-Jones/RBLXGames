@@ -25,3 +25,4 @@
 - 2026-12-14 01:01Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
 - 2026-12-14 01:06Z Bug: moon jumping between floors 8-9 (ClockTime 23.5->0 ran backwards through a day). Fixed; test 31 guards it. Saved v142.
 - 2026-12-14 01:06Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
+- 2026-12-14 01:10Z Owner: tutorial more in depth (Pointer.luau, smoother Guide chevrons, progress + step-done). Saved v143.

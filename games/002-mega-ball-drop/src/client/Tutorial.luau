@@ -39,6 +39,11 @@ local KitContent = Format.content(Content.Kit)
 local LocalPlayer = Players.LocalPlayer
 local O = Content.Onboarding
 local G = Content.Guide or {} -- patch 4: the guide chain's words
+local GUIDE_STEPS = { "pile", "train", "pile2", "upgrades", "shape", "supersize" }
+local GUIDE_ORDER: { [string]: number } = {}
+for i, k in GUIDE_STEPS do
+	GUIDE_ORDER[k] = i
+end
 
 local Tutorial = {}
 
@@ -377,6 +382,11 @@ local function update()
 			arrow = "Pile"
 		end
 	end
+	-- owner 2026-12-14: the tutorial shows where you are ("3/6  Grab more Mega Balls!")
+	local n = if g then GUIDE_ORDER[g] else nil
+	if text and text ~= "" and n and G.Progress then
+		text = string.format(G.Progress, n, #GUIDE_STEPS, text)
+	end
 	Hud.setObjective(text, color)
 	showArrow(arrow)
 end
@@ -454,6 +464,14 @@ local function intro()
 end
 
 function Tutorial.Start()
+	-- owner 2026-12-14: each finished tutorial step gets a short "done!" beat
+	Ctx.on("GuideStepDone", function(_from: any, to: any)
+		if to == "done" or to == nil then
+			return
+		end
+		Feedback.toast("✓ " .. (G.StepDone or "Step done!"), "good", 2)
+		Audio.play("Chime", 1.2, 0.6)
+	end)
 	local pile = makeArrow("Pile", O.GrabBall, Theme.Colors.Stairs)
 	pile.part.Position = pilePos() + Vector3.new(0, 16, 0)
 	local deckArrow = makeArrow("Deck", O.Climb, Theme.Colors.Stairs)
