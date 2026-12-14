@@ -30,7 +30,8 @@
       "placeId": 115524044581378,
       "game": "004-bird-brain-heist",
       "name": "004-bird-brain-heist",
-      "status": "testing"
+      "status": "testing",
+      "testVersion": 11
     },
     {
       "universeId": 10782016794,
