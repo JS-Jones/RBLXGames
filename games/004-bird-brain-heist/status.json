@@ -1,8 +1,8 @@
 {
-  "phase": "4A",
-  "round": 0,
+  "phase": "5",
+  "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-14T20:32Z",
+  "updated": "2026-12-14T20:38Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "World polish done (Saved v13, 1,174 parts). UI/View M1 landed (untested). Engineer building the match loop + turret shot + draft.",
-  "next": "Engineer lands -> check.sh, Saved, QA full-match tests + HUD layout, advisor M1 gate"
+  "now": "M1 match loop built: Saved v17, engineer tests 32/32 real server. Balance: bot turret too weak vs small flocks (0 wipes; hit 7-13 %).",
+  "next": "QA round 1 (full suite, HUD layout, kit flows, balance) + designer balance tune; then advisor M1 gate"
 }
