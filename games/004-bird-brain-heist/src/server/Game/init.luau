@@ -1,13 +1,17 @@
 --!strict
 --[[
-	Game: Don't Shoot the Pigeons!, server wiring (contract §2, §3, §10). Builds the world, the StarterCharacter,
-	starts the Kit, wires the remotes and runs one fixed-order tick (live: Heartbeat; tests: Game.Test.run).
+	Game: Don't Shoot the Pigeons!, server wiring (contract §2, §3, §10). Builds the World (world-builder), the
+	StarterCharacter, starts the Kit, wires the remotes and runs one fixed-order tick (live: Heartbeat; tests:
+	Game.Test.run): Bots -> Guard -> Seat (lobby) -> Match -> Turret -> Shells -> Pigeons, each pcall-wrapped;
+	3 errors in one match end it with "error" (the kit returns to the lobby).
 
 	Game.Start(opts?: { manual: boolean?, seed: number? })   idempotent
-	Game.tick(dt)       Guard (each system pcall-wrapped; errors count in stats.errors)
-	Game.Test           headless hooks (contract §10); build step 2 ships the flight subset:
-		boot(seed?)  add(name, { pos }?)  remove(h)  run(seconds, dt?)  events(h, kind?)  place(h, pos, vel?)
-		pos(h)  fly(h, input, seconds, dt?)  state(h)  dash(h, dir)  guard(h, displacement, dt)  stats()  anchors()
+	Game.Test   headless hooks (contract §10):
+		boot(seed?)  add(name, { pos }?)  remove(h)  run(seconds, dt?)  events(h, kind?)  place(h, pos, vel?)  pos(h)
+		fly(h, input, seconds, dt?)  state(h)  dash(h, dir)  guard(h, displacement, dt)  stats()  anchors()
+		startMatch(turret?)  skip()  match()  offer(h)  pick(h, id)  give(h, id, n?)  ability(h, id)  aim(h, dir, assist?)
+		fire(h, dir)  shoot(origin, dir, opts?)  hit(h)  poof(h, cause?)  turret()  seat()  bot(h, policy)
+		aimer(h)  simulateMatch(names, seed, opts?)  results(h)  phase()
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -24,29 +28,33 @@ local Pigeons = require(script.Pigeons)
 local Character = require(script.Character)
 local Assets = require(script.Assets)
 local KitConfig = require(script.KitConfig)
-local Blockout = require(script.Blockout)
+local Scoring = require(script.Scoring)
+local Seat = require(script.Seat)
+local Shells = require(script.Shells)
+local Turret = require(script.Turret)
+local Draft = require(script.Draft)
+local Match = require(script.Match)
+local Bots = require(script.Bots)
 
 local Game = {}
 
+Ctx.S.Pigeons = Pigeons
+Ctx.S.Scoring = Scoring
+Ctx.S.Shells = Shells
+Ctx.S.Turret = Turret
+Ctx.S.Draft = Draft
+Ctx.S.Match = Match
+Ctx.S.Bots = Bots
+
 local started = false
+local matchErrors = 0
 
 -- world ------------------------------------------------------------------------------------------------------
-local function buildWorld(): Instance
+local function buildWorld(meshes: boolean): Instance
 	local server = ServerScriptService:FindFirstChild("Server")
 	local mod = server and server:FindFirstChild("World")
-	local world: Instance? = nil
-	if mod and mod:IsA("ModuleScript") then
-		local ok, res = pcall(function()
-			return (require(mod) :: any).Build()
-		end)
-		if ok and typeof(res) == "Instance" then
-			world = res
-		elseif not ok then
-			warn("[Game] World.Build failed: " .. tostring(res))
-		end
-	end
-	-- fills only what is missing (the whole grey box when there is no World yet)
-	return Blockout.ensure(world)
+	assert(mod and mod:IsA("ModuleScript"), "[Game] ServerScriptService.Server.World is missing")
+	return (require(mod) :: any).Build({ meshes = meshes })
 end
 
 local function asPart(x: Instance?): BasePart?
@@ -97,14 +105,26 @@ local function resolveAnchors(world: Instance)
 	end
 end
 
--- where a pigeon belongs for its state (step 2: everyone is free = the lobby balcony)
-local function homeOf(_h: any): Vector3
-	return Ctx.anchors.lobbySpawn
-end
-
-local function placeCF(h: any): CFrame
-	local p = homeOf(h)
-	return CFrame.lookAt(p, p + Vector3.new(0, 0, -1))
+-- where a (re)spawning character belongs for its state
+local function placeCF(h: any): (CFrame, boolean)
+	local s = Pigeons.state(h)
+	local A = Ctx.anchors
+	local face = Vector3.new(0, 0, -1)
+	if s == "turret" then
+		local tower = Ctx.world and Ctx.world:FindFirstChild("Tower")
+		local cab = asPart(tower and tower:FindFirstChild("Cab"))
+		local p = if cab then cab.Position else A.pivot
+		return CFrame.new(p), true
+	elseif s == "out" or s == "spectate" then
+		return CFrame.new(A.spectate), true
+	elseif s == "nest" or s == "fly" or s == "crossed" then
+		local p = A.spawns[1] or (A.startCenter + Vector3.new(0, 6, 0))
+		if s == "fly" or s == "crossed" then
+			Pigeons.setState(h, "nest")
+		end
+		return CFrame.lookAt(p, p + face), false
+	end
+	return CFrame.lookAt(A.lobbySpawn, A.lobbySpawn + face), false
 end
 
 -- kit hooks ----------------------------------------------------------------------------------------------------
@@ -114,6 +134,7 @@ local function onJoin(h: any)
 end
 
 local function onLeave(h: any)
+	pcall(Match.leave, h)
 	Actors.remove(h)
 	Guard.forget(h)
 	Pigeons.forget(h)
@@ -121,8 +142,35 @@ end
 
 local function onCharacter(h: any, char: Model)
 	Actors.ensure(h)
-	Character.onCharacter(h, char, placeCF(h))
-	Guard.teleported(h, homeOf(h))
+	local cf, anchored = placeCF(h)
+	Character.onCharacter(h, char, cf)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = anchored
+	end
+	Guard.teleported(h, cf.Position)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.Died:Connect(function()
+			if Pigeons.alive(h) then
+				Pigeons.poof(h, "reset")
+			end
+		end)
+	end
+end
+
+local function onRoundStart(list: { any })
+	matchErrors = 0
+	Match.begin(list)
+end
+
+local function onEnter(h: any, late: boolean)
+	Match.join(h, late)
+end
+
+local function onRoundEnd(_ranking: any, _reason: string)
+	Match.clear()
+	Scoring.clear()
 end
 
 -- tick -----------------------------------------------------------------------------------------------------------
@@ -131,13 +179,45 @@ local function guarded(name: string, fn: () -> ())
 	if not ok then
 		Ctx.stats.errors += 1
 		warn("[Game] " .. name .. ": " .. tostring(err))
+		if Ctx.M.active and not Ctx.M.ended then
+			matchErrors += 1
+			if matchErrors >= Config.Match.MaxErrors then
+				pcall(Match.finish, "error")
+			end
+		end
 	end
 end
 
 function Game.tick(dt: number)
+	local now = Ctx.now()
+	guarded("Bots", function()
+		Bots.step(dt)
+	end)
 	guarded("Guard", function()
 		Guard.step(dt)
 	end)
+	local kp = workspace:GetAttribute("KitPhase")
+	if kp == "Lobby" or kp == "Countdown" then
+		guarded("Seat", function()
+			Seat.update(Kit.Handles.all())
+		end)
+	end
+	guarded("Match", function()
+		Match.step(now)
+	end)
+	guarded("Turret", function()
+		Turret.step(now)
+	end)
+	guarded("Shells", function()
+		Shells.step(now)
+	end)
+	guarded("Pigeons", function()
+		Pigeons.step(now)
+	end)
+end
+
+local function remoteResult(ok: boolean, why: string?): string
+	return if ok then "ok" else (why or "no")
 end
 
 function Game.Start(opts: { manual: boolean?, seed: number? }?)
@@ -149,14 +229,46 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Ctx.manual = o.manual == true
 	Ctx.rng = Random.new(o.seed or os.time())
 	Character.registerGroups()
-	resolveAnchors(buildWorld())
+	resolveAnchors(buildWorld(not Ctx.manual))
 	Character.buildStarter()
-	Guard.home = homeOf
-	local hooks = { onJoin = onJoin, onLeave = onLeave, onCharacter = onCharacter }
-	local cfg = KitConfig.build(hooks)
+	Guard.home = function(h: any): Vector3
+		local cf = placeCF(h)
+		return cf.Position
+	end
+	Guard.boxOf = function(h: any): (Vector3, Vector3)
+		if Pigeons.state(h) == "free" then
+			return Config.Field.FreeMin, Config.Field.FreeMax
+		end
+		return Config.Field.Min, Config.Field.Max
+	end
+	local hooks = {
+		onJoin = onJoin,
+		onLeave = onLeave,
+		onCharacter = onCharacter,
+		onRoundStart = onRoundStart,
+		onEnter = onEnter,
+		onRoundEnd = onRoundEnd,
+	}
+	local cfg = KitConfig.build(hooks, { won = function(h: any)
+		return Scoring.won(h)
+	end })
 	Kit.Net.on("Dash", function(h: any, dir: Vector3): any
-		local ok, why = Pigeons.dash(h, dir)
-		return if ok then "ok" else why
+		return remoteResult(Pigeons.dash(h, dir))
+	end)
+	Kit.Net.on("TurretAim", function(h: any, dir: Vector3, assist: boolean): any
+		return remoteResult(Turret.aim(h, dir, assist))
+	end)
+	Kit.Net.on("TurretFire", function(h: any, dir: Vector3): any
+		return remoteResult(Turret.fire(h, dir))
+	end)
+	Kit.Net.on("TurretAbility", function(h: any, id: string): any
+		return remoteResult(Turret.ability(h, id))
+	end)
+	Kit.Net.on("PigeonAbility", function(h: any, id: string): any
+		return remoteResult(Pigeons.ability(h, id))
+	end)
+	Kit.Net.on("DraftPick", function(h: any, id: string): any
+		return remoteResult(Draft.pick(h, id))
 	end)
 	if Ctx.manual then
 		Kit.Test.start(cfg)
@@ -172,6 +284,7 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 		Assets.Start()
 		RunService.Heartbeat:Connect(Game.tick)
 	end
+	Turret.reset()
 end
 
 -- test hooks (contract §10) ---------------------------------------------------------------------------------------
@@ -183,11 +296,17 @@ function T.boot(seed: number?)
 		Game.Start({ manual = true, seed = seed })
 	end
 	Kit.Test.reset()
+	Match.clear()
 	Actors.reset()
 	Guard.reset()
 	Pigeons.reset()
+	Seat.reset()
+	Shells.clear()
+	Turret.reset()
+	Bots.reset(seed)
 	Ctx.resetStats()
 	Ctx.rng = Random.new(seed or 3)
+	matchErrors = 0
 end
 
 function T.add(name: string, opts: { pos: Vector3? }?): any
@@ -218,8 +337,7 @@ end
 
 function T.events(h: any, kind: string?): { any }
 	local out = {}
-	for _, e in Kit.Test.outbox(h, "GameEvent") do
-		local p = e.payload or e
+	for _, p in Kit.Test.outbox(h, "GameEvent") do
 		if kind == nil or p[1] == kind then
 			table.insert(out, p)
 		end
@@ -235,7 +353,6 @@ function T.pos(h: any): Vector3?
 	return Actors.pos(h)
 end
 
--- fly a fake with the real Flight rules (free zone, free bounds); returns the body
 function T.fly(h: any, input: Flight.Input, seconds: number, dt: number?): Flight.Body
 	local a = Actors.ensure(h)
 	local step = dt or 1 / 30
@@ -256,16 +373,30 @@ end
 
 function T.state(h: any): { [string]: any }
 	local d = Pigeons.dashInfo(h)
+	local r = Pigeons.rec(h)
 	return {
 		state = Pigeons.state(h),
 		role = h.attrs.Role,
+		shields = r.shields,
+		invulnUntil = r.invulnUntil,
+		secondChances = r.secondChances,
+		crossedRound = r.crossedRound,
+		stacks = Draft.stacks(h),
 		dash = { charges = d.charges, nextAt = d.nextAt, max = d.max, cooldown = d.cooldown },
-		score = Kit.Score.get and Kit.Score.get(h) or 0,
+		score = Kit.Score.get(h),
 	}
 end
 
 function T.dash(h: any, dir: Vector3): (boolean, string?)
 	local ok, res = Kit.Test.remote(h, "Dash", dir)
+	if not ok then
+		return false, res
+	end
+	return res == "ok", if res == "ok" then nil else res
+end
+
+local function viaRemote(h: any, name: string, ...: any): (boolean, string?)
+	local ok, res = Kit.Test.remote(h, name, ...)
 	if not ok then
 		return false, res
 	end
@@ -282,6 +413,150 @@ end
 
 function T.anchors(): { [string]: any }
 	return Ctx.anchors
+end
+
+function T.phase(): string
+	return tostring(workspace:GetAttribute("KitPhase"))
+end
+
+function T.startMatch(turret: any?): boolean
+	if turret then
+		Seat.force(turret)
+	end
+	local ok = Kit.Test.toPhase("Playing", 120)
+	return ok and Ctx.M.active and not Ctx.M.ended
+end
+
+function T.skip(): string
+	return Match.skip()
+end
+
+function T.match(): { [string]: any }
+	return Match.info()
+end
+
+function T.offer(h: any): { string }
+	return Draft.offer(h)
+end
+
+function T.pick(h: any, id: string): (boolean, string?)
+	return viaRemote(h, "DraftPick", id)
+end
+
+function T.give(h: any, id: string, n: number?)
+	Draft.give(h, id, n)
+end
+
+function T.ability(h: any, id: string): (boolean, string?)
+	if id == "Barrage" then
+		return viaRemote(h, "TurretAbility", id)
+	end
+	return viaRemote(h, "PigeonAbility", id)
+end
+
+function T.aim(h: any, dir: Vector3, assist: boolean?): boolean
+	return (viaRemote(h, "TurretAim", dir, assist == true))
+end
+
+function T.fire(h: any, dir: Vector3): (boolean, string?)
+	return viaRemote(h, "TurretFire", dir)
+end
+
+function T.shoot(origin: Vector3, dir: Vector3, opts: { [string]: any }?): number
+	local o = opts or {}
+	return Shells.spawn(origin, dir, { speed = o.speed or Config.Shell.Speed, r = o.r or Config.Shell.Radius, splash = o.splash, volley = o.volley })
+end
+
+function T.hit(h: any): string?
+	return Pigeons.hit(h, nil)
+end
+
+function T.poof(h: any, cause: string?)
+	Pigeons.poof(h, cause or "shot")
+end
+
+function T.turret(): { [string]: any }
+	local t = Ctx.M.turret
+	return {
+		player = if t then t.id else nil,
+		readyAt = Turret.readyAt(),
+		derived = Turret.derived(),
+		splatUntil = workspace:GetAttribute("TurretSplatUntil") or 0,
+		stormUntil = workspace:GetAttribute("StormUntil") or 0,
+		stats = Turret.stats(),
+	}
+end
+
+function T.seat(): number?
+	local h = Seat.pick(Kit.Handles.all())
+	return if h then h.id else nil
+end
+
+function T.bot(h: any, policy: string)
+	Bots.set(h, policy)
+end
+
+function T.results(h: any): any
+	return Kit.Test.results(h)
+end
+
+-- a whole match with bots: { reason, rounds, seconds, side, pigeons = { [name] = { score, crossed, outRound } }, turret }
+function T.simulateMatch(names: { string }, seed: number, opts: { [string]: any }?): { [string]: any }
+	local o = opts or {}
+	T.boot(seed)
+	local hs = {}
+	for _, n in names do
+		table.insert(hs, T.add(n))
+	end
+	local turretH = hs[1]
+	for i, h in hs do
+		if i == 1 then
+			if o.turret ~= "none" then
+				Bots.set(h, "aimer")
+			end
+		else
+			Bots.set(h, o.policy or "route")
+		end
+	end
+	local t0 = Ctx.now()
+	local ok = T.startMatch(turretH)
+	local dt = o.dt or 0.25
+	local maxS = o.maxSeconds or 700
+	local seconds = 0
+	local reason: string? = nil
+	local rounds = 0
+	local scores = {}
+	while ok and seconds < maxS do
+		T.run(dt, dt)
+		seconds += dt
+		if Ctx.M.round > rounds then
+			rounds = Ctx.M.round
+		end
+		if Ctx.M.ended and not reason then
+			reason = Ctx.M.ended
+			for _, h in hs do
+				scores[h.id] = { score = Kit.Score.get(h), crossed = Pigeons.rec(h).crossedRound, outRound = Pigeons.rec(h).outRound }
+			end
+		end
+		if reason and workspace:GetAttribute("KitPhase") == "Results" then
+			break
+		end
+	end
+	local res = Scoring.result() or {}
+	local out = {
+		reason = reason or "timeout",
+		rounds = rounds,
+		seconds = Ctx.now() - t0,
+		side = res.side,
+		pigeons = {},
+		turret = Turret.stats(),
+	}
+	for i, h in hs do
+		if i > 1 then
+			out.pigeons[h.name] = scores[h.id] or { score = 0, crossed = 0 }
+		end
+	end
+	return out
 end
 
 return Game

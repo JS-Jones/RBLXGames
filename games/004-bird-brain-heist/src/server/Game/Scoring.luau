@@ -48,12 +48,10 @@ function Scoring.endLines(reason: string, ctx: { turret: any?, pigeons: { any },
 	local P = Ctx.S.Pigeons
 	local turret = ctx.turret
 	local side = "none"
-	if reason == "survived" then
+	if reason == "survived" or reason == "turretLeft" then
 		side = "pigeons"
 	elseif reason == "wipe" then
 		side = "turret"
-	elseif reason == "turretLeft" then
-		side = "pigeons"
 	end
 	for _, h in ctx.pigeons do
 		if not h.present then

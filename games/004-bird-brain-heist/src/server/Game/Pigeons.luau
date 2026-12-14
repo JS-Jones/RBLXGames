@@ -309,7 +309,7 @@ function Pigeons.poof(h: any, cause: string)
 	end
 end
 
-function Pigeons.hit(h: any, info: { volley: number? }?): string?
+function Pigeons.hit(h: any, _info: { volley: number? }?): string?
 	local now = Ctx.now()
 	if not Pigeons.hittable(h, now) then
 		return nil
