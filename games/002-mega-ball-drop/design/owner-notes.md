@@ -325,3 +325,7 @@ Is there any change we can change the ball pit and what the player carries to ma
 ## Owner request, 2026-12-14 (verbatim)
 "lets also decrease the threshold for level 4 and level 5 stenght some more, i want them to get through these levels quickly for the tutorial"
 → Config.Training.XpEarly: level 3→4 takes 25 XP (was 45, originally 70) and 4→5 takes 30 (was 60, originally 98). Level 1→5 is now 119 XP (from 232 originally).
+
+## Owner bug, 2026-12-14 (verbatim)
+"the moon seems to be jumping around a lot when i climb the stairs. this is especially true between floors 8 and 9."
+→ Cause: the sky keys interpolated ClockTime from 23.5 (floor 8) to 0 (floor 9), which ran backwards through a whole day over about 24 studs of climbing, so Roblox's built-in sun and moon swept across the sky. Fix: the clock keys never go backwards (24, then a one-step switch to 36 = noon for heaven at Y 252; applySky wraps % 24), and Roblox's sky moon is hidden (Sky.MoonAngularSize = 0). The fixed client Moon part is the only moon.

@@ -214,9 +214,13 @@ Theme.SkyKeys = {
 	{ Y = 180, Clock = 16.8, Bright = 1.87, Amb = rgb(95, 100, 140), Out = rgb(125, 135, 180), Dens = 0.05, Haze = 0.2, AtmColor = rgb(110, 140, 230), Decay = rgb(60, 80, 180), Tint = rgb(220, 230, 255), Sat = -0.02, Stars = 500, Bloom = 0.45 },
 	{ Y = 196, Clock = 18.3, Bright = 1.27, Amb = rgb(90, 90, 150), Out = rgb(105, 105, 170), Dens = 0.02, Haze = 0, AtmColor = rgb(70, 70, 160), Decay = rgb(40, 40, 110), Tint = rgb(215, 215, 255), Sat = -0.02, Stars = 2500, Bloom = 0.55 },
 	{ Y = 212, Clock = 23.5, Bright = 0.85, Amb = rgb(115, 115, 165), Out = rgb(130, 130, 190), Dens = 0, Haze = 0, AtmColor = rgb(40, 40, 90), Decay = rgb(20, 20, 60), Tint = rgb(225, 225, 255), Sat = 0.03, Stars = 5000, Bloom = 0.65 },
-	{ Y = 236, Clock = 0, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
-	{ Y = 246, Clock = 0, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
-	{ Y = 260, Clock = 12, Bright = 3, Amb = rgb(255, 230, 185), Out = rgb(255, 225, 180), Dens = 0.25, Haze = 1.6, AtmColor = rgb(255, 238, 205), Decay = rgb(255, 200, 140), Tint = rgb(255, 242, 215), Sat = 0.12, Stars = 0, Bloom = 1 },
+	{ Y = 236, Clock = 24, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
+	{ Y = 246, Clock = 24, Bright = 0.7, Amb = rgb(125, 95, 175), Out = rgb(150, 110, 205), Dens = 0, Haze = 0, AtmColor = rgb(50, 20, 90), Decay = rgb(30, 10, 60), Tint = rgb(235, 215, 255), Sat = 0.22, Stars = 5000, Bloom = 0.85 },
+	-- the clock jumps from midnight (24) to noon (36 = 12) in ONE step here, so Roblox's sun and moon never sweep across
+	-- the sky while you climb (owner 2026-12-14: "the moon seems to be jumping around ... between floors 8 and 9")
+	{ Y = 251.9, Clock = 24, Bright = 1.4, Amb = rgb(190, 160, 180), Out = rgb(200, 165, 190), Dens = 0.1, Haze = 0.6, AtmColor = rgb(150, 120, 150), Decay = rgb(140, 100, 100), Tint = rgb(245, 228, 235), Sat = 0.17, Stars = 2500, Bloom = 0.92 },
+	{ Y = 252, Clock = 36, Bright = 1.4, Amb = rgb(190, 160, 180), Out = rgb(200, 165, 190), Dens = 0.1, Haze = 0.6, AtmColor = rgb(150, 120, 150), Decay = rgb(140, 100, 100), Tint = rgb(245, 228, 235), Sat = 0.17, Stars = 2500, Bloom = 0.92 },
+	{ Y = 260, Clock = 36, Bright = 3, Amb = rgb(255, 230, 185), Out = rgb(255, 225, 180), Dens = 0.25, Haze = 1.6, AtmColor = rgb(255, 238, 205), Decay = rgb(255, 200, 140), Tint = rgb(255, 242, 215), Sat = 0.12, Stars = 0, Bloom = 1 },
 }
 
 -- Client environment beats (ui-engineer, Client/Environment). ShowFrom/HideAbove are camera Y.

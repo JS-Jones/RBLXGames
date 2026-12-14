@@ -67,6 +67,10 @@ local function findEffects()
 		s = ns
 	end
 	sky = s
+	if s then
+		-- owner 2026-12-14: our own Moon part is THE moon; Roblox's sky moon moved with the clock as you climbed
+		s.MoonAngularSize = 0
+	end
 end
 
 local function lerp(a: number, b: number, t: number): number
@@ -93,7 +97,7 @@ local function applySky(y: number)
 			end
 		end
 	end
-	Lighting.ClockTime = lerp(lo.Clock, hi.Clock, t)
+	Lighting.ClockTime = lerp(lo.Clock, hi.Clock, t) % 24 -- keys may run past 24 so the clock never sweeps backwards
 	Lighting.Brightness = lerp(lo.Bright, hi.Bright, t)
 	Lighting.Ambient = lo.Amb:Lerp(hi.Amb, t)
 	Lighting.OutdoorAmbient = lo.Out:Lerp(hi.Out, t)
