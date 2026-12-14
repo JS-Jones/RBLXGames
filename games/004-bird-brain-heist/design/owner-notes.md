@@ -16,6 +16,7 @@
 - All gates (A, B, C) waived: the studio makes every call itself; escalate only true owner-only blockers. (2026-12-13)
 - Small scope, core loop fun first, readable at a glance. (2026-12-13)
 - Good-looking models matter (mesh pipeline from game 003 works; part-built fallback). (2026-12-13)
+- Default pigeon has NO mind-control helmet; the helmet becomes a later hat/skin cosmetic. (2026-12-14)
 - Production RESTARTED on the v3 redesign (design/redesign-v3.md). Show the owner the pigeon and turret models when done. (2026-12-14)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -62,3 +63,6 @@ What it means: turret base stays 1 shot / 2 s for any server size; card strength
 
 ### 2026-12-14, chat
 > Restart production on the project and show me the pigeon and turret once you are done with it
+
+### 2026-12-14, chat
+> You can get rid of the mind control hat. Save that for skins or hats later on
