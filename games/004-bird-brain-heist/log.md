@@ -9,3 +9,4 @@
 - 2026-12-14 15:39Z Owner redesign v3 + restart (2026-12-14).
 - 2026-12-14 15:54Z v3 contract; owner approved pigeon, turret redesign requested; 4A started.
 - 2026-12-14 16:01Z Owner approved turret; 4A agents started (engineer, world, UI).
+- 2026-12-14 16:16Z Engineer steps 1-2 green (Saved v10); world-builder world + model builders (d0eab98).

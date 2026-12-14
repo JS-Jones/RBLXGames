@@ -5,10 +5,10 @@
 	Character.registerGroups()   Pigeons (no pigeon-pigeon), Solid (world), Look (collides with nothing)
 	Character.buildStarter()     StarterPlayer.StarterCharacter: HumanoidRootPart (2.6 cube, invisible, friction 0)
 	                             + Humanoid (no limbs, RequiresNeck false, BreakJointsOnDeath false, JumpPower 0)
-	Character.look(): Model      "Look": the mesh clone (ReplicatedStorage.Assets.Pigeon), else
-	                             Shared.Models.Pigeon.fallback(skin) when the world-builder ships it, else a
-	                             primitive pigeon. Nodes Body / Head / WingL / WingR / Tail; joints are Motor6Ds named
-	                             by node (Body: root -> Body; the rest Body -> node) so View can pose them via .Transform
+	Character.look(): Model      "Look" = Shared.Models.Pigeon.build (mesh when Status_Pigeon is "mesh", else its
+	                             part fallback; a primitive pigeon if Models is missing). Nodes Body / Head / WingL /
+	                             WingR / Tail; joints are Motor6Ds inside Body named by node (Models.Pigeon.pose works
+	                             on the Look), plus Motor6D "RootJoint" (root -> Body) inside Body
 	Character.dress(char)        replace the Look        Character.redressAll()   after Status_Pigeon flips
 	Character.onCharacter(h, char, place: (h) -> CFrame)   rig settings, groups, Look, place, network owner
 ]]
@@ -140,41 +140,35 @@ local function primitive(): Model
 	return m
 end
 
-local function fallback(): Model
-	local models = ReplicatedStorage.Shared:FindFirstChild("Models")
-	local mod = models and models:FindFirstChild("Pigeon")
+local function models(): any
+	local m = ReplicatedStorage.Shared:FindFirstChild("Models")
+	local mod = m and m:FindFirstChild("Pigeon")
 	if mod and mod:IsA("ModuleScript") then
-		local ok, res = pcall(function()
-			return (require(mod) :: any).fallback(Theme.Pigeon.DefaultSkin)
-		end)
-		if ok and typeof(res) == "Instance" and res:IsA("Model") and res:FindFirstChild("Body") then
+		local ok, res = pcall(require, mod)
+		if ok then
 			return res
 		end
 	end
-	return primitive()
+	return nil
 end
 
 function Character.look(): Model
-	local src = Assets.folder():FindFirstChild("Pigeon")
-	local m: Model
-	if src and src:IsA("Model") and Assets.status("Pigeon") == "mesh" then
-		m = src:Clone()
-		local skin = Theme.Pigeon.Skins[Theme.Pigeon.DefaultSkin]
-		for _, d in m:GetChildren() do
-			if d:IsA("MeshPart") and skin then
-				d.Color = skin
-			end
+	local P = models()
+	local m: Model? = nil
+	if P then
+		local ok, res = pcall(P.build, { skin = Theme.Pigeon.DefaultSkin, mesh = Assets.status("Pigeon") == "mesh", anchored = false })
+		if ok and typeof(res) == "Instance" and res:IsA("Model") and res:FindFirstChild("Body") then
+			m = res
 		end
-	else
-		m = fallback()
 	end
-	m.Name = "Look"
-	for _, d in m:GetDescendants() do
+	local look = m or primitive()
+	look.Name = "Look"
+	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
 			style(d)
 		end
 	end
-	return m
+	return look
 end
 
 local function motor(name: string, p0: BasePart, p1: BasePart, pivotModel: CFrame, p0Model: CFrame, p1Model: CFrame): Motor6D
@@ -205,12 +199,14 @@ function Character.dress(char: Model)
 	end
 	-- model space -> rig: the Look's feet sit LookDrop below the root centre
 	local bodyModel = body.CFrame
+	m:PivotTo(CFrame.new())
+	bodyModel = body.CFrame
 	local rootModel = CFrame.new(0, Config.Flight.LookDrop, 0) -- the root centre in model space
-	motor("Body", root, body, rootModel, rootModel, bodyModel)
+	motor("Body", root, body, rootModel, rootModel, bodyModel).Name = "RootJoint"
 	for node, pivot in Character.Joints do
 		local p = m:FindFirstChild(node)
-		if p and p:IsA("BasePart") then
-			motor(node, body, p, CFrame.new(pivot), bodyModel, p.CFrame)
+		if p and p:IsA("BasePart") and not body:FindFirstChild(node) then
+			motor(node, body, p, CFrame.new(pivot), bodyModel, p.CFrame).Parent = body
 		end
 	end
 	m:PivotTo(root.CFrame * rootModel:Inverse())

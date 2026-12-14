@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-14T16:01Z",
+  "updated": "2026-12-14T16:16Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Owner approved pigeon + military turret meshes; sunny restyle done. 4A running: engineer (kit K1/K2 + flyable build), world-builder (world + model builders), ui-engineer (HUD + draft UI).",
-  "next": "Integrate, check.sh, Saved upload, QA tests, then crossing loop + turret shot + draft; advisor M1 gate"
+  "now": "Flyable build + world landed (Saved v10/11; engineer tests 15/15 on real server; kitdemo 95/95). Both meshes LoadAsset-tested. UI in progress.",
+  "next": "UI lands -> integrate, check.sh, Saved, QA; then crossing loop + turret shot + draft (engineer step 3+)"
 }
