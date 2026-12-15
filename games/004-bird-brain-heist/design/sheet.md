@@ -43,6 +43,6 @@
   when waiting. **B2:** shop lobby + Robux + the B2 cards (design/cards.md: 29 pigeon / 30 turret total). **M2/Later:** Later cards, ghosts, hazards, practice course, server-size rows 5+, boards.
 - **Look:** sunny cartoon military base: bright sky, olive drab, candy red, **magenta** nest domes. Landmarks: the
   turret tower in the centre, Start and Goal nests at each end, hangars/water tower/radar dish/crates/pines
-  in 3 lanes (gaps ≥ 18, a hop ≤ 2.5 s, no cover within 40 of the tower or 30 of a nest). Field 260 x 580.
+  in 3 lanes (gaps ≥ 18, cover every 50-80 studs, a hop ≤ 2 s, no cover within 40 of the tower or 30 of a nest). Field 260 x 580.
 - **Onboarding (first 15 s):** the Hangar Deck faces the Bird Coop and the field and the turret → intro 3 lines → first Draft with
   "PICK 1 CARD. THEY STACK!" → gate drop "HOLD JUMP TO FLAP" → "DASH TO DODGE!".
