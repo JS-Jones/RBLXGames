@@ -25,7 +25,7 @@ Copied from `studio/genres/survival.md` (one player threat vs the flock, rounds,
 
 ## Difficulty and fail states
 - [x] The threat can win: wipe target 40-50 % per flock size; straight bot poofed ≥ 85 % in 3 rounds (§3)
-- [x] Scales with players without touching the turret base: small-flock shields, card odds and upgrade strength per flock size (§8)
+- [x] Scales with players without touching the turret base: catch-up shields by pigeons alive, card odds and upgrade strength per flock size (§8)
 - [x] Spawn protection, no spawn camping: nests are domes shells can't pass; 1 s push-out after the gate (§7, §10)
 - [x] AI never stuck or exploited: N/A for an AI (the threat is a player in a fixed dome); pigeons are pushed out of geometry, Y -10 = poof (§11)
 - [x] Power-ups rare and modest: Legendary 2 %, every card capped, nothing makes a pigeon immune (§8)

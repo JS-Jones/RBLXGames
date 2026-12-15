@@ -237,6 +237,8 @@ Content.Reveal = {
 	FlockLine = "%dx %s", -- %d = count, %s = card name
 	FlockNothing = "nothing new",
 	Counter = "Heads up: %s", -- %s = a Content.Counters line
+	CatchUp = "CATCH-UP: +%d SHIELDS", -- %d = bonus shields from pigeons alive (gdd §8)
+	CatchUpOne = "CATCH-UP: +1 SHIELD",
 }
 
 -- One-line counter tips shown under the Reveal when the turret picked a counter. gdd §8

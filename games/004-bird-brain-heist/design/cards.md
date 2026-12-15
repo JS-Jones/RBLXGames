@@ -4,7 +4,8 @@
 needs new objects or AI (drones, planes, disguises); ship after B2 proves stable.
 **Global rules:** every card stacks up to its cap; maxed cards leave the pool. Abilities: at most **3 distinct
 ability cards** per pigeon and **3** for the turret (button slots); a 4th ability card is not offered once you hold 3.
-"1/round" uses refill at each Countdown; "1/match" never refill. Every effect is visible to the other side
+"1/round" uses refill at each Countdown; "1/match" never refill. Catch-up bonus shields (gdd §8, by pigeons alive at each Draft) are separate from Feather
+Shield stacks and don't count toward its cap. Every effect is visible to the other side
 (icons on the Reveal, a visual on the bird or shot). Numbers below go 1:1 into `Config.Cards`.
 
 ## Pigeon cards (29)

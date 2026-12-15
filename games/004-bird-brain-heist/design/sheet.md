@@ -20,7 +20,7 @@
   shows the other side's picks so counters matter. Rarity C60/R28/E10/L2, shifting toward rare each round.
   **M1 pigeon:** Speed Feathers C, Feather Shield C, Poop Bomb C, Dash+ R, Smaller Bird R, Invisibility E, Second
   Chance L. **M1 turret:** Faster Reload C, Bigger Shells C, Faster Shot C, Splash Shot R, Radar Ping R, Double Shot
-  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Small flocks: 1 pigeon starts with 2 free shields + 4-card offers; 2-4 pigeons, 1 free shield.
+  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Catch-up (by pigeons ALIVE at each Draft): 1 alive +2 shields/round + 4-card offers; 2-4 alive +1; 5+ none.
 - **Bonus (M2):** Ghost Pigeons (poofed players splat the turret's view every 8 s, +2) and field hazards at R3
   Searchlight, R5 Wind Gusts, R7 Cover Shuffle.
 - **Threats / targets:** the turret (duel accuracy **25-33 %** at 80-160 studs vs a human-like bot aimer), the open kill zone (r 40 around the
@@ -39,7 +39,7 @@
   Arsenal 199; products Crumbs 25/99/299 (750/3,500/12,000), Bread Rain 199 (server x2 10 min), Rookie Flock 49
   (starter). Daily Deal +50 %, guardrailed can't-afford. No reroll, no match power for Robux.
 - **M1 (core):** lobby + 2-player start + turret rotation, flight + Dash, the 6-phase round, shell + poof,
-  10-round match, the 7 + 7 draft with Reveal, small-flock shields, Crumbs, results, spectate when out, free-fly
+  10-round match, the 7 + 7 draft with Reveal, catch-up shields, Crumbs, results, spectate when out, free-fly
   when waiting. **B2:** shop lobby + Robux + the B2 cards (design/cards.md: 29 pigeon / 30 turret total). **M2/Later:** Later cards, ghosts, hazards, practice course, server-size rows 5+, boards.
 - **Look:** sunny cartoon military base: bright sky, olive drab, candy red, **magenta** nest domes. Landmarks: the
   turret tower in the centre, Start and Goal nests at each end, hangars/water tower/radar dish/crates/pines

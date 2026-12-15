@@ -38,11 +38,11 @@ One Kit "round" = one **match** (10 crossings). The game runs its own round phas
 | Crossing with no cards (straight bot / route bot) | **11.3 s** / **12-15 s** median |
 | Match length | **5-7 min** (10 rounds x ~35 s + lobby/results); a wipe match ≥ 2 min median |
 | Lone pigeon (2 players) | median match reaches **round 5+**; pigeon wins 45-60 % |
-| Straight bot (never turns, never dashes) | poofed within 3 rounds ≥ 85 % (danger is real) |
+| Straight bot (never turns, never dashes) | **shield-popped or poofed** by round 3 ≥ 85 % at flock 3-4; **poofed** by round 3 ≥ 85 % at flock 6 (rev 6) |
 | Sweep (timer 0) poofs | ≤ 5 % of pigeon outs (the timer is a fence, not the threat) |
 "Duel accuracy" is per shot at an exposed pigeon. Match-wide the turret lands far fewer, because cover blocks
 shells and pigeons are exposed only ~50 % of a crossing (§10 layout). That is how 1-in-3.5 duels and a 40-50 %
-wipe rate fit together. The small-flock shields (§8) keep 2-player matches alive.
+wipe rate fit together. The catch-up shields (§8, keyed to pigeons ALIVE) keep every endgame alive.
 
 ## 4. Loops
 - **30-second loop (M1):** draft a card (10 s) → see the turret's pick → siren, gate drops → DASH out, hop cover to
@@ -152,15 +152,26 @@ stack rule, cap, its counter and a build tag (**M1** built / **B2** next build /
 - The pool only holds cards of built tags (`Cards.pool(side, milestone)`), so a Later card is never offered early.
 - Jammer Field reaches 40 studs (the brief's 15 would never touch a pigeon: the tower's open zone is r 40).
 
-**Server-size balance** (pigeon count at match start; turret base never changes):
-| Pigeons | Pigeon card odds | Turret upgrade strength | Small-flock rule |
+**Server-size balance** (card odds and upgrade strength: pigeon count at match start; turret base never changes):
+| Pigeons | Pigeon card odds | Turret upgrade strength | (catch-up: see below) |
 |---|---|---|---|
-| 1 | normal, offers **4** cards | normal | starts with **2 free Feather Shields** |
-| 2 | normal | normal | starts with **1 free Feather Shield** |
-| 3-4 | normal | normal | starts with **1 free Feather Shield** (rev 5) |
+| 1-4 | normal | normal | - |
 | 5-9 | Epic/Legendary x0.75 (rest to Common) | effect x1.25 (caps unchanged) | - |
 | 10+ | Epic/Legendary x0.5 | effect x1.5, offered **4** upgrades | - |
-The free shields count toward the Feather Shield cap (3). M1 ships the 1 / 2 / 3-4 rows; the 5+ rows are M2.
+M1 ships the 1-4 row; the 5+ rows are M2.
+**Catch-up shields (rev 6, advisor M1 gate #6; cards only):** at **every Draft** the server counts the pigeons still
+**alive** (not crossed-out, not poofed) and gives each of them per-round bonus shields for the coming round:
+| Alive at the Draft | Bonus shields per round | Offer size |
+|---|---|---|
+| 1 | **+2** | **4** cards |
+| 2 | +1 | 3 |
+| 3-4 | +1 | 3 |
+| 5+ | 0 | 3 |
+Bonus shields are separate from Feather Shield cards (gold bubble rings; the card cap of 3 is unchanged, so a round
+can have up to 5). Recomputed each Draft, so the last survivors of a big flock get the same help as a small match;
+the Reveal shows "CATCH-UP: +2 SHIELDS". Late joiners count once they join. Replaces the v3/v5 start-size rule.
+Later levers (only if sims miss the band, ≥ 16 seeds per cell): L2 rarity +1 round-step per poofed flockmate;
+L3 alive-1 bonus 2 → 1 if flock 1 wipes < 40 %.
 
 ## 9. Win, lose and Crumbs (score = Crumbs, 1:1)
 | Source | Crumbs | Feedback |
@@ -201,9 +212,9 @@ R9-R10 all three.
 - **< 2 players:** Kit `KitWaiting`; "Waiting for 1 more player..." + INVITE button. M1: the lone player free-flies
   the empty field with Dash (no threat) from the Start nest. M2: **practice course**: a dummy turret lobs soft
   shells every 2 s ("BONK!", no poof) and 6 rings show a route; "DODGES 7".
-- **2 players:** 1 turret vs 1 pigeon with the small-flock shields (§8). **20 players:** 1 vs 19 with the 10+ row.
+- **2 players:** 1 turret vs 1 pigeon with the catch-up shields (§8). **20 players:** 1 vs 19 with the 10+ row.
 - **Join mid-match:** joins the flock at the next Draft if that Draft is for round ≤ 4 (gets that round's card and
-  the small-flock rule doesn't change); later joiners spectate (M1) / fly as a Ghost (M2) and are queued for the next match.
+  catch-up counts them from that Draft); later joiners spectate (M1) / fly as a Ghost (M2) and are queued for the next match.
 - **Pigeon leaves:** counts as out (no turret pay). Last pigeon leaves → match ends `flockLeft`: turret keeps its
   pay, no wipe bonus, no win.
 - **Turret leaves, or AFK** (no aim change for 15 s while pigeons are outside a nest): match ends `turretLeft`,
@@ -321,7 +332,7 @@ Invites: Kit defaults (+10 % per friend, cap +30 %).
 | Crosshair warning | 10 studs, only when the shot is ready | readable danger |
 | Shield pop knock / invuln | 8 studs / 0.5 s | no double-tap from one Splash |
 | Rarity | 60 / 28 / 10 / 2, shift per round | Legendary feels special |
-| Small-flock shields | 1 pigeon: 2, 2 pigeons: 1, 3-4 pigeons: 1 (rev 5) | lone pigeon reaches round 5+ |
+| Catch-up shields (by ALIVE at each Draft) | 1: +2 and 4 cards, 2: +1, 3-4: +1, 5+: 0 (rev 6) | every endgame alike; monotonic wipe % |
 | Crumbs | poof 10, pop 2, multi +5, wipe +50; cross 5 x R, first +5, close call +1, splat +3, full +100; finish 10 | brief |
 
 ## 18. Saved data (beyond the kit)
