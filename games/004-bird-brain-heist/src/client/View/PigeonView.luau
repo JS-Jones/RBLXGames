@@ -50,7 +50,8 @@ local function setInvisible(look: Model, s: Map, mode: string)
 		return
 	end
 	s.invisMode = mode
-	local t = if mode == "self" then Theme.Pigeon.InvisibleTransparency elseif mode == "other" then 1 else 0
+	-- "pinged": an invisible pigeon the turret's Radar Ping reveals (red outline through cover, cards.md RadarPing)
+	local t = if mode == "self" or mode == "pinged" then Theme.Pigeon.InvisibleTransparency elseif mode == "other" then 1 else 0
 	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = t
@@ -59,7 +60,7 @@ local function setInvisible(look: Model, s: Map, mode: string)
 		end
 	end
 	local hl = s.highlight :: Highlight?
-	if mode == "self" then
+	if mode == "self" or mode == "pinged" then
 		if not hl then
 			local h = Instance.new("Highlight")
 			h.FillTransparency = 1
@@ -69,7 +70,13 @@ local function setInvisible(look: Model, s: Map, mode: string)
 			s.highlight = h
 			hl = h
 		end
-		(hl :: Highlight).Adornee = look;
+		local h = hl :: Highlight
+		h.OutlineColor = if mode == "pinged" then Theme.Colors.LaserRed else Theme.Colors.KeyCyan
+		h.OutlineTransparency = if mode == "pinged" then 0 else 0.3
+		h.FillColor = Theme.Colors.LaserRed
+		h.FillTransparency = if mode == "pinged" then 0.6 else 1
+		h.DepthMode = if mode == "pinged" then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
+		h.Adornee = look;
 		(hl :: Highlight).Parent = look
 	elseif hl then
 		hl.Parent = nil
@@ -101,6 +108,7 @@ local function step(p: Player, dt: number, now: number)
 		b.Size = Vector3.one * SH.Diameter * scale
 		b.CFrame = (root :: BasePart).CFrame
 		local hidden = (tonumber(p:GetAttribute("InvisUntil")) or 0) > now and p ~= Players.LocalPlayer
+			and s.invisMode ~= "pinged"
 		b.LocalTransparencyModifier = if hidden then 1 else 0
 	elseif s.bubble then
 		s.bubble:Destroy()
@@ -124,7 +132,16 @@ local function step(p: Player, dt: number, now: number)
 	end
 	-- invisibility
 	local invis = (tonumber(p:GetAttribute("InvisUntil")) or 0) > now
-	setInvisible(lk, s, if not invis then "none" elseif p == Players.LocalPlayer then "self" else "other")
+	local mode = if not invis then "none" elseif p == Players.LocalPlayer then "self" else "other"
+	if mode == "other" and Ctx.isTurret() then
+		-- Radar Ping: the turret sees hidden pigeons for the flash window after each ping
+		local at = tonumber(workspace:GetAttribute("RadarPingAt")) or 0
+		local flash = tonumber(Ctx.cfg("Turret.RadarFlash", 1.5)) or 1.5
+		if at > 0 and now >= at and now - at <= flash then
+			mode = "pinged"
+		end
+	end
+	setInvisible(lk, s, mode)
 	if invis and p ~= Players.LocalPlayer and os.clock() - s.lastShimmer > 1 then
 		s.lastShimmer = os.clock()
 		Fx.puff(rt.Position, Theme.Colors.KeyCyan, 1.6, 0.25)
