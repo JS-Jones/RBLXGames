@@ -139,6 +139,17 @@ function UI.Start()
 		local C = Ctx.Theme.Colors
 		Tags.Start(Ctx.KitTheme, {
 			{
+				attr = "KitPass_VIP", -- Config.Robux pass key "VIP" (the kit default chip reads KitPass_Vip)
+				order = 2,
+				bg = C.LoafGold,
+				text = function(v: any): string?
+					return if v == true then "VIP" else nil
+				end,
+				color = function(): Color3
+					return C.Ink
+				end,
+			},
+			{
 				attr = "Role",
 				order = 1,
 				bg = C.LaserRed,

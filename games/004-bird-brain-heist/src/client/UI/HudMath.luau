@@ -225,6 +225,9 @@ local POINT_KEYS: { [string]: string } = {
 	splat = "Splat",
 	fullFlight = "FullFlight",
 	finish = "Finished",
+	turretFled = "TurretFled",
+	showOff = "ShowOff",
+	bounty = "BountyStar",
 }
 
 function HudMath.pointsText(Content: any, key: string?, n: number): string
