@@ -264,6 +264,21 @@ local function speedLines()
 	end
 end
 
+-- Models.Cosmetics (world-builder): equipped Dash trails and poof debris; nil when missing
+local cosMod: any = nil
+local function cosmetics(): any
+	if cosMod == nil then
+		cosMod = false
+		local ok, M = pcall(function()
+			return require(Ctx.Shared:WaitForChild("Models", 2) :: any)
+		end)
+		if ok and type(M) == "table" and type(M.Cosmetics) == "table" then
+			cosMod = M.Cosmetics
+		end
+	end
+	return if cosMod then cosMod else nil
+end
+
 function Fx.dash(character: Model?, isLocal: boolean)
 	if not character then
 		return
@@ -283,6 +298,35 @@ function Fx.dash(character: Model?, isLocal: boolean)
 			if t and t:IsA("Trail") then
 				table.insert(glides, t)
 			end
+		end
+	end
+	-- an equipped Dash trail (player attr Trail, Models.Cosmetics) replaces the default KeyCyan streak
+	local owner = Players:GetPlayerFromCharacter(character)
+	local trailKey = owner and owner:GetAttribute("Trail")
+	local Cos = cosmetics()
+	if look and Cos and type(trailKey) == "string" and trailKey ~= "" and trailKey ~= "FeatherStreak" then
+		local ok, trails = pcall(Cos.trail, look, trailKey, true)
+		if ok and type(trails) == "table" and #trails > 0 then
+			local sparkle = look:FindFirstChild("DashSparkle", true)
+			task.delay(secs, function()
+				for _, t in trails do
+					if t.Parent then
+						t.Enabled = false
+					end
+				end
+				if sparkle and sparkle:IsA("ParticleEmitter") then
+					sparkle.Enabled = false
+				end
+			end)
+			local back = -root.CFrame.LookVector
+			Fx.feathers(root.Position + back * 1.5, D.FeatherBurst, D.FeatherColors, 4, back * 1.2)
+			if isLocal then
+				speedLines()
+				Ctx.sound("Dash", { volume = 0.7 })
+			else
+				Ctx.sound("Dash", { volume = 0.5, parent = root })
+			end
+			return
 		end
 	end
 	if #glides > 0 then
@@ -409,8 +453,15 @@ function Fx.Start()
 			pos = r and r.Position
 		end
 		if typeof(pos) == "Vector3" then
-			local me = playerById(d.id) == Players.LocalPlayer
+			local who = playerById(d.id)
+			local me = who == Players.LocalPlayer
 			Fx.poof(pos, not me)
+			-- the poofed pigeon's equipped poof (player attr Poof) adds its debris burst
+			local key = who and who:GetAttribute("Poof")
+			local Cos = cosmetics()
+			if Cos and type(key) == "string" and key ~= "" and key ~= "FeatherPoof" then
+				pcall(Cos.poof, Fx.folder(), key, pos)
+			end
 		end
 	end)
 	Ctx.on("GE:pop", function(d: Map)

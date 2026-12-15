@@ -18,7 +18,18 @@ local Fx = require(script.Parent.Fx)
 
 local SnowballView = {}
 
-type Shell = { part: BasePart, o: Vector3, d: Vector3, speed: number, lag: number, born: number, life: number }
+type Shell = {
+	part: BasePart,
+	o: Vector3,
+	d: Vector3,
+	speed: number,
+	lag: number,
+	born: number,
+	life: number,
+	skin: Model?,
+	spin: number?,
+	splat: Color3?,
+}
 
 local Theme = Ctx.Theme
 local S = Theme.Turret.Shot
@@ -71,12 +82,53 @@ local function make(r: number): BasePart
 	return b
 end
 
+-- shell skins (Models.Shells, workspace ShellSkin locked at match start): drawn around the base ball, tumbling at
+-- the skin's "Spin" deg/s; impacts puff in its "Splat" colour. Missing module / key = the plain paint shell.
+local ShellsModel: any = nil
+local function skinModel(r: number): (Model?, number, Color3?)
+	local key = workspace:GetAttribute("ShellSkin")
+	if type(key) ~= "string" or key == "" or key == "PaintShell" then
+		return nil, 0, nil
+	end
+	if ShellsModel == nil then
+		ShellsModel = false
+		local ok, M = pcall(function()
+			return require(Ctx.Shared:WaitForChild("Models", 2) :: any)
+		end)
+		if ok and type(M) == "table" and type(M.Shells) == "table" then
+			ShellsModel = M.Shells
+		end
+	end
+	if not ShellsModel then
+		return nil, 0, nil
+	end
+	local base = tonumber(ShellsModel.Radius) or 1.5
+	local ok, m = pcall(ShellsModel.build, key, { anchored = true, scale = math.max(0.2, r / base) })
+	if not (ok and typeof(m) == "Instance" and m:IsA("Model")) then
+		return nil, 0, nil
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		end
+	end
+	local splat = m:GetAttribute("Splat")
+	return m, tonumber(m:GetAttribute("Spin")) or 0, if typeof(splat) == "Color3" then splat else nil
+end
+
 local function remove(id: any)
 	local s = shells[id]
 	if s then
 		shells[id] = nil
 		count -= 1
 		s.part:Destroy()
+		if s.skin then
+			s.skin:Destroy()
+		end
 	end
 end
 
@@ -98,6 +150,15 @@ local function onSpawn(sp: any)
 	local part = make(r)
 	part.CFrame = CFrame.lookAt(o, o + d)
 	part.Parent = Fx.folder()
+	local skin, spin, splat = skinModel(r)
+	if skin then
+		part.Transparency = 1
+		local core = part:FindFirstChild("Core")
+		if core and core:IsA("BasePart") then
+			core.Transparency = 1
+		end
+		skin.Parent = Fx.folder()
+	end
 	remove(sp.id)
 	shells[sp.id or part] = {
 		part = part,
@@ -107,6 +168,9 @@ local function onSpawn(sp: any)
 		lag = math.max(0, Ctx.now() - t0),
 		born = os.clock(),
 		life = range / math.max(speed, 1),
+		skin = skin,
+		spin = spin,
+		splat = splat,
 	}
 	count += 1
 	Ctx.sound("ShellWhoosh", { volume = 0.35, parent = part })
@@ -118,13 +182,14 @@ local function onEnd(e: any)
 	end
 	local s = shells[e.id]
 	local p = if typeof(e.p) == "Vector3" then e.p elseif s then s.part.Position else nil
+	local splat: Color3? = s and s.splat
 	remove(e.id)
 	if not p then
 		return
 	end
 	local kind = e.kind
 	if kind == "wall" or kind == "expire" then
-		Fx.puff(p, S.MissPuff, S.HitPuff * 0.5, S.HitPuffTime)
+		Fx.puff(p, splat or S.MissPuff, S.HitPuff * 0.5, S.HitPuffTime)
 		Ctx.sound("Thud", { volume = 0.4 })
 	elseif kind == "dome" then
 		Fx.puff(p, Theme.Nest.Dome, S.HitPuff * 0.5, S.HitPuffTime)
@@ -132,7 +197,7 @@ local function onEnd(e: any)
 	elseif kind == "shield" then
 		Fx.puff(p, Theme.Fx.Shield.Color, S.HitPuff * 0.4, S.HitPuffTime)
 	elseif kind ~= "pigeon" then
-		Fx.puff(p, C.White, S.HitPuff * 0.3, S.HitPuffTime)
+		Fx.puff(p, splat or C.White, S.HitPuff * 0.3, S.HitPuffTime)
 	end
 end
 
@@ -173,6 +238,9 @@ function SnowballView.Start()
 			else
 				local pos = s.o + s.d * s.speed * age
 				s.part.CFrame = CFrame.lookAt(pos, pos + s.d)
+				if s.skin then
+					s.skin:PivotTo(s.part.CFrame * CFrame.Angles(math.rad((s.spin or 0) * age), 0, 0))
+				end
 				local core = s.part:FindFirstChild("Core")
 				if core and core:IsA("BasePart") then
 					core.CFrame = s.part.CFrame

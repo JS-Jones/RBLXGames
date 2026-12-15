@@ -168,6 +168,31 @@ local function step(p: Player, dt: number, now: number)
 	else
 		pose = P.Glide
 	end
+	-- cosmetic features (Models/Birds): "Blink" parts blink at their Hz; Peacock "Fan" parts fold away during a Dash
+	if s.featRef ~= lk then
+		s.featRef = lk
+		s.blinks, s.fans = {}, {}
+		for _, d in lk:GetDescendants() do
+			if d:IsA("BasePart") then
+				if tonumber(d:GetAttribute("Blink")) then
+					table.insert(s.blinks, d)
+				end
+				if d:GetAttribute("Fan") == true then
+					table.insert(s.fans, d)
+				end
+			end
+		end
+	end
+	if s.invisMode == "none" then
+		for _, b in s.blinks do
+			local hz = tonumber(b:GetAttribute("Blink")) or 1
+			b.LocalTransparencyModifier = if (os.clock() * hz) % 1 < 0.5 then 0 else 0.85
+		end
+		local folded = pose == P.Dash
+		for _, f in s.fans do
+			f.LocalTransparencyModifier = if folded then 1 else 0
+		end
+	end
 	local k = math.min(1, dt * 14)
 	local cur = s.pose
 	for _, f in FIELDS do
