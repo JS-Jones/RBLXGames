@@ -398,7 +398,8 @@ end
 function CardArt.icon(parent: Instance, id: string, props: Map?): Frame
 	local disc = Instance.new("Frame")
 	disc.Name = "Icon"
-	disc.BackgroundColor3 = C.Ink
+	local art = Theme.CardArt
+	disc.BackgroundColor3 = if type(art) == "table" and typeof(art.Disc) == "Color3" then art.Disc else C.Ink
 	disc.BorderSizePixel = 0
 	Style.round(disc)
 	local ar = Instance.new("UIAspectRatioConstraint")

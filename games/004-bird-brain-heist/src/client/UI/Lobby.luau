@@ -9,7 +9,7 @@
 	  StoreBtn  (TR) R$ STORE: opens the kit Robux panel (Offers / Passes / Crumbs); "!" while the Rookie Flock
 	            starter offer or a Daily Deal is live.
 	World: a ProximityPrompt (or an ancestor) with attribute `ShopBooth` = BirdCoop | HatRack | TrailStand | Armory |
-	SupplyDrop (or KitAction = "Shop") opens that booth; a BasePart with `ShopTouch` = booth id opens it on touch
+	SupplyDrop, or `ShopTab` = a shop kind (World/Deck), or KitAction = "Shop", opens that booth; a BasePart with `ShopTouch` = booth id opens it on touch
 	(once per visit, 6 s cooldown). SupplyDrop opens the Robux store.
 
 	Lobby.Start(Shop, Robux)   Lobby.openBooth(booth?)
@@ -64,6 +64,15 @@ local function boothOf(inst: Instance?): string?
 		local b = cur:GetAttribute("ShopBooth")
 		if type(b) == "string" and b ~= "" then
 			return b
+		end
+		-- World/Deck booths carry ShopTab (+ ShopTab2) = shop kinds: map them to the booth with those kinds
+		local tab = cur:GetAttribute("ShopTab")
+		if type(tab) == "string" and tab ~= "" then
+			for id, kinds in HudMath.BOOTHS do
+				if kinds[1] == tab then
+					return id
+				end
+			end
 		end
 		cur = cur.Parent
 	end
