@@ -33,7 +33,8 @@ One Kit "round" = one **match** (10 crossings). The game runs its own round phas
 | Metric | Band |
 |---|---|
 | **Turret wipes the flock** | **40-50 %** of matches, measured per flock size 1 / 3 / 6 / 10 pigeons (each band 35-55 %) |
-| Duel accuracy: aimer bot vs even bot, pigeon in the open at 80-160 studs | **25-33 %** of shots land (shield pop or poof) = ~1 hit per 3-4 shots |
+| Duel accuracy: **human aimer** bot vs even bot, pigeon in the open at 80-160 studs | **25-33 %** of shots land (shield pop or poof) = ~1 hit per 3-4 shots (rev 5) |
+| Sanity: **perfect aimer** (true intercept, no error) | wipe ≤ 70 % per flock size; it is stronger than any human and is NOT the tuning target (rev 5) |
 | Crossing with no cards (straight bot / route bot) | **11.3 s** / **12-15 s** median |
 | Match length | **5-7 min** (10 rounds x ~35 s + lobby/results); a wipe match ≥ 2 min median |
 | Lone pigeon (2 players) | median match reaches **round 5+**; pigeon wins 45-60 % |
@@ -80,7 +81,7 @@ from v2. Pigeon hitbox = sphere **r 2.2** (Smaller Bird scales it). `PlatformSta
 | Burst | **0.3 s** at **2.5x** current max speed (base **105** studs/s), flat (vy held at 0), in the steer direction (no stick = heading) |
 | Distance | ~**31.5** studs (vs 12.6 without dashing) |
 | Exit | eases 105 → 42 over 0.2 s (no stop) |
-| Cooldown / charges | **3.0 s** from dash start / **1** charge (Dash+ card adds) |
+| Cooldown / charges | **2.6 s** (rev 5; was 3.0) from dash start / **1** charge (Dash+ card adds) |
 | Feel (all on the dasher's client instantly) | wings tuck, feather-streak Trail 0.4 s, whoosh SFX, FOV +8 for 0.3 s, camera kick 0.5 stud back, speed-line flash; others see the trail + whoosh |
 | Button | cooldown ring sweeps on the DASH button; a "ding" + flash when ready; pips for charges |
 | Server | checks charges/cooldown (0.15 s tolerance); adds 105 x 0.35 s to the Guard budget; ignored in the lobby countdown and during Countdown |
@@ -107,8 +108,8 @@ steady 15 Hz (unit vector) and a `fire` request with the aim vector; the server 
 | Value | Number |
 |---|---|
 | Fire cooldown | **2.0 s** (cooldown ring around the crosshair; "click" + ring flash when ready) |
-| Projectile | visible chunky **paint shell r 1.5** ("the shot": bright white round, LaserRed trail per style.md), **150 studs/s**, straight (no gravity), life 2.0 s (range 300) |
-| Hit test | server steps it each Heartbeat; sphere vs pigeon sphere (r 2.2) at `pos + vel * clamp(ownerLag, 0, 0.15)`, tolerance +0.5 (advice #1 fix 4); touch/gamepad turret +0.75 more |
+| Projectile | visible chunky **paint shell r 1.3** (rev 5; was 1.5) ("the shot": bright white round, LaserRed trail per style.md), **140 studs/s** (rev 5; was 150), straight (no gravity), life 2.0 s (range 300) |
+| Hit test | server steps it each Heartbeat; sphere vs pigeon sphere (r 2.2) at `pos + vel * clamp(ownerLag, 0, 0.15)`, tolerance **+0.35** (rev 5; was 0.5) (advice #1 fix 4); touch/gamepad turret +0.75 more |
 | Stops on | world geometry (cover), nest domes (pops with a puff on the magenta shell), field edge |
 | Hit | shield → "POP!" (shield bubble bursts, pigeon flung 8 studs, 0.5 s invulnerable); no shield → **POOF** (feathers, "coo!"), out for the match |
 | Miss | dust puff where it lands + soft "thud" (every shot responds) |
@@ -156,7 +157,7 @@ stack rule, cap, its counter and a build tag (**M1** built / **B2** next build /
 |---|---|---|---|
 | 1 | normal, offers **4** cards | normal | starts with **2 free Feather Shields** |
 | 2 | normal | normal | starts with **1 free Feather Shield** |
-| 3-4 | normal | normal | - |
+| 3-4 | normal | normal | starts with **1 free Feather Shield** (rev 5) |
 | 5-9 | Epic/Legendary x0.75 (rest to Common) | effect x1.25 (caps unchanged) | - |
 | 10+ | Epic/Legendary x0.5 | effect x1.5, offered **4** upgrades | - |
 The free shields count toward the Feather Shield cap (3). M1 ships the 1 / 2 / 3-4 rows; the 5+ rows are M2.
@@ -185,7 +186,7 @@ a wipe ≈ 130-160. Wins stat +1 for the turret on a wipe, for every pigeon who 
 | Start nest / Goal nest | magenta glowing hemispheres **r 22** centred (0, 0, **+260**) / (0, 0, **-260**) (style.md layout; pigeons fly toward -Z); edge-to-edge **476** studs (11.3 s straight at 42) |
 | Turret tower | (0, 0, 0), 34 tall, turret pivot / dome centre **Y 40**; **open zone r 40** around it (no cover: the kill zone) |
 | Cover | hangars (24 tall), water tower (30), radar dish, crate stacks, pines; max 30 tall; gaps ≥ 18 studs |
-| Lanes | left / centre / right lane; along each lane a cover piece every **60-100 studs** so a hop is ≤ 2.5 s in the open (~1 shot) |
+| Lanes | left / centre / right lane; along each lane a cover piece every **50-80 studs** (rev 5; was 60-100) so a hop is ≤ 2 s in the open (≤ 1 shot) |
 | Clear rings | no cover within 30 studs of a nest dome (launch and landing are in view) |
 | Lobby | Kit lobby at (0, 30, 350) behind the Start nest, facing -Z |
 Route cost: a wide lane (x ±100) adds ~12 % distance but keeps pigeons ≥ 100 studs from the muzzle (0.67 s flight).
@@ -304,8 +305,8 @@ Invites: Kit defaults (+10 % per friend, cap +30 %).
 - Abilities: server owns charges, uses, cooldowns and ranges (Poop Bomb range/LOS, Invisibility time). Draft picks
   must be one of the offered ids.
 - Bots: **straight bot**, **route bot** (follows a lane, hops cover, no dashes), **even bot** (route + turns/dashes on
-  a shot fired within 120 studs with 50 % chance, 0.25 s reaction), **aimer bot** (turret: 150 ms reaction, 80 % lead
-  accuracy, ±1.5° noise, prefers the nearest exposed pigeon). Band sims: 10 seeds per flock size 1 / 3 / 6 / 10.
+  a shot fired within 120 studs with 50 % chance, 0.25 s reaction), **human aimer** (rev 5, the tuning bot: 0.3 s reaction, re-target delay 0.4 s, lead factor uniform
+  70-115 %, ±2.5° aim noise; touch variant ±4°, 0.4 s), **perfect aimer** (true intercept, sanity bound only). Band sims: 10 seeds per flock size 1 / 3 / 6 / 10.
 
 ## 17. Balance table (QA tunes these)
 | Value | Number | Why |
@@ -314,13 +315,13 @@ Invites: Kit defaults (+10 % per friend, cap +30 %).
 | Sweep alarm | 10 s left | no camping |
 | Field nest-to-nest | 476 studs edge to edge | 11.3 s straight, 12-15 s real |
 | Flight max / climb / sink | 42 / +30 / -16 | kept from v2 |
-| Dash | 0.3 s x 2.5, 3.0 s cooldown, 1 charge | dodge every other shot, not every shot |
-| Turret cooldown / shell speed / radius | 2.0 s / 150 / 1.5 (+0.5 tol) | duel 25-33 % at 80-160 studs |
+| Dash | 0.3 s x 2.5, 2.6 s cooldown, 1 charge (rev 5) | dodge every other shot, not every shot |
+| Turret cooldown / shell speed / radius | 2.0 s (fixed) / 140 / 1.3 (+0.35 tol) (rev 5) | duel 25-33 % at 80-160 studs |
 | Pigeon hitbox | r 2.2 | kept |
 | Crosshair warning | 10 studs, only when the shot is ready | readable danger |
 | Shield pop knock / invuln | 8 studs / 0.5 s | no double-tap from one Splash |
 | Rarity | 60 / 28 / 10 / 2, shift per round | Legendary feels special |
-| Small-flock shields | 1 pigeon: 2, 2 pigeons: 1 | lone pigeon reaches round 5+ |
+| Small-flock shields | 1 pigeon: 2, 2 pigeons: 1, 3-4 pigeons: 1 (rev 5) | lone pigeon reaches round 5+ |
 | Crumbs | poof 10, pop 2, multi +5, wipe +50; cross 5 x R, first +5, close call +1, splat +3, full +100; finish 10 | brief |
 
 ## 18. Saved data (beyond the kit)

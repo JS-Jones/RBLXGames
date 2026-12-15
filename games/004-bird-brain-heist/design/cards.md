@@ -43,15 +43,15 @@ ability cards** per pigeon and **3** for the turret (button slots); a 4th abilit
 ## Turret upgrades (30)
 | Id | Upgrade | Rarity | Effect | Stack (cap) | Counter | Build |
 |---|---|---|---|---|---|---|
-| FasterReload | Faster Reload | C | -0.2 s reload | (0.8 s) | cover | M1 |
-| BiggerShells | Bigger Shells | C | +25 % shot radius (1.5 → 1.875) | +0.375 (3.0) | Smaller Bird, Blink | M1 |
-| FasterShot | Faster Shot | C | +20 % shot speed (150 → 180) | +30 (270) | cover, Bullet Time | M1 |
+| FasterReload | Faster Reload | C | -0.2 s reload | (1.0 s; rev 5, was 0.8) | cover | M1 |
+| BiggerShells | Bigger Shells | C | +0.3 shot radius (1.3 → 1.6) | +0.3 (2.5; rev 5) | Smaller Bird, Blink | M1 |
+| FasterShot | Faster Shot | C | +25 studs/s shot speed (140 → 165) | +25 (240; rev 5) | cover, Bullet Time | M1 |
 | Scope | Scope | C | zoom FOV 40 → 32, aim slowdown on zoom | -8 (24) | Quiet Wings | B2 |
 | ShieldBreaker | Shield Breaker | C | a shield pop also slows that pigeon 30 % for 1.5 s | +0.5 s (3 s) | Boing!, Bodyguard | B2 |
 | OpeningSalvo | Opening Salvo | C | at the gate drop your reload is ready, the next 2 reloads are 50 % faster | +1 shot (4) | Head Start, wait in cover | B2 |
 | TracerRounds | Tracer Rounds | C | every shot leaves a 2 s path line (see your misses) | - (1) | Hover, juke | B2 |
 | Bounty | Bounty | C | the pigeon with the most crossings wears a gold star; poofing it = +10 Crumbs | +5 (20) | Nest Egg, a shield | B2 |
-| SplashShot | Splash Shot | R | impact burst r 5 | +1.5 (9.5) | spread out | M1 |
+| SplashShot | Splash Shot | R | impact burst r 4 (rev 5) | +1.5 (8.5) | spread out | M1 |
 | RadarPing | Radar Ping | R | every 6 s hidden pigeons (invisible, smoked, see-through, disguised) get a red outline 1.5 s | -1.5 s (3 s) | time abilities after the PING | M1 |
 | Piercing | Piercing Shot | R | a shot continues through its first pigeon | +1 pigeon (3) | don't line up | B2 |
 | Ricochet | Ricochet | R | a shot bounces once off cover (mirror angle, -20 % speed) | +1 bounce (2) | keep moving behind cover | B2 |
@@ -59,7 +59,7 @@ ability cards** per pigeon and **3** for the turret (button slots); a 4th abilit
 | CamoBarrel | Camo Barrel | R | the pigeons' crosshair warning radius -3 studs | (4 studs) | Lucky Feather, dodge on timing | B2 |
 | WindCannon | Wind Cannon | R | shots push pigeons they pass within 6 studs 15 studs sideways (no hit) | +5 studs push (25) | Hover, Dash back | B2 |
 | SpotterDrone | Spotter Drone | R | a drone circles the field at Y 60; pigeons within 25 studs of it glow 2 s | +10 studs (45) | fly low | Later |
-| DoubleShot | Double Shot | E | 2 shots in a V (6° apart) | +1 shot (4) | dodge wide | M1 |
+| DoubleShot | Double Shot | E | 2 shots in a V (8° apart; rev 5) | +1 shot (4) | dodge wide | M1 |
 | Homing | Homing | E | shots curve 25°/s toward the nearest pigeon in a 30° cone | +10°/s (55) | Dash late, Blink | B2 |
 | NetShot | Net Shot | E | every 3rd shot is a net (r 4): netted pigeon drops at -10 studs/s for 1.5 s | +0.5 s (2.5) | Dash+ (dash out) | B2 |
 | FlakBurst | Flak Burst | E | shots burst r 8 after 1.2 s of flight (catches far and high birds) | r +2 (12) | fly close/low | B2 |

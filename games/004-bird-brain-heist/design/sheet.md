@@ -10,20 +10,20 @@
   poofed. Pigeons win if anyone crosses round 10; turret wins on a wipe. No Kit lives: 1 hit = out (shields absorb).
 - **Flight (kept):** hold Jump climb **+30** (press pops vy to +18), release glide **-16**, horizontal **42** studs/s,
   10 drift, ceiling Y 110, hitbox r 2.2. **Base DASH:** 0.3 s at 2.5x (**105** studs/s, ~31 studs), flat, steer
-  direction, **3.0 s** cooldown, 1 charge; trail + whoosh + FOV kick + ring on the button. Shift / double-tap (PC),
+  direction, **2.6 s** cooldown, 1 charge; trail + whoosh + FOV kick + ring on the button. Shift / double-tap (PC),
   DASH button (mobile), RB (pad).
-- **Turret (base never scales):** centre tower (0,0,0), pivot y 40; Start nest z +260, Goal nest z -260. **1 shot / 2.0 s**, visible shell **r 1.5 at
-  150 studs/s**, straight, range 300; stops on cover and nest domes. Mouse aim + click; phone drag-aim + tap-to-shoot
+- **Turret (base never scales):** centre tower (0,0,0), pivot y 40; Start nest z +260, Goal nest z -260. **1 shot / 2.0 s**, visible shell **r 1.3 at
+  140 studs/s** (+0.35 hit tolerance; Balance v2), straight, range 300; stops on cover and nest domes. Mouse aim + click; phone drag-aim + tap-to-shoot
   or FIRE; ZOOM. Crosshair warning: red edge glow on pigeons within 10 studs of the ready aim ray.
   Seat: fewest turns → longest wait → random, never twice in a row; lobby "NEXT TURRET: name".
 - **Twist as a rule (the draft):** each round pigeons pick 1 of 3 cards, turret 1 of 3 upgrades; they stack; Reveal
   shows the other side's picks so counters matter. Rarity C60/R28/E10/L2, shifting toward rare each round.
   **M1 pigeon:** Speed Feathers C, Feather Shield C, Poop Bomb C, Dash+ R, Smaller Bird R, Invisibility E, Second
   Chance L. **M1 turret:** Faster Reload C, Bigger Shells C, Faster Shot C, Splash Shot R, Radar Ping R, Double Shot
-  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Small flocks: 1 pigeon starts with 2 free shields + 4-card offers; 2 pigeons, 1 free shield.
+  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Small flocks: 1 pigeon starts with 2 free shields + 4-card offers; 2-4 pigeons, 1 free shield.
 - **Bonus (M2):** Ghost Pigeons (poofed players splat the turret's view every 8 s, +2) and field hazards at R3
   Searchlight, R5 Wind Gusts, R7 Cover Shuffle.
-- **Threats / targets:** the turret (duel accuracy **25-33 %** at 80-160 studs), the open kill zone (r 40 around the
+- **Threats / targets:** the turret (duel accuracy **25-33 %** at 80-160 studs vs a human-like bot aimer), the open kill zone (r 40 around the
   tower), the Sweep. **Wipe rate 40-50 %** per flock size; crossing no cards **12-15 s** (11.3 straight);
   lone pigeon median reaches round 5+; straight bot poofed within 3 rounds ≥ 85 %.
 - **Crumbs (score 1:1):** turret poof 10, shield pop 2, multi-hit +5, wipe +50. Pigeon cross 5 x round, first
