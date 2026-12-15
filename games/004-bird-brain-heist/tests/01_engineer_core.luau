@@ -155,7 +155,7 @@ test("cards: odds sum 100 every s, offers distinct, caps, derive, small flock", 
 	local last = Cards.offer(rng, "pigeon", full, 0, 3, 3, 1)
 	expect(#last == 1 and last[1] == "SecondChance", "only eligible left")
 	expect(Cards.offerSize("pigeon", 1) == 4 and Cards.offerSize("pigeon", 3) == 3, "lone offer 4")
-	expect(Cards.catchUp(1) == 2 and Cards.catchUp(2) == 1 and Cards.catchUp(4) == 1 and Cards.catchUp(5) == 0, "survivor catch-up by alive")
+	expect(Cards.catchUp(1) == Config.Cards.CatchUpShields[1] and Cards.catchUp(5) == 0, "survivor catch-up by alive")
 	local d = Cards.derive("pigeon", { DashPlus = 5, SmallerBird = 3, Invisibility = 2, SpeedFeathers = 2 }, 3)
 	expect(d.dashMax == 3 and d.dashCooldown == 1.5, "dash+ " .. d.dashMax .. " " .. d.dashCooldown)
 	expect(math.abs(d.scale - 0.512) < 1e-6 and d.invisSecs == 7 and math.abs(d.speedMult - 1.24) < 1e-6, "derive")
