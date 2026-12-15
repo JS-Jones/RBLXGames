@@ -163,15 +163,14 @@ M1 ships the 1-4 row; the 5+ rows are M2.
 **alive** (not crossed-out, not poofed) and gives each of them per-round bonus shields for the coming round:
 | Alive at the Draft | Bonus shields per round | Offer size |
 |---|---|---|
-| 1 | **+2** | **4** cards |
-| 2 | +1 | 3 |
-| 3-4 | +1 | 3 |
-| 5+ | 0 | 3 |
-Bonus shields are separate from Feather Shield cards (gold bubble rings; the card cap of 3 is unchanged, so a round
-can have up to 5). Recomputed each Draft, so the last survivors of a big flock get the same help as a small match;
+| 1 (the last survivor) | **+1** (rev 7; was +2) | **4** cards |
+| 2+ | 0 (rev 7; was +1 for 2-4) | 3 |
+Bonus shields are separate from Feather Shield cards (gold bubble ring; the card cap of 3 is unchanged, so a round
+can have up to 4). Balance v3 (rev 7): sims showed shielded survivors almost unkillable (P(poof | round) 1-7 %),
+so only the very last pigeon gets help; target P(poof | round) ≈ 25-30 % per pigeon with 2+ alive, ≈ 6 % alone. Recomputed each Draft, so the last survivors of a big flock get the same help as a small match;
 the Reveal shows "CATCH-UP: +2 SHIELDS". Late joiners count once they join. Replaces the v3/v5 start-size rule.
 Later levers (only if sims miss the band, ≥ 16 seeds per cell): L2 rarity +1 round-step per poofed flockmate;
-L3 alive-1 bonus 2 → 1 if flock 1 wipes < 40 %.
+fallback D = alive 2 also gets +1 on even rounds if flock 6/10 wipe > 55 %.
 
 ## 9. Win, lose and Crumbs (score = Crumbs, 1:1)
 | Source | Crumbs | Feedback |
@@ -332,7 +331,7 @@ Invites: Kit defaults (+10 % per friend, cap +30 %).
 | Crosshair warning | 10 studs, only when the shot is ready | readable danger |
 | Shield pop knock / invuln | 8 studs / 0.5 s | no double-tap from one Splash |
 | Rarity | 60 / 28 / 10 / 2, shift per round | Legendary feels special |
-| Catch-up shields (by ALIVE at each Draft) | 1: +2 and 4 cards, 2: +1, 3-4: +1, 5+: 0 (rev 6) | every endgame alike; monotonic wipe % |
+| Catch-up shields (by ALIVE at each Draft) | 1 alive: +1 and 4 cards; 2+: 0 (rev 7) | every endgame alike; monotonic wipe % |
 | Crumbs | poof 10, pop 2, multi +5, wipe +50; cross 5 x R, first +5, close call +1, splat +3, full +100; finish 10 | brief |
 
 ## 18. Saved data (beyond the kit)

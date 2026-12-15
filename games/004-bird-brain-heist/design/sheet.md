@@ -20,7 +20,7 @@
   shows the other side's picks so counters matter. Rarity C60/R28/E10/L2, shifting toward rare each round.
   **M1 pigeon:** Speed Feathers C, Feather Shield C, Poop Bomb C, Dash+ R, Smaller Bird R, Invisibility E, Second
   Chance L. **M1 turret:** Faster Reload C, Bigger Shells C, Faster Shot C, Splash Shot R, Radar Ping R, Double Shot
-  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Catch-up (by pigeons ALIVE at each Draft): 1 alive +2 shields/round + 4-card offers; 2-4 alive +1; 5+ none.
+  E, Barrage L. **B2 adds** (cards.md) e.g. Lucky Feather, Boing!, Blink, Mirror Feathers, Disco Pigeon, Flock Shield; turret Ricochet, Sticky Paint, Homing, Hot Streak, Mega Shell, Lockdown. Max 3 ability cards per side. Catch-up (by pigeons ALIVE at each Draft): only the last pigeon alive gets +1 shield/round + 4-card offers (Balance v3).
 - **Bonus (M2):** Ghost Pigeons (poofed players splat the turret's view every 8 s, +2) and field hazards at R3
   Searchlight, R5 Wind Gusts, R7 Cover Shuffle.
 - **Threats / targets:** the turret (duel accuracy **25-33 %** at 80-160 studs vs a human-like bot aimer), the open kill zone (r 40 around the
