@@ -11,7 +11,7 @@
 		                Start), 2 "TowerLight" balls; attribute TurretSource = "fallback" | "mesh"
 		Decor (Folder)  chevrons, runway lights, apron, hills, outer trees (no gameplay)
 		Spectate, Bounds (Parts), Hazards, Practice (empty M2 folders)
-	Cover lanes (x -80 / 0 / +80): one piece every 60-100 studs, staggered; nothing in the open zone (r 40 round the
+	Cover lanes (x -80 / 0 / +80): one piece every 50-80 studs (balance v2: <= 2 s in the open at 42 studs/s), staggered; nothing in the open zone (r 40 round the
 	tower) or within 30 studs of a dome; nothing on the centreline taller than 5; cover <= 26 tall; trees |x| > 105.
 	Hand-placed; only the outer scatter (trees, hills) uses a seeded Random. Solid.Dressing holds windsocks, flagpoles,
 	NO PIGEONS signs and pigeon targets; Decor.Backdrop the control tower, barracks and firing range outside the fence.
@@ -68,25 +68,33 @@ end
 
 -- hand-placed cover: { kind, x, z, yaw, arg }
 local COVER: { { any } } = {
-	-- west flank (x -80): 190 crates, 120 hangar, 60 water tower, -28 crates, -116 hangar, -190 sandbags
+	-- west flank (x -80): 190 crates, 120 hangar, 60 water tower, 16 crates, -28 crates, -72 sandbags, -116 hangar, -190 sandbags
 	{ "crates", -80, 190, 8, 11 },
 	{ "hangar", -80, 120, 0, "12" },
 	{ "waterTower", -80, 60, 15, "W-2" },
+	{ "crates", -82, 16, 24, 29 },
 	{ "crates", -86, -28, -14, 23 },
+	{ "sandbags", -80, -72, -4, 18 },
 	{ "hangar", -84, -116, 0, "14" },
 	{ "sandbags", -80, -190, 6, 22 },
-	-- east flank (x +80): 194 sandbags, 112 hangar, 34 crates, -60 radar, -124 hangar, -186 crates
+	-- east flank (x +80): 194 sandbags, 154 crates, 112 hangar, 34 crates, -12 sandbags, -60 radar, -124 hangar, -186 crates
 	{ "sandbags", 82, 194, -8, 22 },
+	{ "crates", 86, 154, -18, 53 },
 	{ "hangar", 82, 112, 0, "11" },
 	{ "crates", 84, 34, 20, 37 },
+	{ "sandbags", 80, -12, 4, 18 },
 	{ "radar", 80, -60, 0 },
 	{ "hangar", 80, -124, 0, "13" },
 	{ "crates", 78, -186, -6, 41 },
 	-- centre lane: low sandbag walls by the runway (<= 5 tall: the centreline sightline stays clear)
+	{ "sandbags", -20, 200, 0, 16 },
 	{ "sandbags", 22, 150, 0, 18 },
 	{ "sandbags", -24, 80, 0, 16 },
+	{ "sandbags", 30, 42, 0, 12 },
+	{ "sandbags", -30, -42, 0, 12 },
 	{ "sandbags", 26, -84, 0, 16 },
 	{ "sandbags", -22, -150, 0, 18 },
+	{ "sandbags", 20, -200, 0, 16 },
 	-- mid-height cover between the lanes (varied silhouettes: 9-10 tall, low and wide, a parked aircraft)
 	{ "bunker", -44, 40, 10 },
 	{ "fuelTanks", 42, -30, 90 },
