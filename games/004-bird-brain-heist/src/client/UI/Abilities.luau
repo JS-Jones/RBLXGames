@@ -50,7 +50,7 @@ local ABILITY_SOUND: { [string]: string } = {
 	AirStrike = "AbilityTurret",
 	EmpPulse = "AbilityJam",
 	Lockdown = "AbilityJam",
-	PoopBomb = "PoopThrow",
+	PoopBomb = "", -- PoopView plays PoopThrow on the drop
 }
 
 local WATTRS = { "StormSecs", "StormLeft", "StormUntil" }
@@ -90,7 +90,10 @@ local function fireAbility(slot: number)
 	if not a or not usable(a) then
 		return
 	end
-	Ctx.sound(ABILITY_SOUND[a.id] or "Ability", { volume = 0.65 })
+	local snd = ABILITY_SOUND[a.id] or "Ability"
+	if snd ~= "" then
+		Ctx.sound(snd, { volume = 0.65 })
+	end
 	if side() == "turret" then
 		Ctx.fire("TurretAbility", a.id)
 	else

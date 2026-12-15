@@ -16,6 +16,7 @@ local Ctx = require(script.Parent.Parent.UI.Ctx)
 local HudMath = require(script.Parent.Parent.UI.HudMath)
 
 local TurretView = {}
+local lastServo = 0
 
 local Theme = Ctx.Theme
 
@@ -90,6 +91,12 @@ function TurretView.Start()
 			end
 			-- ease toward the target, capped turn rate
 			local ang = math.acos(math.clamp(cur:Dot(target), -1, 1))
+			-- a short servo whirr when the aim swings fast (rate-limit 0.6 s)
+			if ang > math.rad(25) and os.clock() - lastServo > 0.6 and dt > 0 then
+				lastServo = os.clock()
+				local base = m:FindFirstChild("Head") or m.PrimaryPart
+				Ctx.sound("Servo", { volume = 0.4, parent = if base and base:IsA("BasePart") then base else nil })
+			end
 			if ang > 1e-4 then
 				local step = math.min(ang, maxTurn * dt, ang * math.min(1, dt * 14))
 				local k = step / ang

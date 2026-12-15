@@ -120,6 +120,20 @@ local function skinModel(r: number): (Model?, number, Color3?)
 	return m, tonumber(m:GetAttribute("Spin")) or 0, if typeof(splat) == "Color3" then splat else nil
 end
 
+local lastFire = 0
+local barrelPart: BasePart? = nil
+local function barrel(): BasePart?
+	local b = barrelPart
+	if b and b.Parent then
+		return b
+	end
+	local world = workspace:FindFirstChild("World")
+	local tower = world and world:FindFirstChild("Tower")
+	local found = tower and tower:FindFirstChild("Barrel", true)
+	barrelPart = if found and found:IsA("BasePart") then found else nil
+	return barrelPart
+end
+
 local function remove(id: any)
 	local s = shells[id]
 	if s then
@@ -195,6 +209,11 @@ local function onSpawn(sp: any)
 	}
 	count += 1
 	Ctx.sound("ShellWhoosh", { volume = 0.35, parent = part })
+	-- the THOOMP at the barrel (once per volley tick)
+	if os.clock() - lastFire > 0.08 then
+		lastFire = os.clock()
+		Ctx.sound("Fire", { volume = 0.6, parent = barrel() })
+	end
 end
 
 local function onEnd(e: any)

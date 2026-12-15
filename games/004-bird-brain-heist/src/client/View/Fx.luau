@@ -289,6 +289,9 @@ function Fx.dash(character: Model?, isLocal: boolean)
 	end
 	local D = F.Dash
 	local secs = (Ctx.cfg("Dash.Time", 0.3) :: number) + D.TrailExtra
+	if math.random(1, 3) == 1 then
+		Ctx.sound("Coo", { volume = if isLocal then 0.4 else 0.35, pitch = 0.9 + math.random() * 0.25, parent = if isLocal then nil else root })
+	end
 	local look = character:FindFirstChild("Look")
 	-- the model's own glide trails (Models.Pigeon "GlideL" / "GlideR") turn into the KeyCyan -> white streak
 	local glides: { Trail } = {}
@@ -477,8 +480,10 @@ function Fx.Start()
 		end
 	end)
 	Ctx.on("GE:crossed", function(d: Map)
-		local r = rootOf(playerById(d.id))
+		local who = playerById(d.id)
+		local r = rootOf(who)
 		if r then
+			Ctx.sound("Coo", { volume = 0.5, pitch = 0.9 + math.random() * 0.25, parent = if who == Players.LocalPlayer then nil else r })
 			Fx.ring(r.Position, Theme.Nest.FinishRing, 10)
 			Fx.feathers(r.Position, 10, { C.LoafGold, C.White }, 5)
 		end

@@ -231,6 +231,24 @@ function PigeonView.Start()
 			task.wait(6)
 		end
 	end)
+	-- FLAP: a soft wing thump on each climb press (rate-limit 0.25 s); Control/Input owns the press itself
+	local wasHeld, lastFlap = false, 0
+	RunService.RenderStepped:Connect(function()
+		local Input = Ctx.control("Input")
+		local held = false
+		if Input and type(Input.flapHeld) == "function" then
+			local okH, v = pcall(Input.flapHeld)
+			held = okH and v == true
+		end
+		if held and not wasHeld and not Ctx.isTurret() and os.clock() - lastFlap > 0.25 then
+			local st = Ctx.state()
+			if st == "fly" or st == "free" or st == "crossed" then
+				lastFlap = os.clock()
+				Ctx.sound("Flap", { volume = 0.25, pitch = 0.95 + math.random() * 0.1 })
+			end
+		end
+		wasHeld = held
+	end)
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = Ctx.now()
 		for _, p in Players:GetPlayers() do
