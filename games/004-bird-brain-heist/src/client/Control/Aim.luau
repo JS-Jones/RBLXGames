@@ -127,8 +127,86 @@ local function sens(): number
 	return if Aim.zoomed() then 0.12 else 0.25
 end
 
+-- every input / frame handler runs in a pcall (M1 gate item 7): one bad frame never kills aiming
+local warned = false
+local function safe(fn: (...any) -> ()): (...any) -> ()
+	return function(...)
+		local ok, err = pcall(fn, ...)
+		if not ok and not warned then
+			warned = true
+			warn("[DSP] Aim: " .. tostring(err))
+		end
+	end
+end
+
+-- Rules.intercept(pivot, p, v, speed): the shared true-intercept (gameplay-engineer); local copy of the same math
+-- until it lands in Rules
+local Rules: any = nil
+do
+	local m = ReplicatedStorage.Shared:FindFirstChild("Rules")
+	if m and m:IsA("ModuleScript") then
+		local ok, r = pcall(require, m)
+		Rules = if ok then r else nil
+	end
+end
+local function intercept(pivot: Vector3, p: Vector3, v: Vector3, speed: number): Vector3
+	if Rules and type(Rules.intercept) == "function" then
+		local ok, d = pcall(Rules.intercept, pivot, p, v, speed)
+		if ok and typeof(d) == "Vector3" then
+			return d
+		end
+	end
+	local barrel = TC.Barrel or 17
+	local r = p - pivot
+	local a = v:Dot(v) - speed * speed
+	local b = 2 * r:Dot(v) - 2 * barrel * speed
+	local c = r:Dot(r) - barrel * barrel
+	if math.abs(a) < 1e-6 then
+		return r.Unit
+	end
+	local disc = math.max(0, b * b - 4 * a * c)
+	local t = (-b - math.sqrt(disc)) / (2 * a)
+	if t < 0 then
+		t = (-b + math.sqrt(disc)) / (2 * a)
+	end
+	t = math.max(0, t)
+	return (p + v * t - pivot).Unit
+end
+
+-- the flying pigeon closest to a tapped ray (within 6 deg or 12 studs of it), led by its horizontal velocity
+local function tapLead(ray: Ray): Vector3?
+	local best: BasePart? = nil
+	local bestScore = math.huge
+	local dir = ray.Direction.Unit
+	for _, p in Players:GetPlayers() do
+		if p ~= player and p:GetAttribute("PigeonState") == "fly" then
+			local c = p.Character
+			local r = c and c:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") then
+				local to = r.Position - ray.Origin
+				local along = to:Dot(dir)
+				if along > 0 then
+					local off = (to - dir * along).Magnitude
+					local ang = math.deg(math.acos(math.clamp(to.Unit:Dot(dir), -1, 1)))
+					if (ang < 6 or off < 12) and off < bestScore then
+						best = r
+						bestScore = off
+					end
+				end
+			end
+		end
+	end
+	local b = best
+	if not b then
+		return nil
+	end
+	local v = b.AssemblyLinearVelocity
+	local speed = tonumber(workspace:GetAttribute("BallSpeed")) or Config.Shell.Speed or 140
+	return intercept(Aim.pivot(), b.Position, Vector3.new(v.X, 0, v.Z), speed)
+end
+
 function Aim.Start()
-	UserInputService.InputBegan:Connect(function(io, processed)
+	UserInputService.InputBegan:Connect(safe(function(io, processed)
 		if not Aim.active() then
 			return
 		end
@@ -147,8 +225,8 @@ function Aim.Start()
 				touchStart[io] = { pos = io.Position, t = os.clock(), moved = 0 }
 			end
 		end
-	end)
-	UserInputService.InputChanged:Connect(function(io)
+	end))
+	UserInputService.InputChanged:Connect(safe(function(io)
 		if not Aim.active() then
 			return
 		end
@@ -159,8 +237,8 @@ function Aim.Start()
 			s.moved += io.Delta.Magnitude
 			turn(-io.Delta.X * sens(), -io.Delta.Y * sens())
 		end
-	end)
-	UserInputService.InputEnded:Connect(function(io)
+	end))
+	UserInputService.InputEnded:Connect(safe(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton2 or io.KeyCode == Enum.KeyCode.ButtonL2 then
 			zoomHeld = false
 		end
@@ -176,13 +254,19 @@ function Aim.Start()
 				local w = workspace:FindFirstChild("World")
 				local tower = w and w:FindFirstChild("Tower")
 				params.FilterDescendantsInstances = if tower then { tower } else {}
+				-- a flying pigeon near the tapped ray: lead it (the shell needs time to get there; M1 gate item 3)
+				local lead = tapLead(ray)
+				if lead then
+					Aim.fire(lead)
+					return
+				end
 				local hit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
 				local target = if hit then hit.Position else ray.Origin + ray.Direction * 300
 				Aim.fire(target - Aim.pivot())
 			end
 		end
-	end)
-	RunService.RenderStepped:Connect(function(dt)
+	end))
+	RunService.RenderStepped:Connect(safe(function(dt)
 		if not Aim.active() then
 			if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
@@ -210,7 +294,7 @@ function Aim.Start()
 				re:FireServer(Aim.dir(), assist)
 			end
 		end
-	end)
+	end))
 end
 
 return Aim
