@@ -299,13 +299,26 @@ test("every card / upgrade id has Name, Desc, Stack and Rarity text; no placehol
 	expect(#bad == 0, "placeholder text: " .. table.concat(bad, ", "))
 end)
 
-test("AudioIds: module exists and every entry is a number (contract §1.1: M1 stub, all 0)", function()
+test("AudioIds: { Music, Sfx } tables of positive ids (lib/Sfx shape); every sound the code plays has an id", function()
 	local m = RS.Shared:FindFirstChild("AudioIds")
 	expect(m ~= nil, "ReplicatedStorage.Shared.AudioIds is missing (client UI waits 2 s for it at start)")
 	local ids = require(m :: ModuleScript) :: any
-	for k, v in ids do
-		expect(type(v) == "number", "AudioIds." .. tostring(k) .. " is " .. typeof(v))
+	expect(type(ids.Music) == "table" and type(ids.Sfx) == "table", "AudioIds must be { Music = {...}, Sfx = {...} }")
+	for _, group in { "Music", "Sfx" } do
+		for k, v in ids[group] do
+			expect(type(v) == "number" and v > 0 and v == math.floor(v), "AudioIds." .. group .. "." .. tostring(k) .. " = " .. tostring(v))
+		end
 	end
+	for _, name in { "Lobby", "Match" } do
+		expect(ids.Music[name] ~= nil, "music " .. name .. " (UI/init plays it)")
+	end
+	local missing = {}
+	for _, name in { "Ability", "Alarm", "Buy", "CardDeal", "CardFlip", "CardFlipEpic", "CardPick", "Click", "Crossed", "Crumb", "Dash", "DomeBonk", "Equip", "Error", "GateDrop", "Go", "Hint", "HitPoof", "HitPop", "Hover", "Legendary", "PartyHorn", "Ping", "Poof", "PoofYou", "PoopThrow", "Ready", "Recap", "Reveal", "ShellWhoosh", "ShieldPop", "Siren", "Splat", "Sweep", "Targeted", "Thud", "Tick", "Whoosh", "YouTurret" } do
+		if ids.Sfx[name] == nil then
+			table.insert(missing, name)
+		end
+	end
+	expect(#missing == 0, "sounds played by the code with no AudioIds.Sfx id: " .. table.concat(missing, ", "))
 end)
 
 local HudLayout = require(RS.Lib.Kit.UI.HudLayout) :: any
