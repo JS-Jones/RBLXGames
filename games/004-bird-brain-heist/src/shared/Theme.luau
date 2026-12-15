@@ -510,6 +510,137 @@ Theme.UI = {
 	Stamp = { Rotation = -6, PopFrom = 0.6, PopPeak = 1.15, PopTime = 0.25, Hold = 0.8 },
 }
 
+-- Cosmetics (design/cosmetics.md): shop looks only. Birds = Plain/Classic texture set + a Color per node.
+local function bird(tex: string, body: Color3, head: Color3, wings: Color3, tail: Color3)
+	return { Texture = tex, Body = body, Head = head, Wings = wings, Tail = tail }
+end
+Theme.Cosmetics = {
+	Birds = {
+		CityPigeon = bird("Classic", P.PigeonSlate, P.PigeonSlate, P.PigeonSlate, P.PigeonSlate),
+		Dove = bird("Plain", rgb(246, 246, 240), rgb(246, 246, 240), rgb(246, 246, 240), rgb(246, 246, 240)),
+		Sparrow = bird("Plain", rgb(158, 110, 70), rgb(116, 82, 56), rgb(132, 92, 60), rgb(116, 82, 56)),
+		Seagull = bird("Plain", rgb(244, 246, 248), rgb(244, 246, 248), rgb(172, 182, 196), rgb(244, 246, 248)),
+		Duck = bird("Plain", rgb(176, 160, 144), rgb(40, 128, 76), rgb(140, 120, 100), rgb(50, 52, 60)),
+		Crow = bird("Plain", rgb(44, 46, 64), rgb(44, 46, 64), rgb(64, 62, 96), rgb(44, 46, 64)),
+		Parrot = bird("Plain", rgb(34, 168, 96), rgb(255, 220, 70), rgb(50, 110, 230), rgb(50, 110, 230)),
+		Owl = bird("Plain", rgb(150, 110, 70), rgb(176, 132, 86), rgb(128, 92, 58), rgb(128, 92, 58)),
+		Flamingo = bird("Plain", rgb(255, 140, 180), rgb(255, 140, 180), rgb(255, 140, 180), rgb(255, 140, 180)),
+		Toucan = bird("Plain", rgb(40, 42, 52), rgb(40, 42, 52), rgb(40, 42, 52), rgb(40, 42, 52)),
+		GoldenPigeon = bird("Classic", P.LoafGold, P.LoafGold, P.LoafGold, P.LoafGold),
+		Phoenix = bird("Plain", rgb(255, 128, 30), rgb(255, 196, 60), rgb(255, 150, 40), rgb(230, 80, 40)),
+		RoboPigeon = bird("Plain", P.Chrome, rgb(150, 160, 176), P.Chrome, rgb(150, 160, 176)),
+		Peacock = bird("Plain", rgb(30, 96, 210), rgb(30, 96, 210), rgb(40, 140, 120), rgb(60, 150, 90)),
+	},
+	Feature = {
+		BeakCream = P.BeakCream,
+		Coal = P.Coal,
+		GullBill = rgb(255, 206, 60),
+		DuckBill = rgb(255, 170, 40),
+		OwlFace = rgb(236, 214, 170),
+		ToucanOrange = rgb(255, 150, 30),
+		ToucanStripe = rgb(255, 214, 60),
+		PhoenixFlame = rgb(255, 220, 90),
+		RoboMint = rgb(120, 255, 170),
+		Bronze = rgb(200, 150, 60),
+		Leather = rgb(122, 82, 52),
+		GoggleAmber = rgb(255, 190, 90),
+		PartyPink = rgb(255, 96, 170),
+		PartyYellow = rgb(255, 220, 80),
+		CowboyTan = rgb(196, 140, 80),
+		BeretGreen = rgb(70, 96, 50),
+		TopBand = rgb(110, 60, 160),
+		HornCream = rgb(240, 230, 200),
+		Jewels = { rgb(150, 90, 255), rgb(50, 200, 120), rgb(70, 140, 255) },
+	},
+	-- attachments in pigeon model space (studs)
+	Attach = {
+		Hat = { Node = "Head", Pos = Vector3.new(0, 4.38, -1.47), TiltBack = 23 },
+		Beak = { Node = "Head", Pos = Vector3.new(0, 3.2, -2.7) },
+		CheekL = { Node = "Head", Pos = Vector3.new(-0.78, 3.35, -2.0) },
+		CheekR = { Node = "Head", Pos = Vector3.new(0.78, 3.35, -2.0) },
+		Crest = { Node = "Head", Pos = Vector3.new(0, 4.3, -1.3) },
+		TipL = { Node = "WingL", Pos = Vector3.new(-3.55, 2.32, 0.75) },
+		TipR = { Node = "WingR", Pos = Vector3.new(3.55, 2.32, 0.75) },
+		Tail = { Node = "Tail", Pos = Vector3.new(0, 2.0, 3.2) },
+		Neck = { Node = "Body", Pos = Vector3.new(0, 2.75, -1.15) },
+	},
+	-- dash trails: Color keys, Lifetime, Width, LightEmission
+	Trails = {
+		FeatherStreak = { Colors = { P.KeyCyan, P.White }, Lifetime = 0.35, Width = 0.8, Light = 0.6 },
+		JetStream = { Colors = { P.White, P.Smoke }, Lifetime = 0.6, Width = 1.0, Light = 0 },
+		Bubbles = { Colors = { rgb(160, 230, 255), P.White }, Lifetime = 0.35, Width = 0.6, Light = 0.3 },
+		CandyStripe = { Colors = { rgb(255, 120, 180), P.White, rgb(255, 120, 180), P.White }, Hard = true, Lifetime = 0.45, Width = 0.9, Light = 0.3 },
+		Lightning = { Colors = { rgb(255, 250, 160), rgb(140, 200, 255) }, Lifetime = 0.25, Width = 0.6, Light = 1 },
+		Rainbow = {
+			Colors = { rgb(255, 96, 96), rgb(255, 170, 60), rgb(255, 230, 80), rgb(110, 220, 110), rgb(80, 170, 255), rgb(120, 110, 255), rgb(200, 110, 255) },
+			Lifetime = 0.5,
+			Width = 1.0,
+			Light = 0.5,
+		},
+		GoldenComet = { Colors = { P.LoafGold, P.White }, Lifetime = 0.55, Width = 1.4, Light = 0.8, Sparkles = 40 },
+	},
+	PoofColors = {
+		Confetti = { rgb(255, 96, 170), rgb(255, 220, 80), rgb(110, 220, 110), rgb(80, 170, 255), rgb(200, 110, 255), P.White },
+		Popcorn = { rgb(255, 246, 220), rgb(255, 214, 90) },
+		Fireworks = { rgb(255, 110, 200), rgb(120, 220, 255), rgb(255, 230, 120) },
+		RubberDucks = { rgb(255, 220, 60), rgb(255, 170, 40) },
+		GoldCoins = { P.LoafGold },
+	},
+	-- turret skins: fallback Tint on MeshPart.Color until the skin texture is approved
+	TurretSkins = {
+		Sentry = { Tint = P.ArmyOlive, Material = Enum.Material.SmoothPlastic, Reflectance = 0 },
+		DesertCamo = { Tint = rgb(214, 186, 132), Material = Enum.Material.SmoothPlastic, Reflectance = 0 },
+		JungleCamo = { Tint = rgb(52, 104, 56), Material = Enum.Material.SmoothPlastic, Reflectance = 0 },
+		ToySoldier = { Tint = rgb(84, 172, 70), Material = Enum.Material.SmoothPlastic, Reflectance = 0 },
+		RoboSentry = { Tint = rgb(236, 240, 246), Material = Enum.Material.SmoothPlastic, Reflectance = 0, Accent = rgb(120, 255, 170) },
+		DiscoDome = { Tint = rgb(200, 204, 224), Material = Enum.Material.Foil, Reflectance = 0.25, Sparkles = 4 },
+		GoldSentry = { Tint = P.LoafGold, Material = Enum.Material.Metal, Reflectance = 0.1, Sparkles = 3 },
+		ChromeSentry = { Tint = P.Chrome, Material = Enum.Material.Metal, Reflectance = 0.35 },
+	},
+	Shells = {
+		PaintShell = { Body = P.SplatWhite, Splat = P.SplatWhite },
+		WaterBalloon = { Body = rgb(120, 190, 255), Splat = rgb(120, 190, 255) },
+		Tomato = { Body = rgb(235, 70, 50), Stem = rgb(60, 150, 60), Splat = rgb(235, 70, 50) },
+		PopcornBall = { Body = rgb(255, 246, 220), Bumps = rgb(255, 214, 90), Splat = rgb(255, 246, 220) },
+		Gumball = { Pastels = { rgb(255, 120, 180), rgb(100, 170, 255), rgb(120, 220, 120), rgb(255, 220, 80), rgb(170, 120, 255) } },
+		CreamPie = { Crust = rgb(214, 160, 96), Cream = P.White, Cherry = rgb(200, 40, 70), Splat = P.White },
+		RubberChicken = { Body = rgb(255, 224, 80), Comb = rgb(255, 90, 90), Beak = rgb(255, 160, 40), Splat = rgb(255, 224, 80) },
+		GlitterBomb = { Body = P.Chrome, Splat = rgb(255, 140, 200) },
+	},
+	Booths = {
+		BirdCoop = { Color = P.BrainMagenta, Color2 = P.Stencil },
+		HatRack = { Color = P.Straw, Color2 = P.Stencil },
+		TrailPoof = { Color = P.KeyCyan, Color2 = P.Stencil },
+		Armory = { Color = P.OliveDark, Color2 = P.Sand },
+		SupplyDrop = { Color = P.LoafGold, Color2 = P.Stencil },
+		PlinthSpin = 30, -- deg/s
+		PlinthCycle = 6, -- s
+	},
+	Tile = { Size = Vector2.new(140, 170), SizeMobile = Vector2.new(110, 136), Frame = 4, Equipped = P.BrainMagenta, Price = P.LoafGold },
+}
+
+-- Card icon categories (style.md "Card art"): glyph colour per category; disc colour
+Theme.CardArt = {
+	Disc = rgb(44, 56, 104),
+	DiscStroke = P.Ink,
+	Pigeon = {
+		Movement = P.KeyCyan,
+		Defence = P.White,
+		Stealth = rgb(170, 200, 230),
+		Tricks = rgb(255, 120, 180),
+		Flock = P.BrainMagenta,
+	},
+	Turret = {
+		FireRate = P.LaserRed,
+		Shells = P.White,
+		Vision = rgb(255, 176, 60),
+		Control = P.Stencil,
+		ControlStripes = { P.Sand, P.Coal },
+		Air = P.ArmyOlive,
+		AirDisc = P.Tarmac,
+	},
+}
+
 -- Kit-compatible shortcuts
 Theme.Font = Theme.UI.Font
 Theme.FontBody = Theme.UI.FontBody
