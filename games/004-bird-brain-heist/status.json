@@ -2,7 +2,7 @@
   "phase": "5",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-15T15:04Z",
+  "updated": "2026-12-15T15:22Z",
   "slot": 4,
   "lastGoodVersion": 30,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "lastGoodVersion = Saved v30: full suite 121/121 on real server, check.sh clean. Match loop + lobby/shop + Robux (live ids) + 35 cards + audio. Advisor M1 gate: FAIL (close): sim trust, phone tap-aim lead, survivor-based shields.",
-  "next": "Engineer: sim tick order, relative-motion hits, Rules.intercept, 16 seeds. UI: phone auto-lead aim. Designer: survivor-based shields/4-card offer. Re-run bands; owner playtest."
+  "now": "Balance v3.1 build passes 126/126 (tested as Saved v53 on spare slot 5). Slot 4 upload refused 'Server is busy' (owner has it open in Studio) -> slot 4 still has v32 (v3 balance). lastGood on slot 4 = v30/v32.",
+  "next": "Owner closes Studio -> upload v3.1 to slot 4 (publish.py --saved). Owner playtest. Open: 1-pigeon (2-player) wipes 81 % in sim."
 }
