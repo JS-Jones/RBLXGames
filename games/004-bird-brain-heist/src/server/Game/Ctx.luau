@@ -6,7 +6,7 @@
 	Ctx.emit(h, kind, data?)           own GameEvent       Ctx.emitAll(kind, data?)   GameEvent to everyone
 	Ctx.attr(h, key, value)            a public player attribute (Kit Handles attrs; fakes keep them in h.attrs)
 	Ctx.wattr(key, value)              a workspace attribute
-	Ctx.stats                          { guard, snaps, errors, dashes }   Ctx.resetStats()
+	Ctx.stats                          { guard, snaps, errors, dashes, near = { lt2, lt4, lt6, lt10 } (missed passes) }
 	Ctx.anchors                        resolved world anchors (see Game.resolveAnchors)
 	Ctx.M                              the running match { active, phase, round, turret, safeUntil, flock, ended }
 	Ctx.S                              late-bound systems (Pigeons, Turret, Shells, Scoring, Match, Draft)
@@ -31,7 +31,7 @@ Ctx.anchors = {
 	spawns = {} :: { Vector3 },
 	solid = nil :: Instance?,
 }
-Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0 }
+Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, near = {} :: { [string]: number } }
 -- the running match (Match owns it; other systems only read): phase "" = no match
 Ctx.M = {
 	active = false,
@@ -45,7 +45,7 @@ Ctx.M = {
 Ctx.S = {} :: { [string]: any } -- late-bound systems (avoid require cycles): Pigeons, Turret, Shells, Scoring, Match
 
 function Ctx.resetStats()
-	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0 }
+	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, near = {} :: { [string]: number } }
 end
 
 function Ctx.handles(): { any }

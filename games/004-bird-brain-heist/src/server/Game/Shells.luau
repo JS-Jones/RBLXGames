@@ -63,6 +63,7 @@ local spawns: { any } = {}
 local ends: { any } = {}
 local volleyHits: { [number]: { [number]: boolean } } = {}
 local volleyPaid: { [number]: boolean } = {}
+local prevC: { [number]: Vector3 } = {}
 
 function Shells.count(): number
 	return #live
@@ -110,6 +111,11 @@ function Shells.spawn(o: Vector3, d: Vector3, opts: { [string]: any }): number
 		age = 0,
 		segAt = Ctx.now(),
 	}
+	-- gate #4: the shell starts advanced by the turret's one-way lag (it fired at what it saw)
+	local adv = math.clamp(tonumber(opts.advance) or 0, 0, Config.Hit.TurretAdvanceMax)
+	if adv > 0 then
+		s.t0 -= adv
+	end
 	table.insert(live, s)
 	announce(s, nil)
 	return s.id
@@ -130,6 +136,10 @@ local function continueShell(s: Shell, p: Vector3, dir: Vector3, tNow: number, s
 	s.tPrev = 0
 	s.segAt = s.t0
 	announce(s, from)
+end
+
+function Shells.resetSwept()
+	table.clear(prevC)
 end
 
 function Shells.clear()
@@ -216,6 +226,18 @@ local function finish(s: Shell, p: Vector3, kind: string, direct: any?)
 			end
 		end
 	end
+	-- closest passes of shells that missed (gate #4: decide Hit.MaxLag at the playtest)
+	if not s.confetti then
+		local log = Ctx.stats.near
+		for id, dist in s.near do
+			if id ~= (if direct then direct.id else nil) and not s.skip[id] then
+				local k = if dist < 2 then "lt2" elseif dist < 4 then "lt4" elseif dist < 6 then "lt6" elseif dist < 10 then "lt10" else nil
+				if k and log then
+					log[k] = (log[k] or 0) + 1
+				end
+			end
+		end
+	end
 	-- close calls
 	for id, dist in s.near do
 		local h = Kit.Handles.get(id)
@@ -284,6 +306,7 @@ function Shells.step(now: number)
 		local b = s.o + s.d * s.speed * tNow
 		local removed = false
 		local guard = 0
+		local k0 = 0 -- how far into this tick the segment start is (Piercing continues mid-tick)
 		while not removed and guard < 6 do
 			guard += 1
 			local best, bestKind, bestH, bestNormal = math.huge, "", nil, nil
@@ -296,14 +319,21 @@ function Shells.step(now: number)
 				if not pos then
 					continue
 				end
-				local c = Rules.lagPos(pos, Actors.vel(h), Actors.lag(h))
-				local dist = Rules.segDist(a, b, c)
+				-- QA-05 / gate #2: swept test in the pigeon's frame (its move over this tick), not its end position
+				local c1 = Rules.lagPos(pos, Actors.vel(h), Actors.lag(h))
+				local c0 = prevC[h.id] or c1
+				if (c1 - c0).Magnitude > Config.Hit.SweptMaxJump then
+					c0 = c1 -- a teleport: no smear across the field
+				end
+				c0 = c0 + (c1 - c0) * k0
+				local ra, rb = a - c0, b - c1
+				local dist = Rules.segDist(ra, rb, Vector3.zero)
 				if not s.near[h.id] or dist < s.near[h.id] then
 					s.near[h.id] = dist
 				end
 				if P.hittable(h, now) and not s.confetti then
 					local rad = Rules.hitRadius(tonumber(h.attrs.Scale) or 1, s.r, Shells.assist)
-					local f = Rules.segSphere(a, b, c, rad)
+					local f = Rules.segSphere(ra, rb, Vector3.zero, rad)
 					if f and f < best then
 						best, bestKind, bestH = f, "pigeon", h
 					end
@@ -348,6 +378,7 @@ function Shells.step(now: number)
 						-- Piercing: fly on through this pigeon
 						s.pierce -= 1
 						s.skip[h.id] = true
+						k0 = k0 + (1 - k0) * best
 						a = p
 					else
 						table.remove(live, i)
@@ -389,6 +420,14 @@ function Shells.step(now: number)
 		if tNow >= s.life or out then
 			table.remove(live, i)
 			finish(s, b, if s.confetti then "confetti" else "expire", nil)
+		end
+	end
+	-- every flying pigeon's (lag-forwarded) centre this tick: the start of next tick's swept test
+	table.clear(prevC)
+	for _, h in Ctx.handles() do
+		local pos = if P.state(h) == "fly" then Actors.pos(h) else nil
+		if pos then
+			prevC[h.id] = Rules.lagPos(pos, Actors.vel(h), Actors.lag(h))
 		end
 	end
 	if #spawns > 0 or #ends > 0 then

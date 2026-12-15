@@ -269,6 +269,7 @@ local function volley(dir: Vector3, mega: boolean?)
 		paint = d.paintSecs,
 		net = if net then d.netSecs else nil,
 		confetti = confetti,
+		advance = if Ctx.M.turret then Actors.lag(Ctx.M.turret) else 0,
 	}
 	local dirs = Rules.volley(dir, d.shots, Config.Turret.VolleySpread)
 	if mega then
