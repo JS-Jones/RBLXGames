@@ -1,6 +1,6 @@
 --!strict
 -- QA: kit fixes K1 (currency.won / qualifies; the default path unchanged), K2 (leaderstat labels, "Wins" key),
--- K4 (Rounds.shorten), K5 (currency.boost line), K6 (Robux-only shop items).
+-- K4 (Rounds.shorten), K5 (currency.boost line), K6 (Robux-only shop items), K7 (VIP chip spellings).
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 
@@ -163,4 +163,20 @@ test("K6: a Shop item with pass is Robux-only (buy = pass), the pass grant owns 
 	expect(bal == 100000, "coins spent on a pass item")
 	Kit.Robux.grantPass(a, "Vip")
 	expect(Kit.Shop.owns(a, "skin_sunset"), "pass grant did not own the item")
+end)
+
+test("K7: the default VIP tag chip reads KitPass_Vip AND KitPass_VIP (a pass keyed \"VIP\")", function()
+	local Tags = require(RS.Lib.Kit.UI.Tags) :: any
+	local seen = {}
+	for _, c in Tags.defaults() do
+		seen[c.attr] = c.text(true)
+	end
+	expect(seen.KitPass_Vip == "VIP" and seen.KitPass_VIP == "VIP", "VIP chips: " .. tostring(seen.KitPass_Vip) .. "/" .. tostring(seen.KitPass_VIP))
+	local p = nil
+	for _, c in Tags.defaults() do
+		if c.attr == "KitPrestige" then
+			p = c.text(3)
+		end
+	end
+	expect(p == "P3", "prestige chip kept: " .. tostring(p))
 end)

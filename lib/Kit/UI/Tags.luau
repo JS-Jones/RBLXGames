@@ -6,7 +6,9 @@
 	Tags.Start(theme?, chips?, settings?)
 		chips = { { attr, text = fn(value, player) -> string?, color = fn(value, player) -> Color3?,
 		            bg = Color3?, order? } }   a nil text hides that chip
-		default chips: VIP (attribute KitPass_Vip) and prestige "P3" (KitPrestige, from 1)
+		default chips: VIP (attribute KitPass_Vip, or KitPass_VIP for a pass keyed "VIP") and prestige "P3" (KitPrestige,
+		from 1)
+	Tags.defaults(): { chip }   the default chip list (pure; tests)
 		settings = { maxDistance = 160, offset = 3.6, alwaysOnTop = true }
 	Tags.refresh(player)
 ]]
@@ -25,9 +27,10 @@ local S: Map = { maxDistance = 160, offset = 3.6, alwaysOnTop = true }
 
 local function defaults(): { Map }
 	local C = theme.Colors
-	return {
-		{
-			attr = "KitPass_Vip",
+	-- the VIP chip under both pass-key spellings Kit.Robux may set (KitPass_<Key>): "Vip" and "VIP"
+	local function vip(attr: string): Map
+		return {
+			attr = attr,
 			order = 1,
 			bg = C.Gold,
 			text = function(v: any): string?
@@ -36,7 +39,11 @@ local function defaults(): { Map }
 			color = function(): Color3
 				return C.PanelDark
 			end,
-		},
+		}
+	end
+	return {
+		vip("KitPass_Vip"),
+		vip("KitPass_VIP"),
 		{
 			attr = "KitPrestige",
 			order = 2,
@@ -51,6 +58,10 @@ local function defaults(): { Map }
 			end,
 		},
 	}
+end
+
+function Tags.defaults(): { Map }
+	return defaults()
 end
 
 local function chip(parent: Instance, name: string, text: string, bg: Color3, fg: Color3, order: number)

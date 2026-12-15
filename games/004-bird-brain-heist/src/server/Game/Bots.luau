@@ -3,11 +3,13 @@
 	Game/Bots: headless bots on virtual Flight bodies (contract §10). Seeded, deterministic per seed. Pigeon bots fly
 	with the same Shared/Flight rules as players; the turret bot fires through the real remote path (Net.handle).
 
-	Bots.set(h, policy)       pigeon: "still" | "straight" | "route" | "even"; turret: "aimer"
+	Bots.set(h, policy)       pigeon: "still" | "straight" | "route" | "even"; turret: "aimer" | "human" | "touch"
 	Bots.step(dt)             every bot (Game.tick calls it first)      Bots.reset(seed?)
 	Policies: straight = centre line at y 20; route = a seeded lane (x -80 / 0 / 80) low at y 14 with cover hops;
 	even = route + a 50 % sideways DASH 0.25 s after a shell spawns within 120; aimer = 150 ms reaction, 80-110 % lead,
-	+-1.5 deg noise, nearest exposed flying pigeon within 170 (line of sight vs World.Solid).
+	+-1.5 deg noise, nearest exposed flying pigeon within 170 (line of sight vs World.Solid), true intercept = the
+	CEILING check; human (Balance v2 tuning target) = 0.3 s reaction, 0.4 s re-target, lead 70-115 %, +-2.5 deg
+	(touch: +-4 deg) noise (Config.Bots.Human).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,7 +23,17 @@ local Actors = require(script.Parent.Actors)
 
 local Bots = {}
 
-type Bot = { h: any, policy: string, lane: number, y: number, dashAt: number?, side: number, target: any?, seenAt: number }
+type Bot = {
+	h: any,
+	policy: string,
+	lane: number,
+	y: number,
+	dashAt: number?,
+	side: number,
+	target: any?,
+	seenAt: number,
+	lead: number,
+}
 
 local bots: { [number]: Bot } = {}
 local rng = Random.new(1)
@@ -44,6 +56,7 @@ function Bots.set(h: any, policy: string)
 		side = if rng:NextNumber() < 0.5 then -1 else 1,
 		target = nil,
 		seenAt = 0,
+		lead = 1,
 	}
 end
 
@@ -168,9 +181,13 @@ local function stepAimer(b: Bot, now: number)
 			end
 		end
 	end
+	local human = b.policy ~= "aimer"
+	local H = Config.Bots.Human
 	if best ~= b.target then
+		-- a human needs its reaction time for the first target, then a re-target delay to swap
+		b.seenAt = now + (if not human then 0 elseif b.target == nil then 0 else H.Retarget - H.Reaction)
 		b.target = best
-		b.seenAt = now
+		b.lead = if human then rng:NextNumber(H.LeadMin, H.LeadMax) else rng:NextNumber(0.9, 1.05)
 	end
 	-- keep the aim moving (and the AFK clock happy)
 	local aimDir = Vector3.new(math.sin(now * 0.7), -0.2, math.cos(now * 0.7)).Unit
@@ -178,12 +195,17 @@ local function stepAimer(b: Bot, now: number)
 		local p = Actors.pos(best) :: Vector3
 		local v3 = Actors.vel(best)
 		local speed = tonumber(workspace:GetAttribute("BallSpeed")) or Config.Shell.Speed
-		local dir = Bots.intercept(pivot, p, Vector3.new(v3.X, 0, v3.Z) * rng:NextNumber(0.9, 1.05), speed)
-		local noise = CFrame.Angles(math.rad(rng:NextNumber(-1.5, 1.5)), math.rad(rng:NextNumber(-1.5, 1.5)), 0)
+		local dir = Bots.intercept(pivot, p, Vector3.new(v3.X, 0, v3.Z) * b.lead, speed)
+		local n = if b.policy == "touch" then H.TouchNoise elseif human then H.Noise else Config.Bots.PerfectNoise
+		local noise = CFrame.Angles(math.rad(rng:NextNumber(-n, n)), math.rad(rng:NextNumber(-n, n)), 0)
 		aimDir = (noise:VectorToWorldSpace(dir)).Unit
 	end
 	Kit.Net.handle(h, "TurretAim", aimDir, false)
-	if best and now - b.seenAt >= 0.15 and now >= T.readyAt() then
+	local react = if human then H.Reaction else 0.15
+	if best and now - b.seenAt >= react and now >= T.readyAt() then
+		if human then
+			b.lead = rng:NextNumber(H.LeadMin, H.LeadMax) -- a new misjudged lead each shot
+		end
 		Kit.Net.handle(h, "TurretFire", aimDir)
 		if T.derived().stormSecs > 0 and (tonumber(workspace:GetAttribute("StormLeft")) or 0) > 0 then
 			Kit.Net.handle(h, "TurretAbility", "Barrage")
@@ -204,7 +226,7 @@ function Bots.step(dt: number)
 				Kit.Net.handle(b.h, "DraftPick", offer[rng:NextInteger(1, #offer)])
 			end
 		end
-		if b.policy == "aimer" then
+		if b.policy == "aimer" or b.policy == "human" or b.policy == "touch" then
 			stepAimer(b, now)
 		else
 			stepPigeon(b, dt, now)

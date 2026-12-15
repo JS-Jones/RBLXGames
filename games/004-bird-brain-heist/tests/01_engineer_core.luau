@@ -142,7 +142,7 @@ test("cards: odds sum 100 every s, offers distinct, caps, derive, small flock", 
 	expect(d.dashMax == 3 and d.dashCooldown == 1.5, "dash+ " .. d.dashMax .. " " .. d.dashCooldown)
 	expect(math.abs(d.scale - 0.512) < 1e-6 and d.invisSecs == 7 and math.abs(d.speedMult - 1.24) < 1e-6, "derive")
 	local t = Cards.derive("turret", { FasterReload = 6, BiggerShells = 4, FasterShot = 4, SplashShot = 4, DoubleShot = 3, Barrage = 3 }, 3)
-	expect(t.cooldown == 0.8 and t.radius == 3 and t.speed == 270 and t.splash == 9.5 and t.shots == 4 and t.stormSecs == 5, "turret caps")
+	expect(t.cooldown == 1.0 and t.radius == 2.5 and t.speed == 240 and t.splash == 8.5 and t.shots == 4 and t.stormSecs == 5, "turret caps (Balance v2)")
 	for id, def in Cards.Defs do
 		expect(not Cards.canPick(id, { [id] = def.max }), "cap " .. id)
 	end

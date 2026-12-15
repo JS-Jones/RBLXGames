@@ -60,7 +60,7 @@ local list: { Def } = {
 	{ id = "CrateDisguise", side = "pigeon", rarity = E, max = 3, m = 3, kind = "ability" },
 	{ id = "BulletTime", side = "pigeon", rarity = E, max = 3, m = 3, kind = "ability" },
 	-- turret (M1)
-	{ id = "FasterReload", side = "turret", rarity = C, max = 6, m = 1, kind = "passive" },
+	{ id = "FasterReload", side = "turret", rarity = C, max = 5, m = 1, kind = "passive" }, -- 2.0 -> 1.0 (Balance v2 floor)
 	{ id = "BiggerShells", side = "turret", rarity = C, max = 4, m = 1, kind = "passive" },
 	{ id = "FasterShot", side = "turret", rarity = C, max = 4, m = 1, kind = "passive" },
 	{ id = "SplashShot", side = "turret", rarity = R, max = 4, m = 1, kind = "passive" },

@@ -567,7 +567,7 @@ function T.simulateMatch(names: { string }, seed: number, opts: { [string]: any 
 	for i, h in hs do
 		if i == 1 then
 			if o.turret ~= "none" then
-				Bots.set(h, "aimer")
+				Bots.set(h, o.turret or "human") -- Balance v2: the human aimer is the default; "aimer" = the ceiling
 			end
 		else
 			Bots.set(h, o.policy or "route")

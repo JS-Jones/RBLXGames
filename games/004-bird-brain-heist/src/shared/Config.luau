@@ -94,7 +94,7 @@ Config.Dash = {
 	Mult = 2.5,
 	Time = 0.3,
 	EaseOut = 0.2, -- eases from dash speed back to max over this time
-	Cooldown = 3.0,
+	Cooldown = 2.6, -- Balance v2 (was 3.0)
 	Charges = 1,
 	Tolerance = 0.15, -- server-side slack on the cooldown
 	DoubleTap = 0.25,
@@ -121,7 +121,7 @@ Config.Turret = {
 	FireSlack = 0.05,
 	AimHz = 15,
 	AimQuant = 0.5, -- deg
-	VolleySpread = 6, -- deg between shells in a V
+	VolleySpread = 8, -- deg between shells in a V (Balance v2, was 6)
 	StormEvery = 0.25,
 	RadarFlash = 1.5,
 	PitchMin = -60,
@@ -135,13 +135,13 @@ Config.Turret = {
 }
 
 Config.Shell = {
-	Radius = 1.5,
-	Speed = 150,
+	Radius = 1.3, -- Balance v2 (was 1.5)
+	Speed = 140, -- Balance v2 (was 150)
 	Range = 300,
 }
 
 Config.Hit = {
-	Tolerance = 0.5,
+	Tolerance = 0.35, -- Balance v2 (was 0.5)
 	Assist = 0.75,
 	MaxLag = 0.15,
 	PingIsRTT = true,
@@ -161,7 +161,7 @@ Config.Cards = {
 	OddsShift = { -2, 1, 0.7, 0.3 }, -- per s
 	Offer = 3,
 	LoneOffer = 4,
-	StartShields = { [1] = 2, [2] = 1 },
+	StartShields = { [1] = 2, [2] = 1, [3] = 1, [4] = 1 }, -- Balance v2: 3-4 pigeons get 1 too
 	Pigeon = {
 		SpeedStep = 0.12,
 		ShieldStep = 1,
@@ -209,14 +209,14 @@ Config.Cards = {
 	},
 	Turret = {
 		CooldownStep = 0.2,
-		CooldownMin = 0.8,
-		RadiusStep = 0.375,
-		RadiusMax = 3.0,
-		SpeedStep = 30,
-		SpeedMax = 270,
-		SplashBase = 5,
+		CooldownMin = 1.0, -- Balance v2 caps (were 0.8, 0.375, 3.0, 30, 270, 5, 9.5)
+		RadiusStep = 0.3,
+		RadiusMax = 2.5,
+		SpeedStep = 25,
+		SpeedMax = 240,
+		SplashBase = 4,
 		SplashStep = 1.5,
-		SplashMax = 9.5,
+		SplashMax = 8.5,
 		RadarBase = 6,
 		RadarStep = 1.5,
 		RadarMin = 3,
@@ -393,6 +393,12 @@ Config.Cam = {
 	Recenter = 1.5,
 	OrbitSens = 0.3, -- deg per px
 	PadOrbit = 180, -- deg/s at full right stick
+}
+
+-- Tuning bots (Balance v2): the human aimer is the balance target; the perfect intercept aimer only a ceiling
+Config.Bots = {
+	Human = { Reaction = 0.3, Retarget = 0.4, LeadMin = 0.7, LeadMax = 1.15, Noise = 2.5, TouchNoise = 4 },
+	PerfectNoise = 1.5,
 }
 
 Config.Buttons = { Flap = 128, Dash = 104, Fire = 128, Zoom = 72 }
