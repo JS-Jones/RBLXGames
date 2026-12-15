@@ -53,7 +53,7 @@ test("match: roles, small flock (1 pigeon: 2 free shields, 4-card offer), phase 
 	local a, b = two(12)
 	expect(a.attrs.Role == "turret" and a.attrs.PigeonState == "turret", "turret role")
 	expect(b.attrs.PigeonState == "nest", "pigeon in nest")
-	expect(b.attrs.CatchUp == 2 and b.attrs.ShieldsMax == 2, "lone survivor catch-up " .. tostring(b.attrs.CatchUp))
+	expect(b.attrs.CatchUp == Config.Cards.CatchUpShields[1] and b.attrs.ShieldsMax == b.attrs.CatchUp, "lone survivor catch-up " .. tostring(b.attrs.CatchUp))
 	expect(#T.offer(b) == 4 and #T.offer(a) == 3, "offer sizes " .. #T.offer(b) .. "/" .. #T.offer(a))
 	expect(phase() == "Draft", "starts in Draft")
 	local marks = {}
@@ -76,7 +76,7 @@ test("match: roles, small flock (1 pigeon: 2 free shields, 4-card offer), phase 
 	expect(marks[1][1] == "Draft" and math.abs(marks[1][2] - MC.Draft) <= 0.5, "draft len " .. marks[1][2])
 	expect(marks[2][1] == "Reveal" and math.abs(marks[2][2] - marks[1][2] - MC.Reveal) <= 0.5, "reveal len")
 	expect(marks[3][1] == "Countdown" and math.abs(marks[3][2] - marks[2][2] - MC.Countdown) <= 0.5, "countdown len")
-	expect(shieldsAtCross >= 2, "2+ shields at the gate " .. shieldsAtCross)
+	expect(shieldsAtCross >= Config.Cards.CatchUpShields[1], "catch-up shields at the gate " .. shieldsAtCross)
 	expect(#T.events(b, "sweep") == 1, "one sweep alarm")
 	expect(marks[4][1] == "Crossing" and math.abs(marks[4][2] - marks[3][2] - MC.Crossing) <= 0.5, "crossing len " .. (marks[4][2] - marks[3][2]))
 	expect(b.attrs.PigeonState == "out", "swept " .. tostring(b.attrs.PigeonState))
