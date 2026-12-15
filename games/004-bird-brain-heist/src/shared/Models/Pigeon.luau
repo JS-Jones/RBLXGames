@@ -2,10 +2,15 @@
 --[[
 	Models/Pigeon: the hero pigeon (owner: world-builder). style.md "Model list" + assets/pigeon/out/pivots.json.
 
-	Pigeon.build(opts | skin?): Model
+	Pigeon.build(birdKey?, hatKey?) / Pigeon.build(opts): Model   (birdKey = a Looks.Birds key; "Classic" = CityPigeon)
+		A bird look (design/cosmetics.md): the Classic or Plain texture set (MeshIds.Pigeon / MeshIds.PigeonPlain; Plain
+		falls back to Classic, then to the part fallback), per-node Colors, Models/Birds feature parts, optional hat
+		(Models/Hats on the Head's HatAttach). Attributes "Bird" and "Hat" ("" = none).
+		Attachments: Head.HatAttach / BeakAttach / CheekL / CheekR / CrestAttach, WingL.TipL, WingR.TipR,
+		Tail.TailAttach, Body.NeckAttach (Models.Birds.Attach).
 		The owner-approved MESH when it is available (Mesh.get: ReplicatedStorage.Assets.Pigeon from Game/Assets, or a
 		mesh already loaded with Models.Mesh.load("Pigeon") on the server), else Pigeon.fallback. Never yields.
-		opts { skin: string?, color: Color3?, scale: number?, anchored: boolean?, cframe: CFrame?, mesh: boolean?
+		opts { bird: string?, hat: string?, skin: string? (old name of bird), color: Color3? (overrides every node), scale: number?, anchored: boolean?, cframe: CFrame?, mesh: boolean?
 		(false = always the fallback), trail: boolean? (false = no glide trails) }
 	Pigeon.fallback(opts | skin?): Model     part-built, 14 parts, same node names and pivots as the mesh
 	Pigeon.pose(model, p: Pose)              sets the joint Transforms (client-local, like an animation)
@@ -26,11 +31,16 @@
 local Theme = require(script.Parent.Parent.Theme)
 local Util = require(script.Parent.Util)
 local Mesh = require(script.Parent.Mesh)
+local Looks = require(script.Parent.Looks)
+local Birds = require(script.Parent.Birds)
+local Hats = require(script.Parent.Hats)
 
 local Pigeon = {}
 
 export type Pose = { wingRoll: number?, wingYaw: number?, headPitch: number?, tailPitch: number?, bodyBob: number? }
 export type Opts = {
+	bird: string?,
+	hat: string?,
 	skin: string?,
 	color: Color3?,
 	scale: number?,
@@ -50,21 +60,37 @@ local PIVOTS = {
 }
 local TIPS = { WingL = Vector3.new(-3.75, 2.35, 0.3), WingR = Vector3.new(3.75, 2.35, 0.3) }
 
-local function norm(o: any): Opts
-	if type(o) == "string" then
-		return { skin = o }
-	elseif type(o) == "table" then
-		return o
+local function norm(o: any, hat: string?): Opts
+	local t: Opts = if type(o) == "string" then { bird = o } elseif type(o) == "table" then table.clone(o) else {}
+	if hat then
+		t.hat = hat
 	end
-	return {}
+	local b = t.bird or t.skin
+	if b == "Classic" or b == nil or not (Looks.Birds :: any)[b] then
+		b = "CityPigeon"
+	end
+	t.bird = b
+	return t
 end
 
-local function skinColor(o: Opts): Color3
+type BirdLook = { tex: string, body: Color3, head: Color3, wings: Color3, tail: Color3, material: Enum.Material?, reflectance: number? }
+
+local function look(o: Opts): BirdLook
+	return (Looks.Birds :: any)[o.bird or "CityPigeon"]
+end
+
+local function nodeColor(lk: BirdLook, o: Opts, node: string): Color3
 	if o.color then
 		return o.color
 	end
-	local skins = Theme.Pigeon.Skins :: { [string]: Color3 }
-	return (o.skin and skins[o.skin]) or skins[Theme.Pigeon.DefaultSkin]
+	if node == "Head" then
+		return lk.head
+	elseif node == "WingL" or node == "WingR" then
+		return lk.wings
+	elseif node == "Tail" then
+		return lk.tail
+	end
+	return lk.body
 end
 
 -- joints, tips, trails, flags, scale, anchoring (shared by mesh and fallback)
@@ -100,6 +126,22 @@ local function rig(m: Model, o: Opts): Model
 			t.Parent = part
 		end
 	end
+	for name, a in Birds.Attach do
+		local part = m:FindFirstChild(a.node) :: BasePart
+		local at = Instance.new("Attachment")
+		at.Name = name
+		at.Parent = part
+		at.WorldCFrame = if name == "HatAttach" then Hats.AttachCF else CFrame.new(a.pos)
+	end
+	local lk = look(o)
+	if lk.material then
+		for _, n in { "Body", "Head", "WingL", "WingR", "Tail" } do
+			local p = m:FindFirstChild(n) :: BasePart
+			p.Material = lk.material
+			p.Reflectance = lk.reflectance or 0
+		end
+	end
+	Birds.dress(m, o.bird or "CityPigeon")
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false
@@ -107,6 +149,21 @@ local function rig(m: Model, o: Opts): Model
 			d.CanTouch = false
 			d.Massless = true
 			d.Anchored = false
+		end
+	end
+	m:SetAttribute("Bird", o.bird or "CityPigeon")
+	m:SetAttribute("Hat", o.hat or "")
+	if o.hat and o.hat ~= "" and o.hat ~= "NoHat" then
+		local hat = Hats.build(o.hat)
+		if hat then
+			hat:PivotTo(Hats.AttachCF)
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = m:FindFirstChild("Head") :: BasePart
+			w.Part1 = hat.PrimaryPart
+			w.Parent = hat.PrimaryPart
+			hat.Parent = m
+		else
+			m:SetAttribute("Hat", "")
 		end
 	end
 	m.PrimaryPart = body
@@ -121,17 +178,20 @@ local function rig(m: Model, o: Opts): Model
 	return m
 end
 
-function Pigeon.fallback(opts: any?): Model
-	local o = norm(opts)
-	local skin = skinColor(o)
+function Pigeon.fallback(opts: any?, hatKey: string?): Model
+	local o = norm(opts, hatKey)
+	local lk = look(o)
+	local skin = nodeColor(lk, o, "Body")
 	local m = Instance.new("Model")
 	m.Name = "Pigeon"
 	local add = Util.add
 	local body = add(m, "Body", "Ball", Vector3.one * 3.0, CFrame.new(0, 1.85, 0.25), skin, nil, "Tint")
-	local head = add(m, "Head", "Ball", Vector3.one * 2.0, CFrame.new(0, 3.55, -1.6), skin, nil, "Tint")
-	local wingL = add(m, "WingL", "Block", Vector3.new(3.1, 0.55, 2.5), CFrame.new(-2.35, 2.33, 0.05), C.WingBar)
-	local wingR = add(m, "WingR", "Block", Vector3.new(3.1, 0.55, 2.5), CFrame.new(2.35, 2.33, 0.05), C.WingBar)
-	add(m, "Tail", "Wedge", Vector3.new(2.0, 0.6, 2.3), Util.at(0, 2.0, 2.65, 0, 180, 0), C.TailTip)
+	local classic = o.bird == "CityPigeon" and not o.color
+	local head = add(m, "Head", "Ball", Vector3.one * 2.0, CFrame.new(0, 3.55, -1.6), nodeColor(lk, o, "Head"), nil, "Tint")
+	local wc = if classic then C.WingBar else nodeColor(lk, o, "WingL")
+	local wingL = add(m, "WingL", "Block", Vector3.new(3.1, 0.55, 2.5), CFrame.new(-2.35, 2.33, 0.05), wc)
+	local wingR = add(m, "WingR", "Block", Vector3.new(3.1, 0.55, 2.5), CFrame.new(2.35, 2.33, 0.05), wc)
+	add(m, "Tail", "Wedge", Vector3.new(2.0, 0.6, 2.3), Util.at(0, 2.0, 2.65, 0, 180, 0), if classic then C.TailTip else nodeColor(lk, o, "Tail"))
 	-- wings read as rounded feathers: a sphere mesh on the block keeps the node a single part
 	for _, w in { wingL, wingR } do
 		local sm = Instance.new("SpecialMesh")
@@ -139,10 +199,10 @@ function Pigeon.fallback(opts: any?): Model
 		sm.Parent = w
 	end
 	local details: { { any } } = {
-		{ body, add(m, "Chest", "Ball", Vector3.one * 2.3, CFrame.new(0, 1.75, -0.75), C.Chest) },
+		{ body, add(m, "Chest", "Ball", Vector3.one * 2.3, CFrame.new(0, 1.75, -0.75), if classic then C.Chest else skin:Lerp(Color3.new(1, 1, 1), 0.25)) },
 		{ body, add(m, "FootL", "Block", Vector3.new(0.5, 0.8, 0.9), CFrame.new(-0.6, 0.4, -0.1), C.Feet) },
 		{ body, add(m, "FootR", "Block", Vector3.new(0.5, 0.8, 0.9), CFrame.new(0.6, 0.4, -0.1), C.Feet) },
-		{ head, add(m, "Neck", "Cylinder", Vector3.new(0.7, 1.95, 1.95), Util.vcyl(0, 2.75, -1.25), C.NeckTeal) },
+		{ head, add(m, "Neck", "Cylinder", Vector3.new(0.7, 1.95, 1.95), Util.vcyl(0, 2.75, -1.25), if classic then C.NeckTeal else nodeColor(lk, o, "Head")) },
 		{ head, add(m, "Beak", "Wedge", Vector3.new(0.55, 0.55, 0.9), CFrame.new(0, 3.3, -2.85), C.Beak) },
 		{ head, add(m, "EyeL", "Ball", Vector3.one * 0.85, CFrame.new(-0.62, 3.8, -2.2), C.EyeRim) },
 		{ head, add(m, "EyeR", "Ball", Vector3.one * 0.85, CFrame.new(0.62, 3.8, -2.2), C.EyeRim) },
@@ -159,15 +219,18 @@ function Pigeon.fallback(opts: any?): Model
 	return rig(m, o)
 end
 
-function Pigeon.build(opts: any?): Model
-	local o = norm(opts)
-	local src = if o.mesh == false then nil else Mesh.get("Pigeon")
+function Pigeon.build(opts: any?, hatKey: string?): Model
+	local o = norm(opts, hatKey)
+	local lk = look(o)
+	local src: Model? = nil
+	if o.mesh ~= false then
+		src = if lk.tex == "Plain" then (Mesh.get("PigeonPlain") or Mesh.get("Pigeon")) else Mesh.get("Pigeon")
+	end
 	if not src then
 		return Pigeon.fallback(o)
 	end
 	local m = Instance.new("Model")
 	m.Name = "Pigeon"
-	local skin = skinColor(o)
 	for _, p in src:GetChildren() do
 		if p:IsA("BasePart") then
 			local c = p:Clone()
@@ -177,7 +240,7 @@ function Pigeon.build(opts: any?): Model
 				end
 			end
 			if c:IsA("MeshPart") then
-				c.Color = skin -- feather skins show through the texture alpha
+				c.Color = nodeColor(lk, o, c.Name) -- feather colours show through the texture alpha
 			end
 			c.Parent = m
 		end

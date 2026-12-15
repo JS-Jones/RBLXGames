@@ -6,6 +6,10 @@ model frame as Head, weld it to Head); it is never part of the default pigeon.gl
 
     python3 games/004-bird-brain-heist/assets/pigeon/build.py              # build, export, previews
     python3 .../pigeon/build.py --render-only                              # previews from the cache
+    python3 .../pigeon/build.py --plain                                    # "Plain" recolour texture set -> out/plain/pigeon_plain.glb
+
+--plain (cosmetics.md): the same geometry, no neck sheen, wing bars / tail band / hood painted at alpha <= 0.35 in a
+darker shade (they darken any MeshPart.Color); eyes, beak, cere and feet unchanged. One upload shared by 12 bird looks.
 
 Authored in the Roblox frame (+Y up, facing -Z, studs; origin = ground under the body, feet at y = 0). Export negates
 Z and flips the winding (Roblox mirrors Z on glTF import) so it lands exactly as authored. WingL is the bird's left
@@ -38,6 +42,7 @@ CHROME, COAL, MAGENTA = rgb(214, 222, 232), rgb(34, 36, 44), rgb(236, 64, 196)
 WHITE = rgb(250, 250, 246)
 
 FEATH, EYE, HELM, WIRE, ANT = range(5)
+PLAIN = False   # --plain texture set
 
 # ---------------- skeleton (Roblox model space) ----------------
 H = np.array([0.0, 3.5, -1.55])            # head centre
@@ -178,12 +183,18 @@ def feather(p, n, dark=None, occ_fn=None):
     col = SLATE * (1 - np.clip(k, 0, 1))[:, None]
     alpha = np.clip(k * 1.3, 0, 1)
     if dark is not None:
-        col = col + (INK - col) * dark[:, None]
-        alpha = np.maximum(alpha, np.clip(dark * 1.7, 0, 1))
+        if PLAIN:
+            col = col + (INK - col) * (dark * 0.6)[:, None]
+            alpha = np.maximum(alpha, np.clip(dark, 0, 1) * 0.35 / 0.85)
+        else:
+            col = col + (INK - col) * dark[:, None]
+            alpha = np.maximum(alpha, np.clip(dark * 1.7, 0, 1))
     return col, alpha, occ
 
 
 def sheen(p, col, alpha, w):
+    if PLAIN:
+        return col, alpha
     ang = np.arctan2(p[:, 0], -(p[:, 2] - NECK[2]))
     t = np.clip(0.5 + 0.5 * np.sin(ang * 1.5 + p[:, 1] * 2.5), 0, 1)
     c = TEAL * (1 - t)[:, None] + PURPLE * t[:, None]
@@ -433,7 +444,13 @@ def main():
     ap.add_argument("--render-only", action="store_true")
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--helmet", action="store_true", help="also write the optional M2 hat out/helmet.glb")
+    ap.add_argument("--plain", action="store_true", help="the Plain recolour texture set -> out/plain/pigeon_plain.glb")
     a = ap.parse_args()
+    global OUT, PLAIN
+    if a.plain:
+        PLAIN = True
+        OUT = os.path.join(HERE, "out", "plain")
+        a.no_render = True
     os.makedirs(OUT, exist_ok=True)
     if not a.render_only:
         want = [n for n in a.nodes.split(",") if n] or ORDER
@@ -444,11 +461,12 @@ def main():
     nodes = load()
     for nd in nodes:
         assert len(nd["f"]) <= 10000, nd["name"]
-    tris = M.export(nodes, os.path.join(OUT, "pigeon.glb"))
+    glb = "pigeon_plain.glb" if PLAIN else "pigeon.glb"
+    tris = M.export(nodes, os.path.join(OUT, glb))
     with open(os.path.join(OUT, "pivots.json"), "w") as fh:
         json.dump(pivots(nodes), fh, indent=1)
-    print(f"pigeon.glb: {tris} tris {({nd['name']: len(nd['f']) for nd in nodes})}, "
-          f"{os.path.getsize(os.path.join(OUT, 'pigeon.glb')) / 1e3:.0f} kB")
+    print(f"{glb}: {tris} tris {({nd['name']: len(nd['f']) for nd in nodes})}, "
+          f"{os.path.getsize(os.path.join(OUT, glb)) / 1e3:.0f} kB")
     if a.helmet:
         hn = build_helmet()
         print(f"helmet.glb (optional hat): {M.export([hn], os.path.join(OUT, 'helmet.glb'))} tris")

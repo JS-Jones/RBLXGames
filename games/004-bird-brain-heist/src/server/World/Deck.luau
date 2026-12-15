@@ -18,10 +18,12 @@
 		TurretBoard   the NEXT TURRET board (Models.Lobby.board), next to the Armory
 		Signs         Booth.sign VipSign (KitPass VIP), DoubleSign (KitPass DoubleCrumbs), StarterSign
 		              (KitProduct RookieFlock), InviteSign (KitAction "Invite"), HowToSign, CardsSign
+		Booths.Dressing  hutch + perched Dove/Parrot/Owl, coat tree with hats + mirror, dash hoop, shell rack, supply
+		              crate with the parachute + Phoenix (static, anchored)
 		Hangar, Barracks (pillars, railing, bunting, string lights, floodlights, crates)
 	Deck.WireBoard(lobby)     keeps the board text in sync with workspace attributes KitWaiting, TurretNext,
 		MatchPhase, MatchRound (server; safe to call once per build).
-	Deck.WirePreviews(lobby)  server: spins every pedestal's Turntable (28 deg/s) and swaps its featured look every
+	Deck.WirePreviews(lobby)  server: spins every pedestal's Turntable (30 deg/s) and swaps its featured look every
 		Deck.CycleSeconds (birds, hats on a pigeon, an orbiting pigeon with each Dash trail + a poof burst, turret
 		skins and shells, the Exotic Flock on a supply crate). Meshes appear once Models.Mesh has them. Idempotent.
 ]]
@@ -40,7 +42,7 @@ local Hangar = require(script.Parent.Hangar)
 
 local Deck = {}
 
-Deck.CycleSeconds = 3.5
+Deck.CycleSeconds = 6
 
 local W, D = 150, 100
 local C = Theme.Colors
@@ -85,7 +87,7 @@ local function rarityTile(key: string, rarity: string): { [string]: any }
 end
 
 -- one booth: Kit Booth.stand + ShopTab attributes + a rotating preview pedestal in front of it
-local function booth(lobby: Model, folders: { [string]: Model }, name: string, cf: CFrame, s: { [string]: any })
+local function booth(_lobby: Model, folders: { [string]: Model }, name: string, cf: CFrame, s: { [string]: any })
 	local b = KitWorld.Booth.stand(folders.Booths, cf, {
 		title = s.title,
 		sub = s.sub,
@@ -115,6 +117,97 @@ local function booth(lobby: Model, folders: { [string]: Model }, name: string, c
 	local pcf = cf * CFrame.new(0, 0, -11)
 	Hangar.pedestal(folders.Pedestals, name, pcf, s.color)
 	return b
+end
+
+-- an anchored static show model (birds stand, hats hang, shells rest)
+local function place(m: Model?, cf: CFrame, parent: Instance)
+	if not m then
+		return
+	end
+	m:PivotTo(cf)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	m.Parent = parent
+end
+
+-- booth dressing (cosmetics.md "Hangar Deck"): coop hutch + perched birds, coat tree with hats + mirror, a dash hoop,
+-- the shell rack, the supply crate with its parachute. Placed beside each booth (booth-local +X side, or -X).
+function Deck.dress(parent: Instance, coop: CFrame, hats: CFrame, trail: CFrame, arm: CFrame, sup: CFrame)
+	local d = Instance.new("Model")
+	d.Name = "Dressing"
+	d.Parent = parent
+	for n, v in { Coop = coop, Hats = hats, Trail = trail, Arm = arm, Sup = sup } do
+		d:SetAttribute(n, v)
+	end
+	d:SetAttribute("Meshes", Models.Mesh.get("Pigeon") ~= nil)
+	-- Bird Coop: a wooden hutch on the left of the booth + a perch with 3 idle birds
+	local h = coop * CFrame.new(-14, 0, 1)
+	local hutch = U.solid(U.add(d, "Hutch", "Block", Vector3.new(8, 6, 5), h * CFrame.new(0, 3, 0), C.Bark))
+	for _, s in { -1, 1 } do
+		U.add(d, "HutchRoof", "Wedge", Vector3.new(8.6, 2.2, 3), h * CFrame.new(0, 7.1, s * 1.5) * CFrame.Angles(0, if s < 0 then 0 else math.pi, 0), C.Straw)
+	end
+	U.add(d, "HutchDoor", "Cylinder", Vector3.new(0.3, 2.6, 2.6), h * CFrame.new(-1.8, 2.4, -2.55) * CFrame.Angles(0, rad(90), 0), C.Coal)
+	local wire = U.add(d, "HutchWire", "Block", Vector3.new(3.4, 4, 0.2), h * CFrame.new(1.8, 3, -2.6), C.SteelSlate, M.Metal)
+	wire.Transparency = 0.6
+	local _ = hutch
+	local perch = coop * CFrame.new(-14, 0, -5.5)
+	for _, x in { -4.5, 4.5 } do
+		U.add(d, "PerchPost", "Cylinder", Vector3.new(3.6, 0.4, 0.4), perch * CFrame.new(x, 1.8, 0) * CFrame.Angles(0, 0, rad(90)), C.Bark)
+	end
+	U.add(d, "Perch", "Cylinder", Vector3.new(9.4, 0.45, 0.45), perch * CFrame.new(0, 3.6, 0), C.Bark)
+	for i, k in { "Dove", "Parrot", "Owl" } do
+		local b = Models.Pigeon.build({ bird = k, trail = false, scale = 0.8 })
+		Models.Pigeon.pose(b, Models.Pigeon.Poses.Idle(i))
+		place(b, perch * CFrame.new((i - 2) * 3, 3.6, 0) * CFrame.Angles(0, rad((i - 2) * -20), 0), d)
+	end
+	-- Hat Rack: a coat tree with 3 hats on the right + a mirror
+	local tree = hats * CFrame.new(14, 0, 1)
+	U.solid(U.add(d, "TreeFoot", "Cylinder", Vector3.new(0.6, 3, 3), tree * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, rad(90)), C.Bark))
+	U.solid(U.add(d, "TreePole", "Cylinder", Vector3.new(9, 0.5, 0.5), tree * CFrame.new(0, 4.5, 0) * CFrame.Angles(0, 0, rad(90)), C.Bark))
+	for i, k in { "PilotCap", "PartyHat", "ChefHat" } do
+		local a = rad(i * 120)
+		local hook = tree * CFrame.Angles(0, a, 0)
+		U.add(d, "TreeArm", "Cylinder", Vector3.new(1.6, 0.25, 0.25), hook * CFrame.new(0.8, 8, 0) * CFrame.Angles(0, 0, rad(30)), C.Bark)
+		place(Models.Hats.build(k), hook * CFrame.new(1.5, 7.6, 0) * CFrame.Angles(0, -a, 0), d)
+	end
+	local mirror = hats * CFrame.new(14, 0, -5) * CFrame.Angles(0, rad(-25), 0)
+	U.solid(U.add(d, "MirrorFrame", "Block", Vector3.new(4.6, 7.6, 0.4), mirror * CFrame.new(0, 3.8, 0.1), C.OliveDark))
+	local glass = U.add(d, "Mirror", "Block", Vector3.new(4, 7, 0.1), mirror * CFrame.new(0, 3.8, -0.15), C.Chrome, M.Metal)
+	glass.Reflectance = 0.4
+	-- Trails & Poofs: a dash hoop (8 olive segments on 2 posts) beside the stand
+	local hoop = trail * CFrame.new(-13, 0, 0)
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		U.add(d, "Hoop", "Block", Vector3.new(4.2, 0.8, 0.8), hoop * CFrame.new(math.cos(a) * 5, 7 + math.sin(a) * 5, 0) * CFrame.Angles(0, 0, a + math.pi / 2), if i % 2 == 0 then C.ArmyOlive else C.KeyCyan)
+	end
+	for _, x in { -5.4, 5.4 } do
+		U.solid(U.add(d, "HoopPost", "Block", Vector3.new(0.8, 7, 0.8), hoop * CFrame.new(x, 3.5, 0), C.SteelSlate, M.Metal))
+	end
+	-- Turret Armory: the shell rack (4 cradles) + ammo crates
+	local rack = arm * CFrame.new(13, 0, 0)
+	U.solid(U.add(d, "Shelf", "Block", Vector3.new(9, 0.6, 2.4), rack * CFrame.new(0, 3, 0), C.OliveDark))
+	for _, x in { -4, 4 } do
+		U.add(d, "ShelfLeg", "Block", Vector3.new(0.5, 3, 2), rack * CFrame.new(x, 1.5, 0), C.SteelSlate, M.Metal)
+	end
+	for i, k in { "WaterBalloon", "Tomato", "CreamPie", "RubberChicken" } do
+		local x = -3.3 + (i - 1) * 2.2
+		U.add(d, "Cradle", "Block", Vector3.new(1.6, 0.3, 1.6), rack * CFrame.new(x, 3.45, 0), C.Sand)
+		place(Models.Shells.build(k, { scale = 0.6 }), rack * CFrame.new(x, 4.6, 0), d)
+	end
+	Hangar.crates(d, arm * CFrame.new(-13, 0, 1), 7)
+	-- Supply Drop: the parachuted supply crate with the Phoenix perched on it
+	local crate = Models.Shells.crate()
+	crate:PivotTo(sup * CFrame.new(-14, 0, 1))
+	crate.Parent = d
+	local bird = Models.Pigeon.build({ bird = "Phoenix", trail = false })
+	place(bird, sup * CFrame.new(-14, 5, 1), d)
+	return d
 end
 
 function Deck.Build(world: Model): Model
@@ -214,9 +307,12 @@ function Deck.Build(world: Model): Model
 
 	-- READY PAD (centre): a magenta Neon disc on a steel plinth, posts with chevrons and a hovering sign
 	local rp = at(0, 0, 6)
-	U.solid(U.add(extra, "ReadyPlinth", "Cylinder", Vector3.new(0.6, 19, 19), rp * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, rad(90)), C.SteelSlate, M.Metal))
-	U.add(extra, "ReadyRing", "Cylinder", Vector3.new(0.2, 20, 20), rp * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, rad(90)), C.LoafGold, M.Neon)
-	local pad = U.add(lobby, "ReadyPad", "Cylinder", Vector3.new(0.3, 15, 15), rp * CFrame.new(0, 0.72, 0) * CFrame.Angles(0, 0, rad(90)), C.BrainMagenta, M.Neon)
+	U.solid(U.add(extra, "ReadyPlinth", "Cylinder", Vector3.new(0.5, 14, 14), rp * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, rad(90)), C.SteelSlate, M.Metal))
+	U.add(extra, "ReadyRim", "Cylinder", Vector3.new(0.3, 11.2, 11.2), rp * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, rad(90)), C.BrainMagenta, M.Neon)
+	local pad = U.add(lobby, "ReadyPad", "Cylinder", Vector3.new(0.4, 10, 10), rp * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, rad(90)), C.Tarmac, M.Concrete)
+	local floor = U.add(extra, "ReadyText", "Block", Vector3.new(7, 0.05, 3), rp * CFrame.new(0, 0.93, 0), C.Tarmac, M.Concrete)
+	floor.Transparency = 1
+	U.text(floor, Enum.NormalId.Top, Content.Lobby.Ready, C.BrainMagenta, { name = "ReadyFloor" })
 	pad.CanTouch = true
 	pad.CanQuery = true
 	pad:SetAttribute("KitReadyPad", true)
@@ -231,7 +327,7 @@ function Deck.Build(world: Model): Model
 	pp.Parent = pad
 	for i = 0, 3 do
 		local a = i * math.pi / 2 + math.pi / 4
-		local p = rp * CFrame.new(math.cos(a) * 11, 0, math.sin(a) * 11)
+		local p = rp * CFrame.new(math.cos(a) * 9, 0, math.sin(a) * 9)
 		U.solid(U.add(extra, "ReadyPost", "Block", Vector3.new(1.2, 5, 1.2), p * CFrame.new(0, 2.5, 0), C.OliveDark))
 		U.add(extra, "ReadyBeacon", "Ball", Vector3.one * 1.4, p * CFrame.new(0, 5.4, 0), C.BrainMagenta, M.Neon)
 	end
@@ -245,14 +341,15 @@ function Deck.Build(world: Model): Model
 	}, Theme)
 
 	-- the five booths (GDD §14: Coop front-left, Hats front-right, Trails left, Armory right, Supply Drop back)
-	booth(lobby, folders, "BirdCoop", facing(-46, -30, -6, 20), {
+	local coopCF, hatCF, trailCF, armCF, supCF = facing(-46, -30, -6, 20), facing(46, -30, 6, 20), facing(-62, 2, 0, 2), facing(62, 2, 0, 2), facing(30, 34, 0, 0)
+	booth(lobby, folders, "BirdCoop", coopCF, {
 		title = firstLine(Signs.BirdCoop),
 		sub = Content.Lobby.NewBirds,
 		tab = "bird",
 		object = Prompts.BirdCoopObject,
 		openText = Prompts.BirdCoop,
 		color = C.BrainMagenta,
-		color2 = C.LoafGold,
+		color2 = C.Stencil,
 		items = {
 			rarityTile("Dove", "Common"),
 			rarityTile("Seagull", "Common"),
@@ -262,12 +359,12 @@ function Deck.Build(world: Model): Model
 			rarityTile("GoldenPigeon", "Legendary"),
 		},
 	})
-	booth(lobby, folders, "HatRack", facing(46, -30, 6, 20), {
+	booth(lobby, folders, "HatRack", hatCF, {
 		title = Signs.HatRack,
 		tab = "hat",
 		object = Prompts.HatRackObject,
 		openText = Prompts.HatRack,
-		color = C.Warn,
+		color = C.Straw,
 		color2 = C.Stencil,
 		items = {
 			rarityTile("PartyHat", "Common"),
@@ -278,14 +375,14 @@ function Deck.Build(world: Model): Model
 			rarityTile("RoyalCrown", "Legendary"),
 		},
 	})
-	booth(lobby, folders, "TrailStand", facing(-62, 2, 0, 2), {
+	booth(lobby, folders, "TrailStand", trailCF, {
 		title = Signs.TrailStand,
 		tab = "trail",
 		tab2 = "poof",
 		object = Prompts.TrailStandObject,
 		openText = Prompts.TrailStand,
 		color = C.KeyCyan,
-		color2 = C.BrainMagenta,
+		color2 = C.Stencil,
 		items = {
 			rarityTile("JetStream", "Common"),
 			rarityTile("Lightning", "Rare"),
@@ -295,15 +392,15 @@ function Deck.Build(world: Model): Model
 			rarityTile("GoldCoins", "Legendary"),
 		},
 	})
-	booth(lobby, folders, "Armory", facing(62, 2, 0, 2), {
+	booth(lobby, folders, "Armory", armCF, {
 		title = firstLine(Signs.Armory),
 		sub = string.match(Signs.Armory, "\n(.+)$"),
 		tab = "turret",
 		tab2 = "shell",
 		object = Prompts.ArmoryObject,
 		openText = Prompts.Armory,
-		color = C.ArmyOlive,
-		color2 = C.LaserRed,
+		color = C.OliveDark,
+		color2 = C.Sand,
 		items = {
 			rarityTile("DesertCamo", "Common"),
 			rarityTile("ToySoldier", "Rare"),
@@ -317,7 +414,7 @@ function Deck.Build(world: Model): Model
 	local function robux(key: string, pass: boolean): { [string]: any }
 		return { key = key, label = S[key] and S[key].Name or key, sub = S[key] and S[key].Desc or nil, color = if pass then C.LoafGold else C.KeyCyan, pass = pass or nil, product = (not pass) or nil }
 	end
-	booth(lobby, folders, "SupplyDrop", facing(30, 34, 0, 0), {
+	booth(lobby, folders, "SupplyDrop", supCF, {
 		title = Signs.SupplyDrop,
 		sub = S.CosmeticNote,
 		tab = "robux",
@@ -325,7 +422,7 @@ function Deck.Build(world: Model): Model
 		object = Prompts.SupplyDropObject,
 		openText = Prompts.SupplyDrop,
 		color = C.LoafGold,
-		color2 = C.Ink,
+		color2 = C.Stencil,
 		items = {
 			robux("VIP", true),
 			robux("DoubleCrumbs", true),
@@ -335,6 +432,8 @@ function Deck.Build(world: Model): Model
 			robux("BreadRain", false),
 		},
 	})
+
+	Deck.dress(folders.Booths, coopCF, hatCF, trailCF, armCF, supCF)
 
 	-- the NEXT TURRET board, right next to the Armory (front side), facing the plaza
 	local board = Models.Lobby.board()
@@ -373,9 +472,9 @@ function Deck.Build(world: Model): Model
 	vip.Name = "VipSign"
 	local dbl = Booth.sign(signs, facing(16, 40, 16, 0), { title = Signs.DoubleCrumbs, sub = S.DoubleCrumbs and S.DoubleCrumbs.Desc, pass = "DoubleCrumbs", width = 10, color = C.LoafGold }, Theme)
 	dbl.Name = "DoubleSign"
-	local st = Booth.sign(signs, facing(14, 22, 0, 0), { title = S.RookieFlock and S.RookieFlock.Name or "Rookie Flock", sub = S.StarterTag, product = "RookieFlock", width = 9, color = C.KeyCyan }, Theme)
+	local st = Booth.sign(signs, facing(22, 18, 6, 40), { title = S.RookieFlock and S.RookieFlock.Name or "Rookie Flock", sub = S.StarterTag, product = "RookieFlock", width = 9, color = C.KeyCyan }, Theme)
 	st.Name = "StarterSign"
-	local inv = Booth.sign(signs, facing(-14, 22, 0, 0), { title = (Content.Signs :: any).Invite or "INVITE FRIENDS", sub = (Content.Signs :: any).InviteSub, action = "Invite", actionText = "Invite", width = 9, color = C.BrainMagenta }, Theme)
+	local inv = Booth.sign(signs, facing(-24, 26, -6, 40), { title = (Content.Signs :: any).Invite or "INVITE FRIENDS", sub = (Content.Signs :: any).InviteSub, action = "Invite", actionText = "Invite", width = 9, color = C.BrainMagenta }, Theme)
 	inv.Name = "InviteSign"
 
 	-- how-to and cards signs at the balcony corners, facing the spawn
@@ -445,8 +544,8 @@ function Deck.WireBoard(lobby: Instance)
 	refresh()
 end
 
--- preview builders: (index) -> Model placed with its pivot on the turntable (local offset), welded
-type Show = { build: (i: number) -> (Model?, CFrame?), count: number }
+-- preview shows: a key list per pedestal and a builder (key) -> (Model, offset on the turntable)
+type Show = { keys: { string }, build: (key: string) -> (Model?, CFrame?) }
 
 local function welded(m: Model, root: BasePart)
 	for _, d in m:GetDescendants() do
@@ -464,54 +563,62 @@ local function welded(m: Model, root: BasePart)
 	end
 end
 
+local rarityOf: { [string]: number } = {}
+local function rarity(key: string): Color3
+	if next(rarityOf) == nil then
+		local ok, cfg = pcall(require, Shared:WaitForChild("Config") :: ModuleScript)
+		local items = ok and type(cfg) == "table" and cfg.Shop and cfg.Shop.items
+		if type(items) == "table" then
+			for _, it in items do
+				if type(it) == "table" and type(it.id) == "string" then
+					rarityOf[it.id] = if it.pass then 4 else (tonumber(it.rarity) or 1)
+				end
+			end
+		end
+		rarityOf.__loaded = 1
+	end
+	return Models.Looks.rarityColor(rarityOf[key] or 1)
+end
+
 local function shows(): { [string]: Show }
-	local Looks = Models.Looks
-	local birds = Looks.Order.bird
-	local hats = Looks.Order.hat
-	local trails = Looks.Order.trail
-	local turrets = Looks.Order.turret
-	local shells = Looks.Order.shell
-	local exotic = { "Phoenix", "RoboPigeon", "Peacock" }
 	return {
 		BirdCoop = {
-			count = #birds,
-			build = function(i)
-				return Models.Pigeon.build(birds[i]), CFrame.new(0, 0, 0)
+			keys = { "Sparrow", "Duck", "Toucan", "GoldenPigeon" },
+			build = function(k)
+				local m = Models.Pigeon.build(k)
+				Models.Pigeon.pose(m, Models.Pigeon.Poses.Idle(0))
+				return m, CFrame.new()
 			end,
 		},
 		HatRack = {
-			count = #hats,
-			build = function(i)
-				return Models.Pigeon.build("CityPigeon", hats[i]), CFrame.new(0, 0, 0)
+			keys = { "VikingHelmet", "RoyalCrown", "ArmyBeret" },
+			build = function(k)
+				return Models.Pigeon.build("CityPigeon", k), CFrame.new()
 			end,
 		},
 		TrailStand = {
-			count = #trails,
-			build = function(i)
+			keys = Models.Looks.Order.trail,
+			build = function(k)
 				local m = Models.Pigeon.build({ bird = "CityPigeon", trail = false })
-				Models.Cosmetics.trail(m, trails[i])
-				-- orbit: the bird flies a circle around the turntable axis, wings out (its trail draws the ring)
+				Models.Cosmetics.trail(m, k)
 				Models.Pigeon.pose(m, Models.Pigeon.Poses.Glide)
-				return m, CFrame.new(3.2, 1.5, 0) * CFrame.Angles(0, 0, rad(-20))
+				-- the bird circles the turntable axis, banked; its trail draws the loop
+				return m, CFrame.new(4.5, 2.5, 0) * CFrame.Angles(0, 0, rad(-25))
 			end,
 		},
 		Armory = {
-			count = #turrets + #shells,
-			build = function(i)
-				if i <= #turrets then
-					return Models.Turret.build({ skin = turrets[i], scale = 0.36 }), CFrame.Angles(0, math.pi, 0)
-				end
-				return Models.Shells.build(shells[i - #turrets], { scale = 1.6 }), CFrame.new(0, 1, 0)
+			keys = { "DesertCamo", "JungleCamo", "ToySoldier", "RoboSentry", "DiscoDome", "GoldSentry" },
+			build = function(k)
+				return Models.Turret.build({ skin = k, scale = 0.4 }), CFrame.Angles(0, math.pi, 0)
 			end,
 		},
 		SupplyDrop = {
-			count = #exotic,
-			build = function(i)
-				local crate = Models.Shells.crate()
-				local bird = Models.Pigeon.build(exotic[i])
-				bird:PivotTo(crate:GetPivot() * CFrame.new(0, 3.2, 0))
-				bird.Parent = crate
-				return crate, CFrame.new()
+			keys = { "Phoenix", "RoboPigeon", "Peacock", "ChromeSentry" },
+			build = function(k)
+				if k == "ChromeSentry" then
+					return Models.Turret.build({ skin = k, scale = 0.4 }), CFrame.Angles(0, math.pi, 0)
+				end
+				return Models.Pigeon.build(k), CFrame.new()
 			end,
 		},
 	}
@@ -527,18 +634,21 @@ function Deck.WirePreviews(lobby: Instance)
 	if not ok then
 		return
 	end
-	type Slot = { tt: BasePart, base: CFrame, show: Show, i: number, model: Model?, offset: CFrame }
+	type Slot = { tt: BasePart, base: CFrame, show: Show, i: number, model: Model?, name: string }
 	local slots: { Slot } = {}
 	for name, show in list :: { [string]: Show } do
 		local ped = peds:FindFirstChild(name)
 		local tt = ped and ped:FindFirstChild("Turntable")
-		if tt and tt:IsA("BasePart") and show.count > 0 then
-			table.insert(slots, { tt = tt, base = tt.CFrame, show = show, i = 0, model = nil, offset = CFrame.new() })
+		if tt and tt:IsA("BasePart") and #show.keys > 0 then
+			table.insert(slots, { tt = tt, base = tt.CFrame, show = show, i = 0, model = nil, name = name })
 		end
 	end
+	local poofKeys = Models.Looks.Order.poof
+	local poofI = 0
 	local function swap(sl: Slot)
-		sl.i = sl.i % sl.show.count + 1
-		local okb, m, off = pcall(sl.show.build, sl.i)
+		sl.i = sl.i % #sl.show.keys + 1
+		local key = sl.show.keys[sl.i]
+		local okb, m, off = pcall(sl.show.build, key)
 		if not okb or typeof(m) ~= "Instance" then
 			return
 		end
@@ -550,10 +660,14 @@ function Deck.WirePreviews(lobby: Instance)
 		welded(model, sl.tt)
 		model.Parent = sl.tt.Parent
 		sl.model = model
-		local poof = sl.tt.Parent and sl.tt.Parent.Name == "TrailStand"
-		if poof then
-			local keys = Models.Looks.Order.poof
-			pcall(Models.Cosmetics.poof, sl.tt, keys[(sl.i - 1) % #keys + 1], sl.tt.Position + Vector3.new(0, 4, 0))
+		local ped = sl.tt.Parent
+		local ring = ped and ped:FindFirstChild("Ring")
+		if ring and ring:IsA("BasePart") then
+			ring.Color = rarity(key)
+		end
+		if sl.name == "TrailStand" then
+			poofI = poofI % #poofKeys + 1
+			pcall(Models.Cosmetics.poof, workspace, poofKeys[poofI], sl.tt.Position + Vector3.new(0, 3, 0))
 		end
 	end
 	for k, sl in slots do
@@ -563,7 +677,7 @@ function Deck.WirePreviews(lobby: Instance)
 	local acc = 0
 	local cycle = 0
 	RunService.Heartbeat:Connect(function(dt)
-		angle = (angle + dt * rad(28)) % (2 * math.pi)
+		angle = (angle + dt * rad(30)) % (2 * math.pi)
 		acc += dt
 		cycle += dt
 		if acc < 1 / 30 then
@@ -572,12 +686,20 @@ function Deck.WirePreviews(lobby: Instance)
 		acc = 0
 		for _, sl in slots do
 			if sl.tt.Parent then
-				local spin = if sl.tt.Parent.Name == "TrailStand" then angle * 4 else angle
+				local spin = if sl.name == "TrailStand" then angle * 6 else angle
 				sl.tt.CFrame = sl.base * CFrame.Angles(0, spin, 0)
 			end
 		end
 		if cycle >= Deck.CycleSeconds then
 			cycle = 0
+			-- rebuild the static dressing once the bird meshes have loaded (it was built with the fallbacks)
+			local booths = lobby:FindFirstChild("Booths")
+			local dr = booths and booths:FindFirstChild("Dressing")
+			if dr and dr:GetAttribute("Meshes") == false and Models.Mesh.get("Pigeon") and Models.Mesh.get("PigeonPlain") then
+				local a = dr:GetAttributes()
+				dr:Destroy()
+				pcall(Deck.dress, booths :: Instance, a.Coop, a.Hats, a.Trail, a.Arm, a.Sup)
+			end
 			for _, sl in slots do
 				if sl.tt.Parent then
 					pcall(swap, sl)

@@ -6,7 +6,7 @@
 		Idempotent (returns the existing workspace.World if it has a Tower). Never yields; headless-safe.
 		Applies Theme.Lighting.Base (World.Sky), builds the field (World/Field: Solid, Nests, Tower, Decor, Bounds,
 		Spectate, Hazards, Practice) and the lobby deck (World/Deck: Kit lobby "Lobby" with Spawn, PodiumAnchor,
-		Balcony, TurretBoard). Sets World attribute HeroCamera (store poster angle).
+		Balcony, TurretBoard, ReadyPad, Booths, Pedestals, BoardWall; Deck.WirePreviews spins the previews). Sets World attribute HeroCamera (store poster angle).
 		opts.meshes (default true): on the server, World.Tower.Turret starts as the part-built fallback and swaps to
 		the LoadAsset mesh in the background when it arrives (same node names; World.Tower attribute TurretSource
 		flips "fallback" -> "mesh"; clients re-find World.Tower.Turret on ChildAdded). Tests pass { meshes = false }.
@@ -40,6 +40,7 @@ function World.Build(opts: { meshes: boolean? }?): Model
 	world:SetAttribute("HeroCamera", CFrame.lookAt(eye, target))
 	world.Parent = workspace
 	pcall(Deck.WireBoard, lobby)
+	pcall(Deck.WirePreviews, lobby)
 	return world
 end
 

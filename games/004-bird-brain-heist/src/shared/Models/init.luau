@@ -19,6 +19,11 @@
 	Lobby    Models.Lobby.board() / setText(board, text)
 	Props    Models.Props.jet / helicopter / bunker / fuelTanks (cover); helipad / windsock / flagpole / targetSign /
 	         noPigeonsSign / controlTower / barracks (dressing)
+	Looks    Models.Looks: cosmetic look data (Order per kind, Birds, Turrets, Trails, Poofs, Shells, Palette)
+	Birds    Models.Birds.dress(model, birdKey) / .Attach      (Pigeon.build(birdKey, hatKey?) calls it)
+	Hats     Models.Hats.build(key) / .attach(pigeon, key) / .Keys / .AttachCF
+	Shells   Models.Shells.build(key, opts?) / .crate()
+	Cosmetics Models.Cosmetics.trail(pigeon, key, enabled?) / .poof(parent, key, pos)
 	Util     Models.Util (shared helpers)
 	Animation (client, per frame): Models.Turret.aim(World.Tower.Turret, dir, recoil) from TurretYaw/TurretPitch;
 	Turret.setLight(World.Tower, state) from TurretReadyAt; Pigeon.pose(look, Pigeon.Poses.Glide / Flap(t) / ...).
@@ -39,4 +44,9 @@ return {
 	Lobby = require(script.Lobby),
 	Props = require(script.Props),
 	Util = require(script.Util),
+	Looks = require(script.Looks),
+	Birds = require(script.Birds),
+	Hats = require(script.Hats),
+	Shells = require(script.Shells),
+	Cosmetics = require(script.Cosmetics),
 }

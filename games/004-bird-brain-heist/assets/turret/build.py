@@ -13,6 +13,11 @@ Code parts (out/pivots.json): StatusLight (Neon Ball in the beacon housing on He
 Coal/dim while reloading, LaserRed when the shot is ready.
 
     python3 games/004-bird-brain-heist/assets/turret/build.py [--nodes Head,Barrel] [--render-only]
+    python3 .../turret/build.py --skin DesertCamo     # a shop skin (cosmetics.md) -> out/skins/<Key>/turret_<Key>.glb
+    python3 .../turret/build.py --skin all            # every skin in SKINS
+
+Skins keep the geometry, the LaserRed muzzle ring, the white stars, hazard stripes, the orange round and the Base deck;
+they repaint the armour (camo / flat / panels / disco tiles) and the trim.
 
 Roblox frame (+Y up, facing -Z, studs); origin = deck base centre = the tower platform top, y = 0. Export negates Z
 (Roblox mirrors Z on glTF import). Opaque colour textures only.
@@ -248,13 +253,46 @@ def ao(p, n):
     return np.clip(1 - acc * 0.5, 0, 1)
 
 
+CAMO_DARK = rgb(62, 78, 44)
+SKIN = None   # the active SKINS entry (--skin)
+
+# shop skins (cosmetics.md "Turret skins"): armour base, trim, camo blotches (None = flat), extra pattern
+SKINS = {
+    "DesertCamo": dict(base=rgb(226, 204, 150), trim=rgb(66, 80, 40), dark=rgb(150, 110, 70), light=rgb(196, 160, 110)),
+    "JungleCamo": dict(base=rgb(52, 104, 56), trim=rgb(30, 62, 36), dark=rgb(30, 62, 36), light=rgb(96, 140, 60), stripes=rgb(34, 36, 44)),
+    "ToySoldier": dict(base=rgb(84, 172, 70), trim=rgb(64, 140, 54), dark=None, light=None, seam=rgb(236, 230, 200)),
+    "RoboSentry": dict(base=rgb(236, 240, 246), trim=rgb(190, 198, 212), dark=None, light=None, stripes=rgb(120, 255, 170)),
+    "DiscoDome": dict(base=rgb(220, 222, 236), trim=rgb(168, 174, 200), dark=None, light=None, disco=True),
+    "GoldSentry": dict(base=rgb(255, 198, 40), trim=rgb(180, 130, 30), dark=None, light=None),
+    "ChromeSentry": dict(base=rgb(214, 222, 232), trim=rgb(70, 80, 96), dark=None, light=None),
+}
+
+
 def camo(p, base_col):
-    """Big crisp 3-tone toy camo (olive / dark olive / khaki)."""
+    """Big crisp 3-tone toy camo (olive / dark olive / khaki); skins: their own blotches, flat or patterned."""
+    c = np.tile(base_col, (len(p), 1))
+    if SKIN is not None and SKIN["dark"] is None:
+        q = p.astype(np.float64)
+        if SKIN.get("disco"):
+            cell = np.floor(q / 0.5).astype(np.int64)
+            chk = (cell.sum(1) % 2) == 0
+            c[~chk] = SKIN["trim"]
+            h = (cell[:, 0] * 73856093 ^ cell[:, 1] * 19349663 ^ cell[:, 2] * 83492791) % 7
+            for i, pc in enumerate((rgb(255, 140, 200), rgb(140, 220, 255), rgb(190, 150, 255))):
+                c[h == i] = pc
+        if SKIN.get("stripes") is not None:
+            c[np.abs(q[:, 1] - 7.0) < 0.22] = SKIN["stripes"]
+            c[np.abs(q[:, 1] - 3.9) < 0.15] = SKIN["stripes"]
+        if SKIN.get("seam") is not None:
+            c[np.abs(q[:, 0]) < 0.06] = SKIN["seam"]
+        return c
     a = sdf.fbm(p.astype(np.float32), 2.6, 2, 21)
     b = sdf.fbm(p.astype(np.float32), 2.2, 2, 37)
-    c = np.tile(base_col, (len(p), 1))
-    c[a > 0.08] = rgb(62, 78, 44)
+    c[a > 0.08] = CAMO_DARK
     c[(b > 0.14) & (a <= 0.08)] = CAMO3
+    if SKIN is not None and SKIN.get("stripes") is not None:
+        st = (np.abs(((p[:, 0] + p[:, 2] * 0.6 + p[:, 1] * 0.3) / 2.2) % 1 - 0.5) < 0.05)
+        c[st] = SKIN["stripes"]
     return c
 
 
@@ -522,12 +560,36 @@ def load():
     return out
 
 
+def build_skin(key):
+    global OUT, SKIN, OLIVE, OLIVED, CAMO3, CAMO_DARK
+    sk = SKINS[key]
+    SKIN = sk
+    OLIVE, OLIVED = sk["base"], sk["trim"]
+    if sk["dark"] is not None:
+        CAMO_DARK, CAMO3 = sk["dark"], sk["light"]
+    OUT = os.path.join(HERE, "out", "skins", key)
+    os.makedirs(OUT, exist_ok=True)
+    t0 = time.time()
+    nodes = [build(n) for n in ORDER]
+    path = os.path.join(OUT, f"turret_{key}.glb")
+    tris = M.export(nodes, path)
+    print(f"skin {key}: {tris} tris, {os.path.getsize(path) / 1e3:.0f} kB, {time.time() - t0:.0f}s", flush=True)
+    for nd in nodes:
+        save(nd)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nodes", default="")
     ap.add_argument("--render-only", action="store_true")
     ap.add_argument("--no-render", action="store_true")
+    ap.add_argument("--skin", default="", help="a SKINS key (or 'all'): writes out/skins/<Key>/turret_<Key>.glb")
     a = ap.parse_args()
+    if a.skin:
+        keys = list(SKINS) if a.skin == "all" else [a.skin]
+        for k in keys:
+            build_skin(k)
+        return
     os.makedirs(OUT, exist_ok=True)
     if not a.render_only:
         want = [n for n in a.nodes.split(",") if n] or ORDER

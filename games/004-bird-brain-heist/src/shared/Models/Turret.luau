@@ -5,8 +5,11 @@
 	are retired).
 
 	Turret.build(opts?): Model    the MESH if loaded (Mesh.get("Turret")), else Turret.fallback. Never yields.
-		opts { scale: number?, anchored: boolean? (true = Base anchored, the rest jointed), cframe: CFrame?,
+		opts { skin: string? (Looks.Turrets key, default "Sentry"), scale: number?, anchored: boolean? (true = Base anchored, the rest jointed), cframe: CFrame?,
 		mesh: boolean? (false = always the fallback) }
+		Skins: the skin's own mesh (MeshIds.Turrets[skin] = Models.Mesh "Turret_<skin>") when loaded, else the default
+		mesh, else the fallback tinted with Looks.Turrets[skin].tint. Material / Reflectance / sparkle per skin.
+		Attribute "Skin" = the skin key, "SkinSource" = "mesh" | "default" | "tint".
 	Turret.fallback(opts?): Model 13 parts, same nodes/pivots
 	Turret.pose(model, yawDeg, pitchDeg, recoil?)   yaw 0 = facing the model's -Z, + = turn left (CCW from above);
 		pitch + = up (clamped -10..70); recoil = studs the Barrel slides back (0..1). Sets Motor6D.Transform
@@ -31,10 +34,53 @@
 local Theme = require(script.Parent.Parent.Theme)
 local Util = require(script.Parent.Util)
 local Mesh = require(script.Parent.Mesh)
+local Looks = require(script.Parent.Looks)
 
 local Turret = {}
 
-export type Opts = { scale: number?, anchored: boolean?, cframe: CFrame?, mesh: boolean? }
+export type Opts = { skin: string?, scale: number?, anchored: boolean?, cframe: CFrame?, mesh: boolean? }
+
+local function skinOf(o: Opts): string
+	local k = o.skin
+	return if k and (Looks.Turrets :: any)[k] then k else "Sentry"
+end
+
+-- material, reflectance, radar tint and sparkle of a skin (after the parts exist, before scaling)
+local function finishSkin(m: Model, key: string, meshTextured: boolean)
+	local lk = (Looks.Turrets :: any)[key]
+	m:SetAttribute("Skin", key)
+	if key == "Sentry" then
+		return
+	end
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "Base" and p.Name ~= "StatusLight" and p.Name ~= "SightLens" then
+			if lk.material then
+				p.Material = lk.material
+				p.Reflectance = lk.reflectance or 0
+			end
+			if not meshTextured and (p.Name == "Head" or p.Name == "Brow" or p.Name == "Ring" or p.Name == "Trim") then
+				p.Color = if p.Name == "Ring" or p.Name == "Trim" then lk.tint:Lerp(Color3.new(0, 0, 0), 0.25) else lk.tint
+			end
+		end
+	end
+	local radar = m:FindFirstChild("Radar")
+	if lk.radar and radar and radar:IsA("BasePart") and not radar:IsA("MeshPart") then
+		radar.Color = lk.radar
+	end
+	local head = m:FindFirstChild("Head")
+	if lk.sparkle and head then
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Sparkle"
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(lk.sparkle)
+		e.Rate = 4
+		e.Lifetime = NumberRange.new(0.8)
+		e.Size = NumberSequence.new(0.8, 0)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.LightEmission = 0.6
+		e.Parent = head
+	end
+end
 
 local rad = math.rad
 local S = Theme.Turret.Skins.Sentry
@@ -82,6 +128,7 @@ local function rig(m: Model, o: Opts): Model
 	Util.motor(mount, barrel, CFrame.new(Turret.AimPivot), "Recoil")
 	Util.motor(head, radar, CFrame.new(-2.0 * sx, 10.7, 2.9), "RadarSpin")
 	codeParts(m, sx)
+	finishSkin(m, skinOf(o), m:GetAttribute("SkinSource") == "mesh")
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false
@@ -132,12 +179,15 @@ function Turret.fallback(opts: Opts?): Model
 		Util.text(head, face, "★ 04", S.Stencil, { name = "Stencil" .. face.Name, stroke = false })
 	end
 	m:SetAttribute("Source", "fallback")
+	m:SetAttribute("SkinSource", "tint")
 	return rig(m, o)
 end
 
 function Turret.build(opts: Opts?): Model
 	local o = opts or {}
-	local src = if o.mesh == false then nil else Mesh.get("Turret")
+	local skin = skinOf(o)
+	local own = if o.mesh == false or skin == "Sentry" then nil else Mesh.get("Turret_" .. skin)
+	local src = own or (if o.mesh == false then nil else Mesh.get("Turret"))
 	if not src then
 		return Turret.fallback(o)
 	end
@@ -155,6 +205,7 @@ function Turret.build(opts: Opts?): Model
 		end
 	end
 	m:SetAttribute("Source", "mesh")
+	m:SetAttribute("SkinSource", if own or skin == "Sentry" then "mesh" else "default")
 	m:SetAttribute("MirrorX", src:GetAttribute("MirrorX") == true)
 	return rig(m, o)
 end

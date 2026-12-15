@@ -128,7 +128,7 @@ local DRESS: { [string]: (add: Add, m: Model) -> () } = {
 		add("Head", "Wedge", Vector3.new(0.9, 0.45, 0.5), at(Vector3.new(0, 3.05, z - 1.15), 180, 180, 0), C.Coal)
 		add("Head", "Ellipsoid", Vector3.new(1.1, 0.8, 0.3), at(Vector3.new(0, 2.85, -2.25)), WHITE)
 	end,
-	GoldenPigeon = function(add, m)
+	GoldenPigeon = function(_add, m)
 		local body = m:FindFirstChild("Body")
 		if body and body:IsA("BasePart") then
 			sparkle(body, C.LoafGold, 3)

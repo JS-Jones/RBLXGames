@@ -82,10 +82,10 @@ function Hangar.pedestal(parent: Instance, name: string, cf: CFrame, color: Colo
 	m.Name = name
 	m.Parent = parent
 	m:SetAttribute("Pedestal", name)
-	local base = U.solid(U.add(m, "Base", "Cylinder", Vector3.new(2.2, 8, 8), cf * CFrame.new(0, 1.1, 0) * CFrame.Angles(0, 0, rad(90)), C.SteelSlate, M.Metal))
-	U.add(m, "Collar", "Cylinder", Vector3.new(0.6, 8.6, 8.6), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, rad(90)), C.OliveDark)
-	U.add(m, "Ring", "Cylinder", Vector3.new(0.3, 8.3, 8.3), cf * CFrame.new(0, 2.25, 0) * CFrame.Angles(0, 0, rad(90)), color, M.Neon)
-	U.add(m, "Top", "Cylinder", Vector3.new(0.3, 7.2, 7.2), cf * CFrame.new(0, 2.4, 0) * CFrame.Angles(0, 0, rad(90)), C.Panel)
+	local base = U.solid(U.add(m, "Base", "Cylinder", Vector3.new(2.2, 6.5, 6.5), cf * CFrame.new(0, 1.1, 0) * CFrame.Angles(0, 0, rad(90)), C.Tarmac, M.Concrete))
+	U.add(m, "Collar", "Cylinder", Vector3.new(0.6, 7.1, 7.1), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, rad(90)), C.OliveDark)
+	U.add(m, "Ring", "Cylinder", Vector3.new(0.3, 6.8, 6.8), cf * CFrame.new(0, 2.25, 0) * CFrame.Angles(0, 0, rad(90)), color, M.Neon)
+	U.add(m, "Top", "Cylinder", Vector3.new(0.3, 6, 6), cf * CFrame.new(0, 2.4, 0) * CFrame.Angles(0, 0, rad(90)), C.Panel)
 	local tt = Instance.new("Part")
 	tt.Name = "Turntable"
 	tt.Size = Vector3.new(1, 0.2, 1)
