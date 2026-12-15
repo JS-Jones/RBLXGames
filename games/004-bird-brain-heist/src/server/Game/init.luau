@@ -319,7 +319,7 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	else
 		Kit.Start(cfg)
 		Assets.changed.Event:Connect(function(key: string)
-			if key == "Pigeon" then
+			if key == "Pigeon" or key == "PigeonPlain" or key == "Helmet" then
 				Character.redressAll()
 			end
 		end)

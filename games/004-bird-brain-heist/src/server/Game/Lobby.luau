@@ -16,6 +16,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Kit = require(ReplicatedStorage.Lib.Kit.Server) :: any
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -119,22 +120,35 @@ function Lobby.lockLooks(h: any)
 	end
 end
 
+-- the tower's turret model wears `skin` (rebuilt like World/Field's mesh swap; TurretView re-finds it by name)
+local function skinTurret(skin: string)
+	local want = if skin ~= "" then skin else "Sentry"
+	local tower = Ctx.world and Ctx.world:FindFirstChild("Tower")
+	local old = tower and tower:FindFirstChild("Turret")
+	if not tower or not old or not old:IsA("Model") or (old:GetAttribute("Skin") or "Sentry") == want then
+		return
+	end
+	local models = ReplicatedStorage.Shared:FindFirstChild("Models")
+	local mod = models and models:FindFirstChild("Turret")
+	if not mod or not mod:IsA("ModuleScript") then
+		return
+	end
+	local ok, m = pcall(function()
+		return (require(mod) :: any).build({ skin = want, anchored = true })
+	end)
+	if ok and typeof(m) == "Instance" and m:IsA("Model") then
+		m.Name = "Turret"
+		m:PivotTo(old:GetPivot())
+		old:Destroy()
+		m.Parent = tower
+	end
+end
+
 function Lobby.lockTurret(h: any)
 	local skin, shell = equipped(h, "turret"), equipped(h, "shell")
 	Ctx.wattr("TurretSkin", skin)
 	Ctx.wattr("ShellSkin", shell)
-	local tower = Ctx.world and Ctx.world:FindFirstChild("Tower")
-	local model = tower and tower:FindFirstChild("Turret")
-	local models = ReplicatedStorage.Shared:FindFirstChild("Models")
-	local mod = models and models:FindFirstChild("Turret")
-	if model and mod and mod:IsA("ModuleScript") then
-		pcall(function()
-			local T = require(mod) :: any
-			if T.reskin then
-				T.reskin(model, skin)
-			end
-		end)
-	end
+	skinTurret(skin)
 end
 
 function Lobby.onEquip(h: any, _item: any?, _kind: string)
@@ -152,9 +166,17 @@ function Lobby.matchEnded()
 	end
 	Ctx.wattr("TurretSkin", "")
 	Ctx.wattr("ShellSkin", "")
+	skinTurret("")
 end
 
 function Lobby.bindPad(world: Instance)
+	-- the Ready Pad's ProximityPrompt (KitAction = "Ready", world-builder) and touching the pad
+	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
+		local h = Kit.Handles.of(player)
+		if h and prompt:GetAttribute("KitAction") == "Ready" and Kit.RateLimit.allow(h.id, "readyPad", 1, Config.Lobby.ReadyPadRate) then
+			Lobby.ready(h, h.attrs.Ready ~= true)
+		end
+	end)
 	local lobby = world:FindFirstChild("Lobby")
 	local pad = lobby and lobby:FindFirstChild("ReadyPad", true)
 	if not pad or not pad:IsA("BasePart") then

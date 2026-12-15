@@ -13,7 +13,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.Keys = { "Pigeon", "Turret" }
+Assets.Keys = { "Pigeon", "Turret" } -- replaced by Models.Mesh.AllKeys below (birds, helmet, turret skins)
+do
+	local models = ReplicatedStorage.Shared:FindFirstChild("Models")
+	local mesh = models and models:FindFirstChild("Mesh")
+	if mesh and mesh:IsA("ModuleScript") then
+		local ok, M = pcall(require, mesh)
+		if ok and type(M) == "table" and type((M :: any).AllKeys) == "table" then
+			Assets.Keys = (M :: any).AllKeys
+		end
+	end
+end
 Assets.changed = Instance.new("BindableEvent")
 
 local folder: Folder? = nil
