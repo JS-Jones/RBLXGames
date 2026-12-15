@@ -1,6 +1,6 @@
 --!strict
 -- QA (round 1): difficulty bands (GDD §3), reported against the targets, not gating. Two turrets:
---   bot   = the engineer's Bots aimer through T.simulateMatch (dt 0.25), as the 04 file
+--   bot   = the engineer's Bots "human" aimer (Balance v2 tuning target) through T.simulateMatch, dt 0.1
 --   smart = a QA aimer driven from this file: nearest exposed flying pigeon <= 170, 0.15 s reaction, true intercept
 --           on the HORIZONTAL velocity incl. the 17-stud barrel, +-1.5 deg noise, real TurretAim / TurretFire path
 -- Prints: wipe rate, mean rounds, hit rate per shot, sweep share of outs, mean match length.
@@ -120,7 +120,7 @@ local function band(label: string, turret: string, policy: string, flock: number
 			for k = 1, flock do
 				table.insert(names, "P" .. k)
 			end
-			r = T.simulateMatch(names, seed, { policy = policy, dt = dt })
+			r = T.simulateMatch(names, seed, { policy = policy, turret = "human", dt = dt })
 			for _, pg in r.pigeons do
 				pigeonsN += 1
 				if pg.outRound and pg.outRound <= 3 then
@@ -157,11 +157,11 @@ local function band(label: string, turret: string, policy: string, flock: number
 	))
 end
 
-test("band: bot aimer vs even bots, flock 1 and 3 (dt 0.25, the engineer's setup)", function()
-	band("bot/even dt.25", "bot", "even", 1, { 501, 502, 503, 504, 505, 506 }, 0.25)
-	band("bot/even dt.25", "bot", "even", 3, { 511, 512, 513, 514, 515, 516 }, 0.25)
+test("band: HUMAN aimer vs even bots, flock 1 and 3 (dt 0.1)", function()
+	band("human/even dt.1", "bot", "even", 1, { 501, 502, 503, 504 }, 0.1)
+	band("human/even dt.1", "bot", "even", 3, { 511, 512, 513, 514 }, 0.1)
 end)
 
-test("band: straight bots (never turn, never dash) vs the bot aimer, flock 3", function()
-	band("bot/straight dt.25", "bot", "straight", 3, { 521, 522, 523, 524 }, 0.25)
+test("band: straight bots (never turn, never dash) vs the human aimer, flock 3", function()
+	band("human/straight dt.1", "bot", "straight", 3, { 521, 522, 523, 524 }, 0.1)
 end)

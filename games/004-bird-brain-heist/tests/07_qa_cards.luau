@@ -153,13 +153,16 @@ test("Dash+: +1 charge up to 3, then -0.5 s cooldown down to 1.5; the server spe
 	expect(T.dash(b, Vector3.new(1, 0, 0)), "a charge back after 1.5 s")
 end)
 
-test("Smaller Bird: Scale x0.8; a shell 3.9 studs off hits a normal bird but misses the small one", function()
+test("Smaller Bird: Scale x0.8; a shell between the two hit radii hits a normal bird but misses the small one", function()
 	local _, b, c = setup(205)
 	T.give(c, "SmallerBird", 1)
 	expect(math.abs(c.attrs.Scale - 0.8) < 1e-6, "scale " .. c.attrs.Scale)
-	expect(passAbove(b, Vector3.new(60, 60, 60), 3.9), "normal bird hit at 3.9")
-	expect(not passAbove(c, Vector3.new(60, 60, -60), 3.9), "small bird missed at 3.9")
-	expect(passAbove(c, Vector3.new(60, 60, -60), 3.5), "small bird still hit at 3.5")
+	local Rules = require(RS.Shared.Rules) :: any
+	local rBig, rSmall = Rules.hitRadius(1, Config.Shell.Radius), Rules.hitRadius(0.8, Config.Shell.Radius)
+	local mid = (rBig + rSmall) / 2
+	expect(passAbove(b, Vector3.new(60, 60, 60), mid), "normal bird hit at " .. mid)
+	expect(not passAbove(c, Vector3.new(60, 60, -60), mid), "small bird missed at " .. mid)
+	expect(passAbove(c, Vector3.new(60, 60, -60), rSmall - 0.1), "small bird still hit just inside its radius")
 end)
 
 test("Invisibility: 5 s (+2 per stack), once per round, refilled next round", function()
@@ -199,7 +202,7 @@ test("Second Chance: per match (not per round), cap 2, after shields", function(
 	expect(b.attrs.SecondChances == 1, "re-derive keeps it used: " .. tostring(b.attrs.SecondChances))
 end)
 
-test("Faster Reload: -0.2 s per stack (floor 0.8); the server cooldown follows", function()
+test("Faster Reload: -0.2 s per stack (floor 1.0, max 5); the server cooldown follows", function()
 	local a = setup(208)
 	T.give(a, "FasterReload", 1)
 	expect(math.abs(workspace:GetAttribute("TurretCooldown") - 1.8) < 1e-6, "1.8 s")
@@ -211,10 +214,11 @@ test("Faster Reload: -0.2 s per stack (floor 0.8); the server cooldown follows",
 	T.run(0.25, 0.25)
 	expect(T.fire(a, fwd), "1.75 s (slack 0.05): fires")
 	T.give(a, "FasterReload", 10)
-	expect(math.abs(workspace:GetAttribute("TurretCooldown") - 0.8) < 1e-6, "floor 0.8")
+	expect(math.abs(workspace:GetAttribute("TurretCooldown") - 1.0) < 1e-6, "floor 1.0")
+	expect(T.state(a).stacks.FasterReload == 5, "max 5 stacks")
 end)
 
-test("Bigger Shells / Faster Shot: radius and speed of the fired shells change; caps 3.0 / 270", function()
+test("Bigger Shells / Faster Shot: radius and speed of the fired shells change; caps 2.5 / 240", function()
 	local a = setup(209)
 	T.give(a, "BiggerShells", 1)
 	T.give(a, "FasterShot", 1)
@@ -222,34 +226,39 @@ test("Bigger Shells / Faster Shot: radius and speed of the fired shells change; 
 	expect(T.fire(a, Vector3.new(1, 0.3, 0).Unit), "fire")
 	tick()
 	local sp = spawnsSince(a, n0)
-	expect(#sp == 1 and math.abs(sp[1].r - 1.875) < 1e-6 and sp[1].speed == 180, "shell r/speed " .. tostring(sp[1] and sp[1].r) .. "/" .. tostring(sp[1] and sp[1].speed))
+	local want = Cards.derive("turret", { BiggerShells = 1, FasterShot = 1 }, 3)
+	expect(want.radius > Config.Shell.Radius and want.speed > Config.Shell.Speed, "1 stack grows both")
+	expect(#sp == 1 and math.abs(sp[1].r - want.radius) < 1e-6 and sp[1].speed == want.speed, "shell r/speed " .. tostring(sp[1] and sp[1].r) .. "/" .. tostring(sp[1] and sp[1].speed))
 	T.give(a, "BiggerShells", 10)
 	T.give(a, "FasterShot", 10)
 	local d = T.turret().derived
-	expect(d.radius == 3.0 and d.speed == 270, "caps " .. d.radius .. "/" .. d.speed)
+	expect(d.radius == 2.5 and d.speed == 240, "caps " .. d.radius .. "/" .. d.speed)
 end)
 
-test("Bigger Shells really hit wider: 4.4 studs off misses at base, hits with 1 stack", function()
+test("Bigger Shells really hit wider: a pass between the base and 1-stack hit radius misses at base, hits with the card", function()
 	local _, b = setup(210)
+	local Rules = require(RS.Shared.Rules) :: any
+	local big = Cards.derive("turret", { BiggerShells = 1 }, 3).radius
+	local off = (Rules.hitRadius(1, Config.Shell.Radius) + Rules.hitRadius(1, big)) / 2
 	T.place(b, Vector3.new(60, 60, 60))
 	P.rec(b).shields = 5
-	T.shoot(Vector3.new(20, 64.4, 60), Vector3.new(1, 0, 0), { r = Config.Shell.Radius })
+	T.shoot(Vector3.new(20, 60 + off, 60), Vector3.new(1, 0, 0), { r = Config.Shell.Radius })
 	T.run(0.5, 0.25)
-	expect(P.rec(b).shields == 5, "base 1.5 misses at 4.4")
+	expect(P.rec(b).shields == 5, "base misses at " .. off)
 	P.rec(b).invulnUntil = 0
-	T.shoot(Vector3.new(20, 64.4, 60), Vector3.new(1, 0, 0), { r = Cards.derive("turret", { BiggerShells = 1 }, 3).radius })
+	T.shoot(Vector3.new(20, 60 + off, 60), Vector3.new(1, 0, 0), { r = big })
 	T.run(0.5, 0.25)
-	expect(P.rec(b).shields == 4, "bigger hits at 4.4")
+	expect(P.rec(b).shields == 4, "bigger hits at " .. off)
 end)
 
-test("Splash Shot: a shell bursting 6 studs from a pigeon pops it only with the card", function()
+test("Splash Shot: a shell bursting 5.5 studs from a pigeon pops it only with the card", function()
 	local a, b = setup(211)
 	local dir = Vector3.new(0.35, -0.22, 1).Unit
 	local muzzle = T.anchors().pivot + dir * Config.Turret.Barrel
 	local hit = workspace:Raycast(muzzle, dir * 300, Ctx.solidParams())
 	expect(hit ~= nil, "the test shot hits the world")
 	local side = dir:Cross(Vector3.new(0, 1, 0)).Unit
-	local spot = (hit :: RaycastResult).Position + side * 6 + Vector3.new(0, 1, 0) - dir * 1
+	local spot = (hit :: RaycastResult).Position + side * 5.5 - dir * 1
 	P.rec(b).shields = 5
 	T.place(b, spot)
 	expect(T.fire(a, dir), "fire 1")
@@ -257,12 +266,12 @@ test("Splash Shot: a shell bursting 6 studs from a pigeon pops it only with the 
 	T.place(b, spot)
 	expect(P.rec(b).shields == 5, "no splash: untouched")
 	T.give(a, "SplashShot", 1)
-	expect(workspace:GetAttribute("Splash") == 5, "splash 5")
+	expect(workspace:GetAttribute("Splash") == Config.Cards.Turret.SplashBase, "splash base")
 	expect(T.fire(a, dir), "fire 2")
 	runFor(2.25)
 	expect(P.rec(b).shields == 4, "splash popped a shield: " .. P.rec(b).shields)
 	T.give(a, "SplashShot", 10)
-	expect(T.turret().derived.splash == 9.5, "cap 9.5")
+	expect(T.turret().derived.splash == 8.5, "cap 8.5")
 end)
 
 test("Radar Ping: a ping every 6 s of the Crossing (3 s at the cap)", function()
@@ -322,7 +331,7 @@ test("stacking caps: 20 of every card never exceed the max; maxed cards leave th
 	expect(math.abs(pd.speedMult - 1.6) < 1e-6 and pd.shieldsPerRound == 3 and pd.poopUses == 3, "pigeon caps 1")
 	expect(pd.dashMax == 3 and pd.dashCooldown == 1.5 and pd.scale >= 0.5 and pd.invisSecs == 9 and pd.secondChances == 2, "pigeon caps 2")
 	local td = T.turret().derived
-	expect(td.cooldown == 0.8 and td.radius == 3 and td.speed == 270 and td.splash == 9.5 and td.radarEvery == 3 and td.shots == 4 and td.stormSecs == 5, "turret caps")
+	expect(td.cooldown == 1.0 and td.radius == 2.5 and td.speed == 240 and td.splash == 8.5 and td.radarEvery == 3 and td.shots == 4 and td.stormSecs == 5, "turret caps")
 	local rng = Random.new(5)
 	for _ = 1, 50 do
 		local o = Cards.offer(rng, "pigeon", { SpeedFeathers = 5, FeatherShield = 3 }, 4, 3, 3, 1)

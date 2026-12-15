@@ -70,3 +70,16 @@ Cover is not the limit: the aimer still gets about 4.5 shots per round.
 
 ## 4. Tree changed after v17 (not tested)
 Since v17 these changed: `Pigeons` (+405 lines), `Turret` (+158), `Cards` (no milestone argument; B2 cards), `Flight.live`, `Guard`/`Bots` mods, `HudSlots` (+ShopBtn, StoreBtn, Ready), `HudMath`, and new `UI/Shop` and `UI/Preview`. Owners `Game/init.luau`, `Match.luau` and `PigeonView.luau` did not change, so QA-01, QA-02 and QA-03 still stand. `tests/07` calls `Cards.offer` with a trailing milestone argument, which is now ignored, so its cap assertions may see M2 cards. Re-run the full suite on the next Saved version. The HUD check (05) must pass with the new TR/BC slots.
+
+## 5. Balance v2 re-run (Saved v28, `--affected`: 07, 10, 11, 12 = 20/20 after the asserts were updated)
+07 now asserts the v2 numbers: reload floor 1.0 (5 stacks max), radius cap 2.5, speed cap 240, splash 4 → cap 8.5. The hit-radius tests derive from `Rules.hitRadius`, because the tolerance is now 0.35 and the shell r 1.3.
+Bands at dt 0.1 (4 seeds each), with the `human` turret from Bots (the tuning target) and the QA `smart` aimer as a ceiling:
+
+| Turret / pigeons | Flock 1 wipe | Flock 3 wipe | Flock 6 wipe | Hit/shot (f1 / f3 / f6) | Pigeons out by R3 |
+|---|---|---|---|---|---|
+| human / even | 1/4 (25 %) | 2/4 (50 %) | 2/4 (50 %) | 12 / 32 / 32 % | 1/4, 6/12, 16/24 |
+| smart / even (ceiling) | 3/4 (75 %) | 3/4 (75 %) | 4/4 (100 %) | 51 / 54 / 55 % | 2/4, 9/12, 21/24 |
+
+- **Other pigeon bots:** human vs straight, flock 3: 3/4 wipes (75 %), 46 % hit, only 4/12 out by round 3 (target ≥ 85 %). Smart vs route, flock 3: 4/4 wipes (100 %).
+- **Against the targets:** flocks 3 and 6 sit inside the 40-50 % band. The lone pigeon is just under (25 %). The straight-bot "out by round 3" metric is low (33 %).
+- **Ceiling vs the advisor's ≤ 70 % cap:** the ceiling is above it (75-100 %). With 4 seeds that is weak evidence; run 10 seeds before tuning.
