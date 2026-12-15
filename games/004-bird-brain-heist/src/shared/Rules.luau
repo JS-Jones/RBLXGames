@@ -15,6 +15,9 @@
 	Rules.pickTurret(cands, last): number?   cands = { { id, turns, lastAt, roll } }: fewest turns -> longest since
 	                                      last turn -> lowest roll; never `last` if anyone else is eligible
 	Rules.inBox(p, min, max, slack?): boolean
+	Rules.intercept(pivot, p, v, speed): Vector3   unit aim from the turret pivot to hit a bird at p moving at v (pass
+	                                      the flat velocity), the shell leaving the Config.Turret.Barrel muzzle at
+	                                      `speed` (closing-speed quadratic; no solution = aim at p)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -136,6 +139,29 @@ function Rules.pickTurret(cands: { { id: number, turns: number, lastAt: number, 
 		end
 	end
 	return if best then best.id else nil
+end
+
+function Rules.intercept(pivot: Vector3, p: Vector3, v: Vector3, speed: number): Vector3
+	local barrel = Config.Turret.Barrel
+	local r = p - pivot
+	if r.Magnitude < 1e-6 then
+		return Vector3.new(0, 0, -1)
+	end
+	local a = v:Dot(v) - speed * speed
+	local b = 2 * r:Dot(v) - 2 * barrel * speed
+	local c = r:Dot(r) - barrel * barrel
+	if math.abs(a) < 1e-6 then
+		return r.Unit
+	end
+	local disc = b * b - 4 * a * c
+	if disc < 0 then
+		return r.Unit
+	end
+	local sq = math.sqrt(disc)
+	local t1, t2 = (-b - sq) / (2 * a), (-b + sq) / (2 * a)
+	local t = if t1 >= 0 and (t2 < 0 or t1 <= t2) then t1 elseif t2 >= 0 then t2 else 0
+	local aim = p + v * t - pivot
+	return if aim.Magnitude > 1e-6 then aim.Unit else r.Unit
 end
 
 function Rules.inBox(p: Vector3, min: Vector3, max: Vector3, slack: number?): boolean

@@ -59,6 +59,7 @@ export type Rec = {
 	used: { [string]: number }, -- per-match ability uses
 	left: { [string]: number }, -- per-round ability uses left
 	eggBonus: number, -- Nest Egg shields for the next round
+	catchUp: number, -- survivor catch-up shields per round (set at each Draft by the alive count)
 	mirrorUsed: number,
 	showOffPayAt: number, -- 0 = no Show Off running
 }
@@ -142,6 +143,7 @@ function Pigeons.rec(h: any): Rec
 			used = {},
 			left = {},
 			eggBonus = 0,
+			catchUp = 0,
 			mirrorUsed = 0,
 			showOffPayAt = 0,
 		}
@@ -228,7 +230,7 @@ function Pigeons.applyDerived(h: any, d: { [string]: number })
 	Ctx.attr(h, "FlockUp", d.flockUp or 0)
 	Ctx.attr(h, "Luck", d.luck or 0)
 	r.scale = d.scale or 1
-	r.shieldsMax = d.shieldsPerRound or 0
+	r.shieldsMax = (d.shieldsPerRound or 0) + r.catchUp
 	r.poopMax = d.poopUses or 0
 	r.invisSecs = d.invisSecs or 0
 	if d.secondChances then
@@ -845,6 +847,15 @@ end
 function Pigeons.forget(h: any)
 	dashes[h.id] = nil
 	recs[h.id] = nil
+end
+
+-- survivor catch-up: free per-round shields (Draft, by the alive count); refilled at the Countdown
+function Pigeons.setCatchUp(h: any, n: number)
+	local r = Pigeons.rec(h)
+	r.shieldsMax += n - r.catchUp
+	r.catchUp = n
+	Ctx.attr(h, "CatchUp", n)
+	publish(h)
 end
 
 -- Nest Egg: the first pigeon across this round banks shields for the next one

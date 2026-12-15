@@ -230,10 +230,10 @@ end)
 
 test("Nest Egg: first across banks +1 shield for the next round", function()
 	local _, b = setup(306, { NestEgg = "b" })
-	local base = P.rec(b).shieldsMax
 	T.place(b, T.anchors().goalCenter + Vector3.new(0, 5, 0))
 	expect(runUntil("Countdown", 70), "next countdown")
 	runFor(0.3)
+	local base = P.rec(b).shieldsMax -- cards + survivor catch-up for this round
 	expect(P.rec(b).shields == base + 1, "shields " .. P.rec(b).shields .. " vs " .. base)
 end)
 

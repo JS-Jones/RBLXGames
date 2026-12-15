@@ -16,7 +16,7 @@
 	                       Rules.lagPos(pos, vel, ownerLag), radius Rules.hitRadius), nest domes (Goal always, Start
 	                       until NestSafeUntil), World.Solid (raycast), the field box / expiry. Splash on impact.
 	                       Close calls (<= 6, no hit) +1, max 5 per pigeon per round; a volley hitting 2+ = MULTI +5.
-	Shells.clear()         Shells.count(): number       Shells.assist: boolean (last TurretAim assist flag)
+	Shells.clear()         Shells.count(): number    Shells.since(id): newer live shells (bots dodge)       Shells.assist: boolean (last TurretAim assist flag)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -138,11 +138,23 @@ local function continueShell(s: Shell, p: Vector3, dir: Vector3, tNow: number, s
 	announce(s, from)
 end
 
+-- live shells spawned after `id` (bots dodge them): { { id, o, d } } (o/d of the current segment)
+function Shells.since(id: number): { { id: number, o: Vector3, d: Vector3 } }
+	local out = {}
+	for _, sh in live do
+		if sh.id > id then
+			table.insert(out, { id = sh.id, o = sh.o, d = sh.d })
+		end
+	end
+	return out
+end
+
 function Shells.resetSwept()
 	table.clear(prevC)
 end
 
 function Shells.clear()
+	table.clear(prevC)
 	for _, s in live do
 		table.insert(ends, { id = s.id, p = s.o + s.d * s.speed * s.tPrev, kind = "expire" })
 	end

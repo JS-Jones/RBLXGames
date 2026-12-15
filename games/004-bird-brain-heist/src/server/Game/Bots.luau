@@ -33,16 +33,15 @@ type Bot = {
 	target: any?,
 	seenAt: number,
 	lead: number,
+	lastShell: number,
 }
 
 local bots: { [number]: Bot } = {}
 local rng = Random.new(1)
-local lastShells = 0
 
 function Bots.reset(seed: number?)
 	table.clear(bots)
 	rng = Random.new(seed or 1)
-	lastShells = 0
 end
 
 function Bots.set(h: any, policy: string)
@@ -57,6 +56,7 @@ function Bots.set(h: any, policy: string)
 		target = nil,
 		seenAt = 0,
 		lead = 1,
+		lastShell = 0,
 	}
 end
 
@@ -105,10 +105,14 @@ local function stepPigeon(b: Bot, dt: number, now: number)
 			flap = pos.Y < goal.Y
 		end
 		if b.policy == "even" then
-			local n = Ctx.S.Shells.count()
-			if n > lastShells and (pos - A.pivot).Magnitude < 120 + 60 and rng:NextNumber() < 0.5 then
-				b.dashAt = now + 0.25
-				b.side = -b.side
+			-- dodge shells aimed at ME (gate #1): any new shell whose line passes within DodgeRange of this bot
+			for _, sh in Ctx.S.Shells.since(b.lastShell) do
+				b.lastShell = math.max(b.lastShell, sh.id)
+				local far = sh.o + sh.d * 400
+				if Rules.segDist(sh.o, far, pos) <= Config.Bots.DodgeRange and rng:NextNumber() < 0.5 then
+					b.dashAt = now + 0.25
+					b.side = -b.side
+				end
 			end
 		end
 	elseif s == "crossed" then
@@ -137,23 +141,9 @@ local function stepPigeon(b: Bot, dt: number, now: number)
 	Actors.setBody(h, body)
 end
 
--- the true intercept (closing speed, shell leaving the 17-stud barrel), on the horizontal velocity (QA-04)
+-- the true intercept now lives in Shared/Rules (the phone turret's auto-lead uses it too)
 function Bots.intercept(pivot: Vector3, p: Vector3, v: Vector3, speed: number): Vector3
-	local barrel = Config.Turret.Barrel
-	local r = p - pivot
-	local a = v:Dot(v) - speed * speed
-	local b = 2 * r:Dot(v) - 2 * barrel * speed
-	local c = r:Dot(r) - barrel * barrel
-	if math.abs(a) < 1e-6 then
-		return r.Unit
-	end
-	local disc = math.max(0, b * b - 4 * a * c)
-	local t = (-b - math.sqrt(disc)) / (2 * a)
-	if t < 0 then
-		t = (-b + math.sqrt(disc)) / (2 * a)
-	end
-	t = math.max(0, t)
-	return (p + v * t - pivot).Unit
+	return Rules.intercept(pivot, p, v, speed)
 end
 
 local function exposed(from: Vector3, to: Vector3): boolean
@@ -213,26 +203,69 @@ local function stepAimer(b: Bot, now: number)
 	end
 end
 
+local TURRET_PICKS = { "FasterReload", "DoubleShot", "BiggerShells", "FasterShot" }
+
+-- bots only pick cards they can use (gate #5d): pigeons take passives / Second Chance, the turret a human priority
+local function pickFor(b: Bot, offer: { string }): string
+	local Cards = require(ReplicatedStorage.Shared.Cards) :: any
+	if b.policy == "aimer" or b.policy == "human" or b.policy == "touch" then
+		for _, id in TURRET_PICKS do
+			if table.find(offer, id) then
+				return id
+			end
+		end
+		local passive = {}
+		for _, id in offer do
+			if Cards.Defs[id] and Cards.Defs[id].kind ~= "ability" then
+				table.insert(passive, id)
+			end
+		end
+		return if #passive > 0 then passive[rng:NextInteger(1, #passive)] else offer[rng:NextInteger(1, #offer)]
+	end
+	local usable = {}
+	for _, id in offer do
+		local d = Cards.Defs[id]
+		if d and d.kind ~= "ability" then
+			table.insert(usable, id)
+		end
+	end
+	return if #usable > 0 then usable[rng:NextInteger(1, #usable)] else offer[rng:NextInteger(1, #offer)]
+end
+
+local function isTurretBot(b: Bot): boolean
+	return b.policy == "aimer" or b.policy == "human" or b.policy == "touch"
+end
+
+-- gate #1: a fixed order (pigeons by id, then the turret) so every pigeon moves before the aimer looks
 function Bots.step(dt: number)
 	local now = Ctx.now()
+	local list = {}
 	for _, b in bots do
-		if not b.h.present then
-			continue
+		if b.h.present then
+			table.insert(list, b)
 		end
+	end
+	table.sort(list, function(x, y)
+		local tx, ty = isTurretBot(x), isTurretBot(y)
+		if tx ~= ty then
+			return not tx
+		end
+		return x.h.id < y.h.id
+	end)
+	for _, b in list do
 		if Ctx.M.phase == "Draft" then
 			local D = Ctx.S.Draft
 			local offer = D.offer(b.h)
 			if #offer > 0 then
-				Kit.Net.handle(b.h, "DraftPick", offer[rng:NextInteger(1, #offer)])
+				Kit.Net.handle(b.h, "DraftPick", pickFor(b, offer))
 			end
 		end
-		if b.policy == "aimer" or b.policy == "human" or b.policy == "touch" then
+		if isTurretBot(b) then
 			stepAimer(b, now)
 		else
 			stepPigeon(b, dt, now)
 		end
 	end
-	lastShells = Ctx.S.Shells.count()
 end
 
 function Bots.has(h: any): boolean

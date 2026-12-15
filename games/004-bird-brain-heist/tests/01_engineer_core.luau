@@ -105,6 +105,24 @@ test("dashUse: 1 charge, 3.0 s cooldown from dash start, sequential refill", fun
 	expect(c2 == 3, "both back " .. c2)
 end)
 
+test("Rules.intercept: a shell fired along it meets a moving bird; a still bird = straight at it", function()
+	local pivot = Vector3.new(0, 40, 0)
+	local speed = Config.Shell.Speed
+	for _, c in { { Vector3.new(80, 20, 100), Vector3.new(-42, 0, 0) }, { Vector3.new(-60, 30, 150), Vector3.new(10, 0, -40) } } do
+		local p, v = c[1], c[2]
+		local d = Rules.intercept(pivot, p, v, speed)
+		local best = math.huge
+		for k = 0, 400 do
+			local t = k / 200
+			local shell = pivot + d * (Config.Turret.Barrel + speed * t)
+			best = math.min(best, (shell - (p + v * t)).Magnitude)
+		end
+		expect(best < 0.5, "miss by " .. best)
+	end
+	local still = Rules.intercept(pivot, Vector3.new(0, 40, 100), Vector3.zero, speed)
+	expect(still:Dot(Vector3.new(0, 0, 1)) > 0.9999, "still bird")
+end)
+
 test("rules: lagPos clamp, hitRadius, segSphere, volley, pickTurret", function()
 	expect(Rules.lagPos(Vector3.zero, Vector3.new(40, 0, 0), 1).X == 40 * Config.Hit.MaxLag, "lag clamp")
 	expect(math.abs(Rules.hitRadius(1, 1.5, false) - (3.7 + Config.Hit.Tolerance)) < 1e-6, "hit radius")
@@ -137,7 +155,7 @@ test("cards: odds sum 100 every s, offers distinct, caps, derive, small flock", 
 	local last = Cards.offer(rng, "pigeon", full, 0, 3, 3, 1)
 	expect(#last == 1 and last[1] == "SecondChance", "only eligible left")
 	expect(Cards.offerSize("pigeon", 1) == 4 and Cards.offerSize("pigeon", 3) == 3, "lone offer 4")
-	expect(Cards.startStacks(1).FeatherShield == 2 and Cards.startStacks(2).FeatherShield == 1 and Cards.startStacks(4).FeatherShield == 1 and next(Cards.startStacks(5)) == nil, "small flock (Balance v2: 3-4 = 1)")
+	expect(Cards.catchUp(1) == 2 and Cards.catchUp(2) == 1 and Cards.catchUp(4) == 1 and Cards.catchUp(5) == 0, "survivor catch-up by alive")
 	local d = Cards.derive("pigeon", { DashPlus = 5, SmallerBird = 3, Invisibility = 2, SpeedFeathers = 2 }, 3)
 	expect(d.dashMax == 3 and d.dashCooldown == 1.5, "dash+ " .. d.dashMax .. " " .. d.dashCooldown)
 	expect(math.abs(d.scale - 0.512) < 1e-6 and d.invisSecs == 7 and math.abs(d.speedMult - 1.24) < 1e-6, "derive")

@@ -53,7 +53,7 @@ test("match: roles, small flock (1 pigeon: 2 free shields, 4-card offer), phase 
 	local a, b = two(12)
 	expect(a.attrs.Role == "turret" and a.attrs.PigeonState == "turret", "turret role")
 	expect(b.attrs.PigeonState == "nest", "pigeon in nest")
-	expect(T.state(b).stacks.FeatherShield == 2, "lone pigeon shields " .. tostring(T.state(b).stacks.FeatherShield))
+	expect(b.attrs.CatchUp == 2 and b.attrs.ShieldsMax == 2, "lone survivor catch-up " .. tostring(b.attrs.CatchUp))
 	expect(#T.offer(b) == 4 and #T.offer(a) == 3, "offer sizes " .. #T.offer(b) .. "/" .. #T.offer(a))
 	expect(phase() == "Draft", "starts in Draft")
 	local marks = {}

@@ -581,9 +581,34 @@ function T.simulateMatch(names: { string }, seed: number, opts: { [string]: any 
 	local reason: string? = nil
 	local rounds = 0
 	local scores = {}
+	-- per round: pigeons alive at the gate and how many of them were poofed (P(poofed | alive), advisor gate #5c)
+	local roundLog: { { alive: number, poofed: number } } = {}
+	local atGate: { any } = {}
+	local lastPhase = ""
 	while ok and seconds < maxS do
 		T.run(dt, dt)
 		seconds += dt
+		local ph = Ctx.M.phase
+		if ph ~= lastPhase then
+			if ph == "Crossing" then
+				atGate = {}
+				for _, h in hs do
+					if Pigeons.state(h) == "fly" then
+						table.insert(atGate, h)
+					end
+				end
+			elseif lastPhase == "Crossing" and #atGate > 0 then
+				local poofed = 0
+				for _, h in atGate do
+					if Pigeons.state(h) == "out" then
+						poofed += 1
+					end
+				end
+				table.insert(roundLog, { alive = #atGate, poofed = poofed })
+				atGate = {}
+			end
+			lastPhase = ph
+		end
 		if Ctx.M.round > rounds then
 			rounds = Ctx.M.round
 		end
@@ -603,6 +628,7 @@ function T.simulateMatch(names: { string }, seed: number, opts: { [string]: any 
 		rounds = rounds,
 		seconds = Ctx.now() - t0,
 		side = res.side,
+		roundLog = roundLog,
 		pigeons = {},
 		turret = Turret.stats(),
 	}

@@ -10,8 +10,8 @@
 	Cards.canPick(id, stacks): boolean          Cards.add(stacks, id): stacks (a copy)
 	Cards.abilities(stacks): { id }             distinct ability cards held (button slots, max Config.Cards.MaxAbilities)
 	Cards.eligible(id, stacks): boolean         canPick and not a 4th distinct ability
-	Cards.offerSize(side, flock): number        pigeon: 4 when the flock is 1, else 3; turret 3
-	Cards.startStacks(flock): stacks            { FeatherShield = 2 } (1 pigeon), 1 (2 pigeons), {} otherwise
+	Cards.offerSize(side, alive): number        pigeon: 4 while 1 pigeon is alive, else 3; turret 3
+	Cards.catchUp(alive): number                free per-round shields for every survivor (Config.Cards.CatchUpShields)
 	Cards.derive(side, stacks, flock): Derived  every derived field (pigeon or turret)
 ]]
 
@@ -159,16 +159,15 @@ function Cards.add(stacks: Stacks, id: string): Stacks
 	return s
 end
 
-function Cards.offerSize(side: string, flock: number): number
-	if side == "pigeon" and flock <= 1 then
+function Cards.offerSize(side: string, alive: number): number
+	if side == "pigeon" and alive <= 1 then
 		return Config.Cards.LoneOffer
 	end
 	return Config.Cards.Offer
 end
 
-function Cards.startStacks(flock: number): Stacks
-	local n = Config.Cards.StartShields[flock]
-	return if n then { FeatherShield = n } else {}
+function Cards.catchUp(alive: number): number
+	return Config.Cards.CatchUpShields[alive] or 0
 end
 
 local function roll(rng: Random, odds: { number }): number

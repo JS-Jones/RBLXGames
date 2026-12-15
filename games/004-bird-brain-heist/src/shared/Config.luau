@@ -162,8 +162,9 @@ Config.Cards = {
 	Odds = { 60, 28, 10, 2 },
 	OddsShift = { -2, 1, 0.7, 0.3 }, -- per s
 	Offer = 3,
-	LoneOffer = 4,
-	StartShields = { [1] = 2, [2] = 1, [3] = 1, [4] = 1 }, -- Balance v2: 3-4 pigeons get 1 too
+	LoneOffer = 4, -- pigeon offer size while exactly 1 pigeon is alive (survivor catch-up)
+	-- survivor catch-up (decisions.md 2026-12-15): free per-round shields by the ALIVE count at each Draft (5+ = 0)
+	CatchUpShields = { [1] = 2, [2] = 1, [3] = 1, [4] = 1 },
 	Pigeon = {
 		SpeedStep = 0.12,
 		ShieldStep = 1,
@@ -401,6 +402,7 @@ Config.Cam = {
 Config.Bots = {
 	Human = { Reaction = 0.3, Retarget = 0.4, LeadMin = 0.7, LeadMax = 1.15, Noise = 2.5, TouchNoise = 4 },
 	PerfectNoise = 1.5,
+	DodgeRange = 25, -- an "even" bot dodges (50 %) a new shell whose line passes this close
 }
 
 Config.Buttons = { Flap = 128, Dash = 104, Fire = 128, Zoom = 72 }

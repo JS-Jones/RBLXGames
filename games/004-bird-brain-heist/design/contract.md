@@ -35,8 +35,7 @@ Every number lives in `src/shared/Config.luau` (GDD §5-§9, §17 1:1), every st
 | K6 | Shop item `pass = key`: Robux-only (`buy` -> `"pass"`), owned via the Robux pass `items` | `150_kit_fixes` |
 Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 
-### 1.3 Earlier games and catalog (adapted by path)
-003 `Game/Assets`, `Ctx` + `KitConfig` split, `Actors`, `Bots`; 002 `client/App` pcall Start, `World/Sky`, `Scenery`,
+### 1.3 Earlier games (adapted by path): 003 `Game/Assets`, `Ctx` + `KitConfig` split, `Actors`, `Bots`; 002 `client/App` pcall Start, `World/Sky`, `Scenery`,
 HudLayout slots; 001 primitive style; 004 v1 `src/character` overrides, Guard ideas (A1 fixes).
 
 ## 2. File tree and owners (every file has exactly one owner)
@@ -264,9 +263,9 @@ Cards.odds(side, s: number, flock: number): { number }    -- 60/28/10/2 + s x (-
 Cards.offer(rng: Random, side, stacks: { [string]: number }, s: number, flock: number, n: number, milestone: number): { string }
   -- n distinct ids: each slot `Rarity.roll`s a tier, picks a random eligible id (stack < max, not already offered);
   -- none in that tier → next lower tier, then higher; fewer than n eligible overall → shorter offer (0 = skip draft)
-Cards.canPick(id, stacks): boolean    Cards.add(stacks, id): stacks    Cards.offerSize(side, flock): number  -- pigeon 4 if flock 1
+Cards.canPick(id, stacks): boolean    Cards.add(stacks, id): stacks    Cards.offerSize(side, alive): number  -- pigeon 4 if alive 1
 Cards.derive(side, stacks, flock): Derived    -- all §7.1 fields from base + stacks; M2: turret effect x1.25/x1.5 at 5+/10+
-Cards.startStacks(flock: number): stacks      -- { FeatherShield = 2 } (1 pigeon), 1 (2 pigeons), {} otherwise
+Cards.catchUp(alive): number   -- survivor catch-up shields per round by the ALIVE count at each Draft (2/1/1/1, 5+ = 0)
 ```
 `s` = rounds this pigeon has crossed (pigeons) or `round - 1` (turret). `flock` = pigeons at match start.
 
@@ -388,7 +387,10 @@ the default Jump button is gone), `AutoJumpEnabled false`, `EnableMouseLockOptio
 ## 12. Build B2 (rev 4; done 2026-12-15, Saved v21)
 Kit K4-K6 (kitdemo 98/98) → lobby (§3.1) → shop + looks (§7.5) → Robux (§7.6) → 35 B2 cards (§7.4) → QA round 1
 fixes (QA-01/02/04/05/06/09/10). Tests: `07_engineer_cards`, `13_engineer_lobby_shop`; sims at dt 0.1 with the
-intercept aimer (`Bots.intercept`). Next: Later cards (m = 3) after a B2 live check.
+intercept aimer. **M1 gate fixes (v31):** bots step pigeons first then the turret and dodge shells aimed within 25 studs;
+bots pick usable cards; shells hit-test swept (relative motion vs the pigeon's tick move) and spawn advanced by the
+turret's lag (<= 0.1 s); missed-pass distances in `stats.near` (MaxLag decision at the playtest); `Rules.intercept
+(pivot, p, v, speed)` shared with the phone auto-lead; bands = 16 paired seeds per cell (tests 17-20) + `roundLog`.
 
 ## 13. Notes and design issues
 - GDD §10 nest Z signs and "muzzle Y 36" vs style.md: the §8 anchors win (game-designer: sync §10 and sheet).
