@@ -130,7 +130,9 @@ test("shields pop with invuln; Second Chance respawns in the Start nest", functi
 	expect(runUntil("Crossing"), "crossing")
 	T.run(1.25, 0.25)
 	T.place(b, Vector3.new(0, 30, 120))
-	expect(b.attrs.Shields == 2, "2 shields")
+	expect((b.attrs.Shields or 0) >= 1, "catch-up shield at the gate")
+	local Pig = require(SSS.Server.Game.Pigeons) :: any
+	Pig.rec(b).shields = 2 -- a known start (auto-picks may add Feather Shields)
 	expect(T.hit(b) == "shield" and b.attrs.Shields == 1, "pop 1")
 	expect(T.hit(b) == nil, "invulnerable right after")
 	T.run(0.5, 0.25)
