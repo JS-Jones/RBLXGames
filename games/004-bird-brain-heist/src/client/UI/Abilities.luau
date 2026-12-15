@@ -32,6 +32,27 @@ local C = Theme.Colors
 
 local HudLayout: any = nil
 
+-- design/audio.md ability categories (anything else plays "Ability")
+local ABILITY_SOUND: { [string]: string } = {
+	Blink = "AbilityMove",
+	BulletTime = "AbilityMove",
+	Invisibility = "AbilitySneak",
+	SmokeCloud = "AbilitySneak",
+	CrateDisguise = "AbilitySneak",
+	DecoyPigeon = "AbilitySneak",
+	MindSwap = "AbilitySneak",
+	FlockShield = "AbilityShield",
+	DiscoPigeon = "AbilityParty",
+	ShowOff = "AbilityParty",
+	Barrage = "AbilityTurret",
+	MegaShell = "AbilityTurret",
+	Mortar = "AbilityTurret",
+	AirStrike = "AbilityTurret",
+	EmpPulse = "AbilityJam",
+	Lockdown = "AbilityJam",
+	PoopBomb = "PoopThrow",
+}
+
 local WATTRS = { "StormSecs", "StormLeft", "StormUntil" }
 
 local function side(): string
@@ -69,6 +90,7 @@ local function fireAbility(slot: number)
 	if not a or not usable(a) then
 		return
 	end
+	Ctx.sound(ABILITY_SOUND[a.id] or "Ability", { volume = 0.65 })
 	if side() == "turret" then
 		Ctx.fire("TurretAbility", a.id)
 	else
@@ -241,7 +263,6 @@ function Abilities.Start()
 					end
 					return
 				end
-				Ctx.sound("Ability", { volume = 0.6 })
 				Style.pop(b, 1.2)
 				use(i)
 			end)

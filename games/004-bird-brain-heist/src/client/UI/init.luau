@@ -163,16 +163,66 @@ function UI.Start()
 		})
 	end)
 
-	-- music: lobby loop, match loop (silent until AudioIds has ids)
+	-- music (design/audio.md): Lobby in the lobby; Match rounds 1-7 (+1 % speed per round), MatchFinal from round 8;
+	-- +5 % at the 10 s sweep alarm (reset at Recap); ducked to 0.2 in Draft / Reveal / Recap; silent at Results.
+	-- A "Draft" sting when the draft opens. Silent-safe: Sfx skips names without an id.
 	local current = ""
+	local sweepBoost = 0
 	local function music()
-		local want = if Ctx.kitPhase() == "Playing" then "Match" else "Lobby"
+		local kp = Ctx.kitPhase()
+		local phase = Ctx.phase()
+		local round = math.max(1, Ctx.round())
+		local want = if kp == "Results" then ""
+			elseif kp == "Playing" then (if round >= 8 then "MatchFinal" else "Match")
+			else "Lobby"
+		local duck = phase == "Draft" or phase == "Reveal" or phase == "Recap"
+		local vol = if duck then 0.2 else 0.35
+		local speed = if want == "Match" then 1 + 0.01 * (round - 1) + sweepBoost else 1 + sweepBoost
+		if want == "" then
+			if current ~= "" then
+				current = ""
+				pcall(Sfx.StopMusic, 1.5)
+			end
+			return
+		end
 		if want ~= current then
 			current = want
-			pcall(Sfx.PlayMusic, want, { volume = 0.35, fade = 1.5 })
+			pcall(Sfx.PlayMusic, want, { volume = vol, fade = 1.5, speed = speed })
+		else
+			pcall(Sfx.SetMusic, { volume = vol, speed = speed, fade = 0.6 })
 		end
 	end
-	workspace:GetAttributeChangedSignal("KitPhase"):Connect(music)
+	local lastPhase = Ctx.phase()
+	local function onPhase()
+		local ph = Ctx.phase()
+		if ph ~= lastPhase then
+			if ph == "Draft" then
+				Ctx.sound("Draft", { volume = 0.7 })
+			end
+			if ph == "Recap" or ph == "" then
+				sweepBoost = 0
+			end
+			lastPhase = ph
+		end
+		music()
+	end
+	Ctx.on("Sweep", function()
+		sweepBoost = 0.05
+		music()
+	end)
+	Ctx.on("GE:matchEnd", function(d: { [string]: any })
+		local side = d.side
+		if side ~= "pigeons" and side ~= "turret" then
+			return
+		end
+		local turretId = type(d.turret) == "table" and tonumber(d.turret.id) or 0
+		local wasTurret = turretId ~= 0 and turretId == Ctx.player.UserId
+		local won = (side == "turret") == wasTurret
+		Ctx.sound(if won then "Win" else "Lose", { volume = 0.7 })
+	end)
+	workspace:GetAttributeChangedSignal("KitPhase"):Connect(onPhase)
+	workspace:GetAttributeChangedSignal("MatchPhase"):Connect(onPhase)
+	workspace:GetAttributeChangedSignal("MatchRound"):Connect(onPhase)
 	music()
 end
 
