@@ -3,7 +3,8 @@
 	UI: wires the Don't Shoot the Pigeons! interface (ui-engineer). Main.client.luau (gameplay-engineer) calls
 	Control.Start(), then View.Start(), then UI.Start(), each in a pcall.
 	Order: Sfx -> kit UI ctx (Widgets, Feedback, Kit Client) -> Hud (kit RoundHud + Leaderboard in HudSlots) -> Draft
-	-> Banners -> TurretHud -> Abilities -> Alerts -> Onboarding -> kit Results, Feed, Tags -> music.
+	-> Banners -> TurretHud -> Abilities -> Alerts -> Onboarding -> Shop, kit Robux, Lobby -> kit Results, Feed, Tags
+	-> music.
 	Every module loads and starts under pcall: one failing module never takes the rest of the client down.
 
 	UI.Start()   UI.HudSlots (the slot table, for Control/Buttons)   UI.Ctx
@@ -94,6 +95,36 @@ function UI.Start()
 		local m = safeRequire(name)
 		safeStart(name, m.Start)
 	end
+
+	-- lobby: booth Shop (3D previews), kit Robux store (passes, Crumb packs, Rookie Flock, Daily Deal), lobby HUD
+	local Shop = safeRequire("Shop")
+	safeStart("Shop", Shop.Start)
+	local Robux: any = nil
+	safeStart("Robux", function()
+		local R = require(KitUI:WaitForChild("Robux")) :: any
+		local names, descs = {}, {}
+		for key, v in Content.Store do
+			if type(v) == "table" and type(v.Name) == "string" then
+				names[key] = v.Name
+				descs[key] = v.Desc
+			end
+		end
+		local icons = {}
+		local ids = Ctx.ImageIds
+		if type(ids) == "table" then
+			for key in names do
+				local id = tonumber(ids[key] or ids["Store" .. key])
+				if id and id > 0 then
+					icons[key] = "rbxassetid://" .. tostring(id)
+				end
+			end
+		end
+		R.Start(kit, { names = names, descs = descs, icons = icons, starterKey = "RookieFlock" })
+		Robux = R
+	end)
+	safeStart("Lobby", function()
+		safeRequire("Lobby").Start(Shop, Robux)
+	end)
 
 	safeStart("Results", function()
 		local Results = require(KitUI:WaitForChild("Results")) :: any

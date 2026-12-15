@@ -283,7 +283,6 @@ function Preview.new(parent: Instance, props: Map?): Map
 	local view: Map = { frame = frame, vp = vp }
 	local model: Model? = nil
 	local base = CFrame.new()
-	local spinning = false
 	local angle = 0
 	local poofLook: any = nil
 	local poofAt = 0
@@ -384,7 +383,6 @@ function Preview.new(parent: Instance, props: Map?): Map
 	end
 
 	function view.spin(on: boolean)
-		spinning = on
 		if on and not conn then
 			conn = RunService.RenderStepped:Connect(function(dt: number)
 				if not frame.Visible or not frame.Parent then

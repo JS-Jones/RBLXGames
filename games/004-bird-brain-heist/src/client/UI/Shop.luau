@@ -35,7 +35,6 @@ local C = Theme.Colors
 local Widgets: any = nil
 local Format: any = nil
 local modal: Map? = nil
-local booth: string? = nil
 local kinds: { string } = HudMath.KINDS
 local kind = "bird"
 local selected: { [string]: string } = {} -- kind -> item id
@@ -126,6 +125,20 @@ function Shop.allowed(): boolean
 	return st == "out" or st == "spectate" or st == "crossed"
 end
 
+-- kit {name} templates (Content.Kit merged with the kit words)
+local function fill(template: string, params: Map): string
+	local words = Ctx.kit.content
+	if words and type(words.format) == "function" then
+		local ok, res = pcall(words.format, template, params)
+		if ok and type(res) == "string" then
+			return res
+		end
+	end
+	return (string.gsub(template, "{(%w+)}", function(k)
+		return tostring(params[k] or "")
+	end))
+end
+
 local function toast(text: string, kindName: string)
 	local fx = Ctx.kit.fx
 	if fx then
@@ -181,7 +194,9 @@ local function doAction(item: Map)
 		local r = cl.act(A.Equip, item.id)
 		if r.ok then
 			Ctx.sound("Equip", { volume = 0.6 })
-			toast(if Ctx.kitPhase() == "Playing" then Content.Lobby.EquipNextMatch else Content.Kit.Ok and Content.Kit.Ok.Equip and Format.fill(Content.Kit.Ok.Equip, itemName(item)) or itemName(item), "good")
+			local words = Ctx.kit.content
+			local okWord = words and words.Ok and words.Ok.Equip
+			toast(if Ctx.kitPhase() == "Playing" then Content.Lobby.EquipNextMatch elseif type(okWord) == "string" then fill(okWord, { name = itemName(item) }) else itemName(item), "good")
 		end
 	elseif st == "pass" then
 		cl.actAsync(A.RobuxBuy or "RobuxBuy", item.pass, nil, function(r: Map)
@@ -208,7 +223,7 @@ local function doAction(item: Map)
 			end
 		elseif r.reason == "funds" then
 			local left = math.max(0, (tonumber(item.price) or 0) - coins())
-			toast(Format.fill(Content.Kit.NextGoal.Save, { left = Format.commas(left), name = itemName(item) }), "bad")
+			toast(fill(Content.Kit.NextGoal.Save, { left = Format.commas(left), name = itemName(item) }), "bad")
 			Ctx.sound("Error", { volume = 0.5 })
 		elseif r.reason and r.reason ~= "busy" and r.reason ~= "limited" then
 			local words = Ctx.kit.content
@@ -218,7 +233,7 @@ local function doAction(item: Map)
 	repaint()
 end
 
-local function select(item: Map)
+local function selectItem(item: Map)
 	selected[item.kind] = item.id
 	kind = item.kind
 	repaint()
@@ -293,7 +308,7 @@ local function tile(parent: Instance, item: Map, order: number)
 	b.Activated:Connect(function()
 		Style.press(b)
 		Ctx.sound("Click", { volume = 0.4 })
-		select(item)
+		selectItem(item)
 	end)
 end
 
@@ -341,7 +356,7 @@ local function paintBig()
 		nt.Text = if type(s) == "table" then s.Name .. ": " .. s.Desc else ""
 	elseif st == "funds" then
 		local left = math.max(0, (tonumber(it.price) or 0) - coins())
-		nt.Text = Format.fill(Content.Kit.NextGoal.Save, { left = Format.commas(left), name = itemName(it) })
+		nt.Text = fill(Content.Kit.NextGoal.Save, { left = Format.commas(left), name = itemName(it) })
 	elseif st == "owned" or st == "equipped" then
 		nt.Text = if Ctx.kitPhase() == "Playing" and st == "owned" then Content.Lobby.EquipNextMatch else ""
 	else
@@ -380,7 +395,7 @@ repaint = function()
 		end
 	end
 	if n == 0 then
-		Style.text(g, Content.Kit.Shop and Content.Kit.Shop.Empty or "...", { Size = UDim2.new(1, 0, 0, 40) }, UI.FontBody, 22)
+		Style.text(g, (Ctx.kit.content and Ctx.kit.content.Shop and Ctx.kit.content.Shop.Empty) or "", { Size = UDim2.new(1, 0, 0, 40) }, UI.FontBody, 22)
 	end
 	paintBig()
 end
@@ -570,7 +585,7 @@ function Shop.open(b: string?, k: string?)
 		return
 	end
 	local m = modal :: Map
-	booth = b
+
 	kinds = HudMath.boothKinds(b)
 	kind = if k and table.find(kinds, k) then k else kinds[1]
 	local title = Content.Signs.Shop
