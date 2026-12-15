@@ -198,7 +198,7 @@ Content.Cards = {
 
 -- Turret upgrades (30). Same limits and tags.
 Content.Upgrades = {
-	FasterReload = { Name = "Faster Reload", Rarity = "Common", Desc = "-0.2 s reload (min 0.8 s).", Stack = "-0.2 s more" },
+	FasterReload = { Name = "Faster Reload", Rarity = "Common", Desc = "-0.2 s reload (min 1.0 s, 5 stacks).", Stack = "-0.2 s more" },
 	BiggerShells = { Name = "Bigger Shells", Rarity = "Common", Desc = "Shots 25% bigger.", Stack = "+25% bigger" },
 	FasterShot = { Name = "Faster Shot", Rarity = "Common", Desc = "Shots fly 20% faster.", Stack = "+20% faster" },
 	SplashShot = { Name = "Splash Shot", Rarity = "Rare", Desc = "Shots burst: 5-stud splash.", Stack = "Bigger splash" },

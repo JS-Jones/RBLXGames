@@ -43,7 +43,7 @@ ability cards** per pigeon and **3** for the turret (button slots); a 4th abilit
 ## Turret upgrades (30)
 | Id | Upgrade | Rarity | Effect | Stack (cap) | Counter | Build |
 |---|---|---|---|---|---|---|
-| FasterReload | Faster Reload | C | -0.2 s reload | (1.0 s; rev 5, was 0.8) | cover | M1 |
+| FasterReload | Faster Reload | C | -0.2 s reload | 5 stacks (1.0 s; rev 5, was 0.8) | cover | M1 |
 | BiggerShells | Bigger Shells | C | +0.3 shot radius (1.3 → 1.6) | +0.3 (2.5; rev 5) | Smaller Bird, Blink | M1 |
 | FasterShot | Faster Shot | C | +25 studs/s shot speed (140 → 165) | +25 (240; rev 5) | cover, Bullet Time | M1 |
 | Scope | Scope | C | zoom FOV 40 → 32, aim slowdown on zoom | -8 (24) | Quiet Wings | B2 |
