@@ -96,6 +96,7 @@ function Turret.applyDerived(nd: { [string]: number })
 	Ctx.wattr("JammerRadius", d.jammer or 0)
 	Ctx.wattr("BountyCrumbs", d.bounty or 0)
 	Ctx.wattr("LockdownLeft", if (d.lockSecs or 0) > 0 then math.max(0, 1 - lockUsed) else 0)
+	Turret.publish()
 end
 
 function Turret.reset()
@@ -152,6 +153,7 @@ function Turret.refill()
 	Ctx.wattr("EmpLeft", empLeft)
 	Ctx.wattr("MegaLeft", megaLeft)
 	Ctx.wattr("MegaArmed", false)
+	Turret.publish()
 end
 
 -- the gate drops: Opening Salvo makes the reload ready and the next shots reload faster
@@ -175,6 +177,30 @@ function Turret.onPoof(_h: any, now: number)
 		end
 	end
 	lastPoofAt = now
+end
+
+-- the turret player's generic ability-button attrs (Barrage stays on the M1 workspace attrs)
+function Turret.publish()
+	local h = Ctx.M.turret
+	if not h then
+		return
+	end
+	local rows = {
+		{ "EmpPulse", empLeft, if (d.empRange or 0) > 0 then 1 else 0, 0 },
+		{ "MegaShell", megaLeft + (if megaArmed then 1 else 0), d.megaUses or 0, 0 },
+		{ "Lockdown", if (d.lockSecs or 0) > 0 then math.max(0, 1 - lockUsed) else 0, if (d.lockSecs or 0) > 0 then 1 else 0, tonumber(workspace:GetAttribute("LockdownUntil")) or 0 },
+	}
+	local ids = {}
+	for _, row in rows do
+		local id, left, max, untilT = row[1], row[2], row[3], row[4]
+		if max > 0 then
+			table.insert(ids, id)
+			Ctx.attr(h, "AbLeft_" .. id, if id == "MegaShell" then megaLeft else left)
+			Ctx.attr(h, "AbMax_" .. id, max)
+			Ctx.attr(h, "AbUntil_" .. id, untilT)
+		end
+	end
+	Ctx.attr(h, "Abilities", table.concat(ids, ","))
 end
 
 local function wobble(dir: Vector3, now: number): Vector3
@@ -292,6 +318,7 @@ function Turret.fire(h: any, dir: Vector3): (boolean, string?)
 	if mega then
 		megaArmed = false
 		Ctx.wattr("MegaArmed", false)
+		Turret.publish()
 	end
 	volley(aimDir, mega)
 	return true, nil
@@ -313,6 +340,7 @@ function Turret.ability(h: any, id: string): (boolean, string?)
 		Ctx.wattr("EmpLeft", empLeft)
 		local n = Ctx.S.Pigeons.emp(Ctx.anchors.pivot, d.empRange, CT.EmpSecs)
 		Ctx.emitAll("emp", { range = d.empRange, n = n, untilT = now + CT.EmpSecs })
+		Turret.publish()
 		lastAimChange = now
 		return true, nil
 	elseif id == "MegaShell" then
@@ -323,6 +351,7 @@ function Turret.ability(h: any, id: string): (boolean, string?)
 		megaArmed = true
 		Ctx.wattr("MegaLeft", megaLeft)
 		Ctx.wattr("MegaArmed", true)
+		Turret.publish()
 		lastAimChange = now
 		return true, nil
 	elseif id == "Lockdown" then
@@ -333,6 +362,7 @@ function Turret.ability(h: any, id: string): (boolean, string?)
 		Ctx.wattr("LockdownLeft", 0)
 		Ctx.wattr("LockdownUntil", now + d.lockSecs)
 		Ctx.emitAll("lockdown", { untilT = now + d.lockSecs })
+		Turret.publish()
 		lastAimChange = now
 		return true, nil
 	end

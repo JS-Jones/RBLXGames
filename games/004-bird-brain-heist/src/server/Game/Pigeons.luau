@@ -162,9 +162,24 @@ local function publish(h: any)
 	Ctx.attr(h, "InvisLeft", r.invisLeft)
 	Ctx.attr(h, "InvisSecs", r.invisSecs)
 	Ctx.attr(h, "InvisUntil", r.invisUntil)
-	for id, a in ABIL do
+	-- the generic ability-button attrs the UI reads: Abilities = "Id,Id", AbLeft_/AbMax_/AbUntil_<Id>
+	local ids = {}
+	for _, id in Pigeons.ABILITIES do
+		local a = ABIL[id]
+		local max = a.uses(r.d)
 		if id ~= "PoopBomb" and id ~= "Invisibility" then
 			Ctx.attr(h, a.attr, Pigeons.usesLeft(h, id))
+			if max > 0 then
+				table.insert(ids, id)
+				Ctx.attr(h, "AbLeft_" .. id, Pigeons.usesLeft(h, id))
+				Ctx.attr(h, "AbMax_" .. id, max)
+			end
+		end
+	end
+	if h.attrs.Role ~= "turret" then
+		local list = table.concat(ids, ",")
+		if h.attrs.Abilities ~= list then
+			Ctx.attr(h, "Abilities", list)
 		end
 	end
 	Ctx.attr(h, "Mirror", math.max(0, (r.d.mirror or 0) - r.mirrorUsed))
@@ -689,16 +704,19 @@ function Pigeons.ability(h: any, id: string, dir: Vector3?): (boolean, string?)
 	elseif id == "ShowOff" then
 		r.showOffPayAt = now + CP.ShowOffPose + CP.ShowOffWindow
 		Ctx.attr(h, "DanceUntil", now + CP.ShowOffPose)
+		Ctx.attr(h, "AbUntil_ShowOff", now + CP.ShowOffPose)
 		Ctx.emitAll("dance", { id = h.id, untilT = now + CP.ShowOffPose })
 	elseif id == "MindSwap" then
 		local secs = r.d.mindSwapSecs or 0
 		local cur = tonumber(workspace:GetAttribute("WobbleUntil")) or 0
 		Ctx.wattr("WobbleUntil", math.max(cur, now + secs))
+		Ctx.attr(h, "AbUntil_MindSwap", now + secs)
 		Ctx.emitAll("mindSwap", { by = h.id, untilT = now + secs })
 	elseif id == "DiscoPigeon" then
 		local secs = r.d.discoSecs or 0
 		local cur = tonumber(workspace:GetAttribute("DiscoUntil")) or 0
 		Ctx.wattr("DiscoUntil", math.max(cur, now + secs))
+		Ctx.attr(h, "AbUntil_DiscoPigeon", now + secs)
 		Ctx.emitAll("disco", { by = h.id, untilT = now + secs })
 	elseif id == "FlockShield" then
 		for _, x in Pigeons.flyers() do
