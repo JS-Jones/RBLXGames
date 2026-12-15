@@ -13,3 +13,4 @@
 - 2026-12-14 20:32Z World polish (899ba59, Saved v13); UI M1 (f4b9585).
 - 2026-12-14 20:38Z M1 match loop (e047ddd, Saved v17).
 - 2026-12-15 03:35Z Products created (4 passes, 5 products) on universe 10782016673; Saved v26.
+- 2026-12-15 15:04Z Saved v30 = lastGood (121/121). Advisor #3 M1 gate FAIL(close).

@@ -2,14 +2,14 @@
   "phase": "5",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-15T03:35Z",
+  "updated": "2026-12-15T15:04Z",
   "slot": 4,
-  "lastGoodVersion": null,
+  "lastGoodVersion": 30,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Saved v26: M1 loop + lobby/shop (54 items) + Robux (9 products CREATED, ids in Config, read back) + 35 B2 cards. Suite 119/121 on v25. QA-01/02/06/09/10 fixed.",
-  "next": "UI: pop texts, shell spawn/end kinds, VIP chip. Designer: balance (turret too strong vs bots). Audio-composer. Then QA round 2 full suite + advisor M1 gate."
+  "now": "lastGoodVersion = Saved v30: full suite 121/121 on real server, check.sh clean. Match loop + lobby/shop + Robux (live ids) + 35 cards + audio. Advisor M1 gate: FAIL (close): sim trust, phone tap-aim lead, survivor-based shields.",
+  "next": "Engineer: sim tick order, relative-motion hits, Rules.intercept, 16 seeds. UI: phone auto-lead aim. Designer: survivor-based shields/4-card offer. Re-run bands; owner playtest."
 }
