@@ -2,7 +2,7 @@
   "phase": "5",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-14T20:38Z",
+  "updated": "2026-12-15T03:35Z",
   "slot": 4,
   "lastGoodVersion": null,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "M1 match loop built: Saved v17, engineer tests 32/32 real server. Balance: bot turret too weak vs small flocks (0 wipes; hit 7-13 %).",
-  "next": "QA round 1 (full suite, HUD layout, kit flows, balance) + designer balance tune; then advisor M1 gate"
+  "now": "Saved v26: M1 loop + lobby/shop (54 items) + Robux (9 products CREATED, ids in Config, read back) + 35 B2 cards. Suite 119/121 on v25. QA-01/02/06/09/10 fixed.",
+  "next": "UI: pop texts, shell spawn/end kinds, VIP chip. Designer: balance (turret too strong vs bots). Audio-composer. Then QA round 2 full suite + advisor M1 gate."
 }

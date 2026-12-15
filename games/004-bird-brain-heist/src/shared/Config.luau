@@ -356,17 +356,17 @@ Config.Shop = {
 -- Passes only multiply Crumbs or add looks: nothing touches cards, shields, speed, odds or the seat.
 Config.Robux = {
 	passes = {
-		VIP = { id = 0, robux = 149, name = "VIP Pigeon", mult = 1.25, items = { "VipBeret" } },
-		DoubleCrumbs = { id = 0, robux = 249, name = "2x Crumbs", mult = 2 },
-		ExoticFlock = { id = 0, robux = 299, name = "Exotic Flock", items = { "Phoenix", "RoboPigeon", "Peacock" } },
-		GoldArsenal = { id = 0, robux = 199, name = "Gold Arsenal", items = { "ChromeSentry", "GlitterBomb" } },
+		VIP = { id = 2121350089, robux = 149, name = "VIP Pigeon", mult = 1.25, items = { "VipBeret" } },
+		DoubleCrumbs = { id = 2121242233, robux = 249, name = "2x Crumbs", mult = 2 },
+		ExoticFlock = { id = 2125672335, robux = 299, name = "Exotic Flock", items = { "Phoenix", "RoboPigeon", "Peacock" } },
+		GoldArsenal = { id = 2121956249, robux = 199, name = "Gold Arsenal", items = { "ChromeSentry", "GlitterBomb" } },
 	},
 	products = {
-		CrumbsS = { id = 0, robux = 25, name = "Crumb Bag", amount = 750 },
-		CrumbsM = { id = 0, robux = 99, name = "Crumb Sack", amount = 3500 },
-		CrumbsL = { id = 0, robux = 299, name = "Crumb Truck", amount = 12000 },
-		BreadRain = { id = 0, robux = 199, name = "Bread Rain" }, -- grant: a server FEVER (KitConfig)
-		RookieFlock = { id = 0, robux = 49, name = "Rookie Flock", amount = 2000, mult = false },
+		CrumbsS = { id = 3746123658, robux = 25, name = "Crumb Bag", amount = 750 },
+		CrumbsM = { id = 3746123674, robux = 99, name = "Crumb Sack", amount = 3500 },
+		CrumbsL = { id = 3746123689, robux = 299, name = "Crumb Truck", amount = 12000 },
+		BreadRain = { id = 3746123708, robux = 199, name = "Bread Rain" }, -- grant: a server FEVER (KitConfig)
+		RookieFlock = { id = 3746123723, robux = 49, name = "Rookie Flock", amount = 2000, mult = false },
 	},
 	receiptStore = "DSP_Receipts_v1",
 	ledger = 100,
