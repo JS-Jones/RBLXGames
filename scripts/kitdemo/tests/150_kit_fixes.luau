@@ -1,5 +1,6 @@
 --!strict
--- QA: kit fixes K1 (currency.won / qualifies; the default path unchanged) and K2 (leaderstat labels, "Wins" key).
+-- QA: kit fixes K1 (currency.won / qualifies; the default path unchanged), K2 (leaderstat labels, "Wins" key),
+-- K4 (Rounds.shorten), K5 (currency.boost line), K6 (Robux-only shop items).
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 
@@ -13,6 +14,7 @@ local C = Config.Currency
 local function fresh()
 	C.won = nil
 	C.qualifies = nil
+	C.boost = nil
 	T.reset()
 	Demo.Test.clear()
 end
@@ -107,4 +109,58 @@ test("K2: labels name the IntValue, setStat still takes the key; no labels = unc
 	Kit.Handles.setStat(h, "Score", 7)
 	expect(h.stats.Score == 7, "Score listed without labels")
 	Kit.Handles.setStatOrder(Config.Score.leaderstats or { "Score", "Lives", "Best" })
+end)
+
+test("K4: Rounds.shorten cuts the Lobby to the countdown, never lengthens, false outside the Lobby", function()
+	fresh()
+	T.addFake("ReadyA", -7531)
+	T.addFake("ReadyB", -7532)
+	T.step(0.1)
+	expect(Kit.Rounds.phase() == "Lobby", "phase " .. Kit.Rounds.phase())
+	expect(Kit.Rounds.shorten(Config.Rounds.countdown) == true, "shorten refused in the Lobby")
+	T.step(0.1)
+	expect(Kit.Rounds.phase() == "Countdown", "not in Countdown after shorten: " .. Kit.Rounds.phase())
+	expect(Kit.Rounds.timeLeft() <= Config.Rounds.countdown, "time left " .. Kit.Rounds.timeLeft())
+	expect(Kit.Rounds.shorten(Config.Rounds.lobby) == false, "shorten lengthened the lobby")
+	expect(T.toPhase("Playing", Config.Rounds.countdown + 1), "round did not start after the countdown")
+	expect(Kit.Rounds.shorten(1) == false, "shorten worked while Playing")
+end)
+
+test("K5: currency.boost adds a Boost line after the cap; nil = unchanged", function()
+	local l, t = Kit.Currency.payout({ score = 100, rank = 2, boost = 2 })
+	expect(keys(l) == "Score=20,Boost=20" and t == 40, "boost x2: " .. keys(l))
+	l, t = Kit.Currency.payout({ score = 100, rank = 2, boost = 1 })
+	expect(keys(l) == "Score=20" and t == 20, "boost 1: " .. keys(l))
+	l, t = Kit.Currency.payout({ score = 100000, rank = 2, boost = 1.25 })
+	expect(t == math.floor(C.maxPerRound * 1.25) and l[#l].key == "Boost", "boost after cap: " .. keys(l))
+	fresh()
+	local a = T.addFake("Booster", -7541)
+	local b = T.addFake("Plain", -7542)
+	C.boost = function(h)
+		return if h.id == a.id then 2 else 1
+	end
+	expect(T.toPhase("Playing", 30), "not playing")
+	Kit.Score.add(a, 100)
+	Kit.Score.add(b, 50)
+	T.endRound()
+	C.boost = nil
+	local ra, rb = T.results(a), T.results(b)
+	expect(string.find(keys(ra.coins.lines), "Boost=") ~= nil, "a has no Boost line: " .. keys(ra.coins.lines))
+	expect(string.find(keys(rb.coins.lines), "Boost") == nil, "b got a Boost line: " .. keys(rb.coins.lines))
+end)
+
+test("K6: a Shop item with pass is Robux-only (buy = pass), the pass grant owns it", function()
+	fresh()
+	local a = T.addFake("PassBuyer", -7551)
+	Kit.Currency.credit(a, 100000, "test")
+	local item = Kit.Shop.item("skin_sunset") :: any
+	expect(item ~= nil, "demo item missing")
+	item.pass = "Vip"
+	local ok, why = Kit.Shop.buy(a, "skin_sunset")
+	local bal = Kit.Currency.balance(a)
+	item.pass = nil
+	expect(not ok and why == "pass", "pass item sold for coins: " .. tostring(why))
+	expect(bal == 100000, "coins spent on a pass item")
+	Kit.Robux.grantPass(a, "Vip")
+	expect(Kit.Shop.owns(a, "skin_sunset"), "pass grant did not own the item")
 end)

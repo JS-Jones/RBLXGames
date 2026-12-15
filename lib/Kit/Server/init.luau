@@ -15,6 +15,7 @@
 		             won = fn(h, reason, entry) -> boolean?, qualifies = fn(h) -> boolean? }?
 		  won (K1): decides the Winner line, d.wins and the "wins" count (nil = rank 1 with score > 0);
 		  qualifies: false skips the Minimum line. Both run in the payout loop BEFORE hooks.onRoundEnd.
+		  boost (K5): fn(h) -> number (e.g. Kit.boost): a "Boost" line after the cap; nil = no line.
 		shop = { items, starter, onEquip?, onAbility?, abilityNeedsRound? }?          -- nil = no shop
 		collection = { tiers, items, slots, onEquip? }?                               -- nil = off
 		podium = { anchor, spacing, heights, avatars } | false                        -- default on ("PodiumAnchor")
@@ -307,6 +308,11 @@ local function onRoundEnd(reason: string, entered: { Handle })
 				local okQ, q = pcall(cur.qualifies, h)
 				qualifies = not okQ or q ~= false
 			end
+			local boost: number? = nil
+			if type(cur.boost) == "function" then
+				local okB, b = pcall(cur.boost, h)
+				boost = if okB and type(b) == "number" then b else nil
+			end
 			local lines, total = Currency.payout({
 				score = e.score,
 				rank = e.rank,
@@ -314,6 +320,7 @@ local function onRoundEnd(reason: string, entered: { Handle })
 				friendPct = Social.bonusPercent(h),
 				won = wonCtx,
 				qualifies = qualifies,
+				boost = boost,
 			})
 			Currency.credit(h, total, "Round")
 			Store.update(h, function(d)

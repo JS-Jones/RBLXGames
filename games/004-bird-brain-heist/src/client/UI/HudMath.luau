@@ -22,7 +22,18 @@
 	HudMath.aimDir(yawDeg, pitchDeg): Vector3              CFrame.fromOrientation(pitch, yaw, 0).LookVector convention
 	HudMath.rayDistance(origin, dir, p): number            distance from p to the forward ray (behind = to origin)
 	HudMath.cooldownFrac(readyAt, cooldown, now): number   0 just fired .. 1 ready
-	HudMath.abilities(attrs): { { id, slot, left, max, kind } }   pigeon ability buttons in slot order (PoopBomb, Invisibility)
+	HudMath.abilities(attrs, side?, wattrs?): { { id, slot, left, max, kind, untilT } }   ability buttons in slot order,
+	                                                       at most 3. Pigeon: PoopBomb, Invisibility (M1 attrs), then the
+	                                                       generic list; turret ("turret"): Barrage (StormSecs/StormLeft),
+	                                                       then the generic list. Generic (B2): attr `Abilities` = "Id,Id"
+	                                                       (slot order), `AbLeft_<Id>` uses left, `AbMax_<Id>`, `AbUntil_<Id>`
+	HudMath.abilityLabel(Content, id): string              the button word (Content.Buttons) for an ability card
+	HudMath.BOOTHS / HudMath.boothKinds(booth?): { kind }  lobby booth -> shop kinds (nil = every kind)
+	HudMath.itemRarity(item): string                       item.rarity (1..4 / name), else the GDD §14 price ladder; pass
+	                                                       items are "Legendary"
+	HudMath.itemState(item, shop, coins, passes): string   "equipped" | "owned" | "buy" | "funds" | "pass" (Robux-only, locked)
+	HudMath.shopItems(catalog, kinds): { item }            items of those kinds: Crumb items by price, then pass items
+	HudMath.readyLine(Content, ready, queued): string      "2/4 READY" ("" when nobody is queued)
 	HudMath.viewAge(localAge, lag, catch): number          snowball display age: eases from the muzzle to the true age
 	HudMath.edgeWeights(rel: Vector3): (l, r, t, b)       the 4 screen-edge glow strengths toward a camera-space point
 ]]
@@ -309,20 +320,174 @@ function HudMath.cooldownFrac(readyAt: number, cooldown: number, now: number): n
 	return math.clamp(1 - left / cooldown, 0, 1)
 end
 
-function HudMath.abilities(attrs: { [string]: any }): { { [string]: any } }
-	local out = {}
-	local poopMax = tonumber(attrs.PoopMax) or 0
-	if poopMax > 0 then
-		table.insert(out, { id = "PoopBomb", left = tonumber(attrs.PoopLeft) or 0, max = poopMax, kind = "Poop" })
+local ABILITY_WORD: { [string]: string } = {
+	PoopBomb = "Poop",
+	Invisibility = "Invisible",
+	DecoyPigeon = "Decoy",
+	SmokeCloud = "Smoke",
+	MindSwap = "MindSwap",
+	Blink = "Blink",
+	ShowOff = "ShowOff",
+	DiscoPigeon = "Disco",
+	FlockShield = "FlockShield",
+	CrateDisguise = "Crate",
+	BulletTime = "SlowMo",
+	Barrage = "Storm",
+	SnowStorm = "Storm",
+	MegaShell = "Mega",
+	EmpPulse = "Emp",
+	Lockdown = "Lockdown",
+	Mortar = "Mortar",
+	AirStrike = "AirStrike",
+}
+HudMath.ABILITY_WORD = ABILITY_WORD
+
+function HudMath.abilityLabel(Content: any, id: string): string
+	local k = ABILITY_WORD[id]
+	local w = k and Content.Buttons and Content.Buttons[k]
+	if type(w) == "string" then
+		return w
 	end
-	local invis = tonumber(attrs.InvisSecs) or 0
-	if invis > 0 then
-		table.insert(out, { id = "Invisibility", left = tonumber(attrs.InvisLeft) or 0, max = 1, kind = "Invisible" })
+	local c = Content.Cards and Content.Cards[id] or Content.Upgrades and Content.Upgrades[id]
+	return if c then string.upper(c.Name) else string.upper(id)
+end
+
+function HudMath.abilities(attrs: { [string]: any }, side: string?, wattrs: { [string]: any }?): { { [string]: any } }
+	local out = {}
+	local seen: { [string]: boolean } = {}
+	local w = wattrs or {}
+	local function add(id: string, left: number, max: number, untilT: number?)
+		if seen[id] or #out >= 3 then
+			return
+		end
+		seen[id] = true
+		table.insert(out, {
+			id = id,
+			left = left,
+			max = max,
+			kind = ABILITY_WORD[id] or id,
+			untilT = untilT or 0,
+		})
+	end
+	if side == "turret" then
+		local secs = tonumber(w.StormSecs or attrs.StormSecs) or 0
+		if secs > 0 then
+			add("Barrage", tonumber(w.StormLeft or attrs.StormLeft) or 0, 1, tonumber(w.StormUntil))
+		end
+	else
+		local poopMax = tonumber(attrs.PoopMax) or 0
+		if poopMax > 0 then
+			add("PoopBomb", tonumber(attrs.PoopLeft) or 0, poopMax)
+		end
+		local invis = tonumber(attrs.InvisSecs) or 0
+		if invis > 0 then
+			add("Invisibility", tonumber(attrs.InvisLeft) or 0, 1, tonumber(attrs.InvisUntil))
+		end
+	end
+	local list = attrs.Abilities
+	if type(list) == "string" and list ~= "" then
+		for id in string.gmatch(list, "[^,%s]+") do
+			local left = tonumber(attrs["AbLeft_" .. id]) or 0
+			local max = tonumber(attrs["AbMax_" .. id]) or math.max(left, 1)
+			add(id, left, max, tonumber(attrs["AbUntil_" .. id]))
+		end
 	end
 	for i, a in out do
 		a.slot = i
 	end
 	return out
+end
+
+-- lobby shops (GDD §14) ------------------------------------------------------------------------------------------------
+HudMath.KINDS = { "bird", "hat", "trail", "poof", "turret", "shell" }
+HudMath.BOOTHS = {
+	BirdCoop = { "bird" },
+	HatRack = { "hat" },
+	TrailStand = { "trail", "poof" },
+	Armory = { "turret", "shell" },
+}
+
+function HudMath.boothKinds(booth: string?): { string }
+	local k = booth and HudMath.BOOTHS[booth]
+	return if k then k else HudMath.KINDS
+end
+
+function HudMath.itemRarity(item: { [string]: any }): string
+	local r = item.rarity
+	if type(r) == "number" or (type(r) == "string" and RANK[r]) then
+		return HudMath.rarityName(r)
+	end
+	if type(item.pass) == "string" and item.pass ~= "" then
+		return "Legendary"
+	end
+	local p = tonumber(item.price) or 0
+	if p >= 10000 then
+		return "Legendary"
+	elseif p >= 2500 then
+		return "Epic"
+	elseif p >= 700 then
+		return "Rare"
+	end
+	return "Common"
+end
+
+function HudMath.itemState(item: { [string]: any }, shop: { [string]: any }?, coins: number?, passes: { string }?): string
+	if shop then
+		local eq = shop.equipped
+		if type(eq) == "table" and eq[item.kind] == item.id then
+			return "equipped"
+		end
+		if type(shop.owned) == "table" and table.find(shop.owned, item.id) then
+			return "owned"
+		end
+	end
+	local pass = item.pass
+	if type(pass) == "string" and pass ~= "" then
+		if passes and table.find(passes, pass) then
+			return "owned" -- the server grants pass items; until the next State, treat them as owned
+		end
+		return "pass"
+	end
+	if (tonumber(coins) or 0) >= (tonumber(item.price) or 0) then
+		return "buy"
+	end
+	return "funds"
+end
+
+function HudMath.shopItems(catalog: { [string]: any }?, kinds: { string }): { { [string]: any } }
+	local out = {}
+	if catalog and type(catalog.shop) == "table" then
+		for _, it in catalog.shop do
+			if type(it) == "table" and table.find(kinds, it.kind) then
+				table.insert(out, it)
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		local pa = type(a.pass) == "string" and a.pass ~= ""
+		local pb = type(b.pass) == "string" and b.pass ~= ""
+		if pa ~= pb then
+			return pb
+		end
+		local ka, kb = table.find(kinds, a.kind) or 0, table.find(kinds, b.kind) or 0
+		if ka ~= kb then
+			return ka < kb
+		end
+		local xa, xb = tonumber(a.price) or 0, tonumber(b.price) or 0
+		if xa ~= xb then
+			return xa < xb
+		end
+		return tostring(a.id) < tostring(b.id)
+	end)
+	return out
+end
+
+function HudMath.readyLine(Content: any, ready: number?, queued: number?): string
+	local q = tonumber(queued) or 0
+	if q <= 0 then
+		return ""
+	end
+	return string.format(Content.Lobby.ReadyCount, math.clamp(tonumber(ready) or 0, 0, q), q)
 end
 
 function HudMath.viewAge(localAge: number, lag: number, catch: number): number

@@ -2,12 +2,13 @@
 --[[
 	Kit.Server.Currency: the saved soft currency (Store blob key `coins`). No Robux anywhere.
 	Currency.Start({ name = "Coins", perPoint = 0.1, minimum = 10, winBonus = 20, maxPerRound = 2000 })
-	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct?, won?, qualifies? }
+	Currency.payout(ctx): (lines, total)      PURE. ctx = { score, rank?, players?, friendPct?, won?, qualifies?, boost? }
 		won (K1) overrides "rank 1 with score > 0" when not nil; qualifies = false skips the Minimum line.
 		lines (in order, zero lines skipped except Score): { { key = "Score" | "Minimum" | "Winner" | "Friends" | "Cap",
 		amount } }. Score = floor(score * perPoint); Minimum tops it up to `minimum`; Winner = winBonus when
 		rank 1 with score > 0; Friends = floor(subtotal * friendPct / 100). Over maxPerRound, a NEGATIVE "Cap" line is
-		appended so the lines always sum to total.
+		appended so the lines always sum to total. boost (K5, cfg currency.boost(h), e.g. Kit.boost): > 1 appends a
+		"Boost" line AFTER the cap (paid multipliers stay honest); nil or <= 1 = byte-identical to before.
 	Currency.credit(h, amount, reason): number   adds (floored, >= 0), sends KitEvent Coins { amount, reason, balance }
 	Currency.spend(h, amount): boolean           only if the balance covers it
 	Currency.balance(h): number    Currency.publish(h) (attribute KitCoins + leaderstat "Coins" if listed)
@@ -39,7 +40,7 @@ function Currency.name(): string
 end
 
 function Currency.payout(
-	ctx: { score: number, rank: number?, players: number?, friendPct: number?, won: boolean?, qualifies: boolean? }
+	ctx: { score: number, rank: number?, players: number?, friendPct: number?, won: boolean?, qualifies: boolean?, boost: number? }
 ): ({ Line }, number)
 	local lines: { Line } = {}
 	local score = math.max(0, ctx.score or 0)
@@ -67,6 +68,14 @@ function Currency.payout(
 		-- a negative "Cap" line keeps the lines summing to what is actually paid
 		table.insert(lines, { key = "Cap", amount = S.maxPerRound - sub })
 		sub = S.maxPerRound
+	end
+	local boost = ctx.boost
+	if type(boost) == "number" and boost == boost and boost > 1 and boost < 100 then
+		local extra = math.floor(sub * (boost - 1))
+		if extra > 0 then
+			table.insert(lines, { key = "Boost", amount = extra })
+			sub += extra
+		end
 	end
 	return lines, sub
 end

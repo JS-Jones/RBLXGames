@@ -1,30 +1,55 @@
 --!strict
 --[[
-	World/Deck: the lobby = the Kit lobby as an olive barracks deck raised 30 studs behind the Start nest, facing -Z
-	(owner: world-builder). Contract §8: World.Lobby (kit), .Spawn, .PodiumAnchor, .Balcony.
+	World/Deck: the HANGAR DECK lobby (between matches) = the Kit lobby as a raised olive airbase deck behind the Start
+	nest, facing -Z over the field (owner: world-builder). GDD §14 booth layout; contract §8 anchors.
 
-	Deck.Build(world: Model): Model   builds Kit.World.Lobby at Theme.Field.LobbyPos (no EntryPad, no Collection, no
-		kit walls: the front is an open balcony over the field, pigeons free-fly off it), renames it "Lobby", adds
-		6 concrete pillars, a low railing (sides + back + the front corners), the "Balcony" anchor (invisible Part at
-		the front edge centre, LookVector = -Z), the "TurretBoard" (Models.Lobby.board) and the HowTo / Cards signs.
-	Deck.WireBoard(lobby)             keeps the board text in sync with workspace attributes KitWaiting, TurretNext,
+	Deck.Build(world: Model): Model   builds Kit.World.Lobby at Theme.Field.LobbyPos (150 x 100; kit Spawn, Podium,
+		Title; no kit Shop/Collection/EntryPad/Walls/Decor/BoardWall), renames it "Lobby" and adds:
+		Balcony       invisible Part at the open front edge centre (LookVector -Z): pigeons free-fly off it
+		ReadyPad      Part (Neon disc, CanTouch, CanQuery, no collide) at the deck centre; its ProximityPrompt
+		              "KitPrompt" has KitAction = "Ready" (the server's Ready remote / touch decides)
+		Booths        Model: BirdCoop, HatRack, TrailStand, Armory, SupplyDrop (Kit Booth.stand). Counter prompt
+		              KitAction = "Shop" (SupplyDrop: "Passes"); the booth Model AND the counter prompt carry attribute
+		              ShopTab = "bird" | "hat" | "trail" | "turret" | "robux" (TrailStand also ShopTab2 = "poof",
+		              Armory ShopTab2 = "shell"). SupplyDrop tiles carry KitPass / KitProduct (kit Robux, free wiring).
+		Pedestals     Model: one rotating preview pedestal per booth (same names), each with an anchored
+		              "Turntable" part; Deck.WirePreviews spins them and cycles the featured looks
+		BoardWall     Model with Part "BoardFace" (KitBoardFace = true, 36 x 14: 3 Kit BoardWall columns)
+		TurretBoard   the NEXT TURRET board (Models.Lobby.board), next to the Armory
+		Signs         Booth.sign VipSign (KitPass VIP), DoubleSign (KitPass DoubleCrumbs), StarterSign
+		              (KitProduct RookieFlock), InviteSign (KitAction "Invite"), HowToSign, CardsSign
+		Hangar, Barracks (pillars, railing, bunting, string lights, floodlights, crates)
+	Deck.WireBoard(lobby)     keeps the board text in sync with workspace attributes KitWaiting, TurretNext,
 		MatchPhase, MatchRound (server; safe to call once per build).
+	Deck.WirePreviews(lobby)  server: spins every pedestal's Turntable (28 deg/s) and swaps its featured look every
+		Deck.CycleSeconds (birds, hats on a pigeon, an orbiting pigeon with each Dash trail + a poof burst, turret
+		skins and shells, the Exotic Flock on a supply crate). Meshes appear once Models.Mesh has them. Idempotent.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content = require(Shared:WaitForChild("Content") :: ModuleScript)
 local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
-local KitWorld = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Kit"):WaitForChild("World") :: ModuleScript)
+local Kit = ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Kit")
+local KitWorld = require(Kit:WaitForChild("World") :: ModuleScript)
+local Hangar = require(script.Parent.Hangar)
 
 local Deck = {}
 
-local W, D = 110, 80
+Deck.CycleSeconds = 3.5
+
+local W, D = 150, 100
 local C = Theme.Colors
 local M = Theme.Materials
+local U = Models.Util
+local rad = math.rad
+local Items = Content.Items :: { [string]: string }
+local Signs = Content.Signs :: { [string]: string }
+local Prompts = Content.Prompts :: { [string]: string }
 
 local function anchorPart(parent: Instance, name: string, cf: CFrame, size: Vector3?): Part
 	local p = Instance.new("Part")
@@ -44,10 +69,52 @@ local function sign(parent: Instance, name: string, cf: CFrame, text: string, co
 	local m = Instance.new("Model")
 	m.Name = name
 	m.Parent = parent
-	local board = Models.Util.add(m, "Board", "Block", Vector3.new(14, 7, 0.5), cf * CFrame.new(0, 7.5, 0), C.Panel)
-	Models.Util.solid(board)
-	Models.Util.add(m, "Post", "Block", Vector3.new(1, 4, 1), cf * CFrame.new(0, 2, 0.6), C.ArmyOlive)
-	Models.Util.text(board, Enum.NormalId.Front, text, color, { name = "Sign" })
+	local board = U.add(m, "Board", "Block", Vector3.new(14, 7, 0.5), cf * CFrame.new(0, 7.5, 0), C.Panel)
+	U.solid(board)
+	U.add(m, "Post", "Block", Vector3.new(1, 4, 1), cf * CFrame.new(0, 2, 0.6), C.ArmyOlive)
+	U.text(board, Enum.NormalId.Front, text, color, { name = "Sign" })
+end
+
+local function firstLine(s: string): string
+	return (string.match(s, "^[^\n]+") or s)
+end
+
+local function rarityTile(key: string, rarity: string): { [string]: any }
+	local R = Theme.Rarity :: { [string]: Color3 }
+	return { key = key, label = Items[key] or key, sub = string.upper(rarity), color = R[rarity] or C.Panel }
+end
+
+-- one booth: Kit Booth.stand + ShopTab attributes + a rotating preview pedestal in front of it
+local function booth(lobby: Model, folders: { [string]: Model }, name: string, cf: CFrame, s: { [string]: any })
+	local b = KitWorld.Booth.stand(folders.Booths, cf, {
+		title = s.title,
+		sub = s.sub,
+		width = 18,
+		items = s.items,
+		action = s.action or "Shop",
+		openText = s.openText,
+		color = s.color,
+		color2 = s.color2,
+	}, Theme)
+	b.Name = name
+	b:SetAttribute("ShopTab", s.tab)
+	if s.tab2 then
+		b:SetAttribute("ShopTab2", s.tab2)
+	end
+	local counter = b:FindFirstChild("Counter")
+	local prompt = counter and counter:FindFirstChild("KitPrompt")
+	if prompt and prompt:IsA("ProximityPrompt") then
+		prompt:SetAttribute("ShopTab", s.tab)
+		if s.tab2 then
+			prompt:SetAttribute("ShopTab2", s.tab2)
+		end
+		prompt.ObjectText = s.object or prompt.ObjectText
+		prompt.MaxActivationDistance = 14
+	end
+	-- the pedestal sits 9 studs in front of the counter, on the booth's axis
+	local pcf = cf * CFrame.new(0, 0, -11)
+	Hangar.pedestal(folders.Pedestals, name, pcf, s.color)
+	return b
 end
 
 function Deck.Build(world: Model): Model
@@ -56,11 +123,10 @@ function Deck.Build(world: Model): Model
 		origin = origin,
 		size = Vector2.new(W, D),
 		seed = 4,
-		include = { EntryPad = false, Collection = false, Walls = false },
+		include = { EntryPad = false, Collection = false, Shop = false, Walls = false, Decor = false, BoardWall = false },
 	}, Theme, {
 		Title = Content.Intro.Title,
 		Subtitle = Content.Lobby.FreeFly,
-		Shop = Content.Signs.Shop,
 		Board = Content.Signs.Boards,
 	})
 	lobby.Name = "Lobby"
@@ -68,42 +134,271 @@ function Deck.Build(world: Model): Model
 	local function at(x: number, y: number, z: number): CFrame
 		return origin * CFrame.new(x, y, z)
 	end
-	local extra = Instance.new("Model")
-	extra.Name = "Barracks"
-	extra.Parent = lobby
-	local U = Models.Util
-	-- pillars down to the grass
+	local function facing(x: number, z: number, tx: number, tz: number): CFrame
+		local p = at(x, 0, z).Position
+		local t = at(tx, 0, tz).Position
+		return CFrame.lookAt(p, Vector3.new(t.X, p.Y, t.Z))
+	end
+	local folders: { [string]: Model } = {}
+	for _, n in { "Barracks", "Booths", "Pedestals", "Signs2" } do
+		local f = Instance.new("Model")
+		f.Name = n
+		f.Parent = lobby
+		folders[n] = f
+	end
+	local extra = folders.Barracks
+	local signs = lobby:FindFirstChild("Signs") or folders.Signs2
+
+	-- the podium: from the kit's right-back spot to the back-left corner, facing the plaza centre
+	local podiumAnchor = lobby:FindFirstChild("PodiumAnchor") :: BasePart?
+	if podiumAnchor then
+		local old = podiumAnchor.CFrame
+		local new = facing(-46, 30, 0, 0)
+		local delta = new * old:Inverse()
+		local move: { Instance } = { podiumAnchor }
+		for _, n in { "Podium1", "Podium2", "Podium3", "PodiumDecor" } do
+			local c = lobby:FindFirstChild(n)
+			if c then
+				table.insert(move, c)
+			end
+		end
+		local ps = signs:FindFirstChild("PodiumSign")
+		if ps then
+			table.insert(move, ps)
+		end
+		for _, inst in move do
+			if inst:IsA("BasePart") then
+				inst.CFrame = delta * inst.CFrame
+			elseif inst:IsA("Model") then
+				inst:PivotTo(delta * inst:GetPivot())
+			end
+		end
+	end
+
+	-- pillars down to the grass (4 x 3)
 	local pillarH = origin.Position.Y - 4.2
-	for _, x in { -hx + 6, 0, hx - 6 } do
-		for _, z in { -hz + 6, hz - 6 } do
+	for _, x in { -hx + 6, -hx / 3, hx / 3, hx - 6 } do
+		for _, z in { -hz + 6, 0, hz - 6 } do
 			U.solid(U.add(extra, "Pillar", "Block", Vector3.new(4, pillarH, 4), at(x, -4.2 - pillarH / 2, z), C.Tarmac, M.Concrete))
 		end
 	end
-	-- low railing: back + sides fully, the front only at the corners (the balcony opening faces the field)
+	-- railing: back + sides fully, the front only at the corners (the balcony opening faces the field)
 	local railH = 3
 	local function rail(cx: number, cz: number, sx: number, sz: number)
 		U.solid(U.add(extra, "Rail", "Block", Vector3.new(sx, railH, sz), at(cx, railH / 2, cz), C.ArmyOlive))
 		U.add(extra, "RailCap", "Block", Vector3.new(sx + 0.4, 0.5, sz + 0.4), at(cx, railH + 0.25, cz), C.OliveDark)
 	end
-	rail(0, hz + 0.75, W + 3, 1.5)
+	rail(-(hx + 33) / 2, hz + 0.75, hx - 33, 1.5)
+	rail((hx + 33) / 2, hz + 0.75, hx - 33, 1.5)
 	rail(-hx - 0.75, 0, 1.5, D)
 	rail(hx + 0.75, 0, 1.5, D)
-	rail(-hx + 14, -hz - 0.75, 28, 1.5)
-	rail(hx - 14, -hz - 0.75, 28, 1.5)
-	-- the open balcony edge: a magenta Neon lip so it reads as "launch here"
-	local lip = U.add(extra, "BalconyLip", "Block", Vector3.new(W - 56, 0.3, 1.2), at(0, 0.15, -hz + 0.6), C.BrainMagenta, M.Neon)
-	lip.CastShadow = false
-	anchorPart(lobby, "Balcony", at(0, 2, -hz) * CFrame.Angles(0, 0, 0), Vector3.new(W - 56, 4, 2))
-	-- the NEXT TURRET board where the kit's Collection stand would be (right side, facing the plaza centre)
+	local open = 64
+	rail(-(hx + open / 2) / 2, -hz - 0.75, hx - open / 2, 1.5)
+	rail((hx + open / 2) / 2, -hz - 0.75, hx - open / 2, 1.5)
+	-- hazard stripes along the open balcony edge + a magenta Neon "launch here" lip
+	for i = 0, 15 do
+		local x = -open / 2 + (i + 0.5) * open / 16
+		U.add(extra, "Hazard", "Block", Vector3.new(open / 16, 0.12, 2.4), at(x, 0.06, -hz + 2.6), if i % 2 == 0 then C.LoafGold else C.Coal)
+	end
+	U.add(extra, "BalconyLip", "Block", Vector3.new(open, 0.3, 1.2), at(0, 0.15, -hz + 0.6), C.BrainMagenta, M.Neon)
+	anchorPart(lobby, "Balcony", at(0, 2, -hz), Vector3.new(open, 4, 2))
+
+	-- the hangar behind the spawn: the deck's landmark (the back rail has a 72-stud gap for its door)
+	U.solid(U.add(extra, "HangarFloor", "Block", Vector3.new(66, 4.4, 32), at(0, -2.2, hz + 16), C.Tarmac, M.Concrete))
+	Hangar.shell(extra, at(0, 0, hz + 1))
+
+	-- painted runway marks: a gold ring around the Ready Pad and centre lines to the balcony
+	for i = 0, 5 do
+		U.add(extra, "RunwayDash", "Block", Vector3.new(1, 0.1, 4), at(0, 0.05, -hz + 8 + i * 6.5), C.Stencil)
+	end
+
+	-- READY PAD (centre): a magenta Neon disc on a steel plinth, posts with chevrons and a hovering sign
+	local rp = at(0, 0, 6)
+	U.solid(U.add(extra, "ReadyPlinth", "Cylinder", Vector3.new(0.6, 19, 19), rp * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, rad(90)), C.SteelSlate, M.Metal))
+	U.add(extra, "ReadyRing", "Cylinder", Vector3.new(0.2, 20, 20), rp * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, rad(90)), C.LoafGold, M.Neon)
+	local pad = U.add(lobby, "ReadyPad", "Cylinder", Vector3.new(0.3, 15, 15), rp * CFrame.new(0, 0.72, 0) * CFrame.Angles(0, 0, rad(90)), C.BrainMagenta, M.Neon)
+	pad.CanTouch = true
+	pad.CanQuery = true
+	pad:SetAttribute("KitReadyPad", true)
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "KitPrompt"
+	pp.ActionText = Prompts.Ready or "Ready up"
+	pp.ObjectText = Prompts.ReadyObject or "Ready Pad"
+	pp.HoldDuration = 0
+	pp.MaxActivationDistance = 12
+	pp.RequiresLineOfSight = false
+	pp:SetAttribute("KitAction", "Ready")
+	pp.Parent = pad
+	for i = 0, 3 do
+		local a = i * math.pi / 2 + math.pi / 4
+		local p = rp * CFrame.new(math.cos(a) * 11, 0, math.sin(a) * 11)
+		U.solid(U.add(extra, "ReadyPost", "Block", Vector3.new(1.2, 5, 1.2), p * CFrame.new(0, 2.5, 0), C.OliveDark))
+		U.add(extra, "ReadyBeacon", "Ball", Vector3.one * 1.4, p * CFrame.new(0, 5.4, 0), C.BrainMagenta, M.Neon)
+	end
+	KitWorld.NeonSign.new(extra, CFrame.lookAt(rp.Position + Vector3.new(0, 12, 0), at(0, 12, hz).Position), firstLine(Signs.ReadyPad or "READY PAD"), {
+		name = "ReadySign",
+		width = 16,
+		height = 3.4,
+		color = C.BrainMagenta,
+		lit = true,
+		arrow = "Down",
+	}, Theme)
+
+	-- the five booths (GDD §14: Coop front-left, Hats front-right, Trails left, Armory right, Supply Drop back)
+	booth(lobby, folders, "BirdCoop", facing(-46, -30, -6, 20), {
+		title = firstLine(Signs.BirdCoop),
+		sub = Content.Lobby.NewBirds,
+		tab = "bird",
+		object = Prompts.BirdCoopObject,
+		openText = Prompts.BirdCoop,
+		color = C.BrainMagenta,
+		color2 = C.LoafGold,
+		items = {
+			rarityTile("Dove", "Common"),
+			rarityTile("Seagull", "Common"),
+			rarityTile("Parrot", "Rare"),
+			rarityTile("Owl", "Epic"),
+			rarityTile("Flamingo", "Epic"),
+			rarityTile("GoldenPigeon", "Legendary"),
+		},
+	})
+	booth(lobby, folders, "HatRack", facing(46, -30, 6, 20), {
+		title = Signs.HatRack,
+		tab = "hat",
+		object = Prompts.HatRackObject,
+		openText = Prompts.HatRack,
+		color = C.Warn,
+		color2 = C.Stencil,
+		items = {
+			rarityTile("PartyHat", "Common"),
+			rarityTile("PilotCap", "Common"),
+			rarityTile("CowboyHat", "Rare"),
+			rarityTile("TopHat", "Epic"),
+			rarityTile("VikingHelmet", "Epic"),
+			rarityTile("RoyalCrown", "Legendary"),
+		},
+	})
+	booth(lobby, folders, "TrailStand", facing(-62, 2, 0, 2), {
+		title = Signs.TrailStand,
+		tab = "trail",
+		tab2 = "poof",
+		object = Prompts.TrailStandObject,
+		openText = Prompts.TrailStand,
+		color = C.KeyCyan,
+		color2 = C.BrainMagenta,
+		items = {
+			rarityTile("JetStream", "Common"),
+			rarityTile("Lightning", "Rare"),
+			rarityTile("Rainbow", "Epic"),
+			rarityTile("Confetti", "Common"),
+			rarityTile("Fireworks", "Rare"),
+			rarityTile("GoldCoins", "Legendary"),
+		},
+	})
+	booth(lobby, folders, "Armory", facing(62, 2, 0, 2), {
+		title = firstLine(Signs.Armory),
+		sub = string.match(Signs.Armory, "\n(.+)$"),
+		tab = "turret",
+		tab2 = "shell",
+		object = Prompts.ArmoryObject,
+		openText = Prompts.Armory,
+		color = C.ArmyOlive,
+		color2 = C.LaserRed,
+		items = {
+			rarityTile("DesertCamo", "Common"),
+			rarityTile("ToySoldier", "Rare"),
+			rarityTile("DiscoDome", "Epic"),
+			rarityTile("Tomato", "Common"),
+			rarityTile("CreamPie", "Epic"),
+			rarityTile("RubberChicken", "Legendary"),
+		},
+	})
+	local S = Content.Store :: { [string]: any }
+	local function robux(key: string, pass: boolean): { [string]: any }
+		return { key = key, label = S[key] and S[key].Name or key, sub = S[key] and S[key].Desc or nil, color = if pass then C.LoafGold else C.KeyCyan, pass = pass or nil, product = (not pass) or nil }
+	end
+	booth(lobby, folders, "SupplyDrop", facing(30, 34, 0, 0), {
+		title = Signs.SupplyDrop,
+		sub = S.CosmeticNote,
+		tab = "robux",
+		action = "Passes",
+		object = Prompts.SupplyDropObject,
+		openText = Prompts.SupplyDrop,
+		color = C.LoafGold,
+		color2 = C.Ink,
+		items = {
+			robux("VIP", true),
+			robux("DoubleCrumbs", true),
+			robux("ExoticFlock", true),
+			robux("GoldArsenal", true),
+			robux("CrumbsM", false),
+			robux("BreadRain", false),
+		},
+	})
+
+	-- the NEXT TURRET board, right next to the Armory (front side), facing the plaza
 	local board = Models.Lobby.board()
-	local bpos = at(hx - 9, 0, -hz * 0.2).Position
-	board:PivotTo(CFrame.lookAt(bpos, Vector3.new(origin.Position.X, bpos.Y, bpos.Z)))
+	board:PivotTo(facing(64, -22, 0, 4))
 	board.Parent = lobby
-	-- how-to and cards signs by the balcony corners, facing the spawn
+
+	-- the leaderboard wall (3 Kit BoardWall columns) on the back-right, facing the plaza
+	do
+		local cf = facing(58, 32, 10, 0)
+		local m = Instance.new("Model")
+		m.Name = "BoardWall"
+		m.Parent = lobby
+		U.solid(U.add(m, "Backing", "Block", Vector3.new(40, 21, 2), cf * CFrame.new(0, 10.5, 1), C.ArmyOlive))
+		local face = U.add(m, "BoardFace", "Block", Vector3.new(36, 14, 0.4), cf * CFrame.new(0, 9, -0.2), C.Panel)
+		U.solid(face)
+		face:SetAttribute("KitBoardFace", true)
+		for _, b in { { 36.6, 0.4, 0, 16.2 }, { 36.6, 0.4, 0, 1.8 }, { 0.4, 14.4, -18.2, 9 }, { 0.4, 14.4, 18.2, 9 } } do
+			U.add(m, "Glow", "Block", Vector3.new(b[1], b[2], 0.4), cf * CFrame.new(b[3], b[4], -0.4), C.LoafGold, M.Neon)
+		end
+		U.add(m, "Cap", "Block", Vector3.new(42, 1.2, 3), cf * CFrame.new(0, 21.6, 1), C.OliveDark)
+		KitWorld.NeonSign.new(m, cf * CFrame.new(0, 19, -0.6), Content.Signs.Boards, {
+			name = "BoardTitle",
+			width = 22,
+			height = 3,
+			color = C.LoafGold,
+			frame = false,
+			lit = true,
+		}, Theme)
+		m.PrimaryPart = face
+	end
+
+	-- Robux signs at the deck entrance (flanking the spawn) + the one-time starter offer + invite
 	local spawnPos = at(0, 0, hz - 16).Position
-	for _, s in { { -hx + 16, Content.Signs.HowTo, C.KeyCyan, "HowToSign" }, { hx - 16, Content.Signs.Cards, C.LoafGold, "CardsSign" } } do
-		local p = at(s[1] :: number, 0, -hz + 8).Position
+	local Booth = KitWorld.Booth
+	local vip = Booth.sign(signs, facing(-16, 40, -16, 0), { title = Signs.Vip, sub = S.VIP and S.VIP.Desc, pass = "VIP", width = 10, color = C.LoafGold }, Theme)
+	vip.Name = "VipSign"
+	local dbl = Booth.sign(signs, facing(16, 40, 16, 0), { title = Signs.DoubleCrumbs, sub = S.DoubleCrumbs and S.DoubleCrumbs.Desc, pass = "DoubleCrumbs", width = 10, color = C.LoafGold }, Theme)
+	dbl.Name = "DoubleSign"
+	local st = Booth.sign(signs, facing(14, 22, 0, 0), { title = S.RookieFlock and S.RookieFlock.Name or "Rookie Flock", sub = S.StarterTag, product = "RookieFlock", width = 9, color = C.KeyCyan }, Theme)
+	st.Name = "StarterSign"
+	local inv = Booth.sign(signs, facing(-14, 22, 0, 0), { title = (Content.Signs :: any).Invite or "INVITE FRIENDS", sub = (Content.Signs :: any).InviteSub, action = "Invite", actionText = "Invite", width = 9, color = C.BrainMagenta }, Theme)
+	inv.Name = "InviteSign"
+
+	-- how-to and cards signs at the balcony corners, facing the spawn
+	for _, s in { { -hx + 12, Content.Signs.HowTo, C.KeyCyan, "HowToSign" }, { hx - 12, Content.Signs.Cards, C.LoafGold, "CardsSign" } } do
+		local p = at(s[1] :: number, 0, -hz + 5).Position
 		sign(lobby, s[4] :: string, CFrame.lookAt(p, Vector3.new(spawnPos.X, p.Y, spawnPos.Z)), s[2] :: string, s[3] :: Color3)
+	end
+
+	-- dressing: floodlights at the four corners, bunting + string lights over the plaza, crates by the booths
+	for _, c in { { -hx + 3, -hz + 3 }, { hx - 3, -hz + 3 }, { -hx + 3, hz - 3 }, { hx - 3, hz - 3 } } do
+		Hangar.floodlight(extra, facing(c[1], c[2], 0, 0))
+	end
+	local flagColors = { C.BrainMagenta, C.LoafGold, C.KeyCyan, C.Stencil }
+	local top = 21
+	local hangarL, hangarR = at(-24, top + 3, hz + 1).Position, at(24, top + 3, hz + 1).Position
+	Hangar.bunting(extra, hangarL, at(-hx + 3, top, -hz + 3).Position, flagColors, 4)
+	Hangar.bunting(extra, hangarR, at(hx - 3, top, -hz + 3).Position, flagColors, 4)
+	Hangar.lights(extra, at(-hx + 3, top - 1, hz - 3).Position, at(-hx + 3, top - 1, -hz + 3).Position, C.LoafGold, 14)
+	Hangar.lights(extra, at(hx - 3, top - 1, hz - 3).Position, at(hx - 3, top - 1, -hz + 3).Position, C.LoafGold, 14)
+	Hangar.lights(extra, at(-hx + 3, top - 1, -hz + 3).Position, at(hx - 3, top - 1, -hz + 3).Position, C.LoafGold, 20)
+	local rng = Random.new(404)
+	for i, c in { { -68, -18 }, { -68, 40 }, { -30, 46 } } do
+		Hangar.crates(extra, at(c[1], 0, c[2]) * CFrame.Angles(0, rad(rng:NextNumber(0, 90)), 0), 40 + i)
 	end
 	return lobby
 end
@@ -148,6 +443,148 @@ function Deck.WireBoard(lobby: Instance)
 		task.defer(refresh)
 	end)
 	refresh()
+end
+
+-- preview builders: (index) -> Model placed with its pivot on the turntable (local offset), welded
+type Show = { build: (i: number) -> (Model?, CFrame?), count: number }
+
+local function welded(m: Model, root: BasePart)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = d
+			w.Parent = d
+		end
+	end
+end
+
+local function shows(): { [string]: Show }
+	local Looks = Models.Looks
+	local birds = Looks.Order.bird
+	local hats = Looks.Order.hat
+	local trails = Looks.Order.trail
+	local turrets = Looks.Order.turret
+	local shells = Looks.Order.shell
+	local exotic = { "Phoenix", "RoboPigeon", "Peacock" }
+	return {
+		BirdCoop = {
+			count = #birds,
+			build = function(i)
+				return Models.Pigeon.build(birds[i]), CFrame.new(0, 0, 0)
+			end,
+		},
+		HatRack = {
+			count = #hats,
+			build = function(i)
+				return Models.Pigeon.build("CityPigeon", hats[i]), CFrame.new(0, 0, 0)
+			end,
+		},
+		TrailStand = {
+			count = #trails,
+			build = function(i)
+				local m = Models.Pigeon.build({ bird = "CityPigeon", trail = false })
+				Models.Cosmetics.trail(m, trails[i])
+				-- orbit: the bird flies a circle around the turntable axis, wings out (its trail draws the ring)
+				Models.Pigeon.pose(m, Models.Pigeon.Poses.Glide)
+				return m, CFrame.new(3.2, 1.5, 0) * CFrame.Angles(0, 0, rad(-20))
+			end,
+		},
+		Armory = {
+			count = #turrets + #shells,
+			build = function(i)
+				if i <= #turrets then
+					return Models.Turret.build({ skin = turrets[i], scale = 0.36 }), CFrame.Angles(0, math.pi, 0)
+				end
+				return Models.Shells.build(shells[i - #turrets], { scale = 1.6 }), CFrame.new(0, 1, 0)
+			end,
+		},
+		SupplyDrop = {
+			count = #exotic,
+			build = function(i)
+				local crate = Models.Shells.crate()
+				local bird = Models.Pigeon.build(exotic[i])
+				bird:PivotTo(crate:GetPivot() * CFrame.new(0, 3.2, 0))
+				bird.Parent = crate
+				return crate, CFrame.new()
+			end,
+		},
+	}
+end
+
+function Deck.WirePreviews(lobby: Instance)
+	local peds = lobby:FindFirstChild("Pedestals")
+	if not peds or peds:GetAttribute("Wired") or not RunService:IsServer() then
+		return
+	end
+	peds:SetAttribute("Wired", true)
+	local ok, list = pcall(shows)
+	if not ok then
+		return
+	end
+	type Slot = { tt: BasePart, base: CFrame, show: Show, i: number, model: Model?, offset: CFrame }
+	local slots: { Slot } = {}
+	for name, show in list :: { [string]: Show } do
+		local ped = peds:FindFirstChild(name)
+		local tt = ped and ped:FindFirstChild("Turntable")
+		if tt and tt:IsA("BasePart") and show.count > 0 then
+			table.insert(slots, { tt = tt, base = tt.CFrame, show = show, i = 0, model = nil, offset = CFrame.new() })
+		end
+	end
+	local function swap(sl: Slot)
+		sl.i = sl.i % sl.show.count + 1
+		local okb, m, off = pcall(sl.show.build, sl.i)
+		if not okb or typeof(m) ~= "Instance" then
+			return
+		end
+		local model = m :: Model
+		if sl.model then
+			sl.model:Destroy()
+		end
+		model:PivotTo(sl.tt.CFrame * (off or CFrame.new()))
+		welded(model, sl.tt)
+		model.Parent = sl.tt.Parent
+		sl.model = model
+		local poof = sl.tt.Parent and sl.tt.Parent.Name == "TrailStand"
+		if poof then
+			local keys = Models.Looks.Order.poof
+			pcall(Models.Cosmetics.poof, sl.tt, keys[(sl.i - 1) % #keys + 1], sl.tt.Position + Vector3.new(0, 4, 0))
+		end
+	end
+	for k, sl in slots do
+		task.delay(k * 0.3, swap, sl)
+	end
+	local angle = 0
+	local acc = 0
+	local cycle = 0
+	RunService.Heartbeat:Connect(function(dt)
+		angle = (angle + dt * rad(28)) % (2 * math.pi)
+		acc += dt
+		cycle += dt
+		if acc < 1 / 30 then
+			return
+		end
+		acc = 0
+		for _, sl in slots do
+			if sl.tt.Parent then
+				local spin = if sl.tt.Parent.Name == "TrailStand" then angle * 4 else angle
+				sl.tt.CFrame = sl.base * CFrame.Angles(0, spin, 0)
+			end
+		end
+		if cycle >= Deck.CycleSeconds then
+			cycle = 0
+			for _, sl in slots do
+				if sl.tt.Parent then
+					pcall(swap, sl)
+				end
+			end
+		end
+	end)
 end
 
 return Deck

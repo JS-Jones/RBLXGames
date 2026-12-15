@@ -5,10 +5,15 @@
 
 	Body  = { pos, vel, heading (flat unit), grounded, dashT (s left), dashDir (flat unit) }
 	Input = { move (camera-relative world XZ, |move| <= 1), flap (held), flapPressed (this frame) }
-	Mods  = { maxH, climb, sink, accelH, dashMult, dashTime }
+	Mods  = { maxH, climb, sink, accelH, dashMult, dashTime, hover?, netted? }
 	Zone  = { kind = "free" | "sealed" | "pushOut" | "goal", center, radius }
 
-	Flight.mods(d): Mods            d = { speedMult, climbMult, slowMult? }
+	Flight.mods(d): Mods            d = { speedMult, climbMult, slowMult?, sink?, hover?, netted? }
+	Flight.live(get, wget, now, pos?): Mods   the card-aware mods from the replicated attributes (Pilot, bots, Guard):
+	                                get(key) = a player attribute, wget(key) = a workspace attribute. SpeedMult x
+	                                HeadStart (fly, GateAt..+HeadStart: x1.4) x FlockBoost x Jammer (flat within
+	                                JammerRadius of the tower: x0.7) x Shield Breaker (SlowUntil: x0.7); ClimbMult;
+	                                Sink; Hover; NetUntil (netted: sinks at NetDrop, no flap)
 	Flight.velocity(b, i, m, dt, z, bounds): (vel, heading, dashT)   the new velocity (Pilot feeds LinearVelocity)
 	Flight.step(b, i, m, dt, z, bounds, groundY): Body                 velocity + integrate (bots, tests)
 	Flight.dash(b, i, m): Body       starts a dash (dashT = dashTime, dashDir = move or heading)
@@ -23,7 +28,16 @@ local D = Config.Dash
 
 export type Body = { pos: Vector3, vel: Vector3, heading: Vector3, grounded: boolean, dashT: number, dashDir: Vector3 }
 export type Input = { move: Vector3, flap: boolean, flapPressed: boolean }
-export type Mods = { maxH: number, climb: number, sink: number, accelH: number, dashMult: number, dashTime: number }
+export type Mods = {
+	maxH: number,
+	climb: number,
+	sink: number,
+	accelH: number,
+	dashMult: number,
+	dashTime: number,
+	hover: boolean?,
+	netted: boolean?,
+}
 export type Zone = { kind: string, center: Vector3, radius: number }
 export type Bounds = { min: Vector3, max: Vector3 }
 
@@ -62,17 +76,54 @@ local function turnToward(h: Vector3, want: Vector3, maxRad: number): Vector3
 	return Vector3.new(-math.sin(na), 0, -math.cos(na))
 end
 
-function Flight.mods(d: { speedMult: number?, climbMult: number?, slowMult: number? }?): Mods
+function Flight.mods(d: { speedMult: number?, climbMult: number?, slowMult: number?, sink: number?, hover: boolean?, netted: boolean? }?): Mods
 	local x = d or {}
 	local speed = (x.speedMult or 1) * (x.slowMult or 1)
 	return {
 		maxH = F.MaxH * speed,
 		climb = F.Climb * (x.climbMult or 1),
-		sink = F.Sink,
+		sink = x.sink or F.Sink,
 		accelH = F.AccelH,
 		dashMult = D.Mult,
 		dashTime = D.Time,
+		hover = x.hover == true,
+		netted = x.netted == true,
 	}
+end
+
+local function num(v: any, default: number): number
+	return if type(v) == "number" and v == v then v else default
+end
+
+function Flight.live(get: (string) -> any, wget: (string) -> any, now: number, pos: Vector3?): Mods
+	local CP, CT = Config.Cards.Pigeon, Config.Cards.Turret
+	local slow = 1
+	if get("PigeonState") == "fly" then
+		local gate = num(wget("GateAt"), -math.huge)
+		if now < gate + num(get("HeadStart"), 0) then
+			slow *= CP.HeadStartMult
+		end
+		local jr = num(wget("JammerRadius"), 0)
+		if jr > 0 and pos then
+			local pivot = Config.Field.TowerPivot
+			local dx, dz = pos.X - pivot.X, pos.Z - pivot.Z
+			if dx * dx + dz * dz <= jr * jr then
+				slow *= CT.JammerMult
+			end
+		end
+	end
+	slow *= num(get("FlockBoost"), 1)
+	if now < num(get("SlowUntil"), 0) then
+		slow *= CT.SlowMult
+	end
+	return Flight.mods({
+		speedMult = num(get("SpeedMult"), 1),
+		climbMult = num(get("ClimbMult"), 1),
+		slowMult = slow,
+		sink = num(get("Sink"), F.Sink),
+		hover = get("Hover") == true,
+		netted = now < num(get("NetUntil"), 0),
+	})
 end
 
 function Flight.body(pos: Vector3, heading: Vector3?): Body
@@ -120,10 +171,13 @@ function Flight.velocity(b: Body, i: Input, m: Mods, dt: number, z: Zone?, bound
 		local want = if mmag > 0.05 then move.Unit else heading
 		heading = turnToward(heading, want, math.rad(F.TurnRate) * dt)
 		local target: number
+		local hovering = m.hover == true and mmag <= 0.05 and not i.flap and not i.flapPressed and not b.grounded
 		if b.grounded and not i.flap and not i.flapPressed then
 			target = F.Waddle * mmag
 		elseif mmag > 0.05 then
 			target = m.maxH * mmag
+		elseif hovering then
+			target = 0 -- Hover: no stick = hold still
 		else
 			target = F.Drift
 		end
@@ -137,15 +191,21 @@ function Flight.velocity(b: Body, i: Input, m: Mods, dt: number, z: Zone?, bound
 		end
 		vh = heading * speed
 		-- vertical
-		if i.flapPressed then
-			vy = math.max(vy, F.FlapImpulse)
-		end
-		if i.flap or i.flapPressed then
-			vy = approach(vy, m.climb, F.ClimbAccel, dt)
-		elseif b.grounded then
-			vy = approach(vy, -F.GroundSink, F.SinkAccel * 2, dt)
+		if m.netted then
+			vy = approach(vy, -Config.Cards.Turret.NetDrop, F.SinkAccel * 2, dt) -- netted: no flap
+		elseif hovering then
+			vy = approach(vy, 0, F.SinkAccel, dt)
 		else
-			vy = approach(vy, -m.sink, F.SinkAccel, dt)
+			if i.flapPressed then
+				vy = math.max(vy, F.FlapImpulse)
+			end
+			if i.flap or i.flapPressed then
+				vy = approach(vy, m.climb, F.ClimbAccel, dt)
+			elseif b.grounded then
+				vy = approach(vy, -F.GroundSink, F.SinkAccel * 2, dt)
+			else
+				vy = approach(vy, -m.sink, F.SinkAccel, dt)
+			end
 		end
 	end
 

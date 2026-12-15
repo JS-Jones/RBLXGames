@@ -7,7 +7,9 @@
 	TC  Clock (kit RoundHud "Top": lobby / countdown / results timer) and MatchBar (ROUND 3/10, crossing timer, LEFT,
 	    objective) share one spot (group "top": never shown together); Status under it (NEXT TURRET / spectate bar)
 	TL  Crumbs (kit RoundHud "Right": match score + Crumbs), Build (shield bubbles + owned card chips)
-	TR  Board (kit Leaderboard live board; hidden on phones, the player list has the same numbers)
+	TR  Board (kit Leaderboard live board; hidden on phones, the player list has the same numbers), then the SHOP and
+	    STORE (Robux) buttons in one row under it (on phones the Board is hidden, so they sit at the very top right)
+	BC  Ready (lobby only: READY button + "2/4 READY"; between the thumbstick and jump zones on phones)
 	BR  pigeon mode: Abilities (up to 3 ability buttons, ui-engineer) over DashBtn + FlapBtn (Control, gameplay-engineer)
 	    turret mode: StormBtn (BARRAGE, ui-engineer) over ZoomBtn + FireBtn (Control, gameplay-engineer)
 	    Abilities / StormBtn share a group; pigeon and turret buttons are exclusive groups (HudSlots.opts.exclusive),
@@ -32,6 +34,10 @@ HudSlots.slots = {
 	{ name = "Build", anchor = "TL", w = 300, h = 44, phone = { w = 200, h = 36 } },
 	-- top right
 	{ name = "Board", anchor = "TR", w = 210, h = 196, hideOnPhone = true },
+	{ name = "ShopBtn", anchor = "TR", w = 76, h = 76, phone = { w = 48, h = 48 } },
+	{ name = "StoreBtn", anchor = "TR", w = 76, h = 76, row = true, phone = { w = 48, h = 48 } },
+	-- bottom centre: the lobby READY button (between the thumbstick and the jump button on phones)
+	{ name = "Ready", anchor = "BC", w = 260, h = 76, phone = { w = 128, h = 56 } },
 	-- bottom right: the ability row on top (BARRAGE overlays it for the turret), then DASH + FLAP (turret: ZOOM + FIRE)
 	{ name = "Abilities", anchor = "BR", w = 256, h = 80, group = "abil", phone = { w = 192, h = 60 } },
 	{ name = "StormBtn", anchor = "BR", w = 96, h = 96, group = "abil", phone = { w = 72, h = 72 } },
@@ -52,7 +58,7 @@ end
 
 HudSlots.opts = { exclusive = exclusive }
 
-HudSlots.ui = { "Clock", "MatchBar", "Status", "Crumbs", "Build", "Board", "Abilities", "StormBtn" }
+HudSlots.ui = { "Clock", "MatchBar", "Status", "Crumbs", "Build", "Board", "ShopBtn", "StoreBtn", "Ready", "Abilities", "StormBtn" }
 HudSlots.control = { "DashBtn", "FlapBtn", "ZoomBtn", "FireBtn" }
 
 HudSlots.names = {}

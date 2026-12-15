@@ -108,6 +108,25 @@ Presets layered over Base (partial; tween seconds in `Tween`):
 - Owned cards: a row of 36 px chips at the bottom (the pigeon's or turret's build).
 - Auto-pick on timeout = the leftmost card, with a "AUTO-PICKED" tag.
 
+### Card art (draft screen icons; `Ui.CardIcon(id)`, Theme.CardArt)
+One family: every icon is a **96 px disc** (IconDisc navy 44, 56, 104, 3 px Ink stroke) holding a **chunky flat
+glyph built from UI Frames** (UICorner circles/pills, rotated bars, UIStroke 3 Ink; no images, nothing to moderate),
+max 4 shapes, one category colour + white, readable at the 36 px owned-chip size. Stack badge "x2" top-right
+(LoafGold pill, Ink text). Rarity stays on the frame only; the glyph never uses rarity colours.
+| Side / category | Glyph colour | Motif | Cards (glyph) |
+|---|---|---|---|
+| Pigeon **Movement** | KeyCyan | arrows and wings | SpeedFeathers 3 chevrons; DashPlus feather-arrow + "+"; BiggerFlap wing + up arrow; GlideMaster flat wing + level line; HeadStart gate bar + arrow; Hover wing + "=" bars; Blink 2 dashed circles + arrow; Adrenaline lightning over a clock pie |
+| Pigeon **Defence** | white (KeyCyan ring) | bubbles and feathers | FeatherShield bubble ring + feather; LuckyFeather 4-leaf of 4 circles; Boing spring zig-zag + up arrow; SecondChance egg + curved arrow; MirrorFeathers 2 bars with a bounce arrow |
+| Pigeon **Stealth** | Mist 170, 200, 230 | half-transparent shapes | Invisibility dashed pigeon outline (3 circles at 0.5 transparency); QuietWings wing at 0.5 transparency; SmokeCloud 3 grey puffs; CrateDisguise crate with 2 eyes; DecoyPigeon 2 pigeon heads (one hollow); FeatherBomb puff of 5 feathers; SmallerBird big + small circle with an arrow |
+| Pigeon **Tricks** | PartyPink 255, 120, 180 + white | silly props | PoopBomb white drop with a pink outline; MindSwap spiral (3 nested rings, rotated); DiscoPigeon mirror ball (circle + 4 white tiles); ShowOff pigeon head + 3 star sparkles; BulletTime hourglass (2 Wedge-shaped Frames) |
+| Pigeon **Flock** | BrainMagenta | 2-3 pigeon heads | FlockUp 3 heads + arrow; FlockShield 3 heads in one bubble; Bodyguard big head before a small one; NestEgg egg in a nest bowl |
+| Turret **Fire rate** | LaserRed + white | clocks and bullets | FasterReload clock pie with a red wedge; OpeningSalvo gate bar + 2 bullets; HotStreak bullet with a flame tail; Barrage 4 bullets in a fan |
+| Turret **Shells** | white shell, LaserRed trail | one big round + trail | BiggerShells big ball + small ball; FasterShot ball + 3 speed lines; SplashShot ball + burst ring; DoubleShot 2 balls in a V; Piercing ball through a ring; Ricochet ball + bent arrow; FlakBurst ball + 8 dots ring; ScatterShot 5 small balls fan; Homing ball + curved arrow; MegaShell huge ball filling the disc |
+| Turret **Vision** | SightAmber 255, 176, 60 | crosshairs and eyes | Scope crosshair circle + 4 ticks; RadarPing 3 concentric arcs; TracerRounds dotted line; StickyPaint orange blob; CamoBarrel crosshair with a slash; Bounty gold star in a crosshair (LoafGold allowed: it is a Crumbs reward) |
+| Turret **Control** | Stencil white on a Sand/Coal hazard-stripe disc | hazard and zones | ShieldBreaker cracked bubble; NetShot 3 x 3 grid; WindCannon 3 curved lines; EmpPulse lightning bolt; JammerField ring + 3 inward ticks; Lockdown 3 vertical bars |
+| Turret **Air support** | ArmyOlive glyph on a Tarmac disc | toy army hardware | SpotterDrone circle + 2 rotor pills; Mortar arc + ball; SentryDrone mini turret (box + barrel); AirStrike plane (pill body + wing bar) + red dashed line |
+Fallback for any id without a recipe: the card's first letter in FredokaOne 56, category colour, Ink stroke 3.
+
 ### Reveal banner (3 s)
 Full-width ribbon across the upper third, LaserRed (turret upgrade) background with a white crosshair
 icon, Bangers 56 "TURRET GOT: PIERCING SHOT" + the upgrade's rarity frame around the icon, a one-line counter tip in
@@ -166,15 +185,15 @@ Pivot: local origin at the **base centre (y = 0), facing -Z**, unless noted.
 | ★ Glide trail | in `Models.Pigeon` | wing tips | BrainMagenta Trail Transparency 0.6, Lifetime 0.3 | 2 trails | new |
 | ★ Shield bubble (Feather Shield) | `Fx.shield(pigeon)` | Ø6 | KeyCyan ForceField Ball 0.5; pops into 8 white feathers on a hit | 1 part | new |
 | ★ Poop splat (Poop Bomb) | `Fx.poopDrop(pos)` + window splat | Ø0.8 / screen | SplatWhite Ball falling with a white Trail; the turret player gets a SplatWhite ScreenGui blob (3-5 ovals) for 1.5 s + "SPLAT!" | 1 part | new |
-| ★ Card art (UI) | `Ui.CardIcon(id)` | 96 px | each icon drawn in UI frames (no images needed): e.g. Speed Feathers = 3 KeyCyan chevrons; fallback a big FredokaOne glyph | UI | new |
+| ★ Card art (UI) | `Ui.CardIcon(id)` | 96 px | each icon drawn in UI frames (no images needed): see "Card art" (category colour + glyph per card); fallback a big FredokaOne letter | UI | new |
 | M2 Decoy pigeon | `Models.Pigeon.fallback()` | as pigeon | reuses the fallback, no trail | 18 | above |
 | M2 Smoke cloud | `Fx.smoke(pos, r)` | GDD radius | 6 big Smoke Balls, 0.2 transparency, slow swell; Radar Ping outlines pigeons inside with a LaserRed Highlight 0.5 s | <= 8 | new |
 | M2 Invisibility | in code | | pigeon Transparency 0.85 + a faint KeyCyan Highlight seen only by its owner | 0 | new |
 | M2 Net shot / Freeze field | `Fx.net()` / `Fx.freeze()` | Ø6 / Ø30 | net = Stencil Cylinder ring + 4 rope Blocks; freeze = white ForceField floor disc around the tower | <= 6 / 1 | new |
 | M2 Ghost pigeon | in code | as pigeon | Transparency 0.6, white, no trail, a halo Cylinder | +1 | new |
 | M2 Hazards | `Models.Hazard.searchlight()`, wind socks | 6 x 14 | searchlight = SteelSlate Cylinder + pale-yellow Beam cone sweeping (reveals, never red); wind = windsock poles (Stencil/OliveDark stripes, never red) with dust streak particles | <= 6 each | new |
-| M2 Cosmetics | `Models.Cosmetics.*` | | pigeon **mind-control helmet** (Chrome half-Ball cap, coils, antenna + BrainMagenta bulb), feather skins (Color), trails, poof effects; turret skins (the old **Snowman** mesh `MeshIds.Snowcone` becomes a shop skin, plus Desert Camo, Robo) and shot skins | <= 12 each | old meshes |
-| M2 Shop booth, boards, podium | Kit `Booth`, `BoardWall`, `Podium` | kit | kit pieces themed | kit | Kit |
+| B2 Cosmetics | `Models.Cosmetics.*` | | **all looks in `design/cosmetics.md`** (14 birds on the one pigeon rig, 10 hats, 7 trails, 6 poofs, 8 turret skins on the turret mesh, 8 shell skins) | per cosmetics.md | pigeon + turret meshes |
+| B2 Hangar Deck booths, boards, podium | Kit `Booth.stand` + dressing, `BoardWall`, `Podium` | kit | 5 booths + preview plinths: `design/cosmetics.md` | <= 40 dressing each | Kit |
 
 **Part total estimate (M1):** lobby ~240 + 2 nests ~56 + tower + turret ~35 + cover ~260 + 30 trees ~150 + fences
 ~16 x 7 ~110 + ground ~24 = **~880 parts**, far under 6,000.

@@ -18,6 +18,8 @@
 	Rounds.entered(): { Handle }        present handles entered this round
 	Rounds.enter(h): (boolean, string?) queue for the next round, or (late) join / resume the running one
 	Rounds.setQueued(h, on)             Rounds.checkEarlyEnd()   Rounds.endNow(reason?)   Rounds.reset()
+	Rounds.shorten(seconds): boolean    (K4) cut the running Lobby to `seconds` left (e.g. the countdown when every
+	                                    queued player is ready); never lengthens it; false outside the Lobby
 	Rounds.finished(): number           rounds completed so far
 	Replicates workspace attributes KitPhase, KitTimeLeft (whole seconds), KitPhaseEndsAt (server time),
 	KitRound, KitWaiting (not enough players); player attributes KitInRound, KitQueued.
@@ -322,6 +324,19 @@ function Rounds.endNow(reason: string?)
 	if Rounds.isPlaying() then
 		pendingEnd = reason or "forced"
 	end
+end
+
+function Rounds.shorten(seconds: number): boolean
+	local m = machine
+	if not m or m.state ~= "Intermission" or type(seconds) ~= "number" or seconds ~= seconds then
+		return false
+	end
+	local s = math.max(0, seconds)
+	if m.timer <= s then
+		return false
+	end
+	m.timer = s
+	return true
 end
 
 function Rounds.reset()

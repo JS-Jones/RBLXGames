@@ -9,8 +9,13 @@
 	Turret.applyDerived(d)               Cards.derive("turret") values -> attrs
 	Turret.aim(h, dir, assist): (ok, why?)     the TurretAim remote (15 Hz from the client)
 	Turret.fire(h, dir): (ok, why?)            the TurretFire remote: turret, Crossing, cooldown - 0.05, unit dir
-	Turret.ability(h, id): (ok, why?)          Barrage: StormUntil = now + StormSecs, auto-fires every 0.25 s
-	Turret.refill()                      per-round uses (Countdown)
+	Turret.ability(h, id): (ok, why?)          Barrage: StormUntil = now + StormSecs, auto-fires every 0.25 s;
+	                                     EmpPulse (pigeons near the tower lose Dash), MegaShell (arms the next shot),
+	                                     Lockdown (1/match: LockdownUntil shuts the Goal)
+	Turret.refill()                      per-round uses (Countdown)    Turret.onGate(now)   Opening Salvo
+	Turret.onPoof(h, now)                Hot Streak
+	B2 workspace attrs: ZoomFov, WarnRadius, Tracers, JammerRadius, EmpLeft, MegaLeft, MegaArmed, LockdownLeft,
+	SalvoLeft; read: WobbleUntil (Mind Swap: ±6° on every shot), DiscoUntil (Disco Pigeon: confetti shots)
 	Turret.step(now)                     Barrage auto-fire, Radar Ping, lights, AFK clock
 	Turret.idleFor(now): number          seconds since the aim VALUE last changed
 	Turret.stat(key) / Turret.stats()    { shots, hits, poofs, pops }      Turret.reset()
@@ -39,6 +44,11 @@ local radarNext = 0
 local light = ""
 local stats = { shots = 0, hits = 0, poofs = 0, pops = 0 }
 local volleyN = 0
+local empLeft, megaLeft, lockUsed, salvoLeft = 0, 0, 0, 0
+local megaArmed = false
+local lastPoofAt = -math.huge
+local CT = Config.Cards.Turret
+Turret.ABILITIES = { "Barrage", "EmpPulse", "MegaShell", "Lockdown" }
 
 local function setLight(state: string)
 	if light == state then
@@ -80,6 +90,12 @@ function Turret.applyDerived(nd: { [string]: number })
 	Ctx.wattr("Shots", d.shots)
 	Ctx.wattr("RadarEvery", d.radarEvery)
 	Ctx.wattr("StormSecs", d.stormSecs)
+	Ctx.wattr("ZoomFov", d.zoomFov)
+	Ctx.wattr("WarnRadius", d.warnRadius)
+	Ctx.wattr("Tracers", (d.tracers or 0) > 0)
+	Ctx.wattr("JammerRadius", d.jammer or 0)
+	Ctx.wattr("BountyCrumbs", d.bounty or 0)
+	Ctx.wattr("LockdownLeft", if (d.lockSecs or 0) > 0 then math.max(0, 1 - lockUsed) else 0)
 end
 
 function Turret.reset()
@@ -87,7 +103,18 @@ function Turret.reset()
 	aimDir = Vector3.new(0, 0, 1)
 	aimAt, lastAimChange, readyAt, stormUntil, stormNext, stormLeft, radarNext = 0, Ctx.now(), 0, 0, 0, 0, 0
 	stats = { shots = 0, hits = 0, poofs = 0, pops = 0 }
+	empLeft, megaLeft, lockUsed, salvoLeft = 0, 0, 0, 0
+	megaArmed = false
+	lastPoofAt = -math.huge
+	volleyN = 0
 	Shells.assist = false
+	for _, k in { "EmpLeft", "MegaLeft", "LockdownLeft", "SalvoLeft" } do
+		Ctx.wattr(k, 0)
+	end
+	for _, k in { "WobbleUntil", "DiscoUntil", "LockdownUntil" } do
+		Ctx.wattr(k, 0)
+	end
+	Ctx.wattr("MegaArmed", false)
 	Ctx.wattr("TurretReadyAt", 0)
 	Ctx.wattr("TurretSplatUntil", 0)
 	Ctx.wattr("StormUntil", 0)
@@ -119,6 +146,51 @@ end
 function Turret.refill()
 	stormLeft = if d.stormSecs > 0 then 1 else 0
 	Ctx.wattr("StormLeft", stormLeft)
+	empLeft = if (d.empRange or 0) > 0 then 1 else 0
+	megaLeft = d.megaUses or 0
+	megaArmed = false
+	Ctx.wattr("EmpLeft", empLeft)
+	Ctx.wattr("MegaLeft", megaLeft)
+	Ctx.wattr("MegaArmed", false)
+end
+
+-- the gate drops: Opening Salvo makes the reload ready and the next shots reload faster
+function Turret.onGate(now: number)
+	salvoLeft = d.salvo or 0
+	if salvoLeft > 0 then
+		readyAt = now
+		Ctx.wattr("TurretReadyAt", readyAt)
+	end
+	Ctx.wattr("SalvoLeft", salvoLeft)
+end
+
+-- Hot Streak: a poof within HotWindow s of the last one cuts the running reload
+function Turret.onPoof(_h: any, now: number)
+	local cut = d.hotStreak or 0
+	if cut > 0 and now - lastPoofAt <= CT.HotWindow and readyAt > now then
+		readyAt = math.max(now, readyAt - cut)
+		Ctx.wattr("TurretReadyAt", readyAt)
+		if Ctx.M.turret then
+			Ctx.emit(Ctx.M.turret, "hotStreak", { cut = cut })
+		end
+	end
+	lastPoofAt = now
+end
+
+local function wobble(dir: Vector3, now: number): Vector3
+	local untilT = tonumber(workspace:GetAttribute("WobbleUntil")) or 0
+	if now >= untilT then
+		return dir
+	end
+	local deg = Config.Cards.Pigeon.MindSwapDeg
+	local yaw = math.rad((Ctx.rng:NextNumber() * 2 - 1) * deg)
+	local pitch = math.rad((Ctx.rng:NextNumber() * 2 - 1) * deg)
+	local right = Vector3.new(0, 1, 0):Cross(dir)
+	local cf = CFrame.fromAxisAngle(Vector3.new(0, 1, 0), yaw)
+	if right.Magnitude > 1e-3 then
+		cf = CFrame.fromAxisAngle(right.Unit, pitch) * cf
+	end
+	return cf:VectorToWorldSpace(dir).Unit
 end
 
 local function isTurret(h: any): boolean
@@ -151,11 +223,39 @@ function Turret.aim(h: any, dir: Vector3, assist: boolean): (boolean, string?)
 	return true, nil
 end
 
-local function volley(dir: Vector3)
+local function volley(dir: Vector3, mega: boolean?)
 	volleyN += 1
+	local now = Ctx.now()
+	dir = wobble(dir, now)
 	local origin = Ctx.anchors.pivot
-	for _, v in Rules.volley(dir, d.shots, Config.Turret.VolleySpread) do
-		Shells.spawn(origin + v * Config.Turret.Barrel, v, { speed = d.speed, r = d.radius, splash = d.splash, volley = volleyN })
+	local confetti = now < (tonumber(workspace:GetAttribute("DiscoUntil")) or 0)
+	local net = (d.netSecs or 0) > 0 and volleyN % CT.NetEvery == 0
+	local opts = {
+		speed = d.speed,
+		r = d.radius,
+		splash = d.splash,
+		volley = volleyN,
+		pierce = d.pierce,
+		bounces = d.ricochet,
+		homing = d.homing,
+		flak = d.flak,
+		wind = d.wind,
+		paint = d.paintSecs,
+		net = if net then d.netSecs else nil,
+		confetti = confetti,
+	}
+	local dirs = Rules.volley(dir, d.shots, Config.Turret.VolleySpread)
+	if mega then
+		opts.speed = CT.MegaSpeed
+		opts.r = CT.MegaRadius
+		opts.mega = true
+		dirs = { dir }
+		Ctx.emitAll("mega", {})
+	elseif net then
+		opts.r = math.max(d.radius, CT.NetRadius)
+	end
+	for _, v in dirs do
+		Shells.spawn(origin + v * Config.Turret.Barrel, v, opts)
 	end
 	stats.shots += 1
 	setLight("fire")
@@ -178,11 +278,22 @@ function Turret.fire(h: any, dir: Vector3): (boolean, string?)
 	if now < readyAt - Config.Turret.FireSlack then
 		return false, "cooldown"
 	end
-	readyAt = now + d.cooldown
+	local cd = d.cooldown
+	if salvoLeft > 0 then
+		salvoLeft -= 1
+		cd *= CT.SalvoMult
+		Ctx.wattr("SalvoLeft", salvoLeft)
+	end
+	readyAt = now + cd
 	Ctx.wattr("TurretReadyAt", readyAt)
 	aimDir = dir.Unit
 	lastAimChange = now
-	volley(aimDir)
+	local mega = megaArmed
+	if mega then
+		megaArmed = false
+		Ctx.wattr("MegaArmed", false)
+	end
+	volley(aimDir, mega)
 	return true, nil
 end
 
@@ -193,10 +304,41 @@ function Turret.ability(h: any, id: string): (boolean, string?)
 	if Ctx.M.phase ~= "Crossing" then
 		return false, "phase"
 	end
+	local now = Ctx.now()
+	if id == "EmpPulse" then
+		if empLeft <= 0 or (d.empRange or 0) <= 0 then
+			return false, "none"
+		end
+		empLeft -= 1
+		Ctx.wattr("EmpLeft", empLeft)
+		local n = Ctx.S.Pigeons.emp(Ctx.anchors.pivot, d.empRange, CT.EmpSecs)
+		Ctx.emitAll("emp", { range = d.empRange, n = n, untilT = now + CT.EmpSecs })
+		lastAimChange = now
+		return true, nil
+	elseif id == "MegaShell" then
+		if megaLeft <= 0 or megaArmed then
+			return false, "none"
+		end
+		megaLeft -= 1
+		megaArmed = true
+		Ctx.wattr("MegaLeft", megaLeft)
+		Ctx.wattr("MegaArmed", true)
+		lastAimChange = now
+		return true, nil
+	elseif id == "Lockdown" then
+		if (d.lockSecs or 0) <= 0 or lockUsed >= 1 then
+			return false, "none"
+		end
+		lockUsed += 1
+		Ctx.wattr("LockdownLeft", 0)
+		Ctx.wattr("LockdownUntil", now + d.lockSecs)
+		Ctx.emitAll("lockdown", { untilT = now + d.lockSecs })
+		lastAimChange = now
+		return true, nil
+	end
 	if id ~= "Barrage" or stormLeft <= 0 or d.stormSecs <= 0 then
 		return false, "none"
 	end
-	local now = Ctx.now()
 	stormLeft -= 1
 	stormUntil = now + d.stormSecs
 	stormNext = now

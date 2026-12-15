@@ -50,11 +50,13 @@ Guard.boxOf = function(_h: any): (Vector3, Vector3)
 	return Config.Field.FreeMin, Config.Field.FreeMax
 end
 
+-- card-aware (Head Start, Flock Up, Jammer, slows) from the same attributes the client flies with
 local function mods(h: any): Flight.Mods
-	return Flight.mods({
-		speedMult = tonumber(h.attrs.SpeedMult) or 1,
-		climbMult = tonumber(h.attrs.ClimbMult) or 1,
-	})
+	return Flight.live(function(k: string): any
+		return h.attrs[k]
+	end, function(k: string): any
+		return workspace:GetAttribute(k)
+	end, Ctx.now(), Actors.pos(h))
 end
 
 local function rec(h: any): Rec

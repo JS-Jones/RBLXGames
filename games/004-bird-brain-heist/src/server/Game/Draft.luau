@@ -92,7 +92,7 @@ function Draft.open(round: number, endsAt: number)
 		local s = if side == "turret" then round - 1 else P.rec(h).crossings
 		local st = stacks[h.id] or {}
 		stacks[h.id] = st
-		local offer = Cards.offer(Ctx.rng, side, st, s, flock, Cards.offerSize(side, flock), 1)
+		local offer = Cards.offer(Ctx.rng, side, st, s, flock, Cards.offerSize(side, flock))
 		offers[h.id] = offer
 		if #offer == 0 then
 			picked[h.id] = true -- nothing left to offer: skip

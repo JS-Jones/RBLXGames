@@ -6,13 +6,14 @@
 	Shop.Start({ items = { Item }, starter = { id }?, onEquip = fn(h, item?, kind)?, onAbility = fn(h, item) -> boolean?,
 	             abilityNeedsRound = true })
 		Item = { id, kind = "skin" | "trail" | "ability", price, name?, look = { color?, color2?, material? }?,
-		         cooldown? (abilities, s, default 15), duration? (abilities, s) }
+		         cooldown? (abilities, s, default 15), duration? (abilities, s), pass? }
+		pass (K6): a Kit.Robux pass key: the item is Robux-only (buy -> "pass"); the pass's `items` grant it.
 		starter: owned (free) and equipped from the first join. onEquip runs for REAL players with a character
 		(fakes skip characters); without it the kit's default look runs (skin = body colours, trail = a Trail).
 		onAbility: the game's effect; return false to refuse (no cooldown spent).
 	Shop.enabled(): boolean   Shop.catalog(): { Item }   Shop.item(id): Item?
 	Shop.owns(h, id): boolean   Shop.equipped(h, kind): string?
-	Shop.buy(h, id): (boolean, reason?)        reasons "unknown" | "owned" | "funds" | "loading"
+	Shop.buy(h, id): (boolean, reason?)        reasons "unknown" | "owned" | "funds" | "loading" | "pass"
 	Shop.equip(h, id): (boolean, reason?)      one per kind; "unknown" | "notOwned"
 	Shop.unequip(h, kind): (boolean, reason?)
 	Shop.useAbility(h, inRound): (boolean, reason?, readyAt?)   "none" | "cooldown" | "phase" | "blocked"
@@ -41,6 +42,7 @@ export type Item = {
 	look: { [string]: any }?,
 	cooldown: number?,
 	duration: number?,
+	pass: string?,
 }
 type Settings = {
 	items: { Item },
@@ -201,6 +203,9 @@ function Shop.buy(h: Handle, id: string): (boolean, string?)
 	end
 	if Shop.owns(h, id) then
 		return false, "owned"
+	end
+	if item.pass ~= nil then
+		return false, "pass" -- Robux-only (K6): never for the soft currency
 	end
 	if not Currency.spend(h, item.price) then
 		return false, "funds"

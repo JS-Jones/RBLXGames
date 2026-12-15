@@ -1,13 +1,14 @@
 --!strict
 --[[
-	Abilities: the card ability buttons (style.md "Buttons"; contract §4.3). HudSlots "Abilities" (pigeon, up to 3
-	80 px round buttons: white face, KeyCyan stroke, the card icon, uses left as a magenta badge, key hint 1/2/3) and
-	"StormBtn" (turret, BARRAGE: LaserRed, uses left). Buttons only send intents:
+	Abilities: the card ability buttons (style.md "Buttons"; contract §4.3; cards.md "at most 3 ability cards per side").
+	One row in HudSlots "Abilities" for BOTH sides: up to 3 80 px round buttons (pigeon: white face, KeyCyan stroke;
+	turret: LaserRed face), the card icon, the button word (Content.Buttons), uses left as a badge, key hint 1/2/3.
+	Slots come from HudMath.abilities (M1 attrs: PoopBomb, Invisibility / Barrage via StormSecs; B2 generic attrs
+	`Abilities` = "Id,Id", `AbLeft_<Id>`, `AbMax_<Id>`, `AbUntil_<Id>`). Buttons only send intents:
 	  Control/Input.ability(slot) (keys 1/2/3, E = 1, X/Y/LB, and these buttons) fires Input.abilityRequested; this
-	  module listens and sends `PigeonAbility(id)` (pigeon) or `TurretAbility("Barrage")` (turret, slot 1). Without
-	  Control/Input the buttons send the remote directly.
-	Slot order = HudMath.abilities (PoopBomb, Invisibility): Control/Input maps keys 1/2/3 with the same function.
-	"INVISIBLE 4" counts down over the buttons while InvisUntil > now.
+	  module listens and sends `PigeonAbility(id)` (pigeon) or `TurretAbility(id)` (turret). Without Control/Input the
+	  buttons send the remote directly. The StormBtn slot stays in HudSlots (same spot) but BARRAGE now lives in the row.
+	"INVISIBLE 4" counts down over the buttons while InvisUntil > now; an active ability (AbUntil_ > now) glows gold.
 	Abilities.Start()   Abilities.ids(): { string }   (the ability id per slot right now)
 ]]
 
@@ -31,42 +32,46 @@ local C = Theme.Colors
 
 local HudLayout: any = nil
 
-local function attrs(): Map
-	local p = Ctx.player
-	return {
-		PoopMax = p:GetAttribute("PoopMax"),
-		PoopLeft = p:GetAttribute("PoopLeft"),
-		InvisSecs = p:GetAttribute("InvisSecs"),
-		InvisLeft = p:GetAttribute("InvisLeft"),
-	}
+local WATTRS = { "StormSecs", "StormLeft", "StormUntil" }
+
+local function side(): string
+	return if Ctx.isTurret() then "turret" else "pigeon"
+end
+
+local function list(): { Map }
+	local w = {}
+	for _, k in WATTRS do
+		w[k] = workspace:GetAttribute(k)
+	end
+	return HudMath.abilities(Ctx.player:GetAttributes(), side(), w)
 end
 
 function Abilities.ids(): { string }
 	local out = {}
-	for _, a in HudMath.abilities(attrs()) do
+	for _, a in list() do
 		table.insert(out, a.id)
 	end
 	return out
 end
 
-local function stormId(): string
-	local Cards = Ctx.Cards
-	local defs = type(Cards) == "table" and (Cards.Defs or Cards.defs) or nil
-	if type(defs) == "table" and defs.SnowStorm ~= nil and defs.Barrage == nil then
-		return "SnowStorm"
+local function usable(a: Map): boolean
+	if a.left <= 0 then
+		return false
 	end
-	return "Barrage"
+	if side() == "turret" then
+		return Ctx.phase() == "Crossing"
+	end
+	return Ctx.state() == "fly"
 end
 
 local function fireAbility(slot: number)
-	if Ctx.isTurret() then
-		if slot == 1 and Ctx.phase() == "Crossing" then
-			Ctx.fire("TurretAbility", stormId())
-		end
+	local a = list()[slot]
+	if not a or not usable(a) then
 		return
 	end
-	local a = HudMath.abilities(attrs())[slot]
-	if a and a.left > 0 and Ctx.state() == "fly" then
+	if side() == "turret" then
+		Ctx.fire("TurretAbility", a.id)
+	else
 		Ctx.fire("PigeonAbility", a.id)
 	end
 end
@@ -74,7 +79,7 @@ end
 -- one path for keys and buttons: Control/Input.ability(slot) fires Input.abilityRequested, which this module turns
 -- into the remote; without Control/Input the button fires the remote itself
 local wired = false
-local function usePigeon(slot: number, _id: string)
+local function use(slot: number)
 	local Input = Ctx.control("Input")
 	if wired and Input and type(Input.ability) == "function" then
 		local ok = pcall(Input.ability, slot)
@@ -83,17 +88,6 @@ local function usePigeon(slot: number, _id: string)
 		end
 	end
 	fireAbility(slot)
-end
-
-local function useStorm()
-	local Input = Ctx.control("Input")
-	if wired and Input and type(Input.ability) == "function" then
-		local ok = pcall(Input.ability, 1)
-		if ok then
-			return
-		end
-	end
-	fireAbility(1)
 end
 
 local function wireInput()
@@ -155,20 +149,19 @@ function Abilities.Start()
 	wireInput()
 	local screen = Style.screen("DSPAbilities", 7, false)
 
-	-- pigeon row --------------------------------------------------------------------------------------------------------
 	local row = Instance.new("Frame")
 	row.Name = "Abilities"
 	row.BackgroundTransparency = 1
 	row.Visible = false
 	row.Parent = screen
 	HudLayout.bind(row, "Abilities", HudSlots.slots, HudSlots.opts)
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	list.Padding = UDim.new(0, 8)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = row
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = row
 	-- "INVISIBLE 4" sits just above the button row (its own frame on the same slot, outside the list layout)
 	local invisHolder = Instance.new("Frame")
 	invisHolder.Name = "InvisHolder"
@@ -185,20 +178,23 @@ function Abilities.Start()
 		Visible = false,
 	}, UI.Font, 26)
 
-	type Btn = { button: TextButton, id: string, badge: TextLabel, icon: Frame, key: TextLabel }
+	type Btn = { button: TextButton, id: string, badge: TextLabel, icon: Frame }
 	local buttons: { Btn } = {}
 	local currentKey = ""
 
-	local function rebuild(list2: { Map })
+	local function rebuild(items: { Map }, turret: boolean)
 		for _, b in buttons do
 			b.button:Destroy()
 		end
 		table.clear(buttons)
-		for i, a in list2 do
+		local face = if turret then UI.FireButton.Color else AB.Color
+		local ring = if turret then C.Ink else AB.Stroke
+		local ink = if turret then C.White else C.Ink
+		for i, a in items do
 			if i > AB.Max then
 				break
 			end
-			local b = roundButton(row, AB.Color, AB.Stroke, {
+			local b = roundButton(row, face, ring, {
 				Name = "Ability" .. i,
 				LayoutOrder = i,
 				Size = UDim2.fromScale(1, 1),
@@ -209,32 +205,29 @@ function Abilities.Start()
 				Position = UDim2.fromScale(0.5, 0.42),
 				Size = UDim2.fromScale(0.62, 0.62),
 			})
-			local label = Style.text(b, Content.Buttons[a.kind] or "", {
+			local label = Style.text(b, HudMath.abilityLabel(Content, a.id), {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.fromScale(0.5, 0.96),
 				Size = UDim2.fromScale(0.9, 0.24),
-				TextColor3 = C.Ink,
+				TextColor3 = ink,
 				TextStrokeTransparency = 1,
 				ZIndex = 3,
 			}, UI.Font, 18)
 			label.ZIndex = 3
 			local keyText = Content.Input["Ability" .. i]
 			local key = Style.text(b, if Ctx.keyboard() and keyText then keyText.Keyboard else "", {
-				AnchorPoint = Vector2.new(0, 0),
 				Position = UDim2.fromScale(0.02, 0.02),
 				Size = UDim2.fromScale(0.3, 0.3),
-				TextColor3 = C.Ink,
+				TextColor3 = ink,
 				TextStrokeTransparency = 1,
 				ZIndex = 3,
 			}, UI.FontBody, 18)
 			key.ZIndex = 3
-			local bt = badge(b, AB.Badge)
-			local entry: Btn = { button = b, id = a.id, badge = bt, icon = icon, key = key }
-			table.insert(buttons, entry)
+			local bt = badge(b, if turret then C.Ink else AB.Badge)
+			table.insert(buttons, { button = b, id = a.id, badge = bt, icon = icon })
 			b.Activated:Connect(function()
 				Style.press(b)
-				local cur = HudMath.abilities(attrs())
-				local me = cur[i]
+				local me = list()[i]
 				if not me then
 					return
 				end
@@ -242,52 +235,18 @@ function Abilities.Start()
 					message(Content.Pops.AbilityUsed)
 					return
 				end
-				if Ctx.state() ~= "fly" then
+				if not usable(me) then
+					if side() == "turret" then
+						message(Content.Pops.Loading)
+					end
 					return
 				end
 				Ctx.sound("Ability", { volume = 0.6 })
-				usePigeon(i, me.id)
+				Style.pop(b, 1.2)
+				use(i)
 			end)
 		end
 	end
-
-	-- turret BARRAGE ------------------------------------------------------------------------------------------------------
-	local stormBtn = roundButton(screen, UI.FireButton.Color, C.Ink, { Name = "StormBtn", Visible = false })
-	HudLayout.bind(stormBtn, "StormBtn", HudSlots.slots, HudSlots.opts)
-	local stormIcon = CardArt.icon(stormBtn, "Barrage", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.4),
-		Size = UDim2.fromScale(0.56, 0.56),
-	})
-	stormIcon.BackgroundTransparency = 1
-	Style.text(stormBtn, Content.Buttons.Storm, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.94),
-		Size = UDim2.fromScale(0.86, 0.24),
-		TextColor3 = C.White,
-		ZIndex = 3,
-	}, UI.Font, 18)
-	local stormKey = Style.text(stormBtn, if Ctx.keyboard() then Content.Input.Storm.Keyboard else "", {
-		Position = UDim2.fromScale(0.04, 0.04),
-		Size = UDim2.fromScale(0.3, 0.3),
-		ZIndex = 3,
-	}, UI.FontBody, 18)
-	stormKey.ZIndex = 3
-	local stormBadge = badge(stormBtn, C.Ink)
-	stormBtn.Activated:Connect(function()
-		Style.press(stormBtn)
-		local left = tonumber(Ctx.wattr("StormLeft") or Ctx.attr("StormLeft")) or 0
-		if left <= 0 then
-			message(Content.Pops.AbilityUsed)
-			return
-		end
-		if Ctx.phase() ~= "Crossing" then
-			message(Content.Pops.Loading)
-			return
-		end
-		Ctx.sound("Ability", { volume = 0.7 })
-		useStorm()
-	end)
 
 	local lastInvis = -1
 	RunService.RenderStepped:Connect(function()
@@ -295,34 +254,35 @@ function Abilities.Start()
 			local inMatch = Ctx.inMatch()
 			local turret = Ctx.isTurret()
 			local st = Ctx.state()
-			-- pigeon
-			local list2 = HudMath.abilities(attrs())
-			local key = ""
-			for _, a in list2 do
+			local items = list()
+			local key = (if turret then "T:" else "P:")
+			for _, a in items do
 				key ..= a.id .. ","
 			end
 			if key ~= currentKey then
 				currentKey = key
-				rebuild(list2)
+				rebuild(items, turret)
 			end
-			local showRow = inMatch and not turret and (st == "nest" or st == "fly") and #list2 > 0
+			local showRow = inMatch and #items > 0 and (turret or st == "nest" or st == "fly")
 			row.Visible = showRow
+			local now = Ctx.now()
 			for i, b in buttons do
-				local a = list2[i]
+				local a = items[i]
 				if a then
 					b.badge.Text = tostring(a.left)
-					local usable = a.left > 0 and st == "fly"
-					b.button.BackgroundTransparency = if usable then 0 else 0.45
-					b.icon.BackgroundTransparency = if usable then 0 else 0.5
+					local active = (tonumber(a.untilT) or 0) > now
+					local can = usable(a) or active
+					b.button.BackgroundTransparency = if can then 0 else 0.45
+					b.icon.BackgroundTransparency = if can then 0 else 0.5
 					local ring = b.button:FindFirstChild("Ring")
 					if ring and ring:IsA("UIStroke") then
-						ring.Color = if usable then AB.Stroke else AB.Cooldown
+						ring.Color = if active then C.LoafGold elseif can then (if turret then C.Ink else AB.Stroke) else AB.Cooldown
+						ring.Thickness = if active then 6 else 4
 					end
 				end
 			end
-			local now = Ctx.now()
 			local iu = tonumber(Ctx.attr("InvisUntil")) or 0
-			local invis = showRow and iu > now
+			local invis = showRow and not turret and iu > now
 			invisLabel.Visible = invis
 			if invis then
 				local n = math.ceil(iu - now)
@@ -336,16 +296,6 @@ function Abilities.Start()
 				if showRow then
 					message(Content.Pops.Visible)
 				end
-			end
-			-- turret
-			local owned = (tonumber(Ctx.wattr("StormSecs")) or 0) > 0
-			local showStorm = inMatch and turret and owned
-			stormBtn.Visible = showStorm
-			if showStorm then
-				local left = tonumber(Ctx.wattr("StormLeft") or Ctx.attr("StormLeft")) or 0
-				stormBadge.Text = tostring(left)
-				local active = (tonumber(Ctx.wattr("StormUntil")) or 0) > now
-				stormBtn.BackgroundTransparency = if (left > 0 and Ctx.phase() == "Crossing") or active then 0 else 0.45
 			end
 		end)
 		if not ok then

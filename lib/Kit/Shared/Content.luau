@@ -38,6 +38,7 @@ Content.CoinLines = {
 	Winner = "Round winner!",
 	Friends = "Friend bonus",
 	Cap = "Round limit",
+	Boost = "Boosts (passes, events)", -- K5
 }
 
 Content.Kinds = { skin = "Skins", trail = "Trails", ability = "Abilities" }
@@ -51,6 +52,7 @@ Content.Reasons = {
 	owned = "You already own that.",
 	funds = "Not enough coins yet!",
 	notOwned = "Buy it first!",
+	pass = "Robux pass only: see the store!", -- K6
 	slot = "No free slot there.",
 	notFound = "You haven't found that one yet.",
 	dupe = "That one is already equipped.",

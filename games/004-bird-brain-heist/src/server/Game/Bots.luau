@@ -101,7 +101,11 @@ local function stepPigeon(b: Bot, dt: number, now: number)
 	elseif s == "crossed" then
 		move = Vector3.zero
 	end
-	local m = Flight.mods({ speedMult = tonumber(h.attrs.SpeedMult) or 1, climbMult = tonumber(h.attrs.ClimbMult) or 1 })
+	local m = Flight.live(function(k: string): any
+		return h.attrs[k]
+	end, function(k: string): any
+		return workspace:GetAttribute(k)
+	end, now, pos)
 	local input = { move = move, flap = flap, flapPressed = false }
 	if b.dashAt and now >= b.dashAt then
 		b.dashAt = nil

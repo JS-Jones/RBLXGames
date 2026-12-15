@@ -343,25 +343,16 @@ Name `DontShootThePigeons`; `src/shared` → `ReplicatedStorage.Shared`, `../../
 StarterPlayer `LoadCharacterAppearance false`, `CharacterJumpPower 0` (FLAP replaces jump; the phone check confirms
 the default Jump button is gone), `AutoJumpEnabled false`, `EnableMouseLockOption false`. MaxPlayers 20 (slot).
 
-## 12. M1 / M2 and build order
-**M1 (4A):** lobby free-fly + 2-player start + Seat, flight + DASH, the 5-phase round, snowball + shields + poof,
-10-round match and every end reason, the 7 + 7 draft with Reveal, small-flock rule (flock 1 / 2 / 3-4 rows), Crumbs
-+ Results + Podium, spectate when out. **M2 (4B):** full card lists, Ghosts, hazards, practice course, rows 5+, shop
-(K3), boards, daily, milestones, Robux/Offers/Events, invites, audio, polish.
-**Build order** (each step ends with green tests or a Saved upload):
-1. **Pure core:** Config, Rules, Flight (+ Dash), Cards with tests; K1 + K2 with the full kitdemo suite.
-   *Check:* luau_test green; 002, 003, kitdemo build.
-2. **Flyable Saved build (v1):** StarterCharacter + collision groups, Blockout if World isn't ready, `free` state
-   everywhere (no match yet), Guard log-only + `snap`, server `Dash`; client Main + Control (Pilot, Cam, Input,
-   FLAP/DASH buttons), PigeonView fallback (ui-engineer) or the bare Look. *Check:* publish `--saved`; Producer runs
-   a **2-min live flight check** (desktop + phone): takeoff, climb, glide, turn, DASH, wall scrape, ceiling, edge.
-3. **Match skeleton (Saved v2):** KitConfig, Seat, Match phases, nests/gate/seal/goal/Sweep/Recap teleports,
-   Scoring + end reasons, spectate; ui-engineer's phase HUD. *Check:* timing/end/late-join tests, no-softlock sim.
-4. **Turret + snowballs (Saved v3):** Turret, Snowballs, hit/shield/poof, turret Cam + aim input, SnowballView.
-   *Check:* refusal + hit-fairness tests; **2-account live check** of aiming, dodging and the crosshair warning.
-5. **Draft (Saved v4):** Cards + Draft + effects + Poop/Invis/Storm/Radar + small-flock + Reveal; ui-engineer's Draft
-   screen and ability buttons. *Check:* card tests; a full 2-account match.
-6. **Bots, sims, Guard enforce** (if the step 2-5 logs show 0 false flags), mesh swap → core gate (4A).
+## 12. Build B2 (rev 4: lobby + shops + Robux + B2 cards; M1 is done, Saved v17)
+1. **Kit (K4-K6, kitdemo `150_kit_fixes`):** K4 `Rounds.shorten(s)` (Lobby only, never lengthens: ready-up);
+   K5 `currency.boost(h) -> number` adds a `Boost` line after `Cap` (nil = byte-identical); K6 Shop item
+   `pass = key` (Robux-only: `buy` -> `"pass"`, granted by `Robux` pass `items`). Full kitdemo + 002 check stay green.
+2. **Lobby (§3.1):** results 10 -> lobby 30 (incl. countdown 5); `Ready` remote + `World.Lobby.ReadyPad`; all queued
+   (>= 2) ready -> `Rounds.shorten(5)`.
+3. **Shop + looks (§7.5):** `Config.Shop` (gdd §14), kinds bird/hat/trail/poof/turret/shell; looks lock at match start.
+4. **Robux (§7.6):** `Config.Robux` = products.json keys (ids 0), Offers, Bread Rain FEVER, VIP/2x via K5.
+5. **B2 cards (§7.4):** all 35 in `Cards` + server effects + `Flight.live` mods; tests `07_engineer_cards`,
+   `08_engineer_lobby_shop`. Later-tagged cards stay out (`m = 3`).
 
 ## 13. Notes and design issues
 - GDD §10 nest Z signs and "muzzle Y 36" vs style.md: the §8 anchors win (game-designer: sync §10 and sheet).
