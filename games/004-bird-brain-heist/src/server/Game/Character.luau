@@ -9,7 +9,8 @@
 	                             part fallback; a primitive pigeon if Models is missing). Nodes Body / Head / WingL /
 	                             WingR / Tail; joints are Motor6Ds inside Body named by node (Models.Pigeon.pose works
 	                             on the Look), plus Motor6D "RootJoint" (root -> Body) inside Body
-	Character.dress(char)        replace the Look        Character.redressAll()   after Status_Pigeon flips
+	Character.dress(char)        replace the Look (the player's locked look: attrs Bird / Hat, set by Game/Lobby)
+	Character.redressAll()       after Status_Pigeon flips      Character.redress(player)   after a look change
 	Character.onCharacter(h, char, place: (h) -> CFrame)   rig settings, groups, Look, place, network owner
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -153,11 +154,12 @@ local function models(): any
 	return nil
 end
 
-function Character.look(): Model
+function Character.look(bird: string?, hat: string?): Model
 	local P = models()
 	local m: Model? = nil
 	if P then
-		local ok, res = pcall(P.build, { skin = Theme.Pigeon.DefaultSkin, mesh = Assets.status("Pigeon") == "mesh", anchored = false })
+		local opts = { skin = bird or Theme.Pigeon.DefaultSkin, hat = hat, mesh = Assets.status("Pigeon") == "mesh", anchored = false }
+		local ok, res = pcall(P.build, opts)
 		if ok and typeof(res) == "Instance" and res:IsA("Model") and res:FindFirstChild("Body") then
 			m = res
 		end
@@ -192,7 +194,12 @@ function Character.dress(char: Model)
 	if old then
 		old:Destroy()
 	end
-	local m = Character.look()
+	local player = Players:GetPlayerFromCharacter(char)
+	local function str(k: string): string?
+		local v = player and player:GetAttribute(k)
+		return if type(v) == "string" and v ~= "" then v else nil
+	end
+	local m = Character.look(str("Bird"), str("Hat"))
 	local body = m:FindFirstChild("Body")
 	if not body or not body:IsA("BasePart") then
 		m:Destroy()
@@ -211,6 +218,13 @@ function Character.dress(char: Model)
 	end
 	m:PivotTo(root.CFrame * rootModel:Inverse())
 	m.Parent = char
+end
+
+function Character.redress(player: Player)
+	local c = player.Character
+	if c and c:FindFirstChild("HumanoidRootPart") then
+		Character.dress(c)
+	end
 end
 
 function Character.redressAll()

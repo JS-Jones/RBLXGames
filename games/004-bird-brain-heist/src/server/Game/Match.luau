@@ -186,6 +186,7 @@ function Match.onCrossed(h: any)
 	if first then
 		firstAcross = true
 		Scoring.award(h, "first")
+		P().firstAcross(h)
 	end
 	Ctx.emitAll("crossed", { id = h.id, first = first })
 	publishCounts()
@@ -273,6 +274,18 @@ local function leavePhase(now: number)
 			end
 		end
 		T().refill()
+		-- Bounty: the pigeon with the most crossings (ties: the earliest joiner) wears the gold star
+		local bountyId = 0
+		if (T().derived().bounty or 0) > 0 then
+			local best = 0
+			for _, h in pigeons do
+				local c = P().rec(h).crossings
+				if h.present and P().alive(h) and c > best then
+					best, bountyId = c, h.id
+				end
+			end
+		end
+		Ctx.wattr("BountyId", bountyId)
 		enter("Countdown", MC.Countdown)
 	elseif phase == "Countdown" then
 		crossEndsAt = now + MC.Crossing
@@ -285,6 +298,8 @@ local function leavePhase(now: number)
 		Ctx.wattr("SweepAt", crossEndsAt - MC.SweepWarn)
 		Ctx.wattr("NestSafeUntil", M.safeUntil)
 		Ctx.wattr("GateOpen", true)
+		Ctx.wattr("GateAt", now)
+		T().onGate(now)
 		for _, h in pigeons do
 			if h.present and P().state(h) == "nest" then
 				P().setState(h, "fly")
@@ -401,6 +416,14 @@ function Match.clear()
 	Ctx.wattr("FlockAlive", 0)
 	Ctx.wattr("FlockCrossed", 0)
 	Ctx.wattr("NestSafeUntil", 0)
+	Ctx.wattr("BountyId", 0)
+	for _, k in { "WobbleUntil", "DiscoUntil", "LockdownUntil", "JammerRadius" } do
+		Ctx.wattr(k, 0)
+	end
+	local L = Ctx.S.Lobby
+	if L then
+		L.matchEnded()
+	end
 end
 
 return Match

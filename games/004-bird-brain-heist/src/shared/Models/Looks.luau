@@ -20,6 +20,7 @@ local Theme = require(script.Parent.Parent.Theme)
 
 local rgb = Color3.fromRGB
 local C = Theme.Colors
+local WHITE = rgb(255, 255, 255)
 
 local Looks = {}
 
@@ -131,10 +132,10 @@ Looks.Turrets = {
 }
 
 Looks.Trails = {
-	FeatherStreak = { colors = { C.KeyCyan, C.White }, lifetime = 0.35, width = 0.8, light = 0.6 },
-	JetStream = { colors = { C.White, C.Smoke }, lifetime = 0.6, width = 1.0, light = 0, transparency = 0.1 },
-	Bubbles = { colors = { rgb(160, 230, 255), C.White }, lifetime = 0.35, width = 0.6, light = 0.3 },
-	CandyStripe = { colors = { rgb(255, 120, 180), C.White, rgb(255, 120, 180), C.White }, hard = true, lifetime = 0.45, width = 0.9, light = 0.3 },
+	FeatherStreak = { colors = { C.KeyCyan, WHITE }, lifetime = 0.35, width = 0.8, light = 0.6 },
+	JetStream = { colors = { WHITE, C.Smoke }, lifetime = 0.6, width = 1.0, light = 0, transparency = 0.1 },
+	Bubbles = { colors = { rgb(160, 230, 255), WHITE }, lifetime = 0.35, width = 0.6, light = 0.3 },
+	CandyStripe = { colors = { rgb(255, 120, 180), WHITE, rgb(255, 120, 180), WHITE }, hard = true, lifetime = 0.45, width = 0.9, light = 0.3 },
 	Lightning = { colors = { rgb(255, 250, 160), rgb(140, 200, 255) }, lifetime = 0.25, width = 0.6, light = 1 },
 	Rainbow = {
 		colors = { rgb(255, 96, 96), rgb(255, 170, 60), rgb(255, 230, 80), rgb(110, 220, 110), rgb(80, 170, 255), rgb(120, 110, 255), rgb(200, 110, 255) },
@@ -142,11 +143,11 @@ Looks.Trails = {
 		width = 1.0,
 		light = 0.5,
 	},
-	GoldenComet = { colors = { C.LoafGold, C.White }, lifetime = 0.55, width = 1.4, light = 0.8, sparkle = C.LoafGold },
+	GoldenComet = { colors = { C.LoafGold, WHITE }, lifetime = 0.55, width = 1.4, light = 0.8, sparkle = C.LoafGold },
 }
 
 Looks.Poofs = {
-	FeatherPoof = { colors = { C.PigeonSlate, C.White }, shape = "feather", count = 12 },
+	FeatherPoof = { colors = { C.PigeonSlate, WHITE }, shape = "feather", count = 12 },
 	Confetti = { colors = K.Party, shape = "chip", count = 16 },
 	PopcornPoof = { colors = { K.PopcornCream, K.PopcornCream, K.PopcornCream, K.Butter }, shape = "ball", count = 14 },
 	Fireworks = { colors = { rgb(255, 110, 200), rgb(120, 220, 255), rgb(255, 230, 120) }, shape = "spark", count = 12 },
@@ -160,7 +161,7 @@ Looks.Shells = {
 	Tomato = { color = K.TomatoRed },
 	PopcornBall = { color = K.PopcornCream },
 	Gumball = { color = K.Pastels[1] },
-	CreamPie = { color = C.White },
+	CreamPie = { color = WHITE },
 	RubberChicken = { color = K.ChickenYellow },
 	GlitterBomb = { color = rgb(255, 140, 200) },
 }
