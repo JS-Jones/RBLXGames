@@ -19,7 +19,7 @@ Config.Rounds = {
 	entry = "auto",
 	earlyEnd = "none",
 	lateJoin = true,
-	lateJoinUntil = 150,
+	lateJoinUntil = 150, -- later joins: Game onJoin sends them to spectate (QA-02)
 }
 
 Config.Lobby = {
@@ -42,6 +42,7 @@ Config.Match = {
 	Recap = 4,
 	NestSafeAfterGate = 1,
 	LateJoinMaxRound = 4,
+	JoinDraftMin = 3, -- s of Draft left: a joiner still gets this round's offer (QA-09)
 	TurretAfk = 15,
 	MaxErrors = 3,
 }
@@ -53,6 +54,8 @@ Config.Field = {
 	-- free-fly (lobby / waiting) bounds also cover the barn balcony behind the Start nest
 	FreeMin = Vector3.new(-130, 0, -290),
 	FreeMax = Vector3.new(130, 110, 400),
+	-- while a match runs, free (sitting-out) birds stay on the Hangar Deck side, never over the field (QA-02)
+	LobbyMin = Vector3.new(-130, 0, 290),
 	BoundsSlack = 25, -- outside the bounds + this = snap inside (always)
 	FallY = -10,
 	StartZ = 260,
@@ -99,9 +102,10 @@ Config.Dash = {
 	FovKick = 8,
 }
 
--- Guard (contract §4.4): a burst-tolerant distance budget, log-only in M1
+-- Guard (contract §4.4): a burst-tolerant distance budget (token bucket, 2 strikes)
 Config.Guard = {
-	Enforce = false,
+	Enforce = true, -- QA-06: snaps flagged movers back; flagged birds can't score a crossing
+	SuspectSecs = 3, -- a Guard flag this recent voids a Goal entry
 	Hz = 10,
 	Slack = 1.5,
 	CapSeconds = 2,

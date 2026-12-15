@@ -84,7 +84,8 @@ local function turretView(cam: Camera, dt: number)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, 1)
 	local pos = pivot + Vector3.new(0, Config.Turret.CamUp, 0) - flat * Config.Turret.CamBack
 	cam.CFrame = CFrame.lookAt(pos, pos + d)
-	local fov = if Aim.zoomed() then Config.Turret.ZoomFov else Config.Turret.Fov
+	local zf = workspace:GetAttribute("ZoomFov") -- Scope upgrade
+	local fov = if Aim.zoomed() then (if type(zf) == "number" then zf else Config.Turret.ZoomFov) else Config.Turret.Fov
 	cam.FieldOfView += (fov - cam.FieldOfView) * math.min(1, dt * 12)
 end
 

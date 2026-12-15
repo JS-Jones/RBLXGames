@@ -11,7 +11,9 @@
 	Pilot.dashing(): boolean         Pilot.root(): BasePart?
 	Pilot.dashState(): { charges, max, cooldown, nextAt }   the locally predicted charges (Buttons draws them)
 	Pilot.snap(pos?)                 reset the body after a server snap (GameEvent "snap")
-	Pilot.knock(dir)                 a shield-pop shove (GameEvent "knock")
+	Pilot.knock(dir, dist?)          a shove (GameEvent "knock": shield pop 8, Boing! / Wind Cannon `dist` studs)
+	Cards (B2): the mods come from Flight.live (HeadStart, FlockBoost, Jammer, SlowUntil, Sink, Hover, NetUntil);
+	EmpUntil refuses the local Dash; LockdownUntil turns the Goal into a push-out dome for flying birds.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,6 +119,12 @@ local function zoneFor(s: string): Flight.Zone?
 		then
 			return { kind = "pushOut", center = c, radius = r }
 		end
+		-- Lockdown: the Goal gate is shut, the dome pushes birds out
+		local lock = workspace:GetAttribute("LockdownUntil")
+		local g, gr = nest("Goal")
+		if g and root and type(lock) == "number" and workspace:GetServerTimeNow() < lock and ((root :: BasePart).Position - g).Magnitude < gr + 2 then
+			return { kind = "pushOut", center = g, radius = gr + 2 }
+		end
 		return nil
 	elseif s == "crossed" then
 		local c, r = nest("Goal")
@@ -127,6 +135,10 @@ end
 
 local function boundsFor(s: string): Flight.Bounds
 	if s == "free" then
+		local mp = workspace:GetAttribute("MatchPhase")
+		if type(mp) == "string" and mp ~= "" then
+			return { min = Config.Field.LobbyMin, max = Config.Field.FreeMax } -- no free birds over a live match
+		end
 		return { min = Config.Field.FreeMin, max = Config.Field.FreeMax }
 	end
 	return { min = Config.Field.Min, max = Config.Field.Max }
@@ -201,17 +213,21 @@ function Pilot.snap(_pos: Vector3?)
 	end
 end
 
-function Pilot.knock(dir: Vector3)
+function Pilot.knock(dir: Vector3, dist: number?)
 	local r = root
 	if r and typeof(dir) == "Vector3" and dir.Magnitude > 0 then
 		dashT = 0
-		r.AssemblyLinearVelocity += dir.Unit * Config.Hit.Knock * 6 -- ~8 studs over the ease-back
+		local d = if type(dist) == "number" and dist == dist then math.clamp(dist, 0, 60) else Config.Hit.Knock
+		r.AssemblyLinearVelocity += dir.Unit * math.min(d * 6, 260) -- ~d studs over the ease-back
 	end
 end
 
 local function tryDash(input: Flight.Input, m: Flight.Mods, s: string)
 	if not DASH_STATES[s] or workspace:GetAttribute("MatchPhase") == "Countdown" then
 		return
+	end
+	if workspace:GetServerTimeNow() < attrNum("EmpUntil", 0) then
+		return -- EMP Pulse: no Dash
 	end
 	local ok, s2 = Rules.dashUse(dash, workspace:GetServerTimeNow())
 	if not ok then
@@ -251,8 +267,12 @@ local function update(dt: number)
 	if not h.PlatformStand then
 		h.PlatformStand = true
 	end
-	local m = Flight.mods({ speedMult = attrNum("SpeedMult", 1), climbMult = attrNum("ClimbMult", 1) })
 	local pos = r.Position
+	local m = Flight.live(function(k: string): any
+		return player:GetAttribute(k)
+	end, function(k: string): any
+		return workspace:GetAttribute(k)
+	end, workspace:GetServerTimeNow(), pos)
 	local hit = workspace:Raycast(pos, Vector3.new(0, -F.GroundProbe, 0), rayParams)
 	local input: Flight.Input = { move = Input.move(), flap = Input.flapHeld(), flapPressed = Input.takeFlapPress() }
 	if Input.takeDash() then

@@ -1,6 +1,7 @@
 --!strict
 -- Gameplay-engineer balance sim (GDD §3 targets, reported, not gating): aimer turret vs route / even / straight
--- flocks over a few seeds. Prints wipe rate, mean rounds and turret hit rate; asserts only that every match ends.
+-- flocks over a few seeds (dt 0.1, the intercept aimer). Prints wipe rate, mean rounds and turret hit rate; asserts only
+-- that every match ends.
 local SSS = game:GetService("ServerScriptService")
 
 local Game = require(SSS.Server.Game) :: any

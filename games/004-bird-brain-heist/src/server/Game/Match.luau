@@ -161,11 +161,27 @@ function Match.join(h: any, late: boolean)
 	if not late then
 		return
 	end
+	-- QA-09: a join during a Draft with time left flies this round (offer now)
+	local now = Ctx.now()
+	if M.phase == "Draft" and endsAt - now >= MC.JoinDraftMin and M.round <= MC.LateJoinMaxRound then
+		table.insert(pigeons, h)
+		P().beginMatch(h)
+		Draft.join(h)
+		P().toNest(h, #pigeons)
+		Draft.openFor(h, M.round, endsAt)
+		publishCounts()
+		return
+	end
 	-- flies from the next Draft while that round is <= LateJoinMaxRound; watches until then (or for good)
-	if M.round + 1 <= MC.LateJoinMaxRound then
+	if M.round + 1 <= MC.LateJoinMaxRound and not table.find(pending, h) then
 		table.insert(pending, h)
 	end
 	P().toSpectate(h, "spectate")
+end
+
+-- is h part of the running match (pigeon, turret or waiting to fly)
+function Match.has(h: any): boolean
+	return M.active and not M.ended and (h == M.turret or table.find(pigeons, h) ~= nil or table.find(pending, h) ~= nil)
 end
 
 function Match.onPoof(_h: any, _cause: string)
@@ -224,6 +240,7 @@ function Match.leave(h: any)
 	if i then
 		table.remove(pending, i)
 	end
+	Draft.drop(h)
 	if h == M.turret then
 		Match.finish("turretLeft")
 		return

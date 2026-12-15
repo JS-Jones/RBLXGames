@@ -49,7 +49,7 @@ function Control.Start()
 				if kind == "snap" then
 					Pilot.snap(if type(data) == "table" then data.pos else nil)
 				elseif kind == "knock" and type(data) == "table" and typeof(data.dir) == "Vector3" then
-					Pilot.knock(data.dir)
+					Pilot.knock(data.dir, data.dist)
 				end
 			end)
 		end

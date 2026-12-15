@@ -124,6 +124,25 @@ local function stepPigeon(b: Bot, dt: number, now: number)
 	Actors.setBody(h, body)
 end
 
+-- the true intercept (closing speed, shell leaving the 17-stud barrel), on the horizontal velocity (QA-04)
+function Bots.intercept(pivot: Vector3, p: Vector3, v: Vector3, speed: number): Vector3
+	local barrel = Config.Turret.Barrel
+	local r = p - pivot
+	local a = v:Dot(v) - speed * speed
+	local b = 2 * r:Dot(v) - 2 * barrel * speed
+	local c = r:Dot(r) - barrel * barrel
+	if math.abs(a) < 1e-6 then
+		return r.Unit
+	end
+	local disc = math.max(0, b * b - 4 * a * c)
+	local t = (-b - math.sqrt(disc)) / (2 * a)
+	if t < 0 then
+		t = (-b + math.sqrt(disc)) / (2 * a)
+	end
+	t = math.max(0, t)
+	return (p + v * t - pivot).Unit
+end
+
 local function exposed(from: Vector3, to: Vector3): boolean
 	local hit = workspace:Raycast(from, to - from, Ctx.solidParams())
 	return hit == nil
@@ -157,11 +176,9 @@ local function stepAimer(b: Bot, now: number)
 	local aimDir = Vector3.new(math.sin(now * 0.7), -0.2, math.cos(now * 0.7)).Unit
 	if best then
 		local p = Actors.pos(best) :: Vector3
-		local v = Actors.vel(best)
+		local v3 = Actors.vel(best)
 		local speed = tonumber(workspace:GetAttribute("BallSpeed")) or Config.Shell.Speed
-		local t = (p - pivot).Magnitude / speed
-		local aimAt = p + v * t * rng:NextNumber(0.8, 1.1) -- an imperfect human lead
-		local dir = (aimAt - pivot).Unit
+		local dir = Bots.intercept(pivot, p, Vector3.new(v3.X, 0, v3.Z) * rng:NextNumber(0.9, 1.05), speed)
 		local noise = CFrame.Angles(math.rad(rng:NextNumber(-1.5, 1.5)), math.rad(rng:NextNumber(-1.5, 1.5)), 0)
 		aimDir = (noise:VectorToWorldSpace(dir)).Unit
 	end

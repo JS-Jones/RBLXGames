@@ -83,6 +83,11 @@ function Lobby.step()
 	local lobby = inLobby()
 	if lobby then
 		check()
+		if not Ctx.M.active then
+			for _, h in Kit.Handles.all() do
+				Lobby.lockLooks(h) -- equips (incl. pass / starter grants) show at once in the lobby
+			end
+		end
 	elseif wasLobby then
 		shortened = false
 		for _, h in Kit.Handles.all() do

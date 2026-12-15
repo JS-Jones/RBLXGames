@@ -11,7 +11,7 @@
 		fly(h, input, seconds, dt?)  state(h)  dash(h, dir)  guard(h, displacement, dt)  stats()  anchors()
 		startMatch(turret?)  skip()  match()  offer(h)  pick(h, id)  give(h, id, n?)  ability(h, id)  aim(h, dir, assist?)
 		fire(h, dir)  shoot(origin, dir, opts?)  hit(h)  poof(h, cause?)  turret()  seat()  bot(h, policy)
-		aimer(h)  simulateMatch(names, seed, opts?)  results(h)  phase()
+		aimer(h)  simulateMatch(names, seed, opts?)  results(h)  phase()  ready(h, on)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -35,6 +35,7 @@ local Turret = require(script.Turret)
 local Draft = require(script.Draft)
 local Match = require(script.Match)
 local Bots = require(script.Bots)
+local Lobby = require(script.Lobby)
 
 local Game = {}
 
@@ -45,6 +46,7 @@ Ctx.S.Turret = Turret
 Ctx.S.Draft = Draft
 Ctx.S.Match = Match
 Ctx.S.Bots = Bots
+Ctx.S.Lobby = Lobby
 
 local started = false
 local matchErrors = 0
@@ -130,7 +132,15 @@ end
 -- kit hooks ----------------------------------------------------------------------------------------------------
 local function onJoin(h: any)
 	Actors.ensure(h)
-	Pigeons.setup(h)
+	-- the kit's join() may already have run Rounds.enter -> Match.join (spectate / mid-Draft): keep that (QA-01)
+	if not Match.has(h) then
+		Pigeons.setup(h)
+		if Ctx.M.active and not Ctx.M.ended and h.attrs.KitQueued ~= false then
+			Match.join(h, true) -- QA-02: any join during a match watches (or flies from the next Draft)
+		end
+	end
+	Lobby.lockLooks(h)
+	Ctx.emit(h, "welcome", { first = Kit.Store.isNew(h) })
 end
 
 local function onLeave(h: any)
@@ -161,7 +171,13 @@ end
 
 local function onRoundStart(list: { any })
 	matchErrors = 0
+	for _, h in list do
+		Lobby.lockLooks(h) -- the bird you fly is locked at match start
+	end
 	Match.begin(list)
+	if Ctx.M.turret then
+		Lobby.lockTurret(Ctx.M.turret)
+	end
 end
 
 local function onEnter(h: any, late: boolean)
@@ -195,6 +211,9 @@ function Game.tick(dt: number)
 	end)
 	guarded("Guard", function()
 		Guard.step(dt)
+	end)
+	guarded("Lobby", function()
+		Lobby.step()
 	end)
 	local kp = workspace:GetAttribute("KitPhase")
 	if kp == "Lobby" or kp == "Countdown" then
@@ -237,6 +256,9 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	end
 	Guard.boxOf = function(h: any): (Vector3, Vector3)
 		if Pigeons.state(h) == "free" then
+			if Ctx.M.active then
+				return Config.Field.LobbyMin, Config.Field.FreeMax
+			end
 			return Config.Field.FreeMin, Config.Field.FreeMax
 		end
 		return Config.Field.Min, Config.Field.Max
@@ -249,9 +271,26 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 		onEnter = onEnter,
 		onRoundEnd = onRoundEnd,
 	}
-	local cfg = KitConfig.build(hooks, { won = function(h: any)
-		return Scoring.won(h)
-	end })
+	local cfg = KitConfig.build(hooks, {
+		won = function(h: any)
+			return Scoring.won(h)
+		end,
+		boost = function(h: any): number
+			return Kit.boost(h)
+		end,
+		onEquip = Lobby.onEquip,
+		breadRain = function(h: any): boolean
+			Kit.Events.queueFever(h.name, Config.Events.breadRainSecs)
+			pcall(Kit.Announce.all, "BreadRain", { name = h.name })
+			Ctx.emitAll("breadRain", { name = h.name, secs = Config.Events.breadRainSecs })
+			return true
+		end,
+		busy = function(h: any): boolean
+			-- never during the Draft or a Crossing the player is flying in (gdd §14)
+			local s = Pigeons.state(h)
+			return Ctx.M.active and (Ctx.M.phase == "Draft" or s == "fly" or s == "nest" or s == "turret")
+		end,
+	})
 	Kit.Net.on("Dash", function(h: any, dir: Vector3): any
 		return remoteResult(Pigeons.dash(h, dir))
 	end)
@@ -264,8 +303,11 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Kit.Net.on("TurretAbility", function(h: any, id: string): any
 		return remoteResult(Turret.ability(h, id))
 	end)
-	Kit.Net.on("PigeonAbility", function(h: any, id: string): any
-		return remoteResult(Pigeons.ability(h, id))
+	Kit.Net.on("PigeonAbility", function(h: any, id: string, dir: Vector3?): any
+		return remoteResult(Pigeons.ability(h, id, dir))
+	end)
+	Kit.Net.on("Ready", function(h: any, on: boolean): any
+		return remoteResult(Lobby.ready(h, on))
 	end)
 	Kit.Net.on("DraftPick", function(h: any, id: string): any
 		return remoteResult(Draft.pick(h, id))
@@ -282,6 +324,9 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 			end
 		end)
 		Assets.Start()
+		if Ctx.world then
+			Lobby.bindPad(Ctx.world :: Instance)
+		end
 		RunService.Heartbeat:Connect(Game.tick)
 	end
 	Turret.reset()
@@ -303,6 +348,7 @@ function T.boot(seed: number?)
 	Seat.reset()
 	Shells.clear()
 	Turret.reset()
+	Lobby.reset()
 	Bots.reset(seed)
 	Ctx.resetStats()
 	Ctx.rng = Random.new(seed or 3)
@@ -312,7 +358,7 @@ end
 function T.add(name: string, opts: { pos: Vector3? }?): any
 	local h = Kit.Test.addFake(name)
 	Actors.ensure(h)
-	if h.attrs.Role == nil then
+	if h.attrs.PigeonState == nil then
 		Pigeons.setup(h)
 	end
 	if opts and opts.pos then
@@ -447,11 +493,18 @@ function T.give(h: any, id: string, n: number?)
 	Draft.give(h, id, n)
 end
 
-function T.ability(h: any, id: string): (boolean, string?)
-	if id == "Barrage" then
+function T.ability(h: any, id: string, dir: Vector3?): (boolean, string?)
+	if table.find(Turret.ABILITIES, id) then
 		return viaRemote(h, "TurretAbility", id)
 	end
+	if dir then
+		return viaRemote(h, "PigeonAbility", id, dir)
+	end
 	return viaRemote(h, "PigeonAbility", id)
+end
+
+function T.ready(h: any, on: boolean): (boolean, string?)
+	return viaRemote(h, "Ready", on)
 end
 
 function T.aim(h: any, dir: Vector3, assist: boolean?): boolean
@@ -463,8 +516,10 @@ function T.fire(h: any, dir: Vector3): (boolean, string?)
 end
 
 function T.shoot(origin: Vector3, dir: Vector3, opts: { [string]: any }?): number
-	local o = opts or {}
-	return Shells.spawn(origin, dir, { speed = o.speed or Config.Shell.Speed, r = o.r or Config.Shell.Radius, splash = o.splash, volley = o.volley })
+	local o = table.clone(opts or {})
+	o.speed = o.speed or Config.Shell.Speed
+	o.r = o.r or Config.Shell.Radius
+	return Shells.spawn(origin, dir, o)
 end
 
 function T.hit(h: any): string?
@@ -520,7 +575,7 @@ function T.simulateMatch(names: { string }, seed: number, opts: { [string]: any 
 	end
 	local t0 = Ctx.now()
 	local ok = T.startMatch(turretH)
-	local dt = o.dt or 0.25
+	local dt = o.dt or 0.1 -- QA-05: dt 0.25 made perfect shots miss; sims run at 0.1
 	local maxS = o.maxSeconds or 700
 	local seconds = 0
 	local reason: string? = nil

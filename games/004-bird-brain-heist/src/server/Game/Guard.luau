@@ -36,6 +36,7 @@ type Rec = {
 	accDt: number,
 	skipUntil: number,
 	target: Vector3?,
+	flagAt: number?,
 }
 
 local Guard = {}
@@ -92,6 +93,18 @@ function Guard.teleported(h: any, pos: Vector3)
 	r.budget = Flight.guardSpeed(mods(h)) * G.CapSeconds
 end
 
+-- a server-caused shove (knock, Boing!, Wind Cannon): budget for it so the Guard never snaps it back
+function Guard.allow(h: any, dist: number)
+	local r = rec(h)
+	r.bonus += dist * G.Slack
+end
+
+-- flagged in the last few seconds: the Goal does not count (QA-06)
+function Guard.suspect(h: any, now: number): boolean
+	local r = recs[h.id]
+	return r ~= nil and now - (r.flagAt or -math.huge) < G.SuspectSecs
+end
+
 function Guard.snap(h: any, pos: Vector3, _why: string?)
 	Actors.setPos(h, pos)
 	Ctx.stats.snaps += 1
@@ -115,6 +128,7 @@ function Guard.feed(h: any, dist: number, dt: number): number
 		r.strikes += 1
 		if r.strikes >= G.Strikes then
 			Ctx.stats.guard += 1
+			r.flagAt = Ctx.now()
 			r.strikes = 0
 			r.budget = 0
 			if G.Enforce and r.good then

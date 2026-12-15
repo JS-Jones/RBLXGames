@@ -40,7 +40,7 @@ HudSlots.slots = {
 	{ name = "Ready", anchor = "BC", w = 260, h = 76, phone = { w = 128, h = 56 } },
 	-- bottom right: the ability row on top (BARRAGE overlays it for the turret), then DASH + FLAP (turret: ZOOM + FIRE)
 	{ name = "Abilities", anchor = "BR", w = 256, h = 80, group = "abil", phone = { w = 192, h = 60 } },
-	{ name = "StormBtn", anchor = "BR", w = 96, h = 96, group = "abil", phone = { w = 72, h = 72 } },
+	{ name = "StormBtn", anchor = "BR", w = 80, h = 80, group = "abil", phone = { w = 60, h = 60 } }, -- unused (BARRAGE is in the Abilities row); kept no bigger than Abilities
 	{ name = "DashBtn", anchor = "BR", w = 104, h = 104, group = "pDash", phone = { w = 80, h = 80 } },
 	{ name = "ZoomBtn", anchor = "BR", w = 88, h = 88, group = "tZoom", phone = { w = 68, h = 68 } },
 	{ name = "FireBtn", anchor = "BR", w = 128, h = 128, row = true, group = "tFire", phone = { w = 96, h = 96 } },

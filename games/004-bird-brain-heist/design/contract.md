@@ -9,7 +9,7 @@ Every number lives in `src/shared/Config.luau` (GDD §5-§9, §17 1:1), every st
 ### 1.1 Kit v2 (configured only in `src/server/Game/KitConfig.luau`, from Config; pattern `scripts/kitdemo`)
 | Kit | Use | M |
 |---|---|---|
-| `Rounds` | **1 kit round = 1 match.** `lobby 20, countdown 5, roundTime 900` (safety cap), `results 10, minPlayers 2, entry "auto", earlyEnd "none", lateJoin true, lateJoinUntil 150`. Every end goes through `Match.finish(reason)` → `Rounds.endNow(reason)`; reasons `survived`, `wipe`, `turretLeft`, `flockLeft`, `short`, `error` | M1 |
+| `Rounds` | **1 kit round = 1 match.** `lobby 30 (incl. countdown 5; ready-up skips to it, §3.1), countdown 5, roundTime 900` (safety cap), `results 10, minPlayers 2, entry "auto", earlyEnd "none", lateJoin true, lateJoinUntil 150`. Every end goes through `Match.finish(reason)` → `Rounds.endNow(reason)`; reasons `survived`, `wipe`, `turretLeft`, `flockLeft`, `short`, `error` | M1 |
 | `Lives` | **off** (1 hit = out; shields are game state) | - |
 | `Score` | score = Crumbs earned this match, only via `Scoring.award`; `leaderstats { "Coins", "Wins" }`, label Coins → "Crumbs" (K2); live board; top `DSP_TopScore_v1` | M1 |
 | `Currency` | `name "Crumbs", perPoint 1, minimum 0, winBonus 0, maxPerRound 1000`; `won` (K1) | M1 |
@@ -17,8 +17,9 @@ Every number lives in `src/shared/Config.luau` (GDD §5-§9, §17 1:1), every st
 | `NextGoal` | kit defaults ("Beat your best", "Play again"); M2 adds shop/daily | M1 |
 | `Net`, `RateLimit`, `Clock`, `Hooks`, `Announce` | every remote (§5); Announce "FINAL ROUND!", "FLOCK WIPED!", "THE TURRET FLED!" | M1 |
 | `Rarity` | `Rarity.roll` for card rarity slots (§8); odds come from `Cards.odds` | M1 |
-| `Shop` (K3), `Boards`, `Daily`, `Milestones`, `Social`, `Invites` | GDD §14 tables; fed by `Kit.count` from `Scoring` | M2 |
-| `Robux`, `Offers`, `Events` | §14 keys, **ids 0** until the owner says go; BreadRain = `Events.queueFever` | M2 |
+| `Shop` | §7.5: kinds bird/hat/trail/poof/turret/shell, `onEquip` = `Lobby.onEquip`, K6 pass items | B2 |
+| `Robux`, `Offers`, `Events` | §7.6; ids 0 until `create_products.py`; `events` = FEVER only (no rotation) | B2 |
+| `Boards`, `Daily`, `Milestones`, `Social`, `Invites` | GDD §14 tables; fed by `Kit.count` from `Scoring` | M2 |
 | `Collection`, `Prestige`, `Stations` | off | - |
 | UI | `HudLayout` (every always-on element is a slot), `RoundHud`, `Results`, `Leaderboard`, `Feedback`, `Feed` (M1); `Shop`, `Goals`, `Invite`, `Daily`, `BoardWall`, `Robux`, `Tags` (M2) | M1/M2 |
 | `Kit.World.Lobby` | the barn-balcony lobby at (0, 30, 350) facing -Z; `include.EntryPad = false` | M1 |
@@ -29,17 +30,14 @@ Every number lives in `src/shared/Config.luau` (GDD §5-§9, §17 1:1), every st
 |---|---|---|
 | K1 | `cfg.currency.won(h, reason, entry) -> boolean?` decides the Winner line, `d.wins` and `Kit.count wins`. **The default `nil` path must equal today's `rank == 1 and score > 0` exactly** (A1.8). `qualifies` optional in the payout ctx; `you.won` is additive in the Results payload. `won` runs in the payout loop BEFORE `onRoundEnd` (Server/init.luau ~283 vs ~329), so 004 clears match state only in `onRoundEnd` | `150_kit_fixes` |
 | K2 | `score.labels = { Coins = "Crumbs" }`: a key → label map; the IntValue is created with `Name = label` and `Handles.setStat` looks up the label (renaming alone would freeze the stat, Handles.luau:171). Plus leaderstat key `"Wins"` (from `d.wins`, refreshed at payout). 003's `{ "Coins", "Score" }` with no labels stays byte-identical | `150_kit_fixes` |
-| K3 | Shop `onEquip` fallthrough + `Shop.apply` for every kind (M2 only; not touched in 4A) | - |
+| K4 | `Rounds.shorten(s)`: cut the Lobby to `s` left (never longer; false outside the Lobby) | `150_kit_fixes` |
+| K5 | `currency.boost(h) -> number`: a `Boost` payout line AFTER `Cap` (nil = byte-identical) | `150_kit_fixes` |
+| K6 | Shop item `pass = key`: Robux-only (`buy` -> `"pass"`), owned via the Robux pass `items` | `150_kit_fixes` |
 Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 
-### 1.3 Earlier games and catalog (adapt by path)
-- **003** `src/server/Game/Assets.luau` (LoadAsset, 3 tries, `Status_<name>` attrs, fallback at once, swap on flip) →
-  `Game/Assets` for `MeshIds { Pigeon, Turret }` (loader = world-builder's `Shared/Models/Mesh`) · `Ctx.luau` + `KitConfig.luau` split · `Actors.luau` (position
-  abstraction real/fake + ring buffer) · `Bots.luau` (virtual bodies, seeded policies, `simulate*`) · `Blockout.luau`.
-- **002** (`studio/catalog/002-mega-ball-drop.md`) `client/App.luau` pcall-guarded Start · `World/Sky.luau` presets ·
-  `Models/Scenery.luau` trees (pines) · HudLayout slot usage. **001** `Models/Ghosts` primitive style (pigeon fallback).
-- **004 v1** (kept): `src/character` empty Animate/Health overrides, the StarterCharacter plan, Guard and pellet ideas
-  with A1 fixes. **New:** match phases, card system, snowball sim, Dash, Seat v3.
+### 1.3 Earlier games and catalog (adapted by path)
+003 `Game/Assets`, `Ctx` + `KitConfig` split, `Actors`, `Bots`; 002 `client/App` pcall Start, `World/Sky`, `Scenery`,
+HudLayout slots; 001 primitive style; 004 v1 `src/character` overrides, Guard ideas (A1 fixes).
 
 ## 2. File tree and owners (every file has exactly one owner)
 | Path | Owner | Purpose |
@@ -59,7 +57,8 @@ Verify: the **full** kitdemo suite, plus `check.sh` for 002, 003 and kitdemo.
 | `src/server/Game/Draft.luau` | gameplay-engineer | offers, picks, auto-pick, apply derived stats, Reveal (§7) |
 | `src/server/Game/Scoring.luau` | gameplay-engineer | every Crumb (§9), stats, `Kit.count`, match result |
 | `src/server/Game/Bots.luau` | gameplay-engineer | headless bots + sims (the World is always built; no grey box) |
-| `src/server/Game/Ghosts.luau`, `Hazards.luau`, `Practice.luau`, `Monetization.luau` | gameplay-engineer | M2 |
+| `src/server/Game/Lobby.luau` | gameplay-engineer | ready-up, locked looks (§3.1, §7.5) |
+| `src/server/Game/Ghosts.luau`, `Hazards.luau`, `Practice.luau` | gameplay-engineer | M2 |
 | `src/character/Animate.client.luau`, `Health.server.luau` | gameplay-engineer | empty overrides (exist) |
 | `src/shared/Config.luau`, `Rules.luau`, `Flight.luau`, `Cards.luau` | gameplay-engineer | numbers; PURE rules; PURE flight + Dash; PURE card data (§4, §7) |
 | `src/client/Main.client.luau` | gameplay-engineer | thin: pcall `Control.Start()`, then `View.Start()`, then `UI.Start()` |
@@ -93,8 +92,16 @@ Recap 4]** → kit Results 10. All deadlines are `Clock` times checked in `Match
   ends → Recap → `finish("wipe")`. `Rounds.timeLeft() <= 1` → `finish("survived")` if any pigeon alive, else `wipe`.
 - `Match.finish(reason)`: `Scoring.endLines(reason)` (finish +10, wipe +50, full flight +100, turretLeft +25), stats,
   then `Rounds.endNow(reason)`. Idempotent (a second call is ignored).
+- **Joins (QA-01/02/09):** a join during a Draft with >= 3 s left flies this round (offer at once); later joins
+  spectate (flying from the next Draft while round <= 4); never `free` over a live match (free box = `Field.LobbyMin`
+  .. `FreeMax`). A leaver's offer is dropped (`Draft.drop`) so "all picked" still ends the Draft early.
 - **Robustness:** `Game.tick` runs Actors → Guard → Match → Turret → Snowballs → Pigeons → Scoring flush, each in a
   pcall; an error counts `stats.errors`; 3 in one match → `finish("error")` (kit returns to lobby).
+
+### 3.1 Between matches (`Game/Lobby`, gdd §14)
+Results 10 → Lobby 30 (the last 5 = countdown). `Ready(on)` remote or touching `World.Lobby.ReadyPad` sets player
+attr `Ready` (READY also re-queues a sitter); workspace `ReadyCount` / `QueuedCount`. All queued (>= 2) ready →
+`Kit.Rounds.shorten(5)` + `allReady` event. Ready clears at match start; `Ready` mid-match → `"phase"`.
 
 ## 4. Pigeons, flight and DASH
 ### 4.1 Character (`Character`; client-owned physics, server-validated)
@@ -161,21 +168,23 @@ Player attr `PigeonState`: `free` (lobby / waiting, no threat) · `nest` (sealed
   grace). **Goal:** in Crossing, a `fly` root within r 22 + 2 of the Goal centre → `crossed` (§9 points, `CrossedRound`).
 - **Start safety:** pigeons inside the Start dome can't be hit and the dome stops snowballs until `NestSafeUntil`;
   after it, the client pushes out at 30 studs/s and the Start dome no longer blocks.
-- **Guard (A1.2), 10 Hz, real players only, LOG-ONLY in M1** (`Config.Guard.Enforce = false`): token bucket per
+- **Guard (A1.2), 10 Hz, real players only, ENFORCED** (`Config.Guard.Enforce = true`, QA-06; a flag in the last
+  `SuspectSecs` 3 s voids a Goal entry; server shoves add budget via `Guard.allow`): token bucket per
   player: `budget += guardSpeed(mods) x 1.5 x dt`, capped at 2 s of travel; spend the buffered displacement; a valid
   `Dash` adds `105 x speedMult x 0.35`. Violation = budget < 0 on **2 consecutive checks** → `stats.guard += 1`
   (+ snap only when Enforce). Every snap (Guard, seal, bounds, Recap teleport) = `PivotTo` + own `GameEvent snap {pos}`.
   After any server teleport, Guard skips until the root is within 10 of the target or 1.5 s passed. Outside `Bounds`
-  + 25 → snap inside (always). Enforce flips after one live session with 0 false flags.
+  + 25 → snap inside (always).
 
 ## 5. Remotes (Kit `Net`, created by the server in `ReplicatedStorage.Remotes`; inbound need a loaded player)
 | Name | Dir | Args | Rate | Server validation |
 |---|---|---|---|---|
 | `TurretAim` | C→S unreliable | `dir vec3`, `assist bool` | 20/s, burst 24 | sender is the turret; `|dir|` 0.98..1.02; writes `TurretYaw/TurretPitch` (≤ 15 Hz, quantized 0.5°); AFK compares values |
 | `TurretFire` | C→S event | `dir vec3` | 6/s, burst 6 | turret; `MatchPhase == "Crossing"`; `now >= TurretReadyAt - 0.05`; unit dir; not during Storm (storm fires itself) |
-| `TurretAbility` | C→S event | `id enum {"Barrage"}` | 2/s, burst 2 | turret owns it, uses left this round, Crossing |
+| `TurretAbility` | C→S event | `id enum {Barrage, EmpPulse, MegaShell, Lockdown}` | 2/s, burst 2 | turret owns it, uses left, Crossing |
 | `Dash` | C→S event | `dir vec3` (flat; zero = heading) | 4/s, burst 4 | pigeon in `free`/`fly`/`crossed` (never `nest`/Countdown); `Rules.dashUse` with 0.15 s tolerance; ok → charge spent, `DashAt` attr, Guard budget, `stats.dashes`; else logged |
-| `PigeonAbility` | C→S event | `id enum {"PoopBomb","Invisibility"}` (M2: Decoy, Smoke, MindSwap) | 3/s, burst 3 | `fly`, owns the card, uses left; Poop: within 120 of `Tower.Pivot` + LOS raycast vs `Solid` |
+| `PigeonAbility` | C→S event | `id enum {PoopBomb, Invisibility, ShowOff, Blink, MindSwap, DiscoPigeon, FlockShield}`, `dir vec3?` (Blink steer; default velocity) | 3/s, burst 3 | `fly`, Crossing, uses left; Poop: within 120 of `Tower.Pivot` + LOS vs `Solid` |
+| `Ready` | C→S event | `on bool` | 3/s, burst 4 | kit Lobby/Countdown only (§3.1) |
 | `DraftPick` | C→S event | `id` | 2/s, burst 3 | `MatchPhase == "Draft"`, id in this player's offer, not picked yet |
 | `Snowballs` | S→C out (reliable) | `spawns { {id, o, d, speed, r, t0} }`, `ends { {id, p, kind} }` | ≤ 1/Heartbeat, non-empty only | kind `pigeon` / `shield` / `wall` / `dome` / `expire` |
 | `GameEvent` | S→C out | `kind str, data table?` | - | §5.1 |
@@ -187,6 +196,10 @@ offer {ids}, stacks}`, `picked {id, auto}`, `points {n, key, pos?}`, `hint {id}`
 `closeCall`, `splatYou` · all: `phase {name, round, endsAt}`, `reveal {turret, flock}`, `recap {round, crossed, poofed}`,
 `poof {id, pos, cause}`, `pop {id, pos}`, `crossed {id, first}`, `poopDrop {id, from, t0, eta}`, `splat {by}`,
 `radar`, `sweep`, `finalRound`, `matchEnd {reason, side, mvp, turret {name, poofs, pops}}`.
+B2 own: `welcome {first}`, `knock {dir, dist?, kind?}` (boing/wind), `slowed`, `netted`, `emped {untilT}`, `dashRefund`,
+`nestEgg {n}`, `hotStreak`, `ricochet`, `equipNext` · all: `lucky`, `mirror`, `boing`, `bodyguard {id, saved}`,
+`dance`, `showOff {id, n}`, `blink {from, to}`, `mindSwap`, `disco`, `flockShield`, `net`, `bounty`, `emp`, `mega`,
+`lockdown {untilT}`, `allReady`, `breadRain {name, secs}`. Points keys beyond Config.Points: `showOff`, `bounty`.
 
 ## 6. Turret and paint shells (code identifiers keep `Snowballs`/`SnowballView`; players only ever see "shell")
 ### 6.1 Seat (`Seat`, pure core `Rules.pickTurret`)
@@ -265,6 +278,35 @@ Stacks live in server memory per match (`Draft.stacks[h]`). After every pick: `C
 ShieldsMax`, `PoopLeft = PoopMax`, `InvisLeft = 1 if owned`, `StormLeft = 1 if owned`. Every system reads only these
 derived values; no system knows card ids (except Draft and the ability remote enums).
 
+### 7.4 B2 cards (cards.md rev 4; numbers `Config.Cards.Pigeon/Turret`; `m = 2`; Later = `m = 3`, never offered)
+At most `MaxAbilities` 3 distinct ability cards per side (`Cards.eligible`). Hit order in `Pigeons.hit`: Mirror
+(splat 2 s, no damage) → Lucky (luck roll) → own shield → Bodyguard (nearest holder in reach pays a shield) →
+Second Chance → poof (+Bounty, Hot Streak). After a pop: Shield Breaker `SlowUntil`, Boing! `knock` toward the Goal.
+Flight (client + bots + Guard) = `Flight.live(attrs)`: SpeedMult x HeadStart (GateAt..+n s) x `FlockBoost` (server,
+5 Hz) x Jammer (flat r of the tower) x Slow; `Sink` (Glide Master), `Hover`, `NetUntil`; `EmpUntil` refuses Dash, a
+Dash tears a net. Abilities: per round (Poop, Invis, ShowOff, Blink, EMP, Mega, Barrage) refill at the Countdown; per
+match (MindSwap → `WobbleUntil` ±6° on every shot, Disco → `DiscoUntil` confetti shots, FlockShield +1 shield all,
+Lockdown → `LockdownUntil`: Goal doesn't count, client pushes out). Shells: `pierce`, `bounces` (Ricochet),
+`homing` (re-segment 0.15 s), `flak` (end kind `flak`), `wind`, `paint` (`PaintedUntil`), `net` (every 3rd volley),
+`confetti`, `mega`; a continuation spawn carries `from = oldId` (View swaps it, no end puff). Opening Salvo at the
+gate, Hot Streak on poofs, Nest Egg on first across. UI attrs: pigeon `Abilities` "Id,Id", `AbLeft_/AbMax_/AbUntil_<Id>`,
+`HeadStart, Sink, Hover, QuietWings, FlockUp, Luck, Mirror, DanceUntil, SlowUntil, NetUntil, EmpUntil, PaintedUntil`;
+turret player the same generic attrs; workspace `ZoomFov, WarnRadius, Tracers, JammerRadius, BountyId, BountyCrumbs,
+GateAt, SalvoLeft, MegaArmed, WobbleUntil, DiscoUntil, LockdownUntil`.
+
+### 7.5 Shops and looks (`Config.Shop`, Kit Shop; names `Content.Items`, tile colours `Models.Looks`)
+54 items, 6 kinds, starters CityPigeon/FeatherStreak/FeatherPoof/Sentry/PaintShell; pass items (K6) Phoenix,
+RoboPigeon, Peacock (ExoticFlock), VipBeret (VIP), ChromeSentry, GlitterBomb (GoldArsenal). Looks lock per match:
+player attrs `Bird, Hat, Trail, Poof` (relocked every lobby tick, at match start and after the match); workspace
+`TurretSkin, ShellSkin` at match start. `Character.dress` builds `Models.Pigeon.build({ skin = Bird, hat = Hat })`;
+`Models.Turret.reskin(model, skin)` if present. Mid-match equips wait (`equipNext`).
+
+### 7.6 Robux (`Config.Robux` keys = `store/products.json`, ids 0)
+Passes VIP (x1.25, VipBeret), DoubleCrumbs (x2), ExoticFlock, GoldArsenal; products CrumbsS/M/L (750/3,500/12,000),
+BreadRain (`Events.queueFever(name, 600)`, x2 server), RookieFlock (starter: 2,000 + Parrot + PilotCap + 30 min x2).
+Offers: starter 24 h, Daily Deal CrumbsM/L +50 %, can't-afford packs S/M/L, `busy` = Draft or flying/turret.
+Multipliers reach Crumbs through K5 (`currency.boost = Kit.boost`). Nothing touches cards, odds, shields or the seat.
+
 ## 8. World anchors (`World.Build()` → `workspace.World`, idempotent; world-builder; Blockout mirrors them)
 Field X -130..130, Z -290..290, ground Y 0, ceiling Y 110. **Start nest (0, 0, +260), Goal nest (0, 0, -260)**
 (style.md orientation; GDD §10 lists the signs the other way round: game-designer to sync §10).
@@ -279,7 +321,7 @@ Field X -130..130, Z -290..290, ground Y 0, ceiling Y 110. **Start nest (0, 0, +
 | `World.Tower.Cab` | Part (invisible) | sealed spot for the turret player's root | M1 |
 | `World.Tower.Turret` | Model | `MeshIds.Turret` nodes (assets/turret/out/pivots.json): `Base` static, `Ring` yaw, `Head` welded to Ring, `Radar` spins, `Mount` pitch, `Barrel` welded to Mount (recoil +Z); code parts `StatusLight` (Head), `SightLens` (Mount), `Muzzle` (Barrel tip); same names in the fallback; TurretView poses it | M1 |
 | `World.Spectate` | Part (invisible) | hidden spot for `out`/`spectate` roots | M1 |
-| `World.Lobby` (kit, (0, 30, 350)), `.Spawn`, `.PodiumAnchor`, `.Balcony` | kit | lobby free-fly starts here; NEXT TURRET board | M1 |
+| `World.Lobby` (kit, (0, 30, 350)), `.Spawn`, `.PodiumAnchor`, `.Balcony`, `.ReadyPad` (any depth) | kit | lobby free-fly; NEXT TURRET board; touch = READY | M1 |
 | `World.Hazards`, `World.Practice` | Folders | searchlight/wind/shuffle points; practice rings + dummy | M2 |
 GDD's "muzzle Y 36" syncs to the Pivot anchor (the anchor wins; tests read it). Models: names exact per style.md.
 
@@ -343,16 +385,10 @@ Name `DontShootThePigeons`; `src/shared` → `ReplicatedStorage.Shared`, `../../
 StarterPlayer `LoadCharacterAppearance false`, `CharacterJumpPower 0` (FLAP replaces jump; the phone check confirms
 the default Jump button is gone), `AutoJumpEnabled false`, `EnableMouseLockOption false`. MaxPlayers 20 (slot).
 
-## 12. Build B2 (rev 4: lobby + shops + Robux + B2 cards; M1 is done, Saved v17)
-1. **Kit (K4-K6, kitdemo `150_kit_fixes`):** K4 `Rounds.shorten(s)` (Lobby only, never lengthens: ready-up);
-   K5 `currency.boost(h) -> number` adds a `Boost` line after `Cap` (nil = byte-identical); K6 Shop item
-   `pass = key` (Robux-only: `buy` -> `"pass"`, granted by `Robux` pass `items`). Full kitdemo + 002 check stay green.
-2. **Lobby (§3.1):** results 10 -> lobby 30 (incl. countdown 5); `Ready` remote + `World.Lobby.ReadyPad`; all queued
-   (>= 2) ready -> `Rounds.shorten(5)`.
-3. **Shop + looks (§7.5):** `Config.Shop` (gdd §14), kinds bird/hat/trail/poof/turret/shell; looks lock at match start.
-4. **Robux (§7.6):** `Config.Robux` = products.json keys (ids 0), Offers, Bread Rain FEVER, VIP/2x via K5.
-5. **B2 cards (§7.4):** all 35 in `Cards` + server effects + `Flight.live` mods; tests `07_engineer_cards`,
-   `08_engineer_lobby_shop`. Later-tagged cards stay out (`m = 3`).
+## 12. Build B2 (rev 4; done 2026-12-15, Saved v21)
+Kit K4-K6 (kitdemo 98/98) → lobby (§3.1) → shop + looks (§7.5) → Robux (§7.6) → 35 B2 cards (§7.4) → QA round 1
+fixes (QA-01/02/04/05/06/09/10). Tests: `07_engineer_cards`, `13_engineer_lobby_shop`; sims at dt 0.1 with the
+intercept aimer (`Bots.intercept`). Next: Later cards (m = 3) after a B2 live check.
 
 ## 13. Notes and design issues
 - GDD §10 nest Z signs and "muzzle Y 36" vs style.md: the §8 anchors win (game-designer: sync §10 and sheet).

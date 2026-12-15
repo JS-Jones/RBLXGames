@@ -5,10 +5,11 @@
 	Draft.begin(flock)         a new match: clears stacks (small-flock free shields are added by Draft.join)
 	Draft.join(h)              a pigeon enters the match: stacks = Cards.startStacks(flock), derived applied
 	Draft.open(round, endsAt)  offers to every pigeon in the nest + the turret (own GameEvent draft)
+	Draft.openFor(h, round, endsAt)   one offer (joiners mid-Draft)   Draft.drop(h)   a leaver's offer
 	Draft.pick(h, id): (ok, why?)   the DraftPick remote path
 	Draft.allPicked(): boolean Draft.close()  auto-picks for non-pickers (picked { auto = true })
 	Draft.reveal(): { turret: string?, flock: { [id]: number } }   this round's picks
-	Draft.stacks(h): stacks    Draft.offer(h): { string }    Draft.give(h, id, n)    Draft.reset()
+	Draft.stacks(h): stacks    Draft.offer(h): { string }    Draft.give(h, id, n)  (n <= 0 drops it)    Draft.reset()
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -68,7 +69,10 @@ function Draft.offer(h: any): { string }
 end
 
 function Draft.give(h: any, id: string, n: number?)
-	local s = stacks[h.id] or {}
+	local s = table.clone(stacks[h.id] or {})
+	if n and n <= 0 then
+		s[id] = nil -- tests: drop the card
+	end
 	for _ = 1, n or 1 do
 		s = Cards.add(s, id)
 	end
@@ -88,17 +92,30 @@ function Draft.open(round: number, endsAt: number)
 		end
 	end
 	for _, h in list do
-		local side = sideOf(h)
-		local s = if side == "turret" then round - 1 else P.rec(h).crossings
-		local st = stacks[h.id] or {}
-		stacks[h.id] = st
-		local offer = Cards.offer(Ctx.rng, side, st, s, flock, Cards.offerSize(side, flock))
-		offers[h.id] = offer
-		if #offer == 0 then
-			picked[h.id] = true -- nothing left to offer: skip
-		end
-		Ctx.emit(h, "draft", { round = round, endsAt = endsAt, offer = offer, stacks = table.clone(st), side = side })
+		Draft.openFor(h, round, endsAt)
 	end
+end
+
+-- one player's offer for this round's Draft (also a joiner during the Draft: QA-09)
+function Draft.openFor(h: any, round: number, endsAt: number)
+	local P = Ctx.S.Pigeons
+	local side = sideOf(h)
+	local s = if side == "turret" then round - 1 else P.rec(h).crossings
+	local st = stacks[h.id] or {}
+	stacks[h.id] = st
+	local offer = Cards.offer(Ctx.rng, side, st, s, flock, Cards.offerSize(side, flock))
+	offers[h.id] = offer
+	picked[h.id] = nil
+	if #offer == 0 then
+		picked[h.id] = true -- nothing left to offer: skip
+	end
+	Ctx.emit(h, "draft", { round = round, endsAt = endsAt, offer = offer, stacks = table.clone(st), side = side })
+end
+
+-- a leaver's pending offer must not hold up the early Draft end (QA-10)
+function Draft.drop(h: any)
+	offers[h.id] = nil
+	picked[h.id] = nil
 end
 
 function Draft.pick(h: any, id: string): (boolean, string?)

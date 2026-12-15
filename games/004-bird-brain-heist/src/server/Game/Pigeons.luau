@@ -438,6 +438,7 @@ function Pigeons.push(h: any, dir: Vector3, dist: number, kind: string)
 		return
 	end
 	local u = flat.Unit
+	Guard.allow(h, dist)
 	Ctx.emit(h, "knock", { dir = u, dist = dist, kind = kind })
 	if h.fake then
 		local p = Actors.pos(h)
@@ -470,6 +471,7 @@ local function afterPop(h: any, pos: Vector3?, now: number)
 		Ctx.emitAll("boing", { id = h.id, pos = pos })
 	else
 		local away = if pos then Rules.flat(pos - Ctx.anchors.pivot) else Vector3.zero
+		Guard.allow(h, Config.Hit.Knock)
 		Ctx.emit(h, "knock", { dir = if away.Magnitude > 0.01 then away.Unit else Vector3.new(0, 0, -1) })
 	end
 end
@@ -825,7 +827,7 @@ function Pigeons.step(now: number)
 			Pigeons.poof(h, "fall")
 		elseif s == "fly" and crossing then
 			local locked = now < (tonumber(workspace:GetAttribute("LockdownUntil")) or 0)
-			if not locked and (pos - A.goalCenter).Magnitude <= A.nestRadius + 2 then
+			if not locked and (pos - A.goalCenter).Magnitude <= A.nestRadius + 2 and not Guard.suspect(h, now) then
 				Pigeons.setState(h, "crossed")
 				local M = Ctx.S.Match
 				if M then

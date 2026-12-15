@@ -248,6 +248,7 @@ end)
 
 test("late join: before round 4 flies from the next Draft", function()
 	local a, b = two(23)
+	expect(runUntil("Crossing"), "crossing") -- a join in the Draft flies this round (QA-09: tests/13)
 	local late = T.add("Late")
 	Kit.Rounds.enter(late) -- what the kit does for a real late joiner
 	expect(late.attrs.PigeonState == "spectate", "spectating " .. tostring(late.attrs.PigeonState))

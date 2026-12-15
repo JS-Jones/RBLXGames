@@ -319,6 +319,7 @@ Content.Pops = {
 	PoopNoSight = "CAN'T SEE THE TURRET!",
 	FullFlight = "FULL FLIGHT! +%d",
 	Finished = "FINISHED! +%d", -- %d = crumbs, everyone at match end
+	TurretFled = "TURRET FLED! +%d", -- %d = crumbs (turretFled bonus, living pigeons)
 	ShieldPop = "SHIELD POPPED!",
 	ShieldsLeft = "SHIELDS: %d", -- %d = shields left this round
 	Poofed = "POOF!",
@@ -506,6 +507,9 @@ Content.Signs = {
 	ReadyPad = "READY PAD\nStand here to ready up",
 	Vip = "VIP PIGEON",
 	DoubleCrumbs = "2x CRUMBS",
+	HangarDeck = "HANGAR DECK\nPigeons welcome.\nTurrets tolerated.",
+	Invite = "BRING A BIRD!",
+	InviteSub = "More pigeons = more targets\n...we mean FRIENDS!",
 }
 
 -- ProximityPrompt texts. (M2)

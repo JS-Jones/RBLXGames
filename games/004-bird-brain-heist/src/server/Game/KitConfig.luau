@@ -22,7 +22,7 @@ function KitConfig.remotes(): { [string]: any }
 		Dash = { kind = "event", args = { "vec3" }, perSec = 4, burst = 4 },
 		PigeonAbility = {
 			kind = "event",
-			args = { { t = "enum", values = { "PoopBomb", "Invisibility", "ShowOff", "Blink", "MindSwap", "DiscoPigeon", "FlockShield" } }, "vec3?" },
+			args = { { t = "enum", values = { "PoopBomb", "Invisibility", "ShowOff", "Blink", "MindSwap", "DiscoPigeon", "FlockShield" } }, { t = "vec3", optional = true } }, -- Blink steer dir
 			perSec = 3,
 			burst = 3,
 		},
