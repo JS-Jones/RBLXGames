@@ -95,3 +95,8 @@ never a short-window speed snap. Order the core build so the untestable-headless
 
 ## #2 v3 contract (2026-12-14): no separate advisor review
 The v3 contract keeps the architecture advisor #1 reviewed (flight, Guard, shots, kit fixes) and only swaps the rules layer. Producer skipped a 2nd plan review to reach a flyable build fast; the advisor reviews at the M1 gate.
+
+## #3 M1 gate (2026-12-15, Saved v28): FAIL (close)
+The loop is sound and has no softlocks. Not playtest-ready: the balance sim is untrustworthy and the phone tap-to-shoot can't hit. Full list in reviews/m1-gate.md.
+Must-fix: (1) Bots.step order: pigeons first, then the turret; per-bot shell-id dodge (hash order made aim stale and skipped dodges); (2) QA-05 relative-motion hit test; (3) touch tap-to-shoot auto-leads via a shared Rules.intercept; (4) advance the shell by the turret's lag + `near` telemetry; (5) 16 paired seeds per cell, a P(poof | alive) metric, bots pick usable cards; (6) DESIGN: catch-up (shields + 4-card offer) keyed to the ALIVE count at each Draft, not the starting flock. That fixes the inverted flock-size shape. (7) Restate the straight-bot metric; (8) pcall Aim RenderStepped.
+Lessons: Never iterate actor tables keyed by negative fake ids when order matters (aimer vs movers). Wipe % is set by the survivors' endgame, so catch-up must key on alive count.
