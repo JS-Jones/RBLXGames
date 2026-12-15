@@ -164,7 +164,7 @@ Config.Cards = {
 	Offer = 3,
 	LoneOffer = 4, -- pigeon offer size while exactly 1 pigeon is alive (survivor catch-up)
 	-- survivor catch-up (decisions.md 2026-12-15): free per-round shields by the ALIVE count at each Draft (5+ = 0)
-	CatchUpShields = { [1] = 1 }, -- Balance v3 (alive 2+ = 0)
+	CatchUpShields = { [1] = 1, [2] = 1 }, -- Balance v3.1 (Producer): alive 1-2 get +1; 3+ = 0
 	Pigeon = {
 		SpeedStep = 0.12,
 		ShieldStep = 1,
