@@ -1,0 +1,175 @@
+--!strict
+--[[
+	World/Board: the cliff board's pegs, kickers and bins (owner: world-builder; contract §2.3, §7).
+
+	BoardWorld.build(root): Model            Models.Board.build + every peg slot of all 16 rows (contract grid:
+	        odd rows 11 pegs x -50..50, even rows 10 pegs x -45..45, id = row * 100 + col) as plain Pegs, rows > 3
+	        hidden; default side kickers on even rows; bins 3 (x1 x2 x1).
+	BoardWorld.setBoard(board, layout?, rows) the layout (Shared/Layout.build) decides each slot's element and the
+	        kickers: layout.slots | layout.pegs = { { id, x, y, row?, el | kind, ax, ay, bx, by, dir?, exit? } },
+	        layout.kickers = { { id, ax, ay, bx, by, r, row? } }. A slot whose element changed is rebuilt in place;
+	        rows <= `rows` are shown, the rest hidden (Transparency 1; parts stay, one per slot).
+	BoardWorld.setBins(board, n, values, boost)   rebuilds Board.Bins and Board.BinLabels
+]]
+
+local RS = game:GetService("ReplicatedStorage")
+local Shared = RS:WaitForChild("Shared")
+local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
+local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
+
+local BoardWorld = {}
+
+local function defaultSlots(): { any }
+	local out = {}
+	for k = 1, Anchors.Board.Rows do
+		local y = Anchors.rowY(k)
+		local odd = k % 2 == 1
+		local n = if odd then 11 else 10
+		for col = 1, n do
+			local x = if odd then -50 + (col - 1) * 10 else -45 + (col - 1) * 10
+			table.insert(out, { id = k * 100 + col, x = x, y = y, row = k, el = "Peg" })
+		end
+	end
+	return out
+end
+
+local function defaultKickers(): { any }
+	local out = {}
+	for k = 2, Anchors.Board.Rows, 2 do
+		local y = Anchors.rowY(k)
+		table.insert(out, { id = 9000 + 2 * k - 1, ax = -59.4, ay = y + 3, bx = -52, by = y - 1, r = 0.6, row = k })
+		table.insert(out, { id = 9000 + 2 * k, ax = 59.4, ay = y + 3, bx = 52, by = y - 1, r = 0.6, row = k })
+	end
+	return out
+end
+
+local function rowOfY(y: number): number
+	local k = math.floor((Anchors.Board.Row1Y - y) / Anchors.Board.RowStep + 0.5) + 1
+	return math.clamp(k, 1, Anchors.Board.Rows)
+end
+
+local function remember(part: BasePart)
+	for _, p in part:GetDescendants() do
+		if p:IsA("BasePart") then
+			p:SetAttribute("T0", p.Transparency)
+		end
+	end
+	part:SetAttribute("T0", part.Transparency)
+end
+
+local function show(part: BasePart, on: boolean)
+	local list: { Instance } = part:GetDescendants()
+	table.insert(list, part)
+	for _, p in list do
+		if p:IsA("BasePart") then
+			local t0 = p:GetAttribute("T0")
+			p.Transparency = if on then (if type(t0) == "number" then t0 else 0) else 1
+		elseif p:IsA("Light") or p:IsA("ParticleEmitter") or p:IsA("Sparkles") then
+			(p :: any).Enabled = on
+		end
+	end
+	part:SetAttribute("Shown", on)
+end
+
+local function buildPeg(pegs: Instance, slot: any): BasePart
+	local el = slot.el or slot.kind or slot.element or "Peg"
+	local part = Models.Board.peg(el, slot, pegs)
+	part.Anchored = true
+	for _, d in part:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	remember(part)
+	return part
+end
+
+local function buildKickers(board: Model, list: { any })
+	local folder = board:FindFirstChild("Kickers") :: Model
+	folder:ClearAllChildren()
+	for _, k in list do
+		local part = Models.Board.kicker(k, folder)
+		part:SetAttribute("Row", k.row or rowOfY(math.max(k.ay, k.by)))
+		remember(part)
+	end
+end
+
+function BoardWorld.build(root: Instance): Model
+	local board = Models.Board.build({ anchored = true })
+	local pegs = board:FindFirstChild("Pegs") :: Model
+	for _, slot in defaultSlots() do
+		buildPeg(pegs, slot)
+	end
+	buildKickers(board, defaultKickers())
+	board.Parent = root
+	BoardWorld.setBoard(board, nil, 3)
+	BoardWorld.setBins(board, 3, { 1, 2, 1 }, 1)
+	return board
+end
+
+function BoardWorld.setBoard(board: Model, layout: any, rows: number)
+	local pegs = board:FindFirstChild("Pegs") :: Model
+	local slots = if type(layout) == "table" then (layout.slots or layout.pegs or layout.Slots) else nil
+	local exits = board:FindFirstChild("PortalExits")
+	if type(slots) == "table" then
+		if exits then
+			exits:ClearAllChildren()
+		end
+		for _, slot in slots do
+			if type(slot) == "table" and slot.id ~= nil then
+				local el = slot.el or slot.kind or slot.element or "Peg"
+				local name = "Peg_" .. tostring(slot.id)
+				local old = pegs:FindFirstChild(name)
+				if not old or old:GetAttribute("Element") ~= el then
+					if old then
+						old:Destroy()
+					end
+					buildPeg(pegs, slot)
+				end
+				if type(slot.exit) == "table" then
+					if not exits then
+						local f = Instance.new("Model")
+						f.Name = "PortalExits"
+						f.Parent = board
+						exits = f
+					end
+					local e = Models.Elements.buildPortalExit(exits :: Instance, slot)
+					e:SetAttribute("Row", slot.row or rowOfY(slot.exit.y))
+					remember(e)
+				end
+			end
+		end
+	end
+	if type(layout) == "table" and type(layout.kickers or layout.Kickers) == "table" then
+		buildKickers(board, layout.kickers or layout.Kickers)
+	end
+	for _, folderName in { "Pegs", "Kickers", "PortalExits" } do
+		local f = board:FindFirstChild(folderName)
+		if f then
+			for _, p in f:GetChildren() do
+				if p:IsA("BasePart") then
+					local row = p:GetAttribute("Row")
+					show(p, type(row) == "number" and row <= rows)
+				end
+			end
+		end
+	end
+	board:SetAttribute("Rows", rows)
+end
+
+function BoardWorld.setBins(board: Model, n: number, values: { number }, boost: number?)
+	for _, name in { "Bins", "BinLabels" } do
+		local old = board:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local bins = Models.Bins.build(n, values, boost, { anchored = true })
+	bins.Parent = board
+	local labels = Models.Bins.labels(n, values, boost, { anchored = true })
+	labels.Parent = board
+	board:SetAttribute("Bins", n)
+	board:SetAttribute("BinBoost", boost or 1)
+end
+
+return BoardWorld
