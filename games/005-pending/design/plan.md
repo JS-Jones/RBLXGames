@@ -1,118 +1,115 @@
-# Game 005 plan: Cliff Drop Tycoon (for the owner to approve)
+# Game 005 plan: Rock Tycoon (version 2, your redesign; for you to approve)
 
-**Your idea, built on game 002.** You live on a ledge at the top of a mountain, and the cliff below you is your own
-ball-drop board. It starts almost empty, and you build it with step-on buttons all the way down to the valley.
-**Single player (your note, 2026-12-17):** one player per server, so the whole mountain is yours.
-Idea rating: **8/10** (popularity 8, addictiveness 8, originality 8; the first try scored 7, so we reworked it).
+**Your design is the core.** This plan spells it out and fills in the numbers. A single-player tycoon: you live on the
+edge of a mountain, mine rocks, smelt them into balls, and drop the balls down your own cliff board into the bins at
+the bottom. The goal is **$1 trillion in about 2 hours**, then **Rebirth**. It's meant to be challenging.
 
 ## 1. The pitch
-- **Name:** Cliff Drop Tycoon
-- **One-liner:** "Mine rocks to make balls, pour them down your own mountain, then jump in and RIDE your pour into the jackpot."
-- **The fantasy:** you own a whole mountain and its mountain-sized ball drop. Every button makes your next drop visibly bigger and deeper,
-  and you can dive in with your own balls. That last part is something no other tycoon has.
-- **Look:** a chunky low-poly mountain, snow at the top and gold in the valley. Each board is a white marble slab
-  with gold pegs and gold-trimmed bins. Simple and readable, slightly muted (your 002 note on brightness).
+- **Name:** Rock Tycoon
+- **One-liner:** "Mine rocks, smelt them into balls, and drop them down your mountain to make a trillion."
+- **The fantasy:** you turn a bare cliff edge into a roaring ball factory and a giant peg board, one button at a time.
+- **Look:** a chunky low-poly mountain edge. The board is the cliff face itself, with gold pegs and big multiplier bins
+  far below. Simple, readable, slightly muted.
+- **One player per server:** the whole edge is yours. Global leaderboards rank you against everyone.
 
-## 2. The core loops
-- **30 seconds:** whack a glowing rock (3 hits, with a 15% CRIT for double ore). The ore stacks on your head (002's
-  two-arm carry) and auto-drops into the Forge 8 studs away. Balls stream out in under 3 s. Step on **DROP**: the
-  camera falls with the balls, every peg flashes, and the bins slam with Gold. Then step on the next button.
-- **5 minutes:** buy pegs, then a new peg type, then bin multipliers, then **Extend Down**. The bin row plunges one
-  zone lower, so the next drop falls further and pays more. Ride a pour into the ×5 centre bin. Crack a Mother Lode when it lands.
-- **Session:** push through the 6 zones (Snowcap → Pine Ridge → Waterfall → Crystal Cave → Magma Roots → Gold Valley).
-  The Gold Valley Vault is visible from the first second, and reaching it unlocks **Avalanche** (prestige).
-- **Drops stay 6-8 s at any depth.** Balls speed through zones you've already cleared, and pours can overlap.
+## 2. The first 2 minutes (exactly your opening)
+1. You spawn next to the **Ball Platform**, which holds **3 balls**. An arrow (002's first-time guide) points at it.
+2. Pick up the balls (002's overhead carry), walk to the **Drop Point** on the cliff edge, and drop them.
+3. The camera follows them down a few basic pegs **all the way to the bottom**. The bins pay out (about $30).
+4. The first step-on buttons light up: **Pickaxe → Tank → Furnace**. Buying the Furnace builds the long **conveyor**
+   from the furnace to the Ball Platform.
+5. Mine the small **rock vein** at the edge with the pickaxe. It breaks into **3 rocks**. Your backpack holds 3 at the start.
+6. Put the rocks in the **Tank**. It feeds them **one at a time** into the **Furnace**, and each rock comes out as a ball
+   that rides the conveyor to the Platform. Carry the balls to the cliff, drop them, and buy the next button.
 
-## 3. The ball-supply loop (the "scavenge balls" part)
-- **Recommended: mine → Forge.** There are 4 rocks on your plot and they respawn fast. Ore tiers glow so you can read
-  them from range: Stone, Iron, Gold, Crystal (deeper zones unlock better rocks). A rare **Geode** (hand-mining only)
-  cracks into a special ball (Rainbow, Splitter or Magnet) for your Marble Collection.
-- **Automation, tycoon style, all bought with buttons:** Auto-Drill on a rock → conveyor to the Forge → Forge Speed
-  and Balls-per-Ore → Auto-Pour. Late on, the plot runs while you're AFK, but hand-mining still gets the CRITs and Geodes.
-- **Alternatives we considered:**
-  - **A volcano that rains rocks on everyone:** luck-based, with dead time and stealing.
-  - **Digging the board out block by block:** too many parts, and it becomes a chore.
-  - Mining wins because the first balls fall within about 10 s, so it never feels like a chore.
+## 3. The core loops
+- **30 seconds:** mine a vein, fill the backpack, empty it into the tank, then the balls roll to the platform. Carry them
+  to the edge, drop, and watch them bounce down to the bins.
+- **5 minutes:** buy the next button, either a conveyor multiplier, a board upgrade or a factory upgrade. Every button
+  makes the next drop visibly bigger.
+- **Session (about 2 hours):** unlock new mining areas, build the board up to its full size, and push the money from $30
+  to **$1T**, then **Rebirth**.
 
-## 4. The unlock tree (button order; all buttons are on your summit plot, and a path of pads grows as you buy)
-| Zone | Buttons, in order (about 6-8 per zone) | New in this zone |
+## 4. How money is made (the value chain)
+**Ball value** = rock type base × conveyor multipliers × (1 + value per peg hit) × the bin it lands in × rebirth bonus.
+- **Rock type** depends on the area: Stone, Iron, Gold, Crystal, Magma, Diamond. Each tier makes a ball worth far more,
+  and the balls look different (a stone ball, an iron ball and so on), so you can see the upgrade.
+- **Conveyor multipliers:** gates bought along the belt (×1.5, ×2, ×3, and so on). Each ball lights up as it passes through.
+- **The board:** more pegs, rows and peg types (bumpers, spinners, splitters, portals) mean more hits and more value per drop.
+- **The bins, always at the bottom:** upgrades raise each bin's multiplier and **split bins into more**, from 3 wide
+  bins at the start to 15+ narrow ones with a big centre jackpot. Values are shown on the bins (002).
+
+## 5. The button order (tycoon pads, bought one at a time)
+| Stage | Unlocks (in order, about 6-10 pads each) | Rough target |
 |---|---|---|
-| 1. Snowcap | Pegs row 1 → Pegs row 2 → Bins ×2 → +1 ball/ore → Rock #5 → **Extend Down** | the RIDE pad (about 0:45) |
-| 2. Pine Ridge | Bumpers → Auto-Drill I → Bins ×3 → Pegs rows → Iron rocks → **Extend Down** | bumpers, the first automation |
-| 3. Waterfall | Spinners → Conveyor → Forge Speed → Jackpot bin ×25 → **Extend Down** | spinners, the hidden cave (M2) |
-| 4. Crystal Cave | Splitters → Crystal rocks → Auto-Pour → Bins ×5 → **Extend Down** | splitters, the AFK loop complete |
-| 5. Magma Roots | Portals → Auto-Drill II → Jackpot ×50 → Bins ×8 → **Extend Down** | portals |
-| 6. Gold Valley | Moving gem rings (002's doubling rings) → Jackpot ×100 → the Vault → **AVALANCHE** | prestige |
-Each zone also has a one-time **zone chest** on its ledge.
+| 1. The Edge | Pickaxe, Tank, Furnace (+ conveyor), Backpack 5, peg row, Bin ×2, Conveyor ×1.5 | $1K at about 5 min |
+| 2. Quarry Ledge (new area) | more veins + Iron, Pickaxe II, Tank size, bumpers, bin split (5 bins), Conveyor ×2 | $1M at about 30 min |
+| 3. Crystal Cave | Gold and Crystal veins, Furnace speed, spinners, Backpack 10, bin split (9 bins), Conveyor ×3 | $1B at about 70 min |
+| 4. Magma Vent | Magma veins, Pickaxe III, splitters, portals, jackpot bin, Conveyor ×5 | $10B at about 95 min |
+| 5. Diamond Core | Diamond veins, final pads (max pegs, 15+ bins), the **REBIRTH** pad | **$1T at about 2 h** |
 
-## 5. Progression and prestige
-- **Pacing targets (002 lesson: a fast early game):** first Extend Down at about 1 min, zone 3 at about 10 min, Gold Valley
-  at about 60-90 min. We measure it with a test bot, as in 002.
-- **Avalanche:** every peg shakes loose and tumbles down the mountain while the server watches. You restart at the top
-  with a permanent ×multiplier, and you keep your Collection, skins and a new banner tier.
-- **Also from the Kit:** Goals/Milestones board, 7-day Daily streak, the Marble Collection book, and a Shop (ball skins,
-  rider trails, pickaxe skins).
+**Why it's challenging:**
+- Veins are **limited** per area and regrow slowly, so you have to choose between upgrading the pickaxe, opening a new
+  area or upgrading the board.
+- Backpack space is limited, and prices climb steeply.
+- The 2-hour target is measured with a test bot (as in 002), with checkpoints at $1K, $1M, $1B and $1T.
 
-## 6. Single player (was "Multiplayer")
-- **One player per server:** the whole mountain is yours. With no part budget to share, the mountain and the board can
-  be bigger and more detailed.
-- **Solo events every few minutes (Kit Events, run per player):** Mother Lode (a giant rock crashes onto your summit,
-  mine it for a big ore haul), Gold Rush (all ore turns Gold) and Meteor Shower (bonus ore rains on your plot). Your own
-  peg hits fill a Hype Meter that triggers FEVER.
-- **Competition without other players:** global leaderboards across all servers (weekly Deepest Drop, all-time Best
-  Pour, Avalanches), shown on a big board on your plot, with your rank.
-- **Removed:** neighbours' boards, co-op events, server toasts, Invite Friends. The trade-off: Roblox's discovery favours
-  games friends play together, so we lean harder on the solo hooks (Ride the Drop, jackpots, Geodes, global boards).
+## 6. Rebirth
+At $1T, step on REBIRTH. Your money, buttons and areas reset. You keep a **permanent cash multiplier** (for example ×2
+per rebirth) and a rebirth badge, plus your cosmetics. The next goal is shown (Rebirth 2 costs more).
+This uses Kit Prestige.
 
-## 7. Monetization (002's honest setup, already in Kit v2)
+## 7. Single-player extras (all from the Kit)
+- **Goals:** a Goals / milestones board.
+- **Daily:** a 7-day Daily streak.
+- **Solo events every few minutes:** Rock Rush (veins regrow instantly), Double Smelt and Gold Hour.
+- **Global leaderboards:** Total Money, Rebirths and Best Drop, shown on a board at your plot, with your rank.
+
+## 8. Monetization (002's honest setup, already in Kit v2)
 - **Passes:**
-  - ×2 Gold
-  - ×2 Balls per ore
-  - Auto-Pour early
+  - ×2 Money
+  - Bigger Backpack
+  - Faster Furnace
+  - Golden Pickaxe
   - VIP
-  - Golden Pickaxe (more CRITs)
-  - Unlock All Zones (like 002's All Floors)
-- **Products:** Gold packs, and an instant "Super Ore" crate (fixed contents, not a random paid reward).
-- **Pass ideas that suit a solo game:** Faster Forge, Extra Rock slots and a Lucky Geode pass (shown odds).
-- **How we sell:** a Starter Bundle, a Daily Deal, purchase signs on the plot, and your guardrailed can't-afford →
-  smallest-pack prompt (only on a click, at most every 60 s, never in the first 2 min).
+  - Auto-Carry (balls go straight from the platform to the drop)
+- **Products:** Money packs and an instant vein refill.
+- **How we sell:** a Starter Bundle, a Daily Deal, purchase signs, and the guardrailed can't-afford prompt.
 - **Products get created only with your go-ahead.** Until then they show "Soon".
 
-## 8. What's reused, and what's new
+## 9. What's reused, and what's new
 - **Forked from game 002:**
-  - the deterministic ball sim (every peg collides)
-  - the peg and element types (bumper, spinner, splitter, portal), the rings and the sliding jackpot cup
-  - the pour, the fall camera, the tally and the slam, and the sounds where they fit
-  - the two-arm carry
-  - the monetization client, the HUD layout (no overlaps on any device) and the first-time arrow guide
-- **From Kit v2:** Robux, Offers, Prestige, Milestones, Events/FEVER, Boards, Daily, Shop, Collection, HUD
-  layout, tooltips and booths.
+  - the ball sim (every peg collides) and the peg types
+  - the bins with their values shown, and the jackpot bin
+  - the overhead ball carry, the pour and the fall camera
+  - the hit sounds, the tally and the slam
+  - the first-time arrow guide, the monetization client and the HUD layout (no overlaps on any device)
+- **From Kit v2:** Prestige (Rebirth), Robux, Offers, Milestones, Events, Boards, Daily, Shop, tooltips and booths.
 - **New:**
-  - one personal board on your own mountain, instead of one shared tower
-  - the tycoon buttons
-  - mining, the Forge, drills and conveyors
-  - Extend Down
-  - Ride the Drop and the Cliff Lift
-  - the mountain world
-  - Avalanche's tumble effect
+  - the tycoon pads and their build-in animation
+  - mining veins, the backpack, the tank, the furnace and the conveyor with multiplier gates
+  - mining areas that unlock
+  - bin upgrades and splitting
+  - the mountain edge world
 
-## 9. Build milestones
-- **M1 (core, then your playtest at Gate C):** your plot on the cliff, mining → Forge → DROP, the first two zones of
-  buttons, Extend Down, the bins, one jackpot bin, and a lean **Ride the Drop**. Ride the Drop is the hook, so you should
-  play it early. If it fights us twice, you get the playtest without it and we tell you.
+## 10. Build milestones
+- **M1 (core, for your playtest):** the opening exactly as in section 2, Stages 1-2 (veins, backpack, tank → furnace →
+  conveyor → platform, multiplier gates, board and bin upgrades, the Quarry area), money saving, and the drop feel.
 - **M2 (full build):**
-  - all 6 zones and peg types
-  - drills, conveyors and Auto-Pour
-  - Avalanche
-  - solo events, global leaderboards, Shop, Collection and monetization
-  - the hidden cave, music and sounds, polish, and the store page, then publish Public on slot 3
+  - Stages 3-5 and Rebirth, with the 2-hour pacing measured
+  - events, leaderboards, Shop, Goals, Daily and monetization
+  - audio and polish
+  - the store page, then publish Public on slot 3
 
-## 10. Open questions (my recommendation first)
-1. **Name:** "Cliff Drop Tycoon" (recommended) or "Ride the Drop Tycoon"?
-2. **Ball supply:** mining → Forge (recommended), or one of the alternatives in section 3?
-3. **Ride the Drop in your first playtest (M1)?** Recommended: yes.
-4. ~~Server size~~: **answered, single player.** Can a friend ever join you? Recommended: no, keep it purely solo.
-5. **Products:** we design the pass list now and create them at ship with your go-ahead (recommended), or will you set them up yourself like late 002?
+## 11. Open questions (my recommendation first)
+1. **Veins:** they regrow after a delay, about 45 s, faster with upgrades (recommended). Or should they be used up
+   until you unlock a new area?
+2. **Automation later on:** late buttons such as an Auto-Miner and a belt straight to the cliff (recommended, after about
+   $1B, so the early game stays hands-on). Or should it stay manual all the way?
+3. **Ride the Drop** (jumping down the board with your balls) isn't in your design. Should we drop it (recommended), or
+   keep it as a late fun extra?
+4. **Rebirth reward:** a permanent ×2 money per rebirth (recommended), or something else, such as new rock types?
+5. **Products:** we design them now and create them at ship with your go-ahead (recommended), or will you set them up yourself?
 
-**Needs you early:** please complete the Maturity & Compliance questionnaire for the slot 3 experience in Creator Hub,
-or Roblox keeps it Private. The API scopes check passed.
+**Needs you early:** the Maturity & Compliance questionnaire for the slot 3 experience in Creator Hub, or Roblox keeps
+the game Private.
