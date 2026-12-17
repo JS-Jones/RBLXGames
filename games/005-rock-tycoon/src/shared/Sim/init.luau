@@ -23,6 +23,9 @@
 		teleport below the exit; Vortex = trigger, hold Hold s then release down. Scripted kicks <= MaxKicks per ball.
 	DropParams = { x, t0, seed, steer?: { targetX, below?, accel }, from?: { t, x, y, vx, vy, pts, hits, comet, id } }
 	BallPath = { events, bin, landT, landX, hits, pts, comet, nudges, settled, out, cruise, child, split? }
+	cfg.Sim.AirDrag = { Below, Every, Keep, Stop } (005, nil = off; needs layout.LowY): below the lowest peg row vx *= Keep
+	every Every s (an anchor Key / Cruise event each), 0 under Stop.
+	cfg.Sim.VxCap / ElCap (005, nil = 002's behaviour): |vx| cap after a counted bounce off a peg/kicker / an element.
 	Stuck (speed < StuckSpeed) for NudgeAt s -> a Nudge; alive at SettleAt s (or at the MaxEvents cap) -> Settle.
 ]]
 
@@ -95,6 +98,11 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local jitter = S.PegJitter
 	local pegKeep = S.PegKeep
 	local split = S.Split
+	local vxCap: number? = S.VxCap
+	local drag = S.AirDrag
+	local dragY: number? = if drag and layout.LowY then layout.LowY - drag.Below else nil
+	local nextDrag = 0
+	local elCap: number? = S.ElCap
 	local candidates = Collide.candidates
 	local recDistance = Collide.recDistance
 	local steer = p.steer
@@ -386,6 +394,12 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 					end
 				end
 			end
+			-- 005: a lateral speed cap after a counted bounce keeps the landing near the drop x, so aiming pays (nil = 002)
+			if vxCap and (rec.kind ~= 1 or not (rec.el == EL.Bumper or rec.el == EL.Spinner or rec.el == EL.BouncePad)) then
+				vx = math.clamp(vx, -vxCap, vxCap)
+			elseif elCap and rec.kind == 1 then
+				vx = math.clamp(vx, -elCap, elCap)
+			end
 			emit(kind, rec.id)
 		elseif contact then
 			if analytic or t - lastEvT >= (if #events > S.KeySlowAfter then keyGap * 2 else keyGap) then
@@ -413,6 +427,21 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			path.settled = true
 			finish(K.Settle)
 			break
+		end
+
+		-- 005 air drag: below the lowest peg row the cliff has no pegs, so a ball's sideways speed fades in steps (an
+		-- anchor event each, replay stays exact) and it lands near where it left the pegs (aiming pays)
+		if dragY and y < dragY and not contact and vx ~= 0 and t >= nextDrag then
+			nextDrag = t + drag.Every
+			vx *= drag.Keep
+			if math.abs(vx) < drag.Stop then
+				vx = 0
+			end
+			if cruising then
+				emit(K.Cruise, 1)
+			else
+				emit(K.Key, 1)
+			end
 		end
 
 		-- stuck handling

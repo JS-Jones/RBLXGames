@@ -184,6 +184,7 @@ function Layout.build(board: any): any
 		Bins = bins,
 		Rings = {},
 		rows = rows,
+		LowY = Layout.rowY(rows),
 		bins = nb,
 		types = types,
 		key = key,

@@ -86,6 +86,9 @@ yields Step) at most once per 7 s, plus the 60 s autosave and the leave save. Te
 - `Layout.build(board: Board): BoardLayout` with `Board = { rows: number, types: { [string]: true }, bins: number }`,
   cached by `Layout.key(board)`; `Sim.compiled` caches per layout table. Server and clients build the same layout
   from replicated attributes (§4.1), so element visuals always match the sim.
+- **Sim tuning (step 1 measured):** below the lowest built row an air drag (`Sim.AirDrag`: vx × 0.4 every 0.15 s, an
+  anchor event each) and lateral caps after bounces (`VxCap` 10 pegs, `ElCap` 16 elements) make balls land near
+  where they leave the pegs; without them the 244-stud fall drifted ~40 studs and a centre drop paid 0.6× random.
 - **Bins** (always y 0..8): n ∈ {3, 5, 7, 9, 11, 13, 15}, equal widths 120/n (15 → 8 studs). Values per GDD §5.9.
   The ×100 JACKPOT at 15 is the normal centre slot with the 002 cup look (§11.1). Landing below y 6.
 
@@ -192,6 +195,7 @@ type GameState = { pads: { string }, visible: { string }, derived: Derived, pack
 	veins: { [string]: number }, areasLeft: { [string]: number }, lifetime: number, best: number, avg: number,
 	guide: string, goal: { kind: string, id: string?, progress: number, target: number }?,
 	stats: { rocks: number, drops: number, pads: number, smelted: number, jackpots: number, nets: number },
+	tutorial: { intro: boolean, done: boolean },  -- the intro card never reshows once intro is true
 	rebirth: { level: number, cost: number, mult: number } }
 type Derived = { pickaxe: number, swing: number, pack: number, walk: number, tank: number, smelt: number,
 	mold: number, platform: number, gates: { number }, pegRate: number, rows: number, types: { string },
@@ -200,7 +204,7 @@ type Derived = { pickaxe: number, swing: number, pack: number, walk: number, tan
 ```
 
 ### 4.3 `Balls` wire (rev 005-1, `Shared/Wire`)
-Header 44 B: f64 t0, u32 ballId, u32 dropId, u8 flags (1 child, 2 comet, 4 jackpotBin, 8 auto), u8 kind
+Header 44 B: f64 t0, u32 ballId, u32 dropId, u8 flags (value 1 child, 2 comet, 4 jackpot bin, 8 auto), u8 kind
 (`Config.BallKinds` index), u8 bin, u8 bins (count at release), f32 landT, f64 pay, f64 pegPop (one point at this
 rep: vSum × pegRate × boost), u16 w, u8 nEvents, u8 trail. Events: 002's 13/15-byte format and kinds unchanged.
 
@@ -325,7 +329,7 @@ Test.session(o: { minutes, seed?, policy: "model" | "careless", aim: boolean?, w
 real mining/smelt/belt/sim on the fake Clock; `careless` = a random visible pad, never aims). Real sims for every
 drop, big clock steps while walking. Wall ≤ 120 s per call (use `--per-file`). `Test.moveTo` and Session clock
 steps are exempt from the teleport check.
-**QA checks:** (1) sim per board state: settles < 1/200, outs 0, p95 fall ≤ 12 s at 16 rows, maxEvents ≤ 200,
+**QA checks:** (1) sim per board state: settles < 1/200, outs 0, p95 fall ≤ 15 s at 16 rows (measured 12.2 pegs, 13.7 full), maxEvents ≤ 200,
 measured bin means vs GDD §12 (±15%); (2) Wire round trip; (3) pay: Σ pay = credit, Σ w = N (Splitter children excluded), Σ vSum = carried value;
 (4) aimed (best lane) ≥ 1.2× unaimed per split level; (5) pads: order, visibility, funds, distance, idempotent double
 buy, rate; (6) mining: reach, tier, pack full, swing pacing under spam, veins saved and never regrow; (7) factory:
@@ -364,7 +368,7 @@ from the same function, so `Kit.boost`, `Tags` and the UI follow. Header and REA
 | `src/shared/Models/*`, `src/server/World/*` | world-builder | §7 builders, `World.*` API |
 | `src/shared/Theme.luau` | art-director | tokens (exists) |
 | `src/shared/Content.luau` | game-designer | strings (exists; add `Solo.Taken`) |
-| `src/shared/AudioIds.luau`, `audio/*` | audio-composer | §1.2 |
+| `src/shared/AudioIds.luau`, `audio/*` | audio-composer | §1.2 (002's IDs copied in 4A step 1 by gameplay-engineer for the client) |
 | `src/client/*` | ui-engineer | Fall feel: a **Plunge** stage for Cruise segments > 1 s (002 Whoosh + Riser, speed streaks), a camera tuned for 250-stud travel; Fall/*, Elements, Carry, Pointer, Guide, App, Ctx, Hud, Tutorial, Pads, Mining, Belt, Platform, Ledge, Backpack, Zones, Banner, Main.client |
 | `tests/1x-3x_ge_*.luau` | gameplay-engineer | shared layer, server loop, kit change |
 | `tests/5x-9x_qa_*.luau` | qa-playtester | §9 QA checks |

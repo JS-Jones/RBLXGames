@@ -32,6 +32,12 @@ Config.Sim = {
 	NudgeSpeed = 12,
 	SettleAt = 25, -- Wire time limit 32.7 s
 	MaxEvents = 240, -- u8 nEvents <= 255
+	-- 005 (4A step 1 measurements): the 244-stud free fall below the pegs turned any last-peg vx into ~40 studs of drift
+	-- (a centre drop paid 0.6x a random one). Air drag below the lowest row + lateral caps make the landing follow the
+	-- drop x, so the best lane pays more (tests/12). Elements keep their stronger kicks (ElCap).
+	AirDrag = { Below = 6, Every = 0.15, Keep = 0.4, Stop = 0.5 },
+	VxCap = 10,
+	ElCap = 16,
 	FrameBudgetMs = 4,
 	LaneBudgetMs = 3,
 }

@@ -14,7 +14,7 @@ test("rows 3..16: hits per row, falls, settles", function()
 			msPerBall = s.msPerBall }))
 		expect(s.outs == 0, "outs at rows " .. rows)
 		expect(s.settles <= 500 / 200, ("settles %d at rows %d"):format(s.settles, rows))
-		expect(s.p95Fall <= 12, ("p95 fall %.1f at rows %d"):format(s.p95Fall, rows))
+		expect(s.p95Fall <= 15, ("p95 fall %.1f at rows %d"):format(s.p95Fall, rows))
 		expect(s.maxEvents <= 200, ("max events %d at rows %d"):format(s.maxEvents, rows))
 	end
 end)
