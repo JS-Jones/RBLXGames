@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-17T04:35Z",
+  "updated": "2026-12-17T04:37Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Contract approved with 13 advisor fixes (advice.md). serverSize=1 set on slot 3. Engineer folding fixes + 4A step 1 gate: Kit Prestige pow, forked Sim golden test, board measurements.",
-  "next": "After step 1: re-derive prices if measured means are off >15% (game-designer), then parallel 4A build: gameplay-engineer M1 server, world-builder core layout/models, ui-engineer core HUD + Fall."
+  "now": "4A in progress: engineer (advisor fixes + step 1 gate), world-builder, ui-engineer running in parallel. Usage limit hit 04:37Z (resets 07:30Z); a resume is scheduled for 07:35Z.",
+  "next": "Resume the 3 agents (SendMessage or fresh, pointed at contract.md); then step 1 results -> prices; M1 test loop."
 }
