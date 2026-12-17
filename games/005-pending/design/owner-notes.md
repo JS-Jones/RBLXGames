@@ -1,12 +1,18 @@
 # Owner notes on game 005 (binding; they override the general [USER] lessons for this game)
 
 ## Current binding rules (the Producer keeps this block current; agents read only this)
-- A tycoon spin on game 002 (Mega Ball Drop): reuse its drop feel; the drop happens down the mountainside. (2026-12-17)
-- Each player lives on the edge of a mountain; the cliff face below is their drop board. They always START AT THE TOP. (2026-12-17)
-- Classic tycoon step-on ground buttons unlock pegs, peg types, bottom (bin) multipliers and more. (2026-12-17)
-- Balls are scavenged/produced, not free (e.g. mining rocks feeds a ball machine). (2026-12-17)
-- Game 002 owner lessons carry over: every peg collides, UI never overlaps on any device, honest monetization (purchase signs, guardrailed can't-afford prompt), fast early game. (2026-12-17, via lead)
-- SINGLE PLAYER: one player per server (MaxPlayers 1). The whole mountain is yours; no neighbours, no co-op events, no invites. Global leaderboards still allowed. (2026-12-17)
+- NAME: **Rock Tycoon**. (2026-12-17)
+- SINGLE PLAYER: one player per server; the whole mountain edge is yours. Global leaderboards allowed. (2026-12-17)
+- A tycoon spin on game 002 (Mega Ball Drop): reuse its drop feel. The drop board is the cliff below the player's edge, and balls fall all the way to the bottom. (2026-12-17)
+- BINS ARE ALWAYS AT THE BOTTOM. Upgrades raise bin multipliers and SPLIT bins into more bins (no moving the bin row). (2026-12-17, supersedes "Extend Down")
+- START: spawn next to a platform holding 3 balls; pick them up, carry them to the cliff and drop them through a few basic pegs to the bottom. (2026-12-17)
+- FIRST BUYS: pickaxe, tank and furnace. Chain: tank → furnace → long conveyor → the ball platform. (2026-12-17)
+- MINING: a small rock vein near the edge gives 3 rocks; LIMITED BACKPACK; carry the rocks to the tank, which feeds the furnace one at a time; the furnace makes balls. (2026-12-17)
+- CONVEYOR MULTIPLIERS (upgraders on the belt) make the balls worth more. (2026-12-17)
+- BOARD UPGRADES one at a time, like a tycoon: pegs, peg types, peg quantity, bins. Classic step-on ground buttons. (2026-12-17)
+- LIMITED ROCK VEINS on the edge; upgrades unlock NEW AREAS with more veins. (2026-12-17)
+- GOAL: $1 TRILLION (about 2 hours of play) to REBIRTH. The game is meant to be CHALLENGING. (2026-12-17)
+- Game 002 owner lessons carry over: every peg collides, UI never overlaps on any device, honest monetization (purchase signs, guardrailed can't-afford prompt). (2026-12-17, via lead)
 - Gates A and B active: the owner approves plans. Gate C active by default. (2026-12-17)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -20,3 +26,14 @@ What it means: see the binding rules above. Gate A deliverable is a 1-2 page pla
 > Single player game.
 
 What it means: one player per server, so the whole mountain is the player's own. Out: the 6-plot cliff, neighbours' boards, co-op events, the Hype Meter shared by players, server toasts and invites. Kept: solo server events and FEVER (from your own hits), global leaderboards (across servers). Plan updated; still awaiting approval of the rest.
+
+### 2026-12-17, Gate A: major redesign (verbatim)
+> I think it needs major redesign. The bins should always be at the bottom, but there can be upgrades that allow the bins to have a higher multiplier/ split into more.
+>
+> Player spawns in with a platform that has 3 balls on it. Player picks up those balls and heads to the cliff and drops them down the cliff which has some basic pegs and it goes all the way to the bottom. After it does, the player uses the money to buy a pickaxe, tank, and furnace. Tank connects to furnace which connects to the platform via a long conveyor belt where the balls drop. Player uses that pickaxe to mine a small rock near the core edge that gives them 3 rocks. The player has a limited backpack space and picks up all 3 and then puts it into the tank which feeds it one at a time into the furnace and hence producing more balls for the player to produce. Player uses those balls to drop again and get more money. Using that money they can buy multipliers on the conveyor belt to make the balls better. We they also have the option to make the dropper pegs, peg types, quantity, etc all better, one at a time just like in a tycoon.
+>
+> There is a limited number of rock veins in the edge, but some upgrades will unlock new areas with more rock veins. So on and so forth. The ultimate goal is to get 1 trillion dollars (around 2 hours of gameplay) to rebirth. The game is meant to be challenging.
+>
+> Name is: rock tycoon
+
+What it means: the Try 2 pick (Extend Down, zones that move the bins, Ride the Drop, mining straight into the Forge) is replaced by this design. Rules are in the binding block above. plan.md is rewritten around it.

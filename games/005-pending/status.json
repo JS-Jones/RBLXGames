@@ -2,10 +2,10 @@
   "phase": "awaiting-approval-concept",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-17T03:39Z",
+  "updated": "2026-12-17T03:54Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [],
-  "now": "Gate A: Cliff Drop Tycoon. Owner said 'Single player game' -> plan.md updated (1 player/server, solo events, global boards). Remaining open Qs 1,2,3,5 + friend-join.",
-  "next": "Owner approves updated plan.md -> git mv to games/005-cliff-drop-tycoon -> Phase 2."
+  "now": "Gate A v2: owner redesigned -> Rock Tycoon (spawn platform 3 balls, pickaxe/tank/furnace/conveyor, limited veins + areas, bins at bottom with split upgrades, $1T in ~2h -> rebirth). plan.md rewritten.",
+  "next": "Owner approves plan v2 (5 open Qs) -> git mv to games/005-rock-tycoon -> Phase 2."
 }
