@@ -101,3 +101,4 @@
 - **Every peg collides** (002 owner rule): new peg types must go through the same sim collision test as 002.
 - **Early pacing (002 rule):** first Extend Down by about 1 min, zone 3 by about 10 min, Gold Valley around 60-90 min, first Avalanche at about that point.
 - **Try 2 (Producer, 2026-12-17):** rated 8/10 (pop 8, addict 8, orig 8). Approved. A lean Ride the Drop moves into M1, per the rater: it's the hook, so the core playtest includes it, and if it fails 2 fixes Gate C runs without it. The rater's next points (ride skill combo, outer bins ×1, guest riders, staggered first-session reveals) go to the game-designer in Phase 2.
+- **Owner Gate A note (2026-12-17): "Single player game."** One player per server. The 6-plot curved cliff, neighbours, co-op Mother Lode, server toasts and invites are out. Solo events, FEVER from your own hits and global leaderboards stay. plan.md section 6 is updated.

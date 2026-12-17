@@ -2,12 +2,13 @@
 
 **Your idea, built on game 002.** You live on a ledge at the top of a mountain, and the cliff below you is your own
 ball-drop board. It starts almost empty, and you build it with step-on buttons all the way down to the valley.
+**Single player (your note, 2026-12-17):** one player per server, so the whole mountain is yours.
 Idea rating: **8/10** (popularity 8, addictiveness 8, originality 8; the first try scored 7, so we reworked it).
 
 ## 1. The pitch
 - **Name:** Cliff Drop Tycoon
 - **One-liner:** "Mine rocks to make balls, pour them down your own mountain, then jump in and RIDE your pour into the jackpot."
-- **The fantasy:** you own a mountain-sized ball drop. Every button makes your next drop visibly bigger and deeper,
+- **The fantasy:** you own a whole mountain and its mountain-sized ball drop. Every button makes your next drop visibly bigger and deeper,
   and you can dive in with your own balls. That last part is something no other tycoon has.
 - **Look:** a chunky low-poly mountain, snow at the top and gold in the valley. Each board is a white marble slab
   with gold pegs and gold-trimmed bins. Simple and readable, slightly muted (your 002 note on brightness).
@@ -17,7 +18,7 @@ Idea rating: **8/10** (popularity 8, addictiveness 8, originality 8; the first t
   two-arm carry) and auto-drops into the Forge 8 studs away. Balls stream out in under 3 s. Step on **DROP**: the
   camera falls with the balls, every peg flashes, and the bins slam with Gold. Then step on the next button.
 - **5 minutes:** buy pegs, then a new peg type, then bin multipliers, then **Extend Down**. The bin row plunges one
-  zone lower, so the next drop falls further and pays more. Ride a pour into the ×5 centre bin. Join the Mother Lode event.
+  zone lower, so the next drop falls further and pays more. Ride a pour into the ×5 centre bin. Crack a Mother Lode when it lands.
 - **Session:** push through the 6 zones (Snowcap → Pine Ridge → Waterfall → Crystal Cave → Magma Roots → Gold Valley).
   The Gold Valley Vault is visible from the first second, and reaching it unlocks **Avalanche** (prestige).
 - **Drops stay 6-8 s at any depth.** Balls speed through zones you've already cleared, and pours can overlap.
@@ -52,13 +53,16 @@ Each zone also has a one-time **zone chest** on its ledge.
 - **Also from the Kit:** Goals/Milestones board, 7-day Daily streak, the Marble Collection book, and a Shop (ball skins,
   rider trails, pickaxe skins).
 
-## 6. Multiplayer
-- **6 plots side by side on one curved cliff**, so you always see your neighbours' pours and riders. Each board has a
-  big depth gauge, and server toasts announce things like "Ann reached Crystal Cave!".
-- **Co-op server events (Kit):** Mother Lode (everyone mines a giant rock on the shared summit, loot split by hits),
-  Gold Rush and Meteor Shower. Co-op hits fill a Hype Meter that triggers FEVER.
-- **Leaderboards:** weekly Deepest Drop, all-time Best Pour, and Gold. There's an Invite Friends button with a reward.
-  **No PvP and no stealing** (your 002 taste).
+## 6. Single player (was "Multiplayer")
+- **One player per server:** the whole mountain is yours. With no part budget to share, the mountain and the board can
+  be bigger and more detailed.
+- **Solo events every few minutes (Kit Events, run per player):** Mother Lode (a giant rock crashes onto your summit,
+  mine it for a big ore haul), Gold Rush (all ore turns Gold) and Meteor Shower (bonus ore rains on your plot). Your own
+  peg hits fill a Hype Meter that triggers FEVER.
+- **Competition without other players:** global leaderboards across all servers (weekly Deepest Drop, all-time Best
+  Pour, Avalanches), shown on a big board on your plot, with your rank.
+- **Removed:** neighbours' boards, co-op events, server toasts, Invite Friends. The trade-off: Roblox's discovery favours
+  games friends play together, so we lean harder on the solo hooks (Ride the Drop, jackpots, Geodes, global boards).
 
 ## 7. Monetization (002's honest setup, already in Kit v2)
 - **Passes:**
@@ -69,6 +73,7 @@ Each zone also has a one-time **zone chest** on its ledge.
   - Golden Pickaxe (more CRITs)
   - Unlock All Zones (like 002's All Floors)
 - **Products:** Gold packs, and an instant "Super Ore" crate (fixed contents, not a random paid reward).
+- **Pass ideas that suit a solo game:** Faster Forge, Extra Rock slots and a Lucky Geode pass (shown odds).
 - **How we sell:** a Starter Bundle, a Daily Deal, purchase signs on the plot, and your guardrailed can't-afford →
   smallest-pack prompt (only on a click, at most every 60 s, never in the first 2 min).
 - **Products get created only with your go-ahead.** Until then they show "Soon".
@@ -80,11 +85,11 @@ Each zone also has a one-time **zone chest** on its ledge.
   - the pour, the fall camera, the tally and the slam, and the sounds where they fit
   - the two-arm carry
   - the monetization client, the HUD layout (no overlaps on any device) and the first-time arrow guide
-- **From Kit v2:** Robux, Offers, Prestige, Milestones, Events/FEVER, Boards, Invites, Daily, Shop, Collection, HUD
+- **From Kit v2:** Robux, Offers, Prestige, Milestones, Events/FEVER, Boards, Daily, Shop, Collection, HUD
   layout, tooltips and booths.
 - **New:**
-  - one board per plot instead of one shared tower
-  - the plot system and the tycoon buttons
+  - one personal board on your own mountain, instead of one shared tower
+  - the tycoon buttons
   - mining, the Forge, drills and conveyors
   - Extend Down
   - Ride the Drop and the Cliff Lift
@@ -99,14 +104,14 @@ Each zone also has a one-time **zone chest** on its ledge.
   - all 6 zones and peg types
   - drills, conveyors and Auto-Pour
   - Avalanche
-  - events, leaderboards, Shop, Collection and monetization
+  - solo events, global leaderboards, Shop, Collection and monetization
   - the hidden cave, music and sounds, polish, and the store page, then publish Public on slot 3
 
 ## 10. Open questions (my recommendation first)
 1. **Name:** "Cliff Drop Tycoon" (recommended) or "Ride the Drop Tycoon"?
 2. **Ball supply:** mining → Forge (recommended), or one of the alternatives in section 3?
 3. **Ride the Drop in your first playtest (M1)?** Recommended: yes.
-4. **Server size:** 6 plots per server (recommended), or 8?
+4. ~~Server size~~: **answered, single player.** Can a friend ever join you? Recommended: no, keep it purely solo.
 5. **Products:** we design the pass list now and create them at ship with your go-ahead (recommended), or will you set them up yourself like late 002?
 
 **Needs you early:** please complete the Maturity & Compliance questionnaire for the slot 3 experience in Creator Hub,
