@@ -46,8 +46,8 @@ out of the floor (0.4 s), new labels pop 1.4 → 1.
 | Magma | 40, 34, 38 Basalt (Slate) | 255, 110, 40 Neon cracks | orange PointLight 10, rising embers | orange |
 | Diamond | 70, 80, 100 Slate | 200, 245, 255 Neon | Sparkles, white light 10 | ice white |
 Every vein shows a BillboardGui within 70 studs: "IRON" in the tier colour over "4 ROCKS" white (FredokaOne, 2 px
-`Board` stroke). Mining: each swing chips a nugget off (a 3-cube burst in the ore colour), the vein shrinks a step
-per rock taken; when it's empty it leaves a **flat `CliffDark` rubble stump** that never regrows (finite, readable).
+`Board` stroke). Mining: each swing chips a nugget off (a 3-cube burst in the ore colour), the vein drops a
+depletion stage (4 stages by rocks left, no extra parts); when it's empty it leaves a **flat `CliffDark` rubble stump** that never regrows (finite, readable).
 
 ## Balls (dropped Ø 5, like 002; each kind distinct by colour AND finish)
 `Starter` marble 228, 222, 210 with a gold Neon band (the 3 starting balls) · `Stone` 150, 150, 155 Slate ·
@@ -142,7 +142,10 @@ Events: **Gold Hour** (golden light, 002 preset), **Double Smelt** (warm tint, f
 | Ball Platform | `Models.Factory.platform()` | Ø 16 × 1.5 | Marble Cylinder dais, `Gold` rim Cylinder, 4 low Marble Block bumpers so balls rest, a sign "BALLS"; belt end chute | ≤ 10 | M1 |
 | Ball | `Models.Ball.build(kind)` | Ø 5 (carried stack 002) | Ball + up to 2 band Cylinders; finish from `Theme.Balls` (reuse 002 `Models/Ball` + `CarryPose`) | ≤ 3 | M1 |
 | Rock chunk | `Models.Ball.rock(tier)` | 2 × 2 × 2 | 2 CornerWedges + 1 Block in the ore colour; shown in the backpack and on the ground when a vein breaks | 3 | M1 |
-| Vein | `Models.Mine.vein(tier, rocks)` | small 6 × 5 × 6, big 9 × 7 × 9 | 3-5 faceted Slate Wedges/CornerWedges in the vein body colour + 2-4 rotated Block nuggets in the ore colour (Neon from Crystal up); shrink steps; `stump()` = 1 flat `CliffDark` Block | ≤ 10 | M1 |
+| Vein (small, 3 rocks) | `Models.Mine.vein(tier, rocks)` | 6 × 5 × 6 | one chunky boulder: 2 Wedges + 1 CornerWedge in the vein body colour + 1 rotated Block nugget in the ore colour | ≤ 5 | M1 |
+| Vein (medium, Quarry) | same | 7 × 6 × 7 | 3 Wedges/CornerWedges + 1 Block core + 2-3 nuggets | ≤ 7 | M1 |
+| Vein (big, ≥ 24 rocks) | same | 9 × 7 × 9 | 4-5 faceted Wedges/CornerWedges + 1 Block core + 4-5 nuggets (Neon from Crystal up; lights are PointLights, not parts) | ≤ 12 | M2 |
+| Vein depletion | `vein:setStage(k)` | | **no extra parts:** 4 stages (full, 2/3, 1/3, empty) by rocks left; each stage hides a nugget or two and scales the body down 15%; empty = the body parts hide and the core Block becomes the flat `CliffDark` stump (0.8 tall) | 0 | M1 |
 | Tank | `Models.Factory.tank(level)` | Ø 10 × 12 | `Forge` Cylinder hopper on 4 Metal legs, 2 `Steel` band Cylinders, a Wedge funnel + Block chute into the furnace, a `Board` counter panel "3/10" | ≤ 15 | M1 |
 | Furnace | `Models.Factory.furnace(level)` | 12 × 12 × 12 + chimney 16 | `Forge`-brick (Slate 150, 80, 60) body Blocks, a Wedge roof, `Ember` Neon mouth with PointLight, Cylinder chimney with smoke particles, an output chute onto the belt; level 2+ adds a second chimney | ≤ 18 | M1 |
 | Conveyor | `Models.Factory.belt(points)` | 6 W, ~130 long (L shape) | per 16-stud run: `Rubber` belt Block, 2 `Forge` Metal side rails, 1 leg pair; end rollers (Cylinders); a SurfaceGui of faint chevrons the client scrolls at belt speed | ≤ 4 per 16 studs | M1 |
@@ -153,12 +156,12 @@ Events: **Gold Hour** (golden light, 002 preset), **Double Smelt** (warm tint, f
 | Backpack | `Models.Gear.backpack(level)` | 2.4 × 3 × 1.4 | Block body + Wedge flap + 2 strap Blocks, colour by level; carried rocks poke out of the top (up to 3 rock chunks shown) | ≤ 5 (+3) | M1 |
 | Area gate | `Models.Area.gate(area)` | 16 W × 10 H | a heap of 4-5 faceted boulders + 2 crossed Wood planks + a sign "QUARRY LEDGE · $X" in the area colour; unlock = boulders tumble outward and fade | ≤ 10 | M1 |
 | Trail | `Models.Area.trail(points)` | 10 W | Slate path Blocks, Wedge ramps (slope ≤ 30°, no jumps), Wood lantern posts every 30 studs with a Neon cap in the area colour | ≤ 3 per 20 studs | M1 |
-| The Edge | `Models.Area.edge()` | 50 × 60 shelf | Marble-free rock shelf east of the factory, 3 Stone veins, a leaning Wood mine sign, 2 small pines | ≤ 30 + veins | M1 |
-| Quarry Ledge | `Models.Area.quarry()` | 80 × 70, y 220 | stepped quarry cuts (stair-like Slate Blocks), a Wood crane landmark (Blocks + a Cylinder pulley, 24 tall), ore carts (Block + 4 Cylinders), 8 Stone/Iron veins | ≤ 80 + veins | M1 |
+| The Edge | `Models.Area.edge()` | 60 × 70 shelf | rock shelf east of the factory, **15 small Stone veins** in loose clusters of 3-4, a leaning Wood mine sign, 2 small pines | ≤ 30 + veins | M1 |
+| Quarry Ledge | `Models.Area.quarry()` | 120 × 90, y 220 (3 terraces) | stepped quarry cuts (stair-like Slate Blocks, Wedge ramps between terraces), a Wood crane landmark (Blocks + a Cylinder pulley, 24 tall), ore carts (Block + 4 Cylinders), **40 medium Stone/Iron veins** on the terraces | ≤ 80 + veins | M1 |
 | Mountain + valley | `Models.Scenery.build()` | world | faceted peaks behind the plot to y ~420 with `Snow` caps, the cliff face around the board, the valley floor y 0 with `River`, `Pine` clusters (Cylinder + 2 Wedge crowns), distant `Haze` hills (reuse 002 `Models/Scenery` low-poly trees) | ≤ 450 | M1 |
-| Crystal Cave | `Models.Area.cave()` | 80 × 80 room, y 250 | Slate wedge walls and roof (faceted), violet crystal clusters (Wedges, 3 Neon) as the landmark, 8 Gold/Crystal veins | ≤ 120 + veins | M2 |
-| Magma Vent | `Models.Area.magma()` | 90 × 80, y 270 | dark basalt ledges, a Neon `Ember` lava channel under a stone arch bridge (Blocks), smoking vent cones (Cylinders + Wedges), 8 Magma veins | ≤ 120 + veins | M2 |
-| Diamond Core | `Models.Area.core()` | 80 × 80, y 200 | a spiral ramp down, a cold-blue cavern, a giant diamond landmark (2 stacked rotated Blocks + 4 Wedges, Neon), 6 Diamond veins | ≤ 120 + veins | M2 |
+| Crystal Cave | `Models.Area.cave()` | 100 × 90 (two chambers), y 250 | Slate wedge walls and roof (faceted), violet crystal clusters (Wedges, 3 Neon) as the landmark, **28 big Gold/Crystal veins** along the walls | ≤ 120 + veins | M2 |
+| Magma Vent | `Models.Area.magma()` | 110 × 90, y 270 | dark basalt ledges, a Neon `Ember` lava channel under a stone arch bridge (Blocks), smoking vent cones (Cylinders + Wedges), **26 big Magma veins** on the ledges | ≤ 120 + veins | M2 |
+| Diamond Core | `Models.Area.core()` | 100 × 100, y 200 | a spiral ramp down, a cold-blue cavern, a giant diamond landmark (2 stacked rotated Blocks + 4 Wedges, Neon), **24 big Diamond veins** in a ring round the landmark | ≤ 120 + veins | M2 |
 | Elemental: Water Well | `Models.Elemental.water()` | 10 × 14 × 10 | Marble Cylinder well, Wood roof Wedges, a `Water` Cylinder surface, a crank, chute to the belt | ≤ 30 | M2 |
 | Elemental: Fire Brazier | `Models.Elemental.fire()` | 10 × 14 × 10 | Metal bowl Cylinders on a Marble plinth, Neon flame Wedges + Fire particles | ≤ 30 | M2 |
 | Elemental: Lightning Coil | `Models.Elemental.lightning()` | 8 × 20 × 8 | stacked Metal Cylinder rings on a post, a Neon Ball top, client-side zap Beams | ≤ 30 | M2 |
@@ -167,7 +170,11 @@ Events: **Gold Hour** (golden light, 002 preset), **Double Smelt** (warm tint, f
 | Auto belt | `Models.Factory.autoBelt()` | ~40 long | a second belt from the platform to the Drop Ledge, same parts as the conveyor | ≤ 15 | M2 |
 | Rebirth altar | `Models.Pad.rebirth()` | 14 × 12 × 14 | a Marble stepped plinth (3 Blocks), 4 `Gold` pillars (Cylinders), a floating gold Ball with a slow spin, a "$1T REBIRTH" sign | ≤ 25 | M2 |
 | Boards and booths | Kit `World.Booth`, `BoardWall` | | leaderboards, Goals board, pass stands (Kit v2), Marble counters with `Gold` trim | Kit | M2 |
-Part estimate at full build: board + up to ~400 pegs, bins ~55, core ~300, areas ~700, scenery ~450, client FX pooled ≈ 2,200 (≤ 6,000).
+**Vein budget (133 veins):** Edge 15 × 5 = 75 · Quarry 40 × 7 = 280 · Crystal 28 × 12 = 336 · Magma 26 × 12 = 312 ·
+Diamond 24 × 12 = 288 → **≈ 1,290 parts** (cap 1,300; depletion adds none). The elemental row (GDD §6.5) is 4 × ≤ 30 = 120
+plus 4 pads and 4 short feeder chutes (≤ 4 each).
+Part estimate at full build: board + up to ~400 pegs ≈ 430, bins ~55, core ~300, elemental row ~140, area dressing
+~500, veins ~1,290, scenery ~450, client FX pooled ~300 → **≈ 3,470** (≤ 6,000).
 
 ## Layout notes (for the world-builder)
 Axes: **+Z = south = out over the cliff**. The cliff edge runs along z 0. The plot top is y 250; the valley floor is y 0.
@@ -179,15 +186,18 @@ Axes: **+Z = south = out over the cliff**. The cliff edge runs along z 0. The pl
 - **Core plot** (x −90..90, z −8..−140): spawn at (0, −115) facing south, so the first view is the platform, the
   ledge, the gold board frame and the valley. **Ball Platform** at (0, −40), 34 studs from the ledge.
   **Factory** east: Tank (62, −112) → Furnace (62, −88) → conveyor south to (62, −40), then west into the platform
-  (~110 studs; 8 gate slots spaced ~13). **Pickaxe rack** by the spawn (−14, −105). **Elemental row** behind the
-  furnace along z −130 (x 0..60), each feeding a short chute into the belt head. Rebirth altar and boards at the
+  (~110 studs; 8 gate slots spaced ~13). **Pickaxe rack** by the spawn (−14, −105). **Elemental row** (GDD §6.5) behind
+  the tank: 4 bays at x 4 / 18 / 32 / 46, z −132 (Water, Fire, Lightning, Void, left to right; pads in front at z −122),
+  joined by one feeder belt along z −126 that runs east to x 76, then south past the tank into the belt head beside the
+  furnace output, so elemental balls pass every gate (~10 belt parts). Rebirth altar and boards at the
   plot's west back (−60, −120).
 - **Pads:** each chain sits next to what it builds: Factory pads by the tank, Belt pads beside the belt, Board and Bin
   pads along the ledge (z −14, either side of the platform), Gear pads by the rack, Area pads at each **trailhead**.
-- **Areas, each further from the tank** (walk distance): The Edge east cliff shelf (x 100..150, z −10..−70; ~70) ·
-  Quarry Ledge west, down a switchback ramp (x −120..−200, y 220; ~200) · Crystal Cave off the quarry trail into the
-  mountain (x −120..−200, z −180..−260; ~290) · Magma Vent north over a basalt bridge (x −40..60, z −300..−380, y 270;
-  ~380) · Diamond Core north-east down a spiral (x 100..180, z −320..−420, y 200; ~480). Each area has a `ZoneVolume`
+- **Areas, each further from the tank** (walk distance): The Edge east cliff shelf (x 100..160, z −10..−80; ~70) ·
+  Quarry Ledge west, down a switchback ramp (x −110..−230, z −10..−100, y 220; ~200) · Crystal Cave off the quarry trail into the
+  mountain (x −120..−220, z −170..−260; ~290) · Magma Vent north over a basalt bridge (x −50..60, z −300..−390, y 270;
+  ~380) · Diamond Core north-east down a spiral (x 100..200, z −320..−420, y 200; ~480). Distances are walked from the tank (62, −112) along the trail to the area's
+  first vein; they match GDD §6.1 (70 / 200 / 290 / 380 / 480), so trails must not shortcut. Each area has a `ZoneVolume`
   (invisible, CanCollide off, attribute `Zone`) for the lighting.
 - **Sightlines:** from the spawn you see the board (gold frame) ahead, the factory chimney smoke east, and each area's
   landmark (crane, crystal glow, magma smoke, diamond spark) over the ridgeline, so the next goal is always visible.
