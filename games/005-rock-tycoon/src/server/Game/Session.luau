@@ -41,6 +41,15 @@ function Session.run(Test: any, o: any): any
 	local buyTimes = {}
 	local where = "core"
 
+	local yieldAt = os.clock()
+	local function breathe()
+		-- the Luau execution sandbox kills a script that never yields
+		if os.clock() - yieldAt > 0.5 then
+			task.wait()
+			yieldAt = os.clock()
+		end
+	end
+
 	local function minutes(): number
 		return (Ctx.now() - t0) / 60
 	end
@@ -49,6 +58,7 @@ function Session.run(Test: any, o: any): any
 		if seconds > 0 then
 			Test.run(seconds, 0.5)
 		end
+		breathe()
 	end
 
 	local function walkCore(spot: Vector3)
@@ -191,6 +201,7 @@ function Session.run(Test: any, o: any): any
 	end
 
 	while minutes() < o.minutes do
+		breathe()
 		if os.clock() - wall0 > wallMax then
 			res.truncated = true
 			break

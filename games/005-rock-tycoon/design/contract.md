@@ -363,7 +363,7 @@ from the same function, so `Kit.boost`, `Tags` and the UI follow. Header and REA
 | `src/server/Game/SafetyNet`, `Guide`, `Goals`, `Stats` | gameplay-engineer | §2.8, §2.9, NextGoal + counters, leaderstats/avg |
 | `src/server/Game/Rebirth`, `Events`, `Abilities`, `Monet` (M2) | gameplay-engineer | Prestige reset, solo event effects, Rock Magnet/Sprint, pass effects + quotes |
 | `src/server/Game/Session` | gameplay-engineer | pacing bot (tests only) |
-| `src/shared/Config`, `Layout`, `Formula`, `Motion`, `Wire`, `Types`, `Sim/*`, `CarryPose` | gameplay-engineer | §2, §4.3, §5 |
+| `src/shared/Config`, `Layout`, `Formula`, `Motion`, `Wire`, `Sim/*`, `CarryPose` | gameplay-engineer | §2, §4.3, §5 |
 | `src/shared/Anchors.luau` | world-builder | pure spot data (§7) |
 | `src/shared/Models/*`, `src/server/World/*` | world-builder | §7 builders, `World.*` API |
 | `src/shared/Theme.luau` | art-director | tokens (exists) |
