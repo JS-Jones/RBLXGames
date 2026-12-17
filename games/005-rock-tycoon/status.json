@@ -1,14 +1,14 @@
 {
-  "phase": "4A",
-  "round": 0,
+  "phase": "5",
+  "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-17T07:56Z",
+  "updated": "2026-12-17T08:05Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "4A: step 1 gate passed (golden test 60/60, Kit Prestige pow 24/24, board measured on Saved v29; stage-4 aim 1.18x accepted). Client M1 built (f9b7e03). World-builder building. Designer re-deriving prices from measured board.",
-  "next": "Engineer: M1 server end to end (step 2) + tests; then QA test loop, advisor core gate, Saved lastGood; then 4B."
+  "now": "M1 integrated on Saved v33: server 16/16 tests (golden, core, session pacing: $1K 4.7m, Quarry 2.8m, Cave Door 26m), world built, client built. QA round 1 running.",
+  "next": "QA fixes -> advisor core gate (reviews/m1-gate.md) -> lastGood -> 4B (stages 3-6, rebirth, Kit extras, art pass, audio, monetization design)."
 }
