@@ -25,40 +25,72 @@
 - **Loop:** dig a block, get ore, forge, drop through your tunnels.
 - **Risk:** hundreds of destructible blocks per plot blow the 6,000-part budget. Mining also becomes the whole game (a chore), and the early game is slow.
 
-## The pick: Cliff Drop Tycoon (candidate 1)
-- **Hook:** "Mine rocks to make balls, drop them down your own mountain, and build your board deeper until it reaches the bottom."
-- **World:** a chunky low-poly mountain with **6 plots in a ring around one shared summit**. Each plot is a flat ledge on one face of the mountain, and its drop board is that face. The board is a **polished white marble slab set into the rock, with gold pegs and gold-trimmed bins**, so it reads clearly against grey stone and green pines in a thumbnail.
-- **(1) Ball supply, without the chore:**
-  - **Rocks:** 4 rock nodes on your plot, 10-20 studs from the **Forge**. A pickaxe tool (tap or click) breaks a rock in 3 hits. Rocks respawn in 8 s.
-  - **Carry:** each rock drops one ore chunk, carried overhead with 002's two-arm carry. Strength stacks more chunks. Drop the ore in the Forge hopper and 1.5 s later **N balls roll out** into the chute at the cliff lip.
-  - **Variable reward:** ore has visible tiers you can read from range by glow: Stone, Iron, Gold, Crystal, and a rare **Geode** that cracks into a random rare ball (Rainbow, Splitter, Magnet). Rare balls fill a **Marble Collection** book (Kit Collection).
-  - **Automation, built with buttons:** Auto-Drill on a node, then a conveyor to the Forge, then Forge Speed and Balls-per-Ore, then **Auto-Drop**. A late plot runs AFK, and mining by hand stays worth doing because only hand-mined rocks can roll Geodes.
-- **(2) Why start at the top:** the board is the whole cliff, but your **Catch Ledge** (the bin row) starts only 60 studs down.
-  - **Extending down:** each "Extend Down" button drops the Catch Ledge one zone lower with a rumble and a camera ride, and opens new peg rows above it. The 6 zones are Snowcap, Pine Ridge, Waterfall, Crystal Cave, Magma Roots and Gold Valley.
-  - **Deeper pays more:** every peg hit adds value, deeper zones show bigger multipliers on their bins, and each zone unlocks a new peg type (bumper, spinner, splitter, portal, then the zone's gem ring).
-  - **The goal:** the fall camera literally falls further, and the long-term goal is visible all game: **reach the Gold Valley Vault at the bottom** (this is the roll's "explore the whole map").
-- **(3) The twist as a rule, "you bounce off everything":** going down is a **Cliff Dive**. You jump off your plot and bounce down your own pegs like a ball (bouncy pegs, no fall damage, funnel rails keep you on the board). A **human drop that lands in a bin pays out**.
-  - **Deeper buttons:** they sit on the Catch Ledge, so building deeper means diving. A one-tap **Cliff Lift** brings you back to the top. No jumps are needed to go up.
-  - **The decision:** dive now to cash in and press deeper buttons, or keep mining.
+## The pick: Cliff Drop Tycoon (candidate 1), Try 2
+**Try 2 (what changed after the 7/10 rating):**
+- **Faster supply:** balls in under 3 s, and the first fall within 15 s.
+- **Ride the Drop is the twist again:** you dive with your pour, steer, and a bin landing multiplies the whole pour.
+- **Short drops:** every drop is capped at 6-8 s, with plunge speed through cleared zones and overlapping pours.
+- **One curved cliff:** plots sit side by side on a single arc, so you can see your neighbours' boards.
+- **Jackpots:** every zone has a jackpot bin, and gold pegs can crack.
+- **Producer review folded in:** all buttons on the summit, no dive ever needed, zone chests, a weekly Deepest Drop board, M1/M2 split.
+
+- **Hook:** "Mine rocks to make balls, pour them down your own mountain, then jump off and RIDE your pour into the jackpot."
+- **The one thing no other Roblox tycoon has:** **you ride your own production line.** Your factory's output is a waterfall of balls down a cliff, and you can dive into it as one more ball and steer it, so your aim multiplies everything your tycoon just made.
+- **World:** a chunky low-poly mountain with **6 plots side by side along one long curved cliff** (an amphitheatre arc facing a valley).
+  - **Boards:** each plot's drop board is the cliff face below it, a **polished white marble slab with gold pegs and gold-trimmed bins**. From any plot you see every neighbour's board, pours and riders.
+  - **Depth at a glance:** each board has a giant **depth gauge and zone banner** at its top.
+- **(1) Ball supply, tap to balls in 3 s or less:**
+  - **Mining:** 4 glowing rocks sit within 8 studs of the **Forge**, which stands right at the chute on the cliff lip. A pickaxe (tap or click) breaks a rock in 3 hits.
+  - **Crit:** a **CRIT** (15%) gives a big flash, a shake and 2x ore.
+  - **Carry and deposit:** ore lands straight onto your overhead carry stack (002's two-arm carry is the visual). It **auto-deposits** when you're within 8 studs of the hopper, and balls start streaming 0.5 s later at about 10 balls/s.
+  - **Variable reward:** ore tiers you can read by glow from range (Stone, Iron, Gold, Crystal). A hand-only **Geode** gets a big rarity-coloured crack reveal and gives a rare ball (Rainbow, Splitter, Magnet) for the **Marble Collection** (Kit Collection).
+  - **Automation by buttons:** Auto-Drill, then a conveyor, then Forge Speed and Balls-per-Ore, then Auto-Pour. That gives AFK income, while hand-mining keeps the crits and Geodes.
+- **(2) Why start at the top:**
+  - **Extending down:** the board is the whole cliff, and your **Catch Ledge** (the bin row) starts 60 studs down. Each **Extend Down** button (a summit pad) plunges the ledge one zone lower with a rumble and a camera ride, and adds new rows. The 6 zones are Snowcap, Pine Ridge, Waterfall, Crystal Cave, Magma Roots and Gold Valley.
+  - **What deeper gives:** more peg hits, bigger bin multipliers, a new peg type per zone (bumper, spinner, splitter, portal, gem ring) and a **zone chest** on each ledge.
+  - **The goal:** the Gold Valley Vault is visible from minute one.
+  - **Server toast:** "Ann reached Crystal Cave!"
+- **(3) The twist as a rule, "you bounce off everything" (Ride the Drop):** the **RIDE pad** sits beside the DROP pad. Step on it, and your pour releases while you jump in with it.
+  - **Steering:** you bounce down the same pegs (server knockback pads and funnel rails, no ragdoll) and steer left and right (A/D or on-screen arrows).
+  - **Rider-only pickups:** gold pegs and gem rings that only a rider collects.
+  - **Landing:** the bin you land in **multiplies the whole pour** (×2, ×5 in the centre, ×10 in a jackpot bin).
+  - **The decision every pour:** ride for the multiplier, or stay up top mining and stacking the next pour?
+  - **Never required:** a normal DROP never needs a dive. After a ride, a one-tap **Cliff Lift** returns you to the summit in 2 s.
+- **Jackpots in every drop:**
+  - **Jackpot bins:** each zone's bin row has one small glowing **jackpot bin** (×25 to ×100) that slides along the row, like 002's cup, so near misses are visible.
+  - **Cracking pegs:** gold pegs have a small chance to **crack** for a bonus burst, and the chance rises with depth.
+  - **The jackpot hit:** the screen holds for 0.6 s with a white flash, then a server-wide toast.
+- **(4) Drops stay 6-8 s at any depth:**
+  - **Plunge:** balls and the camera run at normal speed through the newest zone and **plunge** with speed lines through zones you've already cleared, so wall-clock time is capped at 8 s.
+  - **Overlapping pours:** you can pour again while one is falling, so a deep board looks like a waterfall of payouts.
+  - **The sim:** 002's deterministic path replay with per-pour and per-server caps. Every peg, jackpot bin and rider ring passes 002's collision test.
 - **First 60 seconds:**
-  1. Spawn at the summit edge with a dizzying view of the empty cliff, where locked rows glow as outlines down to the valley.
-  2. An arrow points at a pulsing rock. Three taps crack it into a guaranteed **GOLD ore**.
-  3. Carry it 10 studs to the Forge, which spits out 5 gold balls.
-  4. Step on DROP. The camera falls with the balls through 3 sparse rows, and they hit the bins for about 50 Gold with a slam.
-  5. The first button (10 Gold) builds 4 pegs that fly in and clamp onto the cliff.
-  6. By about 0:45 the "Extend Down" button is affordable. The ledge plunges, and the HUD says "Dive down to your new ledge!" You jump off and bounce down your own pegs into a ×5 bin.
-- **Social:** neighbours' boards sit side by side, so you watch their balls fall while you mine. Every few minutes a **Mother Lode** lands on the shared summit (Kit Events): everyone hits it, and loot is split by hits. Co-op hits fill the Hype Meter, which triggers **FEVER**. Top-10 boards: Deepest Board, Best Drop. Plots wear the owner's prestige flag. There is no PvP and no stealing (owner taste from 002).
-- **(5) Prestige, "Avalanche":** once you reach Gold Valley, hit the Avalanche button. Every peg shakes loose and tumbles down the mountain (the server sees it), and you restart at the top with a permanent ×multiplier (Kit Prestige). You keep the Collection and your best pickaxe skin. Each Avalanche also re-skins your plot's banner tier.
-- **Hidden mini-game (roll bonus, kept small):** a secret cave behind the Waterfall zone, reached only by diving. It holds a one-shot daily **Golden Drop** mini-board that pays a Geode.
-- **Kit usage:** no rounds (tycoon/sim, like 002). Kit Events supply the 5-min server events (Gold Rush with all-gold ore, Meteor Shower, Mother Lode). Currency **Gold**, saved. The Shop holds ball skins, ball trails and pickaxe skins. Collection is the Marble book. Kit also supplies Milestones/Goals, Daily, Offers, Robux (product list for the owner to decide), Boards and Invites. No new long-term systems.
+  1. **0:00** Spawn on the summit, looking down the empty marble cliff with locked rows outlined to the valley.
+  2. **0:03** An arrow points at the pulsing rock. Three taps give a guaranteed CRIT and **GOLD ore**.
+  3. **0:08** The ore auto-deposits, and 5 gold balls stream out.
+  4. **0:10** Step on DROP. The camera falls, every peg flashes and the jackpot bin glides past.
+  5. **0:15** The bins slam about 50 Gold.
+  6. **0:25** The first pad builds 4 pegs that fly in and clamp onto the cliff.
+  7. **0:45** The RIDE pad lights up with "Jump in with your balls!" You bounce down with your pour into the ×5 centre bin, and the pour pays ×5.
+  8. **0:55** The Cliff Lift brings you back. Extend Down is nearly affordable.
+- **Social:**
+  - **Watching:** neighbours' pours and riders are visible side by side.
+  - **Mother Lode:** every few minutes a Mother Lode lands on the shared summit (Kit Events). Everyone mines it, and loot is split by hits.
+  - **FEVER:** co-op hits fill the Hype Meter, which triggers FEVER.
+  - **Boards:** a **weekly Deepest Drop** board and an all-time Best Pour board (Kit Boards).
+  - **No PvP and no stealing.**
+- **(5) Prestige, "Avalanche":** at Gold Valley, step on AVALANCHE. Every peg on your board shakes loose and tumbles down the mountain while the whole server watches and gets a toast. You restart at the top with a permanent multiplier (Kit Prestige), and you keep the Collection, your skins and a new banner tier.
+- **Hidden mini-game (roll bonus):** a secret cave behind the Waterfall zone, reachable only by riding a pour through a hidden gap. It holds a one-shot daily **Golden Drop** mini-board that pays a Geode.
+- **Kit usage:** no rounds (tycoon/sim). Kit Events supply Gold Rush, Meteor Shower and Mother Lode. Currency **Gold**, saved. The Shop holds ball skins, rider trails and pickaxe skins. Kit also supplies Collection (the Marble book), Milestones, Daily, Offers, Robux (the owner decides the products), Boards and Invites. No new long-term systems.
+- **Milestones:** M1 is mine → forge → drop → buttons → extend down → jackpot bins. M2 is Ride the Drop and the Cliff Lift, then the cave.
 - **Dropped:**
-  - **Sewer:** the owner set the setting (a mountain), and grime clashes with the snow-to-gold descent.
-  - **Shop management:** the tycoon already is the management layer, and a second sell-the-balls economy would delay the drop payoff.
-  - **Racing league seasons:** competitive seasons fight the owner's co-op taste from 002 and would be a new long-term system.
-- **Scope cuts:** fixed peg slots (no free placement), one board column per plot, 6 zones of about 4 rows each, at most 40 simulated balls per plot (with 002's weighted representatives).
-- **Why popular:** the thumbnail is a gold-and-marble peg board hanging down a huge mountain with balls pouring out. It's a tycoon (a top genre) plus plinko payoffs, which nobody else combines.
-- **Why addictive:** each ore is a tiny gamble (Geodes), and each button makes the very next drop visibly bigger. "One more row" pulls you deeper toward the Vault, and Avalanche restarts the climb down.
-- **Roblox description:** "Build the deepest ball drop on the mountain! Mine glowing rocks, carry ore to your Forge and watch it pour out balls. Drop them down YOUR cliff and watch them bounce through gold pegs into multiplier bins. Step on buttons to add pegs, bumpers, spinners, splitters and portals. Push your board deeper, from Snowcap to Gold Valley, so every drop falls further and pays more. Dive off your cliff and bounce down your own board! Crack rare Geodes for Rainbow, Magnet and Splitter balls and collect them all. Build drills and conveyors so your tycoon runs itself. Team up on the Mother Lode, fill the Hype Meter for FEVER, and trigger an AVALANCHE to restart stronger. How deep can you go?"
+  - **Sewer:** the owner set the mountain.
+  - **Shop management:** the tycoon is already the management layer.
+  - **Racing league seasons:** competitive seasons clash with the owner's co-op taste and would be a new system. Their useful part survives as the weekly Deepest Drop board.
+- **Scope cuts:** fixed peg slots, one board per plot, 6 zones of about 4 rows each, capped simulated balls.
+- **Why popular:** the thumbnail is a kid riding a waterfall of gold balls down a marble-and-gold mountain board toward a glowing ×100 bin. It's a tycoon (a top genre) plus plinko, and neighbours' boards are always in view.
+- **Why addictive:** a crit or a Geode in every few taps, a sliding jackpot bin in every drop, and a "ride or mine?" call on every pour. Every button makes the next drop visibly bigger, the Vault pulls you deeper, and Avalanche restarts the run.
+- **Roblox description:** "Build the deepest ball drop on the mountain! Mine glowing rocks (land a CRIT for double ore!) and your Forge pours out balls in seconds. Drop them down YOUR cliff through gold pegs into multiplier bins, then RIDE THE DROP: jump in with your balls, steer through rider-only gold rings and land in a bin to multiply the whole pour! Step on buttons for pegs, bumpers, spinners, splitters and portals. Push your board deeper from Snowcap to Gold Valley, and chase the sliding JACKPOT bin in every zone. Crack rare Geodes for Rainbow, Magnet and Splitter balls. Build drills and conveyors so your tycoon runs itself. Team up on the Mother Lode, fill the Hype Meter for FEVER, and trigger an AVALANCHE to restart stronger. How deep can you go?"
 
 ## Producer review
 **Pick approved (Producer, 2026-12-17)**, with these changes for the plan and pre-production:
@@ -68,3 +100,4 @@
 - **The ball sim is 002's deterministic path replay**, so the "6 boards of physics" risk is CPU for path sims, not physics. Keep 002's per-pour cap and representatives, plus a per-server cap.
 - **Every peg collides** (002 owner rule): new peg types must go through the same sim collision test as 002.
 - **Early pacing (002 rule):** first Extend Down by about 1 min, zone 3 by about 10 min, Gold Valley around 60-90 min, first Avalanche at about that point.
+- **Try 2 (Producer, 2026-12-17):** rated 8/10 (pop 8, addict 8, orig 8). Approved. A lean Ride the Drop moves into M1, per the rater: it's the hook, so the core playtest includes it, and if it fails 2 fixes Gate C runs without it. The rater's next points (ride skill combo, outer bins ×1, guest riders, staggered first-session reveals) go to the game-designer in Phase 2.
