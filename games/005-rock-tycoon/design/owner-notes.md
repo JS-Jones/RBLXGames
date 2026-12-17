@@ -56,3 +56,8 @@ What it means: rocks are a finite resource per area (no regrowth). Distance is t
 > Agree with rest of points. Begin production and make your own best decision. If you run out of usage, set a set a scheduled task to continue production when it comes back. Please build as complete a game as possible. Low poly is fine for most areas. I still want the satisfying noise and visuals from the first game when we drop.
 
 What it means: plan v2.1 is approved with the recommended answers, and the safety net is a last resort only. Gates B and C are waived; the Producer decides. A scheduled resume continues production after usage limits. Full game; low poly is fine; the drop keeps 002's sounds and visuals.
+
+### 2026-12-17, playtest (verbatim)
+> No playtest needed, keep going
+
+What it means: Gate C is waived (confirmed). The build runs straight through to ship.
