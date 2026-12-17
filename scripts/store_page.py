@@ -4,7 +4,7 @@
 Usage:
     python3 scripts/store_page.py <game> [--slot N] [--keep-private] [--dry-run]
 
-Reads <game>/game.json (name, description) and <game>/store/ (icon.png, thumb_*.png from store_art.py).
+Reads <game>/game.json (name, description, optional serverSize) and <game>/store/ (icon.png, thumb_*.png from store_art.py).
 - Uploads the images as group-owned Image assets (cached in store/assets.json, so unchanged files aren't re-uploaded)
 - Sets the place's display name, description, icon and detail-page thumbnails
 - Sets the experience's name and description, and makes it PUBLIC (unless --keep-private)
@@ -104,6 +104,13 @@ def main() -> int:
     st, r = request_json("PATCH", f"/cloud/v2/universes/{universe}/places/{place}?updateMask=displayName,description",
                          {"displayName": name, "description": desc})
     step("place name + description", st == 200, f"HTTP {st} {str(r)[:200]}")
+
+    if meta.get("serverSize"):  # e.g. 1 for single-player games (game 005); read back, never trust the PATCH
+        want = int(meta["serverSize"])
+        request_json("PATCH", f"/cloud/v2/universes/{universe}/places/{place}?updateMask=serverSize", {"serverSize": want})
+        st, r = request_json("GET", f"/cloud/v2/universes/{universe}/places/{place}")
+        got = r.get("serverSize") if isinstance(r, dict) else None
+        step(f"server size {want}", st == 200 and got == want, f"HTTP {st}, read back {got}")
 
     cache_file = store / "assets.json"
     cache = json.loads(cache_file.read_text()) if cache_file.is_file() else {}
