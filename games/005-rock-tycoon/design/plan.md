@@ -71,7 +71,7 @@ This uses Kit Prestige.
 ## 7. Single-player extras (all from the Kit)
 - **Goals:** a Goals / milestones board.
 - **Daily:** a 7-day Daily streak.
-- **Solo events every few minutes:** Rock Rush (veins regrow instantly), Double Smelt and Gold Hour.
+- **Solo events every few minutes:** Rich Rocks (mined rocks are worth ×2 for 2 min; veins still never regrow), Double Smelt and Gold Hour.
 - **Global leaderboards:** Total Money, Rebirths and Best Drop, shown on a board at your plot, with your rank.
 
 ## 8. Monetization (002's honest setup, already in Kit v2)
