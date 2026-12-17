@@ -108,6 +108,7 @@ Content.Hud = {
 	AbilityReady = "READY",
 	AbilityCooldown = "%ds", -- %d = seconds left
 	AutoDrop = "AUTO DROP",
+	AreaRocks = "%s: %d rocks left", -- QA m-7: %s = area short name, %d = rocks left in that area (HUD / progress map)
 }
 
 -- Arrow guide (one step at a time; top line + world arrow). Ids match the tutorial step order (GDD §11).
@@ -124,6 +125,8 @@ Content.Guide = {
 	DropAgain = "Drop them down the cliff!",
 	BuyGate = "Buy the RINSE GATE!",
 	FillPack = "Fill your backpack!",
+	BuyBackpack = "Buy the BACKPACK!", -- QA M-1: the step that ends when pack5 is bought (targets Pad_pack5)
+	BuyNext = "Buy the next glowing pad!", -- QA M-2: shown until the Rope Bridge pad appears (targets the cheapest visible pad)
 	BuyBridge = "Buy the ROPE BRIDGE!",
 	MineIron = "Mine IRON in the Quarry!",
 	Done = "You're a real tycoon now!",
@@ -322,6 +325,11 @@ Content.Elementals = {
 	lightning = { Name = "Lightning Coil", Tip = "A Lightning ball every 2 s, no rocks needed." },
 	void = { Name = "Void Rift", Tip = "A Void ball every 2 s. The richest balls!" },
 	Running = "%s is running!", -- %s = producer name
+}
+
+-- Single-player server (QA m-1): a second player is sent away with this line.
+Content.Solo = {
+	Taken = "This mountain is taken! Rejoin for your own.",
 }
 
 -- Cliff Belt (late automation).
