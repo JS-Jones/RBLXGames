@@ -1,14 +1,14 @@
 {
-  "phase": "3",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-17T04:23Z",
+  "updated": "2026-12-17T04:35Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Phase 2 done: GDD (81 pads, economy.py: 1K 4.6m / 1M 32m / 1B 69m / 1T 121m, no-softlock proof OK), style + Theme, Content. Art-director fixing vein counts.",
-  "next": "Phase 3: gameplay-engineer contract + default.project.json (fork 002 drop code), then advisor review; then 4A build (no gates)."
+  "now": "Contract approved with 13 advisor fixes (advice.md). serverSize=1 set on slot 3. Engineer folding fixes + 4A step 1 gate: Kit Prestige pow, forked Sim golden test, board measurements.",
+  "next": "After step 1: re-derive prices if measured means are off >15% (game-designer), then parallel 4A build: gameplay-engineer M1 server, world-builder core layout/models, ui-engineer core HUD + Fall."
 }
