@@ -43,6 +43,8 @@ Theme.Colors = {
 	Buy = rgb(96, 196, 120),
 	Gate = rgb(96, 196, 220),
 	-- Support (scenery only)
+	BoardStone = rgb(74, 80, 96), -- board backing (Marble material), 4B art pass
+	Strata = rgb(150, 132, 112), -- muted sandstone cliff bands, 4B art pass
 	CliffDark = rgb(82, 86, 100),
 	CliffLight = rgb(140, 142, 152),
 	Grass = rgb(118, 150, 100),
@@ -231,7 +233,12 @@ Theme.Railing = { Post = rgb(150, 156, 170), Rail = rgb(150, 156, 170), Height =
 
 -- The cliff board (style.md "The drop")
 Theme.Board = {
-	Panel = rgb(38, 42, 58),
+	Panel = rgb(74, 80, 96), -- BoardStone
+	PanelMaterial = Enum.Material.Marble,
+	Border = rgb(228, 222, 210), -- 4-stud Marble inner border
+	BorderWidth = 4,
+	RowTick = rgb(232, 186, 70),
+	RowTickEvery = 8,
 	Frame = rgb(232, 186, 70),
 	FrameWidth = 3,
 	Buttress = rgb(112, 116, 130),
