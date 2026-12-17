@@ -143,7 +143,7 @@ test("every M1 pad (stages 0-2) spawns unobstructed on ground, buys, disappears 
 	local g = T.data(h)
 	T.drop(h, 0)
 	T.grant(h, 1e7)
-	local blocked, notSpawned, stale, failed = {}, {}, {}, {}
+	local blocked, notSpawned, stale, failed, stacked = {}, {}, {}, {}, {}
 	local bought = 0
 	for _ = 1, 60 do
 		local vis = T.sys.Pads.visible(P)
@@ -175,8 +175,36 @@ test("every M1 pad (stages 0-2) spawns unobstructed on ground, buys, disappears 
 		if padModel(nextId) then
 			table.insert(stale, nextId)
 		end
+		-- round 2: no two live (not "_Bought") pad models on one spot
+		local live = {}
+		for _, m in (find("Pads") :: Instance):GetChildren() do
+			if m:IsA("Model") and not string.match(m.Name, "_Bought$") then
+				local p = m:GetPivot().Position
+				for _, q in live do
+					if (q[2] - p).Magnitude < 4 then
+						table.insert(stacked, q[1] .. "+" .. m.Name)
+					end
+				end
+				table.insert(live, { m.Name, p })
+			end
+		end
 	end
-	print(("qa pads: %d bought; blocked %d, not spawned %d, stale %d"):format(bought, #blocked, #notSpawned, #stale))
+	task.wait(1.5) -- the sink + fade (Debris, real time) has finished
+	local leftovers, liveNames = {}, {}
+	for _, m in (find("Pads") :: Instance):GetChildren() do
+		if string.match(m.Name, "_Bought$") then
+			table.insert(leftovers, m.Name)
+		else
+			table.insert(liveNames, (string.gsub(m.Name, "^Pad_", "")))
+		end
+	end
+	local vis = T.sys.Pads.visible(P)
+	table.sort(vis)
+	table.sort(liveNames)
+	print(("qa pads: %d bought; blocked %d, not spawned %d, stale %d, stacked %d, leftovers %d"):format(bought, #blocked, #notSpawned, #stale, #stacked, #leftovers))
+	expect(#stacked == 0, "pads stacked on one spot: " .. table.concat(stacked, ","))
+	expect(#leftovers == 0, "bought pads not destroyed after the sink: " .. table.concat(leftovers, ","))
+	expect(table.concat(vis, ",") == table.concat(liveNames, ","), "pad models = visible pads: " .. table.concat(liveNames, ",") .. " vs " .. table.concat(vis, ","))
 	expect(#failed == 0, "buy failed: " .. table.concat(failed, ","))
 	expect(bought == 28 and g.pads.area2 == true, "all 28 M1 pads bought: " .. bought)
 	expect(#notSpawned == 0, "visible pads without a model: " .. table.concat(notSpawned, ","))
@@ -364,24 +392,30 @@ test("bins: split5 / split7 rebuild the row at the bottom with the right values;
 	expect(s and s.total >= 16 * 5 * 1.25, "16 stones pay at least x1.25 each: " .. tostring(s and s.total))
 end)
 
-test("guide: every step points at something that exists, and each instruction finishes its own step", function()
+test("guide (round 2): every pad step names a pad that exists; fill ends on a full pack; pack5; next until the bridge shows", function()
 	local h = fresh()
 	local P = T.P(h)
 	local G = T.sys.Guide
 	local problems = {}
-	local PAD = { pick1 = "pick1", tank = "tank", furnace = "furnace", gate1 = "gate1", area1 = "area1" }
-	local function check(label: string)
-		local step = G.of(P)
-		local pad = PAD[step]
-		if pad and not padModel(pad) then
-			table.insert(problems, ("%s: step %s points at Pad_%s, which is not in the world (visible: %s)"):format(label, step, pad, table.concat(T.sys.Pads.visible(P), ",")))
+	local PADSTEP = { pick1 = true, tank = true, furnace = true, gate1 = true, pack5 = true, area1 = true, next = true }
+	local function check(label: string): string
+		local st = Game.state(h)
+		local step = st.guide
+		if PADSTEP[step] then
+			local gp = st.guidePad
+			if type(gp) ~= "string" or not padModel(gp) then
+				table.insert(problems, ("%s: step %s guidePad %s not in the world"):format(label, step, tostring(gp)))
+			end
+			if step ~= "next" and gp ~= step then
+				table.insert(problems, ("%s: step %s guidePad %s"):format(label, step, tostring(gp)))
+			end
 		end
 		return step
 	end
 	T.drop(h, 0)
 	check("after drop 1")
 	for _, id in { "pick1", "tank", "furnace" } do
-		T.run(0.6) -- walking between pads (the 2 buys / s limit)
+		T.run(0.6)
 		T.stepOn(h, id)
 		check("after " .. id)
 	end
@@ -389,26 +423,40 @@ test("guide: every step points at something that exists, and each instruction fi
 	T.load(h)
 	T.waitPlatform(h, 3, 40)
 	T.drop(h, 0)
-	local st2 = check("after drop 2")
-	expect(st2 == "gate1", ("gate1 step: got %s (drops %d, pads %s, platform %d, carry %d)"):format(st2, T.data(h).stats.drops, table.concat(Game.state(h).pads, ","), Formula.runsCount(T.data(h).platform), h.attrs.Carry))
+	expect(check("after drop 2") == "gate1", "gate1 step")
 	T.grant(h, 20)
 	T.run(0.6)
 	T.buy(h, "gate1")
-	local s = check("after gate1")
-	-- the "fill" line says "Fill your backpack!": filling the backpack must finish it
+	expect(check("after gate1") == "fill", "fill step")
+	T.setPack(h, { "stone", "stone" })
+	expect(G.of(P) == "fill", "fill while the pack is 2/3")
 	T.setPack(h, { "stone", "stone", "stone" })
-	T.run(1)
-	local after = check("pack full")
-	if s == "fill" and after == "fill" then
-		table.insert(problems, ("step 'fill' (\"%s\") is still shown with a FULL backpack %d/%d; it only ends when the pack5 pad is bought"):format(T.Ctx.Content.Guide.FillPack, h.attrs.Pack, h.attrs.PackCap))
-	end
+	expect(check("pack full") == "pack5", "a full pack ends fill -> pack5: " .. G.of(P))
 	T.setPack(h, {})
+	expect(G.of(P) == "pack5", "fill never comes back (saved)")
 	T.grant(h, 20)
 	T.run(0.6)
 	T.buy(h, "pack5")
-	local s2 = check("after pack5")
-	expect(s2 == "area1", "after pack5 the guide asks for the Rope Bridge: " .. s2)
-	print("qa guide: " .. #problems .. " problems")
+	expect(check("after pack5") == "next", "next until the bridge shows: " .. G.of(P))
+	-- follow the arrow: buy whatever guidePad names until the Rope Bridge shows
+	T.grant(h, 1000)
+	local guard = 0
+	while G.of(P) == "next" and guard < 12 do
+		guard += 1
+		local gp = Game.state(h).guidePad
+		T.run(0.6)
+		local ok, why = T.buy(h, gp)
+		if not ok then
+			table.insert(problems, "guidePad " .. tostring(gp) .. " not buyable: " .. tostring(why))
+			break
+		end
+		check("next #" .. guard)
+	end
+	expect(check("bridge visible") == "area1" and padModel("area1") ~= nil, "area1 once Pad_area1 exists: " .. G.of(P))
+	T.run(0.6)
+	T.buy(h, "area1")
+	expect(G.of(P) == "mineIron", "mineIron")
+	print("qa guide r2: " .. #problems .. " problems, " .. guard .. " 'next' pads")
 	expect(#problems == 0, table.concat(problems, " || "))
 end)
 
@@ -443,28 +491,61 @@ test("safety net on the real loop: 0 fires while anything is left; fires once (a
 	expect(#T.events(h, "SafetyNet") == 1, "SafetyNet event once")
 end)
 
-test("mining reach: the client's MINE button (bbox radius around the core) never shows where the server says 'far'", function()
-	World.Build()
-	local Cfg = Config.Mine
-	local worst, worstId, bad = 0, "", 0
+test("mining reach (round 2): every vein model resolves to its Anchors entry; the client's edge (reach - 0.5) is accepted", function()
+	local h = fresh()
+	local P = T.P(h)
+	T.setPads(h, { "pick1", "tank", "furnace", "pack5", "pick2", "area1" })
+	local bad = {}
 	for _, list in Anchors.Veins do
 		for _, e in list do
-			local m = find("Veins.Vein_" .. e.id) :: Model
-			local core = (m.PrimaryPart or m:FindFirstChild("Core")) :: BasePart
-			local _, size = m:GetBoundingBox()
-			local clientR = Cfg.Reach + math.max(size.X, size.Z) / 2 -- client/Mining.luau inReach (REACH 10)
-			local serverR = Cfg.Reach + (if e.big then Cfg.BigRadius else Cfg.SmallRadius)
-			local off = Vector3.new(core.Position.X - e.pos.X, 0, core.Position.Z - e.pos.Z).Magnitude
-			-- the furthest point the client accepts, measured from the server's centre
-			local gap = clientR + off - serverR
-			if gap > worst then
-				worst, worstId = gap, e.id
+			local m = find("Veins.Vein_" .. e.id)
+			if not (m and m:GetAttribute("VeinId") == e.id) then
+				table.insert(bad, e.id .. " VeinId")
+				continue
 			end
-			if gap > 0.5 then
-				bad += 1
+			local r = Config.Mine.Reach + (if e.big then Config.Mine.BigRadius else Config.Mine.SmallRadius) - 0.5
+			for k = 0, 7 do
+				local a = k * math.pi / 4
+				T.moveTo(h, e.pos + Vector3.new(math.cos(a) * r, 3, math.sin(a) * r))
+				local _, why = T.sys.Mining.start(P, e.id)
+				T.sys.Mining.stop(P)
+				if why == "far" then
+					table.insert(bad, e.id .. " far at the client's edge")
+					break
+				end
 			end
 		end
 	end
-	print(("qa reach: worst client-vs-server reach gap %.2f studs (%s), %d veins > 0.5"):format(worst, worstId, bad))
-	expect(bad == 0, ("%d veins show MINE up to %.1f studs beyond the server's reach (worst %s): the player holds MINE and gets 'Get closer'"):format(bad, worst, worstId))
+	expect(#bad == 0, table.concat(bad, ", ", 1, math.min(#bad, 10)))
+end)
+
+test("round 2 regressions: one toast path; buy-on-arrival while standing on an unaffordable pad", function()
+	local h = fresh()
+	local P = T.P(h)
+	local g = T.data(h)
+	T.setPads(h, { "pick1", "tank", "furnace" })
+	T.setPack(h, { "stone", "stone" })
+	T.load(h)
+	local dup = 0
+	for _, e in Kit.Test.outbox(h, "GameEvent") do
+		if e[1] == "Toast" and type(e[2]) == "table" and (e[2].key == "Mining.TankLoaded" or e[2].key == "Mining.TankFull" or e[2].key == "SafetyNet.Toast") then
+			dup += 1
+		end
+	end
+	expect(dup == 0 and #T.events(h, "TankLoaded") >= 1, "TankLoaded is an event only (no server Toast): " .. dup)
+	-- m-8: on the gate1 pad without the cash; the drop pays while you stand there -> bought
+	Kit.Currency.spend(h, Kit.Currency.balance(h))
+	T.run(0.6)
+	T.moveTo(h, "spawn")
+	T.run(0.3)
+	T.moveTo(h, "pad:gate1")
+	T.run(0.5)
+	expect(g.pads.gate1 ~= true, "not bought without cash")
+	T.grant(h, 12)
+	T.run(0.5)
+	expect(g.pads.gate1 == true and Kit.Currency.balance(h) == 0, "bought when the cash arrived")
+	-- and walking off / on an unaffordable pad still never charges twice or goes negative
+	expect(Kit.Currency.balance(h) >= 0, "balance >= 0")
+	expect(#T.Ctx.errors == 0, "errors: " .. table.concat(T.Ctx.errors, " | "))
+	local _ = P
 end)

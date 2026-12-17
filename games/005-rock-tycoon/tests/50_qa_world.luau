@@ -270,7 +270,7 @@ test("qa1 content, audio and HUD: keys the code uses exist, AudioIds are numbers
 		-- client Hud GUIDE_TEXT (every Guide.of step)
 		"Guide.GrabBalls", "Guide.BuyPickaxe", "Guide.BuyTank", "Guide.BuyFurnace", "Guide.Mine", "Guide.Load",
 		"Guide.Wait", "Guide.Grab", "Guide.DropAgain", "Guide.BuyGate", "Guide.FillPack", "Guide.BuyBridge",
-		"Guide.MineIron", "Guide.Done",
+		"Guide.MineIron", "Guide.Done", "Guide.BuyBackpack", "Guide.BuyNext",
 	} do
 		has(p)
 	end
