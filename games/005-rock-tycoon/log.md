@@ -12,3 +12,4 @@
 - 2026-12-17 04:35Z Phase 4A started (step 1 gate)
 - 2026-12-17 04:37Z Usage limit hit mid-4A; resume scheduled 07:35Z
 - 2026-12-17 07:50Z 4A step 1 done; aim 1.18x accepted; prices re-derive
+- 2026-12-17 07:56Z M1 world built (d906b35/d4d16d3, ~1,190 parts); renders v31: functional but grey-heavy, board panel a black slab -> art pass in 4B (art-director + world-builder)
