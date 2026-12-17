@@ -19,7 +19,15 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from roblox_api import game_dir
+from roblox_api import ROOT, game_dir as _game_dir
+
+
+def game_dir(arg: str) -> Path:
+    """Like roblox_api.game_dir, but also accepts a pre-production folder (idea.json, no Rojo project yet)."""
+    for cand in (Path(arg), ROOT / arg, ROOT / "games" / arg):
+        if (cand / "idea.json").is_file() and not (cand / "default.project.json").is_file():
+            return cand.resolve()
+    return _game_dir(arg)
 
 CAP = 400
 
