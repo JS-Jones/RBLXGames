@@ -19,10 +19,14 @@
 	World.setVein(id, left)                vein depletion stage / stump
 	World.padSpot(id): CFrame              the pad's floor centre (Anchors.Pads)
 	World.spawnPad(id): Model              Pads.Pad_<id> (Models.Pad, attributes PadId, Price, Chain; BuyPrompt)
+	World.removePad(id)                    the bought pad sinks 0.6 and fades (0.3 s), then is destroyed; renamed at
+	        once (Pad_<id>_Bought) so spawnPad(id) builds a fresh one. Idempotent; no-op if it isn't there.
 	World.root(): Model?                   workspace.World
 ]]
 
 local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local Shared = RS:WaitForChild("Shared")
 local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
@@ -329,6 +333,31 @@ function World.spawnPad(id: string): Model
 	pad:SetAttribute("Chain", chain)
 	pad.Parent = pads
 	return pad
+end
+
+function World.removePad(id: string)
+	local root = World.root()
+	local pads = root and root:FindFirstChild("Pads")
+	local pad = pads and pads:FindFirstChild("Pad_" .. id)
+	if not (pad and pad:IsA("Model")) then
+		return
+	end
+	-- rename at once so a respawn of the same id never finds it; sink + fade, then gone
+	pad.Name = "Pad_" .. id .. "_Bought"
+	pad:SetAttribute("Bought", true)
+	local TP = Theme.Pads.Buy
+	local info = TweenInfo.new(TP.SinkTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, d in pad:GetDescendants() do
+		if d:IsA("ProximityPrompt") or d:IsA("BillboardGui") or d:IsA("Light") then
+			(d :: any).Enabled = false
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			TweenService:Create(d, info, { CFrame = d.CFrame - Vector3.new(0, TP.Sink, 0), Transparency = 1 }):Play()
+		end
+	end
+	Debris:AddItem(pad, TP.SinkTime + 0.1)
 end
 
 local function countParts(root: Instance): number

@@ -247,7 +247,7 @@ Wire.encode(msgs)   Wire.decode(buf)   Wire.size(msgs)   CarryPose.transforms(ri
 -- World (world-builder), called by the game
 World.Build(): Model   World.applyPad(id: string, animate: boolean)   World.resetPads()
 World.setBoard(layout: BoardLayout, rows: number)   World.setBins(n: number, values: { number }, boost: number)
-World.setVein(id: string, left: number)   World.padSpot(id: string): CFrame   World.spawnPad(id): Model
+World.setVein(id: string, left: number)   World.padSpot(id: string): CFrame   World.spawnPad(id): Model   World.removePad(id)
 ```
 Rules: every system ticks from `Game.Step` (Kit Clock); no `task.wait` in game logic; every wait has a timeout;
 per-drop `pcall` (an error refunds the unpaid balls to the platform); character code uses CharacterAdded +
