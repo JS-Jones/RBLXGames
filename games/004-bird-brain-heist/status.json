@@ -1,8 +1,8 @@
 {
-  "phase": "5",
+  "phase": "paused",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-15T15:22Z",
+  "updated": "2026-12-17T04:07Z",
   "slot": 4,
   "lastGoodVersion": 30,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Balance v3.1 build passes 126/126 (tested as Saved v53 on spare slot 5). Slot 4 upload refused 'Server is busy' (owner has it open in Studio) -> slot 4 still has v32 (v3 balance). lastGood on slot 4 = v30/v32.",
-  "next": "Owner closes Studio -> upload v3.1 to slot 4 (publish.py --saved). Owner playtest. Open: 1-pigeon (2-player) wipes 81 % in sim."
+  "now": "PAUSED by the owner 2026-12-17 (focus on rock tycoon). Last good Saved on slot 4 = v32 (Balance v3, suite 125/126, fixed test after); lastGoodVersion field = v30 (121/121). Stopped after Balance v3.1 (catch-up +1 at alive 1-2): suite 126/126 as Saved v53 on spare slot 5; slot 4 upload refused 'Server is busy'.",
+  "next": "Resume: publish.py --saved the v3.1 build to slot 4 (owner must close Studio), set lastGoodVersion; owner playtest (open: 1v1 turret wins ~81 % in sim; idea: +1 lone shield in 2-player); 4B polish, review rounds, store art, ship (Maturity questionnaire pending)."
 }

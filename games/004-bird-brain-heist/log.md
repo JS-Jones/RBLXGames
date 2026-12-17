@@ -15,3 +15,4 @@
 - 2026-12-15 03:35Z Products created (4 passes, 5 products) on universe 10782016673; Saved v26.
 - 2026-12-15 15:04Z Saved v30 = lastGood (121/121). Advisor #3 M1 gate FAIL(close).
 - 2026-12-15 15:22Z Balance v3.1: wipes 81/56/31 % (flock 1/3/6), ceiling 94 %; suite 126/126 on slot-5 v53; slot 4 busy.
+- 2026-12-17 04:07Z Paused by owner 2026-12-17 via lead: 'pause game 4 and focus on rock tycoon'.
