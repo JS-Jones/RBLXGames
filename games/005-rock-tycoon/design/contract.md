@@ -52,8 +52,9 @@ bin splits, the best lane, the safety net, areas, elemental producers, Cliff Bel
 
 ## 2. Key decisions
 ### 2.1 Pads are data; everything is derived from owned pads
-`Config.Pads[i] = { id, stage, chain, price, needs = { id }, area = bool?, effect = Effect }` in GDD §7 order (ids =
-`Content.Pads` keys). Visible = not owned ∧ every `needs` owned ∧ (area pads: every other pad of its stage owned).
+`Config.Pads[i] = { id, stage, chain, price, needs = { id }, needsDrop = bool?, area = bool?, effect = Effect }` in
+GDD §7 order (ids = `Content.Pads` keys, **append-only**: never renamed or reused). Visible = not owned ∧ every `needs`
+owned ∧ (`needsDrop`: stats.drops ≥ 1; pad 1 only) ∧ (area pads: every other pad of its stage owned).
 `Formula.derive(pads, passes): Derived` folds every owned pad's effect into one table (pickaxe, swing, pack, walk,
 tank, smelt, mold, platform, gates, pegRate, rows, types, bins, binBoost, areas, producers, autobelt). Nothing else is
 stored, so saves, rejoin, rebirth and tests all rebuild the same state. Pure and QA-testable offline.
@@ -61,15 +62,19 @@ stored, so saves, rejoin, rebirth and tests all rebuild the same state. Pure and
 ### 2.2 Buying (idempotent)
 `Pads.buy(h, id, via: "step" | "click")`: loaded → exists → not owned ("owned", no charge) → visible ("locked") →
 HRP within `Pads.Reach` 12 of the pad spot ("far") → rate 2/s → `Currency.spend(price)` ("funds"; a click then runs the
-Kit Offers can't-afford flow, M2) → `Store.update`: mark owned → `Store.saveNow` (after every pad) → `World.applyPad(id,
-true)` → reveal the next pads → GameEvent `PadBought`. Spend and mark happen in one server frame with no yield
-between them, so a double step can never charge twice. Step-on = a 10 Hz server check of HRP inside the pad disc
-(r 4, ≤ 5 above); one attempt per entry (re-armed on leaving). A ProximityPrompt `BuyPrompt` (server Triggered) is
-the accessibility path and calls the same function.
+Kit Offers can't-afford flow, M2) → `Store.update`: mark owned → `Ctx.saveSoon(h)` → `World.applyPad(id, true)` →
+reveal the next pads → GameEvent `PadBought`. Spend and mark happen in one server frame with no yield between them,
+so a double step can never charge twice. Step-on = a 10 Hz server check of HRP inside the pad disc (r 4, ≤ 5 above);
+one attempt per entry. **A pad arms only after the HRP has been outside its disc** (a pad that pops up under you
+never buys itself; re-armed on leaving). A ProximityPrompt `BuyPrompt` (server Triggered) is the accessibility path
+and calls the same function. **Rebirth never buys on step:** the altar opens the confirm card (GameEvent
+`RebirthCard`); only KitAction `Prestige(true)` spends.
+**Saves are coalesced:** `Ctx.saveSoon(h)` sets a dirty flag; `Players.step` flushes with `Store.save` (async, never
+yields Step) at most once per 7 s, plus the 60 s autosave and the leave save. Test: 10 buys in 2 s → ≤ 2 writes.
 
 ### 2.3 The board is the cliff face, rebuilt per board state
 - Plane z = `Layout.Board.Z` 9 (ball centres); back panel face z 5.5, pegs Ø1.6 × 6 span z 6..12, invisible front
-  pane z 12.5. Playfield x −60..60, y 0..252. Ledge deck x −62..62, z 0..6, top y 250. Balls spawn at (x, 252, 9),
+  pane z 12.5; the panel and the pane are joined by side and top walls (no slot to fall into). Playfield x −60..60, y 0..252. Ledge deck x −62..62, z 0..6, top y 250. Balls spawn at (x, 252, 9),
   x = clamp(HRP.x, −56, 56).
 - 16 row slots, row k at y = 236 − 13(k−1) (row 16 at y 41). Odd rows: 11 pegs x −50..50 step 10; even rows: 10 pegs
   x −45..45 plus a 002 side kicker capsule on each wall (no ball can rest between an edge peg and a wall). Slot id =
@@ -102,7 +107,8 @@ the accessibility path and calls the same function.
   (cap `Carry.Max` 2000). Carrying never blocks mining, loading or buying (owner: keep moving).
 
 ### 2.5 Mining
-Vein ids `"<area>_<i>"` from `Anchors.Veins` (position, size small/big) × `Config.Areas[area].veins` (tier, rocks).
+Vein ids are explicit and **append-only** in `Anchors.Veins` (`{ id = "quarry_07", pos, big }`); tier and rocks
+come from `Config.Areas[area].veins` in the same order (test: counts equal per area).
 `Mine(veinId)` starts holding, `Mine("")` stops; the server swings every `derive.swing` s while: area open, rocks left,
 pickaxe ≥ tier ("NeedPickaxe"), HRP ≤ `Mine.Reach` 10 + vein radius ("TooFar"), pack not full ("PackFull"). Each
 swing +1 hit; at `Formula.hits(tier, pickaxe)` a rock goes to the pack (`rich` during Rich Rocks), `veins[id] -= 1`,
@@ -120,7 +126,9 @@ credit Σ pay, Best, last10, stats, `Kit.count`, GameEvent `Slam`. Caps: 60 live
 **First drop** (stats.drops 0): the server tries ≤ 16 seeds for the first rep (spread over frames) until it lands in
 the ×2 centre bin; the 3 starter balls pay ≥ $30 by construction (bins ≥ ×1).
 **Best lane:** after every board change, `Board.measure()` runs `Batch.lanes` (14 lanes of 8 studs over x −56..56,
-200 balls, ≤ 3 ms per frame) → workspace `BestLaneX`, `LaneMeans` (JSON). The client glows that lane on the ledge.
+≥ 120 balls per lane with fixed seeds per lane, spread over frames at ≤ 3 ms each, cached by `Layout.key` + bins)
+→ workspace `BestLaneX`, `LaneMeans` (JSON). The old glow stays until the new result is ready. `Board.measureNow`
+(synchronous) is for tests. The ×100 bin is aimable: pacing checks the aimed case too.
 
 ### 2.7 Areas
 Area pads (`area1..area5`) open quarry, cave, magma, diamond, elemental. `World.applyPad` tumbles the gate boulders
@@ -128,7 +136,8 @@ Area pads (`area1..area5`) open quarry, cave, magma, diamond, elemental. `World.
 shell (veins in M2).
 
 ### 2.8 Safety net (last resort, owner)
-Checked every 5 s; fires only when ALL hold: pack, tank, belt, platform and carry empty; no drop in flight; no
+Checked every 5 s; fires only when ALL hold: pack, tank, belt, platform and carry empty; no rock in the furnace;
+no pour or drop in flight; no
 reachable vein the pickaxe can mine (area open, tier ≤ pickaxe, rocks > 0); no producer owned; no visible pad
 affordable; 60 s since the last one. Then 3 Starter balls ($10 each, before the drop's multipliers) land on the platform, toast
 `SafetyNet`, `stats.nets += 1`. QA: 0 fires in both bots.
@@ -136,7 +145,17 @@ affordable; 60 s since the last one. Then 3 Starter balls ($10 each, before the 
 ### 2.9 Guide (derived, `GameState.guide`)
 `grab → drop → pick1 → tank → furnace → mine → load → wait → grab2 → drop2 → gate1 → fill → area1 → mineIron → done`,
 each computed from state (carry, stats.drops, pads, pack, tank, belt, platform). `tutorial` saves only `intro` (card
-seen) and `done`. Targets: platform, ledge, pad `Pad_<id>`, nearest Edge vein, TankPad, the area gate.
+seen) and `done`; `Guide.of` returns "done" whenever `tutorial.done` (also after rebirth). Targets: platform,
+ledge, pad `Pad_<id>`, nearest Edge vein, TankPad, the area gate.
+
+### 2.10 Leave, death, falls and rebirth (synchronous)
+- **Leave** runs inside Kit `onLeave` with **no yields**: credit pours in flight (landed reps paid, the rest paid at
+  their sim result, as 002), move carry and belt balls (current v) onto the platform (it may go over its cap), put the
+  in-smelt rock back at the FRONT of the tank, then the Kit leave save.
+- **Death or HRP.y < 150** (off the plot): respawn at the spawn; the carry goes back to the platform; the pack stays.
+- **Rebirth runtime reset** via `Hooks.on("Prestige")` (after Kit's `reset` rewrote data.game): clear belt, furnace,
+  carry and the P record; `World.resetPads()`; `World.setVein` for every vein; `Board.apply` + `Board.measure`;
+  WalkSpeed and every attribute re-published; State pushed.
 
 ## 3. Remotes (`ReplicatedStorage.Remotes`, created by Kit `Net.Start`; specs in `Game/KitConfig`)
 | Name | Kind / dir | Args | Validation / limits |
@@ -238,9 +257,11 @@ per-drop `pcall` (an error refunds the unpaid balls to the platform); character 
   autoDrop = false, tutorial = { intro = false, done = false },
   stats = { rocks, drops, pads, smelted, jackpots, nets, treks }, lifetime = 0, last10 = { number } }
 ```
-Kit keys: `coins`, `best`, `prestige`, `shop`, `daily`, `miles`, `robux` ledger. Areas, levels and the board are
-derived (§2.1). **Leave:** belt balls (at their current v) and carry go onto `platform`; pours in flight are
-credited (002). Autosave 60 s + on leave + after every pad (`saveNow`). **Rebirth reset:** pads, veins, pack, tank,
+Plus `savedAt` (server time) and `saveSeq` (+1 per write). Kit keys: `coins`, `best`, `prestige`, `shop`, `daily`,
+`miles`, `robux` ledger. Areas, levels and the board are derived (§2.1). Leave: §2.10. Saves: §2.2 (coalesced).
+**Load guard:** unknown pad and vein ids are dropped; vein counts clamped to [0, max]; a loaded blob whose `saveSeq`
+is lower than the session's last write (a stale read after a fast rejoin) is retried 3 × 2 s before use, so a solo
+rejoin never rolls back. **Rebirth reset:** pads, veins, pack, tank,
 platform (back to the 3 starters), autoDrop, lifetime → defaults; stats, tutorial, Kit keys kept.
 
 ## 7. World anchors (world-builder; under `workspace.World`; `World.Build()` idempotent, ≤ 6,000 parts)
@@ -273,10 +294,10 @@ Attributes on `workspace.World`: `HeroCamera` (CFrame), `PartCount`.
 ## 8. Solo servers and performance
 - **One player per server:** the place's `serverSize` = 1, set through Open Cloud on every publish
   (`PATCH /cloud/v2/universes/{u}/places/{p}?updateMask=serverSize`, from `game.json` `"serverSize": 1`). Slots are
-  reused across games, so it must be written each publish and verified by reading it back (REQUEST, §11).
-- **Fallback in the game:** a second real player (setting not yet applied, a friend follow) is teleported to a
-  reserved server of this place (`TeleportService:ReserveServer` + `TeleportAsync`, 3 tries), else kicked with
-  `Content` "This mountain is taken. Rejoin for your own!". Studio/headless: fakes are allowed (tests use one).
+  reused across games: `store_page.py` writes it from `game.json` on every publish and reads it back (done).
+- **Fallback in the game:** a second real player is kicked with a friendly `Content` "This mountain is taken. Rejoin
+  for your own!" (serverSize 1 makes it rare). Studio/headless: fakes are allowed (tests use one).
+- **GameEvent `State`** is coalesced: a dirty flag, pushed at most 4 times per second.
 - **Budgets:** ≤ 16 reps per pour + ≤ 16 children, ≤ 60 live sims, sim ≤ 4 ms/frame (best-lane batch ≤ 3 ms), Wire
   < 12 KB per 16-rep pour; belt ≤ 150 balls (client pooled parts), platform shows ≤ 40 balls + a badge; world
   ≤ 3,000 parts at full build (style estimate 2,200); `StreamingEnabled` false.
@@ -290,7 +311,10 @@ Test.mine(h, veinId, seconds): number      -- rocks gained       Test.load(h): n
 Test.waitPlatform(h, n, maxSeconds): boolean                     Test.grab(h): number
 Test.pour(h, x?): SlamResult               -- pours everything at x (default: ledge centre), steps until the slam
 Test.drop(h, x?): SlamResult               -- grab + ledge + pour
-Test.setVeins(h, { [id]: number })  Test.leave(h)  Test.outbox(h, name?)  Test.liveBalls()  Test.belt()
+Test.setVeins(h, { [id]: number })  Test.setPack(h, { string })  Test.setTank(h, { string })
+Test.setPlatform(h, { {k,v,n} })  Test.setCarry(h, { {k,v,n} })  Test.stepOn(h, padId): (boolean, string?)
+Test.rejoin(h): Handle  Test.fallOff(h)  Test.die(h)  Test.saveCount(h): number  Test.measure(board) -- synchronous
+Test.leave(h)  Test.outbox(h, name?)  Test.liveBalls()  Test.belt()
 Test.safetyNet(h): boolean   Test.rebirth(h, confirm)  (M2)   Test.forceEvent(kind)  (M2)
 Test.session(o: { minutes, seed?, policy: "model" | "careless", aim: boolean?, wallMax: number? }): SessionResult
 -- SessionResult = { lifetimeAt = { [1e3|1e6|1e9|1e12]: min }, padAt = { [id]: min }, areaAt = { [id]: min },
@@ -299,9 +323,10 @@ Test.session(o: { minutes, seed?, policy: "model" | "careless", aim: boolean?, w
 ```
 `Session` plays like GDD §12's model (cheapest visible pad first, best reachable rock, walk time = `Layout.walk / walk`,
 real mining/smelt/belt/sim on the fake Clock; `careless` = a random visible pad, never aims). Real sims for every
-drop, big clock steps while walking. Wall ≤ 120 s per call (use `--per-file`).
+drop, big clock steps while walking. Wall ≤ 120 s per call (use `--per-file`). `Test.moveTo` and Session clock
+steps are exempt from the teleport check.
 **QA checks:** (1) sim per board state: settles < 1/200, outs 0, p95 fall ≤ 12 s at 16 rows, maxEvents ≤ 200,
-measured bin means vs GDD §12 (±15%); (2) Wire round trip; (3) pay: Σ pay = credit, Σ w = N, Σ vSum = carried value;
+measured bin means vs GDD §12 (±15%); (2) Wire round trip; (3) pay: Σ pay = credit, Σ w = N (Splitter children excluded), Σ vSum = carried value;
 (4) aimed (best lane) ≥ 1.2× unaimed per split level; (5) pads: order, visibility, funds, distance, idempotent double
 buy, rate; (6) mining: reach, tier, pack full, swing pacing under spam, veins saved and never regrow; (7) factory:
 FIFO, smelt time, belt stop/restart on a full platform, gates only after purchase; (8) leave mid-pour/mid-belt
@@ -320,7 +345,7 @@ from the same function, so `Kit.boost`, `Tags` and the UI follow. Header and REA
    slot with the cup look (geometry wins; QA measures its rate). Not a design change, so no DESIGN ISSUE.
 2. **Ledge:** the ball plane sits at z 9 (past the 6-stud ledge lip) so balls pour visibly off the lip; the board
    panel stands 5.5 studs proud of the cliff face, framed by the buttresses (world-builder).
-3. **REQUEST for Producer (scripts):** `publish.py`/`store_page.py` PATCH `serverSize` from `game.json` and verify it.
+3. serverSize 1: done by the Producer (`store_page.py`, read back). The advisor approved rev 1 with §2.2/§2.10 fixes.
 4. **REQUEST for kit:** §10 (gameplay-engineer does it in 4A step 1, with the kitdemo test, before the rebirth work).
 5. Store client: `Kit.UI.Robux` (generalised from 002's `Store.luau`), not a fork, per RULES (kit first; fix the kit).
 
@@ -340,13 +365,14 @@ from the same function, so `Kit.boost`, `Tags` and the UI follow. Header and REA
 | `src/shared/Theme.luau` | art-director | tokens (exists) |
 | `src/shared/Content.luau` | game-designer | strings (exists; add `Solo.Taken`) |
 | `src/shared/AudioIds.luau`, `audio/*` | audio-composer | §1.2 |
-| `src/client/*` | ui-engineer | Fall/*, Elements, Carry, Pointer, Guide, App, Ctx, Hud, Tutorial, Pads, Mining, Belt, Platform, Ledge, Backpack, Zones, Banner, Main.client |
+| `src/client/*` | ui-engineer | Fall feel: a **Plunge** stage for Cruise segments > 1 s (002 Whoosh + Riser, speed streaks), a camera tuned for 250-stud travel; Fall/*, Elements, Carry, Pointer, Guide, App, Ctx, Hud, Tutorial, Pads, Mining, Belt, Platform, Ledge, Backpack, Zones, Banner, Main.client |
 | `tests/1x-3x_ge_*.luau` | gameplay-engineer | shared layer, server loop, kit change |
 | `tests/5x-9x_qa_*.luau` | qa-playtester | §9 QA checks |
 
 ## 13. M1 / M2 (GDD §17) and build order
-**M1 (4A):** 1. Kit Prestige change + kitdemo test; shared layer forked (Sim, Collide, Batch, Wire, Motion, Formula,
-Layout, Config) with offline tests and the board measurements (bin means, settles), Layout frozen. 2. Pads 1-28,
+**M1 (4A):** 1. (hard gate) Kit Prestige change + kitdemo test; the forked Sim with a golden test (same x + seed →
+byte-identical events on a pegs-only layout, before and after each cut); measure EVERY board state (rows 3-16, each
+element type, bins 3-15) → economy.py inputs before prices freeze; Layout frozen. 2. Pads 1-28,
 `derive`, Players/saves, solo gate. 3. Mining + veins (Edge, Quarry), pack, tank, furnace, belt, gates 1-3, platform,
 carry. 4. Balls (pour, reps, slam, first-drop search), Board (rows 1-8, bumpers, bins 3/5/7, Bin Boost 1), best lane.
 5. Safety net, Guide, Goals line, Stats; `Session` (stages 1-2 bands). Cave shell banner on `area2`.
