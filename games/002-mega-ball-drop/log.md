@@ -31,3 +31,4 @@
 - 2026-12-14 01:25Z Pointer offset fix 2: relative to the holder frame. Saved v147.
 - 2026-12-14 01:36Z Owner: tutorial goals step + first Supersize 200K. Saved v149, 46/46 (bot 1st Supersize 1.3 min).
 - 2026-12-14 01:50Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
+- 2026-12-17 02:53Z Owner: locked stairs + gates + taste of the top. v154; test 32 added; test 24 tier fix.

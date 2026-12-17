@@ -492,6 +492,10 @@ Config.Tutorial = {
 	PreHold = 5, -- s a pre-dashed cup waits past the predicted release
 	CupReach = 36, -- trip 2's gate also waits until the cup is within this of Golden (a Low fall leaves ~50 studs of dash)
 	Trip2Tries = 3, -- trip-2 jackpot not delivered (busy cup): the trip-2 flow repeats, at most this many trips
+	-- owner 2026-12-17: after Strength 5, ONE free carpet ride to the top floor for one drop ("a taste of the top").
+	-- That drop has no jackpot roll, no first-visit bonus and no climb XP, and pays at most TasteCap.
+	TasteFloor = 10,
+	TasteCap = 150e3,
 	GuideStrength = 5, -- patch 4 (Game/Guide): after drop 1 the arrows lead to Strength training until this level
 }
 

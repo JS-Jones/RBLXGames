@@ -146,7 +146,7 @@ function Trips.enterDeck(p: any, floor: number, x: number?): (boolean, string?)
 	if p.deck > 0 or (p.slideDeck or 0) > 0 then
 		return false, "busy"
 	end
-	if Ctx.sys.Floors.owned(p) < floor then
+	if Ctx.sys.Floors.owned(p) < floor and p.tasteFloor ~= floor then
 		return false, "locked"
 	end
 	-- owner 2026-12-12: no climb gate. Owning the floor and standing in its deck zone (the server's HRP poll) is enough;
@@ -173,6 +173,7 @@ end
 
 -- the remaining stack returns to the Pile (nothing is lost; the poured balls still pay)
 function Trips.returnStack(p: any, why: string)
+	p.tasteFloor = nil -- an unused taste ride can be tried again (saved topTaste stays false)
 	if p.carry > 0 then
 		setCarry(p, 0)
 	end

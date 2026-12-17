@@ -29,6 +29,7 @@ local Pointer = require(script.Parent.Pointer)
 local Upgrades = require(script.Parent.Upgrades)
 local Supersize = require(script.Parent.Supersize)
 local Goals = require(script.Parent.Goals)
+local Taste = require(script.Parent.Taste)
 local Kit = Ctx.Lib:WaitForChild("Kit")
 local Widgets = require(Kit:WaitForChild("UI"):WaitForChild("Widgets")) :: any
 
@@ -127,7 +128,7 @@ Guide.supersizePad = supersizePad
 -- Where the ground arrows lead right now (nil = hidden).
 local function target(s: any, root: BasePart): Vector3?
 	local g = Guide.step(s)
-	if g == nil or g == "done" or g == "upgrades" or g == "shape" or g == "goals" then
+	if g == nil or g == "done" or g == "upgrades" or g == "shape" or g == "goals" or g == "taste" then
 		return nil
 	end
 	if num("Deck") > 0 or num("SlideDeck") > 0 then
@@ -519,7 +520,7 @@ local function uiTarget(g: string?, s: any): (GuiObject?, string?)
 	-- the HUD
 	local deck = LocalPlayer:GetAttribute("Deck")
 	local carry = LocalPlayer:GetAttribute("Carry")
-	if (g == "pile" or g == "pile2") and type(deck) == "number" and deck > 0 and type(carry) == "number" and carry > 0 then
+	if (g == "pile" or g == "pile2" or g == "taste") and type(deck) == "number" and deck > 0 and type(carry) == "number" and carry > 0 then
 		return Hud.dropButton, GW.PointDrop
 	end
 	if g == "upgrades" then
@@ -530,6 +531,9 @@ local function uiTarget(g: string?, s: any): (GuiObject?, string?)
 	end
 	if g == "goals" then
 		return Goals.hudButton, GW.PointGoals
+	end
+	if g == "taste" then
+		return Taste.button, GW.PointTaste
 	end
 	return nil, nil
 end

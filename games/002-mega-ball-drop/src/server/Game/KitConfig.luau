@@ -127,6 +127,7 @@ function KitConfig.build(hooks: { [string]: any }): { [string]: any }
 				perSec = 1,
 				burst = 2,
 			},
+			TasteTop = { kind = "function", args = {}, perSec = 1, burst = 2 }, -- owner 2026-12-17 (Tools.taste)
 			GameEvent = { kind = "event", dir = "out" },
 			Balls = { kind = "event", dir = "out" },
 			Fx = { kind = "event", dir = "out" },

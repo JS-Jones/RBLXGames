@@ -49,9 +49,9 @@ test("guide chain: pile -> train -> pile2 -> upgrades -> supersize -> done (save
 		T.train(h, lift, 10)
 	end
 	Kit.Test.remote(h, "Train", 0)
-	expect(T.data(h).strength.level >= 5 and T.guide(h) == "pile2", "Strength 5: back to the pile (" .. T.guide(h) .. ")")
+	expect(T.data(h).strength.level >= 5 and T.guide(h) == "taste", "Strength 5: the free ride to the top (owner 2026-12-17) (" .. T.guide(h) .. ")")
 	T.run(0.6)
-	expect(lastState(h).guide == "pile2", "State pushed with guide = pile2")
+	expect(lastState(h).guide == "taste", "State pushed with guide = taste")
 	-- drop 2
 	local r2 = T.runTrip(h, 1)
 	expect(r2.error == nil and T.data(h).guidePile == true, "the post-training drop is saved")
@@ -98,7 +98,7 @@ test("guide: skipping training still advances (climb XP), and pre-patch saves sk
 	T.runTrip(h, 1)
 	expect(T.data(h).strength.level >= 5 or T.guide(h) == "train", "still train below Strength 5")
 	T.setLevel(h, "strength", 6)
-	expect(T.guide(h) == "pile2" or T.guide(h) == "upgrades", "pile2 at Strength 6")
+	expect(T.guide(h) == "taste" or T.guide(h) == "pile2" or T.guide(h) == "upgrades", "taste at Strength 6")
 	T.runTrip(h, 1)
 	expect(T.guide(h) == "upgrades", "upgrades after the next drop: " .. T.guide(h))
 	-- an older save (no guidePile key) that already finished the tutorial starts at "upgrades"
@@ -177,7 +177,7 @@ test("owner 2026-12-13: the Pile is closed during 'train' and during 'supersize'
 	local toasts = T.outbox(h, "Toast")
 	expect(#toasts >= 1, "a toast says why")
 	T.data(h).strength.level = 5
-	expect(T.guide(h) == "pile2" and T.pickUp(h) > 0, "Strength 5: the Pile opens again")
+	expect(T.guide(h) == "taste" and T.pickUp(h) > 0, "Strength 5: the Pile opens again")
 	T.Ctx.players[h].carry = 0
 	T.data(h).guidePile = true
 	T.data(h).upgradesOpened = true

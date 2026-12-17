@@ -356,3 +356,16 @@ Is there any change we can change the ball pit and what the player carries to ma
 lets also reduce the first supersize to 200k"
 → New guide step "goals" between "shape" and "supersize": the pointer goes GOALS → the MILESTONES tab → the first CLAIM ("CLAIM your reward!"). It's done when any milestone has been claimed, and skipped if none is claimable. The progress counter is now n/7.
 → Supersize.Base 200e3 (was 500e3); later tiers ×5 (1M, 5M, …).
+
+## Owner decision, 2026-12-17 (verbatim)
+"Let's do 3 +4 +5 like you suggested. The taste of the top can be after the player trains their strength to 5."
+(The problem, from the owner: new players climb straight to the top after their first drop.)
+→ 3, locked stairs (client StairLock): every stair part above your highest owned floor is see-through (LocalTransparencyModifier 0.75) and can't be stood on (CanCollide off, local).
+→ 4, gates: across the inner lane at your top deck's landing, where the next flight starts (both sides), a gold force-field gate shows "🔒 <NEXT FLOOR> / <cost> Tickets" with an Unlock prompt (FloorBuy; can't afford → the Robux pack prompt). Gates move up as you buy.
+→ 5, the taste of the top: after Strength 5 the guide step "taste" shows a FREE RIDE TO THE TOP button (the pointer shows it). The server (Tools.taste, TasteTop remote) picks up the stack and flies you with the carpet ride to floor 10 for ONE drop. That drop:
+  - has no jackpot roll and uses no held jackpot
+  - gets no first-visit bonus
+  - gives no climb XP
+  - pays at most Tutorial.TasteCap 150K
+  - doesn't count for Best Drop, quests or the reward average
+  Then a banner: "That was STAR SUMMIT x60! Unlock floors to climb back up!", and the guide moves on to UPGRADES. Saved topTaste.

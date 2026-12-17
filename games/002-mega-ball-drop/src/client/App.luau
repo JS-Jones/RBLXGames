@@ -60,6 +60,8 @@ local DailyStrip = require(script.Parent.DailyStrip)
 local Tags = require(script.Parent.Tags)
 local Guide = require(script.Parent.Guide)
 local Pointer = require(script.Parent.Pointer)
+local StairLock = require(script.Parent.StairLock)
+local Taste = require(script.Parent.Taste)
 local WorldBoards = require(script.Parent.WorldBoards)
 local Environment = safeRequire("Environment")
 local Elements = safeRequire("Elements")
@@ -212,6 +214,8 @@ function App.Start()
 	safeStart("DailyStrip", DailyStrip.Start)
 	safeStart("Tags", Tags.Start)
 	safeStart("Pointer", Pointer.Start) -- before Guide: the tutorial's on-screen "tap here" pointer
+	safeStart("StairLock", StairLock.Start) -- owner 2026-12-17: locked stairs see-through + buy gates
+	safeStart("Taste", Taste.Start) -- owner 2026-12-17: the free ride to the top after Strength 5
 	safeStart("Guide", Guide.Start)
 	safeStart("Goals", Goals.Start)
 	safeStart("FloorBuy", FloorBuy.Start)

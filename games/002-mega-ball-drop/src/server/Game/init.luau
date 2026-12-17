@@ -263,6 +263,13 @@ local function bindRemotes()
 		end
 		return Tools.carpet(p, floor)
 	end)
+	Kit.Net.on("TasteTop", function(h: any): any
+		local p = Ctx.players[h]
+		if not p then
+			return { ok = false, reason = "busy" }
+		end
+		return Tools.taste(p)
+	end)
 	Kit.Net.on("GameSync", function(h: any): any
 		if not Ctx.players[h] then
 			return nil
@@ -800,6 +807,14 @@ function Test.carpet(h: any, floor: number, where: string?): { [string]: any }
 		return { ok = false, reason = "busy" }
 	end
 	return Tools.carpet(p, floor, where)
+end
+
+function Test.taste(h: any, where: string?): { [string]: any }
+	local p = Ctx.players[h]
+	if not p then
+		return { ok = false, reason = "busy" }
+	end
+	return Tools.taste(p, where)
 end
 
 function Test.forceEvent(kind: string?, seconds: number?)

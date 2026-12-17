@@ -286,7 +286,14 @@ local function newDrop(p: any): any
 		u = if (p.pendingJackpot or 0) > 0 then 1 else 0
 	end
 	Balls.stats.rolls += 1
+	-- owner 2026-12-17: the free taste-of-the-top drop never rolls a jackpot and is not a tutorial trip
+	local taste = p.tasteFloor ~= nil and p.tasteFloor == p.deck
+	if taste then
+		u = 1
+		tut = nil
+	end
 	local d = {
+		taste = taste,
 		u = u,
 		pMult = pMult,
 		split = split,
@@ -525,7 +532,7 @@ local function deliver(job: any, path: any)
 		p.pendingJackpot = math.min(Config.Jackpot.PendingMax, (p.pendingJackpot or 0) + 1)
 		Balls.stats.held += 1
 	end
-	if path.rings <= 0 or (p.pendingJackpot or 0) <= 0 or d.jackpot or d.dashing then
+	if path.rings <= 0 or (p.pendingJackpot or 0) <= 0 or d.jackpot or d.dashing or d.taste then
 		finishJob(job, path)
 		return
 	end
@@ -794,6 +801,9 @@ local function slam(d: any, now: number)
 		d.nearMiss = d.nearMiss or m.nearMiss
 	end
 	total = math.floor(total)
+	if d.taste then
+		total = math.min(total, Config.Tutorial.TasteCap) -- the free top-floor drop pays at most TasteCap
+	end
 	local lines = { { key = "Drop", amount = total } }
 	local gd = Ctx.data(h)
 	local credit = total
@@ -818,7 +828,12 @@ local function slam(d: any, now: number)
 			Ctx.event(h, "Tutorial", { step = Config.Tutorial.Done })
 		end
 	end
-	if gd then
+	if gd and d.taste then
+		-- the free taste of the top: no first-visit bonus (that floor stays unvisited until it is bought)
+		gd.topTaste = true
+		p.tasteFloor = nil
+		Ctx.event(h, "TasteDone", { floor = d.floor, total = total })
+	elseif gd then
 		local bit = bit32.lshift(1, d.floor - 1)
 		if not bit32.btest(gd.visited, bit) then
 			gd.visited = bit32.bor(gd.visited, bit)
@@ -851,14 +866,19 @@ local function slam(d: any, now: number)
 			end
 			mega = total > 0 and total >= Config.Slam.MegaMult * (sum / #last)
 		end
-		table.insert(last, total)
-		while #last > Config.Slam.Last do
-			table.remove(last, 1)
+		if not d.taste then -- the free taste drop never sets the average that scales quest / milestone rewards
+			table.insert(last, total)
+			while #last > Config.Slam.Last do
+				table.remove(last, 1)
+			end
 		end
 	end
-	local newBest = Ctx.sys.Stats.onDrop(p, total)
+	-- the free taste-of-the-top drop doesn't count for Best Drop, quests or goals (only its capped payout)
+	local newBest = if d.taste then false else Ctx.sys.Stats.onDrop(p, total)
 	Ctx.sys.Events.onSlam(#d.msgs, d.N, d.rings)
-	Ctx.sys.Goals.onSlam(p, d)
+	if not d.taste then
+		Ctx.sys.Goals.onSlam(p, d)
+	end
 	Ctx.event(h, "Slam", {
 		dropId = d.id,
 		total = credit,

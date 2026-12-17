@@ -5,7 +5,8 @@
 	| guide       | when                                                                                         |
 	| "pile"      | tutorial == 0 (before drop 1; the client also uses GameState.firstPickup for the first pick-up) |
 	| "train"     | drop 1 done, Strength level < Tutorial.GuideStrength (5), the post-training drop not done    |
-	| "pile2"     | Strength >= 5, the post-training drop not done (saved guidePile)                             |
+	| "taste"     | Strength >= 5, the free top-floor ride not used yet (saved topTaste; Tools.taste)  (2026-12-17) |
+	| "pile2"     | Strength >= 5, the taste used but the post-training drop not done (saved guidePile)         |
 	| "upgrades"  | guidePile, saved upgradesOpened not set (GuideSeen "upgrades")                              |
 	| "shape"     | upgradesOpened, no shape bought yet (owner 2026-12-13: "ask the player to buy the next shape")  |
 	| "goals"     | a shape bought, no GOALS milestone claimed yet and one is claimable (owner 2026-12-14)          |
@@ -75,7 +76,11 @@ function Guide.of(h: any): string
 		return "pile"
 	end
 	if d.guidePile ~= true then
-		return if strengthOf(d) < Config.Tutorial.GuideStrength then "train" else "pile2"
+		if strengthOf(d) < Config.Tutorial.GuideStrength then
+			return "train"
+		end
+		-- owner 2026-12-17: the free ride to the top (one drop from the top floor) before UPGRADES
+		return if d.topTaste ~= true then "taste" else "pile2"
 	end
 	if d.upgradesOpened ~= true then
 		return "upgrades"

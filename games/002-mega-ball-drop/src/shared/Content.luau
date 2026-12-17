@@ -633,6 +633,13 @@ Content.Guide = {
 	Shape = "Buy a new SHAPE in the SHOP!", -- owner 2026-12-13: the tutorial step after UPGRADES
 	-- owner 2026-12-14: the on-screen pointer's labels (what to tap next, inside menus too)
 	PointDrop = "Hold DROP!",
+	-- owner 2026-12-17: the free taste of the top, and the locked-stairs gates
+	Taste = "FREE ride to the TOP floor!",
+	TasteButton = "FREE RIDE TO THE TOP!",
+	PointTaste = "Tap for a FREE ride!",
+	TasteDone = "That was STAR SUMMIT x60! Unlock floors to climb back up!",
+	StairsLocked = "%s\n%s Tickets",
+	StairsPrompt = "Unlock",
 	PointBuy = "Tap BUY!",
 	PointClose = "Close, then SHOP!",
 	PointShapesTab = "Tap SHAPES!",

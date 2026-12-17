@@ -68,17 +68,18 @@ local function located(p: any, where: string?): (string?, Vector3?)
 	return "air", pos -- mid-jump or falling: not grounded
 end
 
-function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }
+-- free = the tutorial's taste of the top (Tools.taste): no pass needed and the floor need not be owned
+function Tools.carpet(p: any, floor: number, where: string?, free: boolean?): { [string]: any }
 	if not p.ready then
 		return { ok = false, reason = "busy" }
 	end
-	if not Ctx.sys.Robux.owns(p, "FlyingCarpet") then
+	if not free and not Ctx.sys.Robux.owns(p, "FlyingCarpet") then
 		return { ok = false, reason = "pass" }
 	end
 	if type(floor) ~= "number" or floor % 1 ~= 0 or not Config.Floors[floor] then
 		return { ok = false, reason = "bad" }
 	end
-	if floor > Ctx.sys.Floors.owned(p) then
+	if not free and floor > Ctx.sys.Floors.owned(p) then
 		return { ok = false, reason = "locked" }
 	end
 	if Tools.flying(p) or (p.slideDeck or 0) > 0 or (p.station or 0) > 0 or p.deck > 0
@@ -125,6 +126,23 @@ function Tools.carpet(p: any, floor: number, where: string?): { [string]: any }
 	return { ok = true }
 end
 
+-- owner 2026-12-17: the tutorial's free ride to the top floor for ONE drop (guide step "taste"). The TasteTop remote.
+function Tools.taste(p: any, where: string?): { [string]: any }
+	local d = p.ready and Ctx.data(p.h)
+	if not d or Ctx.sys.Guide.of(p.h) ~= "taste" or d.topTaste == true then
+		return { ok = false, reason = "bad" }
+	end
+	local floor = Config.Tutorial.TasteFloor
+	p.tasteFloor = floor
+	local r = Tools.carpet(p, floor, where, true)
+	if not r.ok then
+		p.tasteFloor = nil
+		return r
+	end
+	p.tutTrip = false -- the taste drop is not a scripted tutorial trip (no forced jackpot)
+	return r
+end
+
 local function land(p: any)
 	local floor, dest = p.carpetTo, p.carpetDest
 	Tools.clear(p)
@@ -138,7 +156,7 @@ local function land(p: any)
 	local gain = math.max(0, deckY - p.tripMaxY)
 	p.tripMaxY = math.max(p.tripMaxY, deckY)
 	p.climbed = math.max(p.climbed + gain, deckY)
-	if gain > 0 then
+	if gain > 0 and not p.tasteFloor then -- the free taste ride gives no climb XP
 		local d = Ctx.data(p.h)
 		local mult = Formula.bonus(if d then d.supersize or 0 else 0)
 		Ctx.sys.Training.addXp(p, "strength", Formula.strengthXp(gain, p.baseCarry or p.carry) * mult)

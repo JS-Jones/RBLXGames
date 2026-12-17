@@ -39,11 +39,12 @@ local KitContent = Format.content(Content.Kit)
 local LocalPlayer = Players.LocalPlayer
 local O = Content.Onboarding
 local G = Content.Guide or {} -- patch 4: the guide chain's words
-local GUIDE_STEPS = { "pile", "train", "pile2", "upgrades", "shape", "goals", "supersize" }
+local GUIDE_STEPS = { "pile", "train", "taste", "upgrades", "shape", "goals", "supersize" }
 local GUIDE_ORDER: { [string]: number } = {}
 for i, k in GUIDE_STEPS do
 	GUIDE_ORDER[k] = i
 end
+GUIDE_ORDER.pile2 = GUIDE_ORDER.taste -- the same slot (an older save that already used the taste)
 
 local Tutorial = {}
 
@@ -347,6 +348,9 @@ local function update()
 			text = O.BuyFirst
 			color = Theme.Colors.Gold
 			arrow = "Booth"
+		elseif g == "taste" and carry == 0 and deck == 0 then
+			text = G.Taste -- owner 2026-12-17: Guide points at the FREE RIDE button
+			color = Theme.Colors.Gold
 		elseif g == "pile2" then
 			text = G.Pile2
 			arrow = "Pile"
