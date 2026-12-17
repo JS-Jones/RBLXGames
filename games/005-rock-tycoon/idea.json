@@ -12,6 +12,7 @@
   "queued": "Let's work on game 5 now. I want this to a sort of replica of game 2, but we are going to move more toward a tycoon builder sort of style. Player lives on the edge of a mountain. That side of the mountain is where they can drop the ball just like how they do in game 2. The difference is that player always starts at the top and is unlocking pegs, peg types, bottom multipliers, etc. players have to also scavenge for balls. Idk how that would work whether that entails mining rocks and the rocks produce a ball in a machine? Still use stereotypical stepping buttons on the ground to unlock stuff. Generate game plan- I'll approve plans for now",
   "inspiration": [
     "games/002-mega-ball-drop (the base: sim, pegs, rings, pour, fall camera, monetization, HUD)",
-    "games/002-mega-ball-drop/design/owner-notes.md (lessons that carry over)"
+    "games/002-mega-ball-drop/design/owner-notes.md (lessons that carry over)",
+    "Roblox 'Water Tycoon' (owner: closest relation; genre/pacing reference only, nothing copied)"
   ]
 }

@@ -61,3 +61,8 @@ What it means: plan v2.1 is approved with the recommended answers, and the safet
 > No playtest needed, keep going
 
 What it means: Gate C is waived (confirmed). The build runs straight through to ship.
+
+### 2026-12-17, inspiration (verbatim)
+> The closest relation to this game is water tycoon on Roblox if you need inspiration
+
+What it means: use the Roblox "Water Tycoon" style of game as a genre reference (its pad flow, pacing, how producing and carrying a resource feels). Use it for feel and pacing only: everything in Rock Tycoon stays original (no copied names, layouts, art or text).
