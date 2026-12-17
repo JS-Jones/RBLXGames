@@ -4,6 +4,9 @@
 edge of a mountain, mine rocks, smelt them into balls, and drop the balls down your own cliff board into the bins at
 the bottom. The goal is **$1 trillion in about 2 hours**, then **Rebirth**. It's meant to be challenging.
 
+**Update (your note):** veins never grow back, and you trek rocks from far areas back to the tank. Elemental balls are
+the late game, built at the core.
+
 ## 1. The pitch
 - **Name:** Rock Tycoon
 - **One-liner:** "Mine rocks, smelt them into balls, and drop them down your mountain to make a trillion."
@@ -46,12 +49,18 @@ the bottom. The goal is **$1 trillion in about 2 hours**, then **Rebirth**. It's
 | 2. Quarry Ledge (new area) | more veins + Iron, Pickaxe II, Tank size, bumpers, bin split (5 bins), Conveyor ×2 | $1M at about 30 min |
 | 3. Crystal Cave | Gold and Crystal veins, Furnace speed, spinners, Backpack 10, bin split (9 bins), Conveyor ×3 | $1B at about 70 min |
 | 4. Magma Vent | Magma veins, Pickaxe III, splitters, portals, jackpot bin, Conveyor ×5 | $10B at about 95 min |
-| 5. Diamond Core | Diamond veins, final pads (max pegs, 15+ bins), the **REBIRTH** pad | **$1T at about 2 h** |
+| 5. Diamond Core | Diamond veins, final pads (max pegs, 15+ bins) | about $100B at 110 min |
+| 6. Elemental (late game, at the core) | **Water Well → water balls**, then Fire, Lightning and Void producers by the furnace. Steady new ball sources, each with its own look and multiplier, once the rocks run thin. **REBIRTH** pad | **$1T at about 2 h** |
 
-**Why it's challenging:**
-- Veins are **limited** per area and regrow slowly, so you have to choose between upgrading the pickaxe, opening a new
-  area or upgrading the board.
-- Backpack space is limited, and prices climb steeply.
+**Why it's challenging (your rules):**
+- **Rocks are finite.** Every area has a fixed number of veins that **never grow back**. When an area is mined out,
+  the only way forward is the next area.
+- **The trek:** each new area is further from the tank (down ledges, into the cave, across the magma vent), so you carry
+  your rocks back on foot. Backpack upgrades (3 → 5 → 10 → 20 → 40) and pickaxe upgrades (faster, then more rocks per
+  vein, then able to break the harder rock of deeper areas) are what make a long trek worth it.
+- **Every rock counts:** better rocks in far areas are worth much more, so it's a real choice whether to spend on the
+  board, the belt or the backpack before you trek.
+- Prices climb steeply.
 - The 2-hour target is measured with a test bot (as in 002), with checkpoints at $1K, $1M, $1B and $1T.
 
 ## 6. Rebirth
@@ -87,7 +96,8 @@ This uses Kit Prestige.
 - **From Kit v2:** Prestige (Rebirth), Robux, Offers, Milestones, Events, Boards, Daily, Shop, tooltips and booths.
 - **New:**
   - the tycoon pads and their build-in animation
-  - mining veins, the backpack, the tank, the furnace and the conveyor with multiplier gates
+  - finite veins, the backpack, the tank, the furnace and the conveyor with multiplier gates
+  - the elemental ball producers (late game)
   - mining areas that unlock
   - bin upgrades and splitting
   - the mountain edge world
@@ -96,20 +106,24 @@ This uses Kit Prestige.
 - **M1 (core, for your playtest):** the opening exactly as in section 2, Stages 1-2 (veins, backpack, tank → furnace →
   conveyor → platform, multiplier gates, board and bin upgrades, the Quarry area), money saving, and the drop feel.
 - **M2 (full build):**
-  - Stages 3-5 and Rebirth, with the 2-hour pacing measured
+  - Stages 3-5, the elemental producers and Rebirth, with the 2-hour pacing measured
   - events, leaderboards, Shop, Goals, Daily and monetization
   - audio and polish
   - the store page, then publish Public on slot 3
 
 ## 11. Open questions (my recommendation first)
-1. **Veins:** they regrow after a delay, about 45 s, faster with upgrades (recommended). Or should they be used up
-   until you unlock a new area?
-2. **Automation later on:** late buttons such as an Auto-Miner and a belt straight to the cliff (recommended, after about
-   $1B, so the early game stays hands-on). Or should it stay manual all the way?
+1. **Running out (softlock):** with finite rocks, a player could spend everything and get stuck with no rocks and too
+   little money for the next area. Recommended: the rock budget per area is tuned so the next area is always affordable,
+   plus a safety net (the platform refills 3 starter balls whenever you have no rocks, no balls and can't afford
+   anything). Or no safety net, for a harder game?
+2. **Automation later on:** recommended, a late belt from the platform straight to the cliff (after about $1B) and the
+   elemental producers. Mining and trekking stay by hand. Or should it stay fully manual?
 3. **Ride the Drop** (jumping down the board with your balls) isn't in your design. Should we drop it (recommended), or
    keep it as a late fun extra?
 4. **Rebirth reward:** a permanent ×2 money per rebirth (recommended), or something else, such as new rock types?
 5. **Products:** we design them now and create them at ship with your go-ahead (recommended), or will you set them up yourself?
+
+**On Rebirth** the veins refill, so every run starts with full mountains.
 
 **Needs you early:** the Maturity & Compliance questionnaire for the slot 3 experience in Creator Hub, or Roblox keeps
 the game Private.

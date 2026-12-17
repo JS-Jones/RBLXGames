@@ -12,6 +12,8 @@
 - BOARD UPGRADES one at a time, like a tycoon: pegs, peg types, peg quantity, bins. Classic step-on ground buttons. (2026-12-17)
 - LIMITED ROCK VEINS on the edge; upgrades unlock NEW AREAS with more veins. (2026-12-17)
 - GOAL: $1 TRILLION (about 2 hours of play) to REBIRTH. The game is meant to be CHALLENGING. (2026-12-17)
+- VEINS NEVER GROW BACK: each area has a fixed number of rocks. Players trek rocks from new areas back to the tank. Backpack and pickaxe upgrades exist. (2026-12-17)
+- LATE GAME: new ways to produce balls (water balls and other elemental balls), built at the core area (by the tank/furnace). (2026-12-17)
 - Game 002 owner lessons carry over: every peg collides, UI never overlaps on any device, honest monetization (purchase signs, guardrailed can't-afford prompt). (2026-12-17, via lead)
 - Gates A and B active: the owner approves plans. Gate C active by default. (2026-12-17)
 
@@ -37,3 +39,10 @@ What it means: one player per server, so the whole mountain is the player's own.
 > Name is: rock tycoon
 
 What it means: the Try 2 pick (Extend Down, zones that move the bins, Ride the Drop, mining straight into the Forge) is replaced by this design. Rules are in the binding block above. plan.md is rewritten around it.
+
+### 2026-12-17, Gate A reply to plan v2 (verbatim)
+> Veins don't grow back. There is a limited number of rocks and player need to trek with the rocks they find in the new areas back to the tank. But there are backpack and pickaxe upgrades.
+>
+> Eventually there will be different ways to produce balls like water based balls or other elemental balls but those are late game and at the core area.
+
+What it means: rocks are a finite resource per area (no regrowth). Distance is the challenge: areas get further from the tank, and the backpack and pickaxe upgrades make the trek pay. Late game adds elemental ball producers (water and others) at the core area. plan.md is updated.
