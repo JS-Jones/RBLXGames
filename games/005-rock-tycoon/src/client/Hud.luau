@@ -181,11 +181,11 @@ local function buildMoney()
 end
 
 -- Objective -----------------------------------------------------------------------------------------------------------
-local GUIDE_ORDER = { "grab", "drop", "pick1", "tank", "furnace", "mine", "load", "wait", "grab2", "drop2", "gate1", "fill", "area1", "mineIron" }
+local GUIDE_ORDER = { "grab", "drop", "pick1", "tank", "furnace", "mine", "load", "wait", "grab2", "drop2", "gate1", "fill", "pack5", "next", "area1", "mineIron" }
 local GUIDE_TEXT = {
 	grab = "GrabBalls", drop = "Drop", pick1 = "BuyPickaxe", tank = "BuyTank", furnace = "BuyFurnace", mine = "Mine",
 	load = "Load", wait = "Wait", grab2 = "Grab", drop2 = "DropAgain", gate1 = "BuyGate", fill = "FillPack",
-	area1 = "BuyBridge", mineIron = "MineIron", done = "Done",
+	pack5 = "BuyBackpack", next = "BuyNext", area1 = "BuyBridge", mineIron = "MineIron", done = "Done",
 }
 Hud.GuideOrder = GUIDE_ORDER
 
@@ -604,13 +604,21 @@ local function listenToasts()
 			Feedback.toast(FallMath.fill(Content.Mining.Grabbed, tonumber(p.n) or 0), "good")
 		end
 	end)
-	-- TankLoaded / TankFull / SafetyNet text comes from the server's Toast (QA m-2: no second client toast); sounds only
+	-- TankLoaded / SafetyNet: the server sends only the events (no Toast), so the client toasts them once each
 	Ctx.on("GE:TankLoaded", function(p: any)
-		if type(p) == "table" and (tonumber(p.n) or 0) > 0 then
+		if type(p) ~= "table" then
+			return
+		end
+		if (tonumber(p.n) or 0) > 0 then
+			Feedback.toast(FallMath.fill(Content.Mining.TankLoaded, tonumber(p.n) or 0), "good")
 			Audio.play("Whump", 0.7, 0.6)
+		end
+		if (tonumber(p.kept) or 0) > 0 then
+			Feedback.toast(FallMath.fill(Content.Mining.TankFull, tonumber(p.kept) or 0), "bad")
 		end
 	end)
 	Ctx.on("GE:SafetyNet", function()
+		Feedback.toast(Content.SafetyNet.Toast, "gold", 4)
 		Audio.play("Shimmer", 1, 0.6)
 	end)
 end

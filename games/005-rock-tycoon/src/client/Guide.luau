@@ -5,7 +5,8 @@
 	  grab / grab2      the Ball Platform (World.Platform.Dais)
 	  drop / drop2      the Drop Ledge at the best lane (World.Ledge.DropLine, BestLaneX); on the ledge: the on-screen
 	                    pointer at DROP ("HOLD!")
-	  pick1 tank furnace gate1 area1   that pad (World.Pads.Pad_<id>)
+	  pick1 tank furnace gate1 pack5 area1 next   the pad GameState.guidePad names (World.Pads.Pad_<id>); "next" =
+	                    the cheapest visible pad (server-picked)
 	  mine / fill       the nearest Edge vein with rocks; near it on touch: the pointer at MINE
 	  load              the tank's step pad (World.Factory.TankPad)
 	  wait              the furnace (no chevrons; the top line says the furnace is working)
@@ -55,7 +56,7 @@ local gAlpha = 0
 local armCF: { [number]: CFrame } = {}
 local lastStep: string? = nil
 
-local PAD_STEPS = { pick1 = "pick1", tank = "tank", furnace = "furnace", gate1 = "gate1", area1 = "area1" }
+local PAD_STEPS = { pick1 = "pick1", tank = "tank", furnace = "furnace", gate1 = "gate1", pack5 = "pack5", area1 = "area1" }
 
 local function hrp(): BasePart?
 	local char = LocalPlayer.Character
@@ -101,8 +102,11 @@ function Guide.target(step: string?): Vector3?
 			return Vector3.new(if type(x) == "number" then x else p.X, p.Y, p.Z - 3)
 		end
 		return nil
-	elseif step and PAD_STEPS[step] then
-		return Pads.spot(PAD_STEPS[step])
+	elseif step and (PAD_STEPS[step] or step == "next") then
+		-- GameState.guidePad names the pad the arrow targets (server v34); the step's own pad as a fallback
+		local s = Ctx.state
+		local gp = if type(s) == "table" and type(s.guidePad) == "string" and s.guidePad ~= "" then s.guidePad else PAD_STEPS[step]
+		return if gp then Pads.spot(gp) else nil
 	elseif step == "mine" or step == "fill" then
 		return nearestVein("edge", from)
 	elseif step == "load" then
