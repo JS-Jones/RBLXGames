@@ -204,3 +204,33 @@ Axes: **+Z = south = out over the cliff**. The cliff edge runs along z 0. The pl
   Trail lanterns glow in the area's ore colour, so colour leads you to the right trail.
 - **Colour draws the eye:** affordable pads are the only Neon green in the world; the platform's gold rim and the
   ledge's cyan line mark the carry path; the board's gold frame is the brightest shape on the cliff.
+
+## 4B art pass (from the Saved v31 renders; world-builder, in priority order; ≈ +450 parts, total ≈ 3,950 ≤ 6,000)
+Problems seen: grey everywhere, plain box cliffs, a near-black board slab, box-like veins and an empty valley. Stay low poly and muted.
+1. **Board reads as marble and gold.** Backing → `BoardStone` 74, 80, 96, **Marble** material (lighter cool stone, so
+   gold pegs pop warm-on-cool). Add a 4-stud `Marble` inner border inside the gold frame and a thin `Gold` row tick
+   on the border every 8 rows (rows read as levels). Pegs must be **Cylinders with the axis on Z** (round face to the
+   camera; v31 looks boxy, but renders draw cylinders as boxes, so check in Studio). Bins: `Theme.BinColor` slabs on a lit
+   `Marble` plinth with a `Gold` lip, and a big tilted value strip facing up the cliff. Theme: `Board.Panel` → BoardStone.
+2. **Break up the grey cliff.** (a) **Strata:** a protruding ledge band (2 out, 3 tall) every ~40 studs of height across
+   the cliff faces: `CliffLight` top Wedge, `CliffDark` underside. (b) **Colour bands:** alternate the cliff body
+   between `Cliff` and a muted sandstone `Strata` 150, 132, 112 (2-3 bands), so the 250-stud wall has rhythm.
+   (c) Replace axis-aligned slabs with **rotated Wedge/CornerWedge facets** (5-20° off-axis); no plain box faces over
+   40 × 40. (d) **Pines** (Cylinder + 2 Wedge crowns, `Pine`) in clumps of 2-4 on the strata ledges and the plot's
+   side shelves (~30 trees). (e) **Snow:** each back peak ends in a Wedge-pair pyramid with a `Snow` cap covering its
+   top 15%; peaks stepped back in 3 depth layers, the furthest tinted `Haze`. ≈ 200 parts.
+3. **Veins read by tier.** Fewer, bigger nuggets: 2-3 per vein, ≥ 1.6 studs, on the faces that look at the trail
+   (≥ 25% of the visible face in ore colour). Gold and up get a Neon ore cap + PointLight (Theme.Ores). Place veins in
+   loose clusters of 3-5 with walkable gaps and 10-20° random yaw; never a grid. Empty → stump (Theme.Stump). 0 parts.
+4. **Plot dressing** (≈ 80 parts). The checker floor is too bare. Add 1-wide `Gold` inlay paths: spawn → platform →
+   ledge, and furnace → platform alongside the belt (the carry path reads at a glance). Add 4 Marble planters with a
+   pine at the plot corners and 8 lamp posts (Metal post + `Gold` Neon cap) along the paths. Put a low Marble wall with a `Gold` cap
+   along the back edge, and a Marble arch with an area-colour sign at each trailhead.
+5. **The valley** (≈ 150 parts). Bend the river in 4-5 angled segments with `CliffLight` bank Wedges, and add a
+   Wood plank bridge. Add pine groves of 5-8 along the cliff foot and the river, a few boulders, and 3-4 big flat
+   `GrassDark` patches to break the green. Replace the box hills with Wedge-pair ridges in `Haze` blues (2 layers).
+   The bin plinth sits on a small Marble plaza at the cliff foot.
+6. **Hero framing.** It should show the board, the plot and the depth together, not the slab head-on. Hero: a 3/4 view from the east,
+   eye (95, 265, 120) → target (−10, 200, −30): the gold frame runs diagonally, pegs recede, the factory and platform on
+   top, and the valley below. Hero_alt: from the valley up the board, eye (30, 40, 90) → target (0, 160, 0). Render
+   with balls mid-fall (QA dump) for the icon. Re-render offline (`render_map.py --from-json`) to check items 1-2 before playtest.
