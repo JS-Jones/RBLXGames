@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-17T04:37Z",
+  "updated": "2026-12-17T07:50Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "4A in progress: engineer (advisor fixes + step 1 gate), world-builder, ui-engineer running in parallel. Usage limit hit 04:37Z (resets 07:30Z); a resume is scheduled for 07:35Z.",
-  "next": "Resume the 3 agents (SendMessage or fresh, pointed at contract.md); then step 1 results -> prices; M1 test loop."
+  "now": "4A: step 1 gate passed (golden test 60/60, Kit Prestige pow 24/24, board measured on Saved v29; stage-4 aim 1.18x accepted). Client M1 built (f9b7e03). World-builder building. Designer re-deriving prices from measured board.",
+  "next": "Engineer: M1 server end to end (step 2) + tests; then QA test loop, advisor core gate, Saved lastGood; then 4B."
 }

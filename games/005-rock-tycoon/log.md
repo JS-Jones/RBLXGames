@@ -11,3 +11,4 @@
 - 2026-12-17 04:23Z Phase 2 done; Phase 3 started
 - 2026-12-17 04:35Z Phase 4A started (step 1 gate)
 - 2026-12-17 04:37Z Usage limit hit mid-4A; resume scheduled 07:35Z
+- 2026-12-17 07:50Z 4A step 1 done; aim 1.18x accepted; prices re-derive
