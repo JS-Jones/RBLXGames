@@ -103,10 +103,32 @@ local function rocksLeft(m: Model): number
 	return if type(v) == "number" then v else 1
 end
 
+-- The server's reach (contract §2.5; QA m-3): flat distance from the vein's Anchors floor spot <= Config.Mine.Reach +
+-- Small/BigRadius, |dy| <= 12. The client keeps 0.5 studs inside it so a shown MINE is always accepted.
+local MARGIN = 0.5
+local anchorOf: { [string]: { pos: Vector3, big: boolean } } = {}
+do
+	local mod = Ctx.Shared:FindFirstChild("Anchors")
+	local ok, A = pcall(function()
+		return if mod and mod:IsA("ModuleScript") then (require(mod) :: any) else nil
+	end)
+	if ok and type(A) == "table" and type(A.Veins) == "table" then
+		for _, list in A.Veins do
+			for _, e in list do
+				if type(e) == "table" and type(e.id) == "string" and typeof(e.pos) == "Vector3" then
+					anchorOf[e.id] = { pos = e.pos, big = e.big == true }
+				end
+			end
+		end
+	end
+end
+
 local function inReach(m: Model, root: BasePart): boolean
-	local p = veinPos(m)
+	local a = anchorOf[veinId(m)]
+	local p = if a then a.pos else veinPos(m)
+	local r = if a and a.big then Ctx.cfg("Mine.BigRadius", 4.5) elseif a then Ctx.cfg("Mine.SmallRadius", 3) else radiusOf(m)
 	local flat = Vector3.new(p.X - root.Position.X, 0, p.Z - root.Position.Z).Magnitude
-	return flat <= REACH + radiusOf(m) and math.abs(p.Y - root.Position.Y) < 14
+	return flat <= Ctx.cfg("Mine.Reach", REACH) + r - MARGIN and math.abs(p.Y - root.Position.Y) <= 12
 end
 
 local function nearestVein(): Model?
@@ -165,9 +187,6 @@ local function start(m: Model?, source: string)
 	holdSource = source
 	lastSend = os.clock()
 	Ctx.send("Mine", id)
-	if (tonumber(LocalPlayer:GetAttribute("Pickaxe")) or 0) <= 0 then
-		Feedback.toast(Content.Mining.NoPickaxe, "bad")
-	end
 end
 
 -- Input -------------------------------------------------------------------------------------------------------------
@@ -356,7 +375,10 @@ local function hitFx()
 	local face = p + (if toward.Magnitude > 0.1 then toward.Unit * radiusOf(m) * 0.8 else Vector3.zero) + Vector3.new(0, 1, 0)
 	local look = Ctx.oreLook(tostring(m:GetAttribute("Tier") or "stone"))
 	chips(face, look.Rock or C.Cliff, (Theme.MineFx and Theme.MineFx.ChipCubes) or 3)
-	Audio.play("Mine", 0.9 + math.random() * 0.2, 0.55)
+	Audio.play("Mine", 0.9 + math.random() * 0.2, 0.55) -- AudioIds.Sfx.Mine (silent while 0)
+	if not Audio.has("Mine") then
+		Audio.play("Click", 0.6 + math.random() * 0.1, 0.35) -- fallback tick until Mine is uploaded
+	end
 	swingAt = os.clock()
 	local core = m.PrimaryPart
 	if core then
@@ -378,8 +400,8 @@ local function rockFly(p: any)
 	local from = if m then veinPos(m) + Vector3.new(0, 2, 0) else nil
 	local tier = tostring(p.tier or "stone")
 	local look = Ctx.oreLook(tier)
-	Audio.play("RockBreak", 1, 0.7)
-	Audio.play("Whump", 1.1, 0.4)
+	Audio.play("RockBreak", 1, 0.7) -- AudioIds.Sfx.RockBreak (silent while 0)
+	Audio.play("Whump", if Audio.has("RockBreak") then 1.1 else 0.8, if Audio.has("RockBreak") then 0.4 else 0.6)
 	HudKit.shake(0.12, 0.15)
 	if from then
 		chips(from, look.Ore or C.Marble, (Theme.MineFx and Theme.MineFx.BreakCubes) or 8)
