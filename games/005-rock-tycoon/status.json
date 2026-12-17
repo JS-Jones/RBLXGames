@@ -1,14 +1,14 @@
 {
-  "phase": "2",
+  "phase": "3",
   "round": 0,
   "conceptTries": 0,
-  "updated": "2026-12-17T04:05Z",
+  "updated": "2026-12-17T04:23Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Gate A approved (plan v2.1, Rock Tycoon). Gates B/C waived. Folder renamed.",
-  "next": "Phase 2: game-designer (gdd, sheet, Content) + art-director (style, Theme, model list) in parallel; then Phase 3 contract + advisor."
+  "now": "Phase 2 done: GDD (81 pads, economy.py: 1K 4.6m / 1M 32m / 1B 69m / 1T 121m, no-softlock proof OK), style + Theme, Content. Art-director fixing vein counts.",
+  "next": "Phase 3: gameplay-engineer contract + default.project.json (fork 002 drop code), then advisor review; then 4A build (no gates)."
 }
