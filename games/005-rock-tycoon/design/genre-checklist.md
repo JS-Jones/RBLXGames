@@ -39,5 +39,5 @@ Copied from `studio/genres/tycoon.md` (new this cycle); the simulator items that
 - [x] AFK — N/A as stations (tycoon); the idle path is the Cliff Belt + elementals (§6.6, §6.5)
 - [x] Quests / milestones board with CLAIM — §10 GOALS
 - [x] Luck shows its odds/cues — best-lane glow on the ledge, bin values on the bin faces (§5.7, §5.9)
-- [x] Rare jackpots stay rare — the ×100 jackpot cup is one 4-stud bin of 15, from stage 6 only
+- [x] Rare jackpots stay rare — the ×100 jackpot cup drifts along the middle third (2-5% of aimed balls), stage 6 only
 - [x] Danger — N/A (no lives in a tycoon); the challenge is finite rocks, the trek and the price curve (§2)

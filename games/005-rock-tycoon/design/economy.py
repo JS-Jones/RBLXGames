@@ -24,8 +24,8 @@ ROCK = {
     "iron": ("Iron", 25, 4, 2),
     "gold": ("Gold", 500, 5, 3),
     "crystal": ("Crystal", 3_500, 6, 4),
-    "magma": ("Magma", 12_000, 7, 5),
-    "diamond": ("Diamond", 150_000, 8, 6),
+    "magma": ("Magma", 7_000, 7, 5),
+    "diamond": ("Diamond", 60_000, 8, 6),
 }
 # area: (name, studs walked from the tank to the area's middle (style.md layout), [(rock, veins, rocks per vein)])
 AREAS = [
@@ -37,10 +37,10 @@ AREAS = [
 ]
 # elemental producers at the core: id -> (name, balls per second, base $ per ball)
 ELEM = {
-    "water": ("Water Well", 0.5, 4e5),
-    "fire": ("Fire Brazier", 0.5, 2e6),
-    "lightning": ("Lightning Coil", 0.5, 1e7),
-    "void": ("Void Rift", 0.5, 5e7),
+    "water": ("Water Well", 0.5, 2e5),
+    "fire": ("Fire Brazier", 0.5, 1e6),
+    "lightning": ("Lightning Coil", 0.5, 5e6),
+    "void": ("Void Rift", 0.5, 2.5e7),
 }
 # bins by split level (always the same 120-stud row at the bottom of the cliff, y 0)
 BINS = [
@@ -52,11 +52,13 @@ BINS = [
     [1, 2, 3, 4, 6, 12, 50, 12, 6, 4, 3, 2, 1],
     [1, 2, 3, 4, 5, 8, 20, 100, 20, 8, 5, 4, 3, 2, 1],
 ]
-BIN_MEAN = [1.5, 2.0, 2.8, 4.0, 5.5, 7.5, 10.0]  # aimed mean per split level (QA measures on the sim)
-UNAIMED = 0.8
-HITS_PER_ROW = 0.8
+BIN_MEAN = [2.0, 2.64, 3.62, 6.03, 7.37, 12.0, 20.0]  # aimed mean per split level: MEASURED (GE tests 12, Saved v29)
+# 13 bins ~12 measured; 15 bins: 30 measured with a fixed x100 bin (hit 13% aimed), so rev 2 makes the jackpot a
+# 4-stud cup that DRIFTS along the middle third (002 cup, 2.4 studs/s): estimate 20, the engineer re-measures.
+UNAIMED = 0.77  # measured 0.69-0.85
+HITS_PER_ROW = 1.0  # measured ~1.0 pegs only (1.06-1.19 with elements)
 SWING = 0.45  # s per swing (Wooden Pickaxe)
-DROP_TIME = 9.0  # s: platform -> Drop Point (34 studs), pour, slam
+DROP_TIME = 12.0  # s: platform -> ledge (34 studs), pour, most of the fall (12-14 s p95 on the full board)
 DEPOSIT_TIME = 2.0
 PAD_TIME = 2.0
 VEIN_WALK = 2.5  # s between veins inside an area
@@ -92,7 +94,7 @@ pad(1, "area", "area1", "Rope Bridge: Quarry Ledge", 40, area=1)
 pad(2, "gear", "pack8", "Backpack 8", pack=8)
 pad(2, "board", "row6", "Peg Row 6", rows=6)
 pad(2, "factory", "tank25", "Tank 25", tank=25)
-pad(2, "board", "bumpers", "Bumpers", pts=0.3)
+pad(2, "board", "bumpers", "Bumpers", mult=1.20)  # measured pay +20%
 pad(2, "gear", "boots1", "Trail Boots", walk=19)
 pad(2, "belt", "gate3", "Heat Gate x1.5", gate=1.5)
 pad(2, "board", "row7", "Peg Row 7", rows=7)
@@ -108,7 +110,7 @@ pad(2, "area", "area2", "Cave Door: Crystal Cave", area=2)
 pad(3, "board", "row9", "Peg Row 9", rows=9)
 pad(3, "factory", "tank60", "Tank 60", tank=60)
 pad(3, "gear", "pack18", "Backpack 18", pack=18)
-pad(3, "board", "goldpegs", "Gold Pegs", pts=0.5)
+pad(3, "board", "goldpegs", "Gold Pegs", mult=1.37)  # measured +37%
 pad(3, "gear", "pick4", "Gold Pickaxe", pick=4, swing=0.38)
 pad(3, "bins", "split9", "Bin Split 9", binlv=3)
 pad(3, "bins", "boost2", "Bin Boost 2", binboost=1.5)
@@ -124,7 +126,7 @@ pad(3, "area", "area3", "Basalt Bridge: Magma Vent", area=3)
 pad(4, "board", "row12", "Peg Row 12", rows=12)
 pad(4, "factory", "tank150", "Tank 150", tank=150)
 pad(4, "gear", "pack35", "Backpack 35", pack=35)
-pad(4, "board", "spinners", "Spinners", pts=0.15)
+pad(4, "board", "spinners", "Spinners", mult=1.10)  # measured +10%
 pad(4, "belt", "gate4", "Lava Gate x1.5", gate=1.5)
 pad(4, "gear", "boots3", "Lava Boots", walk=25)
 pad(4, "board", "row13", "Peg Row 13", rows=13)
@@ -141,7 +143,7 @@ pad(4, "area", "area4", "Spiral Ramp: Diamond Core", area=4)
 # Stage 5: Diamond Core (diamond). About x3.
 pad(5, "board", "row15", "Peg Row 15", rows=15)
 pad(5, "gear", "pack70", "Backpack 70", pack=70)
-pad(5, "board", "splitters", "Splitters", ballmult=1.25)
+pad(5, "board", "splitters", "Splitters", mult=1.54)  # measured x1.54
 pad(5, "gear", "boots4", "Rocket Boots", walk=28)
 pad(5, "belt", "gate5", "Diamond Gate x2", gate=2)
 pad(5, "board", "row16", "Peg Row 16", rows=16)
@@ -150,17 +152,17 @@ pad(5, "bins", "boost4", "Bin Boost 4", binboost=2.0)
 pad(5, "factory", "water", "Water Well", elem="water")
 pad(5, "area", "area5", "Elemental Altar", area=5)
 # Stage 6: Elemental (at the core; no rocks). Hand-priced: the road to $1T.
-pad(6, "board", "portals", "Portals", 3.9e+10, pts=0.3)
-pad(6, "factory", "fire", "Fire Brazier", 5.5e+10, elem="fire")
-pad(6, "belt", "gate6", "Ember Gate x2", 8.5e+10, gate=2)
-pad(6, "bins", "split15", "Bin Split 15 (JACKPOT)", 1.4e+11, binlv=6)
-pad(6, "bins", "boost5", "Bin Boost 5", 6.2e+11, binboost=3.0)
-pad(6, "factory", "lightning", "Lightning Coil", 1.9e+11, elem="lightning")
-pad(6, "board", "comets", "Comet Pegs", 2.6e+11, ballmult=1.25 * 1.2)
-pad(6, "belt", "gate7", "Storm Gate x2", 3.7e+11, gate=2)
-pad(6, "factory", "void", "Void Rift", 5.1e+11, elem="void")
-pad(6, "board", "vortex", "Vortex", 7.1e+11, pts=0.6)
-pad(6, "belt", "gate8", "Prism Gate x2.5", 1e+12, gate=2.5)
+pad(6, "board", "portals", "Portals", 4.5e+10, mult=1.25)  # rev 2: Gold Portal x1.5 + centre-lane exit (estimate)
+pad(6, "factory", "fire", "Fire Brazier", 6.3e+10, elem="fire")
+pad(6, "belt", "gate6", "Ember Gate x2", 9.8e+10, gate=2)
+pad(6, "bins", "split15", "Bin Split 15 (JACKPOT)", 1.6e+11, binlv=6)
+pad(6, "bins", "boost5", "Bin Boost 5", 7.1e+11, binboost=3.0)
+pad(6, "factory", "lightning", "Lightning Coil", 2.2e+11, elem="lightning")
+pad(6, "board", "comets", "Comet Pegs", 3e+11, mult=1.22)  # measured x1.22
+pad(6, "belt", "gate7", "Storm Gate x2", 4.3e+11, gate=2)
+pad(6, "factory", "void", "Void Rift", 5.9e+11, elem="void")
+pad(6, "board", "vortex", "Vortex", 8.2e+11, mult=1.2)  # rev 2: held ball x2 + centre drop (estimate)
+pad(6, "belt", "gate8", "Prism Gate x2.5", 1.2e+12, gate=2.5)
 
 
 BASE_PTS = 1.0
@@ -216,6 +218,8 @@ def apply(s, p):
         s.gates.append(e["gate"])
     if "pts" in e:
         s.pts += e["pts"]
+    if "mult" in e:
+        s.ballmult *= e["mult"]
     if "area" in e:
         s.areas = e["area"] + 1
     if e.get("autobelt"):

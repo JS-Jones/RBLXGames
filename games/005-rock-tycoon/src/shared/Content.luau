@@ -63,7 +63,7 @@ Content.Signs = {
 	Board = "THE CLIFF",
 	BestLane = "BEST LANE", -- small tag over the glowing stretch of the drop line
 	Bin = "x%s", -- %s = bin value after Bin Boost ("3.75")
-	Jackpot = "JACKPOT\nx%s", -- %s = jackpot bin value ("100")
+	Jackpot = "JACKPOT\nx%s", -- %s = jackpot cup value ("100"); the cup drifts (rev 2)
 	Vein = "%s\n%d ROCKS", -- %s = rock name upper case, %d = rocks left
 	VeinLocked = "%s\nNeeds %s", -- %s = rock name upper case, %s = pickaxe name
 	Stump = "MINED OUT",
@@ -271,16 +271,16 @@ Content.Pads = {
 	water = { Name = "Water Well", Desc = "Makes Water balls with no rocks: 1 every 2 s." },
 	area5 = { Name = "Elemental Altar", Desc = "Opens the elemental row and the Rebirth Altar." },
 	-- stage 6: Elemental
-	portals = { Name = "Portals", Desc = "Orange in, blue out! 4 points per warp." },
+	portals = { Name = "Gold Portals", Desc = "Warped balls are worth x1.5 and land mid-board!" },
 	fire = { Name = "Fire Brazier", Desc = "Makes Fire balls with no rocks: 1 every 2 s." },
 	gate6 = { Name = "Ember Gate", Desc = "Belt gate: x2!" },
-	split15 = { Name = "Bin Split 15", Desc = "15 bins and the x100 JACKPOT cup in the middle!" },
+	split15 = { Name = "Bin Split 15", Desc = "15 bins and a drifting x100 JACKPOT cup!" },
 	lightning = { Name = "Lightning Coil", Desc = "Makes Lightning balls: 1 every 2 s." },
 	comets = { Name = "Comet Pegs", Desc = "A comet hit makes that ball worth x1.5!" },
 	gate7 = { Name = "Storm Gate", Desc = "Belt gate: x2!" },
 	void = { Name = "Void Rift", Desc = "Makes Void balls, the richest of all: 1 every 2 s." },
 	boost5 = { Name = "Bin Boost 5", Desc = "Every bin pays x3." },
-	vortex = { Name = "Vortex", Desc = "The vortex spins a ball, then drops it. 10 points!" },
+	vortex = { Name = "Vortex", Desc = "A held ball is worth x2, then drops to the centre!" },
 	gate8 = { Name = "Prism Gate", Desc = "The last belt gate: x2.5!" },
 }
 
@@ -295,7 +295,8 @@ Content.Fall = {
 	JackpotPay = "+$%s!", -- %s = jackpot ball payout
 	CupComing = "THE CUP IS COMING!",
 	Split = "SPLIT!",
-	Warp = "WARP!",
+	Warp = "WARP! x1.5",
+	Vortex = "VORTEX x2!",
 	Comet = "COMET x1.5!",
 	FirstDrop = "Your first cash! Spend it!",
 	Starter = "+$%s! Now buy a pickaxe!", -- %s = starter drop total
@@ -309,9 +310,9 @@ Content.Elements = {
 	spinner = { Name = "Spinners", Tip = "SPINNERS fling balls sideways! 2 points." },
 	pad = { Name = "Bounce Pads", Tip = "BOUNCE PADS launch balls up for more hits!" },
 	splitter = { Name = "Splitters", Tip = "SPLITTERS turn one ball into TWO!" },
-	portal = { Name = "Portals", Tip = "Orange in, blue out! 4 points." },
+	portal = { Name = "Gold Portals", Tip = "GOLD PORTALS: x1.5 and a warp to the centre!" },
 	comet = { Name = "Comet Pegs", Tip = "COMET PEGS: 3 points and x1.5 value!" },
-	vortex = { Name = "Vortex", Tip = "The VORTEX spins a ball, then drops it! 10." },
+	vortex = { Name = "Vortex", Tip = "The VORTEX doubles a ball, then drops it!" },
 }
 
 -- Elemental producers (ids match Config).
@@ -578,7 +579,7 @@ Content.Store = {
 		.. "feed your tank. The furnace smelts every rock into a ball that rides your conveyor through multiplier gates. "
 		.. "Then grab the whole stack and DROP it down your own cliff: every peg, bumper and spinner pays, and the bins "
 		.. "at the bottom multiply it all. Step on tycoon pads to add peg rows, split the bins (all the way to a x100 "
-		.. "JACKPOT), upgrade your backpack, boots and pickaxe, and open new areas: the Quarry, the Crystal Cave, the "
+		.. "JACKPOT cup), upgrade your backpack, boots and pickaxe, and open new areas: the Quarry, the Crystal Cave, the "
 		.. "Magma Vent and the Diamond Core. Rocks never grow back, and every area is a longer trek, so plan your trips! "
 		.. "Late game, build Water, Fire, Lightning and Void producers. Reach $1 TRILLION and REBIRTH for double Cash "
 		.. "forever. Can you top the global boards?",

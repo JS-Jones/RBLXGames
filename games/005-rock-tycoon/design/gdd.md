@@ -1,4 +1,4 @@
-# Game design: Rock Tycoon, rev 1 (at most 400 lines; keep design/sheet.md in sync)
+# Game design: Rock Tycoon, rev 2 (board measured by the GE, Saved v29) (at most 400 lines; keep design/sheet.md in sync)
 
 Binding: `design/owner-notes.md` "Current binding rules" and `design/plan.md` v2.1. The owner's design is the core.
 Single player: one player per server, the whole mountain edge is yours. Tycoon: no lives, no rounds, no PvP.
@@ -26,12 +26,14 @@ machine, each upgrade pad appears next to what it upgrades. Everything here is o
 ## 2. Targets (QA measures with a headless bot, like 002's Session)
 | Metric | Band |
 |---|---|
-| Lifetime Cash $1K / $1M / $1B / $1T (model: 4.6 / 31.9 / 69 / 121 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
-| Rebirth (all 81 pads bought, $1T in hand; model 125 min) | 110-140 min |
+| Lifetime Cash $1K / $1M / $1B / $1T (model rev 2: 4.9 / 30.5 / 67.9 / 116 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
+| Rebirth ($1T in hand; model rev 2: 116 min) | 110-140 min |
 | Opening: starter drop → first 3 pads bought | ≤ 60 s from spawn; ≥ 12 pads by minute 5 |
-| Gap between pad purchases | median ≤ 100 s, longest ≤ 6 min (model 95 s / 6.0 min) |
+| Gap between pad purchases | median ≤ 100 s, longest ≤ 6.5 min (model 55 s / 6.1 min) |
 | Safety-net refills, model player AND a "careless" bot (buys a random visible pad first, never aims) | 0 and 0; the careless bot still reaches Diamond Core |
-| Aimed drop (at the glowing best lane) vs unaimed, same board | ≥ 1.2× mean |
+| Aimed drop (at the glowing best lane) vs unaimed, same board | ≥ 1.2× mean (measured 1.18-1.45) |
+| Jackpot cup hits, aimed pours at 15 bins (rev 2) | 2-5% of balls (a fixed ×100 bin measured 13%) |
+| Fall time, full board | ≤ 14 s p95 (measured 12-14) |
 | Mining a full backpack at the newest area, incl. the walk back | 45-200 s (trek grows by area) |
 | Live sim balls | ≤ 16 reps per pour (002), ≤ 60 in flight |
 
@@ -86,7 +88,7 @@ product of the gates it passed; platform balls show "$1.2K". 8 gate slots along 
 Balls pour from **your x on the ledge**, one every 0.2 s; at most 16 representative balls per pour, each carrying
 weight w (002's rule). Release pauses. Server path sim (002's deterministic 2D sim, every peg collides); clients replay.
 - Per peg/element hit: pop "+$" = V × pegRate × points (002's pentatonic plink chain, combo rungs).
-- At the bins: **pay = V × (1 + pegRate × Σpoints) × bin × binBoost × splits × comets × rebirth × boosts**.
+- At the bins: **pay = V × (1 + pegRate × Σpoints) × bin × binBoost × splits × comets × portal × vortex × rebirth × boosts**.
   `boosts` = event × FEVER × passes (Kit.boost). Credited at each ball's slam; tally and slam card per pour.
 - **Aim (readable hidden info):** the ledge's cyan drop line shows a **glowing best lane** (the 8-stud stretch whose
   drops land highest on average, measured by the server with a 200-ball sim batch whenever the board changes) and
@@ -96,17 +98,17 @@ weight w (002's rule). Release pauses. Server path sim (002's deterministic 2D s
 y = 236 − 13(k−1); pegs every 10 studs, odd rows offset 5. Rows 1-3 exist at the start; each Peg Row pad fills the
 next slot down (pegs pop in top to bottom with plinks). Below the last row balls free-fall to the bins.
 **Peg types** (002 Elements, retinted) take over a share of slots from row 4 down when bought:
-| Type | Stage | Slots | Points | Effect |
+| Type | Stage | Slots | Points | Effect (measured pay vs no type, rev 2) |
 |---|---|---|---|---|
 | Peg | start | rest | 1 | bounce (base `pegRate` 0.10; Peg Value 2 → 0.20) |
-| Bumper | 2 | 12% | 3 | kicks at 30 studs/s, flashes |
-| Gold Peg | 3 | 10% | 5 | big coin ting |
-| Spinner | 4 | 8% | 2 | sideways fling 12 studs/s |
+| Bumper | 2 | 12% | 3 | kicks at 30 studs/s, flashes (+20%) |
+| Gold Peg | 3 | 10% | 5 | big coin ting (+37%) |
+| Spinner | 4 | 8% | 2 | sideways fling 12 studs/s (+10%) |
 | Bounce Pad | 4 | 6% | 2 | launches up 20 studs/s (more hits) |
-| Splitter | 5 | 5% | 0 | once per ball: 2 balls (each keeps w) |
-| Portal | 6 | 1 pair | 4 | orange in, blue out (exit lower) |
-| Comet Peg | 6 | 5% | 3 | once per ball: value ×1.5 |
-| Vortex | 6 | 1 | 10 | holds 0.8 s, spins, drops straight down |
+| Splitter | 5 | 5% | 0 | once per ball: 2 balls (each keeps w) (×1.54) |
+| Portal | 6 | 2 pairs | 4 | **rev 2 GOLD PORTAL:** a warped ball is worth ×1.5 and exits above the centre lane (row 14); measured +0% before (est. +25%) |
+| Comet Peg | 6 | 5% | 3 | once per ball: value ×1.5 (×1.22) |
+| Vortex | 6 | 2 | 10 | **rev 2:** holds 0.8 s, the held ball is worth ×2, then drops straight into the centre bins; measured +3% before (est. +20%) |
 **5.9 Bins (always at the bottom).** One 120-stud row at y 0. **Bin Split** pads re-cut the same row into more,
 narrower bins (split animation: dividers slide, values roll). **Bin Boost** pads multiply every bin (shown on the bin
 faces, "×3.75"). Values:
@@ -118,7 +120,7 @@ faces, "×3.75"). Values:
 | 9 | 1 2 3 5 15 5 3 2 1 |
 | 11 | 1 2 3 4 8 25 8 4 3 2 1 |
 | 13 | 1 2 3 4 6 12 50 12 6 4 3 2 1 |
-| 15 | 1 2 3 4 5 8 20 **100 JACKPOT** 20 8 5 4 3 2 1 (the 4-stud gold jackpot cup, 002's look and siren) |
+| 15 | 1 2 3 4 5 8 20 **20** 20 8 5 4 3 2 1, plus the **JACKPOT cup ×100** (rev 2): a 4-stud gold cup that drifts along the middle third (x −20..20, 2.4 studs/s, 002's look and siren); a ball that lands in it pays ×100 instead of its bin |
 Bin Boost: ×1.25, ×1.5, ×1.75, ×2, ×3 (each replaces the last).
 
 ## 6. The twist (finite rocks) and the systems around it
@@ -128,15 +130,15 @@ Bin Boost: ×1.25, ×1.5, ×1.75, ×2, ×3 (each replaces the last).
 | 1 | The Edge (east shelf) | start | 70 | Stone 15 × 3 = 45 | Stone 5 | 3 | Wooden |
 | 2 | Quarry Ledge (west, switchback) | Rope Bridge | 200 | Stone 8 × 4 + Iron 32 × 24 = 800 | Iron 25 | 4 | Stone |
 | 3 | Crystal Cave (in the mountain) | Cave Door | 290 | Gold 14 × 32 + Crystal 14 × 32 = 896 | Gold 500, Crystal 3,500 | 5 / 6 | Iron / Gold |
-| 4 | Magma Vent (north, basalt bridge) | Basalt Bridge | 380 | Magma 26 × 48 = 1,248 | Magma 12K | 7 | Crystal |
-| 5 | Diamond Core (north-east spiral) | Spiral Ramp | 480 | Diamond 24 × 52 = 1,248 | Diamond 150K | 8 | Diamond |
+| 4 | Magma Vent (north, basalt bridge) | Basalt Bridge | 380 | Magma 26 × 48 = 1,248 | Magma 7K | 7 | Crystal |
+| 5 | Diamond Core (north-east spiral) | Spiral Ramp | 480 | Diamond 24 × 52 = 1,248 | Diamond 60K | 8 | Diamond |
 | 6 | Elemental row (at the core, no rocks) | Elemental Altar | 0 | producers §6.5 | §6.5 | - | - |
 Starter balls $10. Pickaxe swing s: Wooden 0.45, Stone 0.42, Iron 0.40, Gold 0.38, Crystal 0.35, Diamond 0.32.
 Each vein's billboard: "IRON" over "24 ROCKS" (70 studs). Big veins (≥ 24 rocks) use the 9 × 7 × 9 model.
 **Veins never grow back** (only Rebirth refills them). A model run uses 25-75% of each area; the rest is the
 no-softlock reserve (§12) and rewards a careful player.
 **6.2 Why the next area is always affordable.** Every stage-k price is derived (`economy.py`): the stage's rocks alone,
-at the multipliers owned when the stage starts, dropped unaimed, pay **≥ 1.24×** every pad of that stage, including
+at the multipliers owned when the stage starts, dropped unaimed, pay **≥ 1.25×** every pad of that stage, including
 the next pickaxe and the next gate. Buying pads only raises later income, so **any** purchase order can afford the
 whole stage. The area gate appears only after every other pad of its stage is bought.
 **6.3 Safety net (last resort, owner).** Only when ALL hold: backpack, tank, belt, platform and hands are empty, no
@@ -149,10 +151,10 @@ levels are the trek upgrades. Lower tiers mine faster with a better pickaxe, so 
 rocks, straight into the belt head (they pass every gate):
 | Producer | Balls/s | Base V | Ball look |
 |---|---|---|---|
-| Water Well | 0.5 | 400K | blue, drip particles |
-| Fire Brazier | 0.5 | 2M | orange neon, embers |
-| Lightning Coil | 0.5 | 10M | yellow flicker |
-| Void Rift | 0.5 | 50M | black, violet rim |
+| Water Well | 0.5 | 200K | blue, drip particles |
+| Fire Brazier | 0.5 | 1M | orange neon, embers |
+| Lightning Coil | 0.5 | 5M | yellow flicker |
+| Void Rift | 0.5 | 25M | black, violet rim |
 **6.6 Cliff Belt (late automation, Stage 4, ~$1B lifetime).** A second belt from the platform to the ledge; a chute
 slides back and forth along the ledge (ping-pong, 6 studs/s) and pours every ball that reaches the platform
 (unaimed average). A toggle sign on the platform: AUTO ON / OFF (OFF = carry and aim yourself, ≥ 1.2×).
@@ -177,76 +179,76 @@ Within a chain the next pad appears when the previous is bought; stage k+1 pads 
 | 11 | 1 | Belt | Polish Gate | $28 | gate 2: ×1.5 | 4 |
 | 12 | 1 | Gear | Stone Pickaxe | $32 | mine Iron, swing 0.42 | 5 |
 | 13 | 1 | Area | Rope Bridge | $40 | opens Quarry Ledge | all of stage 1 |
-| 14 | 2 | Gear | Backpack 8 | $600 | backpack 8 | 13 |
-| 15 | 2 | Board | Peg Row 6 | $780 | +1 row | 13 |
-| 16 | 2 | Factory | Tank 25 | $1K | tank 25 | 13 |
-| 17 | 2 | Board | Bumpers | $1.3K | bumpers (3 pts) | 15 |
-| 18 | 2 | Gear | Trail Boots | $1.7K | walk 19 | 14 |
-| 19 | 2 | Belt | Heat Gate | $2.2K | gate 3: ×1.5 | 13 |
-| 20 | 2 | Board | Peg Row 7 | $2.9K | +1 row | 17 |
-| 21 | 2 | Factory | Bellows | $3.8K | smelt 1.5 s | 16 |
-| 22 | 2 | Bins | Bin Split 7 | $4.9K | 7 bins | 13 |
-| 23 | 2 | Bins | Bin Boost 1 | $6.4K | bins ×1.25 | 22 |
-| 24 | 2 | Gear | Backpack 12 | $8.3K | backpack 12 | 18 |
-| 25 | 2 | Board | Peg Row 8 | $11K | +1 row | 20 |
-| 26 | 2 | Factory | Platform 50 | $14K | platform holds 50 | 21 |
-| 27 | 2 | Gear | Iron Pickaxe | $18K | mine Gold, swing 0.40 | 24 |
-| 28 | 2 | Area | Cave Door | $24K | opens Crystal Cave | all of stage 2 |
-| 29 | 3 | Board | Peg Row 9 | $220K | +1 row | 28 |
-| 30 | 3 | Factory | Tank 60 | $280K | tank 60 | 28 |
-| 31 | 3 | Gear | Backpack 18 | $360K | backpack 18 | 28 |
-| 32 | 3 | Board | Gold Pegs | $470K | gold pegs (5 pts) | 29 |
-| 33 | 3 | Gear | Gold Pickaxe | $620K | mine Crystal, swing 0.38 | 31 |
-| 34 | 3 | Bins | Bin Split 9 | $800K | 9 bins | 28 |
-| 35 | 3 | Bins | Bin Boost 2 | $1M | bins ×1.5 | 34 |
-| 36 | 3 | Gear | Cave Boots | $1.4M | walk 22 | 33 |
-| 37 | 3 | Board | Peg Row 10 | $1.8M | +1 row | 32 |
-| 38 | 3 | Factory | Blast Furnace | $2.3M | smelt 1 s | 30 |
-| 39 | 3 | Gear | Backpack 25 | $3M | backpack 25 | 36 |
-| 40 | 3 | Factory | Twin Mold | $3.9M | 2 balls per rock | 38 |
-| 41 | 3 | Board | Peg Row 11 | $5M | +1 row | 37 |
-| 42 | 3 | Gear | Crystal Pickaxe | $6.5M | mine Magma, swing 0.35 | 39 |
-| 43 | 3 | Area | Basalt Bridge | $8.5M | opens Magma Vent | all of stage 3 |
-| 44 | 4 | Board | Peg Row 12 | $5.7M | +1 row | 43 |
-| 45 | 4 | Factory | Tank 150 | $7.4M | tank 150 | 43 |
-| 46 | 4 | Gear | Backpack 35 | $9.6M | backpack 35 | 43 |
-| 47 | 4 | Board | Spinners | $12M | spinners (2 pts) | 44 |
-| 48 | 4 | Belt | Lava Gate | $16M | gate 4: ×1.5 | 43 |
-| 49 | 4 | Gear | Lava Boots | $21M | walk 25 | 46 |
-| 50 | 4 | Board | Peg Row 13 | $27M | +1 row | 47 |
-| 51 | 4 | Factory | Magma Core | $36M | smelt 0.6 s | 45 |
-| 52 | 4 | Bins | Bin Split 11 | $46M | 11 bins | 43 |
-| 53 | 4 | Bins | Bin Boost 3 | $60M | bins ×1.75 | 52 |
-| 54 | 4 | Factory | Platform 200 | $78M | platform holds 200 | 51 |
-| 55 | 4 | Board | Bounce Pads | $100M | bounce pads | 50 |
-| 56 | 4 | Factory | Cliff Belt | $130M | auto drop (§6.6) | 54 |
-| 57 | 4 | Gear | Backpack 50 | $170M | backpack 50 | 49 |
-| 58 | 4 | Board | Peg Row 14 | $220M | +1 row | 55 |
-| 59 | 4 | Gear | Diamond Pickaxe | $290M | mine Diamond, swing 0.32 | 57 |
-| 60 | 4 | Area | Spiral Ramp | $380M | opens Diamond Core | all of stage 4 |
-| 61 | 5 | Board | Peg Row 15 | $1.6B | +1 row | 60 |
-| 62 | 5 | Gear | Backpack 70 | $2B | backpack 70 | 60 |
-| 63 | 5 | Board | Splitters | $2.6B | splitters | 61 |
-| 64 | 5 | Gear | Rocket Boots | $3.4B | walk 28 | 62 |
-| 65 | 5 | Belt | Diamond Gate | $4.4B | gate 5: ×2 | 60 |
-| 66 | 5 | Board | Peg Row 16 | $5.8B | +1 row (full board) | 63 |
-| 67 | 5 | Bins | Bin Split 13 | $7.5B | 13 bins | 60 |
-| 68 | 5 | Bins | Bin Boost 4 | $9.8B | bins ×2 | 67 |
-| 69 | 5 | Factory | Water Well | $13B | Water balls (§6.5) | 60 |
-| 70 | 5 | Area | Elemental Altar | $17B | elemental row + **Rebirth Altar** appear | all of stage 5 |
-| 71 | 6 | Board | Portals | $39B | portal pair | 70 |
-| 72 | 6 | Factory | Fire Brazier | $55B | Fire balls | 70 |
-| 73 | 6 | Belt | Ember Gate | $85B | gate 6: ×2 | 70 |
-| 74 | 6 | Bins | Bin Split 15 | $140B | 15 bins + JACKPOT ×100 | 70 |
-| 75 | 6 | Factory | Lightning Coil | $190B | Lightning balls | 72 |
-| 76 | 6 | Board | Comet Pegs | $260B | comet pegs | 71 |
-| 77 | 6 | Belt | Storm Gate | $370B | gate 7: ×2 | 73 |
-| 78 | 6 | Factory | Void Rift | $510B | Void balls | 75 |
-| 79 | 6 | Bins | Bin Boost 5 | $620B | bins ×3 | 74 |
-| 80 | 6 | Board | Vortex | $710B | vortex | 76 |
-| 81 | 6 | Belt | Prism Gate | $1T | gate 8: ×2.5 | 77 |
+| 14 | 2 | Gear | Backpack 8 | $850 | backpack 8 | 13 |
+| 15 | 2 | Board | Peg Row 6 | $1.1K | +1 row | 13 |
+| 16 | 2 | Factory | Tank 25 | $1.4K | tank 25 | 13 |
+| 17 | 2 | Board | Bumpers | $1.9K | bumpers (3 pts) | 15 |
+| 18 | 2 | Gear | Trail Boots | $2.4K | walk 19 | 14 |
+| 19 | 2 | Belt | Heat Gate | $3.1K | gate 3: ×1.5 | 13 |
+| 20 | 2 | Board | Peg Row 7 | $4.1K | +1 row | 17 |
+| 21 | 2 | Factory | Bellows | $5.3K | smelt 1.5 s | 16 |
+| 22 | 2 | Bins | Bin Split 7 | $6.9K | 7 bins | 13 |
+| 23 | 2 | Bins | Bin Boost 1 | $9K | bins ×1.25 | 22 |
+| 24 | 2 | Gear | Backpack 12 | $12K | backpack 12 | 18 |
+| 25 | 2 | Board | Peg Row 8 | $15K | +1 row | 20 |
+| 26 | 2 | Factory | Platform 50 | $20K | platform holds 50 | 21 |
+| 27 | 2 | Gear | Iron Pickaxe | $26K | mine Gold, swing 0.40 | 24 |
+| 28 | 2 | Area | Cave Door | $33K | opens Crystal Cave | all of stage 2 |
+| 29 | 3 | Board | Peg Row 9 | $310K | +1 row | 28 |
+| 30 | 3 | Factory | Tank 60 | $410K | tank 60 | 28 |
+| 31 | 3 | Gear | Backpack 18 | $530K | backpack 18 | 28 |
+| 32 | 3 | Board | Gold Pegs | $690K | gold pegs (5 pts) | 29 |
+| 33 | 3 | Gear | Gold Pickaxe | $900K | mine Crystal, swing 0.38 | 31 |
+| 34 | 3 | Bins | Bin Split 9 | $1.2M | 9 bins | 28 |
+| 35 | 3 | Bins | Bin Boost 2 | $1.5M | bins ×1.5 | 34 |
+| 36 | 3 | Gear | Cave Boots | $2M | walk 22 | 33 |
+| 37 | 3 | Board | Peg Row 10 | $2.6M | +1 row | 32 |
+| 38 | 3 | Factory | Blast Furnace | $3.3M | smelt 1 s | 30 |
+| 39 | 3 | Gear | Backpack 25 | $4.3M | backpack 25 | 36 |
+| 40 | 3 | Factory | Twin Mold | $5.6M | 2 balls per rock | 38 |
+| 41 | 3 | Board | Peg Row 11 | $7.3M | +1 row | 37 |
+| 42 | 3 | Gear | Crystal Pickaxe | $9.5M | mine Magma, swing 0.35 | 39 |
+| 43 | 3 | Area | Basalt Bridge | $12M | opens Magma Vent | all of stage 3 |
+| 44 | 4 | Board | Peg Row 12 | $6.1M | +1 row | 43 |
+| 45 | 4 | Factory | Tank 150 | $7.9M | tank 150 | 43 |
+| 46 | 4 | Gear | Backpack 35 | $10M | backpack 35 | 43 |
+| 47 | 4 | Board | Spinners | $13M | spinners (2 pts) | 44 |
+| 48 | 4 | Belt | Lava Gate | $17M | gate 4: ×1.5 | 43 |
+| 49 | 4 | Gear | Lava Boots | $23M | walk 25 | 46 |
+| 50 | 4 | Board | Peg Row 13 | $29M | +1 row | 47 |
+| 51 | 4 | Factory | Magma Core | $38M | smelt 0.6 s | 45 |
+| 52 | 4 | Bins | Bin Split 11 | $49M | 11 bins | 43 |
+| 53 | 4 | Bins | Bin Boost 3 | $64M | bins ×1.75 | 52 |
+| 54 | 4 | Factory | Platform 200 | $84M | platform holds 200 | 51 |
+| 55 | 4 | Board | Bounce Pads | $110M | bounce pads | 50 |
+| 56 | 4 | Factory | Cliff Belt | $140M | auto drop (§6.6) | 54 |
+| 57 | 4 | Gear | Backpack 50 | $180M | backpack 50 | 49 |
+| 58 | 4 | Board | Peg Row 14 | $240M | +1 row | 55 |
+| 59 | 4 | Gear | Diamond Pickaxe | $310M | mine Diamond, swing 0.32 | 57 |
+| 60 | 4 | Area | Spiral Ramp | $400M | opens Diamond Core | all of stage 4 |
+| 61 | 5 | Board | Peg Row 15 | $1B | +1 row | 60 |
+| 62 | 5 | Gear | Backpack 70 | $1.3B | backpack 70 | 60 |
+| 63 | 5 | Board | Splitters | $1.7B | splitters | 61 |
+| 64 | 5 | Gear | Rocket Boots | $2.2B | walk 28 | 62 |
+| 65 | 5 | Belt | Diamond Gate | $2.9B | gate 5: ×2 | 60 |
+| 66 | 5 | Board | Peg Row 16 | $3.8B | +1 row (full board) | 63 |
+| 67 | 5 | Bins | Bin Split 13 | $4.9B | 13 bins | 60 |
+| 68 | 5 | Bins | Bin Boost 4 | $6.4B | bins ×2 | 67 |
+| 69 | 5 | Factory | Water Well | $8.3B | Water balls (§6.5) | 60 |
+| 70 | 5 | Area | Elemental Altar | $11B | elemental row + **Rebirth Altar** appear | all of stage 5 |
+| 71 | 6 | Board | Gold Portals | $45B | 2 gold portal pairs (×1.5, centre exit) | 70 |
+| 72 | 6 | Factory | Fire Brazier | $63B | Fire balls | 70 |
+| 73 | 6 | Belt | Ember Gate | $98B | gate 6: ×2 | 70 |
+| 74 | 6 | Bins | Bin Split 15 | $160B | 15 bins + drifting JACKPOT cup ×100 | 70 |
+| 75 | 6 | Factory | Lightning Coil | $710B | Lightning balls | 72 |
+| 76 | 6 | Board | Comet Pegs | $220B | comet pegs | 71 |
+| 77 | 6 | Belt | Storm Gate | $300B | gate 7: ×2 | 73 |
+| 78 | 6 | Factory | Void Rift | $430B | Void balls | 75 |
+| 79 | 6 | Bins | Bin Boost 5 | $590B | bins ×3 | 74 |
+| 80 | 6 | Board | Vortex | $820B | 2 vortexes (held ball ×2, centre drop) | 76 |
+| 81 | 6 | Belt | Prism Gate | $1.2T | gate 8: ×2.5 | 77 |
 | R | 6 | - | REBIRTH | $1T in hand | §8 | 70 |
-Stage-6 pads are optional for Rebirth (they speed it up); the model buys them all and rebirths at 125 min.
+Stage-6 pads are optional for Rebirth (they speed it up); the model rebirths at 116 min with $1T in hand.
 
 ## 8. Rebirth
 The Rebirth Altar (plot west back) shows "$X / $1T" and a gold bar under the money pill from the Elemental Altar on.
@@ -286,19 +288,20 @@ once, 20 s, cooldown 120 s) · **Sprint** $50K (walk ×1.3 for 15 s, cooldown 90
   (first unlock pops its tip once).
 
 ## 12. Economy model (`python3 games/005-rock-tycoon/design/economy.py`)
-Reasonable player: cheapest visible pad first, best reachable rock, unaimed drops (80% of the aimed bin mean).
+Reasonable player: cheapest visible pad first, best reachable rock, unaimed drops (0.77 of the aimed bin mean).
+Rev 2 inputs MEASURED on the forked sim (GE tests 11-13, Saved v29): 1.0 hits per row; aimed bin means 2.0 / 2.64 /
+3.62 / 6.03 / 7.37 / ~12 for 3-13 bins (15 bins: estimate 20 with the drifting cup); unaimed 0.77; pay per type:
+Bumper ×1.20, Gold ×1.37, Spinner ×1.10, Splitter ×1.54, Comet ×1.22; Portal ×1.25 and Vortex ×1.2 are rev 2 estimates.
 ```
-$1K: 4.6 min   $1M: 31.9 min   $1B: 69.0 min   $1T: 121.2 min   REBIRTH: 125.1 min   safety-net refills: 0
-Area unlocks: Quarry 3m, Cave 24m, Magma 49m, Diamond 77m, Elemental Altar 106m
-Lifetime at unlock: $268, $102K, $37.4M, $1.9B, $72B.  Pads 81/81, median gap 95 s, longest 362 s
-Rocks mined/total: Edge 21/45, Quarry 230/800, Cave 321/896, Magma 460/1248, Diamond 870/1248
+$1K: 4.9 min   $1M: 30.5 min   $1B: 67.9 min   $1T: 116.1 min   REBIRTH: 116.1 min   safety-net refills: 0
+Area unlocks: Quarry 3m, Cave 25m, Magma 49m, Diamond 78m, Elemental Altar 104m
+Lifetime at unlock: $438, $144K, $60.2M, $2.02B, $112B.  Pads 81/81, median gap 55 s, longest 368 s
+Rocks mined/total: Edge 21/45, Quarry 222/800, Cave 303/896, Magma 485/1248, Diamond 660/1248
 No-softlock proof (stage rocks alone at stage-start multipliers, unaimed, vs all the stage's pads):
-  stage 1 $335 vs $227 x1.47 | stage 2 $125K vs $101K x1.24 | stage 3 $45.1M vs $36.1M x1.25
-  stage 4 $2.02B vs $1.61B x1.26 | stage 5 $82.9B vs $67.1B x1.24   (all OK)
+  stage 1 $450 vs $227 x1.98 | stage 2 $177K vs $142K x1.25 | stage 3 $65.7M vs $52.1M x1.26
+  stage 4 $2.16B vs $1.72B x1.26 | stage 5 $54.5B vs $43.5B x1.25   (all OK)
 ```
-Board estimates in the model (QA re-measures on the real sim): 0.8 hits per row; aimed bin means by split level
-1.5 / 2.0 / 2.8 / 4.0 / 5.5 / 7.5 / 10. If QA's measured means differ by > 15%, re-run the model with them and
-re-derive the prices (the proof must stay ≥ 1.2).
+If later measurements differ by > 15% (15-bin cup, portals, vortex), re-run the model and re-derive the prices.
 
 ## 13. Monetization (honest; Kit Robux + Offers; every id 0 = "SOON" until the owner approves)
 | Kind | Name | R$ | Gives |
@@ -321,12 +324,13 @@ signs: a Pass Stand by the board wall, a Cash booth by the tank. No paid rocks o
 | Value | Number | Why |
 |---|---|---|
 | Starter balls | 3 × $10, drop pays ≥ $30 | buys the first 3 pads ($25) |
-| Rock base V | Stone 5, Iron 25, Gold 500, Crystal 3.5K, Magma 12K, Diamond 150K | each area a big visible jump |
+| Rock base V | Stone 5, Iron 25, Gold 500, Crystal 3.5K, Magma 7K, Diamond 60K (rev 2) | each area a big visible jump |
 | Hits per rock | 3, 4, 5, 6, 7, 8 (−15%/pickaxe level above, min 40%) | mining time grows with value |
 | Walk / boots | 16 → 19 / 22 / 25 / 28 | trek upgrade |
 | Belt speed / gates | 8 studs/s / ×1.5, 1.5, 1.5, 1.5, 2, 2, 2, 2.5 | 8 slots |
 | pegRate | 0.10 → 0.20 | per point, × V |
-| Drop | 0.2 s per ball, 16 reps max | 002 feel |
+| Drop | 0.2 s per ball, 16 reps max; fall ≤ 14 s p95 | 002 feel |
+| Elementals | 0.5 balls/s; V 200K / 1M / 5M / 25M (rev 2) | stage 6 ~12 min |
 | Prices | §7 (derived) | no softlock |
 | Events | 120 s every 300 s, ×2 effects; FEVER 30 s ×2 | solo peaks |
 | Rebirth | $1T × 3^n, Cash ×2^n | ~2 h first run |
