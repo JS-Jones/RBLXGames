@@ -11,6 +11,9 @@
 	Layout.key(board): string           "r8|b7|Bumper,GoldPeg"
 	Layout.slots(): { Slot }            every slot of all 16 rows with its FIXED element (nil = a plain peg forever)
 	Layout.rowY(k): number              Layout.Board   Layout.spawn(x): (x, y)
+	Layout.Belt = { Length, GateS, Path }   (Anchors)    Layout.Ledge = { Zone = { min: Vector3, max: Vector3 } }
+	Layout.onLedge(p: Vector3): boolean     Layout.walk(a: Vector3, b: Vector3): number (xz distance x 1.15 detour)
+	Layout.areaWalk(area): number           Anchors.Areas[area].walk (tank -> the area's first vein)
 	Rows: odd rows 11 pegs x -50..50; even rows 10 pegs x -45..45 + a side kicker on each wall (no resting ball).
 	Elements (Config.Elements): the interior slots of rows >= ElementFrom (not the row ends) are dealt in a fixed hashed
 	order to the types in Config.Elements.Order by Share of all rows-4..16 slots; the Portal entry/exit and the Vortex
@@ -18,6 +21,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local Anchors = require(script.Parent.Anchors)
 
 local Layout = {}
 
@@ -194,6 +198,27 @@ function Layout.build(board: any): any
 	end
 	cache[key] = L
 	return L
+end
+
+Layout.Belt = { Length = Anchors.BeltLength, GateS = Anchors.GateS, Path = Anchors.BeltPath }
+do
+	local L = Anchors.Ledge
+	Layout.Ledge = { Zone = { min = Vector3.new(L.minX, L.y - 2, -6), max = Vector3.new(L.maxX, L.y + 10, L.lipZ + 1) } }
+end
+
+function Layout.onLedge(p: Vector3): boolean
+	local z = Layout.Ledge.Zone
+	return p.X >= z.min.X and p.X <= z.max.X and p.Y >= z.min.Y and p.Y <= z.max.Y and p.Z >= z.min.Z and p.Z <= z.max.Z
+end
+
+function Layout.walk(a: Vector3, b: Vector3): number
+	local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Magnitude
+	return d * 1.15
+end
+
+function Layout.areaWalk(area: string): number
+	local A = Anchors.Areas[area]
+	return if A then A.walk else 0
 end
 
 return Layout
