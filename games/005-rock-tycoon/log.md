@@ -6,3 +6,5 @@
 - 2026-12-17 03:39Z Owner Gate A note: 'Single player game.' Plan revised
 - 2026-12-17 03:54Z Owner major redesign: Rock Tycoon; plan.md v2
 - 2026-12-17 04:00Z Owner: finite veins, trek; elemental balls late game. Plan updated
+- 2026-12-17 04:05Z Owner 2026-12-17: 'Begin production and make your own best decision.'
+- 2026-12-17 04:05Z Gate A approved; renamed to 005-rock-tycoon

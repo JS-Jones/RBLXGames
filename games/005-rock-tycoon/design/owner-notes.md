@@ -15,7 +15,10 @@
 - VEINS NEVER GROW BACK: each area has a fixed number of rocks. Players trek rocks from new areas back to the tank. Backpack and pickaxe upgrades exist. (2026-12-17)
 - LATE GAME: new ways to produce balls (water balls and other elemental balls), built at the core area (by the tank/furnace). (2026-12-17)
 - Game 002 owner lessons carry over: every peg collides, UI never overlaps on any device, honest monetization (purchase signs, guardrailed can't-afford prompt). (2026-12-17, via lead)
-- Gates A and B active: the owner approves plans. Gate C active by default. (2026-12-17)
+- SOFTLOCK: tune each area's rocks so the next area is always affordable; the safety net (platform refills 3 starter balls) is a LAST RESORT only (no rocks, no balls, nothing affordable, nothing left to mine). (2026-12-17)
+- Approved answers: late automation = platform-to-cliff belt after ~$1B plus the elemental producers (mining/trekking stay manual); no Ride the Drop; rebirth = permanent x2 money; the studio designs products, created at ship only with the owner's go-ahead. (2026-12-17)
+- The DROP must keep game 002's satisfying sounds and visuals (plinks, camera, tally, slam). Low poly is fine for most areas. Build as complete a game as possible. (2026-12-17)
+- Gate A APPROVED. Gates B and C WAIVED: "Begin production and make your own best decision." (2026-12-17)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
 
@@ -46,3 +49,10 @@ What it means: the Try 2 pick (Extend Down, zones that move the bins, Ride the D
 > Eventually there will be different ways to produce balls like water based balls or other elemental balls but those are late game and at the core area.
 
 What it means: rocks are a finite resource per area (no regrowth). Distance is the challenge: areas get further from the tank, and the backpack and pickaxe upgrades make the trek pay. Late game adds elemental ball producers (water and others) at the core area. plan.md is updated.
+
+### 2026-12-17, Gate A approval (verbatim)
+> I agree with your first suggestion but only give the safety net as last case scenario
+>
+> Agree with rest of points. Begin production and make your own best decision. If you run out of usage, set a set a scheduled task to continue production when it comes back. Please build as complete a game as possible. Low poly is fine for most areas. I still want the satisfying noise and visuals from the first game when we drop.
+
+What it means: plan v2.1 is approved with the recommended answers, and the safety net is a last resort only. Gates B and C are waived; the Producer decides. A scheduled resume continues production after usage limits. Full game; low poly is fine; the drop keeps 002's sounds and visuals.

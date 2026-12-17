@@ -23,7 +23,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Idea:** "Let's work on game 5 now. I want this to a sort of replica of game 2, but we are going to move more toward a tycoon builder sort of style. Player lives on the edge of a mountain. That side of the mountain is where they can drop the ball just like how they do in game 2. The difference is that player always starts at the top and is unlocking pegs, peg types, bottom multipliers, etc. players have to also scavenge for balls. Idk how that would work whether that entails mining rocks and the rocks produce a ball in a machine? Still use stereotypical stepping buttons on the ground to unlock stuff. Generate game plan- I'll approve plans for now"
 - **Must keep:** game 002's drop feel; a mountainside plot per player, starting at the top; tycoon step-on buttons that unlock pegs, peg types and bin multipliers; scavenging/producing balls.
 - **Gates:** A and B active ("I'll approve plans for now"); C active by default.
-- **Status:** in progress (game 005, slot 3)
+- **Status:** in progress (game 005 Rock Tycoon, slot 3; Gate A approved, B and C waived)
 
 ### Boxing-champ vacuum survival (owner, 2026-12-12): GAME 003
 - **Idea:** "Mike Tyson but as a vacuum cleaner, and he tries to kill people." A survival game: players run, hide and survive while a vacuum-cleaner heavyweight boxer hunts them. It can be round based, a single enemy, or a player as the enemy (the studio decides).

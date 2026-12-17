@@ -1,0 +1,14 @@
+{
+  "phase": "2",
+  "round": 0,
+  "conceptTries": 0,
+  "updated": "2026-12-17T04:05Z",
+  "slot": 3,
+  "lastGoodVersion": 0,
+  "waivers": [
+    "B",
+    "C"
+  ],
+  "now": "Gate A approved (plan v2.1, Rock Tycoon). Gates B/C waived. Folder renamed.",
+  "next": "Phase 2: game-designer (gdd, sheet, Content) + art-director (style, Theme, model list) in parallel; then Phase 3 contract + advisor."
+}
