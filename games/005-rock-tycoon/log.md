@@ -14,3 +14,4 @@
 - 2026-12-17 07:50Z 4A step 1 done; aim 1.18x accepted; prices re-derive
 - 2026-12-17 07:56Z M1 world built (d906b35/d4d16d3, ~1,190 parts); renders v31: functional but grey-heavy, board panel a black slab -> art pass in 4B (art-director + world-builder)
 - 2026-12-17 08:05Z QA round 1 started on v33
+- 2026-12-17 14:42Z QA round 2: 48/48 on v35; lastGood=35

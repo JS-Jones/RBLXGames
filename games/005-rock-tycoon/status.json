@@ -2,13 +2,13 @@
   "phase": "5",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-17T08:05Z",
+  "updated": "2026-12-17T14:42Z",
   "slot": 3,
-  "lastGoodVersion": 0,
+  "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "M1 integrated on Saved v33: server 16/16 tests (golden, core, session pacing: $1K 4.7m, Quarry 2.8m, Cave Door 26m), world built, client built. QA round 1 running.",
-  "next": "QA fixes -> advisor core gate (reviews/m1-gate.md) -> lastGood -> 4B (stages 3-6, rebirth, Kit extras, art pass, audio, monetization design)."
+  "now": "M1 green: Saved v35 full suite 48/48 (QA round 2). Pacing $1K 4.8m, Cave Door 26.9m, 0 safety nets. 4B art-pass list in style.md; Theme updated.",
+  "next": "Advisor core-game gate (reviews/m1-gate.md) -> fix must-fixes -> 4B: stages 3-6, rebirth, Kit extras, art pass, audio, monetization design, store."
 }
