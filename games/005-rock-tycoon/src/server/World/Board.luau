@@ -6,8 +6,8 @@
 	        odd rows 11 pegs x -50..50, even rows 10 pegs x -45..45, id = row * 100 + col) as plain Pegs, rows > 3
 	        hidden; default side kickers on even rows; bins 3 (x1 x2 x1).
 	BoardWorld.setBoard(board, layout?, rows) the layout (Shared/Layout.build) decides each slot's element and the
-	        kickers: layout.slots | layout.pegs = { { id, x, y, row?, el | kind, ax, ay, bx, by, dir?, exit? } },
-	        layout.kickers = { { id, ax, ay, bx, by, r, row? } }. A slot whose element changed is rebuilt in place;
+	        kickers: layout.Pegs = { { id, x, y, row, el, ax, ay, bx, by, dir? } } (el "PortalExit" = the portal exit
+	        takes that slot), layout.Kickers = { { id, ax, ay, bx, by, r } } (positions refreshed from it). A slot whose element changed is rebuilt in place;
 	        rows <= `rows` are shown, the rest hidden (Transparency 1; parts stay, one per slot).
 	BoardWorld.setBins(board, n, values, boost)   rebuilds Board.Bins and Board.BinLabels
 ]]
@@ -37,8 +37,8 @@ local function defaultKickers(): { any }
 	local out = {}
 	for k = 2, Anchors.Board.Rows, 2 do
 		local y = Anchors.rowY(k)
-		table.insert(out, { id = 9000 + 2 * k - 1, ax = -59.4, ay = y + 3, bx = -52, by = y - 1, r = 0.6, row = k })
-		table.insert(out, { id = 9000 + 2 * k, ax = 59.4, ay = y + 3, bx = 52, by = y - 1, r = 0.6, row = k })
+		table.insert(out, { id = 9000 + 2 * k - 1, ax = -60, ay = y + 3, bx = -52, by = y - 1, r = 0.6, row = k })
+		table.insert(out, { id = 9000 + 2 * k, ax = 60, ay = y + 3, bx = 52, by = y - 1, r = 0.6, row = k })
 	end
 	return out
 end
@@ -109,12 +109,8 @@ end
 
 function BoardWorld.setBoard(board: Model, layout: any, rows: number)
 	local pegs = board:FindFirstChild("Pegs") :: Model
-	local slots = if type(layout) == "table" then (layout.slots or layout.pegs or layout.Slots) else nil
-	local exits = board:FindFirstChild("PortalExits")
+	local slots = if type(layout) == "table" then (layout.Pegs or layout.slots or layout.pegs) else nil
 	if type(slots) == "table" then
-		if exits then
-			exits:ClearAllChildren()
-		end
 		for _, slot in slots do
 			if type(slot) == "table" and slot.id ~= nil then
 				local el = slot.el or slot.kind or slot.element or "Peg"
@@ -124,26 +120,38 @@ function BoardWorld.setBoard(board: Model, layout: any, rows: number)
 					if old then
 						old:Destroy()
 					end
-					buildPeg(pegs, slot)
-				end
-				if type(slot.exit) == "table" then
-					if not exits then
-						local f = Instance.new("Model")
-						f.Name = "PortalExits"
-						f.Parent = board
-						exits = f
+					if el == "PortalExit" then
+						-- the exit replaces this slot's peg (one part per slot)
+						local e = Models.Elements.buildPortalExit(pegs, { id = slot.id, exit = { x = slot.x, y = slot.y } })
+						e.Name = name
+						e:SetAttribute("PegId", slot.id)
+						e:SetAttribute("Row", slot.row or rowOfY(slot.y))
+						e:SetAttribute("Element", "PortalExit")
+						remember(e)
+					else
+						buildPeg(pegs, slot)
 					end
-					local e = Models.Elements.buildPortalExit(exits :: Instance, slot)
-					e:SetAttribute("Row", slot.row or rowOfY(slot.exit.y))
-					remember(e)
 				end
 			end
 		end
 	end
-	if type(layout) == "table" and type(layout.kickers or layout.Kickers) == "table" then
-		buildKickers(board, layout.kickers or layout.Kickers)
+	local kick = if type(layout) == "table" then (layout.Kickers or layout.kickers) else nil
+	if type(kick) == "table" then
+		-- the layout only lists built rows: keep the full set (hidden rows) and take positions from it
+		local merged = defaultKickers()
+		local byId = {}
+		for _, k in kick do
+			byId[k.id] = k
+		end
+		for i, k in merged do
+			local lk = byId[k.id]
+			if lk then
+				merged[i] = { id = lk.id, ax = lk.ax, ay = lk.ay, bx = lk.bx, by = lk.by, r = lk.r, row = k.row }
+			end
+		end
+		buildKickers(board, merged)
 	end
-	for _, folderName in { "Pegs", "Kickers", "PortalExits" } do
+	for _, folderName in { "Pegs", "Kickers" } do
 		local f = board:FindFirstChild(folderName)
 		if f then
 			for _, p in f:GetChildren() do
