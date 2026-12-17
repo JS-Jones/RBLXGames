@@ -58,12 +58,9 @@ function Factory.load(P: any): (number, number)
 		table.insert(g.tank, table.remove(g.pack, 1))
 	end
 	local kept = #g.pack
-	if n > 0 then
+	-- one path only (QA m-2): the client toasts TankLoaded { n, kept }
+	if n > 0 or kept > 0 then
 		Ctx.event(P.h, "TankLoaded", { n = n, kept = kept })
-		Ctx.toast(P.h, "Mining.TankLoaded", { n })
-	end
-	if kept > 0 then
-		Ctx.toast(P.h, "Mining.TankFull", { kept })
 	end
 	g.stats.treks = (g.stats.treks or 0) + (if n > 0 then 1 else 0)
 	Ctx.sys.Players.publish(P)

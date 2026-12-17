@@ -2,7 +2,11 @@
 --[[
 	Game/Guide: the first-time arrow guide, DERIVED from state each time (owner: gameplay-engineer; contract §2.9).
 	Guide.of(P): string   grab -> drop -> pick1 -> tank -> furnace -> mine / load / wait / grab2 / drop2 -> gate1 ->
-	                      fill -> area1 -> mineIron -> done. tutorial.done (saved, set at the first Iron rock) = "done".
+	                      fill (until the pack is full or the tank gets rocks; saved tutorial.filled) -> pack5 -> next
+	                      (the cheapest visible pad, until the Rope Bridge shows) -> area1 -> mineIron -> done.
+	                      tutorial.done (saved, set at the first Iron rock) = "done".
+	Guide.pad(P): string? the pad the arrow targets (GameState.guidePad): pick1 tank furnace gate1 pack5 area1, or for
+	                      "next" the next-goal pad
 	Guide.step(dt)        2 Hz: a State push when the step changes; marks tutorial.done
 	Guide.seen(P, what)   GuideSeen remote: "intro" sets tutorial.intro (the card never reshows)
 ]]
@@ -59,16 +63,42 @@ function Guide.of(P: any): string
 	if not pads.gate1 then
 		return "gate1"
 	end
+	-- QA M-1: "fill" ends when the pack is full or the tank gets rocks (saved, so it never comes back)
+	if not g.tutorial.filled then
+		if #g.pack >= P.d.pack or #g.tank > 0 then
+			g.tutorial.filled = true
+			Ctx.saveSoon(P)
+		else
+			return "fill"
+		end
+	end
 	if not pads.pack5 then
-		return "fill"
+		return "pack5"
 	end
 	if not pads.area1 then
-		return "area1"
+		-- QA M-2: never point at a hidden pad; follow the next visible one until the bridge appears
+		if Formula.visible(pads, "area1", drops) then
+			return "area1"
+		end
+		return "next"
 	end
 	if (g.stats.iron or 0) < 1 then
 		return "mineIron"
 	end
 	return "done"
+end
+
+-- the pad the arrow points at for a pad step (nil for the others)
+function Guide.pad(P: any): string?
+	local step = Guide.of(P)
+	if step == "pick1" or step == "tank" or step == "furnace" or step == "gate1" or step == "pack5" or step == "area1" then
+		return step
+	end
+	if step == "next" then
+		local goal = Ctx.sys.Goals.next(P)
+		return goal and goal.id
+	end
+	return nil
 end
 
 function Guide.seen(P: any, what: string)

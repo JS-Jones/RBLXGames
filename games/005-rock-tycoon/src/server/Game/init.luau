@@ -92,6 +92,7 @@ function Game.state(h: any): any
 		best = store and store.best or 0,
 		avg = Stats.avg(h),
 		guide = Guide.of(P),
+		guidePad = Guide.pad(P),
 		goal = Goals.next(P),
 		stats = table.clone(g.stats),
 		tutorial = table.clone(g.tutorial),
@@ -201,6 +202,7 @@ function Game.Start()
 	started = true
 	Kit.Start(KitConfig.build(hooks))
 	bindRemotes()
+	Pads.bindPrompts()
 	Belt.reset()
 	RunService.Heartbeat:Connect(Game.Step)
 end
@@ -240,6 +242,7 @@ function Test.reset()
 	table.clear(Ctx.errors)
 	Players.reset()
 	Pads.reset()
+	table.clear(Ctx.missing)
 	Factory.reset()
 	Belt.reset()
 	Carry.reset()

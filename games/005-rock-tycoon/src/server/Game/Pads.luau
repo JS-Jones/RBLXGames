@@ -8,6 +8,8 @@
 	Pads.step(dt)                        10 Hz step-on check: a pad ARMS only once the HRP has been outside its disc
 	Pads.onJoin(P)                       rebuild every owned pad's thing (no animation) and the visible pads
 	Pads.inside(P, id): boolean
+	Pads.bindPrompts()                   the pads' BuyPrompt (server Triggered) -> Pads.buy(P, id, "click")
+	Standing on a pad you couldn't afford buys it as soon as the cash arrives (QA m-8).
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -52,9 +54,21 @@ function Pads.inside(P: any, id: string): boolean
 end
 
 function Pads.refresh(P: any)
+	local list = Pads.visible(P)
 	local want = {}
-	for _, id in Pads.visible(P) do
+	for _, id in list do
 		want[id] = true
+	end
+	-- remove bought / hidden pads FIRST, so a chain's next pad never spawns on top of the old one
+	for id in shown do
+		if not want[id] then
+			shown[id] = nil
+			P.padArmed[id] = nil
+			P.padFail[id] = nil
+			Ctx.world("removePad", id)
+		end
+	end
+	for _, id in list do
 		if not shown[id] then
 			shown[id] = true
 			-- a pad that appears under you never buys itself: it arms only after you step off
@@ -66,13 +80,6 @@ function Pads.refresh(P: any)
 				m:SetAttribute("Price", def.price)
 				m:SetAttribute("Chain", def.chain)
 			end
-		end
-	end
-	for id in shown do
-		if not want[id] then
-			shown[id] = nil
-			P.padArmed[id] = nil
-			Ctx.world("removePad", id)
 		end
 	end
 end
@@ -179,14 +186,44 @@ function Pads.step(dt: number)
 		if not inside then
 			P.padArmed[id] = true
 			P.padIn[id] = nil
+			P.padFail[id] = nil
 		elseif P.padArmed[id] and not P.padIn[id] then
 			P.padIn[id] = true -- one attempt per entry
 			local ok, why = Pads.buy(P, id, "step")
 			if not ok and why ~= "funds" then
 				Ctx.event(P.h, "PadDenied", { id = id, reason = why })
 			end
+			P.padFail[id] = not ok and why == "funds"
+		elseif P.padFail[id] and Kit.Currency.balance(P.h) >= Config.PadById[id].price then
+			-- QA m-8: still standing on it when the cash arrives: buy it now
+			P.padFail[id] = nil
+			Pads.buy(P, id, "step")
 		end
 	end
+end
+
+-- QA M-3: the "Buy" ProximityPrompt (accessibility, mobile) runs the same validated purchase path
+function Pads.bindPrompts()
+	local PPS = game:GetService("ProximityPromptService")
+	PPS.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
+		if prompt.Name ~= "BuyPrompt" then
+			return
+		end
+		local node: Instance? = prompt
+		local id: any = nil
+		while node and not id do
+			id = node:GetAttribute("PadId")
+			node = node.Parent
+		end
+		local h = Kit.Handles.of(player)
+		local P = h and Ctx.players[h]
+		if P and type(id) == "string" then
+			local ok, why = Pads.buy(P, id, "click")
+			if not ok and why ~= "funds" then
+				Ctx.event(P.h, "PadDenied", { id = id, reason = why })
+			end
+		end
+	end)
 end
 
 function Pads.reset()

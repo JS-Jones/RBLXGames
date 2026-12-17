@@ -338,3 +338,46 @@ test("guide: grab -> drop -> pick1 -> tank -> furnace -> mine -> load -> wait ->
 	expect(st.guide == "gate1" and st.tutorial and st.derived and st.goal, "GameState fields")
 	expect(#Game.Test.Ctx.errors == 0, "no system errors: " .. table.concat(Game.Test.Ctx.errors, " | "))
 end)
+
+test("QA round 1: guide fill -> pack5 -> next -> area1; bought pads removed; waiting on a pad buys it when cash arrives", function()
+	local h = fresh()
+	local P = T.P(h)
+	local g = T.data(h)
+	local G = T.sys.Guide
+	T.setPads(h, { "pick1", "tank", "furnace", "gate1" })
+	g.stats.drops = 2
+	T.setPlatform(h, {})
+	expect(G.of(P) == "fill", "fill: " .. G.of(P))
+	T.setPack(h, { "stone", "stone", "stone" })
+	expect(G.of(P) == "pack5" and G.pad(P) == "pack5", "a full pack ends fill -> pack5: " .. G.of(P))
+	T.setPack(h, {})
+	expect(G.of(P) == "pack5", "fill never comes back")
+	T.setPads(h, { "pack5" })
+	expect(G.of(P) == "next", "next until the bridge shows: " .. G.of(P))
+	local target = G.pad(P)
+	expect(target ~= nil and table.find(T.sys.Pads.visible(P), target) ~= nil, "next points at a visible pad: " .. tostring(target))
+	T.setPads(h, { "row4", "pegv1", "smelt2", "split5", "row5", "gate2", "pick2" })
+	expect(G.of(P) == "area1" and G.pad(P) == "area1", "the bridge once visible: " .. G.of(P))
+	expect(Game.state(h).guidePad == "area1", "GameState.guidePad")
+	-- m-8: standing on an unaffordable pad buys it when the cash arrives
+	local cash = Kit.Currency.balance(h)
+	Kit.Currency.spend(h, cash)
+	T.moveTo(h, "spawn")
+	T.run(0.3)
+	T.moveTo(h, "pad:area1")
+	T.run(0.3)
+	expect(not g.pads.area1, "can't afford yet")
+	T.grant(h, 100)
+	T.run(0.3)
+	expect(g.pads.area1 == true, "bought once the cash arrived")
+	-- every bought pad is removed (World.removePad exists; a missing World function is an error)
+	local W = SSS.Server:FindFirstChild("World")
+	if W then
+		local pads = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Pads")
+		if pads then
+			T.run(1)
+			expect(pads:FindFirstChild("Pad_area1") == nil, "the bought pad is gone")
+		end
+	end
+	expect(#Game.Test.Ctx.errors == 0, "no system errors: " .. table.concat(Game.Test.Ctx.errors, " | "))
+end)

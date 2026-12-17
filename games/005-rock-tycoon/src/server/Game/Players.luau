@@ -234,6 +234,7 @@ function Players.onJoin(h: any)
 		drop = nil,
 		padIn = {},
 		padArmed = {},
+		padFail = {},
 		pause = 0,
 		lastPos = nil,
 		moved = false,

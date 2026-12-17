@@ -61,10 +61,17 @@ function Session.run(Test: any, o: any): any
 		breathe()
 	end
 
+	-- QA m-5: the real trek home = from this vein back to the area's first vein, then the route to the tank
+	local function homeWalk(): number
+		local first = Anchors.Veins[where] and Anchors.Veins[where][1]
+		local extra = if first and P.vpos then Layout.walk(P.vpos, first.pos) else 0
+		return Layout.areaWalk(where) + extra
+	end
+
 	local function walkCore(spot: Vector3)
 		local from = P.vpos
 		if where ~= "core" then
-			spend(Layout.areaWalk(where) / P.d.walk)
+			spend(homeWalk() / P.d.walk)
 			where = "core"
 			from = Anchors.Tank
 		end
@@ -175,7 +182,7 @@ function Session.run(Test: any, o: any): any
 		end
 		if where ~= area then
 			if where ~= "core" then
-				spend(Layout.areaWalk(where) / P.d.walk)
+				spend(homeWalk() / P.d.walk)
 			end
 			spend(Layout.areaWalk(area) / P.d.walk)
 			where = area

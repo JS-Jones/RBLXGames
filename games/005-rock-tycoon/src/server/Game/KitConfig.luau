@@ -17,7 +17,7 @@ KitConfig.saveDefaults = {
 	tank = {},
 	platform = { { k = "starter", v = 10, n = 3 } },
 	autoDrop = false,
-	tutorial = { intro = false, done = false },
+	tutorial = { intro = false, done = false, filled = false },
 	stats = { rocks = 0, drops = 0, pads = 0, smelted = 0, jackpots = 0, nets = 0, treks = 0, iron = 0 },
 	lifetime = 0,
 	last10 = {},

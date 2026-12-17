@@ -74,8 +74,7 @@ function SafetyNet.check(P: any): boolean
 	lastAt = Ctx.now()
 	Formula.addRun(g.platform, "starter", Config.Starter.Value, Config.Starter.Count)
 	g.stats.nets += 1
-	Ctx.event(P.h, "SafetyNet", { n = Config.Starter.Count })
-	Ctx.toast(P.h, "SafetyNet.Toast")
+	Ctx.event(P.h, "SafetyNet", { n = Config.Starter.Count }) -- the client toasts it (one path, QA m-2)
 	Ctx.sys.Players.publish(P)
 	Ctx.saveSoon(P)
 	Ctx.dirty(P)

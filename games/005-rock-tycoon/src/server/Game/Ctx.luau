@@ -13,7 +13,8 @@
 	Ctx.dirty(P)                   a coalesced State push (<= Config.State.MaxPerSec)
 	Ctx.saveSoon(P)                a coalesced save (Players flushes >= Config.Save.Every s apart)
 	Ctx.credit(h, amount, reason): number   EVERY game credit (finite, >= 0, balance <= Config.Pay.BalanceCap)
-	Ctx.world(fn, ...): any        calls ServerScriptService.Server.World[fn](...) under pcall when the world exists
+	Ctx.world(fn, ...): any        calls ServerScriptService.Server.World[fn](...) under pcall when the world exists; a
+	                               MISSING function is an error (Ctx.errors), so it can't hide (QA B-1)
 	Ctx.ws(name, value)            a workspace attribute     Ctx.attr(P, name, value)   a player attribute (Kit Handles)
 	Ctx.err(msg)                   records + warns (Ctx.errors for tests)
 	Ctx.pos(P): Vector3?           the HRP position (fakes: P.vpos)
@@ -38,6 +39,7 @@ Ctx.manual = false
 Ctx.sys = {} :: { [string]: any }
 Ctx.errors = {} :: { string }
 Ctx.worldModule = nil :: any
+Ctx.missing = {} :: { [string]: boolean }
 
 function Ctx.now(): number
 	return Kit.Clock.now()
@@ -102,7 +104,15 @@ function Ctx.world(fn: string, ...: any): any
 		end
 		Ctx.worldModule = W
 	end
-	if not W or type(W[fn]) ~= "function" then
+	if not W then
+		return nil -- no world in this place (pure tests)
+	end
+	if type(W[fn]) ~= "function" then
+		-- QA B-1: a missing World function must be loud (Ctx.errors fails the tests), never silently skipped
+		if not Ctx.missing[fn] then
+			Ctx.missing[fn] = true
+			Ctx.err("World." .. fn .. " is missing")
+		end
 		return nil
 	end
 	local ok, res = pcall(W[fn], ...)
