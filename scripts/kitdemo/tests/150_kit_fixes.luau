@@ -180,3 +180,30 @@ test("K7: the default VIP tag chip reads KitPass_Vip AND KitPass_VIP (a pass key
 	end
 	expect(p == "P3", "prestige chip kept: " .. tostring(p))
 end)
+
+test("K8 prestige curve: linear default unchanged, pow = factor^level (game 005)", function()
+	fresh()
+	local P = Kit.Prestige
+	local a = T.addFake("Ann")
+	local v = P.preview(a)
+	expect(v.bonus == 1 and v.nextBonus == 1.5 and P.multAt(2) == 2, "linear default " .. v.nextBonus)
+	P.configure({ curve = "pow", factor = 2, cap = 1e300 })
+	local ok, err = pcall(function()
+		expect(P.preview(a).nextBonus == 2, "pow preview")
+		local mults = {}
+		for _ = 1, 3 do
+			Kit.Currency.credit(a, P.cost(P.level(a)) :: number, "test")
+			local r = T.action(a, "Prestige", true)
+			expect(r.ok, "prestige " .. tostring(r.reason))
+			table.insert(mults, P.mult(a))
+			T.run(2, 1) -- the action's rate limit
+		end
+		expect(mults[1] == 2 and mults[2] == 4 and mults[3] == 8, "x2 x4 x8: " .. table.concat(mults, ","))
+		expect(Kit.boost(a) == 8, "boost " .. Kit.boost(a))
+		expect(P.cost(40) ~= nil, "cap 1e300 runs past 2^53")
+	end)
+	P.configure({ curve = "linear", cap = 2 ^ 53 })
+	if not ok then
+		error(err)
+	end
+end)

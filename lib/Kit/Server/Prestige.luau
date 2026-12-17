@@ -4,12 +4,14 @@
 	keep a permanent multiplier. Generalised from game 002's Supersize.
 
 	Prestige.Start({ base = 1e6, growth = 5, bonus = 0.5, cap = 2^53?, spendAll = true,
-	                 reset = fn(h, data)?, busy = fn(h) -> string? })
+	                 curve = "linear" | "pow"?, factor = 2?, reset = fn(h, data)?, busy = fn(h) -> string? })
 		cost(level) = base x growth^level (doubles, never clamped); a cost past `cap` (or not finite) is "max".
 		spendAll: true = the whole balance goes (the classic prestige); false = only the cost.
 		reset(h, data): the game resets its own keys in data.game (upgrades, levels ...); the kit never guesses.
 		busy(h): a reason string blocks it (e.g. "carrying"), nil allows it.
-	Prestige.level(h): number   Prestige.cost(level): number?   Prestige.mult(h): number (1 + bonus x level)
+		curve (005): "linear" (default) = 1 + bonus x level; "pow" = factor ^ level (compounding, e.g. x2 x4 x8).
+	Prestige.level(h): number   Prestige.cost(level): number?   Prestige.mult(h): number (the curve at the level)
+	Prestige.multAt(level): number   Prestige.configure(settings)  merge settings after Start (tests; no re-register)
 	Prestige.preview(h): { level, next, cost, max, bonus, nextBonus, can }
 	Prestige.request(h, confirm): (boolean, reason?, view)   confirm false = preview only. Reasons: "max" "funds" or
 	                                  busy's reason. KitAction "Prestige"(confirm: bool) -> view
@@ -48,21 +50,27 @@ function Prestige.cost(level: number): number?
 	return math.ceil(c)
 end
 
+function Prestige.multAt(level: number): number
+	if S.curve == "pow" then
+		return (S.factor or 2) ^ level
+	end
+	return 1 + (S.bonus or 0.5) * level
+end
+
 function Prestige.mult(h: Handle): number
-	return 1 + (S.bonus or 0.5) * Prestige.level(h)
+	return Prestige.multAt(Prestige.level(h))
 end
 
 function Prestige.preview(h: Handle): Map
 	local lv = Prestige.level(h)
 	local cost = Prestige.cost(lv)
-	local b = S.bonus or 0.5
 	return {
 		level = lv,
 		next = lv + 1,
 		cost = cost or 0,
 		max = cost == nil,
-		bonus = 1 + b * lv,
-		nextBonus = 1 + b * (lv + 1),
+		bonus = Prestige.multAt(lv),
+		nextBonus = Prestige.multAt(lv + 1),
 		can = cost ~= nil and Currency.balance(h) >= cost,
 	}
 end
@@ -110,6 +118,12 @@ function Prestige.request(h: Handle, confirm: boolean): (boolean, string?, Map)
 	Hooks.fire("Prestige", h, lv)
 	Hooks.fire("Dirty", h)
 	return true, nil, Prestige.preview(h)
+end
+
+function Prestige.configure(settings: Map)
+	for k, v in settings do
+		S[k] = v
+	end
 end
 
 function Prestige.Start(settings: Map)
