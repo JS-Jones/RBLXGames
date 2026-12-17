@@ -145,7 +145,7 @@ test("layout: 16 rows (11 / 10 pegs), kickers on even rows, fixed element slots"
 	expect(#L.Pegs == 8 * 11 + 8 * 10, "slots " .. #L.Pegs)
 	expect(#L.Kickers == 16, "kickers " .. #L.Kickers)
 	expect(#L.Bins == 15 and L.binAt(0) == 8 and L.binAt(-60) == 1 and L.binAt(59.9) == 15, "bins")
-	expect(L.Bins[8].value == 100, "jackpot centre")
+	expect(L.Bins[8].value == 20, "15-bin centre x20 (rev 2; the x100 cup is separate)")
 	local counts = {}
 	for _, s in Layout.slots() do
 		if s.fixed then
