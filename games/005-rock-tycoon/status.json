@@ -1,14 +1,14 @@
 {
-  "phase": "5",
+  "phase": "4B",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-17T14:42Z",
+  "updated": "2026-12-17T14:46Z",
   "slot": 3,
   "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "M1 green: Saved v35 full suite 48/48 (QA round 2). Pacing $1K 4.8m, Cave Door 26.9m, 0 safety nets. 4B art-pass list in style.md; Theme updated.",
-  "next": "Advisor core-game gate (reviews/m1-gate.md) -> fix must-fixes -> 4B: stages 3-6, rebirth, Kit extras, art pass, audio, monetization design, store."
+  "now": "M1 gate PASS WITH MUST-FIXES (m1-gate.md). lastGood v35 (48/48). serverSize=1 already live + game.json.",
+  "next": "4B with fresh agents: designer (worst-order proof, cut rock reserves, stage 3-6 prices), engineer/world/UI (M1 must-fixes then M2 build), then audio, QA, review."
 }
