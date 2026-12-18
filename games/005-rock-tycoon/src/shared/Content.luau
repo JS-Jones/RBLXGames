@@ -52,6 +52,7 @@ Content.Buttons = {
 
 -- World signs (<= 3 lines each).
 Content.Signs = {
+	RowTag = "ROW %d  %s", -- ghost socket tag on the next unbought peg row: %d = row number, %s = price (UI.Format, e.g. "$1.1K")
 	Spawn = "THE EDGE\nRocks in. Balls out.\nCash down there.",
 	Platform = "BALL PLATFORM\nWalk in to grab!",
 	PlatformCount = "BALLS\n%d / %d", -- %d = balls on it, %d = capacity

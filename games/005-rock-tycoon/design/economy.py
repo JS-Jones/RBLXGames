@@ -33,14 +33,14 @@ ROCK = {
     "magma": ("Magma", 7_000, 7, 5),
     "diamond": ("Diamond", 60_000, 8, 6),
 }
-# area: (name, studs walked from the tank to the area's veins (mean; rev 3 = Anchors routes + the spread of the
-# remaining veins), [(rock, veins, rocks per vein)]). REV 3: fewer rocks per vein, same vein counts where built.
+# area: (name, mean tank-to-vein walk in studs (rev 3.1: Quarry 302 and Cave 344 MEASURED on the v40 paths; Magma and
+# Diamond = GDD walk + ~20% path overhead), [(rock, veins, rocks per vein)]). REV 3: fewer rocks per vein, same vein counts where built.
 AREAS = [
     ("The Edge", 70, [("stone", 15, 3)]),
-    ("Quarry Ledge", 230, [("stone", 8, 3), ("iron", 32, 12)]),
-    ("Crystal Cave", 300, [("gold", 14, 14), ("crystal", 14, 18)]),
-    ("Magma Vent", 380, [("magma", 24, 37)]),
-    ("Diamond Core", 480, [("diamond", 20, 36)]),
+    ("Quarry Ledge", 302, [("stone", 8, 3), ("iron", 32, 12)]),
+    ("Crystal Cave", 344, [("gold", 14, 14), ("crystal", 14, 18)]),
+    ("Magma Vent", 455, [("magma", 24, 37)]),
+    ("Diamond Core", 575, [("diamond", 20, 36)]),
 ]
 # elemental producers at the core: id -> (name, balls per second, base $ per ball)
 ELEM = {
