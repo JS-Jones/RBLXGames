@@ -218,10 +218,12 @@ local function buildCard()
 	resets.Text = Content.Rebirth.Resets
 	refills.Text = Content.Rebirth.Refills
 	keeps.Text = Content.Rebirth.Keeps
+	local lastRun = line(6, C.Gold, 20, 24) -- F7: "Last run: 1h 58m" (a time to beat), hidden on the first run
+	lastRun.Visible = false
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
 	row.Size = UDim2.new(1, -20, 0, 56)
-	row.LayoutOrder = 6
+	row.LayoutOrder = 7
 	row.Parent = body
 	local rl = Instance.new("UIListLayout")
 	rl.FillDirection = Enum.FillDirection.Horizontal
@@ -246,6 +248,11 @@ local function buildCard()
 	Widgets.button(row, Content.Buttons.Cancel, function()
 		m.close()
 	end, "Dark", { Size = UDim2.fromOffset(150, 52) })
+	m.setLastRun = function(text: any)
+		local t = if type(text) == "string" and text ~= "" and type(Content.Rebirth.LastRun) == "string" then FallMath.fill(Content.Rebirth.LastRun, text) else nil
+		lastRun.Visible = t ~= nil
+		lastRun.Text = t or ""
+	end
 	m.refresh = function()
 		local _, c, nextMult = rebirthView()
 		mult.Text = FallMath.fill(Content.Rebirth.Multiplier, FallMath.mult(nextMult))
@@ -259,11 +266,12 @@ local function buildCard()
 	end
 end
 
-local function openCard()
+local function openCard(p: any)
 	if not card then
 		safe("card", buildCard)
 	end
 	if card then
+		card.setLastRun(type(p) == "table" and p.lastRunText or nil)
 		card.refresh()
 		card.open()
 	end

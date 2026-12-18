@@ -159,6 +159,13 @@ local function makeInfo(rec: Rec)
 	Tooltip.attach(b, function()
 		local e = Content.Pads[rec.id]
 		local desc = if type(e) == "table" and type(e.Desc) == "string" then e.Desc else ""
+		local F = Ctx.Formula
+		if F and type(F.padDesc) == "function" then
+			local ok, out = pcall(F.padDesc, rec.id, desc)
+			if ok and type(out) == "string" then
+				desc = out
+			end
+		end
 		return padName(rec.id), desc .. "\n" .. FallMath.fill(Content.Tooltip.Price, Format.short(price(m)))
 	end)
 end

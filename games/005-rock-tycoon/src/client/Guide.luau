@@ -9,8 +9,8 @@
 	                    the cheapest visible pad (server-picked)
 	  mine / fill       the nearest Edge vein with rocks; near it on touch: the pointer at MINE
 	  load              the tank's step pad (World.Factory.TankPad)
-	  wait              review F3 "Mine more while it smelts!": the nearest Edge vein while the Edge has rocks and the
-	                    pack has room; else the furnace. Hud.guideStep keeps "grab2" as "wait" until the platform
+	  wait              review F3 "Mine more while it smelts!": the nearest Edge vein while GameState.guideMine (the
+	                    Edge has rocks and the pack has room); else the furnace. Hud.guideStep keeps "grab2" as "wait" until the platform
 	                    holds 3 balls (or nothing more is coming)
 	  mineIron          the nearest Quarry vein
 	  done              nothing (everything is hidden)
@@ -112,14 +112,9 @@ function Guide.target(step: string?): Vector3?
 	elseif step == "mine" or step == "fill" then
 		return nearestVein("edge", from)
 	elseif step == "wait" then
+		-- the server decides (GameState.guideMine: the Edge has rocks and the pack has room)
 		local s = Ctx.state
-		local cap = tonumber(LocalPlayer:GetAttribute("PackCap"))
-			or (type(s) == "table" and type(s.derived) == "table" and tonumber(s.derived.pack))
-			or 0
-		local have = tonumber(LocalPlayer:GetAttribute("Pack"))
-			or (type(s) == "table" and type(s.pack) == "table" and #s.pack)
-			or 0
-		local vein = if have < cap then nearestVein("edge", from) else nil
+		local vein = if type(s) == "table" and s.guideMine == true then nearestVein("edge", from) else nil
 		return vein or Ctx.posOf(Ctx.find("Factory.Furnace"))
 	elseif step == "load" then
 		return Ctx.posOf(Ctx.find("Factory.TankPad"))
