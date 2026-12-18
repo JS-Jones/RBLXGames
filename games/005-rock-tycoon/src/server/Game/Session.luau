@@ -115,13 +115,7 @@ function Session.run(Test: any, o: any): any
 				break
 			end
 			local pick = can[1]
-			if worst then
-				for _, id in can do
-					if Config.PadById[id].price < Config.PadById[pick].price then
-						pick = id
-					end
-				end
-			elseif careless then
+			if careless and not worst then
 				pick = can[rng:NextInteger(1, #can)]
 			else
 				for _, id in can do
