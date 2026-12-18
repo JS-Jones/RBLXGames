@@ -7,6 +7,9 @@
 	  its "Disc" / "Rim" (Void Rift, about the disc axis) or its "Orb" (Rebirth Altar); a BasePart with Spin turns
 	  about its own axis (Cylinder: X, else Y).
 	- the Lightning bay's zap points (Attachments ZapA / ZapB): a flickering Neon-yellow Beam between them.
+	- Board.Cup (15 bins, attribute Drift): the x100 cup glides every frame at Layout.cupX(server time) (the server
+	  moves it at 10 Hz and stays authoritative for hits; this only smooths the look). Fallback: a ping-pong
+	  from its XMin / XMax / Speed attributes.
 	- the Rebirth Altar's "Count" sign: "$X / $1T" (Content.Signs.RebirthCount).
 	30 Hz, BulkMoveTo, only within 220 studs of the camera; every step pcall-guarded.
 
@@ -174,6 +177,41 @@ local function step(dt: number)
 	end
 end
 
+-- the drifting cup, every frame
+local cupModel: Model? = nil
+local function cupStep()
+	local cup = cupModel
+	if not cup or not cup.Parent then
+		local c = Ctx.find("Board.Cup")
+		cup = if c and c:IsA("Model") and c:GetAttribute("Drift") == true then c else nil
+		cupModel = cup
+	end
+	if not cup then
+		return
+	end
+	local now = Ctx.now()
+	local x: number? = nil
+	local L = Ctx.Layout
+	if type(L) == "table" and type(L.cupX) == "function" then
+		local ok, v = pcall(L.cupX, now)
+		if ok and type(v) == "number" then
+			x = v
+		end
+	end
+	if not x then
+		local lo = tonumber(cup:GetAttribute("XMin")) or -20
+		local hi = tonumber(cup:GetAttribute("XMax")) or 20
+		local sp = tonumber(cup:GetAttribute("Speed")) or 2.4
+		local span = math.max(hi - lo, 0.01)
+		local d = (sp * now) % (2 * span)
+		x = if d <= span then lo + d else hi - (d - span)
+	end
+	local cur = cup:GetPivot()
+	if math.abs(cur.X - (x :: number)) > 0.005 then
+		cup:PivotTo(CFrame.new(x :: number, cur.Y, cur.Z) * cur.Rotation)
+	end
+end
+
 local function refreshCounts()
 	if #counts == 0 then
 		return
@@ -221,6 +259,12 @@ function WorldFx.Start()
 		local ok, err = pcall(step, dt)
 		if not ok then
 			Ctx.report("WorldFx.step", err)
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(cupStep)
+		if not ok then
+			Ctx.report("WorldFx.cup", err)
 		end
 	end)
 	Ctx.on("State", refreshCounts)
