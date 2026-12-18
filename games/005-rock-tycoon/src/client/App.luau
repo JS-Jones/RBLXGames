@@ -19,7 +19,7 @@ local function safeRequire(path: { string }): any
 		if ok and type(res) == "table" then
 			return res
 		end
-		warn("[RT] " .. table.concat(path, ".") .. " failed to load: " .. tostring(res))
+		Ctx.report(table.concat(path, ".") .. " load", res)
 	end
 	return { Start = function() end }
 end
@@ -40,6 +40,8 @@ local MODULES = {
 	{ "Drop", { "Fall", "Drop" } },
 	{ "Carry", { "Carry" } },
 	{ "Hud", { "Hud" } },
+	{ "Zones", { "Zones" } },
+	{ "Events", { "Events" } },
 	{ "Backpack", { "Backpack" } },
 	{ "Mining", { "Mining" } },
 	{ "Belt", { "Belt" } },
@@ -57,7 +59,7 @@ local App = {}
 local function safeStart(name: string, fn: () -> ())
 	local ok, err = pcall(fn)
 	if not ok then
-		warn("[RT] " .. name .. ".Start failed: " .. tostring(err))
+		Ctx.report(name .. ".Start", err)
 	end
 end
 

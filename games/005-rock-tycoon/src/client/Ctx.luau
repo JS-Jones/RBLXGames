@@ -3,7 +3,7 @@
 	Ctx: shared client context for Rock Tycoon (ui-engineer). Every client module requires this. Forked from 002's Ctx.
 
 	Ctx.Content, Ctx.Theme, Ctx.KitTheme, Ctx.Format, Ctx.Config, Ctx.Layout, Ctx.Motion, Ctx.Wire, Ctx.CarryPose,
-	Ctx.Formula, Ctx.AudioIds   (shared modules are optional: a missing one is nil / {} and the client degrades)
+	Ctx.Formula, Ctx.AudioIds, Ctx.Anchors   (shared modules are optional: a missing one is nil / {} and the client degrades)
 	Ctx.cfg("Belt.Speed", 8): number       a Config value by dotted path, with a fallback
 	Ctx.lay("Board.Z", 9): any             a Layout value by dotted path, with a fallback
 	Ctx.now(): number                      workspace:GetServerTimeNow()
@@ -17,6 +17,7 @@
 	Ctx.oreLook(tier): table               Theme.Ores entry for a rock tier id ("stone" / "stone*")
 	Ctx.attr(inst, name, default)          a typed attribute read (numbers / strings / booleans)
 	Ctx.reducedMotion(), Ctx.noHover()
+	Ctx.report(where, err)                 warn + the client error beacon (Beacon -> remote ClientError)
 	Ctx.BoardZ                             ball plane z (Layout.Board.Z, 9)
 	Bus: "State", "GE:<name>", "FallActive" (bool), "DropHeld" (bool), "MineHeld" (bool), "Resync"
 ]]
@@ -57,6 +58,7 @@ Ctx.Wire = optional("Wire")
 Ctx.CarryPose = optional("CarryPose")
 Ctx.Formula = optional("Formula")
 Ctx.AudioIds = optional("AudioIds")
+Ctx.Anchors = optional("Anchors")
 
 local function path(root: any, p: string): any
 	local cur = root
@@ -128,7 +130,7 @@ function Ctx.emit(name: string, ...: any)
 	for _, fn in table.clone(list) do
 		local ok, err = pcall(fn, ...)
 		if not ok then
-			warn("[RT] " .. name .. " handler: " .. tostring(err))
+			Ctx.report(name .. " handler", err)
 		end
 	end
 end
@@ -174,6 +176,13 @@ function Ctx.send(name: string, ...: any)
 end
 
 Ctx.state = nil :: any
+
+-- Error beacon (M1 gate must-fix 5): every pcall failure goes to the server through Beacon (rate limited).
+local Beacon = require(script.Parent.Beacon)
+function Ctx.report(where: string, err: any)
+	warn("[RT] " .. where .. ": " .. tostring(err))
+	Beacon.report(where, err)
+end
 Ctx.kit = nil :: any -- the kit panels' context (App sets it)
 Ctx.moneyGui = nil :: GuiObject? -- the HUD money pill (the slam's coins fly into it)
 

@@ -286,6 +286,94 @@ local function buildObjective()
 	Ctx.on("State", refreshObjective)
 end
 
+-- Areas: totals, rocks left, the area in focus ------------------------------------------------------------------------
+local AREA_ORDER = { "edge", "quarry", "cave", "magma", "diamond" }
+local zoneArea = "core"
+
+function Hud.areaTotal(area: string): number
+	local a = Ctx.Config.Areas and Ctx.Config.Areas[area]
+	local n = 0
+	if type(a) == "table" and type(a.veins) == "table" then
+		for _, v in a.veins do
+			n += tonumber(v.rocks) or 0
+		end
+	end
+	return n
+end
+
+function Hud.areaLeft(area: string): number?
+	local s = Ctx.state
+	local l = type(s) == "table" and type(s.areasLeft) == "table" and s.areasLeft[area]
+	return if type(l) == "number" then l else nil
+end
+
+-- the best tier still in the area (its icon colour)
+function Hud.areaTier(area: string): string
+	local a = Ctx.Config.Areas and Ctx.Config.Areas[area]
+	local tier = "stone"
+	if type(a) == "table" and type(a.veins) == "table" then
+		for _, v in a.veins do
+			if type(v.tier) == "string" then
+				tier = v.tier
+			end
+		end
+	end
+	return tier
+end
+
+local function isOpen(area: string): boolean
+	if area == "edge" then
+		return true
+	end
+	local s = Ctx.state
+	local d = type(s) == "table" and s.derived
+	return type(d) == "table" and type(d.areas) == "table" and d.areas[area] == true
+end
+
+-- the area you stand in; on the plot, your newest open area that still has rocks (else the newest open one)
+function Hud.focusArea(): string
+	if zoneArea ~= "core" and table.find(AREA_ORDER, zoneArea) then
+		return zoneArea
+	end
+	local newest, withRocks = "edge", nil
+	for _, a in AREA_ORDER do
+		if isOpen(a) then
+			newest = a
+			if (Hud.areaLeft(a) or 1) > 0 then
+				withRocks = a
+			end
+		end
+	end
+	return withRocks or newest
+end
+
+-- "QUARRY: 200 rocks left" toasts at 25% and 10% left (once per area and threshold per session)
+local warnedAt: { [string]: number } = {}
+local function rockWarnings()
+	for _, a in AREA_ORDER do
+		local left = Hud.areaLeft(a)
+		local total = Hud.areaTotal(a)
+		if left and total > 0 and isOpen(a) then
+			local frac = left / total
+			local level = if left <= 0 then 3 elseif frac <= 0.10 then 2 elseif frac <= 0.25 then 1 else 0
+			local prev = warnedAt[a]
+			if prev == nil then
+				warnedAt[a] = level -- the first State: no toast for what was already true
+			elseif level > prev then
+				warnedAt[a] = level
+				local nm = Content.Areas[a]
+				if type(nm) == "table" then
+					local line = if level == 3
+						then FallMath.fill(Content.Mining.AreaEmpty, nm.Name)
+						else FallMath.fill(Content.Hud.AreaRocks, { string.upper(nm.Short), left })
+					Feedback.toast(line, if level == 3 then "bad" else "gold", 4)
+					Audio.play("Deny", 0.8, 0.3)
+				end
+			end
+		end
+	end
+end
+
 -- Stats (tank, platform, carry) ---------------------------------------------------------------------------------------
 local function buildStats()
 	local f = panel("Stats")
@@ -304,7 +392,7 @@ local function buildStats()
 		r.Name = "Row" .. order
 		r.LayoutOrder = order
 		r.BackgroundTransparency = 1
-		r.Size = UDim2.new(1, 0, 0.32, 0)
+		r.Size = UDim2.new(1, 0, 0.24, 0)
 		r.Parent = f
 		local ic = Instance.new("Frame")
 		ic.Name = "Icon"
@@ -329,6 +417,28 @@ local function buildStats()
 	local tankL = row(1, Theme.Factory.Tank.Body, false, padName("tank"), Content.Tooltip.Tank)
 	local platL = row(2, Theme.Platform.Rim, true, (string.split(Content.Signs.Platform, "\n"))[1], Content.Tooltip.Platform)
 	local carryL = row(3, Theme.Balls.Starter.Color, true, Content.Buttons.Drop, Content.Guide.Drop)
+	-- M1 gate #2: rocks left in the area you're in (or your newest open area while on the plot)
+	local rocksL = row(4, Theme.Ores.Stone and Theme.Ores.Stone.Ore or C.Marble, false, Content.Areas.edge.Name, Content.Tooltip.Veins)
+	local rocksIcon = (rocksL.Parent :: Instance):FindFirstChild("Icon") :: Frame?
+	local function refreshRocks()
+		local area = Hud.focusArea()
+		local nm = Content.Areas[area]
+		local left = Hud.areaLeft(area)
+		if type(nm) ~= "table" or left == nil then
+			rocksL.Text = ""
+			return
+		end
+		local ok, line = pcall(string.format, Content.Hud.AreaRocks, nm.Short, left)
+		rocksL.Text = if ok then line else ""
+		rocksL.TextColor3 = if left <= 0 then C.Unaffordable elseif left <= Hud.areaTotal(area) * 0.1 then C.Gold else C.Flash
+		local tier = Hud.areaTier(area)
+		local look = Ctx.oreLook(tier)
+		if rocksIcon then
+			rocksIcon.BackgroundColor3 = look.Ore or C.Marble
+		end
+	end
+	Ctx.on("State", refreshRocks)
+	Ctx.on("Zone", refreshRocks)
 	Hud.slot(f, "stats")
 	local last = { t = -1, p = -1, c = -1 }
 	local function refresh()
@@ -402,9 +512,11 @@ local function buildMap()
 			local nm = Content.Areas[a[1]]
 			local accentKey = ({ edge = "Edge", quarry = "Quarry", cave = "Crystal", magma = "Magma", diamond = "Diamond" })[a[1]]
 			local acc = accentKey and Theme.Areas[accentKey] and Theme.Areas[accentKey].Accent or C.Gate
+			local left = Hud.areaLeft(a[1])
+			local short = if type(nm) == "table" then nm.Short else a[1]
 			table.insert(out, {
 				value = i,
-				label = if small then "" else (if type(nm) == "table" then nm.Short else a[1]),
+				label = if small then "" elseif open and left and a[1] ~= "elemental" then short .. " " .. Format.short(left) else short,
 				locked = not open,
 				cost = if not open and price and not small then "$" .. Format.short(price) else nil,
 				color = acc,
@@ -435,12 +547,14 @@ local function buildMap()
 			local nm = Content.Areas[tk.id]
 			if type(nm) == "table" then
 				local lock = if tk.locked then FallMath.fill(Content.Areas.Locked, Format.short(padPrice(AREAS[tk.value][2] or "") or 0)) else Content.Areas.Owned
-				Feedback.toast(nm.Name .. ": " .. lock, "info", 3)
+				local left = Hud.areaLeft(tk.id)
+				local rocks = if left and tk.id ~= "elemental" then FallMath.fill(Content.Hud.AreaRocks, { nm.Short, left }) else nm.Tip
+				Feedback.toast(nm.Name .. ": " .. lock .. "  " .. rocks, "info", 4)
 			end
 		end,
 	}, Ctx.KitTheme)
 	if not okMap or type(map) ~= "table" then
-		warn("[RT] ProgressMap: " .. tostring(map))
+		Ctx.report("Hud.ProgressMap", map)
 		return
 	end
 	map.frame.Size = UDim2.new(1, 0, 1, -24)
@@ -450,7 +564,7 @@ local function buildMap()
 		local t = ticks()
 		local key = ""
 		for _, tk in t do
-			key ..= tostring(tk.locked)
+			key ..= tostring(tk.locked) .. tostring(tk.label)
 		end
 		if key ~= lastKey then
 			lastKey = key
@@ -458,6 +572,53 @@ local function buildMap()
 		end
 		pcall(map.refresh)
 	end)
+end
+
+-- Rebirth bar (from the Elemental Altar on) -------------------------------------------------------------------------
+local function buildRebirthBar()
+	local f = panel("RebirthBar")
+	f.Visible = false
+	local s0 = f:FindFirstChildOfClass("UIStroke")
+	if s0 then
+		s0.Thickness = 1.5
+		s0.Color = Theme.Rebirth.Bar
+	end
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BorderSizePixel = 0
+	fill.BackgroundColor3 = Theme.Rebirth.Bar
+	fill.Size = UDim2.fromScale(0, 1)
+	corner(fill)
+	fill.Parent = f
+	local l = label(f, "", 14, C.Flash)
+	l.Size = UDim2.fromScale(1, 1)
+	l.ZIndex = 2
+	Hud.slot(f, "rebirth")
+	Tooltip.attach(f, function()
+		return Content.Rebirth.Title, Content.Rebirth.Refills .. "\n" .. Content.Rebirth.Keeps
+	end)
+	local ready = false
+	local function refresh()
+		local s = Ctx.state
+		local on = isOpen("elemental") or (type(s) == "table" and type(s.pads) == "table" and table.find(s.pads, "area5") ~= nil)
+		f.Visible = on
+		if not on then
+			return
+		end
+		local rb = type(s) == "table" and s.rebirth
+		local cost = (type(rb) == "table" and tonumber(rb.cost)) or 1e12
+		local have = coins()
+		local frac = math.clamp(have / math.max(cost, 1), 0, 1)
+		fill.Size = UDim2.fromScale(frac, 1)
+		l.Text = if frac >= 1 then Content.Hud.RebirthReady else FallMath.fill(Content.Signs.RebirthCount, { Format.short(have), Format.short(cost) })
+		if frac >= 1 and not ready then
+			HudKit.pop(f, 1.3)
+			Audio.play("Fanfare", 1.2, 0.4)
+		end
+		ready = frac >= 1
+	end
+	Ctx.on("State", refresh)
+	LocalPlayer:GetAttributeChangedSignal("KitCoins"):Connect(refresh)
 end
 
 -- DROP ----------------------------------------------------------------------------------------------------------------
@@ -660,13 +821,18 @@ function Hud.Start()
 	local function safe(name: string, fn: () -> ())
 		local ok, err = pcall(fn)
 		if not ok then
-			warn("[RT] Hud." .. name .. ": " .. tostring(err))
+			Ctx.report("Hud." .. name, err)
 		end
 	end
+	Ctx.on("Zone", function(z: string)
+		zoneArea = z
+	end)
 	safe("money", buildMoney)
 	safe("objective", buildObjective)
 	safe("stats", buildStats)
 	safe("map", buildMap)
+	safe("rebirth", buildRebirthBar)
+	Ctx.on("State", rockWarnings)
 	safe("drop", buildDrop)
 	safe("skip", buildSkip)
 	safe("toasts", listenToasts)

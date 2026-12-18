@@ -3,6 +3,7 @@
 	Fall/Fx (Rock Tycoon, forked from 002): the screen and world effects of YOUR fall (style.md "Fall visual effects", Theme.Fall).
 
 	Fx.Start()
+	Fx.setBloomBase(v)           the resting bloom intensity (Zones: area light and event grades)
 	Fx.setStage(name)            "Off" | "Pour" | "Fall" | "Hot" | "Blazing" (vignette colour, bloom, saturation)
 	Fx.plunge(on)                the Plunge stage (a long free fall): speed streaks stream from the screen edges, a cool
 	                             vignette and a little bloom, until off
@@ -117,6 +118,15 @@ function Fx.setStage(name: string)
 	vigTargetT = s.VignetteT or 0.85
 	satTarget = s.Saturation or 0
 	bloomTarget = s.Bloom or bloomBase
+end
+
+-- Zones / events set the resting bloom (area light, Gold Hour, FEVER); Fx eases to it between falls.
+function Fx.setBloomBase(v: number)
+	local wasBase = bloomTarget == bloomBase
+	bloomBase = v
+	if stage == "Off" or wasBase then
+		bloomTarget = v
+	end
 end
 
 function Fx.lastRows(on: boolean)

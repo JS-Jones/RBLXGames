@@ -98,7 +98,7 @@ local function fire(name: string, ...: any)
 	for _, fn in list do
 		local ok, err = pcall(fn, ...)
 		if not ok then
-			warn("[RT] Balls." .. name .. ": " .. tostring(err))
+			Ctx.report("Balls." .. name, err)
 		end
 	end
 end
