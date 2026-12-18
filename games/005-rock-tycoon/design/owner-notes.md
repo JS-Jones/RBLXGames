@@ -18,6 +18,7 @@
 - SOFTLOCK: tune each area's rocks so the next area is always affordable; the safety net (platform refills 3 starter balls) is a LAST RESORT only (no rocks, no balls, nothing affordable, nothing left to mine). (2026-12-17)
 - Approved answers: late automation = platform-to-cliff belt after ~$1B plus the elemental producers (mining/trekking stay manual); no Ride the Drop; rebirth = permanent x2 money; the studio designs products, created at ship only with the owner's go-ahead. (2026-12-17)
 - The DROP must keep game 002's satisfying sounds and visuals (plinks, camera, tally, slam). Low poly is fine for most areas. Build as complete a game as possible. (2026-12-17)
+- PRIORITY NOW: a playable, COMPLETE version as soon as possible. Skip details and small things not needed for core play, but EVERYTHING MUST WORK. (2026-12-18)
 - Gate A APPROVED. Gates B and C WAIVED: "Begin production and make your own best decision." (2026-12-17)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -66,3 +67,8 @@ What it means: Gate C is waived (confirmed). The build runs straight through to 
 > The closest relation to this game is water tycoon on Roblox if you need inspiration
 
 What it means: use the Roblox "Water Tycoon" style of game as a genre reference (its pad flow, pacing, how producing and carrying a resource feels). Use it for feel and pacing only: everything in Rock Tycoon stays original (no copied names, layouts, art or text).
+
+### 2026-12-18, priority (verbatim)
+> I want your to build a playable and complete version as soon as possible don't worry about the details or the small things that aren't necessary for core play but make sure everything works
+
+What it means: finish what's in flight that affects play, cut the review's polish items (poster render, mountain peaks, ghost rows, rebirth curve, more rock cuts), run the full regression, then ship: store page, Public on slot 3.
