@@ -11,7 +11,8 @@
 	PathEvent = { t (s after t0), x, y, vx, vy, ax, kind, id }   (kinds: Shared/Sim Sim.Kinds)
 
 	Layout (little-endian): u16 count, then per ball a 44-byte header:
-		f64 t0, u32 ballId, u32 dropId, u8 flags (1 child, 2 comet, 4 jackpot, 8 auto), u8 kind, u8 bin, u8 bins,
+		f64 t0, u32 ballId, u32 dropId, u8 flags (1 child, 2 comet, 4 jackpot (the x100 cup), 8 auto (Cliff Belt), 16 portal
+		(x1.5), 32 vortex (x2)), u8 kind, u8 bin, u8 bins,
 		f32 landT, f64 pay, f64 pegPop, u16 w, u8 nEvents, u8 trail
 	then per event 13 bytes: u16 t (1/2000 s), i16 x, y (1/100 stud), i16 vx, vy (1/100 stud/s), u8 kind (bit 7 = an
 	i16 ax at 1/100 follows: 15 bytes), u16 id. Decode also sets `flags` (the number).
@@ -29,6 +30,8 @@ export type BallMsg = {
 	comet: boolean?,
 	jackpot: boolean?,
 	auto: boolean?,
+	portal: boolean?,
+	vortex: boolean?,
 	kind: number,
 	bin: number,
 	bins: number,
@@ -76,6 +79,7 @@ end
 
 function Wire.flags(m: BallMsg): number
 	return (if m.child then 1 else 0) + (if m.comet then 2 else 0) + (if m.jackpot then 4 else 0) + (if m.auto then 8 else 0)
+		+ (if m.portal then 16 else 0) + (if m.vortex then 32 else 0)
 end
 
 function Wire.encode(msgs: { BallMsg }): buffer
@@ -144,6 +148,8 @@ function Wire.decode(b: buffer): { BallMsg }
 			comet = bit32.band(flags, 2) ~= 0,
 			jackpot = bit32.band(flags, 4) ~= 0,
 			auto = bit32.band(flags, 8) ~= 0,
+			portal = bit32.band(flags, 16) ~= 0,
+			vortex = bit32.band(flags, 32) ~= 0,
 			kind = buffer.readu8(b, o + 17),
 			bin = buffer.readu8(b, o + 18),
 			bins = buffer.readu8(b, o + 19),

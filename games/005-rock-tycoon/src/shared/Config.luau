@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Config: every tunable number in Rock Tycoon (owner: gameplay-engineer; design/gdd.md rev 2, design/contract.md).
+	Config: every tunable number in Rock Tycoon (owner: gameplay-engineer; design/gdd.md rev 2 + economy rev 3, design/contract.md).
 	Prices, rock values and bin values are DATA: the game-designer's economy.py derives them; update them here.
 
 	Config.Pads         { Pad } GDD §7 order. Pad = { id (Content.Pads key, APPEND-ONLY), stage, chain, price, needs = { id },
@@ -78,8 +78,13 @@ Config.Elements = {
 	BouncePad = { pts = 2, Half = 1.5, Tilt = 0.5, r = 0.4, Vx = 8, Vy = 20, Share = 0.06 },
 	Splitter = { pts = 0, r = 1.0, Share = 0.05 },
 	CometPeg = { pts = 3, r = 0.9, Mult = 1.5, Share = 0.05 },
-	Portal = { pts = 4, r = 1.6, Entry = 604, Exit = 1008 }, -- slot ids: row 6 col 4 -> row 10 col 8
-	Vortex = { pts = 10, r = 2.5, Hold = 0.8, Release = 15, Slot = 1306 }, -- row 13, the centre
+	-- GDD rev 2 GOLD PORTALS: 2 entries (604 fixed before the deal, 807 after it: never moves a dealt type); a warped
+	-- ball is worth x Mult and drops out above the centre lane at row ExitRow (x 0, vx 0). Exit = the legacy slot that
+	-- stays out of the deal (a plain peg now).
+	Portal = { pts = 4, r = 1.6, Entry = 604, Entries = { 604, 807 }, Exit = 1008, ExitX = 0, ExitRow = 14, ExitUp = 10, Mult = 1.5 },
+	-- GDD rev 2 VORTEX: 2 on the centre line (1306 fixed before the deal, 1506 after it); the first one holds the ball
+	-- Hold s and makes it worth x Mult (once per ball), then it drops straight down the centre (gaps at x 0 in rows 14, 16)
+	Vortex = { pts = 10, r = 2.5, Hold = 0.8, Release = 15, Slot = 1306, Slots = { 1306, 1506 }, Mult = 2 },
 	-- the order the shared slot list is dealt in (purchase order; a later type never moves an earlier one)
 	Order = { "Bumper", "GoldPeg", "Spinner", "BouncePad", "Splitter", "CometPeg" },
 	MaxKicks = 3,
@@ -101,6 +106,10 @@ Config.Bins = {
 	} :: { [number]: { number } },
 	Counts = { 3, 5, 7, 9, 11, 13, 15 },
 	Jackpot = 100,
+	-- GDD rev 2: at 15 bins a gold cup (002's look, a 7-stud opening) drifts over the middle third; a ball whose centre
+	-- lands within Catch of the cup centre pays Jackpot instead of its bin. x(t) = Layout.cupX(server time), ping-pong
+	-- from XMin at t = 0 (shared by the sim, the server and the client).
+	Cup = { From = 15, XMin = -20, XMax = 20, Speed = 2.4, Opening = 7, Catch = 3.5 },
 }
 
 -- Best lane (contract §2.6): 14 lanes of 8 studs over x -56..56
@@ -149,10 +158,10 @@ local function veins(spec: { { any } }): { { tier: string, rocks: number } }
 end
 Config.Areas = {
 	edge = { open = true, veins = veins({ { 15, "stone", 3 } }) },
-	quarry = { veins = veins({ { 8, "stone", 4 }, { 32, "iron", 24 } }) },
-	cave = { veins = veins({ { 14, "gold", 32 }, { 14, "crystal", 32 } }) },
-	magma = { veins = veins({ { 26, "magma", 48 } }) },
-	diamond = { veins = veins({ { 24, "diamond", 52 } }) },
+	quarry = { veins = veins({ { 8, "stone", 3 }, { 32, "iron", 12 } }) },
+	cave = { veins = veins({ { 14, "gold", 14 }, { 14, "crystal", 18 } }) },
+	magma = { veins = veins({ { 24, "magma", 37 } }) },
+	diamond = { veins = veins({ { 20, "diamond", 36 } }) },
 	elemental = { veins = {} },
 }
 
@@ -170,27 +179,27 @@ Config.Pads = {
 	{ id = "gate2", stage = 1, chain = "Belt", price = 28, needs = { "gate1" }, effect = { gate = 2 } },
 	{ id = "pick2", stage = 1, chain = "Gear", price = 32, needs = { "pack5" }, effect = { pickaxe = 2 } },
 	{ id = "area1", stage = 1, chain = "Area", price = 40, needs = {}, area = true, effect = { area = "quarry" } },
-	{ id = "pack8", stage = 2, chain = "Gear", price = 850, needs = { "area1" }, effect = { pack = 8 } },
+	{ id = "pack8", stage = 2, chain = "Gear", price = 700, needs = { "area1" }, effect = { pack = 8 } },
 	{ id = "row6", stage = 2, chain = "Board", price = 1100, needs = { "area1" }, effect = { rows = 6 } },
-	{ id = "tank25", stage = 2, chain = "Factory", price = 1400, needs = { "area1" }, effect = { tank = 25 } },
+	{ id = "tank25", stage = 2, chain = "Factory", price = 1100, needs = { "area1" }, effect = { tank = 25 } },
 	{ id = "bumpers", stage = 2, chain = "Board", price = 1900, needs = { "row6" }, effect = { type = "Bumper" } },
-	{ id = "boots1", stage = 2, chain = "Gear", price = 2400, needs = { "pack8" }, effect = { walk = 19 } },
+	{ id = "boots1", stage = 2, chain = "Gear", price = 1800, needs = { "pack8" }, effect = { walk = 19 } },
 	{ id = "gate3", stage = 2, chain = "Belt", price = 3100, needs = { "area1" }, effect = { gate = 3 } },
 	{ id = "row7", stage = 2, chain = "Board", price = 4100, needs = { "bumpers" }, effect = { rows = 7 } },
-	{ id = "smelt3", stage = 2, chain = "Factory", price = 5300, needs = { "tank25" }, effect = { smelt = 1.5 } },
+	{ id = "smelt3", stage = 2, chain = "Factory", price = 3600, needs = { "tank25" }, effect = { smelt = 1.5 } },
 	{ id = "split7", stage = 2, chain = "Bins", price = 6900, needs = { "area1" }, effect = { bins = 7 } },
-	{ id = "boost1", stage = 2, chain = "Bins", price = 9000, needs = { "split7" }, effect = { boost = 1.25 } },
-	{ id = "pack12", stage = 2, chain = "Gear", price = 12000, needs = { "boots1" }, effect = { pack = 12 } },
-	{ id = "row8", stage = 2, chain = "Board", price = 15000, needs = { "row7" }, effect = { rows = 8 } },
-	{ id = "platform2", stage = 2, chain = "Factory", price = 20000, needs = { "smelt3" }, effect = { platform = 50 } },
-	{ id = "pick3", stage = 2, chain = "Gear", price = 26000, needs = { "pack12" }, effect = { pickaxe = 3 } },
-	{ id = "area2", stage = 2, chain = "Area", price = 33000, needs = {}, area = true, effect = { area = "cave" } },
-	{ id = "row9", stage = 3, chain = "Board", price = 310e3, needs = { "area2" }, effect = { rows = 9 } },
-	{ id = "tank60", stage = 3, chain = "Factory", price = 410e3, needs = { "area2" }, effect = { tank = 60 } },
-	{ id = "pack18", stage = 3, chain = "Gear", price = 530e3, needs = { "area2" }, effect = { pack = 18 } },
-	{ id = "goldpegs", stage = 3, chain = "Board", price = 690e3, needs = { "row9" }, effect = { type = "GoldPeg" } },
-	{ id = "pick4", stage = 3, chain = "Gear", price = 900e3, needs = { "pack18" }, effect = { pickaxe = 4 } },
-	{ id = "split9", stage = 3, chain = "Bins", price = 1.2e6, needs = { "area2" }, effect = { bins = 9 } },
+	{ id = "boost1", stage = 2, chain = "Bins", price = 11000, needs = { "split7" }, effect = { boost = 1.25 } },
+	{ id = "pack12", stage = 2, chain = "Gear", price = 7500, needs = { "boots1" }, effect = { pack = 12 } },
+	{ id = "row8", stage = 2, chain = "Board", price = 18000, needs = { "row7" }, effect = { rows = 8 } },
+	{ id = "platform2", stage = 2, chain = "Factory", price = 11000, needs = { "smelt3" }, effect = { platform = 50 } },
+	{ id = "pick3", stage = 2, chain = "Gear", price = 15000, needs = { "pack12" }, effect = { pickaxe = 3 } },
+	{ id = "area2", stage = 2, chain = "Area", price = 52000, needs = {}, area = true, effect = { area = "cave" } },
+	{ id = "row9", stage = 3, chain = "Board", price = 150e3, needs = { "area2" }, effect = { rows = 9 } },
+	{ id = "tank60", stage = 3, chain = "Factory", price = 220e3, needs = { "area2" }, effect = { tank = 60 } },
+	{ id = "pack18", stage = 3, chain = "Gear", price = 300e3, needs = { "area2" }, effect = { pack = 18 } },
+	{ id = "goldpegs", stage = 3, chain = "Board", price = 450e3, needs = { "row9" }, effect = { type = "GoldPeg" } },
+	{ id = "pick4", stage = 3, chain = "Gear", price = 650e3, needs = { "pack18" }, effect = { pickaxe = 4 } },
+	{ id = "split9", stage = 3, chain = "Bins", price = 1e6, needs = { "area2" }, effect = { bins = 9 } },
 	{ id = "boost2", stage = 3, chain = "Bins", price = 1.5e6, needs = { "split9" }, effect = { boost = 1.5 } },
 	{ id = "boots2", stage = 3, chain = "Gear", price = 2e6, needs = { "pick4" }, effect = { walk = 22 } },
 	{ id = "row10", stage = 3, chain = "Board", price = 2.6e6, needs = { "goldpegs" }, effect = { rows = 10 } },
@@ -200,16 +209,16 @@ Config.Pads = {
 	{ id = "row11", stage = 3, chain = "Board", price = 7.3e6, needs = { "row10" }, effect = { rows = 11 } },
 	{ id = "pick5", stage = 3, chain = "Gear", price = 9.5e6, needs = { "pack25" }, effect = { pickaxe = 5 } },
 	{ id = "area3", stage = 3, chain = "Area", price = 12e6, needs = {}, area = true, effect = { area = "magma" } },
-	{ id = "row12", stage = 4, chain = "Board", price = 6.1e6, needs = { "area3" }, effect = { rows = 12 } },
-	{ id = "tank150", stage = 4, chain = "Factory", price = 7.9e6, needs = { "area3" }, effect = { tank = 150 } },
-	{ id = "pack35", stage = 4, chain = "Gear", price = 10e6, needs = { "area3" }, effect = { pack = 35 } },
-	{ id = "spinners", stage = 4, chain = "Board", price = 13e6, needs = { "row12" }, effect = { type = "Spinner" } },
-	{ id = "gate4", stage = 4, chain = "Belt", price = 17e6, needs = { "area3" }, effect = { gate = 4 } },
-	{ id = "boots3", stage = 4, chain = "Gear", price = 23e6, needs = { "pack35" }, effect = { walk = 25 } },
-	{ id = "row13", stage = 4, chain = "Board", price = 29e6, needs = { "spinners" }, effect = { rows = 13 } },
-	{ id = "smelt5", stage = 4, chain = "Factory", price = 38e6, needs = { "tank150" }, effect = { smelt = 0.6 } },
-	{ id = "split11", stage = 4, chain = "Bins", price = 49e6, needs = { "area3" }, effect = { bins = 11 } },
-	{ id = "boost3", stage = 4, chain = "Bins", price = 64e6, needs = { "split11" }, effect = { boost = 1.75 } },
+	{ id = "row12", stage = 4, chain = "Board", price = 14e6, needs = { "area3" }, effect = { rows = 12 } },
+	{ id = "tank150", stage = 4, chain = "Factory", price = 17e6, needs = { "area3" }, effect = { tank = 150 } },
+	{ id = "pack35", stage = 4, chain = "Gear", price = 20e6, needs = { "area3" }, effect = { pack = 35 } },
+	{ id = "spinners", stage = 4, chain = "Board", price = 24e6, needs = { "row12" }, effect = { type = "Spinner" } },
+	{ id = "gate4", stage = 4, chain = "Belt", price = 28e6, needs = { "area3" }, effect = { gate = 4 } },
+	{ id = "boots3", stage = 4, chain = "Gear", price = 33e6, needs = { "pack35" }, effect = { walk = 25 } },
+	{ id = "row13", stage = 4, chain = "Board", price = 40e6, needs = { "spinners" }, effect = { rows = 13 } },
+	{ id = "smelt5", stage = 4, chain = "Factory", price = 48e6, needs = { "tank150" }, effect = { smelt = 0.6 } },
+	{ id = "split11", stage = 4, chain = "Bins", price = 57e6, needs = { "area3" }, effect = { bins = 11 } },
+	{ id = "boost3", stage = 4, chain = "Bins", price = 68e6, needs = { "split11" }, effect = { boost = 1.75 } },
 	{ id = "platform3", stage = 4, chain = "Factory", price = 84e6, needs = { "smelt5" }, effect = { platform = 200 } },
 	{ id = "bounce", stage = 4, chain = "Board", price = 110e6, needs = { "row13" }, effect = { type = "BouncePad" } },
 	{ id = "autobelt", stage = 4, chain = "Factory", price = 140e6, needs = { "platform3" }, effect = { autobelt = true } },
@@ -231,11 +240,11 @@ Config.Pads = {
 	{ id = "fire", stage = 6, chain = "Elemental", price = 63e9, needs = { "area5" }, effect = { producer = "fire" } },
 	{ id = "gate6", stage = 6, chain = "Belt", price = 98e9, needs = { "area5" }, effect = { gate = 6 } },
 	{ id = "split15", stage = 6, chain = "Bins", price = 160e9, needs = { "area5" }, effect = { bins = 15 } },
-	{ id = "lightning", stage = 6, chain = "Elemental", price = 710e9, needs = { "fire" }, effect = { producer = "lightning" } },
-	{ id = "comets", stage = 6, chain = "Board", price = 220e9, needs = { "portals" }, effect = { type = "CometPeg" } },
-	{ id = "gate7", stage = 6, chain = "Belt", price = 300e9, needs = { "gate6" }, effect = { gate = 7 } },
-	{ id = "void", stage = 6, chain = "Elemental", price = 430e9, needs = { "lightning" }, effect = { producer = "void" } },
-	{ id = "boost5", stage = 6, chain = "Bins", price = 590e9, needs = { "split15" }, effect = { boost = 3 } },
+	{ id = "lightning", stage = 6, chain = "Elemental", price = 220e9, needs = { "fire" }, effect = { producer = "lightning" } },
+	{ id = "comets", stage = 6, chain = "Board", price = 300e9, needs = { "portals" }, effect = { type = "CometPeg" } },
+	{ id = "gate7", stage = 6, chain = "Belt", price = 430e9, needs = { "gate6" }, effect = { gate = 7 } },
+	{ id = "void", stage = 6, chain = "Elemental", price = 590e9, needs = { "lightning" }, effect = { producer = "void" } },
+	{ id = "boost5", stage = 6, chain = "Bins", price = 710e9, needs = { "split15" }, effect = { boost = 3 } },
 	{ id = "vortex", stage = 6, chain = "Board", price = 820e9, needs = { "comets" }, effect = { type = "Vortex" } },
 	{ id = "gate8", stage = 6, chain = "Belt", price = 1.2e12, needs = { "gate7" }, effect = { gate = 8 } },
 }
@@ -258,12 +267,118 @@ Config.Pad = { Radius = 4, Height = 5, Reach = 12, PerSec = 2 }
 Config.Pour = { Reps = 16, Gap = 0.2, ChildCap = 16, LiveMax = 60, FirstSearch = 16 }
 Config.Slam = { Grace = 3, MaxWait = 40 }
 Config.SafetyNet = { Every = 5, Cooldown = 60 }
-Config.AutoDrop = { ChuteSpeed = 6, Every = 4 }
+-- Cliff Belt (GDD §6.6): every Every s, with AUTO on, the platform's balls (<= Max) ride the second belt (Travel s) and
+-- pour from the chute (ping-pong over the drop range at ChuteSpeed from workspace ChuteT0), unaimed
+Config.AutoDrop = { ChuteSpeed = 6, Every = 4, Max = 400, Travel = 6 }
 Config.Save = { Every = 7, Auto = 60 }
 Config.State = { MaxPerSec = 4 }
 Config.Net = { RenderDelay = 0.12, Batch = 0.1 }
 Config.Teleport = { Slack = 8, Pause = 2 }
 Config.World = { FallY = 150 }
 Config.Pay = { BalanceCap = 1e300 }
+Config.Beacon = { Len = 300 }
+
+-- M2: Kit extras (GDD §8-§10, §13). Functions (rewards, amounts, resets) are wired in Game/KitConfig. -----------------
+Config.Prestige = { base = 1e12, growth = 3, spendAll = true, cap = 1e300, curve = "pow", factor = 2 }
+
+-- Shop (Kit Shop, Cash; ids = Content.ShopItems). kind "trail" (every dropped ball), "skin" (pickaxe looks), "ability".
+-- `pass` items are Robux-pass only. Trails keep a fixed order: the Wire trail byte = index in Config.Trails.
+local function look(r: number, g: number, b: number, r2: number?, g2: number?, b2: number?): any
+	return { color = Color3.fromRGB(r, g, b), color2 = if r2 then Color3.fromRGB(r2, g2 :: number, b2 :: number) else nil }
+end
+Config.Shop = {
+	items = {
+		{ id = "trail_dust", kind = "trail", price = 500, look = look(200, 180, 150) },
+		{ id = "trail_sparkle", kind = "trail", price = 25e3, look = look(255, 255, 255, 190, 230, 255) },
+		{ id = "trail_ember", kind = "trail", price = 2e6, look = look(255, 120, 40, 255, 220, 90) },
+		{ id = "trail_comet", kind = "trail", price = 200e6, look = look(110, 190, 255, 255, 255, 255) },
+		{ id = "trail_rainbow", kind = "trail", price = 20e9, look = look(255, 80, 120, 90, 200, 255) },
+		{ id = "trail_starfall", kind = "trail", price = 500e9, look = look(255, 235, 140, 160, 120, 255) },
+		{ id = "trail_gold", kind = "trail", price = 0, pass = "Vip", look = look(255, 200, 60, 255, 240, 160) },
+		{ id = "pick_copper", kind = "skin", price = 2e3, look = look(200, 120, 70) },
+		{ id = "pick_jade", kind = "skin", price = 500e3, look = look(80, 190, 120) },
+		{ id = "pick_obsidian", kind = "skin", price = 50e6, look = look(30, 25, 40, 120, 80, 200) },
+		{ id = "pick_prism", kind = "skin", price = 5e9, look = look(140, 220, 255, 255, 140, 220) },
+		{ id = "pick_golden", kind = "skin", price = 0, pass = "GoldenPickaxe", look = look(255, 200, 50) },
+		{ id = "ability_magnet", kind = "ability", price = 5e3, cooldown = 120, duration = 20, look = look(200, 80, 80) },
+		{ id = "ability_sprint", kind = "ability", price = 50e3, cooldown = 90, duration = 15, look = look(90, 200, 255) },
+	},
+}
+Config.Trails = { "trail_dust", "trail_sparkle", "trail_ember", "trail_comet", "trail_rainbow", "trail_starfall", "trail_gold" }
+-- Rock Magnet: mining reach + Reach studs and each swing counts HitMult hits; Sprint: walk x Walk
+Config.Abilities = { Magnet = { Reach = 20, HitMult = 2 }, Sprint = { Walk = 1.3 } }
+
+-- GOALS (Kit Milestones, GDD §10): reward = max(Min, k x the last-10 drop average)
+Config.Goals = {
+	Min = 50,
+	pads = { steps = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81 }, k = 3 },
+	rocks = { steps = { 25, 100, 250, 500, 1000, 2500, 5000 }, k = 4 },
+	drops = { steps = { 10, 25, 50, 100, 250, 500, 1000 }, k = 4 },
+	areas = { steps = { 2, 3, 4, 5, 6 }, k = 10 },
+	bestdrop = { from = 100, k = 5, max = 13 }, -- $100 x 10^(i-1), i <= max
+	jackpots = { steps = { 1, 5, 25 }, k = 20 },
+	rebirths = { steps = { 1, 2, 3, 5, 10 } },
+}
+
+-- Daily (Kit Daily, GDD §10): quests pay max(reward, Scale x the last-10 average); streak day d pays
+-- max(base, avg x base / StreakDiv)
+Config.Daily = {
+	streak = { 100, 200, 300, 500, 750, 1000, 2500 },
+	perDay = 3,
+	Scale = 20,
+	StreakDiv = 25,
+	pool = {
+		{ id = "rocks", stat = "rocks", target = 50, reward = 50 },
+		{ id = "drops", stat = "drops", target = 10, reward = 50 },
+		{ id = "pads", stat = "pads", target = 5, reward = 50 },
+		{ id = "centre", stat = "centre", target = 20, reward = 50 },
+		{ id = "smelt", stat = "smelted", target = 60, reward = 50 },
+		{ id = "trek", stat = "treks", target = 5, reward = 50 },
+	},
+}
+
+-- Solo events (Kit Events, GDD §10) + FEVER from your own drops (Hype per manual drop; a jackpot adds JackpotHype)
+Config.Events = {
+	order = { "RichRocks", "DoubleSmelt", "GoldHour" },
+	length = 120,
+	gap = 300,
+	hype = { perPlayer = 15, min = 15, max = 15, fever = 30 },
+	feverMult = 2,
+	Hype = 1,
+	JackpotHype = 3,
+}
+
+-- Global boards (Kit Boards; the kit Top = Best Drop)
+Config.Boards = { size = 10, refresh = 60, writeEvery = 60 }
+
+-- Monetization (GDD §13; Kit Robux + Offers). EVERY id 0 = "SOON" until the owner approves (create_products.py).
+-- Packs: amount = max(min, k x the last-10 drop average). RichRocks: your rocks are worth x2 for secs s of play.
+Config.Robux = {
+	passes = {
+		DoubleCash = { id = 0, robux = 299, mult = 2 },
+		BigBackpack = { id = 0, robux = 199 },
+		FastFurnace = { id = 0, robux = 149 },
+		GoldenPickaxe = { id = 0, robux = 199, items = { "pick_golden" } },
+		AutoCarry = { id = 0, robux = 249 },
+		Vip = { id = 0, robux = 199, mult = 1.1, items = { "trail_gold" } },
+	},
+	products = {
+		CashHandful = { id = 0, robux = 19, k = 10, min = 100 },
+		CashBag = { id = 0, robux = 79, k = 50, min = 500 },
+		CashCrate = { id = 0, robux = 249, k = 200, min = 2e3 },
+		CashVault = { id = 0, robux = 699, k = 700, min = 7e3 },
+		RichRocks = { id = 0, robux = 49, secs = 600 },
+		StarterBundle = { id = 0, robux = 79, k = 100, min = 500 },
+	},
+	receiptStore = "RT_Receipts_v1",
+	ledger = 100,
+	passRetry = 60,
+	quoteTtl = 300,
+}
+Config.Offers = {
+	starter = { product = "StarterBundle", window = 86400, boostSecs = 1800, boostMult = 2, items = { "pick_copper" } },
+	deal = { order = { "CashBag", "CashCrate", "CashHandful", "CashVault" }, bonus = 0.5 },
+	afford = { packs = { "CashHandful", "CashBag", "CashCrate", "CashVault" }, delay = 0.5, every = 60, declineCooldown = 300, firstSession = 120 },
+}
 
 return Config

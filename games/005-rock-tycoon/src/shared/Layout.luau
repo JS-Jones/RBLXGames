@@ -6,18 +6,20 @@
 	Layout.build(board: Board): BoardLayout   cached by Layout.key(board)
 		Board = { rows: number (3..16), types: { [string]: boolean }, bins: number (3..15, odd) }
 		BoardLayout = { Board, Pegs = { Slot }, PegById, Kickers, Walls, Bins = { { index, x, x0, x1, value } },
-		                binAt(x): number, Rings = {} (none), rows, bins, key }
+		                binAt(x): number, Rings = {} (none), rows, bins, key, PortalExit = { x, y }? (portals on),
+		                cup = Config.Bins.Cup? and cupX(t)? (15 bins: the drifting x100 cup) }
 		Slot = { id (row*100 + col), row, col, x, y, r, el, pts, shape ("circle" | "capsule"), dir, trig, exit, gone }
 	Layout.key(board): string           "r8|b7|Bumper,GoldPeg"
 	Layout.slots(): { Slot }            every slot of all 16 rows with its FIXED element (nil = a plain peg forever)
 	Layout.rowY(k): number              Layout.Board   Layout.spawn(x): (x, y)
+	Layout.cupX(t): number              the x100 cup centre at server time t (15 bins)   Layout.portalExit(): (x, y)
 	Layout.Belt = { Length, GateS, Path }   (Anchors)    Layout.Ledge = { Zone = { min: Vector3, max: Vector3 } }
 	Layout.onLedge(p: Vector3): boolean     Layout.walk(a: Vector3, b: Vector3): number (xz distance x 1.15 detour)
 	Layout.areaWalk(area): number           Anchors.Areas[area].walk (tank -> the area's first vein)
 	Rows: odd rows 11 pegs x -50..50; even rows 10 pegs x -45..45 + a side kicker on each wall (no resting ball).
 	Elements (Config.Elements): the interior slots of rows >= ElementFrom (not the row ends) are dealt in a fixed hashed
-	order to the types in Config.Elements.Order by Share of all rows-4..16 slots; the Portal entry/exit and the Vortex
-	are fixed slots. A type shows only when owned (and the Portal only when its exit row is built).
+	order to the types in Config.Elements.Order by Share of all rows-4..16 slots; the Portal entries (604, 807) and the
+	Vortexes (1306, 1506) are fixed slots (the second of each picked from plain slots after the deal). A type shows only when owned (and the Portal only when its exit row is built).
 ]]
 
 local Config = require(script.Parent.Config)
@@ -82,6 +84,39 @@ do
 			i += 1
 		end
 	end
+	-- M2 (GDD rev 2): the second portal entry and the second vortex take PLAIN slots after the deal, so no dealt
+	-- type ever moves (tests/13 means stay valid)
+	for _, id in E.Portal.Entries do
+		local s = SLOT_BY_ID[id]
+		if not s.fixed then
+			s.fixed = "Portal"
+		end
+		assert(s.fixed == "Portal", "portal entry slot taken: " .. id)
+	end
+	for _, id in E.Vortex.Slots do
+		local s = SLOT_BY_ID[id]
+		if not s.fixed then
+			s.fixed = "Vortex"
+		end
+		assert(s.fixed == "Vortex", "vortex slot taken: " .. id)
+	end
+end
+
+-- the drifting x100 cup (15 bins): ping-pong over Cup.XMin..XMax at Cup.Speed from XMin at server time 0
+function Layout.cupX(t: number): number
+	local C = Config.Bins.Cup
+	local len = C.XMax - C.XMin
+	local p = (C.Speed * math.max(0, t)) % (2 * len)
+	if p <= len then
+		return C.XMin + p
+	end
+	return C.XMin + 2 * len - p
+end
+
+-- the portals' shared exit: above the centre lane, ExitUp over row ExitRow (the sim places the ball R + 1.2 lower)
+function Layout.portalExit(): (number, number)
+	local P = E.Portal
+	return P.ExitX, Layout.rowY(P.ExitRow) + P.ExitUp
 end
 
 function Layout.slots(): { any }
@@ -130,7 +165,8 @@ function Layout.build(board: any): any
 		return hit
 	end
 	local types = b.types
-	local portalOn = types.Portal == true and rows >= SLOT_BY_ID[E.Portal.Exit].row
+	local portalOn = types.Portal == true and rows >= E.Portal.ExitRow
+	local exX, exY = Layout.portalExit()
 	local pegs, byId = {}, {}
 	for _, s in SLOTS do
 		if s.row > rows then
@@ -141,15 +177,10 @@ function Layout.build(board: any): any
 		if f == "Portal" then
 			if portalOn then
 				setEl(p, "Portal")
-				local ex = SLOT_BY_ID[E.Portal.Exit]
-				p.exit = { x = ex.x, y = ex.y }
+				p.exit = { x = exX, y = exY }
 			end
-		elseif f == "PortalExit" then
-			if portalOn then
-				p.el = "PortalExit"
-				p.gone = true
-			end
-		elseif f and types[f] then
+		elseif f and f ~= "PortalExit" and types[f] then
+			-- (rev 2: the portal exit is a point above the centre lane, L.PortalExit; the legacy exit slot stays a peg)
 			setEl(p, f)
 		end
 		table.insert(pegs, p)
@@ -192,6 +223,10 @@ function Layout.build(board: any): any
 		bins = nb,
 		types = types,
 		key = key,
+		-- M2: the portals' exit point (nil when no portal is on) and the drifting cup (15 bins)
+		PortalExit = if portalOn then { x = exX, y = exY } else nil,
+		cup = if nb >= Config.Bins.Cup.From then Config.Bins.Cup else nil,
+		cupX = if nb >= Config.Bins.Cup.From then Layout.cupX else nil,
 	}
 	function L.binAt(x: number): number
 		return math.clamp(math.floor((x - XB.XMin) / w) + 1, 1, nb)

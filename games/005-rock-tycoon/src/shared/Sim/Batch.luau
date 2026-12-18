@@ -1,11 +1,11 @@
 --!strict
 --[[
 	Sim/Batch: pure batch measurements on the drop sim (owner: gameplay-engineer; contract §2.6, §9). No services.
-	"Pay" here is per unit of ball value V with no boosts: Σ over the ball and its Splitter child of
-	(1 + pegRate x pts) x bin value x (Comet x1.5 if hit). Bin Boost and every other multiplier are outside the board.
+	"Pay" here is per unit of ball value V with no boosts: Σ over the ball and its Splitter child of Formula.boardMult
+	((1 + pegRate x pts) x bin value (x100 in the cup) x Comet x Portal x Vortex). Release times spread per seed (cup). Bin Boost and every other multiplier are outside the board.
 
 	Batch.drops(n, o): Stats      n balls. o = { board, x? (nil = uniform over the drop range), seed?, pegRate? (0.1) }
-		-> { n, avgPay, avgBin, avgPts, avgHits, hitsPerRow, binHist, jackpotRate, children, comets, avgFall, p95Fall,
+		-> { n, avgPay, avgBin, avgPts, avgHits, hitsPerRow, binHist, jackpotRate (cup), portals, vortexes, children, comets, avgFall, p95Fall,
 		     maxFall, avgEvents, p99Events, maxEvents, nudges, settles, outs, msPerBall }
 	Batch.lanes(board, perLane?, pegRate?): { means = { number }, bins = { number }, best = number, bestX = number,
 		unaimed = number, ms = number }   Config.Lanes lanes; fixed seeds and x per lane (deterministic: a cache key
@@ -19,18 +19,24 @@ local Sim = require(script.Parent)
 
 local Batch = {}
 
+local Formula = require(script.Parent.Parent.Formula)
+
 local function payOf(layout: any, path: any, pegRate: number): number
-	local bin = layout.Bins[path.bin].value
-	local m = if path.comet then Config.Elements.CometPeg.Mult else 1
-	return (1 + pegRate * path.pts) * bin * m
+	return Formula.boardMult(pegRate, path.pts, layout.Bins[path.bin].value, path)
+end
+
+-- a spread of release times per seed, so the drifting cup (15 bins) is sampled over its whole sweep
+local function t0Of(seed: number): number
+	return (seed % 1009) * 0.0731
 end
 
 function Batch.ball(layout: any, x: number, seed: number, pegRate: number): (number, any, any)
-	local path = Sim.drop(layout, Config, { x = x, t0 = 0, seed = seed })
+	local t0 = t0Of(seed)
+	local path = Sim.drop(layout, Config, { x = x, t0 = t0, seed = seed })
 	local pay = payOf(layout, path, pegRate)
 	local child = nil
 	if path.split then
-		child = Sim.drop(layout, Config, { x = x, t0 = 0, seed = seed + 7919, from = path.split })
+		child = Sim.drop(layout, Config, { x = x, t0 = t0, seed = seed + 7919, from = path.split })
 		pay += payOf(layout, child, pegRate)
 	end
 	return pay, path, child
@@ -51,7 +57,7 @@ function Batch.drops(n: number, o: any): any
 	local D = Config.Drop
 	local hist = table.create(layout.bins, 0)
 	local falls, evs = {}, {}
-	local s = { n = n, avgPay = 0, avgBin = 0, avgPts = 0, avgHits = 0, jackpotRate = 0, children = 0, comets = 0,
+	local s = { n = n, avgPay = 0, avgBin = 0, avgPts = 0, avgHits = 0, jackpotRate = 0, children = 0, comets = 0, portals = 0, vortexes = 0,
 		nudges = 0, settles = 0, outs = 0, avgEvents = 0 }
 	local t0 = os.clock()
 	for i = 1, n do
@@ -62,9 +68,11 @@ function Batch.drops(n: number, o: any): any
 			if p then
 				hist[p.bin] += 1
 				s.avgBin += layout.Bins[p.bin].value
-				if layout.Bins[p.bin].value >= Config.Bins.Jackpot then
+				if p.jackpot then
 					s.jackpotRate += 1
 				end
+				s.portals += if p.portal then 1 else 0
+				s.vortexes += if p.vortex then 1 else 0
 				s.nudges += p.nudges
 				s.settles += if p.settled then 1 else 0
 				s.outs += if p.out then 1 else 0

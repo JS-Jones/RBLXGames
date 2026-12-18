@@ -14,12 +14,14 @@
 	                                 (a = workspace attributes, or any table with those keys)
 	Motion.beltS(tauEnter, tau): number   a ball's distance along the belt: min(Length, Belt.Speed x (tau - tauEnter))
 	Motion.beltPos(s): Vector3       the ball centre at s (Anchors.beltAt)
-	Motion.chuteX(t0, t): number     the Cliff Belt chute x (ping-pong over the drop range, M2)
+	Motion.chuteX(t0, t): number     the Cliff Belt chute x (ping-pong over the drop range, M2; t0 = workspace ChuteT0)
+	Motion.cupX(t): number           the x100 cup centre (15 bins) at server time t (= Layout.cupX)
 	Motion.attrs(): { [string]: any }   workspace:GetAttributes()
 ]]
 
 local Config = require(script.Parent.Config)
 local Anchors = require(script.Parent.Anchors)
+local Layout = require(script.Parent.Layout)
 
 export type PathEvent = { t: number, x: number, y: number, vx: number, vy: number, ax: number, kind: number, id: number }
 
@@ -68,6 +70,11 @@ function Motion.chuteX(t0: number, t: number): number
 	local D = Config.Drop
 	local x = Motion.pingPong(D.XMin, 1, Config.AutoDrop.ChuteSpeed, t - t0, D.XMin, D.XMax)
 	return x
+end
+
+-- the drifting x100 cup's centre x at server time t (15 bins; the same function the sim uses)
+function Motion.cupX(t: number): number
+	return Layout.cupX(t)
 end
 
 function Motion.attrs(): { [string]: any }

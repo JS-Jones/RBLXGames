@@ -19,10 +19,13 @@
 	              VortexIn 19, VortexOut 20, GoldPeg 21 }   (element ids = the slot id)
 	Elements (Layout slots, Config.Elements; static): Bumper = fixed-speed kick along the normal; Spinner = sideways
 		fling; BouncePad = launch; GoldPeg / CometPeg = pegs (Comet: path.comet); Splitter = once per ball, never on a
-		child: path.split = the child's start snapshot (vx mirrored; inherits pts, hits, comet); Portal = trigger,
-		teleport below the exit; Vortex = trigger, hold Hold s then release down. Scripted kicks <= MaxKicks per ball.
+		child: path.split = the child's start snapshot (vx mirrored; inherits pts, hits, comet, portal, vortex); Portal =
+		trigger, teleport below the exit (rev 2: vx 0, path.portal); Vortex = trigger, hold Hold s then release down
+		(rev 2: once per ball, path.vortex; a second vortex lets it through). 15 bins: path.jackpot when the landing x
+		is within layout.cup.Catch of layout.cupX(t0 + t) (the drifting x100 cup). Scripted kicks <= MaxKicks per ball.
 	DropParams = { x, t0, seed, steer?: { targetX, below?, accel }, from?: { t, x, y, vx, vy, pts, hits, comet, id } }
-	BallPath = { events, bin, landT, landX, hits, pts, comet, nudges, settled, out, cruise, child, split? }
+	BallPath = { events, bin, landT, landX, hits, pts, comet, portal, vortex, jackpot, nudges, settled, out, cruise, child,
+	             split? }
 	cfg.Sim.AirDrag = { Below, Every, Keep, Stop } (005, nil = off; needs layout.LowY): below the lowest peg row vx *= Keep
 	every Every s (an anchor Key / Cruise event each), 0 under Stop.
 	cfg.Sim.VxCap / ElCap (005, nil = 002's behaviour): |vx| cap after a counted bounce off a peg/kicker / an element.
@@ -66,6 +69,9 @@ export type BallPath = {
 	cruise: number,
 	pts: number,
 	comet: boolean,
+	portal: boolean,
+	vortex: boolean,
+	jackpot: boolean,
 	child: boolean,
 	split: { [string]: any }?,
 }
@@ -132,6 +138,9 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		cruise = 0,
 		pts = 0,
 		comet = false,
+		portal = false,
+		vortex = false,
+		jackpot = false,
 		child = from ~= nil,
 		split = nil,
 	}
@@ -158,6 +167,11 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 	local function finish(kind: number)
 		path.bin = layout.binAt(x)
 		path.landX = x
+		-- M2: the drifting x100 cup (15 bins) catches a ball whose centre lands within Catch of its centre
+		local cupX = layout.cupX
+		if cupX and kind == K.Land and math.abs(x - cupX((p.t0 or 0) + t)) <= layout.cup.Catch then
+			path.jackpot = true
+		end
 		emit(kind, path.bin)
 		path.landT = t
 	end
@@ -173,6 +187,8 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 		-- a Splitter child: the parent's state at the split
 		path.pts, path.hits = from.pts or 0, from.hits or 0
 		path.comet = from.comet == true
+		path.portal = from.portal == true
+		path.vortex = from.vortex == true
 		lastHit[from.id] = t
 		lastEvT = t
 		emit(K.Split, from.id)
@@ -307,6 +323,11 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			end
 		end
 
+		if trig and trig.el == EL.Vortex and path.vortex then
+			-- rev 2: a vortex holds (and doubles) a ball once; a second one lets it fall through its disc
+			trigUsed[trig.id] = true
+			trig = nil
+		end
 		if trig then
 			local rec = trig :: Collide.Rec
 			trigUsed[rec.id] = true
@@ -314,13 +335,17 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 			path.pts += rec.pts
 			if rec.el == EL.Portal then
 				-- teleport just below the exit (velocity kept)
+				-- rev 2 GOLD PORTAL: worth x1.5, out above the centre lane with no sideways speed
 				x, y = rec.ex, rec.ey - (R + 1.2)
+				vx = 0
 				vy = math.min(vy, -2)
+				path.portal = true
 				emit(K.Portal, rec.id)
 			else
 				-- Vortex: hold at the centre, then release straight down below the disc
 				local V = E.Vortex
 				x, y, vx, vy, ax = rec.ax, rec.ay, 0, 0, 0
+				path.vortex = true
 				emit(K.VortexIn, rec.id)
 				t += V.Hold
 				y = rec.ay - (rec.r + R + 0.6)
@@ -388,7 +413,7 @@ function Sim.drop(layout: any, cfg: any, p: DropParams): BallPath
 						else
 							path.split = {
 								t = t, x = x, y = y, vx = -vx, vy = vy, id = rec.id, pts = path.pts, hits = path.hits,
-								comet = path.comet,
+								comet = path.comet, portal = path.portal, vortex = path.vortex,
 							}
 						end
 					end

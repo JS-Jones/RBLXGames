@@ -14,7 +14,9 @@
 	Formula.ballValue(kind, rich?): number       starter / rock / elemental base value (x2 for a Rich Rocks rock)
 	Formula.weights(N, M): { number }            M weights summing to N (the first N mod M get +1)
 	Formula.groups(runs, M): { { w, vSum, kind } }   runs = { { k, v, n } } oldest first -> M reps (w balls each)
-	Formula.repPay(c): number                    floor(vSum x (1 + pegRate x pts) x bin x binBoost x comet x goldHour x boost)
+	Formula.repPay(c): number                    floor(vSum x boardMult x binBoost x goldHour x boost); c = { vSum, pegRate,
+	                                             pts, bin, binBoost, comet?, portal?, vortex?, jackpot?, goldHour?, boost }
+	Formula.boardMult(pegRate, pts, bin, flags): number   (1 + pegRate x pts) x (jackpot ? 100 : bin) x comet x portal x vortex
 	Formula.pegPop(vSum, pegRate, boost): number one point at a rep (the tally step)
 	Formula.kindIndex(kind): number              Config.BallKinds index (Wire)
 	Formula.runsCount(runs) / runsValue(runs): number
@@ -281,10 +283,27 @@ function Formula.pegPop(vSum: number, pegRate: number, boost: number): number
 	return vSum * pegRate * boost
 end
 
+-- one ball path's multiplier on the board (no V, no boosts): (1 + pegRate x pts) x bin (x100 in the cup) x comet x
+-- portal x vortex. Shared by the pay, the best lane and the pacing measurements.
+function Formula.boardMult(pegRate: number, pts: number, bin: number, flags: any): number
+	local E = Config.Elements
+	local b = if flags.jackpot then Config.Bins.Jackpot else bin
+	local m = (1 + pegRate * pts) * b
+	if flags.comet then
+		m *= E.CometPeg.Mult
+	end
+	if flags.portal then
+		m *= E.Portal.Mult
+	end
+	if flags.vortex then
+		m *= E.Vortex.Mult
+	end
+	return m
+end
+
 function Formula.repPay(c: any): number
-	local comet = if c.comet then Config.Elements.CometPeg.Mult else 1
 	local gold = if c.goldHour then 2 else 1
-	local v = c.vSum * (1 + c.pegRate * c.pts) * c.bin * (c.binBoost or 1) * comet * gold * (c.boost or 1)
+	local v = c.vSum * Formula.boardMult(c.pegRate, c.pts, c.bin, c) * (c.binBoost or 1) * gold * (c.boost or 1)
 	if v ~= v or v == math.huge then
 		return 0
 	end
