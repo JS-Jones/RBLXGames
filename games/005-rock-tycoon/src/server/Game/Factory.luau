@@ -62,11 +62,38 @@ function Factory.load(P: any): (number, number)
 	if n > 0 or kept > 0 then
 		Ctx.event(P.h, "TankLoaded", { n = n, kept = kept })
 	end
-	g.stats.treks = (g.stats.treks or 0) + (if n > 0 then 1 else 0)
+	if n > 0 then
+		g.stats.treks = (g.stats.treks or 0) + 1
+		-- the daily "trek" quest: rocks from your newest open area
+		local newest = Factory.newestTiers(P)
+		for i = #g.tank - n + 1, #g.tank do
+			if newest[string.gsub(g.tank[i], "%*$", "")] then
+				Ctx.Kit.count(P.h, "treks", 1)
+				break
+			end
+		end
+	end
 	Ctx.sys.Players.publish(P)
 	Ctx.saveSoon(P)
 	Ctx.dirty(P)
 	return n, kept
+end
+
+local AREA_ORDER = { "edge", "quarry", "cave", "magma", "diamond" }
+
+-- the rock tiers of the newest open area with veins
+function Factory.newestTiers(P: any): { [string]: boolean }
+	local out = {}
+	for i = #AREA_ORDER, 1, -1 do
+		local a = AREA_ORDER[i]
+		if P.d.areas[a] then
+			for _, v in Config.Areas[a].veins do
+				out[v.tier] = true
+			end
+			return out
+		end
+	end
+	return out
 end
 
 local function emit(P: any, kind: string, v: number)

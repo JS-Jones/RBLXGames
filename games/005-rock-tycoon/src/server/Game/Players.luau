@@ -30,6 +30,7 @@ local Anchors = Ctx.Anchors
 local Players = {}
 
 local sampleT = 0
+local PASSES = { "BigBackpack", "FastFurnace", "GoldenPickaxe", "AutoCarry" }
 local SEQ_MAP = "RT_SaveSeq_v1"
 
 local function seqMap(): any
@@ -125,7 +126,7 @@ function Players.rederive(P: any)
 		return
 	end
 	local passes = {}
-	for _, key in { "BigBackpack", "FastFurnace", "GoldenPickaxe", "AutoCarry" } do
+	for _, key in PASSES do
 		passes[key] = P.h.attrs["KitPass_" .. key] == true
 	end
 	P.d = Formula.derive(g.pads, passes)
@@ -139,7 +140,7 @@ function Players.applyWalk(P: any)
 	local char = pl and pl.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
-		hum.WalkSpeed = P.d.walk
+		hum.WalkSpeed = Ctx.sys.Abilities.walk(P)
 	end
 end
 
@@ -166,6 +167,9 @@ function Players.publish(P: any)
 	Ctx.ws("PlatformCap", d.platform)
 	Ctx.ws("TankCount", #g.tank)
 	Ctx.ws("TankCap", d.tank)
+	Ctx.ws("AutoBelt", d.autobelt == true)
+	Ctx.ws("AutoDrop", d.autobelt == true and g.autoDrop == true)
+	Ctx.attr(P, "RichLeft", math.ceil(g.richLeft or 0))
 end
 
 function Players.markMoved(P: any)
@@ -320,7 +324,7 @@ function Players.onCharacter(h: any, char: Model)
 		if not P or not hum or not hum:IsA("Humanoid") then
 			return
 		end
-		hum.WalkSpeed = P.d.walk
+		hum.WalkSpeed = Ctx.sys.Abilities.walk(P)
 		P.lastPos = nil
 		hum.Died:Connect(function()
 			local cur = Ctx.players[h]
@@ -359,8 +363,25 @@ function Players.step(dt: number)
 			continue
 		end
 		flushSave(P, now)
+		local g = Ctx.data(P.h)
+		if g and (g.richLeft or 0) > 0 then
+			-- the Rich Rocks Boost counts down only while you play
+			g.richLeft = math.max(0, g.richLeft - dt)
+			if g.richLeft == 0 or math.ceil(g.richLeft) ~= P.h.attrs.RichLeft then
+				Ctx.attr(P, "RichLeft", math.ceil(g.richLeft))
+			end
+		end
 		if not sample then
 			continue
+		end
+		-- a pass granted mid-session (or the join check finishing) re-derives the pass effects
+		local sig = ""
+		for _, key in PASSES do
+			sig ..= if P.h.attrs["KitPass_" .. key] == true then "1" else "0"
+		end
+		if sig ~= P.passSig then
+			P.passSig = sig
+			Players.rederive(P)
 		end
 		local p = Ctx.pos(P)
 		if p then

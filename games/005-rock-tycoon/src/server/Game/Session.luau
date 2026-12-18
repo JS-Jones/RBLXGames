@@ -10,7 +10,8 @@
 	Session.run(Test, o) -> { lifetimeAt = { [threshold]: min }, padAt = { [id]: min }, areaAt = { [area]: min },
 		gaps = { median, longest } (s between purchases), nets, rocks = { [area]: { mined, total } }, drops, minutes,
 		wall, truncated, pads }
-	o = { minutes, seed?, policy = "model" | "careless", aim? (default: model aims), wallMax? (s, default 110),
+	o = { minutes, seed?, policy = "model" | "careless" | "worst" (M1 gate #1: every Gear/Factory pad before any
+	      income pad, never aims), aim? (default: model aims), wallMax? (s, default 110),
 	      stopAt? (pad id: stop once bought) }
 ]]
 
@@ -25,6 +26,7 @@ local Anchors = Ctx.Anchors
 local Session = {}
 
 local THRESH = { 1e3, 1e6, 1e9, 1e12 }
+local NON_INCOME = { Gear = true, Factory = true }
 
 function Session.run(Test: any, o: any): any
 	Test.reset()
@@ -32,7 +34,8 @@ function Session.run(Test: any, o: any): any
 	local P = Test.P(h)
 	local g = Test.data(h)
 	local rng = Random.new(o.seed or 1)
-	local careless = o.policy == "careless"
+	local careless = o.policy == "careless" or o.policy == "worst"
+	local worst = o.policy == "worst"
 	local aim = if o.aim ~= nil then o.aim else not careless
 	local t0 = Ctx.now()
 	local wall0 = os.clock()
@@ -92,8 +95,19 @@ function Session.run(Test: any, o: any): any
 		for _ = 1, 40 do
 			local bal = Kit.Currency.balance(h)
 			local can = {}
-			for _, id in Test.sys.Pads.visible(P) do
-				if Config.PadById[id].price <= bal then
+			local vis = Test.sys.Pads.visible(P)
+			local holdIncome = false
+			if worst then
+				-- M1 gate #1: every non-income pad (Gear, Factory) before ANY income pad, even if it must save for it
+				for _, id in vis do
+					if NON_INCOME[Config.PadById[id].chain] then
+						holdIncome = true
+					end
+				end
+			end
+			for _, id in vis do
+				local def = Config.PadById[id]
+				if def.price <= bal and not (holdIncome and not NON_INCOME[def.chain]) then
 					table.insert(can, id)
 				end
 			end
@@ -101,7 +115,13 @@ function Session.run(Test: any, o: any): any
 				break
 			end
 			local pick = can[1]
-			if careless then
+			if worst then
+				for _, id in can do
+					if Config.PadById[id].price < Config.PadById[pick].price then
+						pick = id
+					end
+				end
+			elseif careless then
 				pick = can[rng:NextInteger(1, #can)]
 			else
 				for _, id in can do

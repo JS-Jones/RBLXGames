@@ -34,7 +34,7 @@ function SafetyNet.needed(P: any): (boolean, string?)
 	if S.Belt.count() > 0 or S.Factory.current() ~= nil or S.Factory.pending() > 0 then
 		return false, "factory"
 	end
-	if P.drop ~= nil then
+	if P.drop ~= nil or P.adrop ~= nil then
 		return false, "drop"
 	end
 	if #P.d.producers > 0 then

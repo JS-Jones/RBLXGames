@@ -9,6 +9,8 @@
 	                                         Formula.hits swings -> the pack (rich during Rich Rocks, M2)
 	Mining.areaLeft(area): number            Mining.onJoin(P) (every vein's model to its saved count)
 	Player attributes: Mining (vein id or ""), MineHits, MineNeed. Vein models: World.setVein(id, left).
+	M2: Rock Magnet (Abilities) adds reach and hits per swing; a rock is "rich" (x2) during Rich Rocks or while the
+	Rich Rocks Boost (g.richLeft s) runs.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -74,7 +76,8 @@ local function check(P: any, id: string): (boolean, string?)
 		return false, "far"
 	end
 	local flat = Vector3.new(p.X - e.pos.X, 0, p.Z - e.pos.Z).Magnitude
-	if flat > Config.Mine.Reach + radius(e) or math.abs(p.Y - e.pos.Y) > 12 then
+	local reach = Config.Mine.Reach + (if Ctx.sys.Abilities.magnet(P) then Config.Abilities.Magnet.Reach else 0)
+	if flat > reach + radius(e) or math.abs(p.Y - e.pos.Y) > 12 then
 		return false, "far"
 	end
 	local g = Ctx.data(P.h)
@@ -152,7 +155,8 @@ local function rockOut(P: any, m: any)
 	end
 	local left = Mining.left(m.id) - 1
 	g.veins[m.id] = left
-	local rich = workspace:GetAttribute("KitEventKind") == "RichRocks" and workspace:GetAttribute("KitEventActive") == true
+	local rich = (workspace:GetAttribute("KitEventKind") == "RichRocks" and workspace:GetAttribute("KitEventActive") == true)
+		or (g.richLeft or 0) > 0 -- the Rich Rocks Boost product (seconds of play)
 	table.insert(g.pack, if rich then spec.tier .. "*" else spec.tier)
 	g.stats.rocks += 1
 	if spec.tier == "iron" then
@@ -192,7 +196,7 @@ function Mining.step(_dt: number)
 			return
 		end
 		m.next += P.d.swing
-		m.hits += 1
+		m.hits += if Ctx.sys.Abilities.magnet(P) then Config.Abilities.Magnet.HitMult else 1
 		if m.hits >= m.need then
 			m.hits = 0
 			rockOut(P, m)

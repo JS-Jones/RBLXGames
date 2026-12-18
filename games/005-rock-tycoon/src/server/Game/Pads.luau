@@ -8,7 +8,11 @@
 	Pads.step(dt)                        10 Hz step-on check: a pad ARMS only once the HRP has been outside its disc
 	Pads.onJoin(P)                       rebuild every owned pad's thing (no animation) and the visible pads
 	Pads.inside(P, id): boolean
-	Pads.bindPrompts()                   the pads' BuyPrompt (server Triggered) -> Pads.buy(P, id, "click")
+	Pads.bindPrompts()                   the pads' BuyPrompt (server Triggered) -> Pads.onPrompt
+	Pads.onPrompt(P, prompt): (ok, reason?)   the prompt handler: PadId from the prompt's ancestors -> Pads.buy(click)
+	                                     (the altar opens the Rebirth card). A click that fails for funds runs Kit
+	                                     Offers.cantAfford(h, "pad:<id>") (guardrailed; never on a step).
+	The Rebirth altar (id "rebirth", Anchors.Pads.rebirth) shows once area5 is owned; a step sends RebirthCard.
 	Standing on a pad you couldn't afford buys it as soon as the cash arrives (QA m-8).
 ]]
 
@@ -37,6 +41,13 @@ function Pads.visible(P: any): { string }
 	return Formula.visibleList(g.pads, drops(P))
 end
 
+-- the Rebirth altar pad: shown once the Elemental Altar is owned; a step opens the confirm card, never buys
+local ALTAR = "rebirth"
+local function altarOn(P: any): boolean
+	local g = Ctx.data(P.h)
+	return g ~= nil and g.pads.area5 == true
+end
+
 function Pads.spot(id: string): Vector3?
 	local cf = Anchors.Pads[id]
 	return cf and cf.Position
@@ -55,6 +66,9 @@ end
 
 function Pads.refresh(P: any)
 	local list = Pads.visible(P)
+	if altarOn(P) then
+		table.insert(list, ALTAR)
+	end
 	local want = {}
 	for _, id in list do
 		want[id] = true
@@ -74,8 +88,8 @@ function Pads.refresh(P: any)
 			-- a pad that appears under you never buys itself: it arms only after you step off
 			P.padArmed[id] = not Pads.inside(P, id)
 			local m = Ctx.world("spawnPad", id)
-			if typeof(m) == "Instance" then
-				local def = Config.PadById[id]
+			local def = Config.PadById[id]
+			if typeof(m) == "Instance" and def then
 				m:SetAttribute("PadId", id)
 				m:SetAttribute("Price", def.price)
 				m:SetAttribute("Chain", def.chain)
@@ -131,11 +145,16 @@ function Pads.buy(P: any, id: string, via: string): (boolean, string?)
 	end
 	if not Kit.Currency.spend(h, def.price) then
 		Ctx.event(h, "PadDenied", { id = id, reason = "funds", need = def.price - Kit.Currency.balance(h) })
+		if via == "click" then
+			-- your own click only (never by walking): the guardrailed can't-afford offer (Kit Offers)
+			pcall(Kit.Offers.cantAfford, h, "pad:" .. id)
+		end
 		return false, "funds"
 	end
 	-- no yield between the spend and the mark
 	g.pads[id] = true
 	g.stats.pads += 1
+	Kit.count(h, "pads", 1)
 	Ctx.saveSoon(P)
 	Ctx.sys.Players.rederive(P)
 	Ctx.world("applyPad", id, true)
@@ -148,6 +167,9 @@ function Pads.buy(P: any, id: string, via: string): (boolean, string?)
 	end
 	if e.area then
 		Ctx.event(h, "AreaOpened", { area = e.area })
+	end
+	if e.autobelt then
+		Ctx.sys.AutoDrop.set(P, true) -- the Cliff Belt starts ON (the sign toggles it)
 	end
 	if id == Config.Pads[#Config.Pads].id or e.area == "elemental" then
 		Ctx.dirty(P)
@@ -187,6 +209,9 @@ function Pads.step(dt: number)
 			P.padArmed[id] = true
 			P.padIn[id] = nil
 			P.padFail[id] = nil
+		elseif P.padArmed[id] and not P.padIn[id] and id == ALTAR then
+			P.padIn[id] = true
+			Ctx.sys.Rebirth.card(P)
 		elseif P.padArmed[id] and not P.padIn[id] then
 			P.padIn[id] = true -- one attempt per entry
 			local ok, why = Pads.buy(P, id, "step")
@@ -194,7 +219,7 @@ function Pads.step(dt: number)
 				Ctx.event(P.h, "PadDenied", { id = id, reason = why })
 			end
 			P.padFail[id] = not ok and why == "funds"
-		elseif P.padFail[id] and Kit.Currency.balance(P.h) >= Config.PadById[id].price then
+		elseif P.padFail[id] and Config.PadById[id] and Kit.Currency.balance(P.h) >= Config.PadById[id].price then
 			-- QA m-8: still standing on it when the cash arrives: buy it now
 			P.padFail[id] = nil
 			Pads.buy(P, id, "step")
@@ -202,26 +227,42 @@ function Pads.step(dt: number)
 	end
 end
 
--- QA M-3: the "Buy" ProximityPrompt (accessibility, mobile) runs the same validated purchase path
+-- QA M-3 / M1 gate #8: the "Buy" ProximityPrompt (accessibility, mobile) runs the same validated purchase path.
+-- Pads.onPrompt(P, prompt) is that handler (tests call it with a prompt inside a spawned pad).
+function Pads.onPrompt(P: any, prompt: Instance): (boolean, string?)
+	if prompt.Name ~= "BuyPrompt" then
+		return false, "bad"
+	end
+	local node: Instance? = prompt
+	local id: any = nil
+	while node and not id do
+		id = node:GetAttribute("PadId")
+		node = node.Parent
+	end
+	if type(id) ~= "string" then
+		return false, "bad"
+	end
+	if id == ALTAR then
+		if altarOn(P) then
+			Ctx.sys.Rebirth.card(P)
+			return true, nil
+		end
+		return false, "locked"
+	end
+	local ok, why = Pads.buy(P, id, "click")
+	if not ok and why ~= "funds" then
+		Ctx.event(P.h, "PadDenied", { id = id, reason = why })
+	end
+	return ok, why
+end
+
 function Pads.bindPrompts()
 	local PPS = game:GetService("ProximityPromptService")
 	PPS.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
-		if prompt.Name ~= "BuyPrompt" then
-			return
-		end
-		local node: Instance? = prompt
-		local id: any = nil
-		while node and not id do
-			id = node:GetAttribute("PadId")
-			node = node.Parent
-		end
 		local h = Kit.Handles.of(player)
 		local P = h and Ctx.players[h]
-		if P and type(id) == "string" then
-			local ok, why = Pads.buy(P, id, "click")
-			if not ok and why ~= "funds" then
-				Ctx.event(P.h, "PadDenied", { id = id, reason = why })
-			end
+		if P and P.ready then
+			Pads.onPrompt(P, prompt)
 		end
 	end)
 end

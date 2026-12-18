@@ -13,7 +13,12 @@
 	Balls.onLeave(P)         SYNCHRONOUS: credits every released rep (already simulated), returns the rest
 	Balls.simulate(layout, x, seed, rep, ctx): (BallMsg, child?)   pure; ctx = { pegRate, binBoost, boost, bins, t0 }
 	Balls.liveCount(): number   Balls.seed(s)   Balls.reset()   Balls.stats = { sent, bytes, packets, sims }
-	Balls.lastSlam: payload?  (tests)
+	Balls.lastSlam / lastAuto: payload?  (tests)
+	M2: Balls.openAuto(P, runs, delay) the Cliff Belt pour (P.adrop, beside your own P.drop): after `delay` s it releases
+	    one rep every Pour.Gap s at Motion.chuteX(ChuteT0, now), flag auto; its slam pays and counts jackpots but not
+	    as your drop (no last10, drops, hype). Slam payload adds { auto, jackpots }. Every manual slam adds FEVER hype
+	    (Config.Events.Hype, + JackpotHype with a cup hit); Kit.count "jackpots" and "centre" (balls in the centre bin).
+	    Balls.clear(P) (rebirth). Reps carry the equipped trail (Config.Trails index) in the Wire trail byte.
 	First drop ever (stats.drops 0): the first rep searches <= Pour.FirstSearch seeds for the top centre bin.
 ]]
 
@@ -26,6 +31,7 @@ local Config = Ctx.Config
 local Formula = Ctx.Formula
 local Layout = Ctx.Layout
 local Sim = require(ReplicatedStorage.Shared.Sim) :: any
+local Motion = require(ReplicatedStorage.Shared.Motion) :: any
 local Wire = require(ReplicatedStorage.Shared.Wire) :: any
 
 local Balls = {}
@@ -83,7 +89,7 @@ local function toMsg(layout: any, path: any, rep: any, ctx: any, child: boolean)
 		pay = payOf(layout, path, rep, ctx),
 		pegPop = Formula.pegPop(rep.vSum, ctx.pegRate, ctx.boost),
 		w = rep.w,
-		trail = 0,
+		trail = ctx.trail or 0,
 		events = path.events,
 		pts = path.pts,
 		hits = path.hits,
@@ -103,8 +109,20 @@ function Balls.simulate(layout: any, x: number, seed: number, rep: any, ctx: any
 	return msg, child
 end
 
+local TRAIL: { [string]: number } = {}
+for i, id in Config.Trails do
+	TRAIL[id] = i
+end
+
+local function trailOf(P: any): number
+	local ok, id = pcall(Kit.Shop.equipped, P.h, "trail")
+	return if ok and type(id) == "string" then TRAIL[id] or 0 else 0
+end
+
 local function ctxFor(P: any, d: any): any
 	return {
+		auto = d.auto == true,
+		trail = trailOf(P),
 		t0 = Ctx.now(),
 		dropId = d.id,
 		pegRate = P.d.pegRate,
@@ -139,13 +157,15 @@ local function publishCarry(P: any)
 	Ctx.sys.Players.publish(P)
 end
 
-local function openDrop(P: any): any
-	local N = Formula.runsCount(P.carry)
+local function openDrop(P: any, from: { any }?, auto: boolean?, delay: number?): any
+	local runs = from or P.carry
+	local N = Formula.runsCount(runs)
 	if N <= 0 then
 		return nil
 	end
-	local runs = P.carry
-	P.carry = {}
+	if not from then
+		P.carry = {}
+	end
 	local reps = {}
 	for _, w in Formula.weights(N, Config.Pour.Reps) do
 		local part = Formula.takeRuns(runs, w)
@@ -159,28 +179,39 @@ local function openDrop(P: any): any
 	local g = Ctx.data(P.h)
 	local d = {
 		id = nextDrop,
+		auto = auto == true,
 		reps = reps,
 		next = 1,
-		nextAt = Ctx.now(),
+		nextAt = Ctx.now() + (delay or 0),
 		balls = N,
 		msgs = {},
 		landAt = 0,
 		lastRelease = 0,
 		children = 0,
-		first = g ~= nil and g.stats.drops == 0,
+		first = not auto and g ~= nil and g.stats.drops == 0,
 		left = N,
 		leftValue = 0,
 		layout = Layout.build(Ctx.sys.Board.current(P)),
 	}
-	P.drop = d
+	if auto then
+		P.adrop = d
+	else
+		P.drop = d
+	end
 	return d
 end
 
 local function release(P: any, d: any)
 	local rep = d.reps[d.next]
 	d.next += 1
-	local p = Ctx.pos(P)
-	local x = math.clamp(if p then p.X else 0, Config.Drop.XMin, Config.Drop.XMax)
+	local x = 0
+	if d.auto then
+		x = Motion.chuteX(workspace:GetAttribute("ChuteT0") or 0, Ctx.now())
+	else
+		local p = Ctx.pos(P)
+		x = if p then p.X else 0
+	end
+	x = math.clamp(x, Config.Drop.XMin, Config.Drop.XMax)
 	local ctx = ctxFor(P, d)
 	local layout = d.layout
 	local seed = rng:NextInteger(1, 2 ^ 30)
@@ -211,22 +242,37 @@ local function release(P: any, d: any)
 		table.insert(out, child)
 	end
 	d.lastRelease = Ctx.now()
-	if d.next == 2 then
+	if d.next == 2 and not d.auto then
 		send(P, out) -- the first ball of a pour goes at once
 	else
 		for _, m in out do
 			table.insert(outbox, m)
 		end
 	end
-	publishCarry(P)
+	if not d.auto then
+		publishCarry(P)
+	end
 end
 
 local function slam(P: any, d: any)
-	P.drop = nil
-	local total, hits = 0, 0
+	if d.auto then
+		if P.adrop == d then
+			P.adrop = nil
+		end
+	elseif P.drop == d then
+		P.drop = nil
+	end
+	local total, hits, jackpots, centre = 0, 0, 0, 0
+	local mid = (d.layout.bins + 1) // 2
 	for _, m in d.msgs do
 		total += m.pay
 		hits += m.hits or 0
+		if m.jackpot then
+			jackpots += 1
+		end
+		if m.bin == mid then
+			centre += m.w
+		end
 	end
 	live = math.max(0, live - #d.msgs)
 	local g = Ctx.data(P.h)
@@ -235,10 +281,15 @@ local function slam(P: any, d: any)
 	local newBest = false
 	if g then
 		g.lifetime += total
-		g.stats.drops += 1
-		table.insert(g.last10, total)
-		while #g.last10 > 10 do
-			table.remove(g.last10, 1)
+		g.total = (g.total or 0) + total
+		g.stats.jackpots += jackpots
+		if not d.auto then
+			-- the Cliff Belt's small pours never count as your drops (avg, quests, hype)
+			g.stats.drops += 1
+			table.insert(g.last10, total)
+			while #g.last10 > 10 do
+				table.remove(g.last10, 1)
+			end
 		end
 		local store = Kit.Store.get(h)
 		if store and total > (store.best or 0) then
@@ -247,9 +298,21 @@ local function slam(P: any, d: any)
 			pcall(Kit.Score.commitBest, h, true)
 		end
 	end
-	Kit.count(h, "drops", 1)
+	if jackpots > 0 then
+		Kit.count(h, "jackpots", jackpots)
+	end
+	if centre > 0 then
+		Kit.count(h, "centre", centre)
+	end
+	if not d.auto then
+		Kit.count(h, "drops", 1)
+		local E = Config.Events
+		pcall(Kit.Events.addHype, E.Hype + (if jackpots > 0 then E.JackpotHype else 0))
+	end
 	local payload = {
 		dropId = d.id,
+		auto = d.auto,
+		jackpots = jackpots,
 		total = total,
 		balls = d.balls,
 		reps = #d.reps,
@@ -258,7 +321,11 @@ local function slam(P: any, d: any)
 		lines = { { key = "Drop", amount = total } },
 		balance = balance,
 	}
-	Balls.lastSlam = payload
+	if d.auto then
+		Balls.lastAuto = payload
+	else
+		Balls.lastSlam = payload
+	end
 	Ctx.event(h, "Slam", payload)
 	Ctx.sys.Pads.refresh(P)
 	Ctx.saveSoon(P)
@@ -313,7 +380,31 @@ function Balls.returnUnreleased(P: any)
 	Ctx.attr(P, "Pouring", false)
 end
 
+-- the Cliff Belt's pour: these platform runs ride the belt for `delay` s, then pour from the chute (unaimed)
+function Balls.openAuto(P: any, runs: { any }, delay: number): any
+	if P.adrop then
+		return nil
+	end
+	return openDrop(P, runs, true, delay)
+end
+
 function Balls.onLeave(P: any)
+	local a = P.adrop
+	if a then
+		local g = Ctx.data(P.h)
+		for i = a.next, #a.reps do
+			for _, r in a.reps[i].runs do
+				if g then
+					Formula.addRun(g.platform, r.k, r.v, r.n)
+				end
+			end
+		end
+		a.reps = { table.unpack(a.reps, 1, a.next - 1) }
+		if #a.reps > 0 then
+			slam(P, a)
+		end
+		P.adrop = nil
+	end
 	local d = P.drop
 	if not d then
 		return
@@ -323,6 +414,19 @@ function Balls.onLeave(P: any)
 		-- every released rep was simulated at release: credit its result now (nothing lost)
 		slam(P, P.drop)
 	end
+end
+
+-- rebirth: everything in flight is dropped without pay (the Cash is spent anyway)
+function Balls.clear(P: any)
+	for _, d in { P.drop, P.adrop } do
+		if d then
+			live = math.max(0, live - #d.msgs)
+		end
+	end
+	P.drop, P.adrop = nil, nil
+	P.pouring = false
+	Ctx.attr(P, "Pouring", false)
+	table.clear(outbox)
 end
 
 function Balls.step(_dt: number)
@@ -356,6 +460,16 @@ function Balls.step(_dt: number)
 	if d and d.next > #d.reps and (now >= d.landAt or now - d.lastRelease > Config.Slam.MaxWait) then
 		slam(P, d)
 	end
+	local a = P.adrop
+	if a then
+		if a.next <= #a.reps and now >= a.nextAt and live < Config.Pour.LiveMax then
+			release(P, a)
+			a.nextAt = now + Config.Pour.Gap
+		end
+		if a.next > #a.reps and (now >= a.landAt or now - a.lastRelease > Config.Slam.MaxWait) then
+			slam(P, a)
+		end
+	end
 	if #outbox > 0 and (now >= flushAt or Ctx.manual) then
 		flushAt = now + Config.Net.Batch
 		send(P, outbox)
@@ -370,6 +484,7 @@ function Balls.reset()
 	nextDrop = 0
 	live = 0
 	Balls.lastSlam = nil
+	Balls.lastAuto = nil
 	Balls.stats = { sent = 0, bytes = 0, packets = 0, sims = 0 }
 end
 

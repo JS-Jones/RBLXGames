@@ -25,6 +25,10 @@ local SafetyNet = require(script.SafetyNet)
 local Guide = require(script.Guide)
 local Goals = require(script.Goals)
 local Stats = require(script.Stats)
+local Beacon = require(script.Beacon)
+local Rebirth = require(script.Rebirth)
+local AutoDrop = require(script.AutoDrop)
+local Abilities = require(script.Abilities)
 
 local Batch = require(ReplicatedStorage.Shared.Sim.Batch) :: any
 
@@ -48,6 +52,10 @@ Ctx.sys = {
 	Guide = Guide,
 	Goals = Goals,
 	Stats = Stats,
+	Beacon = Beacon,
+	Rebirth = Rebirth,
+	AutoDrop = AutoDrop,
+	Abilities = Abilities,
 }
 
 local started = false
@@ -96,14 +104,95 @@ function Game.state(h: any): any
 		goal = Goals.next(P),
 		stats = table.clone(g.stats),
 		tutorial = table.clone(g.tutorial),
-		rebirth = { level = store and store.prestige or 0, cost = 0, mult = Kit.boost(h) },
+		rebirth = {
+			level = store and store.prestige or 0,
+			cost = Kit.Prestige.cost(Kit.Prestige.level(h)) or 0,
+			mult = Kit.Prestige.mult(h),
+			boost = Kit.boost(h),
+			altar = g.pads.area5 == true,
+		},
+		autoDrop = g.autoDrop == true,
+		richLeft = g.richLeft or 0,
+		total = g.total or 0,
 	}
 end
 
 local hooks = {
 	onJoin = Players.onJoin,
-	onLeave = Players.onLeave,
+	onLeave = function(h: any)
+		Players.onLeave(h)
+		Beacon.onLeave(h)
+	end,
 	onCharacter = Players.onCharacter,
+}
+
+local AREA_PADS = { "area1", "area2", "area3", "area4", "area5" }
+
+-- the game side of the kit config (KitConfig.build)
+local fns = {
+	avg = Stats.avg,
+	rebirthReset = Rebirth.reset,
+	rebirthBusy = Rebirth.busy,
+	ability = Abilities.use,
+	onEquip = function(h: any, item: any, kind: string)
+		if kind == "trail" then
+			Kit.Handles.setAttr(h, "BallTrail", if item then item.id else "")
+		elseif kind == "skin" then
+			Kit.Handles.setAttr(h, "PickSkin", if item then item.id else "")
+		end
+	end,
+	richRocks = function(h: any): boolean
+		local g = Ctx.data(h)
+		if not g then
+			return false
+		end
+		g.richLeft = (g.richLeft or 0) + Config.Robux.products.RichRocks.secs
+		local P = Ctx.players[h]
+		if P then
+			Players.publish(P)
+			Ctx.dirty(P)
+		end
+		return true
+	end,
+	passGranted = function(h: any, key: string)
+		local P = Ctx.players[h]
+		if not P then
+			return
+		end
+		Players.rederive(P)
+		if key == "AutoCarry" then
+			AutoDrop.set(P, true)
+		end
+	end,
+	padPrice = function(id: string): number?
+		local def = Config.PadById[id]
+		return def and def.price
+	end,
+	busy = function(h: any): boolean
+		local P = Ctx.players[h]
+		return P ~= nil and (P.drop ~= nil or P.pouring == true)
+	end,
+	total = function(h: any): number
+		local g = Ctx.data(h)
+		return g and g.total or 0
+	end,
+	best = function(h: any): number
+		local store = Kit.Store.get(h)
+		return store and store.best or 0
+	end,
+	areas = function(h: any): number
+		local g = Ctx.data(h)
+		local n = 1
+		for _, id in AREA_PADS do
+			if g and g.pads[id] then
+				n += 1
+			end
+		end
+		return n
+	end,
+	rebirths = function(h: any): number
+		return Kit.Prestige.level(h)
+	end,
 }
 
 local function ownerOf(h: any): any
@@ -138,13 +227,14 @@ local function bindRemotes()
 	end)
 	Net.on("SetAuto", function(h: any, on: boolean)
 		local P = ownerOf(h)
-		local g = Ctx.data(h)
-		if P and g and P.d.autobelt then
-			g.autoDrop = on == true
-			Ctx.ws("AutoDrop", g.autoDrop)
-			Ctx.saveSoon(P)
+		if P then
+			AutoDrop.set(P, on)
 		end
 	end)
+	Net.on("ClientError", function(h: any, line: string)
+		Beacon.report(h, line)
+	end)
+	Kit.Hooks.on("Prestige", Rebirth.after)
 	Net.on("GameSync", function(h: any): any
 		return Game.state(h)
 	end)
@@ -190,6 +280,9 @@ function Game.Step(dt: number)
 	run("SafetyNet", SafetyNet.step, dt)
 	run("Guide", Guide.step, dt)
 	run("Stats", Stats.step, dt)
+	run("AutoDrop", AutoDrop.step, dt)
+	run("Abilities", Abilities.step, dt)
+	run("Beacon", Beacon.step, dt)
 	run("State", function()
 		pushState(Ctx.now())
 	end, dt)
@@ -200,10 +293,11 @@ function Game.Start()
 		return
 	end
 	started = true
-	Kit.Start(KitConfig.build(hooks))
+	Kit.Start(KitConfig.build(hooks, fns))
 	bindRemotes()
 	Pads.bindPrompts()
 	Belt.reset()
+	AutoDrop.reset()
 	RunService.Heartbeat:Connect(Game.Step)
 end
 
@@ -229,7 +323,7 @@ function Test.start()
 		testStarted = true
 		started = true
 		Ctx.manual = true
-		Kit.Test.start(KitConfig.build(hooks))
+		Kit.Test.start(KitConfig.build(hooks, fns))
 		bindRemotes()
 	end
 	Test.reset()
@@ -251,6 +345,9 @@ function Test.reset()
 	Board.reset()
 	SafetyNet.reset()
 	Guide.reset()
+	AutoDrop.reset()
+	Beacon.reset()
+	pcall(Kit.Events.force, nil)
 end
 
 function Test.step(dt: number?)
@@ -494,6 +591,43 @@ end
 
 function Test.belt(): { any }
 	return Belt.items()
+end
+
+-- M2 hooks ---------------------------------------------------------------------------------------------------------
+-- the exact ClientError remote path (validation + rate limit + the ring)
+function Test.clientError(h: any, line: any): (boolean, any)
+	return Kit.Test.remote(h, "ClientError", line)
+end
+
+function Test.errorRing(): { any }
+	return Beacon.ring
+end
+
+-- the BuyPrompt handler (M1 gate #8): a ProximityPrompt inside a stand-in pad model with PadId
+function Test.prompt(h: any, padId: string): (boolean, string?)
+	local m = Instance.new("Model")
+	m:SetAttribute("PadId", padId)
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "BuyPrompt"
+	pp.Parent = m
+	Test.moveTo(h, "pad:" .. padId)
+	local ok, why = Pads.onPrompt(Ctx.players[h], pp)
+	m:Destroy()
+	return ok, why
+end
+
+-- KitAction Prestige(confirm) (the card's button)
+function Test.rebirth(h: any, confirm: boolean): any
+	return Kit.Test.action(h, "Prestige", confirm)
+end
+
+function Test.forceEvent(kind: string?, seconds: number?)
+	Kit.Events.force(kind, seconds)
+	Test.step(0.1)
+end
+
+function Test.setAuto(h: any, on: boolean): (boolean, any)
+	return Kit.Test.remote(h, "SetAuto", on)
 end
 
 function Test.session(o: any): any
