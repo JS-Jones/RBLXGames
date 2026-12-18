@@ -435,7 +435,7 @@ function Panels.Start()
 			card.close()
 		end
 		Feedback.banner(FallMath.fill(Content.Rebirth.Done, { level, FallMath.mult(mult) }), C.Gold, 4)
-		Audio.play("Fanfare", 1, 0.9)
+		Audio.play("Rebirth", 1, 0.8)
 		local gui = Hud.screen
 		if gui then
 			HudKit.confetti(gui, 90, Theme.Fall.Confetti)

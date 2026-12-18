@@ -401,6 +401,7 @@ local function rockFly(p: any)
 	local tier = tostring(p.tier or "stone")
 	local look = Ctx.oreLook(tier)
 	Audio.play("RockBreak", 1, 0.7) -- AudioIds.Sfx.RockBreak (silent while 0)
+	Audio.play("MineCrit", 1, 0.5) -- the critical swing: the hit that breaks a rock loose
 	Audio.play("Whump", if Audio.has("RockBreak") then 1.1 else 0.8, if Audio.has("RockBreak") then 0.4 else 0.6)
 	HudKit.shake(0.12, 0.15)
 	if from then

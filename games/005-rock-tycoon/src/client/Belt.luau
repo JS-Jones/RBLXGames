@@ -132,6 +132,51 @@ local function posAt(s: number): Vector3?
 	return nil
 end
 
+local ELEM_SOUND: { [string]: string } = { water = "ElemWater", fire = "ElemFire", lightning = "ElemSpark", void = "ElemVoid" }
+local elemLast: { [string]: number } = {}
+
+-- BeltHum: a Looped 3D Sound on the belt while it runs (volume 0.12)
+local hum: Sound? = nil
+local function humStep()
+	local ids = Ctx.AudioIds
+	local id = type(ids) == "table" and type(ids.Sfx) == "table" and ids.Sfx.BeltHum
+	if type(id) ~= "number" or id <= 0 then
+		return
+	end
+	local belt = Ctx.find("Factory.Belt")
+	local part = belt and (if belt:IsA("BasePart") then belt else belt:FindFirstChildWhichIsA("BasePart", true))
+	if not part then
+		if hum then
+			hum:Stop()
+		end
+		return
+	end
+	local s = hum
+	if not s or s.Parent ~= part then
+		if s then
+			s:Destroy()
+		end
+		local ns = Instance.new("Sound")
+		ns.Name = "RTBeltHum"
+		ns.SoundId = "rbxassetid://" .. tostring(id)
+		ns.Looped = true
+		ns.Volume = 0.12
+		ns.RollOffMode = Enum.RollOffMode.InverseTapered
+		ns.RollOffMinDistance = 20
+		ns.RollOffMaxDistance = 120
+		ns.Parent = part
+		hum = ns
+		s = ns
+	end
+	local snd = s :: Sound
+	local running = workspace:GetAttribute("BeltRunning") == true
+	if running and not snd.IsPlaying then
+		snd:Play()
+	elseif not running and snd.IsPlaying then
+		snd:Stop()
+	end
+end
+
 local function add(p: any)
 	if type(p) ~= "table" or p.id == nil or count >= MAX or items[p.id] then
 		return
@@ -140,6 +185,12 @@ local function add(p: any)
 	items[p.id] = it
 	count += 1
 	style(it)
+	-- an elemental producer made this ball: its quiet cue (max 1 per 0.5 s per element)
+	local cue = ELEM_SOUND[it.kind]
+	if cue and os.clock() - (elemLast[cue] or 0) >= 0.5 then
+		elemLast[cue] = os.clock()
+		Audio.play(cue, 0.95 + math.random() * 0.1, 0.25)
+	end
 end
 
 local function remove(id: any)
@@ -304,6 +355,16 @@ function Belt.Start()
 		end
 	end)
 	Ctx.on("GE:Smelted", onSmelted)
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(humStep)
+			if not ok then
+				Ctx.report("Belt.hum", err)
+				return
+			end
+			task.wait(1)
+		end
+	end)
 	-- a rebirth / rejoin: the server re-pushes State; if the tank and belt are empty, clear stale belt balls
 	Ctx.on("GE:Rebirth", function()
 		for id in items do

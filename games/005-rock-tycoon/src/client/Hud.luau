@@ -747,6 +747,9 @@ local function listenToasts()
 		local text = Ctx.text(p.key, p.params)
 		if text then
 			Feedback.toast(text, p.kind or toastKind(p.key))
+			if p.key == "Mining.PackFull" then
+				Audio.play("BackpackFull", 1, 0.6)
+			end
 		end
 	end)
 	Ctx.on("GE:PadDenied", function(p: any)
@@ -772,7 +775,12 @@ local function listenToasts()
 		end
 		if (tonumber(p.n) or 0) > 0 then
 			Feedback.toast(FallMath.fill(Content.Mining.TankLoaded, tonumber(p.n) or 0), "good")
-			Audio.play("Whump", 0.7, 0.6)
+			-- one TankLoad per rock going in (up to 5, staggered)
+			for i = 1, math.min(5, tonumber(p.n) or 1) do
+				task.delay((i - 1) * 0.09, function()
+					Audio.play("TankLoad", 0.95 + i * 0.03, 0.5)
+				end)
+			end
 		end
 		if (tonumber(p.kept) or 0) > 0 then
 			Feedback.toast(FallMath.fill(Content.Mining.TankFull, tonumber(p.kept) or 0), "bad")

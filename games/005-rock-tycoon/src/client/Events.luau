@@ -162,7 +162,7 @@ local function buildEvent()
 			if active and not lastActive then
 				local e = ev(kind)
 				Feedback.banner(e and e.Start or nameOf(kind), col, 2.5)
-				Audio.play("GoldenHourStart", 1, 0.6)
+				Audio.play(kind, 1, 0.7) -- AudioIds.Sfx.RichRocks / DoubleSmelt / GoldHour
 				pcall(Fx.edgeFlash, col, 0.6, 0.3)
 				HudKit.pop(f, 1.2)
 			end

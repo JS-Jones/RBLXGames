@@ -2,7 +2,7 @@
 --[[
 	Banner (client, Rock Tycoon): the full-width area unlock ribbon (style "Banner"; GDD §17: buying Cave Door plays
 	"CRYSTAL CAVE"). GameEvent AreaOpened { area } -> a ribbon in the area's accent colour slides in (0.15 s), holds
-	2.5 s with "NEW AREA" over the name, a white edge flash, Unlock + Fanfare and confetti in the accent colour.
+	2.5 s with "NEW AREA" over the name, a white edge flash, AreaUnlock and confetti in the accent colour.
 
 	Banner.Start()     Banner.show(title, sub?, color?)
 ]]
@@ -91,8 +91,7 @@ function Banner.Start()
 		local key = ACCENT[id]
 		local col = (key and Theme.Areas[key] and Theme.Areas[key].Accent) or (Theme.Elementals.Water and Theme.Elementals.Water.Accent) or C.Gold
 		Banner.show(string.upper(name), Content.Areas.NewArea, col)
-		Audio.play("Unlock", 1, 0.8)
-		Audio.play("Fanfare", 1, 0.7)
+		Audio.play("AreaUnlock", 1, 0.8)
 		Fx.shake(0.3, 0.4)
 	end)
 end
