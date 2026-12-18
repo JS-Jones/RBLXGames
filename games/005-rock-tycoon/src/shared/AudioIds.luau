@@ -1,18 +1,31 @@
 --!strict
--- Audio asset IDs for Rock Tycoon (owner: audio-composer). M1: game 002's group-owned original synth IDs, copied so the drop
--- sounds exactly like 002 (contract §1.2). New names (Mine, RockBreak, Smelt, Gate, BeltHum, PadBuy) stay 0 until uploaded.
--- 0 = not uploaded yet (lib/Sfx stays silent). Whoosh came from game 001.
+-- Audio asset IDs for Rock Tycoon (owner: audio-composer; plan in design/audio.md).
+-- The drop sounds (Plink .. Supersize) are game 002's group-owned original uploads, unchanged (owner: keep 002's drop noises).
+-- Rock Tycoon's own sounds (Main, Mine .. ElemVoid) come from games/005-rock-tycoon/audio/compose.py. Whoosh came from 001.
+-- 0 = not uploaded (lib/Sfx stays silent).
 return {
 	Music = {
-		Main = 137744992984833,
+		Main = 71136970034279, -- calm plot loop, 92 BPM C major, 63 s (002's Main was 137744992984833)
 	},
 	Sfx = {
-		Mine = 0,
-		RockBreak = 0,
-		Smelt = 0,
-		Gate = 0,
-		BeltHum = 0,
-		PadBuy = 0,
+		Mine = 79318487597954,
+		MineCrit = 85460474994637,
+		RockBreak = 92107014364394,
+		BackpackFull = 101852495605615,
+		TankLoad = 83497772965774,
+		Smelt = 115568538390985,
+		Gate = 73441725614524,
+		BeltHum = 80355056741133, -- 2 s seamless loop (Looped, volume <= 0.15)
+		PadBuy = 120234201192665,
+		AreaUnlock = 77830124358044,
+		Rebirth = 130613912623528,
+		RichRocks = 111781855864735,
+		DoubleSmelt = 71245637300577,
+		GoldHour = 114696983611888,
+		ElemWater = 127419543817869,
+		ElemFire = 135525570323952,
+		ElemSpark = 127384246993228,
+		ElemVoid = 88642120089622,
 		Plink = 74800002678038,
 		Glug = 98474006082394,
 		Chime = 79314557151425,
