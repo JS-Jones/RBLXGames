@@ -8,7 +8,8 @@
 	        Plinth, Pegs, Kickers, Bins, BinLabels, Sockets), Ledge (Deck, DropLine), Platform (Dais, Sign), Rack,
 	        Factory (empty until pads: Tank, TankPad [a BasePart], Furnace [Mouth], Belt, Gates [Gate_<i>];
 	        late: Elementals.<water|fire|lightning|void> + Elementals.Bays, Feeder, AutoBelt, Chute), Rebirth (altar,
-	        from area5), BoardWall (BoardFace), Pebble (GOALS board), Booths (PassStand, CashSign, StarterSign), Pads,
+	        from area5), BoardWall (BoardFace), Pebble (GOALS board), Booths (PassStand, CashSign, StarterSign;
+	        only when Config.Monetization.Enabled), Pads,
 	        Veins, Areas (edge, quarry, cave, magma, diamond, core), Scenery.
 	        Attributes: HeroCamera, HeroCameraAlt (CFrame), PartCount. Watches workspace.AutoBelt (shows / removes
 	        the Cliff Belt + chute) and ticks Board.Cup (the drifting x100 cup) at 10 Hz.

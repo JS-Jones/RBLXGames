@@ -4,7 +4,8 @@
 
 	Late.build(root)                    static plaza pieces, always there: BoardWall (Kit leaderboard face), Pebble
 	        (Old Pebble + GOALS board, KitAction "Goals"), Booths (Kit Booth: PassStand stand with the 6 passes,
-	        CashSign (KitProduct CashBag), StarterSign (KitProduct StarterBundle)).
+	        CashSign (KitProduct CashBag), StarterSign (KitProduct StarterBundle)). The Booths are built only when
+	        Config.Monetization.Enabled (some approved pass / product id > 0); otherwise there is no Booths model.
 	Late.apply(root, id, animate): boolean   builds what a late pad adds; true if `id` was one of these:
 	        area5     -> World.Rebirth (the altar) + Factory.Elementals.Bays (4 empty bays)
 	        water | fire | lightning | void -> Factory.Elementals.<id> (+ Factory.Feeder the first time)
@@ -20,6 +21,7 @@ local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
 local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
+local Config: any = require(Shared:WaitForChild("Config") :: ModuleScript)
 local KitWorld: any = require(RS:WaitForChild("Lib"):WaitForChild("Kit"):WaitForChild("World") :: ModuleScript)
 
 local Late = {}
@@ -52,7 +54,11 @@ function Late.build(root: Instance)
 	local pebble = Models.Props.pebble({ anchored = true })
 	pebble:PivotTo(Anchors.Pebble)
 	pebble.Parent = root
-	-- purchase signs (Kit Booth: the prompts carry KitPass / KitProduct, Kit Robux does the rest)
+	-- purchase signs (Kit Booth: the prompts carry KitPass / KitProduct, Kit Robux does the rest). Review F6: none
+	-- at all until the owner has approved products (Config.Monetization.Enabled), so nothing in the world says SOON.
+	if not (Config.Monetization and Config.Monetization.Enabled) then
+		return
+	end
 	local booths = folder(root, "Booths")
 	local M = Content.Robux or {}
 	local P = M.Passes or {}
