@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Rock Tycoon economy model, rev 3 (game-designer). Run from the repo root:
+"""Rock Tycoon economy model, rev 3.2 (game-designer; + Goals, Daily and the measured x100 cup). Run from the repo root:
     python3 games/005-rock-tycoon/design/economy.py            checkpoints for 3 bots, the no-softlock proof
     python3 games/005-rock-tycoon/design/economy.py --pads     + every pad with its price and the minute the model buys it
     python3 games/005-rock-tycoon/design/economy.py --table    + the button table rows (markdown, for the GDD)
     python3 games/005-rock-tycoon/design/economy.py --need     + the worst-order bot's rock need per stage (to size veins)
 
-Three bots (all drop UNAIMED = 0.77 of the aimed bin mean; no events, no passes):
+Three bots (all drop UNAIMED = 0.77 of the aimed bin mean; Goals + Daily day 1 paid; no events, no passes):
   model     buys the cheapest visible pad it can afford (a reasonable first-run player)
   careless  buys a random affordable visible pad (seeded)
   worst     the M1-gate WORST-ORDER bot: it buys every non-income pad of the stage (backpack, boots, pickaxe, tank,
@@ -15,7 +15,7 @@ Each bot mines the best rock it can reach and carry, fills the backpack, walks h
 
 REV 3: PRICES ARE SET, ROCKS ARE DERIVED. The no-softlock proof (proof()) starts each stage k with every earlier pad
 owned and $0, gives the worst-order bot ONLY stage k's area rocks divided by MARGIN (1.15), and no elemental income.
-It must buy every pad of the stage, including the next pickaxe and the gate, with 0 safety nets. Each area's rocks
+No Goals or Daily cash either. It must buy every pad of the stage, including the next pickaxe and the gate, with 0 safety nets. Each area's rocks
 are then cut to just above that need, so the model player uses 50-70% of an area by its gate (M1 gate must-fix 1).
 Board numbers (hits per row, bin means) are MEASURED (GE tests 11-13, Saved v29); 15 bins, Portal, Vortex: estimates.
 """
@@ -50,7 +50,25 @@ ELEM = {
     "void": ("Void Rift", 0.5, 2.5e7),
 }
 # bins by split level (always the same 120-stud row at the bottom of the cliff, y 0)
-BIN_MEAN = [2.0, 2.64, 3.62, 6.03, 7.37, 12.0, 20.0]  # aimed mean per split level: MEASURED (GE tests 12, Saved v29)
+BIN_MEAN = [2.0, 2.64, 3.62, 6.03, 7.37, 12.0, 21.2]  # aimed mean per split level: MEASURED (GE tests 12, Saved v29)
+# 15 bins (rev 3.2): the x100 cup MEASURED at ~6% of unaimed balls (8% aimed; v44). Unaimed = 0.94 x ~11 (bins) + 0.06
+# x 100 = ~16.3 = 21.2 x 0.77. Stage-6 aim pays only ~1.14x (portals and the vortex centre unaimed balls); accepted.
+CUP_RATE = 0.06  # unaimed balls caught by the cup at 15 bins (counts toward the Jackpots goal)
+# GOALS (Kit Milestones; Config.Goals, v44): each step pays max(GOAL_MIN, k x the average of your last 10 drops)
+GOAL_MIN = 10  # rev 3.2 (was 50: the $50 floor paid most of stage 1 and skipped the Edge)
+GOALS = {
+    "pads": ([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81], 0.5),  # rev 3.2 k (v44 values: 0.75 / 1 / 1 / 2.5 / 1.25 / 5)
+    "rocks": ([25, 100, 250, 500, 1000, 2500, 5000], 0.5),
+    "drops": ([10, 25, 50, 100, 250, 500, 1000], 0.5),
+    "areas": ([2, 3, 4, 5, 6], 2.5),
+    "bestdrop": ([100 * 10 ** i for i in range(13)], 1.0),
+    "jackpots": ([1, 5, 25], 5.0),
+}
+# DAILY (Kit Daily; Config.Daily rev 3.2): streak day d pays max(base_d, avg x base_d / 25), base 10/20/30/50/75/100/250
+# (v44: 100..2500 / 250: day 1's $100 at the first join was half of stage 1); 3 quests pay max(10, 1 x avg) when done (modelled as the pool's first three: rocks 150, drops 25, pads 15).
+DAILY_STREAK = (10, 25)
+DAILY_QUESTS = {"rocks": 150, "drops": 25, "pads": 15}
+DAILY_Q_MIN, DAILY_SCALE = 10, 1.0
 # 15 bins: estimate 20 with the drifting x100 cup (rev 2); the engineer re-measures in M2.
 UNAIMED = 0.77  # measured 0.69-0.85
 HITS_PER_ROW = 1.0  # measured ~1.0 pegs only (1.06-1.19 with elements)
@@ -183,6 +201,9 @@ class St:
         s.binlv, s.binboost = 0, 1
         s.areas, s.autobelt, s.elems = 1, False, []
         s.noelem = False
+        s.noreward = False  # proof: no Goals / Daily cash
+        s.hist, s.stat, s.goal_i, s.quests_done = [], dict(pads=0, rocks=0, drops=0, areas=1, bestdrop=0, jackpots=0), {}, set()
+        s.reward = 0.0  # Goals + Daily cash paid
         s.only = None  # proof: mine only this area
         s.rocks = {}
         for ai, (_, _, veins) in enumerate(areas):
@@ -270,11 +291,42 @@ def advance(s, dt):
             s.balls += n
 
 
+def avg(s):
+    return sum(s.hist) / len(s.hist) if s.hist else 0.0
+
+
+def rewards(s):
+    """Pay every Goals step and Daily quest that is now complete (Kit Milestones / Daily: paid at once)."""
+    if s.noreward:
+        return
+    for track, (steps, k) in GOALS.items():
+        i = s.goal_i.get(track, 0)
+        while i < len(steps) and s.stat[track] >= steps[i]:
+            amt = max(GOAL_MIN, k * avg(s))
+            credit(s, amt)
+            s.reward += amt
+            i += 1
+        s.goal_i[track] = i
+    for q, target in DAILY_QUESTS.items():
+        if q not in s.quests_done and s.stat[q] >= target:
+            s.quests_done.add(q)
+            amt = max(DAILY_Q_MIN, DAILY_SCALE * avg(s))
+            credit(s, amt)
+            s.reward += amt
+
+
 def drop(s):
     if s.balls < 1:
         return
-    credit(s, s.platform * s.per_ball(UNAIMED))
+    pay = s.platform * s.per_ball(UNAIMED)
+    credit(s, pay)
+    s.hist = (s.hist + [pay])[-10:]
+    s.stat["drops"] += 1
+    s.stat["bestdrop"] = max(s.stat["bestdrop"], pay)
+    if s.binlv == 6:
+        s.stat["jackpots"] += CUP_RATE * s.balls
     s.platform, s.balls = 0.0, 0.0
+    rewards(s)
     advance(s, DROP_TIME)
 
 
@@ -302,6 +354,7 @@ def trip(s):
     t = 2 * AREAS[ai][1] / s.walk + take * hits * s.swing + (take / per_vein) * VEIN_WALK + DEPOSIT_TIME
     s.rocks[(ai, tier)] -= take
     s.mined[ai] = s.mined.get(ai, 0) + take
+    s.stat["rocks"] += take
     s.carry.extend([tier] * take)
     advance(s, t)
     return True
@@ -336,6 +389,10 @@ def buy_all(s, policy, rng):
         if p["chain"] == "area":
             s.mined_at[p["eff"]["area"]] = s.mined.get(p["eff"]["area"] - 1, 0)
         s.log.append((s.t, p))
+        s.stat["pads"] += 1
+        if p["chain"] == "area":
+            s.stat["areas"] = p["eff"]["area"] + 1
+        rewards(s)
 
 
 def stuck(s):
@@ -355,6 +412,10 @@ def run(policy="model", seed=1, start=None, stop_stage=None, limit=5 * 3600):
     if start is None:
         advance(s, 25)  # spawn, pick up the 3 starter balls, walk to the Drop Point
         credit(s, 30)  # the tutorial drop is guaranteed >= $30 (the server picks the seed)
+        s.hist, s.stat["drops"], s.stat["bestdrop"] = [30], 1, 30
+        if not s.noreward:
+            credit(s, DAILY_STREAK[0])  # Daily streak day 1 at the first join (avg is ~0 then)
+            s.reward += DAILY_STREAK[0]
     while s.t < limit:
         buy_all(s, policy, rng)
         for m in (1e3, 1e6, 1e9, 1e12):
@@ -393,7 +454,7 @@ def proof(margin=MARGIN):
             if p["stage"] < k:
                 apply(s, p)
         s.areas = k
-        s.only, s.noelem = k - 1, True
+        s.only, s.noelem, s.noreward = k - 1, True, True
         total = sum(n * per for _, n, per in AREAS[k - 1][2])
         for (ai, tier) in list(s.rocks):
             if ai != k - 1:
@@ -412,7 +473,7 @@ def stage_ok(k, counts):
         if p["stage"] < k:
             apply(s, p)
     s.areas = k
-    s.only, s.noelem = k - 1, True
+    s.only, s.noelem, s.noreward = k - 1, True, True
     for key in list(s.rocks):
         s.rocks[key] = counts.get(key[1], 0) if key[0] == k - 1 else 0
     r, hit = run("worst", start=s, stop_stage=k, limit=6 * 3600)

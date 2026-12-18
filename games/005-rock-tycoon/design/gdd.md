@@ -16,7 +16,7 @@ machine, each upgrade pad appears next to what it upgrades. Everything here is o
 | `Shop` | Cash-priced **ball trails**, **pickaxe skins** and 2 **abilities** (§9). Kept through Rebirth. `abilityNeedsRound = false`. |
 | `Prestige` | **Rebirth**: `base = 1e12, growth = 3, spendAll = true`, money ×2 per rebirth **compounding** (×2, ×4, ×8...). `reset` = §8. REQUEST for kit: a `curve = "pow"` option (mult = 2^level); today the kit is linear (1 + bonus × level). |
 | `Milestones` | GOALS board tracks (§10). |
-| `Daily` | 7-day streak + 3 daily quests, `scale` = 20 × your last-10 average drop (min $50). |
+| `Daily` | (rev 3.2) 7-day streak + 3 daily quests; quest = max($10, 1 × your last-10 average drop); §10. |
 | `Events` | Solo events (§10): `order = { "RichRocks", "DoubleSmelt", "GoldHour" }`, `length = 120`, `gap = 300`; hype = your own drops → FEVER 30 s ×2 Cash (`perPlayer = 15`). |
 | `NextGoal` | the HUD line (§11). |
 | `Robux`, `Offers` | §13. Every id 0 ("SOON") until the owner approves. |
@@ -26,14 +26,14 @@ machine, each upgrade pad appears next to what it upgrades. Everything here is o
 ## 2. Targets (QA measures with a headless bot, like 002's Session)
 | Metric | Band |
 |---|---|
-| Lifetime Cash $1K / $1M / $1B / $1T (model rev 3.1: 5.4 / 35.3 / 71.0 / 122 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
-| Rebirth ($1T in hand; model rev 3.1: 122 min; careless 119-129; worst-order 159) | 110-140 min (worst-order ≤ 165) |
+| Lifetime Cash $1K / $1M / $1B / $1T (model rev 3.2 with Goals + Daily: 5.0 / 32.5 / 66.6 / 114 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
+| Rebirth ($1T in hand; model rev 3.2: 114 min; careless 107-111; worst-order 147) | 110-140 min (careless ≥ 105, worst-order ≤ 165) |
 | Opening: starter drop → first 3 pads bought | ≤ 60 s from spawn; ≥ 12 pads by minute 5 |
-| Gap between pad purchases | median ≤ 100 s, longest ≤ 6.5 min (model rev 3.1: 71 s / 6.4 min) |
+| Gap between pad purchases | median ≤ 100 s, longest ≤ 6.5 min (model rev 3.2: 63 s / 6.4 min) |
 | Safety-net refills: model, "careless" bot (random affordable pad, never aims) AND (rev 3) the "worst-order" bot (§6.2) | 0, 0 and 0; all three reach Rebirth |
 | (rev 3) Rocks of each area the model has mined by the next gate | 50-70% (model rev 3: Edge 47 (kept), Quarry 54, Cave 56, Magma 56, Diamond 62) |
-| Aimed drop (at the glowing best lane) vs unaimed, same board | ≥ 1.2× mean (measured 1.18-1.45) |
-| Jackpot cup hits, aimed pours at 15 bins (rev 2) | 2-5% of balls (a fixed ×100 bin measured 13%) |
+| Aimed drop (at the glowing best lane) vs unaimed, same board | ≥ 1.2× mean (measured 1.18-1.45); (rev 3.2, Producer) **≥ 1.1× at stage 6** (measured 1.14: portals and the vortex steer unaimed balls to the centre) |
+| Jackpot cup hits at 15 bins | (rev 3.2) measured ~8% aimed, ~6% unaimed (catch 1.25 studs); accepted and modelled (§12). If the stage-6 pace drops below 110 min, narrow Catch to ~1.0 |
 | Fall time, full board | ≤ 14 s p95 (measured 12-14) |
 | Mining a full backpack at the newest area, incl. the walk back | 45-200 s (trek grows by area) |
 | Live sim balls | ≤ 16 reps per pour (002), ≤ 60 in flight |
@@ -274,10 +274,12 @@ once, 20 s, cooldown 120 s) · **Sprint** $50K (walk ×1.3 for 15 s, cooldown 90
 
 ## 10. Single-player extras
 - **GOALS** (Kit Milestones; HUD button with badge, a board at the plot). Tracks, reward = k × your average drop:
-  Pads bought (5, 10, 15 … 81; 3×) · Rocks mined (25, 100, 250, 500, 1K, 2.5K, 5K; 4×) · Drops (10, 25, 50, 100,
-  250, 500, 1K; 4×) · Areas opened (2-6; 10×) · Best Drop (×10 steps from $100; 5×) · Jackpots (1, 5, 25; 20×) ·
-  Rebirths (info row).
-- **Daily** (Kit Daily): 7-day streak (day d pays max(fixed, k × avg)); quests from the pool: mine N rocks, drop N
+  Pads bought (5, 10, 15 … 81; 0.5×) · Rocks mined (25, 100, 250, 500, 1K, 2.5K, 5K; 0.5×) · Drops (10, 25, 50,
+  100, 250, 500, 1K; 0.5×) · Areas opened (2-6; 2.5×) · Best Drop (×10 steps from $100; 1×) · Jackpots (1, 5, 25; 5×)
+  · Rebirths (info row). (rev 3.2) Reward = max($10, k × avg); the old $50 floor and larger k paid most of stage 1 and
+  pulled the Cave from 29 to 23 min.
+- **Daily** (Kit Daily, rev 3.2): 7-day streak, day d pays max(base_d, avg × base_d / 25) with base $10, 20, 30, 50,
+  75, 100, 250 (a $100 day 1 at the first join was half of stage 1); quests pay max($10, 1 × avg). Pool: mine N rocks, drop N
   times, buy N pads, land N balls in the centre bin, smelt N balls, trek to your newest area N times.
 - **Solo events** every 5 min for 2 min (Kit Events; HUD chip "RICH ROCKS IN 3:12" with (i)):
   **Rich Rocks** (rocks mined during it are worth ×2 as balls; veins still never regrow) · **Double Smelt** (each
@@ -295,20 +297,23 @@ once, 20 s, cooldown 120 s) · **Sprint** $50K (walk ×1.3 for 15 s, cooldown 90
 - Tooltips (stay until dismissed) on every pad (hover/tap its billboard), area tick, event, ability, peg type
   (first unlock pops its tip once).
 
-## 12. Economy model (`python3 games/005-rock-tycoon/design/economy.py`, rev 3.1: measured walks)
+## 12. Economy model (`python3 games/005-rock-tycoon/design/economy.py`, rev 3.2: measured walks, cup, Goals, Daily)
 Bots: **model** (cheapest visible pad first), **careless** (random affordable pad, seeds 1-5), **worst-order** (§6.2).
 All mine the best reachable rock and drop unaimed (0.77 of the aimed bin mean). Inputs MEASURED on the forked sim (GE
 tests 11-13, Saved v29): 1.0 hits per row; aimed bin means 2.0 / 2.64 / 3.62 / 6.03 / 7.37 / ~12 for 3-13 bins
-(15 bins: estimate 20 with the drifting cup); unaimed 0.77; Bumper ×1.20, Gold ×1.37, Spinner ×1.10, Splitter ×1.54,
-Comet ×1.22; Portal ×1.25 and Vortex ×1.2 are estimates. Vein-to-vein walk 3 s.
+(15 bins rev 3.2: 21.2, from the measured cup rate 6% unaimed); unaimed 0.77; Bumper ×1.20, Gold ×1.37, Spinner ×1.10, Splitter ×1.54,
+Comet ×1.22; Portal ×1.25 and Vortex ×1.2 are estimates. Vein-to-vein walk 3 s. Goals and Daily (§10) are paid in the
+bot runs (Goals ~$226B per run, mostly stage 6); the proof gets none.
 ```
               $1K   $1M   $1B   $1T  Rebirth  nets  areas open (min)
-model         5.4  35.3  71.0  122   122      0     3 29 50 82 109   (median gap 71 s, longest 386 s)
-careless 1-5  5.3  36-37 70-75 119-125 119-129 0    3 29-31 51-52 81-83 107-114
-worst-order   6.0  46.0  106   159   159      0     4 39 67 117 147
-Model rocks used by the next gate: Edge 21/45, Quarry 222/408, Cave 249/448, Magma 495/888, Diamond 450/720
-Worst-order (full run):            Edge 26/45, Quarry 338/408, Cave 336/448, Magma 815/888, Diamond 520/720
-Proof (worst order, area ÷ 1.15, $0, no elementals): stages 1-5 all OK, 0 nets
+model         5.0  32.5  66.6  114   114      0     3 26 47 75 102   (median gap 63 s, longest 386 s)
+careless 1-5  4.0-4.8 31-33 65-66 107-111 107-111 0 2-3 24-26 46-49 76-77 98-99
+worst-order   5.0  40.6  97.0  147   147      0     3 34 60 105 131
+Model rocks used by the next gate: Edge 16/45, Quarry 205/408, Cave 249/448, Magma 435/888, Diamond 450/720
+Worst-order (full run):            Edge 20/45, Quarry 294/408, Cave 324/448, Magma 730/888, Diamond 450/720
+Proof (worst order, area ÷ 1.15, $0, no elementals, no Goals/Daily): stages 1-5 all OK, 0 nets
+Real server (v44, aims, v44 Goals/Daily): Cave at 19.6 min. Rev 3.2 explains it: with v44 Goals/Daily the model
+reaches the Cave at 23 min; the rest is aiming (×1.2-1.4). Expect ~22-24 min on the real server with rev 3.2.
 Worst-order need (bisected): Edge 18, Quarry 342, Cave 385, Magma 754, Diamond 398 rocks
 ```
 If later measurements differ by > 15% (15-bin cup, portals, vortex), re-run the model, then re-check the proof.

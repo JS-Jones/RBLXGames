@@ -356,6 +356,7 @@ Content.Rebirth = {
 	Keeps = "Keeps: Rebirths, shop, goals, streak",
 	Done = "REBIRTH %d! All Cash x%s forever!", -- %d = rebirths, %s = multiplier
 	Next = "Next rebirth: $%s", -- %s = next cost
+	Locked = "Open the Elemental Altar first!", -- the card when Rebirth.busy is "locked" (no area5 yet)
 }
 
 -- Shop items (ids match the Shop config). Cash-priced; owned items survive Rebirth.
@@ -553,6 +554,7 @@ Content.Kit = {
 	Reasons = {
 		funds = "Not enough Cash yet!",
 		busy = "Finish your drop first!",
+		locked = "Open the Elemental Altar first!", -- Rebirth before pad area5 (Rebirth.busy -> "locked")
 	},
 	Prestige = {
 		Title = "Rebirth",
