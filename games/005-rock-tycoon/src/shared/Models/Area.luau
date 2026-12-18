@@ -16,9 +16,12 @@
 	        bodies, the ramp down from the plot (26 deg) and two terrace ramps, the north wall (with the cave
 	        tunnel opening at x -179..-165), the west wall, an ore cart, Landmark = a Wood crane 26 tall.
 	        Parts: ~35.
-	Area.cave(opts?): Model "Cave"   the Crystal Cave SHELL behind the quarry wall: tunnel floor, an enclosed
-	        chamber (x -206..-134, z -206..-142, floor y 226, roof y 258) and the rock mass around it; Landmark =
-	        3 violet Neon crystal clusters with a glow. Veins come in M2. Parts: ~22.
+	Area.cave(opts?): Model "Cave"   the Crystal Cave behind the quarry's T1 wall (tunnel x -135..-121): two chambers
+	        (x -168..-96; A z -206..-142, B z -270..-214; floor y 232, roof y 264) joined by a passage at x -136..-120,
+	        faceted walls, stalactites, glowing tufts, the rock mass round it; Landmark = violet Neon crystal
+	        clusters at the back of B. Parts: ~60.
+	Area.arch(area, name, opts?): Model "Arch"   the trailhead arch with the live "rocks left" sign (Sign.Gui Line1/2).
+	Area.magma(opts?), Area.core(opts?)   Models/AreaDeep (Magma Vent, Diamond Core).
 	opts: { anchored: boolean? }
 ]]
 
@@ -161,15 +164,15 @@ function Area.quarry(opts: Opts?): Model
 	Mk.ramp(m, "Ramp", Vector3.new(-126, 232, -80), Vector3.new(-90, G, -80), 12, C.CliffLight, M.Rock)
 	Mk.ramp(m, "Ramp", Vector3.new(-164, 226, -94), Vector3.new(-150, 232, -94), 12, C.CliffLight, M.Rock)
 	Mk.ramp(m, "Ramp", Vector3.new(-210, 220, -30), Vector3.new(-196, 226, -30), 12, C.CliffLight, M.Rock)
-	-- north wall (z -142..-112) with the cave tunnel opening at x -179..-165, and the west wall
-	Mk.block(m, "NorthWall", Vector3.new(63, 111, 30), CFrame.new(-210.5, 274.5, -127), C.Cliff, M.Rock)
-	Mk.block(m, "NorthWall", Vector3.new(75, 111, 30), CFrame.new(-127.5, 274.5, -127), C.Cliff, M.Rock)
-	Mk.block(m, "Lintel", Vector3.new(14, 86, 30), CFrame.new(-172, 287, -127), C.Cliff, M.Rock)
-	Mk.block(m, "TunnelFloor", Vector3.new(14, 226, 30), CFrame.new(-172, 113, -127), C.CliffLight, M.Rock)
+	-- north wall (z -142..-112) with the cave tunnel opening at x -135..-121 (floor y 232 = T1), and the west wall
+	Mk.block(m, "NorthWall", Vector3.new(107, 111, 30), CFrame.new(-188.5, 274.5, -127), C.Cliff, M.Rock)
+	Mk.block(m, "NorthWall", Vector3.new(31, 111, 30), CFrame.new(-105.5, 274.5, -127), C.Cliff, M.Rock)
+	Mk.block(m, "Lintel", Vector3.new(14, 66, 30), CFrame.new(-128, 297, -127), C.Cliff, M.Rock)
+	Mk.block(m, "TunnelFloor", Vector3.new(14, 232, 30), CFrame.new(-128, 116, -127), C.CliffLight, M.Rock)
 	Mk.block(m, "WestWall", Vector3.new(20, 330, 116), CFrame.new(-252, 165, -54), C.Cliff, M.Rock)
 	-- faceted wedges at the foot of the north wall
 	local rng = Random.new(23)
-	for _, x in { -100, -140, -200, -232 } do
+	for _, x in { -100, -154, -200, -232 } do
 		local y = if x > -150 then 232 elseif x > -196 then 226 else 220
 		Mk.ramp(m, "Facet", Vector3.new(x, y, -112 + rng:NextNumber(3, 5)), Vector3.new(x, y + rng:NextNumber(14, 26), -112), rng:NextNumber(10, 16), C.CliffDark, M.Rock, false)
 	end
@@ -198,37 +201,90 @@ end
 function Area.cave(opts: Opts?): Model
 	local m = Instance.new("Model")
 	m.Name = "Cave"
-	local floorY = 226
-	-- chamber floor, roof and the rock mass around it (x -262..-90, z -260..-142)
-	local floor = Mk.block(m, "Floor", Vector3.new(72, floorY, 64), CFrame.new(-170, floorY / 2, -174), Theme.Ores.Crystal.Rock, M.Rock)
-	Mk.block(m, "Roof", Vector3.new(72, 72, 64), CFrame.new(-170, 294, -174), C.CliffDark, M.Rock)
-	Mk.block(m, "MassWest", Vector3.new(56, 330, 64), CFrame.new(-234, 165, -174), C.Cliff, M.Rock)
-	Mk.block(m, "MassEast", Vector3.new(44, 330, 64), CFrame.new(-112, 165, -174), C.Cliff, M.Rock)
-	Mk.block(m, "MassNorth", Vector3.new(172, 330, 54), CFrame.new(-176, 165, -233), C.CliffDark, M.Rock)
-	-- faceted inner walls (dark, so the crystals glow)
+	local fy = 232
+	local rockC = Theme.Ores.Crystal.Rock
+	-- two chambers (A z -206..-142 Gold, B z -270..-214 Crystal) at x -168..-96 under one roof, joined by a passage
+	local floor = Mk.block(m, "Floor", Vector3.new(72, fy, 128), CFrame.new(-132, fy / 2, -206), rockC, M.Rock)
+	Mk.block(m, "Roof", Vector3.new(72, 66, 128), CFrame.new(-132, 297, -206), C.CliffDark, M.Rock)
+	Mk.block(m, "Divider", Vector3.new(32, 32, 8), CFrame.new(-152, fy + 16, -210), C.CliffDark, M.Rock)
+	Mk.block(m, "Divider", Vector3.new(24, 32, 8), CFrame.new(-108, fy + 16, -210), C.CliffDark, M.Rock)
+	-- the rock mass around it
+	Mk.block(m, "MassWest", Vector3.new(94, 330, 158), CFrame.new(-215, 165, -221), C.Cliff, M.Rock)
+	Mk.block(m, "MassEast", Vector3.new(48, 330, 120), CFrame.new(-72, 165, -202), C.Cliff, M.Rock)
+	Mk.block(m, "MassNorth", Vector3.new(152, 330, 30), CFrame.new(-186, 165, -285), C.CliffDark, M.Rock)
+	-- faceted inner walls: leaning wedges along both long walls (dark, so the ore glows)
 	local rng = Random.new(31)
-	for _, p in { Vector3.new(-200, floorY, -160), Vector3.new(-140, floorY, -185), Vector3.new(-198, floorY, -200), Vector3.new(-150, floorY, -150) } do
-		local s = rng:NextNumber(8, 12)
-		Mk.cwedge(m, "Rock", Vector3.new(s, s * 1.2, s), CFrame.new(p + Vector3.new(0, s * 0.6, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), C.CliffDark, M.Rock)
+	for k = 0, 7 do
+		local z = -150 - k * 16 + rng:NextNumber(-2, 2)
+		if math.abs(z + 210) > 6 then
+			for _, side in { -1, 1 } do
+				local x = -132 + side * 34
+				local h = rng:NextNumber(14, 26)
+				local w = Mk.wedge(m, "Facet", Vector3.new(14, h, 5), CFrame.new(x - side * 1.5, fy + h / 2, z) * CFrame.Angles(0, if side > 0 then -math.pi / 2 else math.pi / 2, rng:NextNumber(-0.15, 0.15)), if k % 2 == 0 then C.CliffDark else rockC, M.Rock)
+				w.CanCollide = false
+			end
+		end
 	end
-	-- landmark: violet crystal clusters at the back of the chamber
+	-- hanging stalactites (non-colliding) and glowing crystal tufts on the walls
+	local ore = Theme.Ores.Crystal
+	for _ = 1, 10 do
+		local x = rng:NextNumber(-160, -104)
+		local z = rng:NextNumber(-264, -148)
+		local h = rng:NextNumber(5, 10)
+		Mk.quiet(Mk.wedge(m, "Stalactite", Vector3.new(2.5, h, 2.5), CFrame.new(x, 264 - h / 2, z) * CFrame.Angles(math.pi, rng:NextNumber(0, 6), 0), C.CliffDark, M.Rock, false))
+	end
+	for k = 1, 6 do
+		local side = if k % 2 == 0 then 1 else -1
+		local z = -228 - (k - 1) * 7
+		local c = Mk.wedge(m, "Tuft", Vector3.new(1.6, 5, 1.6), CFrame.new(-132 + side * 35, fy + 6 + (k % 3) * 3, z) * CFrame.Angles(0, 0, side * 0.6), ore.Ore, M.Neon, false)
+		c.CastShadow = false
+	end
+	-- landmark: violet crystal clusters at the back of chamber B (seen down the tunnel and passage)
 	local lm = landmarkModel(m)
 	local at = Anchors.Areas.cave.landmark
-	local ore = Theme.Ores.Crystal
 	for k, off in { Vector3.new(0, 0, 0), Vector3.new(-12, 0, 4), Vector3.new(13, 0, 3) } do
 		local base = at + off
-		local tall = if k == 1 then 22 else 12
+		local tall = if k == 1 then 24 else 12
 		for j = 0, 2 do
 			local h = tall * (1 - j * 0.25)
-			local c = Mk.wedge(lm, "Crystal", Vector3.new(2.6, h, 2.6), CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, j * 2.1, (j - 1) * 0.25), ore.Ore, M.Neon)
+			local c = Mk.wedge(lm, "Crystal", Vector3.new(2.8, h, 2.8), CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, j * 2.1, (j - 1) * 0.25), ore.Ore, M.Neon)
 			c.CastShadow = false
 			if j == 0 then
-				local l = Mk.Util.light(c, ore.Ore, 18, 1.2)
+				local l = Mk.Util.light(c, ore.Ore, 22, 1.2)
 				l.Name = "Glow"
 			end
 		end
 	end
 	return finishWorld(m, floor, opts)
 end
+
+-- The trailhead arch: 2 Marble posts, a lintel with a Gold cap and an area-colour sign whose SurfaceGui "Gui"
+-- (Front face = the arch's look side, toward home) shows Line1 = the area name, Line2 = the live rocks-left count.
+-- Built at the origin facing -Z (local); World pivots it to Anchors.Areas[area].arch. Inner width 12, 11 tall. Parts: 6.
+function Area.arch(area: string, name: string, opts: Opts?): Model
+	local look = Theme.Areas[area] or Theme.Areas.Quarry
+	local m = Instance.new("Model")
+	m.Name = "Arch"
+	local first: BasePart? = nil
+	for _, s in { -1, 1 } do
+		local p = Mk.block(m, "Post", Vector3.new(1.6, 11, 1.6), CFrame.new(s * 7, 5.5, 0), C.Marble, M.Marble)
+		first = first or p
+		Mk.block(m, "Foot", Vector3.new(2.4, 1, 2.4), CFrame.new(s * 7, 0.5, 0), C.MarbleAlt, M.Marble)
+	end
+	Mk.block(m, "Lintel", Vector3.new(16.4, 1.4, 2), CFrame.new(0, 11.7, 0), C.Marble, M.Marble)
+	Mk.block(m, "Cap", Vector3.new(16.8, 0.4, 2.2), CFrame.new(0, 12.6, 0), C.Gold, M.Default)
+	local sign = Mk.block(m, "Sign", Vector3.new(11, 3.6, 0.4), CFrame.new(0, 9.2, -0.9), C.Board, M.Default)
+	Mk.surface(sign, Enum.NormalId.Front, { string.upper(name), "" }, { look.Accent, C.Text })
+	-- a thin area-colour strip under the sign
+	Mk.quiet(Mk.neon(m, "Strip", Vector3.new(11, 0.3, 0.2), CFrame.new(0, 7.25, -1.05), look.Accent))
+	m:SetAttribute("Area", area)
+	local primary = first :: BasePart
+	Mk.pivotAt(m, primary, CFrame.new())
+	return Mk.finish(m, primary, opts)
+end
+
+local Deep = require(script.Parent.AreaDeep)
+Area.magma = Deep.magma
+Area.core = Deep.core
 
 return Area

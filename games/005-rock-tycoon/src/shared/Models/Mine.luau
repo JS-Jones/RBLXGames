@@ -5,7 +5,8 @@
 	Mine.vein(tier, opts?): Model "Vein"   one chunky faceted boulder in the vein body colour with ore nuggets.
 	        tier = "stone" | "iron" | "gold" | "crystal" | "magma" | "diamond" (case-insensitive).
 	        opts: { size: "small" | "medium" | "big"?, seed: number?, rocks: number?, anchored: boolean? }
-	        small 6 x 5 x 6 (5 parts), medium 7 x 6 x 7 (7 parts), big 9 x 7 x 9 (12 parts).
+	        small 6 x 5 x 6 (6 parts), medium 7 x 6 x 7 (6 parts), big 9 x 7 x 9 (9 parts; Gold and up +1 Neon cap).
+	        Nuggets face local -Z (World pivots the vein to look at its trail).
 	        PrimaryPart "Core" (Block). Body pieces "Body", nuggets "Nugget". Glow (PointLight / Sparkles / embers)
 	        from Theme.Ores. BillboardGui "Label" on Core (MaxDistance 70): TextLabels "Tier" ("IRON") and "Rocks"
 	        ("24 ROCKS"). Attributes Tier, Rocks, Max, Radius. Pivot = the centre of its base (y 0).
@@ -31,9 +32,9 @@ local Mine = {}
 local ROCKS_FMT = string.split(Content.Signs.Vein, "\n")[2] or "%d ROCKS"
 
 local SIZES = {
-	small = { w = 6, h = 5, d = 6, nuggets = 1, extra = 0 },
-	medium = { w = 7, h = 6, d = 7, nuggets = 3, extra = 0 },
-	big = { w = 9, h = 7, d = 9, nuggets = 5, extra = 2 },
+	small = { w = 6, h = 5, d = 6, nuggets = 2, extra = 0 },
+	medium = { w = 7, h = 6, d = 7, nuggets = 2, extra = 0 },
+	big = { w = 9, h = 7, d = 9, nuggets = 3, extra = 2 },
 }
 
 local function cap(s: string): string
@@ -62,7 +63,7 @@ function Mine.vein(tier: string?, opts: Opts?): Model
 	local w, h, d = sz.w, sz.h, sz.d
 	local m = Instance.new("Model")
 	m.Name = "Vein"
-	local spin = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local spin = CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
 	local base = CFrame.new()
 	local core = Mk.block(m, "Core", Vector3.new(w * 0.62, h * 0.55, d * 0.62), spin * CFrame.new(0, h * 0.275, 0), ore.Rock, M.Rock)
 	-- faceted body: two wedges leaning in from front and back, a corner wedge cap
@@ -73,19 +74,25 @@ function Mine.vein(tier: string?, opts: Opts?): Model
 		Mk.cwedge(m, "Body", Vector3.new(w * 0.45, h * 0.5, d * 0.45), spin * CFrame.new(-w * 0.3, h * 0.3, d * 0.25) * CFrame.Angles(0, 2.2, 0), ore.Rock, M.Rock)
 		Mk.cwedge(m, "Body", Vector3.new(w * 0.4, h * 0.4, d * 0.4), spin * CFrame.new(w * 0.3, h * 0.25, -d * 0.3) * CFrame.Angles(0, -0.8, 0), C.CliffDark, M.Rock)
 	end
-	-- ore nuggets poking out of the faces (rotated cubes)
+	-- fewer, bigger ore nuggets (>= 1.6) on the FRONT faces (local -Z: World turns the vein to face its trail),
+	-- so at least a quarter of the face you walk up to shows the ore colour
 	local glowPart: BasePart? = nil
 	for i = 1, sz.nuggets do
-		local a = (i / sz.nuggets) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-		local r = w * 0.42
-		local y = h * rng:NextNumber(0.35, 0.75)
-		local s = rng:NextNumber(1.2, 1.7)
-		local n = Mk.block(m, "Nugget", Vector3.new(s, s, s), spin * CFrame.new(math.cos(a) * r, y, math.sin(a) * r) * CFrame.Angles(0.6, a, 0.7), ore.Ore, ore.OreMaterial)
+		local a = -math.pi / 2 + (i - (sz.nuggets + 1) / 2) * 0.95 + rng:NextNumber(-0.2, 0.2)
+		local r = w * 0.4
+		local y = h * rng:NextNumber(0.35, 0.6)
+		local sN = rng:NextNumber(1.7, 2.3) * (if sz.extra > 0 then 1.15 else 1)
+		local n = Mk.block(m, "Nugget", Vector3.new(sN, sN, sN), CFrame.new(math.cos(a) * r, y, math.sin(a) * r) * CFrame.Angles(0.6, a, 0.7), ore.Ore, ore.OreMaterial)
 		n.Reflectance = ore.Reflectance or 0
 		if ore.Neon then
 			n.CastShadow = false
 		end
 		glowPart = glowPart or n
+	end
+	-- Gold and up: a Neon ore cap on the crown
+	if ore.Light then
+		local crown = Mk.cwedge(m, "Nugget", Vector3.new(w * 0.3, h * 0.25, d * 0.3), CFrame.new(w * 0.12, h * 0.95, -d * 0.05) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), ore.Ore, M.Neon)
+		crown.CastShadow = false
 	end
 	local g = glowPart :: BasePart
 	if ore.Light then

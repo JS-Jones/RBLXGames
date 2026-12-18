@@ -10,12 +10,17 @@
 	        takes that slot), layout.Kickers = { { id, ax, ay, bx, by, r } } (positions refreshed from it). A slot whose element changed is rebuilt in place;
 	        rows <= `rows` are shown, the rest hidden (Transparency 1; parts stay, one per slot).
 	BoardWorld.setBins(board, n, values, boost)   rebuilds Board.Bins and Board.BinLabels
+	BoardWorld.setSockets(board, rows)   Board.Sockets: 10-11 ghost rings + a "ROW n $X" tag on row rows+1 (hidden at 16)
 ]]
 
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
+local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
+local ROW_TAG: string = Content.Signs.RowTag or "ROW %d  %s" -- %d = row, %s = price
+local Cfg = require(script.Parent.Cfg)
 
 local BoardWorld = {}
 
@@ -101,6 +106,15 @@ function BoardWorld.build(root: Instance): Model
 		buildPeg(pegs, slot)
 	end
 	buildKickers(board, defaultKickers())
+	-- ghost sockets for the next unbought row (flush rings, non-colliding, never peg-shaped) + a "ROW n $X" tag
+	local sockets = board:FindFirstChild("Sockets") :: Model
+	for i = 1, 11 do
+		local p = Models.Board.socket(sockets, i)
+		if i == 1 then
+			local bb = Models.Mk.board(p, "Tag", Vector3.new(-8, 0, 0), Vector2.new(10, 2.4), 160)
+			Models.Mk.text(bb, "Text", "", Theme.Colors.Gold, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
+		end
+	end
 	board.Parent = root
 	BoardWorld.setBoard(board, nil, 3)
 	BoardWorld.setBins(board, 3, { 1, 2, 1 }, 1)
@@ -163,6 +177,38 @@ function BoardWorld.setBoard(board: Model, layout: any, rows: number)
 		end
 	end
 	board:SetAttribute("Rows", rows)
+	BoardWorld.setSockets(board, rows)
+end
+
+function BoardWorld.setSockets(board: Model, rows: number)
+	local sockets = board:FindFirstChild("Sockets")
+	if not sockets then
+		return
+	end
+	local k = rows + 1
+	local visible = k <= Anchors.Board.Rows
+	local odd = k % 2 == 1
+	local n = if odd then 11 else 10
+	local y = Anchors.rowY(math.min(k, Anchors.Board.Rows))
+	for i = 1, 11 do
+		local p = sockets:FindFirstChild("Socket_" .. i)
+		if p and p:IsA("BasePart") then
+			local on = visible and i <= n
+			local x = if odd then -50 + (i - 1) * 10 else -45 + (i - 1) * 10
+			p.CFrame = CFrame.new(x, if on then y else -40, Anchors.Board.Panel + 0.1) * CFrame.Angles(0, math.pi / 2, 0)
+			p.Transparency = if on then 0.55 else 1
+			local tag = p:FindFirstChild("Tag")
+			if tag and tag:IsA("BillboardGui") then
+				tag.Enabled = on
+				local label = tag:FindFirstChild("Text")
+				local price = Cfg.padPrice("row" .. k)
+				if label and label:IsA("TextLabel") then
+					label.Text = string.format(ROW_TAG, k, if price then Models.Mk.money(price) else "")
+				end
+			end
+		end
+	end
+	sockets:SetAttribute("Row", if visible then k else 0)
 end
 
 function BoardWorld.setBins(board: Model, n: number, values: { number }, boost: number?)

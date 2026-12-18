@@ -4,7 +4,8 @@
 
 	Plot.build(opts?): Model "Plot"   WORLD-SCALE, built in place (pivot = the world origin): the Slate cliff body
 	        under the core plot (x -90..90, z -200..0, y 0..249), a Marble / MarbleAlt tile floor (top y 250,
-	        6 x 5 tiles) and a 1-stud Gold inlay frame. Parts: 35.
+	        6 x 5 tiles), a 1-stud Gold inlay frame and inlay paths (spawn -> platform -> ledge, furnace -> platform),
+	        a low Marble back wall with a Gold cap, 4 corner planters with pines and 8 lamp posts. Parts: ~95.
 	Plot.railing(a, b, opts?): Model "Railing"   Metal posts every 8 studs (Cylinders d 0.8, 3.5 tall) and two
 	        Steel rails from floor point a to floor point b. Pivot = a. Solid (it is an edge guard).
 	Plot.spawn(opts?): Model "SpawnPad"   PrimaryPart = SpawnLocation "Spawn" (Marble Cylinder d 10, 1 tall,
@@ -42,6 +43,33 @@ function Plot.build(opts: Opts?): Model
 	inlay(Vector3.new(180, 0.7, 1), Vector3.new(0, 249.75, -141.5))
 	inlay(Vector3.new(1, 0.7, 140), Vector3.new(-89.5, 249.75, -71))
 	inlay(Vector3.new(1, 0.7, 140), Vector3.new(89.5, 249.75, -71))
+	-- Gold inlay paths: spawn -> platform -> ledge, and furnace -> platform along the belt (the carry path)
+	inlay(Vector3.new(1, 0.7, 9), Vector3.new(0, 249.75, -52.5))
+	inlay(Vector3.new(1, 0.7, 31), Vector3.new(0, 249.75, -16.5))
+	inlay(Vector3.new(1, 0.7, 34), Vector3.new(56, 249.75, -63))
+	inlay(Vector3.new(48, 0.7, 1), Vector3.new(32.5, 249.75, -46))
+	-- a low Marble wall with a Gold cap along the back edge (gap for the Magma trail at x -48..-32)
+	for _, seg in { { -88, -48 }, { -32, 88 } } do
+		local sw = seg[2] - seg[1]
+		local cx = (seg[1] + seg[2]) / 2
+		Mk.block(m, "BackWall", Vector3.new(sw, 1.6, 1.2), CFrame.new(cx, 250.8, -140.8), C.Marble, M.Marble)
+		Mk.block(m, "BackCap", Vector3.new(sw, 0.3, 1.5), CFrame.new(cx, 251.75, -140.8), C.Gold, M.Default)
+	end
+	-- Marble planters with a pine at the plot corners
+	local Scenery = require(script.Parent.Scenery)
+	for i, at in { Vector3.new(-83, 250, -134), Vector3.new(83, 250, -134), Vector3.new(-83, 250, -8), Vector3.new(83, 250, -8) } do
+		Mk.block(m, "Planter", Vector3.new(6, 2, 6), CFrame.new(at + Vector3.new(0, 1, 0)), C.Marble, M.Marble)
+		Mk.block(m, "Soil", Vector3.new(5, 0.3, 5), CFrame.new(at + Vector3.new(0, 2.05, 0)), C.GrassDark or C.Wood, M.Default, false)
+		local tree = Scenery.pine(70 + i, { anchored = true, scale = 0.8 })
+		tree:PivotTo(CFrame.new(at + Vector3.new(0, 2.1, 0)))
+		tree.Parent = m
+	end
+	-- lamp posts (Metal post + Gold Neon cap) along the paths
+	for _, at in { Vector3.new(-6, 250, -54), Vector3.new(6, 250, -54), Vector3.new(-6, 250, -22), Vector3.new(6, 250, -22), Vector3.new(56, 250, -67), Vector3.new(56, 250, -57), Vector3.new(40, 250, -48), Vector3.new(24, 250, -48) } do
+		Mk.Util.cylinder(m, { Name = "LampPost", Height = 7, Diameter = 0.6, CFrame = CFrame.new(at + Vector3.new(0, 3.5, 0)), Color = C.Steel, Material = M.Metal }, true)
+		local cap = Mk.neon(m, "LampCap", Vector3.new(1.2, 0.9, 1.2), CFrame.new(at + Vector3.new(0, 7.4, 0)), C.Gold)
+		Mk.quiet(cap)
+	end
 	Mk.pivotAt(m, body, CFrame.new())
 	return Mk.finish(m, body, opts)
 end

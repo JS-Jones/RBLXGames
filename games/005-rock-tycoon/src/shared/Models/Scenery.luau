@@ -6,10 +6,12 @@
 	Scenery.pine(seed, opts?): Model "Pine"   Cylinder trunk + two stacked wedge-pair crowns (Pine tones), ~6 x 14.
 	        Base at y 0. Parts: 5.
 	Scenery.build(seed?, opts?): Model "Scenery"   WORLD-SCALE (pivot = world origin):
-	        the valley floor (Grass, top y -1) and River, seeded pine scatter (never in front of the board),
-	        distant Haze hills, the north mountain wall behind the plot and the Edge (vertical, unclimbable, y 249..330),
-	        the east wall, flank masses east and west, snow-capped peaks, rock facets on the cliff face, and
-	        boulders at the cliff foot. Walls are solid; everything out of reach is non-colliding. Parts: ~400.
+	        the valley floor (Grass, top y -1) with dark patches, a 5-segment River with banks and a plank bridge,
+	        pine groves (never in front of the board), 2 layers of Haze ridges, the mountain masses round the north
+	        areas (NW, N, NE of the pit), the Edge's east wall, flank masses east and west, snow-capped pyramid peaks
+	        in 3 depth layers (the far one Haze), cliff faces with Cliff / Strata colour bands, strata ledges every
+	        ~40 studs, rotated facets and small pines; boulders at the cliff foot. Walls are solid; everything out
+	        of reach is non-colliding. Parts: ~650.
 	opts: { anchored: boolean?, scale: number? }
 ]]
 
@@ -43,61 +45,138 @@ function Scenery.pine(seed: number, opts: Opts?): Model
 	return Mk.finish(m, trunk, opts)
 end
 
--- a faceted peak: two wedge ridges crossed, plus a snow cap of the same shape
-local function peak(m: Instance, pos: Vector3, w: number, h: number, rng: Random)
+-- a faceted peak: two crossed wedge pairs (a 4-sided pyramid) with a Snow cap over its top 15%
+local function peak(m: Instance, pos: Vector3, w: number, h: number, rng: Random, tone: Color3?, snow: boolean)
 	local rot = CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
-	local tone = S.Rock[rng:NextInteger(1, #S.Rock)]
-	for _, side in { -1, 1 } do
-		local p = Mk.wedge(m, "Peak", Vector3.new(w, h, w / 2), CFrame.new(pos + Vector3.new(0, h / 2, 0)) * rot * CFrame.new(0, 0, side * w / 4) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0), tone, M.Rock, false)
+	local c = tone or S.Rock[rng:NextInteger(1, #S.Rock)]
+	for k = 0, 3 do
+		local turn = rot * CFrame.Angles(0, k * math.pi / 2, 0)
+		local p = Mk.wedge(m, "Peak", Vector3.new(w, h, w / 2), CFrame.new(pos + Vector3.new(0, h / 2, 0)) * turn * CFrame.new(0, 0, w / 4) * CFrame.Angles(0, math.pi, 0), c, M.Rock, false)
 		p.CanCollide = false
+		if snow then
+			local cw, ch = w * 0.15, h * 0.15
+			local sp = Mk.wedge(m, "Snow", Vector3.new(cw * 1.08, ch * 1.02, cw / 2 * 1.08), CFrame.new(pos + Vector3.new(0, h - ch / 2 + 0.05, 0)) * turn * CFrame.new(0, 0, cw / 4) * CFrame.Angles(0, math.pi, 0), S.Snow, M.Default, false)
+			sp.CanCollide = false
+		end
 	end
-	local cw, ch = w * 0.3, h * 0.3
-	for _, side in { -1, 1 } do
-		local p = Mk.wedge(m, "Snow", Vector3.new(cw, ch, cw / 2), CFrame.new(pos + Vector3.new(0, h - ch / 2, 0)) * rot * CFrame.new(0, 0, side * cw / 4) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0), S.Snow, M.Default, false)
-		p.CanCollide = false
+end
+
+-- a cliff face at z = face (x0..x1, y0..y1): Cliff / Strata colour bands (thin plates), a protruding strata ledge
+-- every ~40 studs (CliffDark underside + CliffLight top wedge), rotated facets, and small pines on some ledges.
+local function face(m: Instance, x0: number, x1: number, y0: number, y1: number, fz: number, rng: Random, pines: number)
+	local w = x1 - x0
+	local cx = (x0 + x1) / 2
+	local bands = 3
+	local bh = (y1 - y0) / bands
+	for b = 0, bands - 1 do
+		local col = if b % 2 == 0 then C.Cliff else C.Strata
+		Mk.block(m, "Band", Vector3.new(w, bh, 0.6), CFrame.new(cx, y0 + bh * (b + 0.5), fz + 0.3), col, M.Rock, false).CanCollide = false
 	end
+	local ledges = {}
+	local y = y0 + 36 + rng:NextNumber(-4, 4)
+	while y < y1 - 14 do
+		local deep = 2
+		Mk.quiet(Mk.block(m, "Strata", Vector3.new(w, 3, deep), CFrame.new(cx, y, fz + 0.6 + deep / 2), C.CliffDark, M.Rock, false))
+		Mk.quiet(Mk.wedge(m, "StrataTop", Vector3.new(w, 1.5, deep), CFrame.new(cx, y + 2.25, fz + 0.6 + deep / 2) * CFrame.Angles(0, math.pi, 0), C.CliffLight, M.Rock, false))
+		table.insert(ledges, y + 3)
+		y += 40 + rng:NextNumber(-5, 5)
+	end
+	-- rotated facets (5-20 deg off-axis) so no plain face is bigger than ~40 x 40
+	local n = math.max(1, math.floor(w / 28))
+	for k = 1, n do
+		local fx = x0 + w * (k - 0.5) / n + rng:NextNumber(-5, 5)
+		local fy = rng:NextNumber(y0 + 15, y1 - 20)
+		local fw, fh = rng:NextNumber(12, 22), rng:NextNumber(16, 34)
+		local f = Mk.wedge(m, "Facet", Vector3.new(fw, fh, rng:NextNumber(3, 6)), CFrame.new(fx, fy, fz + 2) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), math.pi + math.rad(rng:NextNumber(-20, 20)), math.rad(rng:NextNumber(-15, 15))), S.Rock[rng:NextInteger(1, 3)], M.Rock, false)
+		Mk.quiet(f)
+	end
+	-- pines in clumps of 2-3 on the ledges
+	local placed = 0
+	while placed < pines and #ledges > 0 do
+		local ly = ledges[rng:NextInteger(1, #ledges)]
+		local px = rng:NextNumber(x0 + 6, x1 - 6)
+		for _ = 1, rng:NextInteger(2, 3) do
+			if placed >= pines then
+				break
+			end
+			placed += 1
+			local tree = Scenery.pine(rng:NextInteger(1, 1e6), { anchored = true, scale = 0.55 })
+			tree:PivotTo(CFrame.new(px + rng:NextNumber(-4, 4), ly, fz + 1.6))
+			tree.Parent = m
+			px += rng:NextNumber(3, 5)
+		end
+	end
+end
+
+local function box(m: Instance, name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: Color3)
+	return Mk.block(m, name, Vector3.new(x1 - x0, y1 - y0, math.abs(z1 - z0)), CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color, M.Rock)
 end
 
 function Scenery.build(seed: number?, opts: Opts?): Model
 	local rng = Random.new(seed or 5)
 	local m = Instance.new("Model")
 	m.Name = "Scenery"
-	-- valley floor and river
+	-- valley floor, dark grass patches
 	local floor = Mk.block(m, "Valley", Vector3.new(1800, 4, 900), CFrame.new(0, -3, 450), S.Grass[1], M.Default)
 	Mk.block(m, "ValleyDark", Vector3.new(1800, 4, 700), CFrame.new(0, -3.05, 1250), S.Grass[2], M.Default, false)
-	Mk.block(m, "River", Vector3.new(1800, 0.4, 26), CFrame.new(0, -0.9, 260), S.River, M.Default, false)
-	-- the north mountain wall behind the plot and the Edge (gaps for later areas are cut in M2)
-	Mk.block(m, "NorthWall", Vector3.new(286, 81, 58), CFrame.new(53, 289.5, -171), C.Cliff, M.Rock)
-	Mk.block(m, "NorthMass", Vector3.new(286, 330, 140), CFrame.new(53, 165, -270), C.CliffDark, M.Rock)
+	for _, p in { { -260, 120, 140, 70 }, { 230, 150, 160, 90 }, { -120, 420, 220, 110 }, { 330, 470, 180, 120 } } do
+		Mk.quiet(Mk.block(m, "Patch", Vector3.new(p[3], 0.2, p[4]), CFrame.new(p[1], -0.95, p[2]) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), S.Grass[2], M.Default, false))
+	end
+	-- the river: 5 angled segments with CliffLight banks, and a Wood plank bridge
+	local riverPts = { Vector3.new(-900, -0.9, 300), Vector3.new(-420, -0.9, 250), Vector3.new(-150, -0.9, 290), Vector3.new(120, -0.9, 240), Vector3.new(420, -0.9, 285), Vector3.new(900, -0.9, 250) }
+	for i = 2, #riverPts do
+		local a, b = riverPts[i - 1], riverPts[i]
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude + 26
+		local look = CFrame.lookAt(mid, b)
+		Mk.quiet(Mk.block(m, "River", Vector3.new(26, 0.4, len), look, S.River, M.Default, false))
+		for _, s in { -1, 1 } do
+			Mk.quiet(Mk.wedge(m, "Bank", Vector3.new(len - 10, 1.2, 4), look * CFrame.new(s * 15, -0.1, 0) * CFrame.Angles(0, s * math.pi / 2, 0), C.CliffLight, M.Rock, false))
+		end
+	end
+	do
+		local at = Vector3.new(-280, 0, 270)
+		local dir = CFrame.lookAt(at, Vector3.new(-280, 0, 0)) * CFrame.Angles(0, math.rad(8), 0)
+		Mk.quiet(Mk.block(m, "Bridge", Vector3.new(8, 0.8, 40), dir * CFrame.new(0, 0.6, 0), S.Trunk, M.Default, false))
+		for _, s in { -1, 1 } do
+			Mk.quiet(Mk.block(m, "BridgeRail", Vector3.new(0.5, 0.5, 40), dir * CFrame.new(s * 3.8, 2.6, 0), S.Trunk, M.Default, false))
+			for _, z in { -18, 18 } do
+				Mk.quiet(Mk.block(m, "BridgePost", Vector3.new(0.7, 2.6, 0.7), dir * CFrame.new(s * 3.8, 1.5, z), S.Trunk, M.Default, false))
+			end
+		end
+	end
+	-- the mountain round the north areas (the areas carve their own canyons, pits and caves)
+	box(m, "Mass", -262, -110, 0, 320, -430, -300, C.CliffDark)
+	box(m, "Mass", -110, 215, 0, 318, -470, -430, C.Cliff)
+	box(m, "Mass", 85, 215, 0, 300, -430, -372, C.Cliff)
 	Mk.block(m, "EastWall", Vector3.new(24, 51, 146), CFrame.new(184, 274.5, -69), C.Cliff, M.Rock)
 	-- flank masses that close the view east and west, from the valley up
-	Mk.block(m, "EastFlank", Vector3.new(140, 300, 420), CFrame.new(266, 150, -190), C.Cliff, M.Rock)
-	Mk.block(m, "WestFlank", Vector3.new(140, 330, 420), CFrame.new(-332, 165, -190), C.Cliff, M.Rock)
-	-- faceted wedges on the wall faces (rock read)
-	for i = 0, 6 do
-		local x = -80 + i * 40 + rng:NextNumber(-6, 6)
-		local hh = rng:NextNumber(30, 60)
-		Mk.ramp(m, "Facet", Vector3.new(x, 249, -142 + rng:NextNumber(3, 5)), Vector3.new(x, 249 + hh, -142), rng:NextNumber(18, 30), S.Rock[rng:NextInteger(1, 3)], M.Rock, false)
-	end
-	-- peaks: a ridge behind the wall and the flanks
+	Mk.block(m, "EastFlank", Vector3.new(140, 300, 490), CFrame.new(266, 150, -225), C.Cliff, M.Rock)
+	Mk.block(m, "WestFlank", Vector3.new(140, 330, 490), CFrame.new(-332, 165, -225), C.Cliff, M.Rock)
+	-- the cliff faces: colour bands, strata ledges, facets and pines (never on the board x -81..81)
+	face(m, 82, 172, 0, 249, 0, rng, 10)
+	face(m, -150, -84, 0, 231, 0, rng, 5)
+	face(m, -196, -150, 0, 225, 0, rng, 4)
+	face(m, -242, -196, 0, 219, 0, rng, 4)
+	face(m, 196, 336, 0, 299, 20, rng, 5)
+	face(m, -402, -262, 0, 329, 20, rng, 0)
+	-- peaks in 3 depth layers: a near ridge, a mid ridge, and a far ridge tinted Haze (no snow)
 	for i = 0, 9 do
-		local x = -300 + i * 62 + rng:NextNumber(-12, 12)
-		peak(m, Vector3.new(x, 320, -230 - rng:NextNumber(0, 60)), rng:NextNumber(80, 120), rng:NextNumber(70, 120), rng)
+		local x = -320 + i * 66 + rng:NextNumber(-12, 12)
+		peak(m, Vector3.new(x, 300, -490 - rng:NextNumber(0, 40)), rng:NextNumber(90, 130), rng:NextNumber(80, 130), rng, nil, true)
+	end
+	for i = 0, 6 do
+		local x = -420 + i * 140 + rng:NextNumber(-20, 20)
+		peak(m, Vector3.new(x, 280, -640 - rng:NextNumber(0, 60)), rng:NextNumber(150, 200), rng:NextNumber(150, 210), rng, S.Rock[2], true)
+	end
+	for i = 0, 5 do
+		local x = -600 + i * 240 + rng:NextNumber(-30, 30)
+		peak(m, Vector3.new(x, 200, -900 - rng:NextNumber(0, 80)), rng:NextNumber(260, 340), rng:NextNumber(220, 320), rng, S.Hills[2], false)
 	end
 	for _, x in { 270, -335 } do
 		for j = 0, 1 do
-			peak(m, Vector3.new(x + rng:NextNumber(-20, 20), 295, -60 - j * 130), rng:NextNumber(90, 120), rng:NextNumber(60, 90), rng)
+			peak(m, Vector3.new(x + rng:NextNumber(-20, 20), 295, -60 - j * 130), rng:NextNumber(90, 120), rng:NextNumber(60, 90), rng, nil, true)
 		end
-	end
-	-- cliff-face facets on the plot, Edge and quarry bodies (never on the board x -80..80)
-	for i = 1, 26 do
-		local x = if i % 2 == 0 then rng:NextNumber(84, 170) else rng:NextNumber(-240, -84)
-		local y = rng:NextNumber(15, 200)
-		local w = rng:NextNumber(10, 24)
-		local h = rng:NextNumber(14, 40)
-		local d = rng:NextNumber(3, 7)
-		local f = Mk.wedge(m, "Facet", Vector3.new(w, h, d), CFrame.new(x, y, d / 2) * CFrame.Angles(0, math.pi, 0), S.Rock[rng:NextInteger(1, 3)], M.Rock, false)
-		f.CanCollide = false
 	end
 	-- boulders at the cliff foot
 	for i = 1, 14 do
@@ -106,29 +185,27 @@ function Scenery.build(seed: number?, opts: Opts?): Model
 		local b = Mk.cwedge(m, "Boulder", Vector3.new(s, s * 0.7, s), CFrame.new(x, s * 0.35 - 1, rng:NextNumber(4, 30)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), S.Rock[rng:NextInteger(1, 3)], M.Rock, false)
 		b.CanCollide = false
 	end
-	-- distant haze hills (south)
-	for i = 0, 7 do
-		local w, h, d = rng:NextNumber(220, 360), rng:NextNumber(60, 140), rng:NextNumber(120, 200)
-		local pos = Vector3.new(-800 + i * 230 + rng:NextNumber(-40, 40), -1, rng:NextNumber(780, 900))
-		for _, side in { -1, 1 } do
-			local hpart = Mk.wedge(m, "Hill", Vector3.new(w, h, d / 2), CFrame.new(pos + Vector3.new(0, h / 2, side * d / 4)) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0), S.Hills[(i % 2) + 1], M.Default, false)
-			hpart.CanCollide = false
+	-- distant haze ridges (south), 2 layers of wedge pairs
+	for layer = 0, 1 do
+		for i = 0, 6 do
+			local w, h, d = rng:NextNumber(240, 380), rng:NextNumber(70, 150) * (1 + layer * 0.5), rng:NextNumber(120, 200)
+			local pos = Vector3.new(-820 + i * 270 + layer * 130 + rng:NextNumber(-40, 40), -1, 760 + layer * 300 + rng:NextNumber(0, 80))
+			for _, side in { -1, 1 } do
+				local hpart = Mk.wedge(m, "Hill", Vector3.new(w, h, d / 2), CFrame.new(pos + Vector3.new(0, h / 2, side * d / 4)) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0), S.Hills[layer + 1], M.Default, false)
+				hpart.CanCollide = false
+			end
 		end
 	end
-	-- pines: valley scatter, clear of the board's camera corridor (|x| < 120, z < 170) and the river
-	local placed = 0
-	local tries = 0
-	while placed < 46 and tries < 400 do
-		tries += 1
-		local x = rng:NextNumber(-520, 520)
-		local z = rng:NextNumber(20, 640)
-		local clearBoard = math.abs(x) < 120 and z < 170
-		local inRiver = math.abs(z - 260) < 20
-		if not clearBoard and not inRiver then
-			placed += 1
-			local tree = Scenery.pine(rng:NextInteger(1, 1e6), { anchored = true, scale = rng:NextNumber(1.4, 2.4) })
-			tree:PivotTo(CFrame.new(x, -1, z))
-			tree.Parent = m
+	-- pines: groves of 5-8 along the cliff foot and the river, clear of the board's camera corridor (|x| < 120, z < 170)
+	local groves = { { -170, 40 }, { 180, 45 }, { -330, 80 }, { 330, 70 }, { -60, 330 }, { 220, 330 }, { -480, 230 }, { 520, 220 }, { -230, 400 }, { 60, 470 } }
+	for _, g in groves do
+		for _ = 1, rng:NextInteger(5, 7) do
+			local x, z = g[1] + rng:NextNumber(-28, 28), g[2] + rng:NextNumber(-22, 22)
+			if not (math.abs(x) < 120 and z < 170) and math.abs(z - 270) > 30 then
+				local tree = Scenery.pine(rng:NextInteger(1, 1e6), { anchored = true, scale = rng:NextNumber(1.4, 2.4) })
+				tree:PivotTo(CFrame.new(x, -1, z))
+				tree.Parent = m
+			end
 		end
 	end
 	Mk.pivotAt(m, floor, CFrame.new())

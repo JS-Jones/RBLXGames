@@ -10,6 +10,9 @@
 	Bins.labels(n, values, boost, opts?): Model "BinLabels"
 	        Value_<i>: a tilted value strip on the Marble plinth in front of bin i, SurfaceGui "Gui" (TextLabel
 	        "Value"), facing the fall camera. Parts: n.
+	Bins.jackpot(value?, opts?): Model "Jackpot"   the 002 cup look for the x100 centre bin (Gold cheeks + lip, white
+	        Neon rim with a light, a "JACKPOT x100" billboard; non-colliding). Pivot = the bin's base centre on the
+	        bin row's x axis (z 0). Bins.build adds it to the centre bin at 15 bins (or a centre >= 100). Parts: 4.
 	Bins.text(value): string     "x2", "x3.75" (Content.Signs.Bin)
 	Bins.x(i, n): (number, number)   centre x and width of bin i of n
 	opts: { anchored: boolean? }
@@ -72,6 +75,14 @@ function Bins.build(n: number, values: { number }, boost: number?, opts: Opts?):
 		first = first or slab
 	end
 	local w = (B.Right - B.Left) / n
+	-- the x100 centre (15 bins, or any centre worth >= 100) wears the Jackpot cup look
+	local c = math.floor((n + 1) / 2)
+	if n % 2 == 1 and (n >= 15 or (values[c] or 1) >= 100) then
+		local cup = Bins.jackpot((values[c] or 1) * k, { anchored = true, width = w })
+		local cx = Bins.x(c, n)
+		cup:PivotTo(CFrame.new(cx, 0, 0))
+		cup.Parent = m
+	end
 	for j = 1, n - 1 do
 		local x = B.Left + w * j
 		local d = Mk.neon(m, "Divider_" .. j, Vector3.new(0.6, BL.DividerHeight, B.Pane - B.Panel), CFrame.new(x, BL.DividerHeight / 2, (B.Panel + B.Pane) / 2), C.Marble)
@@ -80,6 +91,34 @@ function Bins.build(n: number, values: { number }, boost: number?, opts: Opts?):
 	local primary = first :: BasePart
 	Mk.pivotAt(m, primary, CFrame.new())
 	return Mk.finish(m, primary, opts)
+end
+
+function Bins.jackpot(value: number?, opts: { anchored: boolean?, width: number? }?): Model
+	local o = opts or {}
+	local J = Theme.Jackpot
+	local w = o.width or 8
+	local m = Instance.new("Model")
+	m.Name = "Jackpot"
+	-- a Gold cup across the ball slot: two side cheeks, a front lip (all non-colliding: the sim owns the balls)
+	local first: BasePart? = nil
+	for _, s in { -1, 1 } do
+		local p = Mk.block(m, "Cheek", Vector3.new(0.8, B.BinTop + 1, B.Pane - B.Panel + 1), CFrame.new(s * (w / 2 - 0.4), (B.BinTop + 1) / 2, (B.Panel + B.Pane) / 2), J.Body, M.Default)
+		Mk.quiet(p)
+		first = first or p
+	end
+	Mk.quiet(Mk.block(m, "Lip", Vector3.new(w, 3, 0.8), CFrame.new(0, 1.5, B.Pane + 0.4), J.Body, M.Default))
+	local rim = Mk.neon(m, "Rim", Vector3.new(w + 0.4, 0.4, 0.9), CFrame.new(0, 3.2, B.Pane + 0.4), J.Rim)
+	Mk.quiet(rim)
+	local l = Mk.Util.light(rim, J.Light, J.LightRange, 1.6)
+	l.Name = "Glow"
+	local bb = Mk.board(rim, "Label", Vector3.new(0, B.BinTop + 3, 0), Vector2.new(9, 3.6), 260)
+	local lines = string.split(string.format(Content.Signs.Jackpot, string.sub(Bins.text(value or 100), 2)), "\n")
+	Mk.text(bb, "Title", lines[1] or "JACKPOT", J.Body, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.5))
+	Mk.text(bb, "Value", lines[2] or "", J.Rim, UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.5))
+	m:SetAttribute("Value", value or 100)
+	local primary = first :: BasePart
+	Mk.pivotAt(m, primary, CFrame.new())
+	return Mk.finish(m, primary, o)
 end
 
 function Bins.labels(n: number, values: { number }, boost: number?, opts: Opts?): Model

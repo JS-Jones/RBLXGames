@@ -7,8 +7,11 @@
 	Board.build(opts?): Model "Board"   WORLD-SCALE, built in place (pivot = world origin). Children:
 	        Panel (dark back panel, x -60..60, z 0..5.5, y 0..250), Frame (Model: Left, Right, Top, Bottom; Gold),
 	        FrontPane (invisible collider z 12.5..13.5), SlotLid (invisible collider over the ball slot at deck
-	        height, so nobody falls between the panel and the pane), Buttresses (faceted Cliff), and empty Models
-	        Pegs, Kickers, Bins, BinLabels (World fills them). Parts: ~22.
+	        height, so nobody falls between the panel and the pane), Buttresses (faceted Cliff), Border (Marble inner
+	        border + Gold row ticks, flush, non-colliding), Plinth (Marble bin plinth with a Gold lip, the plaza, 2
+	        lamps), and empty Models Pegs, Kickers, Bins, BinLabels, Sockets (World fills them). Parts: ~65.
+	Board.socket(parent, i): BasePart   a flush ghost socket ring (0.2 thick, non-colliding; NOT peg-shaped) for the
+	        next unbought row; World moves them.
 	Board.peg(kind, slot, parent): BasePart   a peg or element body at slot { id, x, y, row?, el?, ... } named
 	        Peg_<id>, attributes PegId, Row, Element ("Peg" or the element kind). Non-colliding (the sim collides).
 	Board.kicker(k, parent): BasePart   a side kicker capsule k { id, ax, ay, bx, by, r } named Kicker_<id> (Gold).
@@ -44,7 +47,37 @@ function Board.build(opts: Opts?): Model
 	m.Name = "Board"
 	local L, R = B.Left, B.Right
 	local W = R - L
-	local panel = Mk.block(m, "Panel", Vector3.new(W, G, B.Panel), CFrame.new(0, G / 2, B.Panel / 2), TB.Panel, M.Default)
+	local panel = Mk.block(m, "Panel", Vector3.new(W, G, B.Panel), CFrame.new(0, G / 2, B.Panel / 2), TB.Panel, TB.PanelMaterial or M.Marble)
+	-- a Marble inner border inside the gold frame (flush on the panel face, no collision: the sim owns the balls),
+	-- with Gold row ticks (every row a thin tick, every RowTickEvery rows a long one: rows read as levels)
+	local border = Instance.new("Model")
+	border.Name = "Border"
+	border.Parent = m
+	local bw = TB.BorderWidth or 4
+	for _, s in { -1, 1 } do
+		Mk.quiet(Mk.block(border, "Side", Vector3.new(bw, G - 2, 0.2), CFrame.new(s * (R - bw / 2), G / 2 + 1, B.Panel + 0.1), TB.Border, M.Marble, false))
+		for k = 1, B.Rows do
+			local long = (k - 1) % (TB.RowTickEvery or 8) == 0
+			local y = B.Row1Y - B.RowStep * (k - 1)
+			Mk.quiet(Mk.block(border, "Tick", Vector3.new(if long then bw else bw * 0.5, if long then 0.6 else 0.35, 0.2), CFrame.new(s * (R - (if long then bw / 2 else bw * 0.25)), y, B.Panel + 0.2), TB.RowTick, M.Default, false))
+		end
+	end
+	Mk.quiet(Mk.block(border, "Top", Vector3.new(W, bw, 0.2), CFrame.new(0, G - bw / 2, B.Panel + 0.1), TB.Border, M.Marble, false))
+	-- the bin plinth (lit Marble, Gold lip) and a small Marble plaza at the cliff foot
+	local plinth = Instance.new("Model")
+	plinth.Name = "Plinth"
+	plinth.Parent = m
+	Mk.block(plinth, "Plinth", Vector3.new(W + 2 * TB.FrameWidth + 4, 1.4, 12), CFrame.new(0, -0.3, B.Pane + 6), TB.Border, M.Marble)
+	Mk.block(plinth, "Lip", Vector3.new(W + 2 * TB.FrameWidth + 4, 0.8, 0.8), CFrame.new(0, 0.6, B.Pane + 12), TB.Frame, M.Default)
+	Mk.block(plinth, "Plaza", Vector3.new(160, 1, 34), CFrame.new(0, -0.6, B.Pane + 29), C.MarbleAlt, M.Marble)
+	for _, s in { -1, 1 } do
+		local post = Mk.Util.cylinder(plinth, { Name = "Lamp", Height = 10, Diameter = 0.8, CFrame = CFrame.new(s * 70, 5, B.Pane + 16), Color = C.Steel, Material = M.Metal }, true)
+		local cap = Mk.neon(plinth, "LampCap", Vector3.new(1.6, 1.2, 1.6), CFrame.new(s * 70, 10.6, B.Pane + 16), C.Gold)
+		Mk.quiet(cap)
+		local l = Mk.Util.light(cap, C.Gold, 40, 1.2)
+		l.Name = "Glow"
+		post.Name = "Lamp"
+	end
 	-- the gold frame: the sides close the ball slot from the panel to past the pane
 	local frame = Instance.new("Model")
 	frame.Name = "Frame"
@@ -77,7 +110,7 @@ function Board.build(opts: Opts?): Model
 		-- the flared foot
 		Mk.ramp(but, "Foot", Vector3.new(s * (x0 + 30), 0, 6.5), Vector3.new(s * (x0 + 18), 50, 6.5), 13, C.CliffDark, M.Rock)
 	end
-	for _, name in { "Pegs", "Kickers", "Bins", "BinLabels" } do
+	for _, name in { "Pegs", "Kickers", "Bins", "BinLabels", "Sockets" } do
 		local f = Instance.new("Model")
 		f.Name = name
 		f.Parent = m
@@ -101,6 +134,13 @@ function Board.peg(kind: string?, slot: any, parent: Instance): BasePart
 	body:SetAttribute("Row", slot.row or math.floor((tonumber(slot.id) or 0) / 100))
 	body:SetAttribute("Element", el)
 	return body
+end
+
+function Board.socket(parent: Instance, i: number): BasePart
+	local p = Mk.cyl(parent, "Socket_" .. i, 0.2, 2.6, CFrame.new(0, -20, B.Panel + 0.1) * CFrame.Angles(0, math.pi / 2, 0), TB.Frame, M.Default, false)
+	Mk.quiet(p)
+	p.Transparency = 0.55
+	return p
 end
 
 function Board.kicker(k: any, parent: Instance): BasePart
