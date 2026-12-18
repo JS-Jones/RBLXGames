@@ -1,14 +1,14 @@
 {
-  "phase": "4B",
-  "round": 1,
+  "phase": "5",
+  "round": 3,
   "conceptTries": 0,
-  "updated": "2026-12-18T18:05Z",
+  "updated": "2026-12-18T18:49Z",
   "slot": 3,
   "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "4B code complete: M2 server (bd7b672, Saved v44, 3 known fails), M2 client + audio wired, world + art pass, 19 sounds uploaded & approved. lastGood still v35.",
-  "next": "World: selene fix + portal exit/AutoBelt/cup; designer: model cup/Goals/Daily, Cave 19.6 vs 25 min; then full QA round 3 on a fresh Saved; then review round 1 (creative-director) + store art."
+  "now": "QA round 3 on v46: 70/73, no blockers. Rebirth measured at 98 min (target ~120): Goals paid ~half of $1T. Rocks underused early (Quarry 26%).",
+  "next": "Designer: final economy retune (Goals cap, rock reserves); fresh engineer: split long tests, AUTO after rebirth, Cliff Belt default OFF, next-goal Rebirth; then QA regression, review round 1 (creative-director), store art, rating."
 }
