@@ -49,6 +49,10 @@ end
 function Rebirth.card(P: any)
 	local v = Kit.Prestige.preview(P.h)
 	v.locked = Rebirth.busy(P.h) == "locked"
+	if v.locked then
+		v.reasonKey = "Rebirth.Locked" -- Content.Rebirth.Locked (the KitAction reason uses Content.Kit.Reasons.locked)
+		Ctx.toast(P.h, "Rebirth.Locked")
+	end
 	Ctx.event(P.h, "RebirthCard", v)
 end
 

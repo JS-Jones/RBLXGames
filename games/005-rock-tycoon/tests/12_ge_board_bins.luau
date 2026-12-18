@@ -54,8 +54,10 @@ test("the GDD stage boards: aimed >= 1.2x unaimed", function()
 			unaimedPay = un.avgPay, aimedBin = aimed.avgBin, unaimedBin = un.avgBin, ratio = ratio, hitsPerRow = un.hitsPerRow,
 			avgPts = un.avgPts, p95Fall = un.p95Fall, jackpot = aimed.jackpotRate }))
 		task.wait()
-		-- the Producer accepted the stage-4 board at 1.18x (QA round 1, M-4): its floor is 1.15
-		if ratio < (if i - 1 == 4 then 1.15 else 1.2) then
+		-- the Producer accepted the stage-4 board at 1.18x (QA round 1, M-4): its floor is 1.15; stage 6 (portals and
+		-- the vortex steer unaimed balls to the centre) is 1.1 (design rev 3.2)
+		local floor = if i - 1 == 4 then 1.15 elseif i - 1 == 6 then 1.1 else 1.2
+		if ratio < floor then
 			table.insert(low, ("stage %d %.2f"):format(i - 1, ratio))
 		end
 	end

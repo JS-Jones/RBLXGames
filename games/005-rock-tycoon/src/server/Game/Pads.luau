@@ -247,6 +247,7 @@ function Pads.onPrompt(P: any, prompt: Instance): (boolean, string?)
 			Ctx.sys.Rebirth.card(P)
 			return true, nil
 		end
+		Ctx.toast(P.h, "Rebirth.Locked")
 		return false, "locked"
 	end
 	local ok, why = Pads.buy(P, id, "click")

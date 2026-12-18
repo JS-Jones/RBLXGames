@@ -309,14 +309,14 @@ Config.Trails = { "trail_dust", "trail_sparkle", "trail_ember", "trail_comet", "
 Config.Abilities = { Magnet = { Reach = 20, HitMult = 2 }, Sprint = { Walk = 1.3 } }
 
 -- GOALS (Kit Milestones, GDD §10): reward = max(Min, k x the last-10 drop average). k is a quarter of the GDD's
--- (3/4/4/10/5/20): one early drop is ~30% of a stage's pads, so the GDD's k skipped most of stage 1 (DESIGN ISSUE sent)
+-- (economy rev 3.2): one early drop is ~30% of a stage's pads, so the GDD's k skipped most of stage 1 (DESIGN ISSUE sent)
 Config.Goals = {
-	Min = 50,
-	pads = { steps = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81 }, k = 0.75 },
-	rocks = { steps = { 25, 100, 250, 500, 1000, 2500, 5000 }, k = 1 },
-	drops = { steps = { 10, 25, 50, 100, 250, 500, 1000 }, k = 1 },
+	Min = 10,
+	pads = { steps = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81 }, k = 0.5 },
+	rocks = { steps = { 25, 100, 250, 500, 1000, 2500, 5000 }, k = 0.5 },
+	drops = { steps = { 10, 25, 50, 100, 250, 500, 1000 }, k = 0.5 },
 	areas = { steps = { 2, 3, 4, 5, 6 }, k = 2.5 },
-	bestdrop = { from = 100, k = 1.25, max = 13 }, -- $100 x 10^(i-1), i <= max
+	bestdrop = { from = 100, k = 1, max = 13 }, -- $100 x 10^(i-1), i <= max
 	jackpots = { steps = { 1, 5, 25 }, k = 5 },
 	rebirths = { steps = { 1, 2, 3, 5, 10 } },
 }
@@ -326,17 +326,17 @@ Config.Goals = {
 -- (the contract's first number) "buy 5 pads" paid ~$1.5K at minute 0.5 and skipped the Edge (pacing bot, v37-v43).
 -- Targets need real play (a quest never lands inside the opening).
 Config.Daily = {
-	streak = { 100, 200, 300, 500, 750, 1000, 2500 },
+	streak = { 10, 20, 30, 50, 75, 100, 250 },
 	perDay = 3,
 	Scale = 1,
-	StreakDiv = 250,
+	StreakDiv = 25,
 	pool = {
-		{ id = "rocks", stat = "rocks", target = 150, reward = 25 },
-		{ id = "drops", stat = "drops", target = 25, reward = 25 },
-		{ id = "pads", stat = "pads", target = 15, reward = 25 },
-		{ id = "centre", stat = "centre", target = 60, reward = 25 },
-		{ id = "smelt", stat = "smelted", target = 150, reward = 25 },
-		{ id = "trek", stat = "treks", target = 10, reward = 25 },
+		{ id = "rocks", stat = "rocks", target = 150, reward = 10 },
+		{ id = "drops", stat = "drops", target = 25, reward = 10 },
+		{ id = "pads", stat = "pads", target = 15, reward = 10 },
+		{ id = "centre", stat = "centre", target = 60, reward = 10 },
+		{ id = "smelt", stat = "smelted", target = 150, reward = 10 },
+		{ id = "trek", stat = "treks", target = 10, reward = 10 },
 	},
 }
 
