@@ -10,6 +10,8 @@
 	        takes that slot), layout.Kickers = { { id, ax, ay, bx, by, r } } (positions refreshed from it). A slot whose element changed is rebuilt in place;
 	        rows <= `rows` are shown, the rest hidden (Transparency 1; parts stay, one per slot).
 	BoardWorld.setBins(board, n, values, boost)   rebuilds Board.Bins and Board.BinLabels
+	BoardWorld.stepCup(board, t)   Board.Cup (15 bins: the drifting x100 cup, Bins.jackpot) to Layout.cupX(t)
+	Board.PortalExit               the Gold Portal exit at layout.PortalExit (setBoard; removed when portals are off)
 	BoardWorld.setSockets(board, rows)   Board.Sockets: 10-11 ghost rings + a "ROW n $X" tag on row rows+1 (hidden at 16)
 ]]
 
@@ -19,6 +21,20 @@ local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
 local Theme: any = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content: any = require(Shared:WaitForChild("Content") :: ModuleScript)
+local function cfg(): any
+	local mod = Shared:FindFirstChild("Config")
+	local ok, c = pcall(require, mod :: ModuleScript)
+	return if ok and type(c) == "table" then c else {}
+end
+local function cupConfig(): any
+	local c = cfg()
+	return type(c.Bins) == "table" and c.Bins.Cup or nil
+end
+local function layoutMod(): any
+	local mod = Shared:FindFirstChild("Layout")
+	local ok, l = pcall(require, mod :: ModuleScript)
+	return if ok then l else nil
+end
 local ROW_TAG: string = Content.Signs.RowTag or "ROW %d  %s" -- %d = row, %s = price
 local Cfg = require(script.Parent.Cfg)
 
@@ -178,6 +194,7 @@ function BoardWorld.setBoard(board: Model, layout: any, rows: number)
 	end
 	board:SetAttribute("Rows", rows)
 	BoardWorld.setSockets(board, rows)
+	BoardWorld.setPortalExit(board, layout)
 end
 
 function BoardWorld.setSockets(board: Model, rows: number)
@@ -224,6 +241,59 @@ function BoardWorld.setBins(board: Model, n: number, values: { number }, boost: 
 	labels.Parent = board
 	board:SetAttribute("Bins", n)
 	board:SetAttribute("BinBoost", boost or 1)
+	-- the drifting x100 cup (contract §2.3 rev 2): its own model at Layout.cupX(server time)
+	local old = board:FindFirstChild("Cup")
+	if old then
+		old:Destroy()
+	end
+	local cup = cupConfig()
+	if cup and n >= cup.From then
+		local m = Models.Bins.jackpot(cfg().Bins.Jackpot or 100, { anchored = true, width = cup.Opening + 1.6 })
+		m.Name = "Cup"
+		m:SetAttribute("Drift", true)
+		m:SetAttribute("XMin", cup.XMin)
+		m:SetAttribute("XMax", cup.XMax)
+		m:SetAttribute("Speed", cup.Speed)
+		m.Parent = board
+		BoardWorld.stepCup(board, workspace:GetServerTimeNow())
+	end
+end
+
+-- moves Board.Cup to Layout.cupX(t) (the World ticks it at 10 Hz; clients may smooth it from Drift/XMin/XMax/Speed)
+function BoardWorld.stepCup(board: Model, t: number)
+	local cup = board:FindFirstChild("Cup")
+	local L = layoutMod()
+	if cup and cup:IsA("Model") and L and type(L.cupX) == "function" then
+		cup:PivotTo(CFrame.new(L.cupX(t), 0, 0))
+	end
+end
+
+-- the Gold Portal exit (layout.PortalExit = { x, y } while portals are on): Board.PortalExit, outside Pegs
+function BoardWorld.setPortalExit(board: Model, layout: any)
+	local ex = if type(layout) == "table" then layout.PortalExit else nil
+	local old = board:FindFirstChild("PortalExit")
+	if old and type(ex) == "table" and old:GetAttribute("X") == ex.x and old:GetAttribute("Y") == ex.y then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	if type(ex) == "table" and type(ex.x) == "number" and type(ex.y) == "number" then
+		local holder = Instance.new("Model")
+		local e = Models.Elements.buildPortalExit(holder, { id = 0, exit = { x = ex.x, y = ex.y } })
+		e.Name = "PortalExit"
+		e:SetAttribute("X", ex.x)
+		e:SetAttribute("Y", ex.y)
+		e:SetAttribute("Element", "PortalExit")
+		for _, d in e:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		e.Anchored = true
+		e.Parent = board
+		holder:Destroy()
+	end
 end
 
 return BoardWorld

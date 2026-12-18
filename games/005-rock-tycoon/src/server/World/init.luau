@@ -10,7 +10,8 @@
 	        late: Elementals.<water|fire|lightning|void> + Elementals.Bays, Feeder, AutoBelt, Chute), Rebirth (altar,
 	        from area5), BoardWall (BoardFace), Pebble (GOALS board), Booths (PassStand, CashSign, StarterSign), Pads,
 	        Veins, Areas (edge, quarry, cave, magma, diamond, core), Scenery.
-	        Attributes: HeroCamera, HeroCameraAlt (CFrame), PartCount.
+	        Attributes: HeroCamera, HeroCameraAlt (CFrame), PartCount. Watches workspace.AutoBelt (shows / removes
+	        the Cliff Belt + chute) and ticks Board.Cup (the drifting x100 cup) at 10 Hz.
 	World.applyPad(id, animate)            builds what pad `id` adds (pick* -> rack pickaxe, tank* -> Tank level,
 	        furnace -> Furnace + Belt, smelt* -> furnace level, gate<i> -> Gate_<i>, area1..area4 -> open the gate,
 	        area5 -> the Rebirth altar + elemental bays, water/fire/lightning/void -> producer (+ feeder),
@@ -32,6 +33,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")
 local Models: any = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Anchors: any = require(Shared:WaitForChild("Anchors") :: ModuleScript)
@@ -277,6 +279,9 @@ function World.resetPads()
 	end
 	state.tank, state.furnace, state.pick = 0, 0, 0
 	Late.reset(root)
+	if workspace:GetAttribute("AutoBelt") == true then
+		Late.apply(root, "autobelt", false)
+	end
 	for _, area in Anchors.PadArea do
 		AreasWorld.close(root, area)
 	end
@@ -398,6 +403,31 @@ function World.Build(): Model
 	root:SetAttribute("HeroCameraAlt", CFrame.lookAt(Anchors.HeroAltEye, Anchors.HeroAltTarget))
 	root:SetAttribute("PartCount", countParts(root))
 	root.Parent = workspace
+	-- the Cliff Belt follows workspace.AutoBelt (the autobelt pad or the Auto Carry pass)
+	local function syncAutoBelt()
+		if workspace:GetAttribute("AutoBelt") == true then
+			Late.apply(root, "autobelt", true)
+		else
+			Late.removeAutoBelt(root)
+		end
+	end
+	workspace:GetAttributeChangedSignal("AutoBelt"):Connect(syncAutoBelt)
+	if workspace:GetAttribute("AutoBelt") == true then
+		syncAutoBelt()
+	end
+	-- the drifting x100 cup: 10 Hz on the server time
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		acc += dt
+		if acc < 0.1 then
+			return
+		end
+		acc = 0
+		local board = root:FindFirstChild("Board")
+		if board and board:IsA("Model") and board:FindFirstChild("Cup") then
+			BoardWorld.stepCup(board, workspace:GetServerTimeNow())
+		end
+	end)
 	return root
 end
 

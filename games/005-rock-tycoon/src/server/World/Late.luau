@@ -10,6 +10,7 @@
 	        water | fire | lightning | void -> Factory.Elementals.<id> (+ Factory.Feeder the first time)
 	        autobelt  -> Factory.AutoBelt + Factory.Chute
 	        Idempotent. Built models get BuiltAt when `animate`.
+	Late.removeAutoBelt(root)           removes the Cliff Belt + chute (workspace.AutoBelt false)
 	Late.reset(root)                    removes the altar, the elemental row, the feeder, the Cliff Belt and the chute.
 ]]
 
@@ -149,6 +150,18 @@ function Late.apply(root: Instance, id: string, animate: boolean): boolean
 		return true
 	end
 	return false
+end
+
+function Late.removeAutoBelt(root: Instance)
+	local f = root:FindFirstChild("Factory")
+	if f then
+		for _, name in { "AutoBelt", "Chute" } do
+			local c = f:FindFirstChild(name)
+			if c then
+				c:Destroy()
+			end
+		end
+	end
 end
 
 function Late.reset(root: Instance)

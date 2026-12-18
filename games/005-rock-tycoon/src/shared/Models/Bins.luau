@@ -12,7 +12,8 @@
 	        "Value"), facing the fall camera. Parts: n.
 	Bins.jackpot(value?, opts?): Model "Jackpot"   the 002 cup look for the x100 centre bin (Gold cheeks + lip, white
 	        Neon rim with a light, a "JACKPOT x100" billboard; non-colliding). Pivot = the bin's base centre on the
-	        bin row's x axis (z 0). Bins.build adds it to the centre bin at 15 bins (or a centre >= 100). Parts: 4.
+	        bin row's x axis (z 0). World draws it as the drifting Board.Cup at 15 bins; Bins.build adds it to a centre
+	        bin worth >= 100. Parts: 4.
 	Bins.text(value): string     "x2", "x3.75" (Content.Signs.Bin)
 	Bins.x(i, n): (number, number)   centre x and width of bin i of n
 	opts: { anchored: boolean? }
@@ -75,9 +76,9 @@ function Bins.build(n: number, values: { number }, boost: number?, opts: Opts?):
 		first = first or slab
 	end
 	local w = (B.Right - B.Left) / n
-	-- the x100 centre (15 bins, or any centre worth >= 100) wears the Jackpot cup look
+	-- a centre bin worth >= 100 wears the Jackpot cup look (the drifting x100 cup at 15 bins is World Board.Cup)
 	local c = math.floor((n + 1) / 2)
-	if n % 2 == 1 and (n >= 15 or (values[c] or 1) >= 100) then
+	if n % 2 == 1 and (values[c] or 1) >= 100 then
 		local cup = Bins.jackpot((values[c] or 1) * k, { anchored = true, width = w })
 		local cx = Bins.x(c, n)
 		cup:PivotTo(CFrame.new(cx, 0, 0))
