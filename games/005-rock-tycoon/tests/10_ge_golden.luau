@@ -104,6 +104,10 @@ local function hashPath(path: any): string
 	return string.format("%08x:%d", h, #path.events)
 end
 
+-- rev 2 (4B, GDD §5.8): a warped ball now leaves the portal with vx 0 (GOLD PORTAL to the centre lane), so a path
+-- with a Portal event is allowed to differ from 002 from the warp on; every other path stays byte-identical
+local warped: { [number]: boolean } = {}
+
 local function goldenRun(drop: (any, any, any) -> any): { string }
 	local out = {}
 	for v = 0, 1 do
@@ -112,6 +116,11 @@ local function goldenRun(drop: (any, any, any) -> any): { string }
 			local x = -56 + (i - 1) * (112 / 29)
 			local path = drop(L, GOLDEN_CFG, { floor = 1, x = x, t0 = 0, seed = i * 7 + v * 1000 })
 			local h = hashPath(path)
+			for _, e in path.events do
+				if e.kind == Sim.Kinds.Portal then
+					warped[#out + 1] = true
+				end
+			end
 			if path.split then
 				local child = drop(L, GOLDEN_CFG, { floor = 1, x = x, t0 = 0, seed = i * 7 + v * 1000 + 7919, from = path.split })
 				h ..= "+" .. hashPath(child)
@@ -130,7 +139,7 @@ test("golden: the fork replays 002's Sim byte for byte (pegs-only and every elem
 	end)
 	local bad = 0
 	for i, h in GOLDEN do
-		if got[i] ~= h then
+		if got[i] ~= h and not warped[i] then
 			bad += 1
 			if bad <= 3 then
 				print(("ball %d: 002 %s, fork %s"):format(i, h, tostring(got[i])))
@@ -161,7 +170,8 @@ test("layout: 16 rows (11 / 10 pegs), kickers on even rows, fixed element slots"
 	table.sort(parts)
 	print("fixed slots: " .. table.concat(parts, ", "))
 	expect(counts.Bumper == 16 and counts.GoldPeg == 14 and counts.Spinner == 11, "shares")
-	expect(counts.Portal == 1 and counts.PortalExit == 1 and counts.Vortex == 1, "portal / vortex")
+	-- rev 2: 2 portal entries, 2 vortexes on the centre line; the legacy exit slot stays out of the deal
+	expect(counts.Portal == 2 and counts.PortalExit == 1 and counts.Vortex == 2, "portal / vortex")
 end)
 
 test("layout: types show only when owned; earlier types never move; the portal needs its exit row", function()
@@ -175,8 +185,14 @@ test("layout: types show only when owned; earlier types never move; the portal n
 	local short = Layout.build({ rows = 8, bins = 7, types = { Portal = true } })
 	expect(short.PegById[Config.Elements.Portal.Entry].el == "Peg", "portal without its exit row")
 	local full = Layout.build({ rows = 16, bins = 15, types = { Portal = true, Vortex = true } })
-	expect(full.PegById[Config.Elements.Portal.Entry].el == "Portal" and full.PegById[Config.Elements.Portal.Exit].gone, "portal")
-	expect(full.PegById[Config.Elements.Vortex.Slot].el == "Vortex", "vortex")
+	for _, id in Config.Elements.Portal.Entries do
+		expect(full.PegById[id].el == "Portal" and full.PegById[id].exit.x == 0, "portal " .. id)
+	end
+	expect(full.PegById[Config.Elements.Portal.Exit].el == "Peg" and not full.PegById[Config.Elements.Portal.Exit].gone, "exit slot is a peg")
+	expect(full.PortalExit ~= nil and full.PortalExit.x == 0, "PortalExit point")
+	for _, id in Config.Elements.Vortex.Slots do
+		expect(full.PegById[id].el == "Vortex" and full.PegById[id].x == 0, "vortex " .. id)
+	end
 	expect(Layout.build({ rows = 16, bins = 15, types = { Bumper = true } }) == a, "cached by key")
 	expect(Layout.key({ rows = 5, bins = 3, types = { GoldPeg = true, Bumper = true } }) == "r5|b3|Bumper,GoldPeg", "key")
 end)
