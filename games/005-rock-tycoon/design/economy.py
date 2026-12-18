@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Rock Tycoon economy model (game-designer). Run from the repo root:
-    python3 games/005-rock-tycoon/design/economy.py            checkpoints, area unlocks, the no-softlock proof
-    python3 games/005-rock-tycoon/design/economy.py --pads     + every pad with its price and the minute it's bought
+"""Rock Tycoon economy model, rev 3 (game-designer). Run from the repo root:
+    python3 games/005-rock-tycoon/design/economy.py            checkpoints for 3 bots, the no-softlock proof
+    python3 games/005-rock-tycoon/design/economy.py --pads     + every pad with its price and the minute the model buys it
     python3 games/005-rock-tycoon/design/economy.py --table    + the button table rows (markdown, for the GDD)
+    python3 games/005-rock-tycoon/design/economy.py --need     + the worst-order bot's rock need per stage (to size veins)
 
-A reasonable first-run player: buys the cheapest visible pad it can afford, mines the best rock it can reach and
-carry, empties the backpack into the tank, carries every ball on the platform to the Drop Point and drops it unaimed
-(80% of the aimed bin mean, so a good aimer is a little faster than this model). No events, no passes.
+Three bots (all drop UNAIMED = 0.77 of the aimed bin mean; no events, no passes):
+  model     buys the cheapest visible pad it can afford (a reasonable first-run player)
+  careless  buys a random affordable visible pad (seeded)
+  worst     the M1-gate WORST-ORDER bot: it buys every non-income pad of the stage (backpack, boots, pickaxe, tank,
+            furnace speed, platform, Cliff Belt) before ANY income pad (gates, rows, peg types, bins, Twin Mold,
+            producers), and never aims. It is the least helpful purchase order.
+Each bot mines the best rock it can reach and carry, fills the backpack, walks home, drops everything on the platform.
 
-PRICES ARE DERIVED, not hand-set: each stage's pads share a budget = (that stage's rocks alone, at the multipliers
-owned when the stage starts, unaimed) / RATIO, split in a geometric ramp (x STEP per pad) and rounded to 2 significant
-digits. So even a player who mines and drops every rock of a stage before buying anything can afford every pad of the
-stage, including the next area's gate and pickaxe: no softlock. The safety net never fires in the model.
-Board numbers (hits per row, bin means) are estimates; QA re-measures them on the real drop sim and tunes Config.
+REV 3: PRICES ARE SET, ROCKS ARE DERIVED. The no-softlock proof (proof()) starts each stage k with every earlier pad
+owned and $0, gives the worst-order bot ONLY stage k's area rocks divided by MARGIN (1.15), and no elemental income.
+It must buy every pad of the stage, including the next pickaxe and the gate, with 0 safety nets. Each area's rocks
+are then cut to just above that need, so the model player uses 50-70% of an area by its gate (M1 gate must-fix 1).
+Board numbers (hits per row, bin means) are MEASURED (GE tests 11-13, Saved v29); 15 bins, Portal, Vortex: estimates.
 """
 import math
+import random
 import sys
 
 # ---------------------------------------------------------------- rocks, areas, producers
@@ -27,13 +33,14 @@ ROCK = {
     "magma": ("Magma", 7_000, 7, 5),
     "diamond": ("Diamond", 60_000, 8, 6),
 }
-# area: (name, studs walked from the tank to the area's middle (style.md layout), [(rock, veins, rocks per vein)])
+# area: (name, studs walked from the tank to the area's veins (mean; rev 3 = Anchors routes + the spread of the
+# remaining veins), [(rock, veins, rocks per vein)]). REV 3: fewer rocks per vein, same vein counts where built.
 AREAS = [
     ("The Edge", 70, [("stone", 15, 3)]),
-    ("Quarry Ledge", 200, [("stone", 8, 4), ("iron", 32, 24)]),
-    ("Crystal Cave", 290, [("gold", 14, 32), ("crystal", 14, 32)]),
-    ("Magma Vent", 380, [("magma", 26, 48)]),
-    ("Diamond Core", 480, [("diamond", 24, 52)]),
+    ("Quarry Ledge", 230, [("stone", 8, 3), ("iron", 32, 12)]),
+    ("Crystal Cave", 300, [("gold", 14, 14), ("crystal", 14, 18)]),
+    ("Magma Vent", 380, [("magma", 24, 37)]),
+    ("Diamond Core", 480, [("diamond", 20, 36)]),
 ]
 # elemental producers at the core: id -> (name, balls per second, base $ per ball)
 ELEM = {
@@ -43,28 +50,18 @@ ELEM = {
     "void": ("Void Rift", 0.5, 2.5e7),
 }
 # bins by split level (always the same 120-stud row at the bottom of the cliff, y 0)
-BINS = [
-    [1, 2, 1],
-    [1, 2, 4, 2, 1],
-    [1, 2, 3, 8, 3, 2, 1],
-    [1, 2, 3, 5, 15, 5, 3, 2, 1],
-    [1, 2, 3, 4, 8, 25, 8, 4, 3, 2, 1],
-    [1, 2, 3, 4, 6, 12, 50, 12, 6, 4, 3, 2, 1],
-    [1, 2, 3, 4, 5, 8, 20, 100, 20, 8, 5, 4, 3, 2, 1],
-]
 BIN_MEAN = [2.0, 2.64, 3.62, 6.03, 7.37, 12.0, 20.0]  # aimed mean per split level: MEASURED (GE tests 12, Saved v29)
-# 13 bins ~12 measured; 15 bins: 30 measured with a fixed x100 bin (hit 13% aimed), so rev 2 makes the jackpot a
-# 4-stud cup that DRIFTS along the middle third (002 cup, 2.4 studs/s): estimate 20, the engineer re-measures.
+# 15 bins: estimate 20 with the drifting x100 cup (rev 2); the engineer re-measures in M2.
 UNAIMED = 0.77  # measured 0.69-0.85
 HITS_PER_ROW = 1.0  # measured ~1.0 pegs only (1.06-1.19 with elements)
 SWING = 0.45  # s per swing (Wooden Pickaxe)
 DROP_TIME = 12.0  # s: platform -> ledge (34 studs), pour, most of the fall (12-14 s p95 on the full board)
 DEPOSIT_TIME = 2.0
 PAD_TIME = 2.0
-VEIN_WALK = 2.5  # s between veins inside an area
-RATIO = 1.25  # no-softlock margin (>= 1.2: bins are random)
-STEP = 1.3  # price ratio between consecutive pads of a stage
+VEIN_WALK = 3.0  # s between veins inside an area (rev 3: fewer rocks per vein, so more vein-to-vein walking)
+MARGIN = 1.15  # the worst-order bot must finish each stage on (stage rocks / MARGIN)
 REBIRTH = 1e12
+NON_INCOME = {"pack", "walk", "pick", "tank", "smelt", "platform", "autobelt"}  # effect keys of non-income pads
 
 # ---------------------------------------------------------------- pads (order = the order they appear per chain)
 # chains: gear (tool rack), factory (tank / furnace / platform), belt (gates beside the conveyor), board (pegs, by
@@ -72,14 +69,14 @@ REBIRTH = 1e12
 P = []
 
 
-def pad(stage, chain, pid, name, cost=None, **eff):
-    P.append(dict(stage=stage, chain=chain, id=pid, name=name, cost=cost, eff=eff))
+def pad(stage, chain, pid, name, cost, **eff):
+    P.append(dict(stage=stage, chain=chain, id=pid, name=name, cost=float(cost), eff=eff))
 
 
 pad(0, "gear", "pick1", "Wooden Pickaxe", 5, pick=1)
 pad(0, "factory", "tank", "Rock Tank", 8, tank=10)
 pad(0, "factory", "furnace", "Furnace + Conveyor", 12, smelt=3.0)
-# Stage 1: The Edge (stone). Its pads raise $/rock about x4 (from a bare start).
+# Stage 1: The Edge (stone). Hand-priced: a smooth $12 -> $40 climb.
 pad(1, "belt", "gate1", "Rinse Gate x1.5", 12, gate=1.5)
 pad(1, "gear", "pack5", "Backpack 5", 14, pack=5)
 pad(1, "board", "row4", "Peg Row 4", 16, rows=4)
@@ -90,93 +87,91 @@ pad(1, "board", "row5", "Peg Row 5", 25, rows=5)
 pad(1, "belt", "gate2", "Polish Gate x1.5", 28, gate=1.5)
 pad(1, "gear", "pick2", "Stone Pickaxe", 32, pick=2, swing=0.42)
 pad(1, "area", "area1", "Rope Bridge: Quarry Ledge", 40, area=1)
-# Stage 2: Quarry Ledge (iron). About x3.
-pad(2, "gear", "pack8", "Backpack 8", pack=8)
-pad(2, "board", "row6", "Peg Row 6", rows=6)
-pad(2, "factory", "tank25", "Tank 25", tank=25)
-pad(2, "board", "bumpers", "Bumpers", mult=1.20)  # measured pay +20%
-pad(2, "gear", "boots1", "Trail Boots", walk=19)
-pad(2, "belt", "gate3", "Heat Gate x1.5", gate=1.5)
-pad(2, "board", "row7", "Peg Row 7", rows=7)
-pad(2, "factory", "smelt3", "Bellows", smelt=1.5)
-pad(2, "bins", "split7", "Bin Split 7", binlv=2)
-pad(2, "bins", "boost1", "Bin Boost 1", binboost=1.25)
-pad(2, "gear", "pack12", "Backpack 12", pack=12)
-pad(2, "board", "row8", "Peg Row 8", rows=8)
-pad(2, "factory", "platform2", "Platform 50", platform=50)
-pad(2, "gear", "pick3", "Iron Pickaxe", pick=3, swing=0.4)
-pad(2, "area", "area2", "Cave Door: Crystal Cave", area=2)
-# Stage 3: Crystal Cave (gold, crystal). About x3 (Twin Mold is the big one).
-pad(3, "board", "row9", "Peg Row 9", rows=9)
-pad(3, "factory", "tank60", "Tank 60", tank=60)
-pad(3, "gear", "pack18", "Backpack 18", pack=18)
-pad(3, "board", "goldpegs", "Gold Pegs", mult=1.37)  # measured +37%
-pad(3, "gear", "pick4", "Gold Pickaxe", pick=4, swing=0.38)
-pad(3, "bins", "split9", "Bin Split 9", binlv=3)
-pad(3, "bins", "boost2", "Bin Boost 2", binboost=1.5)
-pad(3, "gear", "boots2", "Cave Boots", walk=22)
-pad(3, "board", "row10", "Peg Row 10", rows=10)
-pad(3, "factory", "smelt4", "Blast Furnace", smelt=1.0)
-pad(3, "gear", "pack25", "Backpack 25", pack=25)
-pad(3, "factory", "mold2", "Twin Mold", mold=2)
-pad(3, "board", "row11", "Peg Row 11", rows=11)
-pad(3, "gear", "pick5", "Crystal Pickaxe", pick=5, swing=0.35)
-pad(3, "area", "area3", "Basalt Bridge: Magma Vent", area=3)
-# Stage 4: Magma Vent (magma). About x3.
-pad(4, "board", "row12", "Peg Row 12", rows=12)
-pad(4, "factory", "tank150", "Tank 150", tank=150)
-pad(4, "gear", "pack35", "Backpack 35", pack=35)
-pad(4, "board", "spinners", "Spinners", mult=1.10)  # measured +10%
-pad(4, "belt", "gate4", "Lava Gate x1.5", gate=1.5)
-pad(4, "gear", "boots3", "Lava Boots", walk=25)
-pad(4, "board", "row13", "Peg Row 13", rows=13)
-pad(4, "factory", "smelt5", "Magma Core", smelt=0.6)
-pad(4, "bins", "split11", "Bin Split 11", binlv=4)
-pad(4, "bins", "boost3", "Bin Boost 3", binboost=1.75)
-pad(4, "factory", "platform3", "Platform 200", platform=200)
-pad(4, "board", "bounce", "Bounce Pads", rows_bonus=1.0)
-pad(4, "factory", "autobelt", "Cliff Belt (auto drop)", autobelt=True)
-pad(4, "gear", "pack50", "Backpack 50", pack=50)
-pad(4, "board", "row14", "Peg Row 14", rows=14)
-pad(4, "gear", "pick6", "Diamond Pickaxe", pick=6, swing=0.32)
-pad(4, "area", "area4", "Spiral Ramp: Diamond Core", area=4)
-# Stage 5: Diamond Core (diamond). About x3.
-pad(5, "board", "row15", "Peg Row 15", rows=15)
-pad(5, "gear", "pack70", "Backpack 70", pack=70)
-pad(5, "board", "splitters", "Splitters", mult=1.54)  # measured x1.54
-pad(5, "gear", "boots4", "Rocket Boots", walk=28)
-pad(5, "belt", "gate5", "Diamond Gate x2", gate=2)
-pad(5, "board", "row16", "Peg Row 16", rows=16)
-pad(5, "bins", "split13", "Bin Split 13", binlv=5)
-pad(5, "bins", "boost4", "Bin Boost 4", binboost=2.0)
-pad(5, "factory", "water", "Water Well", elem="water")
-pad(5, "area", "area5", "Elemental Altar", area=5)
-# Stage 6: Elemental (at the core; no rocks). Hand-priced: the road to $1T.
-pad(6, "board", "portals", "Portals", 4.5e+10, mult=1.25)  # rev 2: Gold Portal x1.5 + centre-lane exit (estimate)
-pad(6, "factory", "fire", "Fire Brazier", 6.3e+10, elem="fire")
-pad(6, "belt", "gate6", "Ember Gate x2", 9.8e+10, gate=2)
-pad(6, "bins", "split15", "Bin Split 15 (JACKPOT)", 1.6e+11, binlv=6)
-pad(6, "bins", "boost5", "Bin Boost 5", 7.1e+11, binboost=3.0)
-pad(6, "factory", "lightning", "Lightning Coil", 2.2e+11, elem="lightning")
-pad(6, "board", "comets", "Comet Pegs", 3e+11, mult=1.22)  # measured x1.22
-pad(6, "belt", "gate7", "Storm Gate x2", 4.3e+11, gate=2)
-pad(6, "factory", "void", "Void Rift", 5.9e+11, elem="void")
-pad(6, "board", "vortex", "Vortex", 8.2e+11, mult=1.2)  # rev 2: held ball x2 + centre drop (estimate)
-pad(6, "belt", "gate8", "Prism Gate x2.5", 1.2e+12, gate=2.5)
-
+# Stage 2: Quarry Ledge (iron). Rev 3: non-income pads ~35% cheaper, the Cave Door dearer ($52K): the worst order
+# then needs 342 Quarry rocks instead of 443, so the Quarry can shrink to 408 (model uses 54%).
+pad(2, "gear", "pack8", "Backpack 8", 700, pack=8)
+pad(2, "board", "row6", "Peg Row 6", 1100, rows=6)
+pad(2, "factory", "tank25", "Tank 25", 1100, tank=25)
+pad(2, "board", "bumpers", "Bumpers", 1900, mult=1.20)  # measured pay +20%
+pad(2, "gear", "boots1", "Trail Boots", 1800, walk=19)
+pad(2, "belt", "gate3", "Heat Gate x1.5", 3100, gate=1.5)
+pad(2, "board", "row7", "Peg Row 7", 4100, rows=7)
+pad(2, "factory", "smelt3", "Bellows", 3600, smelt=1.5)
+pad(2, "bins", "split7", "Bin Split 7", 6900, binlv=2)
+pad(2, "bins", "boost1", "Bin Boost 1", 11e3, binboost=1.25)
+pad(2, "gear", "pack12", "Backpack 12", 7500, pack=12)
+pad(2, "board", "row8", "Peg Row 8", 18e3, rows=8)
+pad(2, "factory", "platform2", "Platform 50", 11e3, platform=50)
+pad(2, "gear", "pick3", "Iron Pickaxe", 15e3, pick=3, swing=0.4)
+pad(2, "area", "area2", "Cave Door: Crystal Cave", 52e3, area=2)
+# Stage 3: Crystal Cave (gold, crystal). Rev 3: the entry pads start at $150K (was $310K) so the first Cave pads come
+# while the walk is still new; the tail is unchanged.
+pad(3, "board", "row9", "Peg Row 9", 150e3, rows=9)
+pad(3, "factory", "tank60", "Tank 60", 220e3, tank=60)
+pad(3, "gear", "pack18", "Backpack 18", 300e3, pack=18)
+pad(3, "board", "goldpegs", "Gold Pegs", 450e3, mult=1.37)  # measured +37%
+pad(3, "gear", "pick4", "Gold Pickaxe", 650e3, pick=4, swing=0.38)
+pad(3, "bins", "split9", "Bin Split 9", 1.0e6, binlv=3)
+pad(3, "bins", "boost2", "Bin Boost 2", 1.5e6, binboost=1.5)
+pad(3, "gear", "boots2", "Cave Boots", 2.0e6, walk=22)
+pad(3, "board", "row10", "Peg Row 10", 2.6e6, rows=10)
+pad(3, "factory", "smelt4", "Blast Furnace", 3.3e6, smelt=1.0)
+pad(3, "gear", "pack25", "Backpack 25", 4.3e6, pack=25)
+pad(3, "factory", "mold2", "Twin Mold", 5.6e6, mold=2)
+pad(3, "board", "row11", "Peg Row 11", 7.3e6, rows=11)
+pad(3, "gear", "pick5", "Crystal Pickaxe", 9.5e6, pick=5, swing=0.35)
+pad(3, "area", "area3", "Basalt Bridge: Magma Vent", 12e6, area=3)
+# Stage 4: Magma Vent (magma). Rev 3: starts ABOVE the Basalt Bridge ($14M, was $6.1M) so prices never step down.
+pad(4, "board", "row12", "Peg Row 12", 14e6, rows=12)
+pad(4, "factory", "tank150", "Tank 150", 17e6, tank=150)
+pad(4, "gear", "pack35", "Backpack 35", 20e6, pack=35)
+pad(4, "board", "spinners", "Spinners", 24e6, mult=1.10)  # measured +10%
+pad(4, "belt", "gate4", "Lava Gate x1.5", 28e6, gate=1.5)
+pad(4, "gear", "boots3", "Lava Boots", 33e6, walk=25)
+pad(4, "board", "row13", "Peg Row 13", 40e6, rows=13)
+pad(4, "factory", "smelt5", "Magma Core", 48e6, smelt=0.6)
+pad(4, "bins", "split11", "Bin Split 11", 57e6, binlv=4)
+pad(4, "bins", "boost3", "Bin Boost 3", 68e6, binboost=1.75)
+pad(4, "factory", "platform3", "Platform 200", 84e6, platform=200)
+pad(4, "board", "bounce", "Bounce Pads", 110e6, rows_bonus=1.0)
+pad(4, "factory", "autobelt", "Cliff Belt (auto drop)", 140e6, autobelt=True)
+pad(4, "gear", "pack50", "Backpack 50", 180e6, pack=50)
+pad(4, "board", "row14", "Peg Row 14", 240e6, rows=14)
+pad(4, "gear", "pick6", "Diamond Pickaxe", 310e6, pick=6, swing=0.32)
+pad(4, "area", "area4", "Spiral Ramp: Diamond Core", 400e6, area=4)
+# Stage 5: Diamond Core (diamond). Rev 2 prices kept.
+pad(5, "board", "row15", "Peg Row 15", 1.0e9, rows=15)
+pad(5, "gear", "pack70", "Backpack 70", 1.3e9, pack=70)
+pad(5, "board", "splitters", "Splitters", 1.7e9, mult=1.54)  # measured x1.54
+pad(5, "gear", "boots4", "Rocket Boots", 2.2e9, walk=28)
+pad(5, "belt", "gate5", "Diamond Gate x2", 2.9e9, gate=2)
+pad(5, "board", "row16", "Peg Row 16", 3.8e9, rows=16)
+pad(5, "bins", "split13", "Bin Split 13", 4.9e9, binlv=5)
+pad(5, "bins", "boost4", "Bin Boost 4", 6.4e9, binboost=2.0)
+pad(5, "factory", "water", "Water Well", 8.3e9, elem="water")
+pad(5, "area", "area5", "Elemental Altar", 11e9, area=5)
+# Stage 6: Elemental (at the core; no rocks, the producers never run dry). Hand-priced: the road to $1T.
+pad(6, "board", "portals", "Gold Portals", 45e9, mult=1.25)  # rev 2: Gold Portal x1.5 + centre-lane exit (estimate)
+pad(6, "factory", "fire", "Fire Brazier", 63e9, elem="fire")
+pad(6, "belt", "gate6", "Ember Gate x2", 98e9, gate=2)
+pad(6, "bins", "split15", "Bin Split 15 (JACKPOT)", 160e9, binlv=6)
+pad(6, "factory", "lightning", "Lightning Coil", 220e9, elem="lightning")
+pad(6, "board", "comets", "Comet Pegs", 300e9, mult=1.22)  # measured x1.22
+pad(6, "belt", "gate7", "Storm Gate x2", 430e9, gate=2)
+pad(6, "factory", "void", "Void Rift", 590e9, elem="void")
+pad(6, "bins", "boost5", "Bin Boost 5", 710e9, binboost=3.0)
+pad(6, "board", "vortex", "Vortex", 820e9, mult=1.2)  # rev 2: held ball x2 + centre drop (estimate)
+pad(6, "belt", "gate8", "Prism Gate x2.5", 1.2e12, gate=2.5)
 
 BASE_PTS = 1.0
 
 
-def nice(x):
-    if x < 100:
-        return float(round(x))
-    e = 10 ** (math.floor(math.log10(x)) - 1)
-    return float(round(x / e) * e)
+def income(p):
+    return not (set(p["eff"]) & NON_INCOME)
 
 
 class St:
-    def __init__(s):
+    def __init__(s, areas=AREAS):
         s.t = 0.0
         s.money = 0.0
         s.earned = 0.0
@@ -187,14 +182,17 @@ class St:
         s.rows, s.pegrate, s.pts, s.rows_bonus, s.ballmult = 3, 0.1, 0.0, 0.0, 1.0
         s.binlv, s.binboost = 0, 1
         s.areas, s.autobelt, s.elems = 1, False, []
+        s.noelem = False
+        s.only = None  # proof: mine only this area
         s.rocks = {}
-        for ai, (_, _, veins) in enumerate(AREAS):
+        for ai, (_, _, veins) in enumerate(areas):
             for tier, n, per in veins:
                 s.rocks[(ai, tier)] = s.rocks.get((ai, tier), 0) + n * per
         s.tank, s.carry = [], []
         s.platform, s.balls = 0.0, 0.0
         s.log, s.net = [], 0
         s.mined = {}
+        s.mined_at = {}  # area index -> rocks mined from area k-1 when gate k was bought
 
     def per_ball(s, aim=1.0):
         g = 1.0
@@ -216,8 +214,6 @@ def apply(s, p):
         s.smelt = e["smelt"]
     if "gate" in e:
         s.gates.append(e["gate"])
-    if "pts" in e:
-        s.pts += e["pts"]
     if "mult" in e:
         s.ballmult *= e["mult"]
     if "area" in e:
@@ -226,31 +222,6 @@ def apply(s, p):
         s.autobelt = True
     if "elem" in e:
         s.elems.append(e["elem"])
-
-
-def price():
-    """Derive every stage 1-5 price from the stage's rock budget (see the module doc). Returns the proof rows."""
-    s = St()
-    for p in P:
-        if p["stage"] == 0:
-            apply(s, p)
-    proof = []
-    for k in range(1, 6):
-        mult = s.per_ball(UNAIMED)
-        val = sum(ROCK[t][1] * n * per for t, n, per in AREAS[k - 1][2]) * s.mold * mult
-        pads = [p for p in P if p["stage"] == k]
-        w = [STEP ** i for i in range(len(pads))]
-        for p, wi in zip(pads, w):
-            if p.get("hand") is None:
-                p["hand"] = p["cost"] is not None  # stage 1 is hand-priced (a smooth $12 -> $40 climb)
-            if not p["hand"]:
-                p["cost"] = nice(val / RATIO * wi / sum(w))
-        cost = sum(p["cost"] for p in pads)
-        m0 = s.per_ball() * s.mold
-        for p in pads:
-            apply(s, p)
-        proof.append((k, AREAS[k - 1][0], val, cost, val / cost, s.per_ball() * s.mold / m0))
-    return proof
 
 
 def visible(s):
@@ -287,6 +258,8 @@ def advance(s, dt):
             tier = s.tank.pop(0)
             s.platform += ROCK[tier][1] * s.mold
             s.balls += s.mold
+    if s.noelem:
+        return
     for el in s.elems:
         _, rate, val = ELEM[el]
         n = rate * dt
@@ -310,6 +283,8 @@ def best_area(s):
     for (ai, tier), n in s.rocks.items():
         if n <= 0 or ai >= s.areas or ai > 4 or ROCK[tier][3] > s.pick:
             continue
+        if s.only is not None and ai != s.only:
+            continue
         key = (ROCK[tier][1], -AREAS[ai][1])
         if best is None or key > best[0]:
             best = (key, ai, tier)
@@ -332,46 +307,135 @@ def trip(s):
     return True
 
 
-def buy_all(s):
+def choose(s, policy, rng):
+    vis = visible(s)
+    if policy == "worst":
+        # every non-income pad of the current stage first (wait for it), then the cheapest income pad, then the gate
+        cur = min((p["stage"] for p in vis), default=None)
+        if cur is not None:
+            todo = [p for p in P if p["stage"] == cur and p["id"] not in s.owned and not income(p)]
+            if todo:
+                vis = [p for p in vis if not income(p)]
+    can = [p for p in vis if p["cost"] <= s.money]
+    if not can:
+        return None
+    if policy == "careless":
+        return rng.choice(can)
+    return min(can, key=lambda p: p["cost"])
+
+
+def buy_all(s, policy, rng):
     while True:
-        vis = [p for p in sorted(visible(s), key=lambda p: p["cost"]) if p["cost"] <= s.money]
-        if not vis:
+        p = choose(s, policy, rng)
+        if p is None:
             return
-        p = vis[0]
         s.money -= p["cost"]
         apply(s, p)
         advance(s, PAD_TIME)
-        p["earned"] = s.earned
+        p.setdefault("earned", {})[policy] = s.earned
+        if p["chain"] == "area":
+            s.mined_at[p["eff"]["area"]] = s.mined.get(p["eff"]["area"] - 1, 0)
         s.log.append((s.t, p))
 
 
-def run():
-    s = St()
+def stuck(s):
+    """The safety net's condition (GDD §6.3): nothing carried, smelting or on the platform, nothing mineable, no
+    producer, no visible pad affordable."""
+    if s.carry or s.tank or s.balls >= 1 or (s.elems and not s.noelem) or best_area(s):
+        return False
+    vis = visible(s)
+    return bool(vis) and min(p["cost"] for p in vis) > s.money
+
+
+def run(policy="model", seed=1, start=None, stop_stage=None, limit=5 * 3600):
+    """Play one first run. start/stop_stage: the proof's single-stage mode."""
+    rng = random.Random(seed)
+    s = start or St()
     hit = {}
-    advance(s, 25)  # spawn, pick up the 3 starter balls, walk to the Drop Point
-    credit(s, 30)  # the tutorial drop is guaranteed >= $30 (the server picks the seed)
-    while s.t < 5 * 3600:
-        buy_all(s)
+    if start is None:
+        advance(s, 25)  # spawn, pick up the 3 starter balls, walk to the Drop Point
+        credit(s, 30)  # the tutorial drop is guaranteed >= $30 (the server picks the seed)
+    while s.t < limit:
+        buy_all(s, policy, rng)
         for m in (1e3, 1e6, 1e9, 1e12):
             if m not in hit and s.earned >= m:
                 hit[m] = s.t
-        if s.money >= REBIRTH and "water" in s.owned:
+        if stop_stage is not None and all(p["id"] in s.owned for p in P if p["stage"] == stop_stage):
+            hit["done"] = s.t
+            break
+        if s.money >= REBIRTH and "area5" in s.owned:
             hit["rebirth"] = s.t
             break
         drop(s)
         if not trip(s):
             if s.tank or s.carry:
                 advance(s, 5)
-            elif s.elems:
+            elif s.elems and not s.noelem:
                 advance(s, 20)
+            elif stuck(s):
+                s.net += 1  # last-resort safety net: 3 starter balls
+                if stop_stage is not None:
+                    break  # the proof fails: the bot ran dry
+                s.platform += 3 * 10
+                s.balls += 3
+                advance(s, 60)
             else:
-                vis = visible(s)
-                if vis and min(p["cost"] for p in vis) > s.money and s.balls < 1:
-                    s.net += 1  # last-resort safety net: 3 starter balls
-                    s.platform += 3 * ROCK["stone"][1]
-                    s.balls += 3
                 advance(s, 5)
     return s, hit
+
+
+def proof(margin=MARGIN):
+    """Stage k: every earlier pad owned, $0, only area k's rocks / margin, no elementals, the worst-order bot."""
+    rows = []
+    for k in range(1, 6):
+        s = St()
+        for p in P:
+            if p["stage"] < k:
+                apply(s, p)
+        s.areas = k
+        s.only, s.noelem = k - 1, True
+        total = sum(n * per for _, n, per in AREAS[k - 1][2])
+        for (ai, tier) in list(s.rocks):
+            if ai != k - 1:
+                s.rocks[(ai, tier)] = 0
+            else:
+                s.rocks[(ai, tier)] = math.floor(s.rocks[(ai, tier)] / margin)
+        r, hit = run("worst", start=s, stop_stage=k, limit=4 * 3600)
+        rows.append((k, AREAS[k - 1][0], "done" in hit, r.mined.get(k - 1, 0), total, r.net, hit.get("done", r.t)))
+    return rows
+
+
+def stage_ok(k, counts):
+    """True if the worst-order bot finishes stage k with exactly these rocks {tier: n} in area k (no margin)."""
+    s = St()
+    for p in P:
+        if p["stage"] < k:
+            apply(s, p)
+    s.areas = k
+    s.only, s.noelem = k - 1, True
+    for key in list(s.rocks):
+        s.rocks[key] = counts.get(key[1], 0) if key[0] == k - 1 else 0
+    r, hit = run("worst", start=s, stop_stage=k, limit=6 * 3600)
+    return "done" in hit and r.net == 0
+
+
+def need():
+    """The fewest rocks (the area's tier mix, scaled) with which the worst-order bot still finishes each stage."""
+    out = []
+    for k in range(1, 6):
+        base = {t: n * per for t, n, per in AREAS[k - 1][2]}
+        tot = sum(base.values())
+        lo, hi = 0.0, 1.0
+        while not stage_ok(k, {t: math.floor(v * hi) for t, v in base.items()}):
+            lo, hi = hi, hi * 2
+        for _ in range(20):
+            mid = (lo + hi) / 2
+            if stage_ok(k, {t: math.floor(v * mid) for t, v in base.items()}):
+                hi = mid
+            else:
+                lo = mid
+        out.append((k, AREAS[k - 1][0], math.ceil(tot * hi), {t: math.ceil(v * hi) for t, v in base.items()}))
+    return out
 
 
 def fmt(x):
@@ -381,25 +445,37 @@ def fmt(x):
     return f"{x:.0f}"
 
 
+def summary(name, s, hit):
+    unl = {p["eff"]["area"]: t for t, p in s.log if p["chain"] == "area"}
+    m = lambda k: f"{hit[k] / 60:5.1f}" if k in hit else "  n/a"  # noqa: E731
+    print(f"  {name:9s} $1K {m(1e3)}  $1M {m(1e6)}  $1B {m(1e9)}  $1T {m(1e12)}  REBIRTH {m('rebirth')} min   nets {s.net}"
+          f"   areas {' '.join(f'{unl[a] / 60:.0f}' for a in sorted(unl))} min")
+
+
 if __name__ == "__main__":
-    proof = price()
-    s, hit = run()
-    print("Checkpoints (lifetime $ earned; REBIRTH = $1T in hand):")
-    for m in (1e3, 1e6, 1e9, 1e12):
-        print(f"  ${fmt(m):>3}: {hit.get(m, float('nan')) / 60:6.1f} min")
-    print("Lifetime earned at each area unlock:", ", ".join(f"{p['name'].split(': ')[-1]} ${fmt(p['earned'])}" for t, p in s.log if p["chain"] == "area"))
-    print(f"  REBIRTH: {hit.get('rebirth', float('nan')) / 60:5.1f} min   safety-net refills: {s.net}")
-    print("Area unlocks:", ", ".join(f"{p['name'].split(': ')[-1]} {t / 60:.0f}m" for t, p in s.log if p["chain"] == "area"))
+    print("Checkpoints (lifetime $ earned; REBIRTH = $1T in hand; area unlock minutes Quarry, Cave, Magma, Diamond, Altar):")
+    runs = {}
+    for name, pol, seeds in (("model", "model", [1]), ("careless", "careless", [1, 2, 3, 4, 5]), ("worst", "worst", [1])):
+        for seed in seeds:
+            s, hit = run(pol, seed)
+            summary(name if len(seeds) == 1 else f"{name}{seed}", s, hit)
+            runs.setdefault(name, (s, hit))
+    s, hit = runs["model"]
     gaps = [b[0] - a[0] for a, b in zip(s.log, s.log[1:])]
-    print(f"Pads bought: {len(s.log)} of {len(P)}; median gap {sorted(gaps)[len(gaps) // 2]:.0f} s, longest {max(gaps):.0f} s")
-    tot = {}
-    for (a, t), n in s.rocks.items():
-        tot[a] = tot.get(a, 0) + n
-    print("Rocks mined / total per area:", ", ".join(f"{AREAS[a][0]} {s.mined.get(a, 0)}/{s.mined.get(a, 0) + tot[a]}" for a in range(5)))
-    print("No-softlock proof (a stage's rocks alone, stage-start multipliers, unaimed, vs all its pads):")
-    for k, name, val, cost, r, g in proof:
-        print(f"  stage {k} {name:13s} rocks pay {fmt(val):>6} vs pads {fmt(cost):>6}  x{r:.2f} {'OK' if r >= 1.2 else 'FAIL'}"
-              f"   (the stage's pads raise $/rock x{g:.1f})")
+    print(f"Model: pads {len(s.log)}/{len(P)}, median gap {sorted(gaps)[len(gaps) // 2]:.0f} s, longest {max(gaps):.0f} s")
+    print("Model lifetime at each unlock:", ", ".join(f"{p['name'].split(': ')[-1]} ${fmt(p['earned']['model'])}" for t, p in s.log if p["chain"] == "area"))
+    for name in ("model", "worst"):
+        r = runs[name][0]
+        print(f"{name:5s}: rocks of area k mined by gate k+1:", ", ".join(
+            f"{AREAS[a][0].split()[-1]} {r.mined_at.get(a + 1, r.mined.get(a, 0))}/{sum(n * p for _, n, p in AREAS[a][2])}"
+            f" ({100 * r.mined_at.get(a + 1, r.mined.get(a, 0)) / sum(n * p for _, n, p in AREAS[a][2]):.0f}%)" for a in range(5)))
+    print(f"No-softlock proof: worst-order bot, a stage's rocks / {MARGIN} alone, $0 start, no elementals, unaimed:")
+    for k, name, ok, used, total, nets, t in proof():
+        print(f"  stage {k} {name:13s} {'OK  ' if ok and nets == 0 else 'FAIL'} used {used} of {math.floor(total / MARGIN)}"
+              f" (area {total}), {t / 60:.0f} min")
+    if "--need" in sys.argv:
+        for k, name, used, by in need():
+            print(f"  need stage {k} {name:13s} {used} rocks {by}  -> x{MARGIN} = {math.ceil(used * MARGIN)}")
     if "--pads" in sys.argv:
         for t, p in s.log:
             print(f"  {t / 60:6.1f}m  s{p['stage']} {p['name']:30s} {fmt(p['cost'])}")
