@@ -33,7 +33,7 @@ local Theme = {}
 
 Theme.Colors = {
 	-- Core palette (style.md "Palette")
-	Cliff = rgb(112, 116, 130),
+	Cliff = rgb(126, 120, 114), -- warm grey (v40 art fix: was cool blue-grey and read flat)
 	Marble = rgb(228, 222, 210),
 	MarbleAlt = rgb(210, 202, 188),
 	Board = rgb(38, 42, 58),
@@ -43,10 +43,12 @@ Theme.Colors = {
 	Buy = rgb(96, 196, 120),
 	Gate = rgb(96, 196, 220),
 	-- Support (scenery only)
-	BoardStone = rgb(74, 80, 96), -- board backing (Marble material), 4B art pass
-	Strata = rgb(150, 132, 112), -- muted sandstone cliff bands, 4B art pass
-	CliffDark = rgb(82, 86, 100),
-	CliffLight = rgb(140, 142, 152),
+	BoardStone = rgb(214, 206, 192), -- pale warm marble board backing (v40 fix: 74, 80, 96 rendered near-black)
+	Strata = rgb(176, 146, 112), -- muted sandstone cliff bands
+	StrataClay = rgb(150, 118, 100), -- third band tone (clay), so bands don't alternate 2 colours only
+	PegGold = rgb(196, 140, 36), -- deeper antique gold so pegs read on the pale backing
+	CliffDark = rgb(94, 88, 86),
+	CliffLight = rgb(164, 154, 140),
 	Grass = rgb(118, 150, 100),
 	GrassDark = rgb(92, 124, 84),
 	Pine = rgb(70, 110, 80),
@@ -66,8 +68,8 @@ Theme.Colors = {
 	Floor = rgb(228, 222, 210),
 	FloorAlt = rgb(210, 202, 188),
 	Trim = rgb(232, 186, 70),
-	Wall = rgb(112, 116, 130),
-	WallDark = rgb(82, 86, 100),
+	Wall = rgb(126, 120, 114),
+	WallDark = rgb(94, 88, 86),
 	Panel = rgb(38, 42, 58),
 	Accent = rgb(232, 186, 70),
 	Glow = rgb(96, 196, 220),
@@ -159,7 +161,7 @@ Theme.Materials = {
 -- Ores (style.md "Ores and rocks"). Rock = vein body (Slate); Ore = nuggets; Neon = nuggets glow.
 Theme.OreOrder = { "Stone", "Iron", "Gold", "Crystal", "Magma", "Diamond" }
 Theme.Ores = {
-	Stone = { Label = "STONE", Rock = rgb(128, 120, 112), Ore = rgb(205, 205, 210), OreMaterial = Enum.Material.SmoothPlastic, Neon = false },
+	Stone = { Label = "STONE", Rock = rgb(104, 98, 96), Ore = rgb(205, 205, 210), OreMaterial = Enum.Material.SmoothPlastic, Neon = false },
 	Iron = { Label = "IRON", Rock = rgb(110, 100, 96), Ore = rgb(196, 112, 72), OreMaterial = Enum.Material.Metal, Neon = false },
 	Gold = { Label = "GOLD", Rock = rgb(110, 100, 96), Ore = rgb(240, 190, 60), OreMaterial = Enum.Material.SmoothPlastic, Reflectance = 0.25, Neon = false, Light = { color = rgb(255, 210, 110), range = 6 } },
 	Crystal = { Label = "CRYSTAL", Rock = rgb(70, 64, 96), Ore = rgb(165, 120, 240), OreMaterial = Enum.Material.Neon, Neon = true, Light = { color = rgb(165, 120, 240), range = 8 } },
@@ -167,12 +169,13 @@ Theme.Ores = {
 	Diamond = { Label = "DIAMOND", Rock = rgb(70, 80, 100), Ore = rgb(200, 245, 255), OreMaterial = Enum.Material.Neon, Neon = true, Light = { color = rgb(220, 245, 255), range = 10 }, Sparkles = true },
 }
 Theme.OreLabelDistance = 70
-Theme.Stump = { Color = rgb(82, 86, 100), Material = Enum.Material.Slate, Height = 0.8 }
+Theme.Stump = { Color = rgb(94, 88, 86), Material = Enum.Material.Slate, Height = 0.8 }
 Theme.MineFx = { ChipCubes = 3, ChipSize = 0.5, BreakCubes = 8 }
 
 -- Balls (style.md "Balls"). All dropped balls are Ø Theme.Ball.Diameter. Band = a Cylinder ring; neon = Neon band.
 Theme.Balls = {
-	Starter = { Color = rgb(228, 222, 210), Material = Enum.Material.Marble, Band = { color = rgb(232, 186, 70), neon = true } },
+	-- Starter: dark night marble so it pops on the pale board
+	Starter = { Color = rgb(60, 72, 100), Material = Enum.Material.Marble, Band = { color = rgb(232, 186, 70), neon = true } },
 	Stone = { Color = rgb(150, 150, 155), Material = Enum.Material.Slate },
 	Iron = { Color = rgb(170, 105, 75), Material = Enum.Material.Metal },
 	Gold = { Color = rgb(240, 190, 60), Material = Enum.Material.SmoothPlastic, Reflectance = 0.3 },
@@ -233,16 +236,16 @@ Theme.Railing = { Post = rgb(150, 156, 170), Rail = rgb(150, 156, 170), Height =
 
 -- The cliff board (style.md "The drop")
 Theme.Board = {
-	Panel = rgb(74, 80, 96), -- BoardStone
+	Panel = rgb(214, 206, 192), -- BoardStone
 	PanelMaterial = Enum.Material.Marble,
-	Border = rgb(228, 222, 210), -- 4-stud Marble inner border
+	Border = rgb(176, 164, 146), -- 4-stud inner border, darker warm stone so it frames the pale panel
 	BorderWidth = 4,
 	RowTick = rgb(232, 186, 70),
 	RowTickEvery = 8,
 	Frame = rgb(232, 186, 70),
 	FrameWidth = 3,
-	Buttress = rgb(112, 116, 130),
-	Peg = { Color = rgb(232, 186, 70), Material = Enum.Material.SmoothPlastic, Diameter = 1.6, Length = 6 },
+	Buttress = rgb(126, 120, 114),
+	Peg = { Color = rgb(196, 140, 36), Material = Enum.Material.SmoothPlastic, Diameter = 1.6, Length = 6 },
 	FrontPane = { Transparency = 1 }, -- invisible collider; the Gold frame shows the edge
 }
 
@@ -284,8 +287,8 @@ Theme.Areas = {
 	Magma = { Name = "MAGMA VENT", Accent = rgb(255, 110, 40), Landmark = rgb(255, 110, 40) },
 	Diamond = { Name = "DIAMOND CORE", Accent = rgb(200, 245, 255), Landmark = rgb(200, 245, 255) },
 }
-Theme.AreaGate = { Boulder = rgb(112, 116, 130), Plank = rgb(130, 92, 64), SignFace = rgb(38, 42, 58), TumbleTime = 0.8 }
-Theme.Trail = { Path = rgb(140, 142, 152), Post = rgb(130, 92, 64), LanternEvery = 30, MaxSlopeDeg = 30 }
+Theme.AreaGate = { Boulder = rgb(126, 120, 114), Plank = rgb(130, 92, 64), SignFace = rgb(38, 42, 58), TumbleTime = 0.8 }
+Theme.Trail = { Path = rgb(164, 154, 140), Post = rgb(130, 92, 64), LanternEvery = 30, MaxSlopeDeg = 30 }
 
 -- Late-game elemental producers (at the core, behind the furnace)
 Theme.Elementals = {
@@ -299,7 +302,7 @@ Theme.Rebirth = { Plinth = rgb(228, 222, 210), Pillar = rgb(232, 186, 70), Orb =
 
 -- Scenery (world-builder)
 Theme.Scenery = {
-	Rock = { rgb(112, 116, 130), rgb(82, 86, 100), rgb(140, 142, 152) },
+	Rock = { rgb(126, 120, 114), rgb(94, 88, 86), rgb(164, 154, 140), rgb(176, 146, 112), rgb(150, 118, 100) },
 	Snow = rgb(232, 236, 242),
 	Grass = { rgb(118, 150, 100), rgb(92, 124, 84) },
 	Pine = { rgb(70, 110, 80), rgb(62, 98, 74) },
@@ -403,7 +406,7 @@ Theme.Fall = {
 		Vignette = rgb(232, 186, 70),
 		VignetteT = 0.4,
 	},
-	PegFlash = { Color = rgb(255, 255, 255), Hold = 0.08, Fade = 0.25 },
+	PegFlash = { Color = rgb(255, 214, 90), Hold = 0.08, Fade = 0.25 },
 	TintFlashFromCombo = 25,
 	HotAt = 25,
 	BlazingAt = 50,

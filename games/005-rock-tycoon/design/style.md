@@ -207,8 +207,8 @@ Axes: **+Z = south = out over the cliff**. The cliff edge runs along z 0. The pl
 
 ## 4B art pass (from the Saved v31 renders; world-builder, in priority order; ≈ +450 parts, total ≈ 3,950 ≤ 6,000)
 Problems seen: grey everywhere, plain box cliffs, a near-black board slab, box-like veins and an empty valley. Stay low poly and muted.
-1. **Board reads as marble and gold.** Backing → `BoardStone` 74, 80, 96, **Marble** material (lighter cool stone, so
-   gold pegs pop warm-on-cool). Add a 4-stud `Marble` inner border inside the gold frame and a thin `Gold` row tick
+1. **Board reads as marble and gold.** Backing → `BoardStone` **214, 206, 192** pale warm marble (v40 fix: 74, 80, 96
+   rendered near-black), pegs `PegGold` 196, 140, 36, peg flash Neon 255, 214, 90. Add a 4-stud darker stone inner border (176, 164, 146) inside the gold frame and a thin `Gold` row tick
    on the border every 8 rows (rows read as levels). Pegs must be **Cylinders with the axis on Z** (round face to the
    camera; v31 looks boxy, but renders draw cylinders as boxes, so check in Studio). Bins: `Theme.BinColor` slabs on a lit
    `Marble` plinth with a `Gold` lip, and a big tilted value strip facing up the cliff. Theme: `Board.Panel` → BoardStone.
@@ -234,3 +234,8 @@ Problems seen: grey everywhere, plain box cliffs, a near-black board slab, box-l
    eye (95, 265, 120) → target (−10, 200, −30): the gold frame runs diagonally, pegs recede, the factory and platform on
    top, and the valley below. Hero_alt: from the valley up the board, eye (30, 40, 90) → target (0, 160, 0). Render
    with balls mid-fall (QA dump) for the icon. Re-render offline (`render_map.py --from-json`) to check items 1-2 before playtest.
+7. **v40 follow-up (Theme retinted: cliffs now warm grey 126, 120, 114 with sandstone `Strata` 176, 146, 112; Starter
+   balls are dark night marble 60, 72, 100 so they pop on the pale board).** The world-builder only needs to: (a) cycle the cliff bands
+   through 3 tones, `Cliff` / `Strata` / `StrataClay` (150, 118, 100), not 2, in `Scenery` (`b % 3`); (b) give the plain east and west cliff
+   walls beside the board (the big faces in hero.png) the same bands and strata ledges as the other faces; (c) break any
+   remaining face over 40 × 40 with 2-3 rotated `CliffDark`/`CliffLight` Wedge facets. Nothing else changes; the rest is Theme.
