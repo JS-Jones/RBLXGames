@@ -1,0 +1,20 @@
+{
+  "config": "src/shared/Config.luau",
+  "note": "GDD §13. Created only with the owner's go-ahead (scripts/create_products.py). Until then every id in Config.Robux is 0 and shows SOON.",
+  "passes": [
+    { "key": "DoubleCash", "name": "x2 Cash", "desc": "All Cash x2, forever. Stacks with Rebirth.", "robux": 299, "icon": "pass_double.png" },
+    { "key": "BigBackpack", "name": "Big Backpack", "desc": "Your backpack holds twice the rocks. Fewer treks home!", "robux": 199, "icon": "pass_backpack.png" },
+    { "key": "FastFurnace", "name": "Fast Furnace", "desc": "The furnace smelts rocks twice as fast.", "robux": 149, "icon": "pass_furnace.png" },
+    { "key": "GoldenPickaxe", "name": "Golden Pickaxe", "desc": "Swing 30% faster with a solid gold pickaxe.", "robux": 199, "icon": "pass_pickaxe.png" },
+    { "key": "AutoCarry", "name": "Auto Carry", "desc": "The Cliff Belt from the start: your balls drop on their own (unaimed). Mining stays yours.", "robux": 249, "icon": "pass_autocarry.png" },
+    { "key": "Vip", "name": "VIP", "desc": "+10% Cash, a VIP tag and the gold ball trail.", "robux": 199, "icon": "pass_vip.png" }
+  ],
+  "products": [
+    { "key": "CashHandful", "name": "Cash Handful", "desc": "A handful of Cash, sized to your drops (10x your average drop). The exact amount shows before you buy.", "robux": 19, "icon": "dp_handful.png" },
+    { "key": "CashBag", "name": "Cash Bag", "desc": "A bag of Cash, sized to your drops (50x your average drop). The exact amount shows before you buy.", "robux": 79, "icon": "dp_bag.png" },
+    { "key": "CashCrate", "name": "Cash Crate", "desc": "A crate of Cash, sized to your drops (200x your average drop). The exact amount shows before you buy.", "robux": 249, "icon": "dp_crate.png" },
+    { "key": "CashVault", "name": "Cash Vault", "desc": "A whole vault of Cash, sized to your drops (700x your average drop). The exact amount shows before you buy.", "robux": 699, "icon": "dp_vault.png" },
+    { "key": "RichRocks", "name": "Rich Rocks Boost", "desc": "Every rock you mine is worth x2 for 10 minutes of play. Veins still never grow back.", "robux": 49, "icon": "dp_richrocks.png" },
+    { "key": "StarterBundle", "name": "Starter Bundle", "desc": "New miners only, first 24 hours: Cash, 30 minutes of x2 Cash and the Copper Pickaxe skin. Once per player.", "robux": 79, "icon": "dp_starter.png" }
+  ]
+}

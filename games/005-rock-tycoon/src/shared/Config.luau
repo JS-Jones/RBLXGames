@@ -109,7 +109,7 @@ Config.Bins = {
 	-- GDD rev 2: at 15 bins a gold cup (002's look, a 7-stud opening) drifts over the middle third; a ball whose centre
 	-- lands within Catch of the cup centre pays Jackpot instead of its bin. x(t) = Layout.cupX(server time), ping-pong
 	-- from XMin at t = 0 (shared by the sim, the server and the client).
-	Cup = { From = 15, XMin = -20, XMax = 20, Speed = 2.4, Opening = 7, Catch = 3.5 },
+	Cup = { From = 15, XMin = -20, XMax = 20, Speed = 2.4, Opening = 7, Catch = 1.25 }, -- Ø5 ball in a 7-stud mouth: centre within ~1
 }
 
 -- Best lane (contract §2.6): 14 lanes of 8 studs over x -56..56

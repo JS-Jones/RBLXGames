@@ -1,7 +1,7 @@
 --!strict
 -- 21_ge_session (gameplay-engineer, 4A step 2): the pacing bot through the M1 stages (to the Cave Door, pad 28) on the
 -- real sim and the fake Clock. MEASURES against GDD §2: $1K at 4-6 min, >= 12 pads by minute 5, median pad gap
--- <= 100 s, longest <= 6 min, 0 safety-net refills for the model AND the careless bot. Prints "SESSION {json}".
+-- <= 100 s, longest <= 6 min, 0 safety-net refills for the model, the careless AND the worst-order bot (M1 gate #1). Prints "SESSION {json}".
 local SSS = game:GetService("ServerScriptService")
 local HttpService = game:GetService("HttpService")
 local Game = require(SSS.Server.Game) :: any
@@ -47,4 +47,13 @@ test("careless bot: random affordable pads, never aims, still no safety net", fu
 	report("careless", r)
 	expect(r.nets == 0, "safety net fired " .. r.nets)
 	expect(r.areaAt.quarry ~= nil, "reached the Quarry")
+end)
+
+test("worst-order bot: every Gear/Factory pad before any income pad, never aims, still no safety net", function()
+	local r = T.session({ minutes = 60, seed = 3, policy = "worst", stopAt = "area2", wallMax = 240 })
+	report("worst", r)
+	expect(r.nets == 0, "safety net fired " .. r.nets)
+	expect(r.areaAt.cave ~= nil, "reached the Cave Door on stage rocks alone")
+	local q = r.rocks.quarry
+	print(("WORST quarry rocks used %d/%d"):format(q.mined, q.total))
 end)
