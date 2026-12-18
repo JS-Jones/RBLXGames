@@ -44,6 +44,7 @@ local MODULES = {
 	{ "Events", { "Events" } },
 	{ "Panels", { "Panels" } },
 	{ "Actions", { "Actions" } },
+	{ "WorldFx", { "WorldFx" } },
 	{ "Backpack", { "Backpack" } },
 	{ "Mining", { "Mining" } },
 	{ "Belt", { "Belt" } },
