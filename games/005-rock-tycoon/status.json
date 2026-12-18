@@ -1,14 +1,14 @@
 {
-  "phase": "5",
-  "round": 3,
+  "phase": "6",
+  "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-18T18:49Z",
+  "updated": "2026-12-18T19:07Z",
   "slot": 3,
   "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "QA round 3 on v46: 70/73, no blockers. Rebirth measured at 98 min (target ~120): Goals paid ~half of $1T. Rocks underused early (Quarry 26%).",
-  "next": "Designer: final economy retune (Goals cap, rock reserves); fresh engineer: split long tests, AUTO after rebirth, Cliff Belt default OFF, next-goal Rebirth; then QA regression, review round 1 (creative-director), store art, rating."
+  "now": "Review round 1 (v48): rubric 3.75, 0 BLOCKERs, F1-F10. Rev 3.3 pacing measured: Rebirth 122.5 min. QA round 4 running.",
+  "next": "Fixes in parallel: world (poster render, wedge peaks <=3000 parts, booth flag, ghost rows), UI (mine-while-smelting guide, store flag, music crossfade/ambience), engineer (Monetization.Enabled, rebirth curve), designer (text, F4 rock cut after QA), audio (2nd loop + ambience). Then QA, rating, store art, ship."
 }
