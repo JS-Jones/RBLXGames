@@ -308,32 +308,35 @@ Config.Trails = { "trail_dust", "trail_sparkle", "trail_ember", "trail_comet", "
 -- Rock Magnet: mining reach + Reach studs and each swing counts HitMult hits; Sprint: walk x Walk
 Config.Abilities = { Magnet = { Reach = 20, HitMult = 2 }, Sprint = { Walk = 1.3 } }
 
--- GOALS (Kit Milestones, GDD §10): reward = max(Min, k x the last-10 drop average)
+-- GOALS (Kit Milestones, GDD §10): reward = max(Min, k x the last-10 drop average). k is a quarter of the GDD's
+-- (3/4/4/10/5/20): one early drop is ~30% of a stage's pads, so the GDD's k skipped most of stage 1 (DESIGN ISSUE sent)
 Config.Goals = {
 	Min = 50,
-	pads = { steps = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81 }, k = 3 },
-	rocks = { steps = { 25, 100, 250, 500, 1000, 2500, 5000 }, k = 4 },
-	drops = { steps = { 10, 25, 50, 100, 250, 500, 1000 }, k = 4 },
-	areas = { steps = { 2, 3, 4, 5, 6 }, k = 10 },
-	bestdrop = { from = 100, k = 5, max = 13 }, -- $100 x 10^(i-1), i <= max
-	jackpots = { steps = { 1, 5, 25 }, k = 20 },
+	pads = { steps = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 81 }, k = 0.75 },
+	rocks = { steps = { 25, 100, 250, 500, 1000, 2500, 5000 }, k = 1 },
+	drops = { steps = { 10, 25, 50, 100, 250, 500, 1000 }, k = 1 },
+	areas = { steps = { 2, 3, 4, 5, 6 }, k = 2.5 },
+	bestdrop = { from = 100, k = 1.25, max = 13 }, -- $100 x 10^(i-1), i <= max
+	jackpots = { steps = { 1, 5, 25 }, k = 5 },
 	rebirths = { steps = { 1, 2, 3, 5, 10 } },
 }
 
 -- Daily (Kit Daily, GDD §10): quests pay max(reward, Scale x the last-10 average); streak day d pays
--- max(base, avg x base / StreakDiv)
+-- max(base, avg x base / StreakDiv). Modest on purpose: Kit Daily pays a quest the moment it completes, and at 20x
+-- (the contract's first number) "buy 5 pads" paid ~$1.5K at minute 0.5 and skipped the Edge (pacing bot, v37-v43).
+-- Targets need real play (a quest never lands inside the opening).
 Config.Daily = {
 	streak = { 100, 200, 300, 500, 750, 1000, 2500 },
 	perDay = 3,
-	Scale = 20,
-	StreakDiv = 25,
+	Scale = 1,
+	StreakDiv = 250,
 	pool = {
-		{ id = "rocks", stat = "rocks", target = 50, reward = 50 },
-		{ id = "drops", stat = "drops", target = 10, reward = 50 },
-		{ id = "pads", stat = "pads", target = 5, reward = 50 },
-		{ id = "centre", stat = "centre", target = 20, reward = 50 },
-		{ id = "smelt", stat = "smelted", target = 60, reward = 50 },
-		{ id = "trek", stat = "treks", target = 5, reward = 50 },
+		{ id = "rocks", stat = "rocks", target = 150, reward = 25 },
+		{ id = "drops", stat = "drops", target = 25, reward = 25 },
+		{ id = "pads", stat = "pads", target = 15, reward = 25 },
+		{ id = "centre", stat = "centre", target = 60, reward = 25 },
+		{ id = "smelt", stat = "smelted", target = 150, reward = 25 },
+		{ id = "trek", stat = "treks", target = 10, reward = 25 },
 	},
 }
 
