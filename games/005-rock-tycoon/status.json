@@ -2,13 +2,13 @@
   "phase": "4B",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-18T11:49Z",
+  "updated": "2026-12-18T18:05Z",
   "slot": 3,
   "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "4B running: designer (economy rev 3, worst-order proof), engineer (M2 server), world (art pass + M2 world), UI (M2 client). Paused by the WEEKLY usage limit 2026-12-17 ~15:00Z to 2026-12-18 11:00Z; resumed 11:50Z. lastGood v35.",
-  "next": "4B with fresh agents: designer (worst-order proof, cut rock reserves, stage 3-6 prices), engineer/world/UI (M1 must-fixes then M2 build), then audio, QA, review."
+  "now": "4B code complete: M2 server (bd7b672, Saved v44, 3 known fails), M2 client + audio wired, world + art pass, 19 sounds uploaded & approved. lastGood still v35.",
+  "next": "World: selene fix + portal exit/AutoBelt/cup; designer: model cup/Goals/Daily, Cave 19.6 vs 25 min; then full QA round 3 on a fresh Saved; then review round 1 (creative-director) + store art."
 }

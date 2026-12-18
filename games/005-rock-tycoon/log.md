@@ -17,3 +17,4 @@
 - 2026-12-17 14:42Z QA round 2: 48/48 on v35; lastGood=35
 - 2026-12-17 14:46Z M1 gate passed with must-fixes; 4B started
 - 2026-12-18 11:49Z Weekly usage limit paused 4B ~20h; agents resumed
+- 2026-12-18 18:05Z 4B code complete; fixing 3 test fails (aim floor 1.1 accepted at stage 6)
