@@ -162,8 +162,8 @@ function Area.quarry(opts: Opts?): Model
 	end
 	-- ramps: plot -> T1 (the trail), T1 -> T2 (north), T2 -> T3 (south)
 	Mk.ramp(m, "Ramp", Vector3.new(-126, 232, -80), Vector3.new(-90, G, -80), 12, C.CliffLight, M.Rock)
-	Mk.ramp(m, "Ramp", Vector3.new(-164, 226, -94), Vector3.new(-150, 232, -94), 12, C.CliffLight, M.Rock)
-	Mk.ramp(m, "Ramp", Vector3.new(-210, 220, -30), Vector3.new(-196, 226, -30), 12, C.CliffLight, M.Rock)
+	Mk.ramp(m, "Ramp", Vector3.new(-168, 226, -94), Vector3.new(-150, 232, -94), 16, C.CliffLight, M.Rock)
+	Mk.ramp(m, "Ramp", Vector3.new(-216, 220, -30), Vector3.new(-196, 226, -30), 16, C.CliffLight, M.Rock)
 	-- north wall (z -142..-112) with the cave tunnel opening at x -135..-121 (floor y 232 = T1), and the west wall
 	Mk.block(m, "NorthWall", Vector3.new(107, 111, 30), CFrame.new(-188.5, 274.5, -127), C.Cliff, M.Rock)
 	Mk.block(m, "NorthWall", Vector3.new(31, 111, 30), CFrame.new(-105.5, 274.5, -127), C.Cliff, M.Rock)

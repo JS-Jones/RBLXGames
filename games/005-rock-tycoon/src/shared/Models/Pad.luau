@@ -12,10 +12,12 @@
 	        Base (HoldDuration 0, distance 12, no line of sight): the accessibility path.
 	        Attribute Category, Color (the category colour). Base at y 0.
 	Pad.setAffordable(model, on)   swaps the look (client or server)
+	Pad.rebirth(opts?): Model "Rebirth"   the Rebirth Altar (see the function header). Parts: 14.
 	opts: { anchored: boolean?, color: Color3? }
 ]]
 
 local Mk = require(script.Parent.Mk)
+local Content: any = require(script.Parent.Parent:WaitForChild("Content") :: ModuleScript)
 
 type Opts = { anchored: boolean?, color: Color3? }
 
@@ -72,6 +74,37 @@ function Pad.setAffordable(m: Model, on: boolean)
 	if price and price:IsA("TextLabel") then
 		price.TextColor3 = if on then TP.Affordable.Price else TP.Unaffordable.Price
 	end
+end
+
+-- The Rebirth Altar (owner: GDD §8): a stepped Marble plinth (3 blocks), 4 Gold pillars, a Gold lintel ring, a
+-- floating Gold orb with a light (attribute Spin for the client) and a sign: "Sign" SurfaceGui "Gui" (Front, toward
+-- local -Z = the player) Line1/2 = Content.Signs.RebirthAltar; "Count" SurfaceGui (Line1) for the client's
+-- RebirthCount ("$X / $1T"). 14 x 12 x 14, base y 0, front = local -Z. Parts: 14.
+function Pad.rebirth(opts: Opts?): Model
+	local R = Mk.Theme.Rebirth
+	local m = Instance.new("Model")
+	m.Name = "Rebirth"
+	local base = Mk.block(m, "Step1", Vector3.new(14, 1, 14), CFrame.new(0, 0.5, 0), R.Plinth, M.Marble)
+	Mk.block(m, "Step2", Vector3.new(11, 1, 11), CFrame.new(0, 1.5, 0), C.MarbleAlt, M.Marble)
+	Mk.block(m, "Step3", Vector3.new(8, 1, 8), CFrame.new(0, 2.5, 0), R.Plinth, M.Marble)
+	for _, p in { { -5.5, -5.5 }, { 5.5, -5.5 }, { -5.5, 5.5 }, { 5.5, 5.5 } } do
+		Mk.cyl(m, "Pillar", 9, 1.4, CFrame.new(p[1], 1 + 4.5, p[2]) * UP, R.Pillar, M.Default)
+	end
+	for _, s in { -1, 1 } do
+		Mk.block(m, "Lintel", Vector3.new(12.4, 0.8, 1.2), CFrame.new(0, 10.4, s * 5.5), R.Pillar, M.Default)
+		Mk.block(m, "Lintel", Vector3.new(1.2, 0.8, 12.4), CFrame.new(s * 5.5, 10.4, 0), R.Pillar, M.Default)
+	end
+	local orb = Mk.ball(m, "Orb", 3.6, CFrame.new(0, 6.5, 0), R.Orb, M.Neon, false)
+	orb.CastShadow = false
+	local l = Mk.Util.light(orb, R.Orb, 18, 1.6)
+	l.Name = "Glow"
+	local sign = Mk.block(m, "Sign", Vector3.new(8, 2.6, 0.4), CFrame.new(0, 12.4, -5.5), R.Sign, M.Default)
+	Mk.surface(sign, Enum.NormalId.Front, string.split(Content.Signs.RebirthAltar, "\n"), { R.Pillar, C.Text })
+	local count = Mk.block(m, "Count", Vector3.new(6, 1.2, 0.3), CFrame.new(0, 3.6, -4.2), R.Sign, M.Default)
+	Mk.surface(count, Enum.NormalId.Front, { "" }, { R.Bar }).Name = "Count"
+	m:SetAttribute("Spin", 30)
+	Mk.pivotAt(m, base, CFrame.new())
+	return Mk.finish(m, base, opts)
 end
 
 return Pad

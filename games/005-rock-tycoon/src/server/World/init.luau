@@ -4,16 +4,21 @@
 	Every static part is anchored. Positions come from Shared/Anchors.
 
 	World.Build(): Model                   idempotent (returns the existing workspace.World). Applies the Theme
-	        lighting. Children: Plot, Spawn (SpawnLocation), Railings, Board (Panel, Frame, FrontPane, SlotLid, Pegs,
-	        Kickers, Bins, BinLabels), Ledge (Deck, DropLine), Platform (Dais, Sign), Rack, Factory (empty until
-	        pads: Tank, TankPad [a BasePart], Furnace [Mouth], Belt, Gates [Gate_<i>]), Pads, Veins, Areas, Scenery.
-	        Attributes: HeroCamera (CFrame), PartCount.
+	        lighting. Children: Plot, Spawn (SpawnLocation), Railings, Board (Panel, Frame, FrontPane, SlotLid, Border,
+	        Plinth, Pegs, Kickers, Bins, BinLabels, Sockets), Ledge (Deck, DropLine), Platform (Dais, Sign), Rack,
+	        Factory (empty until pads: Tank, TankPad [a BasePart], Furnace [Mouth], Belt, Gates [Gate_<i>];
+	        late: Elementals.<water|fire|lightning|void> + Elementals.Bays, Feeder, AutoBelt, Chute), Rebirth (altar,
+	        from area5), BoardWall (BoardFace), Pebble (GOALS board), Booths (PassStand, CashSign, StarterSign), Pads,
+	        Veins, Areas (edge, quarry, cave, magma, diamond, core), Scenery.
+	        Attributes: HeroCamera, HeroCameraAlt (CFrame), PartCount.
 	World.applyPad(id, animate)            builds what pad `id` adds (pick* -> rack pickaxe, tank* -> Tank level,
-	        furnace -> Furnace + Belt, smelt* -> furnace level, gate<i> -> Gate_<i>, area1/area2 -> open the gate).
+	        furnace -> Furnace + Belt, smelt* -> furnace level, gate<i> -> Gate_<i>, area1..area4 -> open the gate,
+	        area5 -> the Rebirth altar + elemental bays, water/fire/lightning/void -> producer (+ feeder),
+	        autobelt -> Cliff Belt + chute).
 	        Board, bins, gear and platform pads change nothing here (the game calls setBoard / setBins). Idempotent.
 	        Built models get attribute BuiltAt = server time when `animate` (the client plays the build-in).
-	World.resetPads()                      back to a fresh plot (rebirth): factory and rack cleared, gates closed,
-	        every Pad_<id> removed (Game/Pads respawns the visible ones).
+	World.resetPads()                      back to a fresh plot (rebirth): factory, late pieces and rack cleared,
+	        gates closed, every Pad_<id> removed (Game/Pads respawns the visible ones).
 	World.setBoard(layout, rows)           peg elements from the layout; rows <= `rows` shown
 	World.setBins(n, values, boost)        rebuilds the bin row
 	World.setVein(id, left)                vein depletion stage / stump
@@ -36,6 +41,7 @@ local Sky = require(script.Sky)
 local Cfg = require(script.Cfg)
 local BoardWorld = require(script.Board)
 local AreasWorld = require(script.Areas)
+local Late = require(script.Late)
 
 local World = {}
 
@@ -239,6 +245,8 @@ function World.applyPad(id: string, animate: boolean)
 		setFurnace(SMELT_LEVEL[id], anim)
 	elseif gate then
 		setGate(tonumber(gate) :: number, anim)
+	elseif Late.apply(World.root() :: Model, id, anim) then
+		return
 	elseif Anchors.PadArea[id] then
 		AreasWorld.open(World.root() :: Model, Anchors.PadArea[id], anim)
 	end
@@ -268,6 +276,7 @@ function World.resetPads()
 		rack:SetAttribute("Level", 0)
 	end
 	state.tank, state.furnace, state.pick = 0, 0, 0
+	Late.reset(root)
 	for _, area in Anchors.PadArea do
 		AreasWorld.close(root, area)
 	end
@@ -381,10 +390,12 @@ function World.Build(): Model
 	buildCore(root)
 	BoardWorld.build(root)
 	AreasWorld.build(root)
+	Late.build(root)
 	local scenery = Models.Scenery.build(5, { anchored = true })
 	scenery.Parent = root
 	state.tank, state.furnace, state.pick = 0, 0, 0
 	root:SetAttribute("HeroCamera", CFrame.lookAt(Anchors.HeroEye, Anchors.HeroTarget))
+	root:SetAttribute("HeroCameraAlt", CFrame.lookAt(Anchors.HeroAltEye, Anchors.HeroAltTarget))
 	root:SetAttribute("PartCount", countParts(root))
 	root.Parent = workspace
 	return root

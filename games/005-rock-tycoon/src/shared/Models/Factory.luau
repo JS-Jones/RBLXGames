@@ -20,6 +20,10 @@
 	Factory.gate(i, mult?, opts?): Model "Gate"   8 W x 9 H arch over the belt: 2 Metal posts, a Forge beam with a
 	        "x1.5" sign both sides, a 3-block Neon inner frame in Theme.Gates[i]. The belt runs along local Z.
 	        Base (floor) at y 0, the belt top at y 3. Parts: 6.
+	Factory.autoBelt(points?, opts?): Model "AutoBelt"   the Cliff Belt (Anchors.AutoBelt; overhead, walk under it).
+	Factory.feeder(points?, opts?): Model "Feeder"   the elemental feeder (Anchors.Feeder; overhead) into the belt head.
+	Factory.chute(opts?): Model "Chute"   WORLD-SCALE: a gantry over the ledge lip + Hopper (Model, PrimaryPart
+	        "Hopper", Attachment "Spout") the client slides between attributes MinX..MaxX. Parts: 7.
 	opts: { anchored: boolean? }
 ]]
 
@@ -215,6 +219,56 @@ function Factory.belt(points: { Vector3 }, opts: Opts?): Model
 	if #points >= 2 then
 		roller(points[1] - Vector3.new(0, 3.3, 0), points[2] - points[1])
 	end
+	local primary = first :: BasePart
+	Mk.pivotAt(m, primary, CFrame.new())
+	return Mk.finish(m, primary, opts)
+end
+
+-- Overhead belts reuse Factory.belt (legs reach the floor): the Cliff Belt and the elemental feeder.
+function Factory.autoBelt(points: { Vector3 }?, opts: Opts?): Model
+	local m = Factory.belt(points or Anchors.AutoBelt, opts)
+	m.Name = "AutoBelt"
+	return m
+end
+
+function Factory.feeder(points: { Vector3 }?, opts: Opts?): Model
+	local m = Factory.belt(points or Anchors.Feeder, opts)
+	m.Name = "Feeder"
+	return m
+end
+
+-- The Cliff Belt chute: a gantry over the Drop Ledge lip (x -60..60) and a hopper the client slides along it
+-- (Motion.chuteX). Children: Gantry (Model, static) and Hopper (Model, PrimaryPart "Hopper"; Attachment "Spout").
+function Factory.chute(opts: Opts?): Model
+	local CH = Anchors.Chute
+	local m = Instance.new("Model")
+	m.Name = "Chute"
+	local gantry = Instance.new("Model")
+	gantry.Name = "Gantry"
+	gantry.Parent = m
+	local G = Anchors.Ground
+	local railY = CH.y + 5
+	local first: BasePart? = nil
+	for _, s in { -1, 1 } do
+		local post = Mk.block(gantry, "Post", Vector3.new(1.2, railY - G, 1.2), CFrame.new(s * 63.5, (railY + G) / 2, CH.z), C.Steel, M.Metal)
+		first = first or post
+	end
+	Mk.block(gantry, "Rail", Vector3.new(128, 1, 1.4), CFrame.new(0, railY + 0.5, CH.z), C.Forge, M.Metal)
+	local hopper = Instance.new("Model")
+	hopper.Name = "Hopper"
+	hopper.Parent = m
+	local x0 = (CH.minX + CH.maxX) / 2
+	local body = Mk.block(hopper, "Hopper", Vector3.new(4, 3, 4), CFrame.new(x0, CH.y + 1.5, CH.z), C.Forge, M.Default, false)
+	Mk.wedge(hopper, "Funnel", Vector3.new(4, 2, 2), CFrame.new(x0, CH.y - 1, CH.z + 1) * CFrame.Angles(math.pi, 0, 0), C.Steel, M.Metal, false)
+	Mk.block(hopper, "Trolley", Vector3.new(2, 1.6, 1.8), CFrame.new(x0, railY - 0.8, CH.z), C.Steel, M.Metal, false)
+	Mk.quiet(Mk.neon(hopper, "Band", Vector3.new(4.2, 0.4, 4.2), CFrame.new(x0, CH.y + 3, CH.z), C.Gate))
+	local spout = Instance.new("Attachment")
+	spout.Name = "Spout"
+	spout.Position = Vector3.new(0, -3.5, 0)
+	spout.Parent = body
+	hopper.PrimaryPart = body
+	m:SetAttribute("MinX", CH.minX)
+	m:SetAttribute("MaxX", CH.maxX)
 	local primary = first :: BasePart
 	Mk.pivotAt(m, primary, CFrame.new())
 	return Mk.finish(m, primary, opts)
