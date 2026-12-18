@@ -1,4 +1,4 @@
-# Tech contract rev 1: Rock Tycoon (owner: gameplay-engineer; at most 400 lines)
+# Tech contract rev 2 (4B / M2): Rock Tycoon (owner: gameplay-engineer; at most 400 lines)
 
 Inputs: `owner-notes.md` (binding block), `gdd.md` rev 1, `sheet.md`, `style.md`, `Content.luau`, `Theme.luau`.
 Numbers live in `Shared/Config`, geometry in `Shared/Layout` (gameplay-engineer), spots in `Shared/Anchors` (world-builder).
@@ -90,7 +90,12 @@ yields Step) at most once per 7 s, plus the 60 s autosave and the leave save. Te
   anchor event each) and lateral caps after bounces (`VxCap` 10 pegs, `ElCap` 16 elements) make balls land near
   where they leave the pegs; without them the 244-stud fall drifted ~40 studs and a centre drop paid 0.6× random.
 - **Bins** (always y 0..8): n ∈ {3, 5, 7, 9, 11, 13, 15}, equal widths 120/n (15 → 8 studs). Values per GDD §5.9.
-  The ×100 JACKPOT at 15 is the normal centre slot with the 002 cup look (§11.1). Landing below y 6.
+  **M2 (rev 2):** at 15 bins a gold cup (7-stud mouth) drifts x −20..20 at 2.4 studs/s: `Layout.cupX(t)` (= `Motion.cupX`,
+  server time, ping-pong from −20 at t 0); a landing within `Bins.Cup.Catch` of it pays ×100 instead of its bin
+  (`path.jackpot`, wire flag 4). `layout.cup`/`cupX` are set at 15 bins; the world/client draw the cup at `cupX(now)`.
+- **Gold Portals:** entries slots 604 and 807; warp = ×1.5 (`path.portal`, flag 16), out at `layout.PortalExit`
+  (x 0, above row 14, vx 0); slot 1008 stays a plain peg. **Vortex:** slots 1306 and 1506 (centre line); the first
+  holds 0.8 s and ×2 (`path.vortex`, flag 32), once per ball, then it falls straight to the centre bin.
 
 ### 2.4 Factory, belt and platform (pure belt time, no physics)
 - **Tank:** FIFO list of rocks (`{ tier, rich? }`), cap `derive.tank`. Loading = HRP on `TankPad` (10 Hz check): moves
@@ -169,8 +174,8 @@ ledge, pad `Pad_<id>`, nearest Edge vein, TankPad, the area gate.
 | `SetAuto` | event in (M2) | `bool` | owns `autobelt` (or the Auto Carry pass). 2/s, burst 2 |
 | `GameSync` | function in | none | 2/s → `GameState` |
 | `GuideSeen` | event in | `{str ≤ 16}` | only `"intro"` (sets tutorial.intro). 2/s |
-| `CantAfford` | function in (M2) | `{str ≤ 64}` | `pad:<id>` / `shop:<id>`; Kit Offers guardrails. 2/s, burst 3 |
-| `StoreQuote` | function in (M2) | `{id}` | product key → exact amount now (Kit Robux quote). 2/s |
+| `ClientError` | event in | `{str ≤ 300}` | client error beacon; works before load; 1/s burst 5 + 5/min per player → `Game/Beacon` ring (50) + DataStore `RT_ClientErrors_v1` key "ring" (30 s flush) |
+| (kit) | KitAction | `CantAfford`, `Quote` | Kit Offers / Robux replace the planned CantAfford / StoreQuote remotes. A BuyPad click or a BuyPrompt press that fails for funds runs `Offers.cantAfford(h, "pad:<id>")`; a step or the auto-buy never does |
 | `GameEvent` | event out | `(name, payload)` | to the owner only (§4.4) |
 | `Balls` | event out | `buffer` | Wire batches every 0.1 s; first rep of a drop sent at once |
 Kit `KitAction`: Sync, Buy, Equip, UseAbility, ClaimDaily, ClaimMilestone, Prestige, RobuxBuy (M2 items).
@@ -182,10 +187,10 @@ as a teleport: mining, loading, pick-up and buying pause 2 s (falls and the resp
 ### 4.1 Attributes
 **workspace:** `BeltTauAt`, `BeltSince`, `BeltRunning`, `BoardRows`, `BoardTypes` (comma list), `Bins`, `BinBoost`,
 `BestLaneX`, `LaneMeans`, `TankCount`, `TankCap`, `PlatformCount`, `PlatformCap`, `PlatformValue`, `AutoDrop`,
-`ChuteT0` (M2), `Owner` (UserId), plus Kit `KitEvent*`, `KitHype`, `KitFeverEndsAt`.
+`ChuteT0`, `AutoBelt` (owned: show the Cliff Belt; pad or Auto Carry pass), `Owner`, Kit `KitEvent*`, `KitHype`, `KitFeverEndsAt`.
 **Player:** `Carry` (count), `CarryValue`, `CarryKind`, `Pack`, `PackCap`, `Pickaxe` (level 0-6), `Mining` (vein id
 or ""), `MineHits`, `MineNeed`, `OnLedge`, `Pouring`, `BallTrail`, `PickSkin`, Kit `KitCoins`, `KitPrestige`,
-`KitPass_*`. **Vein model:** `VeinId`, `Area`, `Tier`, `Rocks`, `Max`. **Pad model:** `PadId`, `Price`, `Chain`.
+`KitPass_*`, M2: `RichLeft` (s of the Rich Rocks boost), `MagnetUntil`, `SprintUntil` (server time). **Vein model:** `VeinId`, `Area`, `Tier`, `Rocks`, `Max`. **Pad model:** `PadId`, `Price`, `Chain`.
 **Built model:** `BuiltAt` (server time; the client animates the build-in if recent).
 
 ### 4.2 `GameState` (GameSync + GameEvent `State`; owner only)
@@ -213,7 +218,9 @@ rep: vSum × pegRate × boost), u16 w, u8 nEvents, u8 trail. Events: 002's 13/15
 `RockMined { vein, tier, left, pack }`; `TankLoaded { n, kept }`; `Smelted { kind, n }`; `BeltAdd { id, kind, tau,
 v }`; `BeltGate { id, gate, v }`; `BeltTake { ids }`; `Platform { count, value }`; `Grabbed { n, value }`;
 `Slam { dropId, total, balls, reps, hits, best, newBest, lines, balance }`; `AreaOpened { area }`; `BoardChanged
-{ rows, types, bins, boost }`; `SafetyNet`; `Rebirth { level }` (M2); `Event { kind, on }` (Kit).
+{ rows, types, bins, boost }`; `SafetyNet`; M2: `RebirthCard` (Kit Prestige.preview + `locked`; the altar step or
+prompt; confirm = KitAction Prestige(true)), `Rebirth { level, mult }`, `AutoBelt { n, value, travel }` (balls leave
+the platform; the chute pours `travel` s later); `Slam` adds `auto`, `jackpots`. Kit: `Prestige`, `ServerEvent`, `Fever`.
 
 ## 5. Module APIs (server; `Handle` = Kit handle, `P` = the runtime record)
 ```lua
@@ -232,7 +239,10 @@ Carry.grab(P): number   Carry.returnAll(P)   -- death/fall/leave: carried → pl
 Balls.pour(P, on: boolean)   Balls.step(dt)   Balls.onLeave(P)   Balls.liveCount(): number
 Board.current(): Board   Board.layout(): BoardLayout   Board.apply()   Board.measure()
 SafetyNet.check(P): boolean   Guide.of(P): string   Goals.next(h)   Stats.avg(h): number
-Rebirth.reset(h, data)  (M2)   Events.onStart(kind) / onEnd(kind)  (M2)   Abilities.use(h, id)  (M2)
+Rebirth.reset(h, d) / busy(h): string? ("locked" | "busy") / after(h, level) (Hooks Prestige) / card(P)
+Pads.onPrompt(P, prompt): (ok, reason?)   AutoDrop.set(P, on)   Balls.openAuto(P, runs, delay)   Balls.clear(P)
+Beacon.report(h, line): boolean   Beacon.ring   Abilities.use(h, item) / magnet(P) / walk(P)
+Events: the kit's schedule; effects read KitEventKind/Active (Mining rich, Factory +1, Balls ×2); a manual slam adds hype
 -- Shared pure modules
 Formula.derive(pads: { [string]: boolean }, passes: { [string]: boolean }?): Derived
 Formula.hits(tier: string, pickaxe: number): number   Formula.repPay(c: { vSum, pegRate, pts, bin, binBoost,
@@ -319,8 +329,9 @@ Test.setVeins(h, { [id]: number })  Test.setPack(h, { string })  Test.setTank(h,
 Test.setPlatform(h, { {k,v,n} })  Test.setCarry(h, { {k,v,n} })  Test.stepOn(h, padId): (boolean, string?)
 Test.rejoin(h): Handle  Test.fallOff(h)  Test.die(h)  Test.saveCount(h): number  Test.measure(board) -- synchronous
 Test.leave(h)  Test.outbox(h, name?)  Test.liveBalls()  Test.belt()
-Test.safetyNet(h): boolean   Test.rebirth(h, confirm)  (M2)   Test.forceEvent(kind)  (M2)
-Test.session(o: { minutes, seed?, policy: "model" | "careless", aim: boolean?, wallMax: number? }): SessionResult
+Test.safetyNet(h): boolean   Test.rebirth(h, confirm): ActionResult   Test.forceEvent(kind?, s?)   Test.setAuto(h, on)
+Test.clientError(h, line): (ok, res)   Test.errorRing()   Test.prompt(h, padId): (ok, reason?)  -- the BuyPrompt path
+Test.session(o: { minutes, seed?, policy: "model" | "careless" | "worst", aim: boolean?, wallMax: number? }): SessionResult
 -- SessionResult = { lifetimeAt = { [1e3|1e6|1e9|1e12]: min }, padAt = { [id]: min }, areaAt = { [id]: min },
 --   rebirthAt: number?, gaps = { median, longest }, nets: number, rocks = { [area]: { mined, total } },
 --   drops: number, minutes: number, wall: number, truncated: boolean }
@@ -361,7 +372,8 @@ from the same function, so `Kit.boost`, `Tags` and the UI follow. Header and REA
 | `src/server/Game/init.luau`, `Ctx`, `KitConfig`, `Players` | gameplay-engineer | wiring, Step, Test (§9); kit config (§1.1); records, solo gate, saves |
 | `src/server/Game/Pads`, `Mining`, `Factory`, `Belt`, `Carry`, `Balls`, `Board` | gameplay-engineer | §2.1-§2.6 |
 | `src/server/Game/SafetyNet`, `Guide`, `Goals`, `Stats` | gameplay-engineer | §2.8, §2.9, NextGoal + counters, leaderstats/avg |
-| `src/server/Game/Rebirth`, `Events`, `Abilities`, `Monet` (M2) | gameplay-engineer | Prestige reset, solo event effects, Rock Magnet/Sprint, pass effects + quotes |
+| `src/server/Game/Rebirth`, `AutoDrop`, `Abilities`, `Beacon` (M2) | gameplay-engineer | rebirth, Cliff Belt, Rock Magnet/Sprint, client error ring; Kit extras wired in `KitConfig` (data in `Config`) |
+| `store/products.json` | gameplay-engineer | GDD §13 passes/products (ids 0 until the owner says go) |
 | `src/server/Game/Session` | gameplay-engineer | pacing bot (tests only) |
 | `src/shared/Config`, `Layout`, `Formula`, `Motion`, `Wire`, `Sim/*`, `CarryPose` | gameplay-engineer | §2, §4.3, §5 |
 | `src/shared/Anchors.luau` | world-builder | pure spot data (§7) |
