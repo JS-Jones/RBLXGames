@@ -438,6 +438,7 @@ local function rockFly(p: any)
 end
 
 -- The pickaxe in your hand ---------------------------------------------------------------------------------------------
+local pickSkin = ""
 local function buildPick(level: number)
 	for _, q in pick do
 		q:Destroy()
@@ -464,12 +465,26 @@ local function buildPick(level: number)
 		return p
 	end
 	mk("PickHandle", Vector3.new(0.3, 3.2, 0.3), Theme.PickaxeHandle or C.Wood, Enum.Material.Wood)
-	mk("PickHead", Vector3.new(2.6, 0.45, 0.45), spec.Head or C.Steel, spec.Material or Enum.Material.Metal)
+	-- a Shop pickaxe skin (PickSkin) recolours the head; looks only
+	local skin = Ctx.shopLook("PickSkin")
+	local headColor = if skin and typeof(skin.color) == "Color3" then skin.color else (spec.Head or C.Steel)
+	local headMat = if skin and skin.neon then Enum.Material.Neon elseif skin then Enum.Material.Metal else (spec.Material or Enum.Material.Metal)
+	local head = mk("PickHead", Vector3.new(2.6, 0.45, 0.45), headColor, headMat)
+	if skin and typeof(skin.color2) == "Color3" then
+		local hl = Instance.new("SelectionBox")
+		hl.Adornee = head
+		hl.Color3 = skin.color2
+		hl.LineThickness = 0.04
+		hl.SurfaceTransparency = 1
+		hl.Parent = head
+	end
 end
 
 local function pickStep()
 	local level = tonumber(LocalPlayer:GetAttribute("Pickaxe")) or 0
-	if level ~= pickLevel then
+	local skinId = tostring(LocalPlayer:GetAttribute("PickSkin") or "")
+	if level ~= pickLevel or skinId ~= pickSkin then
+		pickSkin = skinId
 		buildPick(level)
 	end
 	if #pick < 2 then

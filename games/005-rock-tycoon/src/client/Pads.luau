@@ -21,6 +21,7 @@ local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
 local Audio = require(script.Parent.Fall.Audio)
 local Feedback = require(Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("Feedback")) :: any
+local Tooltip = require(Ctx.Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("Tooltip")) :: any
 
 local Theme = Ctx.Theme
 local Content = Ctx.Content
@@ -114,6 +115,54 @@ local function makeLabel(rec: Rec)
 	rec.price = pl
 end
 
+-- The (i) beside every pad label (GDD §11: tooltips on every pad that stay until dismissed). A BillboardGui in
+-- PlayerGui (world billboards can't take taps); hover on PC, tap on mobile; text = name, Desc, price.
+local infoGuis: { [Model]: BillboardGui } = {}
+local function makeInfo(rec: Rec)
+	local m = rec.model
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local adornee = rec.top or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+	if not pg or not adornee then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "RTPadInfo_" .. rec.id
+	bb.Size = UDim2.fromOffset(48, 48)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, ((P.Label and P.Label.Offset) or 3) + 3.2, 0)
+	bb.MaxDistance = 45
+	bb.Active = true
+	bb.AlwaysOnTop = false
+	bb.ResetOnSpawn = false
+	bb.Adornee = adornee
+	local b = Instance.new("TextButton")
+	b.Name = "Info"
+	b.Size = UDim2.fromOffset(44, 44)
+	b.Position = UDim2.fromOffset(2, 2)
+	b.BackgroundColor3 = UI.PanelColor
+	b.BackgroundTransparency = 0.1
+	b.Font = UI.FontBody
+	b.TextScaled = true
+	b.TextColor3 = C.Flash
+	b.Text = Content.Tooltip.Info
+	b.AutoButtonColor = true
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(1, 0)
+	cr.Parent = b
+	local st = Instance.new("UIStroke")
+	st.Color = C.Gold
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = b
+	b.Parent = bb
+	bb.Parent = pg
+	infoGuis[m] = bb
+	Tooltip.attach(b, function()
+		local e = Content.Pads[rec.id]
+		local desc = if type(e) == "table" and type(e.Desc) == "string" then e.Desc else ""
+		return padName(rec.id), desc .. "\n" .. FallMath.fill(Content.Tooltip.Price, Format.short(price(m)))
+	end)
+end
+
 local function index(m: Instance)
 	if not m:IsA("Model") or recs[m] then
 		return
@@ -127,6 +176,7 @@ local function index(m: Instance)
 	recs[m] = rec
 	lastSpot[rec.id] = m:GetPivot().Position
 	makeLabel(rec)
+	pcall(makeInfo, rec)
 	-- pop in
 	local t = rec.top
 	if t then
@@ -137,6 +187,11 @@ local function index(m: Instance)
 	m.AncestryChanged:Connect(function()
 		if not m:IsDescendantOf(workspace) then
 			recs[m] = nil
+			local g = infoGuis[m]
+			if g then
+				infoGuis[m] = nil
+				g:Destroy()
+			end
 		end
 	end)
 end

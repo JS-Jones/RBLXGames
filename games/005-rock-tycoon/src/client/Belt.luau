@@ -82,6 +82,25 @@ local function style(it: Item)
 			end)
 		end
 	end)
+	-- elemental balls (water drips, fire embers, lightning sparks, void glow) show it on the belt too
+	if type(look.Emit) == "table" then
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(look.Emit.color or look.Color)
+		e.Rate = math.max(2, (look.Emit.rate or 5) * 0.6)
+		e.Lifetime = NumberRange.new(look.Emit.life or 0.4)
+		e.Speed = NumberRange.new(0.5, 1.5)
+		e.Acceleration = Vector3.new(0, look.Emit.rise or 0, 0)
+		e.Size = NumberSequence.new(0.4, 0)
+		e.LightEmission = 0.8
+		e.Parent = p
+	end
+	if type(look.Light) == "table" then
+		local l = Instance.new("PointLight")
+		l.Color = look.Light.color or look.Color
+		l.Range = math.min(6, look.Light.range or 5)
+		l.Brightness = 0.8
+		l.Parent = p
+	end
 end
 
 local function tauNow(): number

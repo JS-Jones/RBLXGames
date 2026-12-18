@@ -403,6 +403,16 @@ function Drop.Start()
 		ownHit(b, ev, 19)
 		Elements.hit(ev, 19, true)
 	end)
+	Balls.on("VortexOut", function(_b: any, ev: any)
+		-- rev 2 Vortex: the held ball leaves worth x2, straight down to the centre bins
+		local gui = Fx.screen
+		if gui and type(ev) == "table" and allow("vortex", 4) then
+			local pos = Vector3.new(tonumber(ev.x) or 0, tonumber(ev.y) or 0, Ctx.FrontZ)
+			HudKit.floatText(gui, pos + Vector3.new(0, 3, 0), Content.Fall.Vortex, (Theme.Elements.Vortex and Theme.Elements.Vortex.Arms) or Theme.Colors.Gold)
+			Audio.play("Whoosh", 0.8, 0.45)
+			Fx.shake(0.1, 0.15)
+		end
+	end)
 	Balls.on("Splitter", function(b: any, ev: any)
 		sessionFor(b)
 		Elements.hit(ev, 16, true)

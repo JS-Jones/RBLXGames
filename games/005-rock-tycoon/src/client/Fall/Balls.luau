@@ -199,6 +199,7 @@ local function releasePart(b: Ball)
 		tr.Enabled = false
 		tr:Clear()
 	end
+	p:SetAttribute("RTCycle", nil)
 	local bb = p:FindFirstChild("Badge")
 	if bb and bb:IsA("BillboardGui") then
 		bb.Enabled = false
@@ -229,9 +230,37 @@ local function styleBall(b: Ball)
 	end
 	local tr = p:FindFirstChildOfClass("Trail")
 	if tr then
-		local c = if look.Material == Enum.Material.Neon then look.Color else Theme.Colors.Flash
-		tr.Color = ColorSequence.new(c :: Color3)
+		-- the Shop trail (BallTrail) on every ball you drop; else the kind's own streak
+		local shop = Ctx.shopLook("BallTrail")
+		if shop and typeof(shop.color) == "Color3" then
+			local c2 = if typeof(shop.color2) == "Color3" then shop.color2 else shop.color
+			tr.Color = ColorSequence.new(shop.color :: Color3, c2 :: Color3)
+			tr.Lifetime = 0.5
+			tr.WidthScale = NumberSequence.new(1.4, 0.2)
+			tr.Transparency = NumberSequence.new(0.1, 1)
+		else
+			local c = if look.Material == Enum.Material.Neon then look.Color else Theme.Colors.Flash
+			tr.Color = ColorSequence.new(c :: Color3)
+			tr.Lifetime = 0.22
+			tr.WidthScale = NumberSequence.new(1)
+			tr.Transparency = NumberSequence.new(0.35, 1)
+		end
 		tr.Enabled = true
+	end
+	-- Lightning balls flicker between two yellows (Theme.Balls.Lightning.Cycle)
+	if type(look.Cycle) == "table" and typeof(look.Cycle.a) == "Color3" and typeof(look.Cycle.b) == "Color3" then
+		local period = tonumber(look.Cycle.period) or 0.25
+		local partRef = p
+		local token = os.clock()
+		partRef:SetAttribute("RTCycle", token)
+		task.spawn(function()
+			local flip = false
+			while partRef.Transparency < 1 and partRef.Parent and partRef:GetAttribute("RTCycle") == token do
+				flip = not flip
+				partRef.Color = if flip then look.Cycle.b else look.Cycle.a
+				task.wait(period)
+			end
+		end)
 	end
 	if type(look.Light) == "table" then
 		local l = Instance.new("PointLight")

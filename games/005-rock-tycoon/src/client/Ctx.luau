@@ -16,6 +16,7 @@
 	Ctx.ballLook(kind): { Color, Material, ... }   Theme.Balls entry for a kind id (Starter fallback)
 	Ctx.oreLook(tier): table               Theme.Ores entry for a rock tier id ("stone" / "stone*")
 	Ctx.attr(inst, name, default)          a typed attribute read (numbers / strings / booleans)
+	Ctx.shopLook(attr): look?              the equipped shop item's catalog look (attr "BallTrail" / "PickSkin")
 	Ctx.reducedMotion(), Ctx.noHover()
 	Ctx.report(where, err)                 warn + the client error beacon (Beacon -> remote ClientError)
 	Ctx.BoardZ                             ball plane z (Layout.Board.Z, 9)
@@ -252,6 +253,24 @@ end
 function Ctx.rockName(tier: string): string
 	local n = Ctx.Content.Rocks and Ctx.Content.Rocks[Ctx.ballKind(tier)]
 	return if type(n) == "string" then n else cap(Ctx.ballKind(tier))
+end
+
+-- Shop cosmetics: the equipped item's catalog look for a player attribute ("BallTrail" / "PickSkin") -------------------
+function Ctx.shopLook(attr: string): any
+	local id = game:GetService("Players").LocalPlayer:GetAttribute(attr)
+	if type(id) ~= "string" or id == "" then
+		return nil
+	end
+	local client = Ctx.kit and Ctx.kit.client
+	local cat = client and client.catalog and client.catalog()
+	if type(cat) == "table" and type(cat.shop) == "table" then
+		for _, it in cat.shop do
+			if it.id == id then
+				return if type(it.look) == "table" then it.look else {}
+			end
+		end
+	end
+	return nil
 end
 
 -- Settings --------------------------------------------------------------------------------------------------------

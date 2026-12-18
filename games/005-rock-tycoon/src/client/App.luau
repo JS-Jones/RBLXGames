@@ -42,6 +42,8 @@ local MODULES = {
 	{ "Hud", { "Hud" } },
 	{ "Zones", { "Zones" } },
 	{ "Events", { "Events" } },
+	{ "Panels", { "Panels" } },
+	{ "Actions", { "Actions" } },
 	{ "Backpack", { "Backpack" } },
 	{ "Mining", { "Mining" } },
 	{ "Belt", { "Belt" } },
