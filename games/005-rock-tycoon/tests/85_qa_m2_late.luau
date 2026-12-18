@@ -168,12 +168,34 @@ test("qa3 goals + daily: every track claims once at its step, info row refuses, 
 		expect(not again.ok, id .. " second claim refused")
 		T.run(0.5)
 	end
+	-- rev 3.3: reward = max($10, min(k x avg, CapFrac x the cheapest visible pad)); a fresh player (pick1 $5) gets $10
 	local avg = T.sys.Stats.avg(h)
-	expect(got.pads == math.floor(math.max(10, 0.5 * avg)), ("pads reward %s (avg %s)"):format(tostring(got.pads), tostring(avg)))
-	expect(got.areas == math.floor(math.max(10, 2.5 * avg)), "areas reward " .. tostring(got.areas))
+	local cheapest = math.huge
+	for _, id in T.sys.Pads.visible(T.P(h)) do
+		cheapest = math.min(cheapest, Config.PadById[id].price)
+	end
+	local function want(k: number): number
+		return math.floor(math.max(Config.Goals.Min, math.min(k * avg, Config.Goals.CapFrac * cheapest)))
+	end
+	expect(got.pads == want(0.5), ("pads reward %s (avg %s, cheapest %s)"):format(tostring(got.pads), tostring(avg), tostring(cheapest)))
+	expect(got.areas == want(2.5), "areas reward " .. tostring(got.areas))
+	expect(got.pads == 10 and got.bestdrop == 10, "a fresh player gets the $10 floor: " .. tostring(got.pads) .. "/" .. tostring(got.bestdrop))
+	-- and late in the game the cap is 2% of the cheapest pad, never k x a huge average
+	T.data(h).last10 = { 1e12 }
+	T.setPads(h, { "area2" })
+	local capH = math.huge
+	for _, id in T.sys.Pads.visible(T.P(h)) do
+		capH = math.min(capH, Config.PadById[id].price)
+	end
+	Kit.count(h, "rocks", 100)
+	local b1 = Kit.Currency.balance(h)
+	expect(Kit.Test.action(h, "ClaimMilestone", "rocks").ok, "rocks step 2")
+	local paid = Kit.Currency.balance(h) - b1
+	expect(paid == math.floor(math.max(10, Config.Goals.CapFrac * capH)), ("capped at 2%% of $%s: paid %s"):format(tostring(capH), tostring(paid)))
 	expect(not Kit.Test.action(h, "ClaimMilestone", "rebirths").ok, "rebirths is an info row")
 	-- daily streak
 	local b0 = Kit.Currency.balance(h)
+	T.run(1.1)
 	local d1 = Kit.Test.action(h, "ClaimDaily")
 	expect(d1.ok and Kit.Currency.balance(h) > b0, "daily claim: " .. tostring(d1.reason))
 	expect(not Kit.Test.action(h, "ClaimDaily").ok, "daily twice refused")
@@ -253,4 +275,45 @@ test("qa3 content: every Content.X.Y the M2 source uses and every server toast k
 		end
 	end
 	expect(#missing == 0, "missing Content keys: " .. table.concat(missing, ", "))
+end)
+
+test("qa4 regressions: the Cliff Belt is bought OFF, AUTO is the player's choice; Rebirth is the next goal once affordable", function()
+	local h = fresh()
+	local P = T.P(h)
+	local before = {}
+	for _, p in Config.Pads do
+		if p.id == "autobelt" then
+			break
+		end
+		table.insert(before, p.id)
+	end
+	T.setPads(h, before)
+	T.grant(h, 1e9)
+	T.run(1.1)
+	local ok, why = T.buy(h, "autobelt")
+	expect(ok, "autobelt bought: " .. tostring(why))
+	T.run(0.2)
+	expect(T.data(h).autoDrop ~= true and workspace:GetAttribute("AutoDrop") ~= true and workspace:GetAttribute("AutoBelt") == true, "bought OFF (QA m-4)")
+	T.setPlatform(h, { { k = "iron", v = 50, n = 10 } })
+	T.moveTo(h, "spawn")
+	T.run(10, 0.25)
+	expect(Formula.runsCount(T.data(h).platform) == 10 and T.sys.Balls.lastAuto == nil, "AUTO off: the platform is not drained")
+	T.setAuto(h, true)
+	T.run(10, 0.25)
+	expect(Formula.runsCount(T.data(h).platform) == 0, "AUTO on drains it")
+	-- next goal: with pads left and Cash >= the rebirth cost after the altar, the goal is REBIRTH (QA m-2)
+	local ids = {}
+	for _, p in Config.Pads do
+		if p.id ~= "gate8" and p.id ~= "vortex" then
+			table.insert(ids, p.id)
+		end
+	end
+	T.setPads(h, ids)
+	local need = Kit.Prestige.cost(0) - Kit.Currency.balance(h)
+	local g0 = T.sys.Goals.next(P)
+	expect(g0.kind ~= "rebirth" or need <= 0, "not yet: " .. tostring(g0.kind))
+	T.grant(h, math.max(0, need) + 1)
+	local g1 = T.sys.Goals.next(P)
+	expect(g1.kind == "rebirth" and g1.target == Kit.Prestige.cost(0), "rebirth is the goal with pads left: " .. tostring(g1.kind) .. " " .. tostring(g1.id))
+	expect(#T.Ctx.errors == 0, "errors: " .. table.concat(T.Ctx.errors, " | "))
 end)

@@ -17,6 +17,8 @@ local World = require(SSS.Server.World) :: any
 local Game = require(SSS.Server.Game) :: any
 local Kit = require(RS.Lib.Kit.Server) :: any
 local Session = require(SSS.Server.Game.Session) :: any
+local Config = require(RS.Shared.Config) :: any
+local Anchors = require(RS.Shared.Anchors) :: any
 local T = Game.Test
 
 local SNAP = [==[]==]
@@ -73,6 +75,8 @@ test("longrun segment: the model bot from the checkpoint, wall-limited", functio
 	local P = T.P(h)
 	local g = T.data(h)
 	local goalCash, dailyCash = 0, 0
+	local GATE_OF = { area1 = "edge", area2 = "quarry", area3 = "cave", area4 = "magma", area5 = "diamond" }
+	local atGate: { [string]: any } = {}
 	local t0 = T.Ctx.now()
 	local rebirthAt: number? = nil
 	local goalAtRebirth = 0
@@ -121,6 +125,21 @@ test("longrun segment: the model bot from the checkpoint, wall-limited", functio
 			claimAll()
 			return s
 		end,
+		buy = function(hh: any, id: string): (boolean, string?)
+			local ok, why = T.buy(hh, id)
+			local prev = GATE_OF[id]
+			if ok and prev then
+				-- round 4 (F4): rocks of the previous area used when its next gate is bought
+				local total = 0
+				for i in Anchors.Veins[prev] do
+					local spec = Config.Areas[prev].veins[i]
+					total += if spec then spec.rocks else 0
+				end
+				local used = total - T.sys.Mining.areaLeft(prev)
+				atGate[prev] = { used = used, total = total, pct = math.floor(100 * used / math.max(1, total) + 0.5), min = math.floor(minutes() * 10) / 10 }
+			end
+			return ok, why
+		end,
 		run = function(seconds: number, dt: number?)
 			T.run(seconds, dt)
 			sample()
@@ -144,7 +163,7 @@ test("longrun segment: the model bot from the checkpoint, wall-limited", functio
 	local store = Kit.Store.get(h)
 	local out = { from = m0, to = minutes(), wall = r.wall, truncated = r.truncated, lifetime = g.lifetime,
 		balance = Kit.Currency.balance(h), lifetimeAt = at, areaAt = areas, rebirthAt = rebirthAt, nets = r.nets,
-		drops = r.drops, goalCash = goalCash, goalAtRebirth = goalAtRebirth, dailyCash = dailyCash, gaps = r.gaps, rocks = r.rocks, pads = pads,
+		drops = r.drops, rocksAtGate = atGate, goalCash = goalCash, goalAtRebirth = goalAtRebirth, dailyCash = dailyCash, gaps = r.gaps, rocks = r.rocks, pads = pads,
 		owned = g.stats.pads }
 	print("LONGRUN " .. HttpService:JSONEncode(out))
 	local list = {}
@@ -156,6 +175,13 @@ test("longrun segment: the model bot from the checkpoint, wall-limited", functio
 		best = store.best, counters = store.counters, miles = store.miles, daily = store.daily }
 	print("CHECKPOINT " .. HttpService:JSONEncode(cp))
 	expect(r.nets == 0, "safety nets " .. r.nets)
+	-- QA m-3 (round 4 regression): Session's own lifetime thresholds are sampled every step, so they match ours
+	for th, m in r.lifetimeAt do
+		local mine = at[tostring(th)]
+		if mine then
+			expect(math.abs((m0 + m) - mine) <= 1, ("Session lifetimeAt[%s] %.1f vs sampled %.1f"):format(tostring(th), m0 + m, mine))
+		end
+	end
 	if not snap and PRESTIGE == 0 then
 		expect(rebirthAt ~= nil, "the model bot reaches Rebirth")
 		expect(rebirthAt and rebirthAt >= 100 and rebirthAt <= 140, ("Rebirth at %s min (band 110-140; < 100 = retune)"):format(tostring(rebirthAt)))

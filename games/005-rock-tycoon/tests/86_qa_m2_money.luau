@@ -156,6 +156,36 @@ test("qa3 robux: every pass grants its effect once (mid-session), effects follow
 	T.run(0.5)
 	print(("qa3 after rebirth with AutoCarry: autobelt %s, AUTO %s"):format(tostring(P.d.autobelt), tostring(T.data(h).autoDrop)))
 	expect(P.d.autobelt == true and P.d.pack == 2 * 3, "passes survive the rebirth")
+	-- QA m-1 (round 4 regression): the Auto Carry holder's AUTO choice survives the rebirth
+	expect(T.data(h).autoDrop == true and workspace:GetAttribute("AutoDrop") == true, "AUTO kept through rebirth")
+end)
+
+test("qa4 monetization off (ids 0): a failed click never runs the can't-afford offer", function()
+	local h = fresh()
+	expect(Config.Monetization.Enabled == false, "Monetization.Enabled is false while every id is 0")
+	local n, okOffers = 0, 0
+	local real = Kit.Offers.cantAfford
+	Kit.Offers.cantAfford = function(...): any
+		n += 1
+		local r = real(...)
+		if r.ok then
+			okOffers += 1
+		end
+		return r
+	end
+	T.run(Config.Offers.afford.firstSession + 1, 1)
+	local ok, why = T.buy(h, "pick1")
+	local padCalls = n
+	T.run(1.1)
+	-- the kit's own Buy may still ask Offers, which must refuse (afford.busy = not Monetization.Enabled)
+	local kitBuy = Kit.Test.action(h, "Buy", "trail_dust")
+	Kit.Offers.cantAfford = real
+	expect(not ok and why == "funds" and not kitBuy.ok, "both clicks fail for funds")
+	expect(padCalls == 0, "pad click ran can't-afford " .. padCalls .. " times")
+	expect(okOffers == 0, "an offer went out while monetization is off: " .. okOffers)
+	expect(#T.outbox(h, "Offer") == 0, "no KitEvent Offer from the kit's own Buy")
+	local r = Kit.Offers.cantAfford(h, "pad:pick1")
+	expect(not r.ok, "the offer path refuses while off: " .. tostring(r.reason))
 end)
 
 test("qa3 can't afford: only a failed click asks, with every guardrail; a step never does", function()
@@ -163,6 +193,8 @@ test("qa3 can't afford: only a failed click asks, with every guardrail; a step n
 	local P = T.P(h)
 	local calls = {}
 	local real = Kit.Offers.cantAfford
+	local was = Config.Monetization.Enabled
+	Config.Monetization.Enabled = true -- this case tests the live path (real ids)
 	Kit.Offers.cantAfford = function(hh: any, item: string): any
 		local res = real(hh, item)
 		table.insert(calls, item .. "=" .. tostring(res.reason or (res.ok and "ok")))
@@ -209,6 +241,7 @@ test("qa3 can't afford: only a failed click asks, with every guardrail; a step n
 	T.grant(h, 1000)
 	expect(Kit.Offers.cantAfford(h, "pad:tank").reason == "affordable", "affordable")
 	Kit.Offers.cantAfford = real
+	Config.Monetization.Enabled = was
 end)
 
 test("qa3 beacon: 5 lines per minute, the window reopens after 60 s, control chars stripped, a stranger is limited too", function()
