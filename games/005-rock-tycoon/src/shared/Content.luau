@@ -435,7 +435,7 @@ Content.Goals = {
 		pads = "Buy %s pads", -- %s = count
 		rocks = "Mine %s rocks",
 		drops = "Drop %s times",
-		areas = "Open %s", -- %s = area name
+		areas = "Open %s areas", -- %s = count (kit Goals fills a number; Producer glue fix)
 		bestdrop = "Best drop of $%s", -- %s = threshold
 		jackpots = "Hit %s jackpots",
 		rebirths = "Rebirth %s times",
