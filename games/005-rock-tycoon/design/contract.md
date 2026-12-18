@@ -296,10 +296,11 @@ radius }`, `Ledge`, `TankPad`, `Furnace`, `BeltPath { Vector3 }` (furnace mouth 
 | `Rack` | pickaxe rack; shows the owned pickaxe level |
 | `Pads` (folder) | `Pad_<id>` from `Models.Pad.build`, spawned/removed by `Game/Pads` via `World.spawnPad`; `BuyPrompt` inside |
 | `Veins.Vein_<id>` | Model, PrimaryPart `Core`, attributes §4.1; `World.setVein` shrinks, 0 = flat stump |
-| `Areas.<id>.Gate` / `.Zone` / `.Trail` / `.Landmark` | Gate collidable until opened; Zone = ZoneVolume (attribute `Zone`) |
-| `Rebirth`, `BoardWall`, `Booths`, `Pebble` (Goals board) | M2 |
+| (rev 3 ids) | Economy rev 3 (2026-12-18, pre-launch): `magma_01..24` and `diamond_01..20` renumbered, quarry/cave spots moved; ids stay explicit. Every vein has a no-jump PathfindingService path from the tank pad (v40). |
+| `Areas.<id>.Gate` / `.Zone` / `.Trail` / `.Landmark` / `.Arch` | Gate collidable until opened; Zone = ZoneVolume (attribute `Zone`); Arch.Sign.Gui.Line2 = live rocks left (attributes `RocksLeft`, `RocksMax` on `Areas.<id>`) |
+| `Rebirth`, `BoardWall`, `Booths`, `Pebble` (Goals board) | M2: Rebirth (altar, from `area5`; Count SurfaceGui), BoardWall.BoardFace (KitBoardFace), Booths.PassStand/CashSign/StarterSign (Kit Booth), Pebble KitAction Goals; `Board.Sockets` = next-row ghost rings; `Factory.Chute.Hopper` slides MinX..MaxX |
 | `Scenery` | mountain, valley, river, pines (non-colliding where off-path) |
-Attributes on `workspace.World`: `HeroCamera` (CFrame), `PartCount`.
+Attributes on `workspace.World`: `HeroCamera`, `HeroCameraAlt` (CFrame), `PartCount`.
 **Model names** (`src/shared/Models`, style.md "Model list"): `Plot.build/railing/spawn`, `Board.build/peg/ledge`,
 `Bins.build/jackpot`, `Factory.platform/tank/furnace/belt/gate/autoBelt`, `Ball.build/rock/carryStack`,
 `Mine.vein/stump`, `Pad.build/rebirth`, `Gear.rack/pickaxe/backpack`, `Area.gate/trail/edge/quarry/cave/magma/core`,
