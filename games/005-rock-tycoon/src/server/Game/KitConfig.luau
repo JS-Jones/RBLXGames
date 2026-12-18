@@ -6,7 +6,8 @@
 		hooks = { onJoin, onLeave, onCharacter }
 		fns = { avg(h): number, rebirthReset(h, d), rebirthBusy(h): string?, ability(h, item): boolean,
 		        onEquip(h, item?, kind), richRocks(h): boolean, padPrice(id): number?, busy(h): boolean,
-		        total(h), best(h), areas(h), rebirths(h): number, passGranted(h, key) }
+		        total(h), best(h), areas(h), rebirths(h): number, passGranted(h, key),
+		        cheapest(h): number? (the cheapest visible pad's price; else the rebirth cost; caps rewards) }
 	Remotes (ReplicatedStorage.Remotes): Pour (event, bool), Mine (event, str <= 24), BuyPad (function, id), SetAuto
 	(event, bool), GameSync (function), GuideSeen (event, str <= 16), ClientError (event, str <= 300, 1/s burst 5);
 	out: GameEvent (name, payload), Balls (buffer). The kit adds KitAction / KitEvent (Shop, Prestige, Milestones,
@@ -42,11 +43,21 @@ local function scaled(fns: any, h: any, k: number, min: number): number
 	return math.max(min, k * (if ok and type(avg) == "number" then avg else 0))
 end
 
+-- rev 3.3: Goals, Daily quests and the streak pay max(min, min(k x avg, CapFrac x the cheapest visible pad))
+local function capped(fns: any, h: any, k: number, min: number): number
+	local v = scaled(fns, h, k, min)
+	local ok, cheapest = pcall(fns.cheapest, h)
+	if ok and type(cheapest) == "number" and cheapest > 0 then
+		v = math.max(min, math.min(v, Config.Goals.CapFrac * cheapest))
+	end
+	return v
+end
+
 local function tracks(fns: any): { any }
 	local G = Config.Goals
 	local function reward(k: number): (any, number, number) -> number
 		return function(h: any): number
-			return math.floor(scaled(fns, h, k, G.Min))
+			return math.floor(capped(fns, h, k, G.Min))
 		end
 	end
 	return {
@@ -131,9 +142,9 @@ function KitConfig.build(hooks: { [string]: any }, fns: { [string]: any }): { [s
 			pool = D.pool,
 			scale = function(h: any, base: number, kind: string): number?
 				if kind == "streak" then
-					return scaled(fns, h, base / D.StreakDiv, base)
+					return capped(fns, h, base / D.StreakDiv, base)
 				end
-				return scaled(fns, h, D.Scale, base)
+				return capped(fns, h, D.Scale, base)
 			end,
 		},
 		events = Config.Events,

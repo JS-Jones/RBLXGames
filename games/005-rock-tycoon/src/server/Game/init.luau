@@ -131,6 +131,20 @@ local AREA_PADS = { "area1", "area2", "area3", "area4", "area5" }
 -- the game side of the kit config (KitConfig.build)
 local fns = {
 	avg = Stats.avg,
+	cheapest = function(h: any): number?
+		local P = Ctx.players[h]
+		if not P then
+			return nil
+		end
+		local best: number? = nil
+		for _, id in Pads.visible(P) do
+			local def = Config.PadById[id]
+			if def and (best == nil or def.price < best) then
+				best = def.price
+			end
+		end
+		return best or Kit.Prestige.cost(Kit.Prestige.level(h))
+	end,
 	rebirthReset = Rebirth.reset,
 	rebirthBusy = Rebirth.busy,
 	ability = Abilities.use,

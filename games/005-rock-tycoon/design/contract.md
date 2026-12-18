@@ -14,7 +14,7 @@ Numbers live in `Shared/Config`, geometry in `Shared/Layout` (gameplay-engineer)
 | `Shop` (M2) | GDD §9 trails (kind `trail`), pickaxe skins (kind `skin`, Content.Kit.Kinds says "Pickaxes"), abilities `ability_magnet`, `ability_sprint`; `abilityNeedsRound = false`; `onEquip` sets `BallTrail`/`PickSkin`; `onAbility` = `Game/Abilities`. |
 | `Prestige` (M2) | Rebirth: `base = 1e12, growth = 3, spendAll = true, cap = 1e300, curve = "pow", factor = 2` (**kit change, §10**), `reset` = `Game/Rebirth.reset`, `busy` refuses while pouring or mid-fall. |
 | `Milestones` (M2) | GDD §10 tracks: pads, rocks, drops, areas, best, jackpots, rebirths (info). Rewards `k × Stats.avg(h)` (min $50). |
-| `Daily` (M2) | 7-day streak + 3 quests, `scale` = 20 × last-10 average (min $50); pool counted with `Kit.count`: rocks, drops, pads, centre, smelted, treks. |
+| `Daily` (M2) | 7-day streak + 3 quests; quests, streak and Goals pay max(min, min(k × last-10 average, 2% of the cheapest visible pad)) (rev 3.3, `fns.cheapest`); pool counted with `Kit.count`: rocks, drops, pads, centre, smelted, treks. |
 | `Events` (M2) | `order = { "RichRocks", "DoubleSmelt", "GoldHour" }, length = 120, gap = 300, hype = { perPlayer = 15, min = 15, max = 15, fever = 30 }`, `feverMult = 2`. Effects in `Game/Events`. |
 | `Boards` (M2) | `richest` (data.game.lifetime, mode max), `rebirths` (Prestige level). Kit Top = Best Drop. |
 | `Robux` + `Offers` (M2) | GDD §13; every id 0 ("SOON") until the owner approves. Passes `mult` (x2 Cash 2, VIP 1.1); Big Backpack, Fast Furnace, Golden Pickaxe, Auto Carry read `KitPass_<Key>` in `Formula.derive`. Packs `amount = k × Stats.avg(h)`; Offers `afford.busy` = pouring/mid-fall; starter + Daily Deal per GDD. |
@@ -171,7 +171,7 @@ ledge, pad `Pad_<id>`, nearest Edge vein, TankPad, the area gate.
 | `Pour` | event in | `bool` | loaded; HRP in the ledge zone; carry > 0 (false always allowed). 10/s, burst 12 |
 | `Mine` | event in | `{str ≤ 24}` | "" = stop; else a known vein id + §2.5 checks. 6/s, burst 8 |
 | `BuyPad` | function in | `{id}` | §2.2 (click path; distance 12). 2/s, burst 3 → `{ ok, reason?, balance }` |
-| `SetAuto` | event in (M2) | `bool` | owns `autobelt` (or the Auto Carry pass). 2/s, burst 2 |
+| `SetAuto` | event in (M2) | `bool` | owns `autobelt` (or the Auto Carry pass). 2/s, burst 2. The belt is bought OFF; the choice is saved (`g.autoDrop`, kept through a rebirth) |
 | `GameSync` | function in | none | 2/s → `GameState` |
 | `GuideSeen` | event in | `{str ≤ 16}` | only `"intro"` (sets tutorial.intro). 2/s |
 | `ClientError` | event in | `{str ≤ 300}` | client error beacon; works before load; 1/s burst 5 + 5/min per player → `Game/Beacon` ring (50) + DataStore `RT_ClientErrors_v1` key "ring" (30 s flush) |
@@ -276,7 +276,7 @@ Plus `savedAt` (server time) and `saveSeq` (+1 per write). Kit keys: `coins`, `b
 **Load guard:** unknown pad and vein ids are dropped; vein counts clamped to [0, max]; a loaded blob whose `saveSeq`
 is lower than the session's last write (a stale read after a fast rejoin) is retried 3 × 2 s before use, so a solo
 rejoin never rolls back. **Rebirth reset:** pads, veins, pack, tank,
-platform (back to the 3 starters), autoDrop, lifetime → defaults; stats, tutorial, Kit keys kept.
+platform (back to the 3 starters), lifetime → defaults; stats, tutorial, Kit keys and the AUTO choice (`autoDrop`) kept.
 
 ## 7. World anchors (world-builder; under `workspace.World`; `World.Build()` idempotent, ≤ 6,000 parts)
 Positions come from `Shared/Anchors` (world-builder, pure data, read by Layout): `Spawn`, `Platform { center,
@@ -315,7 +315,7 @@ Attributes on `workspace.World`: `HeroCamera`, `HeroCameraAlt` (CFrame), `PartCo
 - **GameEvent `State`** is coalesced: a dirty flag, pushed at most 4 times per second.
 - **Budgets:** ≤ 16 reps per pour + ≤ 16 children, ≤ 60 live sims, sim ≤ 4 ms/frame (best-lane batch ≤ 3 ms), Wire
   < 12 KB per 16-rep pour; belt ≤ 150 balls (client pooled parts), platform shows ≤ 40 balls + a badge; world
-  ≤ 3,000 parts at full build (style estimate 2,200); `StreamingEnabled` false.
+  ≈ 3,200 parts at full build (measured 3,165 on v46; hard cap 6,000); `StreamingEnabled` false.
 
 ## 9. Test hooks (`Game.Test`; Kit.Server.Test underneath; one fake Clock; no task.wait)
 ```lua

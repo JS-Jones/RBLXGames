@@ -5,8 +5,9 @@
 	Elemental Altar `area5` is owned) never buys on a step: stepping on it sends GameEvent RebirthCard (the preview);
 	only KitAction Prestige(true) (the card's confirm) rebirths.
 	Rebirth.reset(h, d)      inside Kit's Store.update: pads, veins (every vein refills), pack, tank, platform (the 3
-	                         starters), autoDrop, lifetime -> defaults. Kept: stats, tutorial, total, richLeft, Kit keys
-	                         (Rebirths, shop, goals, daily, best).
+	                         starters), lifetime -> defaults. Kept: stats, tutorial, total, richLeft, autoDrop (the AUTO
+	                         choice: an Auto Carry holder's belt comes back as it was), Kit keys (Rebirths, shop, goals,
+	                         daily, best).
 	Rebirth.busy(h): string? "locked" (no Elemental Altar), "busy" (a pour or a fall in flight), nil = allowed
 	Rebirth.after(h, level)  Hooks "Prestige": the runtime reset (belt, furnace, carry, drops, mining), World.resetPads,
 	                         veins, board + best lane, pads, attributes, State; toast via the kit's Prestige KitEvent
@@ -27,7 +28,6 @@ function Rebirth.reset(_h: any, d: any)
 	g.pack = {}
 	g.tank = {}
 	g.platform = { { k = "starter", v = Config.Starter.Value, n = Config.Starter.Count } }
-	g.autoDrop = false
 	g.lifetime = 0
 end
 
@@ -72,8 +72,7 @@ function Rebirth.after(h: any, level: number)
 	S.Mining.onJoin(P)
 	S.Board.apply(P, false)
 	S.Pads.refresh(P) -- removes every shown pad of the old run (and the altar), shows the opening's
-	Ctx.ws("AutoDrop", false)
-	S.Players.publish(P)
+	S.Players.publish(P) -- AutoDrop = owns the belt (pad or Auto Carry pass) and the kept AUTO choice
 	Ctx.event(h, "Rebirth", { level = level, mult = Kit.Prestige.mult(h) })
 	Ctx.saveSoon(P)
 	Ctx.dirty(P)

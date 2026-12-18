@@ -3,7 +3,8 @@
 	Game/Goals: the next-goal line (owner: gameplay-engineer; GDD §11). M2 adds Milestones / Daily counters here.
 	Goals.next(P): { kind = "buy" | "save" | "area" | "none", id?, progress, target }
 		the cheapest affordable visible pad ("BUY X!"), else the cheapest visible pad (progress = Cash / price);
-		with nothing left to buy after the Elemental Altar: { kind = "rebirth", progress = Cash, target = cost }.
+		with the Elemental Altar owned and Cash >= the rebirth cost (or nothing left to buy):
+		{ kind = "rebirth", progress = Cash, target = cost }.
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -22,12 +23,15 @@ function Goals.next(P: any): any
 			best = def
 		end
 	end
-	if not best then
-		local g = Ctx.data(P.h)
-		if g and g.pads.area5 then
-			local cost = Kit.Prestige.cost(Kit.Prestige.level(P.h)) or 0
+	local g = Ctx.data(P.h)
+	if g and g.pads.area5 then
+		local cost = Kit.Prestige.cost(Kit.Prestige.level(P.h)) or 0
+		-- QA m-2: Rebirth is the goal once it is affordable, even with pads left
+		if not best or bal >= cost then
 			return { kind = "rebirth", id = "rebirth", progress = math.min(bal, cost), target = cost }
 		end
+	end
+	if not best then
 		return { kind = "none", progress = 0, target = 0 }
 	end
 	local kind = if best.price <= bal then "buy" elseif best.area then "area" else "save"

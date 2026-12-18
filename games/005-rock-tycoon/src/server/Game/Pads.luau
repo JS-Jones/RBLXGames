@@ -169,7 +169,8 @@ function Pads.buy(P: any, id: string, via: string): (boolean, string?)
 		Ctx.event(h, "AreaOpened", { area = e.area })
 	end
 	if e.autobelt then
-		Ctx.sys.AutoDrop.set(P, true) -- the Cliff Belt starts ON (the sign toggles it)
+		-- the Cliff Belt starts OFF (the manual drop stays the default); AUTO is the player's saved choice
+		Ctx.ws("AutoDrop", g.autoDrop == true)
 	end
 	if id == Config.Pads[#Config.Pads].id or e.area == "elemental" then
 		Ctx.dirty(P)

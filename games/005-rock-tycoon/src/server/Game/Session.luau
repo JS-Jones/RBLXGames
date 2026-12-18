@@ -12,7 +12,8 @@
 		wall, truncated, pads }
 	o = { minutes, seed?, policy = "model" | "careless" | "worst" (M1 gate #1: every Gear/Factory pad before any
 	      income pad, never aims), aim? (default: model aims), wallMax? (s, default 110),
-	      stopAt? (pad id: stop once bought) }
+	      stopAt? (pad id: stop once bought), auto? (default true: turn the Cliff Belt's AUTO on once bought, as the
+	      economy model-aim bot does; the game's default is OFF; false = keep hand-pouring) }
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -57,10 +58,19 @@ function Session.run(Test: any, o: any): any
 		return (Ctx.now() - t0) / 60
 	end
 
+	local function note()
+		for _, th in THRESH do
+			if res.lifetimeAt[th] == nil and g.lifetime >= th then
+				res.lifetimeAt[th] = minutes()
+			end
+		end
+	end
+
 	local function spend(seconds: number)
 		if seconds > 0 then
 			Test.run(seconds, 0.5)
 		end
+		note() -- QA m-3: Cliff Belt and elemental income count too, not only hand pours
 		breathe()
 	end
 
@@ -80,14 +90,6 @@ function Session.run(Test: any, o: any): any
 		end
 		spend(Layout.walk(from, spot) / P.d.walk)
 		Test.moveTo(h, spot)
-	end
-
-	local function note()
-		for _, th in THRESH do
-			if res.lifetimeAt[th] == nil and g.lifetime >= th then
-				res.lifetimeAt[th] = minutes()
-			end
-		end
 	end
 
 	local function buyAll(): boolean
@@ -137,6 +139,9 @@ function Session.run(Test: any, o: any): any
 				local e = Config.PadById[pick].effect
 				if e.area then
 					res.areaAt[e.area] = minutes()
+				end
+				if e.autobelt and o.auto ~= false then
+					Test.sys.AutoDrop.set(P, true) -- the Cliff Belt starts OFF; the model player turns AUTO on
 				end
 				if o.stopAt == pick then
 					return true
