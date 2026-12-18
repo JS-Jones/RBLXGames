@@ -20,3 +20,5 @@
 - 2026-12-18 18:05Z 4B code complete; fixing 3 test fails (aim floor 1.1 accepted at stage 6)
 - 2026-12-18 18:49Z QA round 3: 70/73 on v46; pacing retune (Goals cap)
 - 2026-12-18 19:07Z Review round 1: 3.75, fixes routed
+- 2026-12-18 23:18Z QA round 4: 95/95 on v50; lastGood=50; ship
+- 2026-12-18 23:20Z Shipped live v50; report written

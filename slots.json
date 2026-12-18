@@ -25,8 +25,10 @@
       "placeId": 89042303107060,
       "game": "005-rock-tycoon",
       "name": "Rock Tycoon",
-      "status": "testing",
-      "testVersion": 50
+      "status": "published",
+      "testVersion": 50,
+      "version": 50,
+      "publishedAt": "2026-12-18T23:18:52+00:00"
     },
     {
       "universeId": 10782016673,

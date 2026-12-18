@@ -10,3 +10,7 @@
 - Ask for owner-only steps (Maturity questionnaire, API scopes) at Gate A, not at ship.
 - Game 003 was cancelled by the owner after two directions. When the owner is available, get a playable build or visual preview in front of them as early as possible; pipeline docs and specs didn't win them over. Agree on real-person likeness and naming limits before concept work.
 - (002, 2026-12-13) publish.py uploads the LAST build/<game>.rbxl; always run check.sh right before it, or the upload is stale. Verify a Saved version's contents with a tiny luau_test probe.
+- (005) A tycoon economy needs a real-server full-run bot early: economy.py and the server diverged three times (Goals cash, aim, walks). Measure, then retune once at the root cause.
+- (005) Agents sharing one working tree must `git add` only their own paths; a conflicting fix (both sides removed the same toast) needs the Producer to reconcile.
+- (005) Set a solo game's serverSize through Open Cloud (`places` PATCH serverSize, read back), now in store_page.py via game.json.
+- (005) Schedule a `send_later` resume at every usage-limit reset; a recurring 3-hour resume task alone leaves gaps.

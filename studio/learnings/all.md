@@ -36,3 +36,5 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Making an experience Public needs the owner's Maturity & Compliance questionnaire; the API PATCH returns 200 but stays PRIVATE. Verify the field.
 - (002, 2026-12-13) A string attribute cleared to "" is still truthy in Luau: test `type(v) == "string" and v ~= ""`, never `if GetAttribute(...)`. This bug hid the tutorial's train arrows for two rounds.
 - (002, 2026-12-13) Kit.Shop only accepted skin/trail/ability kinds; a new shop kind needs shop.kinds (added, backward compatible). Run the FULL suite after any new shop item kind: one bad kind asserts in Shop.Start and breaks 80+ tests.
+- (005) In a finite-resource tycoon, prove "no softlock" with a worst-order bot at real prices, not stage-start multipliers; otherwise most of the resource is dead reserve and scarcity isn't felt.
+- (005) render_map.py drew WedgePart/CornerWedgePart as boxes until 2026-12-18; old renders of wedge-heavy scenery look boxier than the game.

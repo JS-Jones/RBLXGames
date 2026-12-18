@@ -12,6 +12,7 @@ tests, review rounds and a full store page, aiming for 10/10.
 | # | Game | Genre |
 |---|------|-------|
 | 002 | [Mega Ball Drop](https://www.roblox.com/games/135138318039747) | Simulator: carry balls up a 10-floor drop machine and pour them through moving gem rings |
+| 005 | [Rock Tycoon](https://www.roblox.com/games/89042303107060) | Single-player tycoon: mine finite rocks, smelt them into balls, drop them down your own cliff board to $1 trillion, then Rebirth |
 
 See `CLAUDE.md` and `studio/PIPELINE.md` for how each game is made, and `slots.json` for where they're published.
 

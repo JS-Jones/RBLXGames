@@ -1,14 +1,14 @@
 {
-  "phase": "6",
+  "phase": "done",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-18T19:07Z",
+  "updated": "2026-12-18T23:20Z",
   "slot": 3,
-  "lastGoodVersion": 35,
+  "lastGoodVersion": 50,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Review round 1 (v48): rubric 3.75, 0 BLOCKERs, F1-F10. Rev 3.3 pacing measured: Rebirth 122.5 min. QA round 4 running.",
-  "next": "Fixes in parallel: world (poster render, wedge peaks <=3000 parts, booth flag, ghost rows), UI (mine-while-smelting guide, store flag, music crossfade/ambience), engineer (Monetization.Enabled, rebirth curve), designer (text, F4 rock cut after QA), audio (2nd loop + ambience). Then QA, rating, store art, ship."
+  "now": "SHIPPED: live v50 on slot 3 with full store page; 95/95 tests; Rebirth 122.5 min. PRIVATE until the owner completes the Maturity questionnaire. Products designed, not created (owner go-ahead).",
+  "next": "Owner: questionnaire -> rerun publish.py (Public); say go for products. Post-launch polish list in reports/005-rock-tycoon.md."
 }
