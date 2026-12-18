@@ -22,6 +22,8 @@
 	Formula.runsCount(runs) / runsValue(runs): number
 	Formula.addRun(runs, k, v, n)                appends, merging with the last run when kind and value match
 	Formula.takeRuns(runs, n): runs              removes the oldest n balls (in place), returns them as runs
+	Formula.padDesc(id, desc): string            fills a row pad's "Row %d of 16: +%d pegs" (row, pegs in that row:
+	                                             11 on odd rows, 10 on even); any other pad's desc unchanged
 ]]
 
 local Config = require(script.Parent.Config)
@@ -308,6 +310,16 @@ function Formula.repPay(c: any): number
 		return 0
 	end
 	return math.floor(math.max(0, v))
+end
+
+function Formula.padDesc(id: string, desc: string): string
+	local def = Config.PadById[id]
+	local rows = def and def.effect.rows
+	if type(rows) ~= "number" or not string.find(desc, "%%d") then
+		return desc
+	end
+	local ok, out = pcall(string.format, desc, rows, if rows % 2 == 1 then 11 else 10)
+	return if ok then out else desc
 end
 
 return Formula

@@ -147,7 +147,9 @@ function Pads.buy(P: any, id: string, via: string): (boolean, string?)
 		Ctx.event(h, "PadDenied", { id = id, reason = "funds", need = def.price - Kit.Currency.balance(h) })
 		if via == "click" then
 			-- your own click only (never by walking): the guardrailed can't-afford offer (Kit Offers)
-			pcall(Kit.Offers.cantAfford, h, "pad:" .. id)
+			if Config.Monetization.Enabled then
+				pcall(Kit.Offers.cantAfford, h, "pad:" .. id)
+			end
 		end
 		return false, "funds"
 	end

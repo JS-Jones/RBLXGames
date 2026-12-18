@@ -17,7 +17,7 @@ Numbers live in `Shared/Config`, geometry in `Shared/Layout` (gameplay-engineer)
 | `Daily` (M2) | 7-day streak + 3 quests; quests, streak and Goals pay max(min, min(k × last-10 average, 2% of the cheapest visible pad)) (rev 3.3, `fns.cheapest`); pool counted with `Kit.count`: rocks, drops, pads, centre, smelted, treks. |
 | `Events` (M2) | `order = { "RichRocks", "DoubleSmelt", "GoldHour" }, length = 120, gap = 300, hype = { perPlayer = 15, min = 15, max = 15, fever = 30 }`, `feverMult = 2`. Effects in `Game/Events`. |
 | `Boards` (M2) | `richest` (data.game.lifetime, mode max), `rebirths` (Prestige level). Kit Top = Best Drop. |
-| `Robux` + `Offers` (M2) | GDD §13; every id 0 ("SOON") until the owner approves. Passes `mult` (x2 Cash 2, VIP 1.1); Big Backpack, Fast Furnace, Golden Pickaxe, Auto Carry read `KitPass_<Key>` in `Formula.derive`. Packs `amount = k × Stats.avg(h)`; Offers `afford.busy` = pouring/mid-fall; starter + Daily Deal per GDD. |
+| `Robux` + `Offers` (M2) | GDD §13; every id 0 ("SOON") until the owner approves. Passes `mult` (x2 Cash 2, VIP 1.1); Big Backpack, Fast Furnace, Golden Pickaxe, Auto Carry read `KitPass_<Key>` in `Formula.derive`. Packs `amount = k × Stats.avg(h)`; `Config.Monetization.Enabled` = any id > 0; while false the server never runs can't-afford (`afford.busy` true, Pads skips the call) and the world/HUD hide booths, STORE, offers. Offers `afford.busy` = disabled or pouring/mid-fall; starter + Daily Deal per GDD. |
 | `NextGoal` | sources from `Game/Goals` (GDD §11 priority). |
 | Off | `Rounds`, `Lives`, `Podium`, `Collection`, `Social`, `Invites`, `Stations` (tycoon, solo: GDD §1). |
 | `Kit.count`, `Kit.boost` | every counter; `Kit.boost(h)` = rebirth × passes × starter × FEVER (fixed per ball at release). |
@@ -198,7 +198,7 @@ or ""), `MineHits`, `MineNeed`, `OnLedge`, `Pouring`, `BallTrail`, `PickSkin`, K
 type GameState = { pads: { string }, visible: { string }, derived: Derived, pack: { string }, tank: { string },
 	platform: { { k: string, v: number, n: number } }, carry: { n: number, value: number },
 	veins: { [string]: number }, areasLeft: { [string]: number }, lifetime: number, best: number, avg: number,
-	guide: string, goal: { kind: string, id: string?, progress: number, target: number }?,
+	guide: string, guidePad: string?, guideMine: boolean (F3: on "wait", arrow to the nearest Edge vein), goal: { kind: string, id: string?, progress: number, target: number }?,
 	stats: { rocks: number, drops: number, pads: number, smelted: number, jackpots: number, nets: number },
 	tutorial: { intro: boolean, done: boolean },  -- the intro card never reshows once intro is true
 	rebirth: { level: number, cost: number, mult: number } }
@@ -218,7 +218,7 @@ rep: vSum × pegRate × boost), u16 w, u8 nEvents, u8 trail. Events: 002's 13/15
 `RockMined { vein, tier, left, pack }`; `TankLoaded { n, kept }`; `Smelted { kind, n }`; `BeltAdd { id, kind, tau,
 v }`; `BeltGate { id, gate, v }`; `BeltTake { ids }`; `Platform { count, value }`; `Grabbed { n, value }`;
 `Slam { dropId, total, balls, reps, hits, best, newBest, lines, balance }`; `AreaOpened { area }`; `BoardChanged
-{ rows, types, bins, boost }`; `SafetyNet`; M2: `RebirthCard` (Kit Prestige.preview + `locked`; the altar step or
+{ rows, types, bins, boost }`; `SafetyNet`; M2: `RebirthCard` (Kit Prestige.preview + `locked`, `thisRun`, `lastRun`? (s), `lastRunText`? for Content.Rebirth.LastRun; the altar step or
 prompt; confirm = KitAction Prestige(true)), `Rebirth { level, mult }`, `AutoBelt { n, value, travel }` (balls leave
 the platform; the chute pours `travel` s later); `Slam` adds `auto`, `jackpots`. Kit: `Prestige`, `ServerEvent`, `Fever`.
 

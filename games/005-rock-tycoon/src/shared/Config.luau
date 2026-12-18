@@ -380,6 +380,16 @@ Config.Robux = {
 	passRetry = 60,
 	quoteTtl = 300,
 }
+-- F6: monetization is live only once the owner has approved real ids (create_products.py). While false, the server
+-- never runs Offers / can't-afford and the world and HUD hide the booths, STORE, offers and the Daily Deal.
+Config.Monetization = { Enabled = false }
+for _, group in { Config.Robux.passes, Config.Robux.products } do
+	for _, p in group do
+		if p.id > 0 then
+			Config.Monetization.Enabled = true
+		end
+	end
+end
 Config.Offers = {
 	starter = { product = "StarterBundle", window = 86400, boostSecs = 1800, boostMult = 2, items = { "pick_copper" } },
 	deal = { order = { "CashBag", "CashCrate", "CashHandful", "CashVault" }, bonus = 0.5 },

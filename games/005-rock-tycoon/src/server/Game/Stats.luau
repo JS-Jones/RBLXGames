@@ -2,7 +2,7 @@
 --[[
 	Game/Stats: leaderstats (owner: gameplay-engineer; contract §1.1). StringValues Cash and Best Drop ("$1.2T"),
 	IntValue Rebirths, so a balance past 2^63 never touches an IntValue. Real players only.
-	Stats.onJoin(P)   Stats.refresh(P)   Stats.step(dt) (1 Hz)   Stats.avg(h): number (the last-10 drop average)
+	Stats.onJoin(P)   Stats.refresh(P)   Stats.step(dt) (1 Hz; also counts g.runSecs)   Stats.avg(h): number (the last-10 drop average)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +67,10 @@ function Stats.step(dt: number)
 	acc = 0
 	local P = Ctx.owner
 	if P and P.ready then
+		local g = Ctx.data(P.h)
+		if g then
+			g.runSecs = (g.runSecs or 0) + 1 -- F7: this run's play time
+		end
 		Stats.refresh(P)
 	end
 end

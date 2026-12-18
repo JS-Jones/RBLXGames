@@ -101,6 +101,7 @@ function Game.state(h: any): any
 		avg = Stats.avg(h),
 		guide = Guide.of(P),
 		guidePad = Guide.pad(P),
+		guideMine = Guide.mine(P),
 		goal = Goals.next(P),
 		stats = table.clone(g.stats),
 		tutorial = table.clone(g.tutorial),

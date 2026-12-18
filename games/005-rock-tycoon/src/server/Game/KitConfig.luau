@@ -34,6 +34,8 @@ KitConfig.saveDefaults = {
 	total = 0,
 	richLeft = 0,
 	last10 = {},
+	runSecs = 0, -- F7: play time this run (s; counts while in game)
+	lastRun = 0, -- F7: the previous run's play time (s; 0 = no rebirth yet)
 	savedAt = 0,
 	saveSeq = 0,
 }
@@ -113,7 +115,10 @@ function KitConfig.build(hooks: { [string]: any }, fns: { [string]: any }): { [s
 		local id = string.match(item, "^pad:(.+)$")
 		return if id then fns.padPrice(id) else nil
 	end
-	afford.busy = fns.busy
+	-- F6: no can't-afford offer at all until real ids exist (read at call time, so tests can flip the flag)
+	afford.busy = function(h: any): boolean
+		return not Config.Monetization.Enabled or fns.busy(h)
+	end
 	local P = Config.Prestige
 	return {
 		storeName = "RockTycoon_v1",

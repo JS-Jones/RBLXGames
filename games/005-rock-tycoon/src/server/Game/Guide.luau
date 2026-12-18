@@ -1,12 +1,15 @@
 --!strict
 --[[
 	Game/Guide: the first-time arrow guide, DERIVED from state each time (owner: gameplay-engineer; contract §2.9).
-	Guide.of(P): string   grab -> drop -> pick1 -> tank -> furnace -> mine / load / wait / grab2 / drop2 -> gate1 ->
+	Guide.of(P): string   grab -> drop -> pick1 -> tank -> furnace -> mine / load / wait (the factory is busy) /
+	                      grab2 (>= 3 platform balls, or nothing more coming) / drop2 -> gate1 ->
 	                      fill (until the pack is full or the tank gets rocks; saved tutorial.filled) -> pack5 -> next
 	                      (the cheapest visible pad, until the Rope Bridge shows) -> area1 -> mineIron -> done.
 	                      tutorial.done (saved, set at the first Iron rock) = "done".
 	Guide.pad(P): string? the pad the arrow targets (GameState.guidePad): pick1 tank furnace gate1 pack5 area1, or for
 	                      "next" the next-goal pad
+	Guide.mine(P): boolean F3 (GameState.guideMine): on the "wait" step the Edge still has rocks and the pack has
+	                      room, so the arrow goes to the nearest Edge vein ("Mine more while it smelts!"), else the furnace
 	Guide.step(dt)        2 Hz: a State push when the step changes; marks tutorial.done
 	Guide.seen(P, what)   GuideSeen remote: "intro" sets tutorial.intro (the card never reshows)
 ]]
@@ -48,12 +51,14 @@ function Guide.of(P: any): string
 		if carry > 0 then
 			return "drop2"
 		end
-		if platform > 0 then
+		local S = Ctx.sys
+		local busy = #g.tank > 0 or S.Belt.count() > 0 or S.Factory.current() ~= nil or S.Factory.pending() > 0
+		-- F3: grab at >= 3 platform balls (or when nothing more is coming); meanwhile mine more while it smelts
+		if platform >= 3 or (platform > 0 and not busy) then
 			return "grab2"
 		end
-		local S = Ctx.sys
-		if #g.tank > 0 or S.Belt.count() > 0 or S.Factory.current() ~= nil or S.Factory.pending() > 0 then
-			return "wait"
+		if busy then
+			return "wait" -- Guide.mine(P) says whether the arrow goes to an Edge vein (F3) or the furnace
 		end
 		if #g.pack > 0 then
 			return "load"
@@ -101,6 +106,14 @@ function Guide.pad(P: any): string?
 	return nil
 end
 
+function Guide.mine(P: any): boolean
+	local g = Ctx.data(P.h)
+	if not g or Guide.of(P) ~= "wait" then
+		return false
+	end
+	return #g.pack < P.d.pack and Ctx.sys.Mining.areaLeft("edge") > 0
+end
+
 function Guide.seen(P: any, what: string)
 	if what == "intro" then
 		local g = Ctx.data(P.h)
@@ -123,8 +136,9 @@ function Guide.step(dt: number)
 		return
 	end
 	local step = Guide.of(P)
-	if step ~= last then
-		last = step
+	local key = if Guide.mine(P) then step .. "+mine" else step
+	if key ~= last then
+		last = key
 		if step == "done" then
 			local g = Ctx.data(P.h)
 			if g and not g.tutorial.done then
