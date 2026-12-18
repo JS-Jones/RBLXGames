@@ -6,6 +6,13 @@
 return {
 	Music = {
 		Main = 71136970034279, -- calm plot loop, 92 BPM C major, 63 s (002's Main was 137744992984833)
+		Deep = 121820690534991, -- from the Magma Vent unlock on: A minor, 100 BPM, 58 s
+	},
+	-- Per-area ambience beds: seamless 24 s loops, play Looped at about 0.12 under the music.
+	Amb = {
+		Cave = 102355858036746, -- Crystal Cave: drips
+		Magma = 114882847309667, -- Magma Vent: rumble and bubbles
+		Diamond = 74349371153970, -- Diamond Core: glassy drone and twinkles
 	},
 	Sfx = {
 		Mine = 79318487597954,

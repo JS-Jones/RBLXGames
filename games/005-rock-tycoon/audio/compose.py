@@ -381,6 +381,131 @@ def main_theme():
     return song.render(bars=24, reverb=0.22, loop=True)
 
 
+def deep_theme():
+    """Deep loop (Magma Vent on): A minor (relative of the plot's C major), 100 BPM, A / B / A' over 24 bars ~58 s.
+    Darker and driving: pulse bass in 8ths, detuned saw lead, tom fills; still warm, never scary."""
+    song = Song(bpm=100)
+    lead = Instrument("saw", a=0.01, d=0.2, s=0.6, r=0.15, detune=6, lowpass=2200, vibrato=(5, 0.1), gain=0.22)
+    bell = Instrument("sine", a=0.001, d=0.4, s=0.0, r=0.3, gain=0.18)
+    bass = Instrument("triangle", a=0.003, d=0.1, s=0.6, r=0.04, gain=0.55)
+    sub = Instrument("square", duty=0.5, a=0.003, d=0.1, s=0.5, r=0.03, lowpass=500, gain=0.12)
+    pad = Instrument("saw", a=0.5, d=0.6, s=0.6, r=0.6, detune=10, lowpass=900, gain=0.08)
+    pluck = Instrument("square", duty=0.125, a=0.001, d=0.07, s=0.0, r=0.04, lowpass=2000, gain=0.07)
+    hook = [  # A: Am F C G | Am F G E(G#-free: Em)
+        "A4 _ _ _ C5 _ E5 _ _ _ D5 _ C5 _ B4 _",
+        "A4 _ _ _ _ _ F4 _ A4 _ C5 _ A4 _ _ _",
+        "G4 _ _ _ C5 _ E5 _ G5 _ _ _ E5 _ C5 _",
+        "D5 _ _ _ B4 _ _ _ G4 _ _ _ . . . .",
+        "A4 _ _ _ C5 _ E5 _ _ _ D5 _ C5 _ B4 _",
+        "C5 _ _ _ _ _ A4 _ F5 _ E5 _ C5 _ _ _",
+        "D5 _ _ _ G5 _ _ _ F5 _ E5 _ D5 _ _ _",
+        "E5 _ _ _ _ _ _ _ B4 _ D5 _ E5 _ . .",
+    ]
+    lift_ = [  # B: F G Am Em | F G Am Am
+        "A5 _ _ _ _ _ G5 _ F5 _ _ _ C5 _ _ _",
+        "B4 _ _ _ D5 _ _ _ G5 _ _ _ D5 _ _ _",
+        "C5 _ _ _ E5 _ _ _ A5 _ _ _ G5 _ E5 _",
+        "B4 _ _ _ _ _ _ _ G4 _ _ _ B4 _ _ _",
+        "C5 _ _ _ F5 _ _ _ A5 _ _ _ C6 _ _ _",
+        "B5 _ _ _ _ _ G5 _ D5 _ _ _ G5 _ _ _",
+        "A5 _ _ _ E5 _ _ _ C5 _ _ _ E5 _ _ _",
+        "A4 _ _ _ _ _ _ _ . . . . . . . .",
+    ]
+    chordsA = ["Am", "F", "C", "G", "Am", "F", "G", "Em"]
+    chordsB = ["F", "G", "Am", "Em", "F", "G", "Am", "Am"]
+    for start, mel, chords, kind in ((0, hook, chordsA, "A"), (8, lift_, chordsB, "B"), (16, hook, chordsA, "A2")):
+        for i, (m, ch) in enumerate(zip(mel, chords)):
+            bar = start + i
+            song.add(lead, _bar(m), bar=bar)
+            if kind != "A":
+                song.add(bell, _bar(m), bar=bar, transpose=12)
+            lo, hi, triad, arp4 = CH[ch]
+            song.add(bass, _bar(" ".join([f"{lo} . {hi} ."] * 4)), bar=bar)
+            song.add(sub, _bar(" ".join([f"{lo} ."] * 8)), bar=bar, transpose=12)
+            song.add(pad, _bar(triad + " _" * 15), bar=bar)
+            a = arp4.split()
+            song.add(pluck, _bar(" ".join(a * 4)), bar=bar, transpose=12)
+    for bar in range(24):
+        song.drums("kick", "x . . . x . . . x . . . x . . x", bar=bar, gain=0.5)
+        song.drums("snare", ". . . . x . . . . . . . x . . .", bar=bar, gain=0.22)
+        song.drums("hat", "x . x x x . x x x . x x x . x x", bar=bar, gain=0.1)
+    for bar in (3, 7, 11, 15, 19, 23):
+        for k, p in enumerate((180, 140, 110, 90)):
+            song.drums("tom", ". " * (8 + k * 2) + "x" + " ." * (7 - k * 2), bar=bar, gain=0.25, pitch=p)
+    song.drums("crash", "x . . . . . . . . . . . . . . .", bar=8, gain=0.2)
+    song.drums("crash", "x . . . . . . . . . . . . . . .", bar=16, gain=0.2)
+    return song.render(bars=24, reverb=0.25, loop=True)
+
+
+# ---------------------------------------------------------------- ambience beds (seamless loops, played at ~0.12)
+def seamless(x, xfade):
+    """x is (length + xfade) long: crossfade its last xfade samples into the start, return length samples."""
+    n = len(x) - xfade
+    out = x[:n].copy()
+    ramp = np.linspace(0, 1, xfade)
+    out[:xfade] = out[:xfade] * ramp + x[n:] * (1 - ramp)
+    return out
+
+
+def amb_cave(sec=24.0):
+    """Crystal Cave: a low airy room tone and water drips (pitched plinks with a little echo) in C pentatonic."""
+    xf = int(2 * SR)
+    n = int(sec * SR) + xf
+    t = np.arange(n) / SR
+    air = lowpass(osc("noise", 0, n), 350) * (0.6 + 0.4 * np.sin(2 * np.pi * t / sec))
+    drips = np.zeros(n)
+    rng = np.random.default_rng(21)
+    notes = ["C6", "D6", "E6", "G6", "A6", "G5", "E5"]
+    tt = 0.4
+    while tt < sec:
+        d = tvec(0.25)
+        f = N(rng.choice(notes)) * 2 ** (0.4 * np.exp(-d * 40))
+        put(drips, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-d * 22), tt, rng.uniform(0.25, 0.6))
+        tt += rng.uniform(0.6, 2.0)
+    drips = delay(drips, 0.31, 0.35, 0.35)[:n]
+    return seamless(air * 0.5 + reverb(drips, 0.4)[:n], xf)
+
+
+def amb_magma(sec=24.0):
+    """Magma Vent: a deep slow-breathing rumble with lava bubbles and the odd hiss."""
+    xf = int(2 * SR)
+    n = int(sec * SR) + xf
+    t = np.arange(n) / SR
+    rumble = lowpass(osc("noise", 0, n), 120) * 3 * (0.7 + 0.3 * np.sin(2 * np.pi * 3 * t / sec))
+    rumble += 0.15 * np.sin(2 * np.pi * 41 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 2 * t / sec))
+    fx = np.zeros(n)
+    rng = np.random.default_rng(33)
+    tt = 0.3
+    while tt < sec:
+        d = tvec(0.12)
+        f0 = rng.uniform(90, 180)
+        f = f0 * 2 ** (1.2 * d / 0.12)
+        put(fx, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * d / 0.12), tt, rng.uniform(0.2, 0.45))
+        if rng.random() < 0.15:
+            h = tvec(1.2)
+            put(fx, bandpass_noise(len(h), 2500, 7000) * np.sin(np.pi * h / 1.2) ** 2, tt, 0.12)
+        tt += rng.uniform(0.25, 1.2)
+    return seamless(rumble * 0.8 + reverb(fx, 0.25)[:n], xf)
+
+
+def amb_diamond(sec=24.0):
+    """Diamond Core: a cold glassy drone (C + G + D, slow beating) with high crystal twinkles."""
+    xf = int(2 * SR)
+    n = int(sec * SR) + xf
+    t = np.arange(n) / SR
+    drone = sum(a * np.sin(2 * np.pi * N(nm) * t) * (0.6 + 0.4 * np.sin(2 * np.pi * (k + 1) * t / sec + k))
+                for k, (nm, a) in enumerate((("C4", 0.4), ("G4", 0.3), ("D5", 0.2), ("C5", 0.15))))
+    drone += 0.1 * np.sin(2 * np.pi * N("G4") * 1.003 * t)
+    sparkle = np.zeros(n)
+    rng = np.random.default_rng(44)
+    tt = 0.5
+    while tt < sec:
+        nm = rng.choice(["C7", "D7", "E7", "G7", "A6", "G6"])
+        put(sparkle, chime(N(nm), 0.6, 7, square=0.0, click=0.0), tt, rng.uniform(0.1, 0.25))
+        tt += rng.uniform(0.3, 1.4)
+    return seamless(drone * 0.5 + reverb(sparkle, 0.5)[:n], xf)
+
+
 SOUNDS = {
     "mine": mine, "mine_crit": mine_crit, "rock_break": rock_break, "backpack_full": backpack_full,
     "tank_load": tank_load, "smelt": smelt, "gate": gate, "pad_buy": pad_buy,
@@ -399,3 +524,6 @@ if __name__ == "__main__":
         export(belt_hum(), OUT / "belt_hum.ogg")  # loop: no trim
     if not only or "main" in only:
         export(main_theme(), OUT / "main.ogg")  # loop: no trim
+    for name, fn in (("deep", deep_theme), ("amb_cave", amb_cave), ("amb_magma", amb_magma), ("amb_diamond", amb_diamond)):
+        if not only or name in only:
+            export(fn(), OUT / f"{name}.ogg")  # loops: no trim

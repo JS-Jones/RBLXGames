@@ -15,7 +15,18 @@ LevelUp, Unlock, Buy, Deny, Click, Now, Siren, RingPass, FloorUnlock, Treadmill,
 | Main (plot) | calm, warm, satisfying workshop | 92 BPM | C major | 62.6 (24 bars) | seamless (tail folded) | sine mallet hook (A), triangle flute (B lift), triangle bass, soft saw pad, square pluck arps, light kick/snare/hat |
 
 Form: A (hook, C Am F G / C Am Dm G) · B (lift, F G Em Am / F G C G, flute) · A' (hook + octave mallet). The drop
-ducks it (Fall/Audio). Per-area ambience: skipped (lean; the zones already change lighting; revisit only if areas feel empty).
+ducks it (Fall/Audio).
+
+| Deep | deeper, driving, still warm | 100 BPM | A minor (relative of C) | 57.6 (24 bars) | seamless | detuned saw lead, sine bells, 8th-note pulse bass, dark pad, pluck arps, kick/snare/hats, tom fills |
+
+Deep plays from the Magma Vent unlock on (review round 1, F8: one loop is thin for a 2-hour run). Form A / B / A' (bells).
+
+## Ambience beds (`AudioIds.Amb`, Looped, volume about 0.12, per area zone)
+| Name | Area | Feel | Length (s) |
+|------|------|------|------------|
+| Cave | Crystal Cave | low room air + C-pentatonic water drips with echo | 24 (2 s crossfade loop) |
+| Magma | Magma Vent | slow-breathing deep rumble, lava bubbles, rare hiss | 24 |
+| Diamond | Diamond Core | glassy C/G/D drone with slow beating + high crystal twinkles | 24 |
 
 ## Sound effects (new)
 | Name | Trigger | Feel | Length (s) |
@@ -67,3 +78,7 @@ group can't be listed with our key). Those are unused duplicates; only the IDs b
 | ElemFire | elem_fire.ogg | 135525570323952 | Approved |
 | ElemSpark | elem_spark.ogg | 127384246993228 | Approved |
 | ElemVoid | elem_void.ogg | 88642120089622 | Approved |
+| Music.Deep | deep.ogg | 121820690534991 | Approved |
+| Amb.Cave | amb_cave.ogg | 102355858036746 | Approved |
+| Amb.Magma | amb_magma.ogg | 114882847309667 | Approved |
+| Amb.Diamond | amb_diamond.ogg | 74349371153970 | Approved |
