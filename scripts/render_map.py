@@ -97,10 +97,26 @@ def parse(parts_raw):
         pos = np.array(c[0:3])
         rot = np.array(c[3:12]).reshape(3, 3)
         size = np.array(size)
-        corners = pos + (UNIT_CORNERS * size) @ rot.T
+        unit = UNIT_CORNERS.copy()
+        faces = [(idx, rot @ np.array(n, dtype=float)) for idx, n in FACES]
+        if shape in ("WedgePart", "Wedge"):
+            # slope rises from the front (-Z) bottom edge to the back (+Z) top edge
+            unit[2] = unit[0]
+            unit[6] = unit[4]
+            n = np.array([0.0, size[2], -size[1]])
+            faces[2] = ((0, 4, 7, 3), rot @ (n / (np.linalg.norm(n) or 1)))
+            del faces[5]
+        elif shape in ("CornerWedgePart", "CornerWedge"):
+            # approximate: one tall corner (+X, top, -Z), the other top corners drop to the base
+            for i in (2, 3, 7):
+                unit[i] = unit[i - 2]
+            faces = [(idx, n) for idx, n in faces if idx != (2, 6, 7, 3)]
+            faces.append(((0, 6, 5), rot @ np.array([-size[1] * size[2], size[0] * size[2], size[0] * size[1]]) / (np.linalg.norm([size[1] * size[2], size[0] * size[2], size[0] * size[1]]) or 1)))
+            faces.append(((1, 6, 0), rot @ np.array([-size[1] * size[2], size[0] * size[2], 0.0]) / (np.linalg.norm([size[1] * size[2], size[0] * size[2]]) or 1)))
+        corners = pos + (unit * size) @ rot.T
         col = tuple(int(hexcol[i:i + 2], 16) for i in (0, 2, 4))
         parts.append({"pos": pos, "rot": rot, "size": size, "corners": corners, "color": col,
-                      "alpha": int(255 * (1 - transp)), "material": material, "shape": shape})
+                      "alpha": int(255 * (1 - transp)), "material": material, "shape": shape, "faces": faces})
     return parts
 
 
@@ -179,8 +195,7 @@ def render_iso(parts, out, ss=2):
     polys = []
     for p in parts:
         cam = p["corners"] @ view.T
-        for idx, n_local in FACES:
-            n = p["rot"] @ np.array(n_local, dtype=float)
+        for idx, n in p["faces"]:
             if n @ cam_dir >= 0:  # facing away from the camera
                 continue
             q = cam[list(idx)]
@@ -339,8 +354,7 @@ def render_persp(parts, out, info, view="hero", size=(1920, 1080), ss=2):
             else:
                 cr[m] = cr[m] * (1 - alpha) + col[m] * alpha
             continue
-        for idx, n_local in FACES:
-            n = p["rot"] @ np.array(n_local, dtype=float)
+        for idx, n in p["faces"]:
             face_world = p["corners"][list(idx)]
             if n @ (face_world.mean(axis=0) - eye) >= 0:
                 continue
