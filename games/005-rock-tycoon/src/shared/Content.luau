@@ -121,7 +121,7 @@ Content.Guide = {
 	BuyFurnace = "Buy the FURNACE!",
 	Mine = "Mine a rock at the edge!",
 	Load = "Walk onto the tank to load!",
-	Wait = "The furnace is making balls...",
+	Wait = "Mine more while it smelts!",
 	Grab = "Grab your new balls!",
 	DropAgain = "Drop them down the cliff!",
 	BuyGate = "Buy the RINSE GATE!",
@@ -180,10 +180,10 @@ Content.Balls = {
 -- Areas (ids match Config). Banner = the full-width unlock ribbon.
 Content.Areas = {
 	edge = { Name = "The Edge", Short = "Edge", Tip = "Small Stone veins right by your plot." },
-	quarry = { Name = "Quarry Ledge", Short = "Quarry", Tip = "Iron veins, 200 studs away. Bigger backpack, bigger haul." },
-	cave = { Name = "Crystal Cave", Short = "Cave", Tip = "Gold and Crystal deep in the mountain. 290 studs away." },
-	magma = { Name = "Magma Vent", Short = "Magma", Tip = "Hot Magma veins past the basalt bridge. 380 studs away." },
-	diamond = { Name = "Diamond Core", Short = "Diamond", Tip = "The richest rock, 480 studs down the spiral." },
+	quarry = { Name = "Quarry Ledge", Short = "Quarry", Tip = "Iron veins across the rope bridge. Bigger backpack, bigger haul." },
+	cave = { Name = "Crystal Cave", Short = "Cave", Tip = "Gold and Crystal deep in the mountain." },
+	magma = { Name = "Magma Vent", Short = "Magma", Tip = "Hot Magma veins past the basalt bridge." },
+	diamond = { Name = "Diamond Core", Short = "Diamond", Tip = "The richest rock, far down the spiral." },
 	elemental = { Name = "Elemental Altar", Short = "Elements", Tip = "Water, Fire, Lightning and Void make balls with no rocks!" },
 	NewArea = "NEW AREA",
 	Banner = "%s", -- %s = area name upper case
@@ -205,32 +205,32 @@ Content.Pads = {
 	-- stage 1: The Edge
 	gate1 = { Name = "Rinse Gate", Desc = "Belt gate: every ball that passes is worth x1.5." },
 	pack5 = { Name = "Backpack 5", Desc = "Carry 5 rocks per trip." },
-	row4 = { Name = "Peg Row 4", Desc = "A new row of pegs on the cliff: more hits, more cash." },
+	row4 = { Name = "Peg Row 4", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	pegv1 = { Name = "Peg Value 2", Desc = "Every peg point pays 20% of the ball's value (was 10%)." },
 	smelt2 = { Name = "Furnace Fan", Desc = "Smelt a rock every 2 s." },
 	split5 = { Name = "Bin Split 5", Desc = "Split the bins into 5, with a x4 in the middle." },
-	row5 = { Name = "Peg Row 5", Desc = "Another row of pegs." },
+	row5 = { Name = "Peg Row 5", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	gate2 = { Name = "Polish Gate", Desc = "Belt gate: x1.5 more." },
 	pick2 = { Name = "Stone Pickaxe", Desc = "Mines Iron. Swings a bit faster." },
 	area1 = { Name = "Rope Bridge", Desc = "Opens the Quarry Ledge: Iron veins, 200 studs away." },
 	-- stage 2: Quarry Ledge
 	pack8 = { Name = "Backpack 8", Desc = "Carry 8 rocks per trip." },
-	row6 = { Name = "Peg Row 6", Desc = "Another row of pegs." },
+	row6 = { Name = "Peg Row 6", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	tank25 = { Name = "Tank 25", Desc = "The tank holds 25 rocks." },
 	bumpers = { Name = "Bumpers", Desc = "Red bumpers kick balls around. 3 points per hit!" },
 	boots1 = { Name = "Trail Boots", Desc = "Walk faster: speed 19." },
 	gate3 = { Name = "Heat Gate", Desc = "Belt gate: x1.5 more." },
-	row7 = { Name = "Peg Row 7", Desc = "Another row of pegs." },
+	row7 = { Name = "Peg Row 7", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	smelt3 = { Name = "Bellows", Desc = "Smelt a rock every 1.5 s." },
 	split7 = { Name = "Bin Split 7", Desc = "Split the bins into 7, with a x8 in the middle." },
 	boost1 = { Name = "Bin Boost 1", Desc = "Every bin pays x1.25." },
 	pack12 = { Name = "Backpack 12", Desc = "Carry 12 rocks per trip." },
-	row8 = { Name = "Peg Row 8", Desc = "Another row of pegs." },
+	row8 = { Name = "Peg Row 8", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	platform2 = { Name = "Platform 50", Desc = "The Ball Platform holds 50 balls." },
 	pick3 = { Name = "Iron Pickaxe", Desc = "Mines Gold. Swings faster." },
 	area2 = { Name = "Cave Door", Desc = "Opens the Crystal Cave: Gold and Crystal, 290 studs away." },
 	-- stage 3: Crystal Cave
-	row9 = { Name = "Peg Row 9", Desc = "Another row of pegs." },
+	row9 = { Name = "Peg Row 9", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	tank60 = { Name = "Tank 60", Desc = "The tank holds 60 rocks." },
 	pack18 = { Name = "Backpack 18", Desc = "Carry 18 rocks per trip." },
 	goldpegs = { Name = "Gold Pegs", Desc = "Shiny gold pegs: 5 points per hit!" },
@@ -238,21 +238,21 @@ Content.Pads = {
 	split9 = { Name = "Bin Split 9", Desc = "Split the bins into 9, with a x15 in the middle." },
 	boost2 = { Name = "Bin Boost 2", Desc = "Every bin pays x1.5." },
 	boots2 = { Name = "Cave Boots", Desc = "Walk faster: speed 22." },
-	row10 = { Name = "Peg Row 10", Desc = "Another row of pegs." },
+	row10 = { Name = "Peg Row 10", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	smelt4 = { Name = "Blast Furnace", Desc = "Smelt a rock every second." },
 	pack25 = { Name = "Backpack 25", Desc = "Carry 25 rocks per trip." },
 	mold2 = { Name = "Twin Mold", Desc = "Every rock smelts into TWO balls!" },
-	row11 = { Name = "Peg Row 11", Desc = "Another row of pegs." },
+	row11 = { Name = "Peg Row 11", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	pick5 = { Name = "Crystal Pickaxe", Desc = "Mines Magma. Swings faster." },
 	area3 = { Name = "Basalt Bridge", Desc = "Opens the Magma Vent: Magma veins, 380 studs away." },
 	-- stage 4: Magma Vent
-	row12 = { Name = "Peg Row 12", Desc = "Another row of pegs." },
+	row12 = { Name = "Peg Row 12", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	tank150 = { Name = "Tank 150", Desc = "The tank holds 150 rocks." },
 	pack35 = { Name = "Backpack 35", Desc = "Carry 35 rocks per trip." },
 	spinners = { Name = "Spinners", Desc = "Spinners fling balls sideways. 2 points per hit!" },
 	gate4 = { Name = "Lava Gate", Desc = "Belt gate: x1.5 more." },
 	boots3 = { Name = "Lava Boots", Desc = "Walk faster: speed 25." },
-	row13 = { Name = "Peg Row 13", Desc = "Another row of pegs." },
+	row13 = { Name = "Peg Row 13", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	smelt5 = { Name = "Magma Core", Desc = "Smelt a rock every 0.6 s." },
 	split11 = { Name = "Bin Split 11", Desc = "Split the bins into 11, with a x25 in the middle." },
 	boost3 = { Name = "Bin Boost 3", Desc = "Every bin pays x1.75." },
@@ -260,16 +260,16 @@ Content.Pads = {
 	bounce = { Name = "Bounce Pads", Desc = "Pads launch balls back up for more hits!" },
 	autobelt = { Name = "Cliff Belt", Desc = "Balls ride from the platform and drop by themselves." },
 	pack50 = { Name = "Backpack 50", Desc = "Carry 50 rocks per trip." },
-	row14 = { Name = "Peg Row 14", Desc = "Another row of pegs." },
+	row14 = { Name = "Peg Row 14", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	pick6 = { Name = "Diamond Pickaxe", Desc = "Mines Diamond. The fastest swing." },
 	area4 = { Name = "Spiral Ramp", Desc = "Opens the Diamond Core: Diamonds, 480 studs away." },
 	-- stage 5: Diamond Core
-	row15 = { Name = "Peg Row 15", Desc = "Another row of pegs." },
+	row15 = { Name = "Peg Row 15", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	pack70 = { Name = "Backpack 70", Desc = "Carry 70 rocks per trip." },
 	splitters = { Name = "Splitters", Desc = "Splitters turn one ball into TWO!" },
 	boots4 = { Name = "Rocket Boots", Desc = "Walk faster: speed 28." },
 	gate5 = { Name = "Diamond Gate", Desc = "Belt gate: x2!" },
-	row16 = { Name = "Peg Row 16", Desc = "The last row. The cliff is full of pegs!" },
+	row16 = { Name = "Peg Row 16", Desc = "Row %d of 16: +%d pegs, more hits." }, -- %d = row number, %d = pegs added (Config)
 	split13 = { Name = "Bin Split 13", Desc = "Split the bins into 13, with a x50 in the middle." },
 	boost4 = { Name = "Bin Boost 4", Desc = "Every bin pays x2." },
 	water = { Name = "Water Well", Desc = "Makes Water balls with no rocks: 1 every 2 s." },
@@ -356,6 +356,7 @@ Content.Rebirth = {
 	Keeps = "Keeps: Rebirths, shop, goals, streak",
 	Done = "REBIRTH %d! All Cash x%s forever!", -- %d = rebirths, %s = multiplier
 	Next = "Next rebirth: $%s", -- %s = next cost
+	LastRun = "Last run: %s", -- confirm card: %s = the last run's time (e.g. "1h 58m")
 	Locked = "Open the Elemental Altar first!", -- the card when Rebirth.busy is "locked" (no area5 yet)
 }
 
