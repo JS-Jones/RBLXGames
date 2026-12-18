@@ -1,5 +1,39 @@
 {
-  "name": "Rock Tycoon",
-  "serverSize": 1,
-  "created": "2026-12-17"
+ "name": "Rock Tycoon",
+ "tagline": "Mine. Smelt. Drop. Make $1 TRILLION.",
+ "features": [
+  "Mine rocks on your own mountain and smelt them into balls in your Furnace",
+  "Drop balls down YOUR cliff through gold pegs, bumpers, portals and a x100 JACKPOT cup",
+  "Unlock 5 mining areas and elemental balls, build to $1 TRILLION and Rebirth for x2 forever"
+ ],
+ "description": "⛏️ Mine. 🔥 Smelt. 🎯 Drop. 💰 Make a TRILLION!\n\nYour own mountain, your own giant ball drop!\n🪨 Mine rocks and carry them back to your Tank, which feeds your Furnace. Out roll balls!\n⬇️ Carry the balls to the cliff edge and DROP them down your board. Every peg pays and the bins at the bottom multiply it all!\n🔘 Step on tycoon buttons to add pegs, bumpers, spinners, splitters, Gold Portals and the Vortex, split the bins and add multiplier gates to your belt\n🗺️ Rocks never grow back! Push out to the Quarry, Crystal Cave, Magma Vent and Diamond Core for richer rock\n💧🔥⚡🌀 Unlock elemental ball makers: Water, Fire, Lightning and Void\n🏆 Reach $1 TRILLION and REBIRTH for x2 cash forever\n🎉 Events, goals, daily rewards, skins and trails\n\nHow fast can YOU make a trillion?",
+ "accent": "#E0A030",
+ "created": "2026-12-17",
+ "serverSize": 1,
+ "roll": {
+  "goal": "Explore the whole map",
+  "setting": "A sewer system",
+  "genre": "Shop management",
+  "art_style": "Marble and gold",
+  "twist": "You bounce off everything",
+  "bonus": "A hidden mini-game in the lobby",
+  "mode": "Racing league with seasons"
+ },
+ "queued": "Let's work on game 5 now. I want this to a sort of replica of game 2, but we are going to move more toward a tycoon builder sort of style. Player lives on the edge of a mountain. That side of the mountain is where they can drop the ball just like how they do in game 2. The difference is that player always starts at the top and is unlocking pegs, peg types, bottom multipliers, etc. players have to also scavenge for balls. Idk how that would work whether that entails mining rocks and the rocks produce a ball in a machine? Still use stereotypical stepping buttons on the ground to unlock stuff. Generate game plan- I'll approve plans for now",
+ "used": [
+  "Explore the whole map (5 mining areas, finite rocks push you outward)",
+  "Marble and gold (marble board, gold pegs)"
+ ],
+ "dropped": [
+  "A sewer system (owner set the mountain)",
+  "Shop management (the tycoon is the management layer)",
+  "You bounce off everything (owner redesign: no ride)",
+  "A hidden mini-game in the lobby (scope)",
+  "Racing league with seasons (single player; global boards instead)"
+ ],
+ "scores": {
+  "idea": 8,
+  "build": null,
+  "rubric": 3.75
+ }
 }
