@@ -5,11 +5,11 @@
 - **Opening (exact):** spawn by the Ball Platform holding 3 Starter balls → pick up → Drop Ledge → hold DROP → 3 peg
   rows, 3 bins (×1 ×2 ×1), pays ≥ $30 (seeded) → pads glow: **Wooden Pickaxe $5 → Rock Tank $8 → Furnace + Conveyor
   $12** → mine a 3-rock Stone vein at The Edge (70 studs) → walk onto the tank → 1 ball per 3 s rides the belt to the
-  platform → drop again → Rinse Gate $12, Backpack 5 $14 … Quarry at ~3 min, $1K at ~5 min.
+  platform → drop again → Rinse Gate $12, Backpack 5 $14 … Quarry at ~3 min, $1K at ~5.4 min.
 - **Core loop (30 s):** mine (hold click / MINE button) → backpack → tank (auto-load) → furnace (one rock at a time)
   → belt through multiplier gates → platform → carry the whole stack → Drop Ledge → hold DROP (0.2 s per ball,
   16 reps) → plinks, tally, slam → step on the next glowing pad.
-- **Twist as a rule:** rocks are FINITE and never regrow; each area is a longer trek (70 / 230 / 300 / 380 / 480
+- **Twist as a rule:** rocks are FINITE and never regrow; each area is a longer trek (70 / 302 / 344 / ~455 / ~575
   studs). (rev 3) Each area holds just enough rocks that a WORST-ORDER bot (all non-income pads first, never aims,
   area rocks ÷ 1.15, $0 start) still buys the whole stage; the model player uses 50-70% of each area. Safety net (3 Starter balls) only when you have nothing.
 - **Areas:** The Edge (Stone $5, 45 rocks) · Quarry Ledge (Iron $25, 408) · Crystal Cave (Gold $500 / Crystal $3.5K,
@@ -26,7 +26,7 @@
 - **Late automation:** Cliff Belt pad ($140M, stage 4): the platform auto-pours via a sliding chute (toggle).
 - **Rebirth:** $1T (× 3^n) → Cash ×2 per rebirth (compounding), veins refill, pads/areas/Cash reset; keeps shop,
   goals, streak, Best Drop.
-- **Targets (QA):** $1K 4-6 · $1M 25-38 · $1B 60-80 · $1T 110-135 min (model rev 3: 5.1 / 31.9 / 66 / 115; careless Rebirth 112-122; worst-order 151);
+- **Targets (QA):** $1K 4-6 · $1M 25-38 · $1B 60-80 · $1T 110-135 min (model rev 3.1: 5.4 / 35.3 / 71 / 122; careless Rebirth 119-129; worst-order 159);
   median pad gap ≤ 100 s, longest ≤ 6.5 min; safety net 0 fires (model, careless and worst-order bots).
 - **Extras:** GOALS board, Daily streak + quests, solo events every 5 min (Rich Rocks, Double Smelt, Gold Hour) +
   FEVER, global boards (Best Drop, Richest, Rebirths), Shop (trails, pickaxe skins, Rock Magnet, Sprint; Cash).

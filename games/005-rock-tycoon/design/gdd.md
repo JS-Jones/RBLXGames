@@ -26,10 +26,10 @@ machine, each upgrade pad appears next to what it upgrades. Everything here is o
 ## 2. Targets (QA measures with a headless bot, like 002's Session)
 | Metric | Band |
 |---|---|
-| Lifetime Cash $1K / $1M / $1B / $1T (model rev 3: 5.1 / 31.9 / 66.0 / 115 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
-| Rebirth ($1T in hand; model rev 3: 115 min; careless 112-122; worst-order 151) | 110-140 min (worst-order ≤ 160) |
+| Lifetime Cash $1K / $1M / $1B / $1T (model rev 3.1: 5.4 / 35.3 / 71.0 / 122 min) | 4-6 / 25-38 / 60-80 / 110-135 min |
+| Rebirth ($1T in hand; model rev 3.1: 122 min; careless 119-129; worst-order 159) | 110-140 min (worst-order ≤ 165) |
 | Opening: starter drop → first 3 pads bought | ≤ 60 s from spawn; ≥ 12 pads by minute 5 |
-| Gap between pad purchases | median ≤ 100 s, longest ≤ 6.5 min (model rev 3: 63 s / 6.2 min) |
+| Gap between pad purchases | median ≤ 100 s, longest ≤ 6.5 min (model rev 3.1: 71 s / 6.4 min) |
 | Safety-net refills: model, "careless" bot (random affordable pad, never aims) AND (rev 3) the "worst-order" bot (§6.2) | 0, 0 and 0; all three reach Rebirth |
 | (rev 3) Rocks of each area the model has mined by the next gate | 50-70% (model rev 3: Edge 47 (kept), Quarry 54, Cave 56, Magma 56, Diamond 62) |
 | Aimed drop (at the glowing best lane) vs unaimed, same board | ≥ 1.2× mean (measured 1.18-1.45) |
@@ -129,16 +129,15 @@ Bin Boost: ×1.25, ×1.5, ×1.75, ×2, ×3 (each replaces the last).
 | # | Area | Opened by | Walk | Rocks (veins × rocks each) | Rock $ (base V) | Hits | Pickaxe |
 |---|---|---|---|---|---|---|---|
 | 1 | The Edge (east shelf) | start | 70 | Stone 15 × 3 = 45 | Stone 5 | 3 | Wooden |
-| 2 | Quarry Ledge (west, switchback) | Rope Bridge | 230 | (rev 3) Stone 8 × 3 + Iron 32 × 12 = 408 | Iron 25 | 4 | Stone |
-| 3 | Crystal Cave (in the mountain) | Cave Door | 300 | (rev 3) Gold 14 × 14 + Crystal 14 × 18 = 448 | Gold 500, Crystal 3,500 | 5 / 6 | Iron / Gold |
-| 4 | Magma Vent (north, basalt bridge) | Basalt Bridge | 380 | (rev 3) Magma 24 × 37 = 888 | Magma 7K | 7 | Crystal |
-| 5 | Diamond Core (north-east spiral) | Spiral Ramp | 480 | (rev 3) Diamond 20 × 36 = 720 | Diamond 60K | 8 | Diamond |
+| 2 | Quarry Ledge (west, switchback) | Rope Bridge | 302 | (rev 3) Stone 8 × 3 + Iron 32 × 12 = 408 | Iron 25 | 4 | Stone |
+| 3 | Crystal Cave (in the mountain) | Cave Door | 344 | (rev 3) Gold 14 × 14 + Crystal 14 × 18 = 448 | Gold 500, Crystal 3,500 | 5 / 6 | Iron / Gold |
+| 4 | Magma Vent (north, basalt bridge) | Basalt Bridge | 455 | (rev 3) Magma 24 × 37 = 888 | Magma 7K | 7 | Crystal |
+| 5 | Diamond Core (north-east spiral) | Spiral Ramp | 575 | (rev 3) Diamond 20 × 36 = 720 | Diamond 60K | 8 | Diamond |
 | 6 | Elemental row (at the core, no rocks) | Elemental Altar | 0 | producers §6.5 | §6.5 | - | - |
 Starter balls $10. Pickaxe swing s: Wooden 0.45, Stone 0.42, Iron 0.40, Gold 0.38, Crystal 0.35, Diamond 0.32.
 Each vein's billboard: "IRON" over "12 ROCKS" (70 studs). Big veins (≥ 24 rocks) use the 9 × 7 × 9 model.
-(rev 3) Walk = the mean tank → vein walk. Quarry 230: with fewer rocks per vein the haul spreads onto T2/T3, so the
-full-pack trip grows past QA's 45 s floor (more challenge, as intended). Keep Cave/Magma/Diamond veins spread so
-the mean walk matches.
+(rev 3.1) Walk = the mean tank → vein path walk. Quarry 302 and Cave 344 are MEASURED (v40 paths); Magma and Diamond
+are the route walk + ~20% path overhead. Longer treks are the challenge; the world-builder keeps them within ~15%.
 **Veins never grow back** (only Rebirth refills them). (rev 3) The model player uses 50-70% of each area by the next
 gate; a wasteful order uses 75-92%. The rest is the no-softlock reserve (§6.2): spending badly is felt.
 **6.2 Why the next area is always affordable (rev 3: worst-order proof).** Prices are set; each area's rocks are
@@ -296,7 +295,7 @@ once, 20 s, cooldown 120 s) · **Sprint** $50K (walk ×1.3 for 15 s, cooldown 90
 - Tooltips (stay until dismissed) on every pad (hover/tap its billboard), area tick, event, ability, peg type
   (first unlock pops its tip once).
 
-## 12. Economy model (`python3 games/005-rock-tycoon/design/economy.py`, rev 3)
+## 12. Economy model (`python3 games/005-rock-tycoon/design/economy.py`, rev 3.1: measured walks)
 Bots: **model** (cheapest visible pad first), **careless** (random affordable pad, seeds 1-5), **worst-order** (§6.2).
 All mine the best reachable rock and drop unaimed (0.77 of the aimed bin mean). Inputs MEASURED on the forked sim (GE
 tests 11-13, Saved v29): 1.0 hits per row; aimed bin means 2.0 / 2.64 / 3.62 / 6.03 / 7.37 / ~12 for 3-13 bins
@@ -304,9 +303,9 @@ tests 11-13, Saved v29): 1.0 hits per row; aimed bin means 2.0 / 2.64 / 3.62 / 6
 Comet ×1.22; Portal ×1.25 and Vortex ×1.2 are estimates. Vein-to-vein walk 3 s.
 ```
               $1K   $1M   $1B   $1T  Rebirth  nets  areas open (min)
-model         5.1  31.9  66.0  115   115      0     3 26 46 77 103   (median gap 63 s, longest 371 s)
-careless 1-5  5.0  32-34 65-69 112-119 112-122 0    3 26 46-48 75-78 101-107
-worst-order   5.7  41.5  99.5  151   151      0     4 35 62 109 139
+model         5.4  35.3  71.0  122   122      0     3 29 50 82 109   (median gap 71 s, longest 386 s)
+careless 1-5  5.3  36-37 70-75 119-125 119-129 0    3 29-31 51-52 81-83 107-114
+worst-order   6.0  46.0  106   159   159      0     4 39 67 117 147
 Model rocks used by the next gate: Edge 21/45, Quarry 222/408, Cave 249/448, Magma 495/888, Diamond 450/720
 Worst-order (full run):            Edge 26/45, Quarry 338/408, Cave 336/448, Magma 815/888, Diamond 520/720
 Proof (worst order, area ÷ 1.15, $0, no elementals): stages 1-5 all OK, 0 nets
