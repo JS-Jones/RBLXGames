@@ -12,6 +12,8 @@
 	        in 3 depth layers (the far one Haze), cliff faces with Cliff / Strata colour bands, strata ledges every
 	        ~40 studs, rotated facets and small pines; boulders at the cliff foot. Walls are solid; everything out
 	        of reach is non-colliding. Parts: ~650.
+	Scenery.face(m, x0, x1, y0, y1, fz, rng, pines)   dresses a cliff face at z = fz (3-tone bands Cliff / Strata /
+	        StrataClay, strata ledges every ~40, rotated facets, pines on ledges). Board.build uses it on the buttresses.
 	opts: { anchored: boolean?, scale: number? }
 ]]
 
@@ -63,13 +65,14 @@ end
 
 -- a cliff face at z = face (x0..x1, y0..y1): Cliff / Strata colour bands (thin plates), a protruding strata ledge
 -- every ~40 studs (CliffDark underside + CliffLight top wedge), rotated facets, and small pines on some ledges.
-local function face(m: Instance, x0: number, x1: number, y0: number, y1: number, fz: number, rng: Random, pines: number)
+function Scenery.face(m: Instance, x0: number, x1: number, y0: number, y1: number, fz: number, rng: Random, pines: number)
 	local w = x1 - x0
 	local cx = (x0 + x1) / 2
-	local bands = 3
+	local bands = math.max(3, math.floor((y1 - y0) / 70))
 	local bh = (y1 - y0) / bands
+	local tones = { C.Cliff, C.Strata, C.StrataClay or C.Strata }
 	for b = 0, bands - 1 do
-		local col = if b % 2 == 0 then C.Cliff else C.Strata
+		local col = tones[(b % 3) + 1]
 		Mk.block(m, "Band", Vector3.new(w, bh, 0.6), CFrame.new(cx, y0 + bh * (b + 0.5), fz + 0.3), col, M.Rock, false).CanCollide = false
 	end
 	local ledges = {}
@@ -82,11 +85,11 @@ local function face(m: Instance, x0: number, x1: number, y0: number, y1: number,
 		y += 40 + rng:NextNumber(-5, 5)
 	end
 	-- rotated facets (5-20 deg off-axis) so no plain face is bigger than ~40 x 40
-	local n = math.max(1, math.floor(w / 28))
+	local n = math.max(if y1 - y0 > 40 then 2 else 1, math.floor(w / 28))
 	for k = 1, n do
-		local fx = x0 + w * (k - 0.5) / n + rng:NextNumber(-5, 5)
-		local fy = rng:NextNumber(y0 + 15, y1 - 20)
-		local fw, fh = rng:NextNumber(12, 22), rng:NextNumber(16, 34)
+		local fw, fh = math.min(rng:NextNumber(12, 22), w * 0.8), math.min(rng:NextNumber(16, 34), (y1 - y0) * 0.6)
+		local fx = math.clamp(x0 + w * (k - 0.5) / n + rng:NextNumber(-5, 5), x0 + fw / 2, x1 - fw / 2)
+		local fy = rng:NextNumber(y0 + fh / 2 + 2, math.max(y0 + fh / 2 + 2, y1 - fh / 2 - 2))
 		local f = Mk.wedge(m, "Facet", Vector3.new(fw, fh, rng:NextNumber(3, 6)), CFrame.new(fx, fy, fz + 2) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), math.pi + math.rad(rng:NextNumber(-20, 20)), math.rad(rng:NextNumber(-15, 15))), S.Rock[rng:NextInteger(1, 3)], M.Rock, false)
 		Mk.quiet(f)
 	end
@@ -154,12 +157,19 @@ function Scenery.build(seed: number?, opts: Opts?): Model
 	Mk.block(m, "EastFlank", Vector3.new(140, 300, 490), CFrame.new(266, 150, -225), C.Cliff, M.Rock)
 	Mk.block(m, "WestFlank", Vector3.new(140, 330, 490), CFrame.new(-332, 165, -225), C.Cliff, M.Rock)
 	-- the cliff faces: colour bands, strata ledges, facets and pines (never on the board x -81..81)
-	face(m, 82, 172, 0, 249, 0, rng, 10)
-	face(m, -150, -84, 0, 231, 0, rng, 5)
-	face(m, -196, -150, 0, 225, 0, rng, 4)
-	face(m, -242, -196, 0, 219, 0, rng, 4)
-	face(m, 196, 336, 0, 299, 20, rng, 5)
-	face(m, -402, -262, 0, 329, 20, rng, 0)
+	Scenery.face(m, 82, 172, 0, 249, 0, rng, 10)
+	-- the board's buttresses (Models/Board: x 63.. either side, 3 steps): the big faces beside the board
+	for _, s in { -1, 1 } do
+		for _, st in { { w = 18, d = 13, y0 = 0, y1 = 96 }, { w = 15, d = 11, y0 = 96, y1 = 176 }, { w = 12, d = 9, y0 = 176, y1 = 244 } } do
+			local xa, xb = s * 63, s * (63 + st.w)
+			Scenery.face(m, math.min(xa, xb), math.max(xa, xb), st.y0, st.y1, st.d, rng, 0)
+		end
+	end
+	Scenery.face(m, -150, -84, 0, 231, 0, rng, 5)
+	Scenery.face(m, -196, -150, 0, 225, 0, rng, 4)
+	Scenery.face(m, -242, -196, 0, 219, 0, rng, 4)
+	Scenery.face(m, 196, 336, 0, 299, 20, rng, 5)
+	Scenery.face(m, -402, -262, 0, 329, 20, rng, 0)
 	-- peaks in 3 depth layers: a near ridge, a mid ridge, and a far ridge tinted Haze (no snow)
 	for i = 0, 9 do
 		local x = -320 + i * 66 + rng:NextNumber(-12, 12)
