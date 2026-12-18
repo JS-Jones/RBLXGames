@@ -2,13 +2,13 @@
   "phase": "4B",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-17T14:46Z",
+  "updated": "2026-12-18T11:49Z",
   "slot": 3,
   "lastGoodVersion": 35,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "M1 gate PASS WITH MUST-FIXES (m1-gate.md). lastGood v35 (48/48). serverSize=1 already live + game.json.",
+  "now": "4B running: designer (economy rev 3, worst-order proof), engineer (M2 server), world (art pass + M2 world), UI (M2 client). Paused by the WEEKLY usage limit 2026-12-17 ~15:00Z to 2026-12-18 11:00Z; resumed 11:50Z. lastGood v35.",
   "next": "4B with fresh agents: designer (worst-order proof, cut rock reserves, stage 3-6 prices), engineer/world/UI (M1 must-fixes then M2 build), then audio, QA, review."
 }
