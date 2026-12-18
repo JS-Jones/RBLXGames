@@ -7,8 +7,8 @@
 	  Kit.UI.Daily (streak + quests; auto-opens once, after the intro card), Kit.UI.Robux (Offers: Starter Bundle,
 	  Daily Deal; Passes; Cash packs with the server's exact amounts; KitEvent Offer = the guardrailed can't-afford
 	  toast; the server does every prompt and guardrail), Kit.UI.Feed, Kit.UI.Tags (the overhead "R2" rebirth chip).
-	- The global boards: Kit.UI.BoardWall on the world's board face (Best Drop = kit Top, Board_richest,
-	  Board_rebirths).
+	- The global boards: Kit.UI.BoardWall on the world's board face (Best Drop = kit Top, Board_Total (richest run),
+	  Board_Rebirths).
 	- The REBIRTH confirm card: GameEvent RebirthCard (the altar) -> what resets, what refills, what stays, the
 	  multiplier; "Do it!" sends KitAction Prestige(true). KitEvent Prestige -> banner + confetti + fanfare.
 	- World prompts with attribute KitAction = "Goals" / "Shop" / "Passes" open their panel (kit modules handle theirs).
@@ -292,8 +292,8 @@ local function boardWall(BoardWall: any)
 	end
 	BoardWall.Surface(face, {
 		{ source = "Top", title = Content.Signs.BoardBest, format = fmtCash },
-		{ source = "Board_richest", title = Content.Signs.BoardRichest, format = fmtCash },
-		{ source = "Board_rebirths", title = Content.Signs.BoardRebirths },
+		{ source = "Board_Total", title = Content.Signs.BoardRichest, format = fmtCash },
+		{ source = "Board_Rebirths", title = Content.Signs.BoardRebirths },
 	}, Ctx.KitTheme, { rows = 10 })
 end
 
@@ -303,6 +303,15 @@ function Panels.Start()
 	local words = table.clone(Content.Kit)
 	words.Challenges = Content.Challenges
 	kit.content = Format.content(words)
+
+	-- shop item names come from Content (the server catalog sends ids only)
+	kit.client.onReady(function(cat: any)
+		for _, it in (type(cat) == "table" and type(cat.shop) == "table" and cat.shop or {}) :: { any } do
+			if type(it) == "table" and (type(it.name) ~= "string" or it.name == "") then
+				it.name = Content.ShopItems[it.id]
+			end
+		end
+	end)
 
 	local Shop = kitModule("Shop")
 	local Goals = kitModule("Goals")
