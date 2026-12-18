@@ -40,8 +40,8 @@ test("model bot (aims): opening, $1K, Quarry, Cave vs GDD §2 / §12", function(
 	expect(s.padsBy5 >= 12, "pads by minute 5: " .. s.padsBy5)
 	expect(s.gapMedian <= 100 and s.gapLongest <= 390, ("gaps median %.0f longest %.0f s"):format(s.gapMedian, s.gapLongest))
 	expect(s.nets == 0, "safety nets " .. s.nets)
-	-- GDD §12 model: Quarry 3 min, Cave 25 min at $144K (+-15% before re-deriving prices)
-	expect(s.cave and math.abs(s.cave - 25) / 25 <= 0.15, "Cave at " .. tostring(s.cave) .. " min (model 25)")
+	-- Producer decision 2026-12-18 (decisions.md): the QA band for the Cave is 18-30 min (model rev 3.2: 23-25)
+	expect(s.cave and s.cave >= 18 and s.cave <= 30, "Cave at " .. tostring(s.cave) .. " min (band 18-30)")
 end)
 
 test("model bot without aiming: the same player who ignores the glow", function()
