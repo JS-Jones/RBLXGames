@@ -13,7 +13,11 @@
 	  multiplier; "Do it!" sends KitAction Prestige(true). KitEvent Prestige -> banner + confetti + fanfare.
 	- World prompts with attribute KitAction = "Goals" / "Shop" / "Passes" open their panel (kit modules handle theirs).
 
+	- Review F6: with Config.Monetization.Enabled false (or nil: no approved pass/product ids) the STORE button, the
+	  Kit Robux panel (offers, Daily Deal, the can't-afford offer toast) and the Starter pulse are never built.
+
 	Panels.Start()
+	Panels.monetized(): boolean          Config.Monetization.Enabled == true
 	Panels.goalLabels(): { [trackId]: string }   PURE: Content.Goals.Tracks with the kit's {target} hole (QA)
 ]]
 
@@ -92,6 +96,9 @@ local function buildMenu(open: { [string]: () -> () })
 		{ "store", Content.Buttons.Store, UI.Buy },
 		{ "daily", (Ctx.kit.content.Menu and Ctx.kit.content.Menu.Daily) or Content.DailyStrip.Title, UI.Factory },
 	}
+	if not Panels.monetized() then
+		table.remove(items, 3) -- review F6: no STORE until the owner approves products
+	end
 	local function layout()
 		local w, h = holder.AbsoluteSize.X, holder.AbsoluteSize.Y
 		local n = #items
@@ -297,6 +304,11 @@ local function boardWall(BoardWall: any)
 	}, Ctx.KitTheme, { rows = 10 })
 end
 
+function Panels.monetized(): boolean
+	local m = Ctx.Config.Monetization
+	return type(m) == "table" and m.Enabled == true
+end
+
 function Panels.Start()
 	local kit = Ctx.kit
 	-- the kit panels' words: Kit defaults <- the kit UI words <- this game's Content.Kit, plus the daily quests
@@ -316,7 +328,7 @@ function Panels.Start()
 	local Shop = kitModule("Shop")
 	local Goals = kitModule("Goals")
 	local Daily = kitModule("Daily")
-	local Robux = kitModule("Robux")
+	local Robux = if Panels.monetized() then kitModule("Robux") else nil
 	local Feed = kitModule("Feed")
 	local Tags = kitModule("Tags")
 	local BoardWall = kitModule("BoardWall")
@@ -401,6 +413,9 @@ function Panels.Start()
 	-- the STORE button pulses while the Starter Bundle window runs (nothing ever opens or prompts by itself)
 	safe("storePulse", function()
 		local b = menuButtons.store
+		if not b then
+			return
+		end
 		local stop: (() -> ())? = nil
 		local function refresh()
 			local ends = tonumber(LocalPlayer:GetAttribute("KitStarterEnds")) or 0

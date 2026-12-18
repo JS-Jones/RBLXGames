@@ -9,7 +9,9 @@
 	                    the cheapest visible pad (server-picked)
 	  mine / fill       the nearest Edge vein with rocks; near it on touch: the pointer at MINE
 	  load              the tank's step pad (World.Factory.TankPad)
-	  wait              the furnace (no chevrons; the top line says the furnace is working)
+	  wait              review F3 "Mine more while it smelts!": the nearest Edge vein while the Edge has rocks and the
+	                    pack has room; else the furnace. Hud.guideStep keeps "grab2" as "wait" until the platform
+	                    holds 3 balls (or nothing more is coming)
 	  mineIron          the nearest Quarry vein
 	  done              nothing (everything is hidden)
 	Looks: a trail of neon chevrons on the ground from you to the target along a walkable path (PathfindingService,
@@ -109,6 +111,16 @@ function Guide.target(step: string?): Vector3?
 		return if gp then Pads.spot(gp) else nil
 	elseif step == "mine" or step == "fill" then
 		return nearestVein("edge", from)
+	elseif step == "wait" then
+		local s = Ctx.state
+		local cap = tonumber(LocalPlayer:GetAttribute("PackCap"))
+			or (type(s) == "table" and type(s.derived) == "table" and tonumber(s.derived.pack))
+			or 0
+		local have = tonumber(LocalPlayer:GetAttribute("Pack"))
+			or (type(s) == "table" and type(s.pack) == "table" and #s.pack)
+			or 0
+		local vein = if have < cap then nearestVein("edge", from) else nil
+		return vein or Ctx.posOf(Ctx.find("Factory.Furnace"))
 	elseif step == "load" then
 		return Ctx.posOf(Ctx.find("Factory.TankPad"))
 	elseif step == "mineIron" then
@@ -241,7 +253,7 @@ local function uiTarget(step: string?): (GuiObject?, string?)
 			return b, GW.Drop
 		end
 	end
-	if step == "mine" or step == "fill" or step == "mineIron" then
+	if step == "mine" or step == "fill" or step == "mineIron" or step == "wait" then
 		local hs = Hud.screen
 		local slot = hs and hs:FindFirstChild("MineSlot")
 		if slot and slot:IsA("GuiObject") and slot.Visible and Hud.inputLabel("Mine") == (Ctx.Content.Input.Mine.Touch or "") then
@@ -253,7 +265,7 @@ end
 
 local function step(dt: number)
 	local s = Ctx.state
-	local g = if type(s) == "table" and type(s.guide) == "string" then s.guide else nil
+	local g = Hud.guideStep(s)
 	if lastStep ~= nil and g ~= lastStep and g ~= nil then
 		Audio.play("Chime", 1.5, 0.45)
 		Ctx.emit("GuideStepDone", lastStep, g)

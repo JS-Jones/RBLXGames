@@ -12,6 +12,7 @@
 	- BuiltAt: a factory model with a recent BuiltAt attribute gets a white pop when it appears (the server builds it).
 
 	Belt.Start()
+	Belt.count(): number          balls on the belt now (the guide's "more balls are coming" check)
 ]]
 
 local RunService = game:GetService("RunService")
@@ -338,6 +339,10 @@ local function watchBuilt()
 			end)
 		end)
 	end)
+end
+
+function Belt.count(): number
+	return count
 end
 
 function Belt.Start()

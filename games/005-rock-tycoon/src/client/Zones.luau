@@ -9,16 +9,20 @@
 	  ColorCorrection and SunRays by name (World/Sky keeps one of each); bloom through Fx.setBloomBase so the fall
 	  feedback never fights it.
 	- Entering an area: a short "Quarry: 312 rocks left" toast (finite rocks made readable).
+	- Ambience (review F8): a looped bed per deep area (AudioIds.Amb.Cave / Magma / Diamond, at AMB_VOLUME 0.12) fades
+	  in over AMB_FADE s when you enter its area and out when you leave. A missing id = no Sound (silent-safe).
 
 	Zones.Start()
 	Zones.current(): string                 the area id you stand in ("core" on the plot / anywhere else)
 	Zones.total(area): number               rocks the area started with (Config.Areas[area].veins)
 	Zones.left(area): number?               rocks left now (GameState.areasLeft), nil before the first State
 	Zones.inBox(pos, cf, size): boolean     PURE
+	Zones.bedFor(area): string?             PURE: the ambience bed name for an area ("Cave" / "Magma" / "Diamond")
 	Bus: "Zone"(area) on change. Listens: "EventGrade"(kind?) and "FeverGrade"(on) from Events.
 ]]
 
 local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -83,6 +87,78 @@ local function locate(pos: Vector3): string
 		end
 	end
 	return "core"
+end
+
+-- Ambience ---------------------------------------------------------------------------------------------------------
+local AMB_VOLUME = 0.12
+local AMB_FADE = 2.5
+local BEDS = { cave = "Cave", magma = "Magma", diamond = "Diamond" }
+local beds: { [string]: Sound } = {}
+local bedTweens: { [string]: Tween } = {}
+
+function Zones.bedFor(area: string): string?
+	return BEDS[area]
+end
+
+local function bedId(name: string): number?
+	local A = Ctx.AudioIds
+	if type(A) ~= "table" then
+		return nil
+	end
+	local amb = A.Amb
+	local id = type(amb) == "table" and amb[name]
+	if type(id) ~= "number" then
+		local sfx = A.Sfx
+		id = type(sfx) == "table" and sfx["Amb" .. name]
+	end
+	return if type(id) == "number" and id > 0 then id else nil
+end
+
+local function bed(name: string): Sound?
+	local s = beds[name]
+	if s then
+		return s
+	end
+	local id = bedId(name)
+	if not id then
+		return nil
+	end
+	local snd = Instance.new("Sound")
+	snd.Name = "RTAmb_" .. name
+	snd.SoundId = "rbxassetid://" .. tostring(id)
+	snd.Looped = true
+	snd.Volume = 0
+	snd.Parent = SoundService
+	beds[name] = snd
+	return snd
+end
+
+local function ambience(area: string)
+	local want = BEDS[area]
+	for _, name in BEDS do
+		local snd = if name == want then bed(name) else beds[name]
+		if not snd then
+			continue
+		end
+		local old = bedTweens[name]
+		if old then
+			old:Cancel()
+		end
+		local goal = if name == want then AMB_VOLUME else 0
+		if goal > 0 and not snd.IsPlaying then
+			snd:Play()
+		end
+		local tw = TweenService:Create(snd, TweenInfo.new(AMB_FADE, Enum.EasingStyle.Sine), { Volume = goal })
+		bedTweens[name] = tw
+		if goal <= 0 then
+			tw.Completed:Once(function(state: Enum.PlaybackState)
+				if state == Enum.PlaybackState.Completed and snd.Volume <= 0.001 then
+					snd:Stop()
+				end
+			end)
+		end
+		tw:Play()
+	end
 end
 
 -- Grade -------------------------------------------------------------------------------------------------------------
@@ -209,6 +285,7 @@ function Zones.Start()
 				if z ~= current then
 					current = z
 					apply()
+					pcall(ambience, z)
 					Ctx.emit("Zone", z)
 					if z ~= "core" then
 						areaToast(z)

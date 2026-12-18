@@ -5,6 +5,10 @@
 	Every module is required and started under pcall: one failing module never takes the rest down.
 	GameEvent "State" (coalesced by the server, <= 4/s) and GameSync both land in Ctx.state + bus "State";
 	every GameEvent is re-emitted on the bus as "GE:<name>".
+	Music (review F8): "Main" until the Magma Vent is unlocked (derived.areas.magma), then "Deep" with a 2 s crossfade;
+	back to "Main" after a rebirth. A missing id keeps the current track (Sfx is silent-safe).
+
+	App.musicFor(state): string    PURE: "Deep" | "Main"
 ]]
 
 local Ctx = require(script.Parent.Ctx)
@@ -58,6 +62,32 @@ local MODULES = {
 }
 
 local App = {}
+
+local MUSIC_VOLUME = 0.35
+local CROSSFADE = 2
+
+function App.musicFor(s: any): string
+	local d = type(s) == "table" and s.derived
+	local areas = type(d) == "table" and d.areas
+	return if type(areas) == "table" and areas.magma == true then "Deep" else "Main"
+end
+
+local function music(s: any)
+	local want = App.musicFor(s)
+	local cur = Sfx.GetMusic()
+	if cur and cur.name == want then
+		return
+	end
+	local ids = type(Ctx.AudioIds) == "table" and Ctx.AudioIds.Music
+	local id = type(ids) == "table" and ids[want]
+	if type(id) ~= "number" or id <= 0 then
+		want = "Main" -- Deep not uploaded yet: stay on (or go back to) the main loop
+		if cur and cur.name == want then
+			return
+		end
+	end
+	Sfx.PlayMusic(want, { volume = MUSIC_VOLUME, fade = if cur then CROSSFADE else 1.5 })
+end
 
 local function safeStart(name: string, fn: () -> ())
 	local ok, err = pcall(fn)
@@ -155,7 +185,8 @@ function App.Start()
 	game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function()
 		task.delay(1, sync)
 	end)
-	Sfx.PlayMusic("Main", { volume = 0.35 })
+	music(Ctx.state)
+	Ctx.on("State", music)
 end
 
 return App

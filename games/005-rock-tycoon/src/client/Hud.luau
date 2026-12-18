@@ -15,6 +15,9 @@
 	Hud.screen: ScreenGui            Hud.slot(gui, name)   place a frame in a HudSlots slot
 	Hud.objective: TextButton?       Hud.dropButton: GuiObject?
 	Hud.inputLabel(kind): string     Content.Input[kind] for the last input type (Touch / Keyboard / Gamepad)
+	Hud.guideStep(s): string?        the step shown: GameState.guide, but "grab2" stays "wait" (mine while it smelts)
+	                                 until the platform holds 3 balls (or its cap) or nothing more is coming
+	Hud.effectiveStep(guide, platform, cap, busy): string?   PURE (QA)
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -25,6 +28,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Ctx = require(script.Parent.Ctx)
 local FallMath = require(script.Parent.FallMath)
+local Belt = require(script.Parent.Belt)
 local HudSlots = require(script.Parent.HudSlots)
 local Drop = require(script.Parent.Fall.Drop)
 local Audio = require(script.Parent.Fall.Audio)
@@ -189,6 +193,34 @@ local GUIDE_TEXT = {
 }
 Hud.GuideOrder = GUIDE_ORDER
 
+-- review F3: keep the player mining while the furnace works; "grab" only once there are 3 balls worth the walk
+local GRAB_AT = 3
+
+function Hud.effectiveStep(guide: string?, platform: number, cap: number, busy: boolean): string?
+	local need = if cap > 0 then math.min(GRAB_AT, cap) else GRAB_AT
+	if guide == "grab2" and busy and platform < need then
+		return "wait"
+	end
+	return guide
+end
+
+function Hud.guideStep(s: any): string?
+	if type(s) ~= "table" or type(s.guide) ~= "string" then
+		return nil
+	end
+	if s.guide ~= "grab2" then
+		return s.guide
+	end
+	local platform = tonumber(workspace:GetAttribute("PlatformCount")) or 0
+	local cap = tonumber(workspace:GetAttribute("PlatformCap"))
+		or (type(s.derived) == "table" and tonumber(s.derived.platform))
+		or GRAB_AT
+	local tank = tonumber(workspace:GetAttribute("TankCount")) or (type(s.tank) == "table" and #s.tank or 0)
+	local ok, belt = pcall(Belt.count)
+	local busy = tank > 0 or (ok and type(belt) == "number" and belt > 0)
+	return Hud.effectiveStep(s.guide, platform, cap, busy)
+end
+
 local function padName(id: string?): string
 	local p = id and Content.Pads[id]
 	return if type(p) == "table" and type(p.Name) == "string" then p.Name else tostring(id or "")
@@ -253,7 +285,7 @@ local function refreshObjective()
 	local s = Ctx.state
 	local text: string? = nil
 	if type(s) == "table" then
-		text = Hud.guideText(s.guide) or Hud.goalText(s.goal)
+		text = Hud.guideText(Hud.guideStep(s)) or Hud.goalText(s.goal)
 	end
 	b.Visible = text ~= nil
 	if text and text ~= lastObj then
@@ -284,6 +316,9 @@ local function buildObjective()
 		Ctx.emit("ObjectiveTapped")
 	end)
 	Ctx.on("State", refreshObjective)
+	-- the wait -> grab switch follows the platform count between State pushes
+	workspace:GetAttributeChangedSignal("PlatformCount"):Connect(refreshObjective)
+	workspace:GetAttributeChangedSignal("TankCount"):Connect(refreshObjective)
 end
 
 -- Areas: totals, rocks left, the area in focus ------------------------------------------------------------------------
