@@ -72,3 +72,8 @@ What it means: use the Roblox "Water Tycoon" style of game as a genre reference 
 > I want your to build a playable and complete version as soon as possible don't worry about the details or the small things that aren't necessary for core play but make sure everything works
 
 What it means: finish what's in flight that affects play, cut the review's polish items (poster render, mountain peaks, ghost rows, rebirth curve, more rock cuts), run the full regression, then ship: store page, Public on slot 3.
+
+### 2026-12-19, products (verbatim)
+> Not now
+
+What it means: don't create the Robux passes or products. They stay designed in store/products.json (ids 0), and the Robux UI stays hidden.
