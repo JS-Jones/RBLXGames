@@ -1,4 +1,4 @@
-# Style guide: Coo & Carry (v1, Phase 2, 2026-12-24)
+# Style guide: Coo & Carry (v2 mesh-first, 2026-12-24; v1 Phase 2 base)
 
 Owner: art-director. Mirrored token for token in `src/shared/Theme.luau`. Builds on `pitch.md` + `decisions.md`; the
 GDD's numbers (speeds, radii, timings) win over any number here that isn't visual. The rolled "Pure black and white"
@@ -20,6 +20,140 @@ hauling a ridiculous wobbling crate tower. The comedy lives in the pigeon, the t
    (red letter diamond, gold buyer coin) so the detour decision is visible.
 5. **Danger you can see and beat:** the hawk's shadow, shrinking ring and dive, and a glowing crate falling off a
    tower that you can swoop in and catch.
+
+## Mesh-first look (v2, decisions 22-27; this section wins over any "parts" wording below)
+Everything a player looks at is our own textured mesh: rounded, bevelled, hand-made, never a flat box. Parts remain
+only for collision, invisible anchors, flat signs and load fallbacks. The colours, landmarks and colour jobs of v1
+are unchanged. Generators live in `assets/<set>/build.py` (meshlib.py + scripts/mesh_glb.py); upload a few GLBs per
+set (one GLB per kit, one node per mesh).
+
+### How meshes and textures look (every asset)
+- **Forms:** every hard edge gets a bevel of 0.15-0.4 studs (2-3 segments); nothing is perfectly straight: walls
+  lean 0.5-1°, roof ridges sag 0.2 studs in the middle, beams are slightly crooked, window frames are hand-cut.
+  Silhouettes stay chunky (minimum detail 0.4 studs, nothing thin enough to shimmer on a phone).
+- **Modelled detail (geometry, not paint):** roof tiles in visible rows (each row offset, a few tiles lifted or
+  slipped), ridge tiles, window frames + sills + shutters + flower boxes, doors with planks and iron hinges,
+  chimneys with pots and a flashing collar, timber beams that stand proud of the plaster by 0.2 studs, stone quoins
+  and a stone plinth course, gutters. Small stuff (nails, grain, cracks, moss) is painted.
+- **Baked textures (base colour only):** hand-painted, not photographic. Per surface:
+  - plaster: Cream with soft low-frequency blotches (value ±5 %), a faint warm dirt gradient in the bottom 1.5 studs, hairline cracks at corners;
+  - wood: long grain strokes, darker end grain, painted wood slightly chipped at edges showing grey wood beneath;
+  - roof tiles: every tile its own jitter (hue ±3°, value ±6 %), a darker lip at each tile's bottom edge, soot near chimneys, a little moss (Leaf at 15 %) on north-facing roof bottoms;
+  - stone: rounded blocks with lighter tops and darker mortar, lichen dots;
+  - metal: Brass with a brighter edge wear line, darker in creases.
+- **Soft shading:** bake ambient occlusion into every texture (creases, under eaves, where walls meet ground:
+  25-35 % darker), plus a cavity/edge highlight (bevels 8 % lighter), so meshes look rich even in flat light.
+- **Contrast:** moderate. Value range inside one material ±10 %; the big read (roof colour vs Cream walls vs green
+  ground) must survive a 64-px thumbnail. No high-frequency noise (it sparkles and aliases on phones). Saturation of
+  town colours stays high; wear and dirt are warm browns, never grey.
+- **Texel density:** buildings 8 px/stud, props 12, people 24 (faces 32), ground tiles 4 (plus grass-tuft meshes
+  for close detail). Atlases: one 1024 px texture per kit node, 2048 max for landmarks; no single texture above 2048.
+- **MeshPart settings:** Material SmoothPlastic, Color white (the texture carries colour) unless the asset is made
+  to tint (then its texture is light grey and Color tints it); RenderFidelity Automatic; CollisionFidelity Box;
+  CanCollide false on visuals (invisible part colliders do the physics); CastShadow on for buildings, trees and
+  people, off for clutter under 2 studs and for ground tiles.
+- **No PBR maps** in M1 (SurfaceAppearance costs memory on phones); the detail comes from geometry + baked AO.
+  Landmarks may add a normal map later if previews show a need.
+- **Variety by reuse:** each house mesh is used 3-6 times with mirroring, 90° turns, 2 texture variants (door and
+  shutter colour, flower box contents) and ±8 % scale, so the town batches and still never looks copy-pasted.
+  Never place two identical houses side by side with the same rotation.
+
+### Lighting, atmosphere and post effects for meshes (phone-safe)
+Base (Theme.Lighting.Base) stays sunny afternoon with these mesh tweaks: EnvironmentDiffuseScale 1.0 and
+EnvironmentSpecularScale 0.25 (sky light fills the shaded sides of meshes so they never go flat black),
+ShadowSoftness 0.2 (crisp contact shadows under eaves and props read as detail), ColorCorrection Contrast 0.1.
+Atmosphere, Bloom (Threshold 1.4: only Neon blooms), SunRays and Clouds as v1. **Not used:** DepthOfField, Blur in
+play, more than 8 PointLights per town (lamps only, Shadows off), SurfaceAppearance, transparent overlapping
+layers (glass, foliage cards stacked deep). These cost the most on phones for the least gain.
+
+### Crumbsby (the quality sample; build it first)
+- **Architecture:** a cosy bakers' village. Half-timbered cottages: a honey-stone ground storey (HoneyStone, rounded
+  blocks, quoins), a Cream plaster upper storey with Bark timber beams in simple X and | patterns, jettied (the
+  upper floor overhangs 1 stud on carved brackets). **Steep orange clay-tile roofs** (45-55°, Toast with tile
+  jitter, a darker ToastDark ridge), deep eaves, fat brick chimneys (Brick red-brown, 2 chimney pots each). Small
+  mullioned windows (white frames, Window-blue panes with a painted highlight streak), Toast shutters, round-topped
+  plank doors in 3 door colours (PostBlue, Leaf, Bark), flower boxes (Rose, Cheese, White flowers).
+- **House shapes (5 meshes, 2-4k tris each):**
+  1. **Cottage**: 1.5 storeys, steep gable, one eyebrow dormer, chimney at the gable end, porch hood over the door. 16 x 18 x 14.
+  2. **Jettied townhouse**: 2.5 storeys, gable to the street, overhanging upper floor, oriel bay window. 14 x 26 x 16.
+  3. **Bakery**: long single storey, a round bread-oven dome bulging from one side, 2 chimneys, a striped awning (Toast/Cream), a carved loaf sign on an iron bracket. 26 x 16 x 16. (Baker Crumble's window.)
+  4. **Crooked corner house**: L-plan with a cross-gable, one tall leaning chimney, a little round turret corner with a cone roof. 22 x 24 x 22.
+  5. **Terrace of three**: 3 narrow houses in one mesh, stepped rooflines, 3 door colours, shared chimney stack. 30 x 20 x 12.
+- **The Clock Tower (landmark, 14-16k tris, nodes Base, Shaft, Belfry, Faces, HandHour, HandMinute, Spire, ShutterL,
+  ShutterR):** honey-stone base with a big arched door and buttresses, a half-timbered middle with Granny Pip's
+  window on the south face (54 studs up; flower box, Toast shutters that swing open), a belfry with louvres and a
+  brass bell glimpsed inside, 4 big white clock faces (chunky dot numerals, Brass rims and hands; the hands may turn
+  in real time), a steep fish-scale tiled spire (Toast) with a Brass loaf weathervane. 26 x 110 x 26.
+- **Signature clutter (props, 0.2-1.5k tris, reused):** bread baskets and loaf racks outside the bakery, flour sacks,
+  Crusts crates, a baker's handcart, barrels, wooden benches, iron lamp posts with lanterns, a round stone well on
+  the plaza, planters, bunting across lanes, a bicycle with a bread basket, a sleeping ginger cat on a wall, a
+  milk churn, stacked firewood by chimneys, a washing line between two cottages.
+- **Ground in town:** a cobble plaza mesh (rounded cobbles in warm grey-cream, a ring pattern around the well, moss
+  in the gaps, a soft worn path across it), lanes of packed earth with grass edges, low honey-stone kerbs.
+- **Layout feel:** houses cluster along curving lanes that open onto the plaza; gardens with picket fences and
+  vegetable patches at the edges; no house stands alone on bare grass.
+
+### The countryside (ground, crops, trees, water, hills)
+- **Ground tiles:** rolling Persistent mesh tiles that follow Layout.groundY (decision 25), invisible collision
+  below. Painted texture: two meadow greens in soft mottled patches with yellow-green sun patches, darker green under
+  hedges and trees (painted AO), fields painted in with their own colour and row stripes, paths as worn earth with
+  ragged grass edges, river banks from grass to Sand to wet Mud. Never a single flat colour over a large area.
+- **Fields and crops (row meshes, 1-1.5k tris per 40-stud strip, reused):** wheat (golden tufts with heads,
+  Wheat), lavender (domed purple bushes in rows, around Millwhistle), cabbages and turnips (round leafy heads,
+  around Farmer Oats), sunflower patches (thermal spots, tall heads facing the sun), vegetable gardens by houses.
+  Fields are separated by hedgerows (lumpy rounded bushes with painted flower dots), dry-stone walls (rounded grey
+  stones, DryStone) and post-and-rail fences with stiles and gates.
+- **Trees (0.8-2k tris, 3 kinds x 2 sizes, tinted per area):** round oak (a crown of 5-8 lumpy leaf clumps, lighter
+  top, darker underside), tall poplar (lines the roads between towns, good route guides from the air), blossom
+  apple (White/Rose dots; orchards near Saucerton), plus pines around Rindleford. Bark trunks with roots that flare
+  into the ground. Grass tufts and flower clumps (0.2k) scatter round towns, paths and trees.
+- **Water:** river and sea are meshes with painted water: deeper SeaDeep in the middle, Sea lighter near the
+  banks, painted ripple lines and highlights, Foam at shores and around rocks, reeds and lily pads at river edges,
+  stepping stones, stone arch bridges (props). Solid (no transparency layers); optional slow-scrolling ripple
+  Texture (our upload, fallback: painted only).
+- **Distant hills:** big rolling hill meshes beyond the play ground (1,500+), painted with a tiny patchwork of
+  fields, hedges and tree dots (no geometry detail), cooler and bluer with distance (the Atmosphere finishes the
+  job). Forest clumps there are single merged meshes (impostor masses), never individual trees.
+
+### The 12 recipients (meshes, 3-6k tris each)
+Storybook proportions: head = 1/3 of the height, stubby body, mitten hands with a thumb, big round eyes. Nodes:
+Body, Head, ArmL, ArmR, Pupils (+ Legs for full-body), so reactions are node tweens; the transparent face card
+(SurfaceGui mouth, brows, cheeks) stays in front of the head for expressions. Silhouette first: each person's
+outline (hat, hair, shape, prop) must be recognisable as a black shape.
+| Id | Silhouette | Costume and palette | Prop / tell |
+|---|---|---|---|
+| GrannyPip | small, round, hunched; a tall white bun on top | Lavender knitted shawl over a Cream blouse, round Brass glasses, rosy cheeks | knitting needles with a Toast scarf hanging off them |
+| BakerCrumble | big and barrel-chested; a very tall puffy chef's hat | white chef's jacket with double buttons, PostBlue neckerchief, flour on the arms | rolling pin held like a trophy, a curled moustache |
+| PostmasterGus | tall and thin, stooped; peaked cap | PostBlue jacket with Brass buttons, a CoinGold badge, a huge Cream walrus moustache | a mailbag strap across the chest, round spectacles |
+| Barnaby | small kid, spiky hair under a backwards cap | Toast cap, SeaTeal striped T-shirt, freckles, a gap-tooth grin | a tin whistle (puffed cheeks in Cheer) |
+| FarmerOats | full body, wide and short; a huge straw hat brim | PostBlue dungarees over a Leaf checked shirt, wellies, a straw in his mouth | a giant turnip (bigger than his head) |
+| BakerDough | squat and round; a short floppy Toast chef's hat | Rose top under a flour-dusted apron, thick Ink eyebrows (permanently cross) | wooden spoon, flour cloud on the apron |
+| CaptainFlounder | full body, big belly, square shoulders | Navy captain's hat with a Brass anchor badge, a huge Cream beard, Toast oilskin coat | a brass telescope, a rope belt |
+| KeeperWick | tall and gangly; a wide sou'wester | Cheese-yellow sou'wester and raincoat, Navy jumper, big boots | a lantern (warm glow, PointLight off) |
+| Bess | young, lively; two big hair bunches | Toast hair, SeaTeal dress with a Cream apron and a frilly cap | a Rose teapot |
+| MadameBrew | tall and elegant; an enormous wide hat with a flower | SeaTeal hat and dress, pearl necklace, gloves | a dainty teacup with pinkie out |
+| MayorBrie | stout, very tall top hat | Ink top hat and tailcoat, CoinGold mayoral sash and chain, Smoke mutton-chop whiskers | a magnifying glass (the whodunnit) |
+| ShepherdFennel | wiry, slightly hunched; bobble hat | Lavender bobble hat, Leaf scarf, Straw-coloured woolly jumper, patched trousers | a crook taller than him |
+
+### The other four towns (shape differences; build after Crumbsby, same quality bar)
+| Town | Architecture and roof | 4-5 house shapes | Materials | Signature clutter |
+|---|---|---|---|---|
+| Millwhistle | farm village; **gambrel barn roofs and rounded thatch-shaped roofs painted Lavender**, plank walls | gambrel barn, round grain silo with a dome cap, low longhouse with eyebrow dormers, granary on staddle stones, mill bakery (Baker Dough) | painted planks, Straw, fieldstone | hay bales, seed sacks, carts, beehives, pumpkins, little scarecrows, water pump |
+| Gullhaven | harbour on stilts; **teal tin and shingle roofs**, white clapboard walls | stilt shack, tall narrow harbour house with a roof walk, boat shed with big doors, arched fish market hall, round lookout | weathered planks, rope, Rock | lobster pots, nets, buoys, rope coils, boats, fish drying racks, crooked boardwalks, gull weathervanes |
+| Saucerton | porcelain town; **Rose domes, onion domes and curly scalloped eaves**, gingerbread trim | teacup house (round, a handle-shaped stair), sugar-bowl house (dome), tiered cake house, curved-gable tea shop (Bess), bandstand gazebo | glossy painted plaster, white trim | tiny tea tables and parasols, topiary, striped awnings, teapot planters, bunting |
+| Rindleford | alpine chalets; **wide, shallow Cheese-yellow shingle roofs with deep eaves and stones on top** | chalet with balcony, stacked log barn, cheese cellar with a round door in the rock, town hall with a clock gable (Mayor Brie), cable-car hut | logs, carved wood, Rock | cheese wheel stacks, cow bells, alpine horn, flower balconies, wooden fences, the empty Big Wheel plinth |
+
+### 10-point visual checklist (hold every preview against it)
+1. **No flat boxes:** every visible object has bevels, rounded forms or modelled detail; no raw grey or default parts anywhere.
+2. **Roofs:** modelled tile rows with jitter, ridge tiles, eaves, and a chimney with pots or a town-specific roof feature.
+3. **Walls:** window frames, sills, shutters, doors with hinges, beams or stonework standing proud; nothing painted flat where it should be modelled.
+4. **Textures:** painted (grain, plaster, tile variation), baked AO in creases and under eaves, warm wear; no noise, no photo textures, no stretched UVs.
+5. **Town identity:** from 1,000 studs the town reads as one colour mass with its landmark silhouette; up close its house shapes differ from every other town.
+6. **Lived-in clutter:** each street shows who lives there (bread, nets, hay, teacups, cheese); nothing stands alone on bare ground.
+7. **Ground:** rolling, textured, with painted fields, paths and banks; hedges, walls, crops and tufts break every large green area.
+8. **People:** each recipient is recognisable as a silhouette, has a clear prop, and visibly reacts with body and face.
+9. **Lighting:** shadowed sides of meshes are soft blue-grey, never black; contact shadows under eaves and props; only Neon blooms.
+10. **Phone budget:** ≤ 300k visible triangles in a town, no mesh over 20k, textures ≤ 2048, repeated meshes reused; check the client stats on a phone-size render.
 
 ## Palette
 ### Core (8 tokens, each with ONE job)
@@ -62,11 +196,16 @@ Bark #6C4C34 / Leaf #3C9C48 (tree crowns, darker than Meadow) / Hedge #2E8040 / 
 RockDark #5A5468 / Cloud #FFFFFF / CloudShade #E4ECF8 / Brass #D2A23C (Metal) / Leather #96603A / Smoke #E8EAEE /
 Skin tones (5): #FFDCC0, #F0BE96, #D29A6E, #A06E4A, #6E4A32 / Hawk: HawkBrown #7A4E30, HawkCream #ECD6AA,
 HawkBeak #FFB428.
+Mesh-detail support (v2): HoneyStone #E2C48C (Crumbsby stone storey, quoins, well) / Brick #B4583C (chimneys) /
+DryStone #BEB6A6 (field walls, bridges) / Wheat #E8C060 (wheat fields) / Mud #8C6A48 (wet banks) / Moss #6E9A46
+(painted moss, at low strength) / Thatch #D2A860.
 
 **Hue balance:** blue sky + Meadow ground + Cream walls + one town colour per town + tiny saturated accents.
 Red, gold and cyan appear only for their jobs, so the eye snaps to them.
 
 ## Materials (4 + brass Metal + Neon)
+On meshes these are the *painted look* of the baked textures (MeshParts use SmoothPlastic + texture); Roblox
+materials apply only to colliders, flat signs and fallbacks.
 | Material | Use |
 |----------|-----|
 | SmoothPlastic | default: walls, roofs, characters, clouds, goods icons, sea, cheese |
@@ -80,9 +219,9 @@ No Glass (it hides semi-transparent parts behind it); windows are Ink-blue Smoot
 ## Lighting and atmosphere (`Theme.Lighting.Base`, sunny afternoon; towns must read at 1,000 studs)
 | Setting | Value |
 |---------|-------|
-| Lighting | Technology Future, ClockTime 14, GeographicLatitude 35, Brightness 3.2, Ambient 132, 126, 120, OutdoorAmbient 162, 156, 148, EnvironmentDiffuseScale 0.8, EnvironmentSpecularScale 0.3, GlobalShadows true, ShadowSoftness 0.3, FogEnd 100000 (no fog: Atmosphere does distance) |
+| Lighting | Technology Future, ClockTime 14, GeographicLatitude 35, Brightness 3.2, Ambient 132, 126, 120, OutdoorAmbient 162, 156, 148, EnvironmentDiffuseScale 1.0, EnvironmentSpecularScale 0.25, GlobalShadows true, ShadowSoftness 0.2, FogEnd 100000 (no fog: Atmosphere does distance) |
 | Atmosphere | Density 0.2, Offset 0.05, Color 200, 226, 255, Decay 120, 160, 214, Glare 0.25, Haze 0.9. Far towns go soft blue but keep their colour; check from 1,000 studs and lower Density before shrinking landmarks |
-| ColorCorrection | Brightness 0.02, Contrast 0.08, Saturation 0.25, TintColor 255, 250, 240 (storybook warm) |
+| ColorCorrection | Brightness 0.02, Contrast 0.1, Saturation 0.25, TintColor 255, 250, 240 (storybook warm) |
 | Bloom | Intensity 0.6, Size 24, Threshold 1.4 (only Neon and the sun bloom) |
 | SunRays | Intensity 0.1, Spread 0.6 |
 | Clouds | Terrain.Clouds Cover 0.45, Density 0.55, Color white (the far sky; the Cloud Line is parts, below) |
@@ -149,7 +288,7 @@ The pigeon mesh in 004's Plain looks (Dove, Sparrow, Crow) with a Cream cap with
 - **Why a mesh:** the hawk is the main threat and is seen up close in the first minute. Part-built birds read as
   boxes; the threat needs a clean silhouette (broad pointed wings, hooked beak). The pigeon mesh recoloured reads
   as a brown pigeon, not a hawk.
-- **Hawk mesh** `MeshIds.Hawk`: body 4 W x 3.4 H x 7 L, wingspan 16 (2.2 x pigeon), ≤ 6,000 tris, the SAME 5 nodes and
+- **Hawk mesh** `MeshIds.Hawk`: body 4 W x 3.4 H x 7 L, wingspan 16 (2.2 x pigeon), ≤ 10,000 tris (decision 24), the SAME 5 nodes and
   pivot scheme as the pigeon (Body, Head, WingL, WingR, Tail), so 004's poses and Flight drive it. HawkBrown back
   and wings with Ink-dark tips, HawkCream barred chest, a big hooked HawkBeak beak, a heavy Ink brow, yellow eyes
   with big black pupils (cheeky-fierce, never scary). Generator `assets/hawk/build.py` reusing 004's
@@ -173,7 +312,7 @@ The pigeon mesh in 004's Plain looks (Dove, Sparrow, Crow) with a Cream cap with
 - **Loose letter:** a Cream envelope with a SealRed seal that flutters down slowly in a zigzag with a white Trail.
 - Catch: CAUGHT! (white with an Ink stroke) and the crate snaps onto the catcher's tower. SNATCH! (CoinGold) for the snatcher.
 
-### The 12 recipients (part-built toy figures)
+### The 12 recipients (v1 recipe = the fallback; the mesh sheet in "Mesh-first look" wins)
 - **Recipe** (≤ 14 parts; window recipients show from the waist up): head Ball 2.6 (skin), nose Ball, 2 eye Balls
   (white) + 2 pupils (Ink), a transparent **face card** with a SurfaceGui drawing mouth, brows and cheeks (it swaps
   expressions instantly), hair or hat (2-3 parts, the main identity), torso Block or Cylinder (outfit), 2 arms
@@ -253,7 +392,7 @@ Both on the compass strip; off-strip they become edge arrows that keep their sha
 SproutGreen chip **ON THE WAY +** appears between them. Never rely on hue alone anywhere in the game.
 
 ## World props
-- **Giant Scarecrow** (centre, ≤ 70 parts, 130 tall): Bark post and crossbar, Straw tufts at sleeves and collar,
+- **Giant Scarecrow** (centre, mesh, 200 tall per decision 16): Bark post and crossbar, Straw tufts at sleeves and collar,
   a patchwork coat with one patch in each town's colour, a big pocket with a brass button (the M2 fence), a burlap
   sack head (Sand Ball) with an Ink stitched smile (SurfaceGui) and button eyes, a floppy wide hat. Perch spots on
   its arms. The map's compass point: every town sees it.
@@ -291,54 +430,62 @@ SproutGreen chip **ON THE WAY +** appears between them. Never rely on hue alone 
 | Stamps | FredokaOne 72-96, rotate -6°, pop 0.6 -> 1.15 -> 1 in 0.25 s, hold 0.8 s: DELIVERED! (SealRed, white stroke), SOLD +120 (CoinGold, Ink), DODGE! (DashCyan, Ink), SNATCH! (CoinGold, Ink), CAUGHT! (white, Ink) |
 | Town glyphs | One UI family (drawn with Frames, no images): Crumbsby clock face, Millwhistle windmill X, Gullhaven lighthouse, Saucerton teapot, Rindleford cheese wedge. Used on envelopes, the map and the compass |
 
-## Model list (for the world-builder)
-Pivot: base centre (y 0), facing -Z, unless noted. **M1** = core build (Gate C). Budgets are hard caps.
-| Model | Function | M1/4B | Build | Size (studs) | Primitives / notes | Budget | Reuse |
+## Model list (for the world-builders; mesh-first, decision 24 budgets)
+Pivot: base centre (y 0), facing -Z, unless noted. **M1** = core build (Gate C). "Mesh" = our own GLB from
+`assets/<set>/build.py`; every mesh keeps a simple part fallback (≤ 20 parts) used only if the asset fails to load.
+Triangle budgets are hard caps; no single mesh above 20k.
+| Model | Function | M1/4B | Build | Size (studs) | Notes | Tris | Reuse |
 |---|---|---|---|---|---|---|---|
-| Pigeon | `Models.Pigeon.build(skin?)` | M1 | mesh | wingspan 7.2 | 004 mesh + cap (3), satchel (2), leg tube (2), sprout (3, Fledglings) | 6.2k tris + 10 | 004 MeshIds.Pigeon, Models/Pigeon, Hats attach |
-| Pigeon fallback | `Models.Pigeon.fallback(skin?)` | M1 | parts | same | 004 fallback | ≤ 18 | 004 |
-| Crate (tower + loose) | `Models.Goods.crate(good)` | M1 | parts | 1.6 x 1.2 x 1.6 | WoodPlanks Block tinted, SurfaceGui glyph on 2 faces | 1 | new |
-| Goods icons | `Models.Goods.icon(good, scale)` | M1 | parts | 2-4 | see Goods table | ≤ 5 | new |
-| Loose letter | `Models.Mail.loose()` | M1 | parts | 1.4 x 0.2 x 1 | Cream envelope Block + SealRed seal Ball, white Trail | 2 | new |
-| Hawk | `Models.Hawk.build()` | M1 | **mesh** | wingspan 16 | 5 nodes as the pigeon; see Hawks | ≤ 6k tris | new (004 meshlib) |
-| Hawk fallback | `Models.Hawk.fallback()` | M1 | parts | same | body Ball, chest Ball, head Ball, beak Wedge + CornerWedge, brow Wedge, eyes 2 + pupils 2, 2 wing Wedge pairs, tail Wedge, feet 2 | ≤ 18 | new |
-| NPC Postbird | `Models.Pigeon.build("Dove")` + cap | M1 | mesh | as pigeon | 004 Plain looks + Cream/PostBlue cap | +3 | 004 Looks |
-| Recipient | `Models.Townsfolk.build(id)` | M1 | parts | 3-5 tall | recipe above, 12 looks | ≤ 14 | new (001 primitive style) |
-| Recipient spot | `Models.Townsfolk.spot(kind)` | M1 | parts | sill 6 wide | sill, 2 hinged shutters, flower box | ≤ 4 | new |
-| House | `Models.Town.house(town, seed)` | M1 | parts | 16-30 | body Block, 2 roof Wedges, door, 2 windows, chimney | ≤ 7 | new |
-| Clock Tower (Crumbsby) | `Models.Landmark.clockTower()` | M1 | parts | 26 x 110 x 26 | tower Blocks, 4 clock face Cylinders + brass hands, pointed roof Wedges, banner, Pip's window | ≤ 60 | new |
-| Windmill (Millwhistle) | `Models.Landmark.windmill()` | M1 | parts | 30 x 90, sails Ø 70 | Cylinder tower, cap, 4 sails (Block + stripe), turning 6°/s | ≤ 50 | new |
-| Lighthouse (Gullhaven) | `Models.Landmark.lighthouse()` | M1 | parts | 22 x 100 | banded Cylinders, gallery, Neon lamp, cliff Slate Blocks | ≤ 50 | new |
-| Grand Teapot (Saucerton) | `Models.Landmark.teapot()` | M1 | parts | 60 x 70 | Ball body, lid Cylinders, spout Cylinders, handle Blocks, door, balcony | ≤ 50 | new |
-| Cheese Mountain (Rindleford) | `Models.Landmark.cheeseMountain()` | M1 | parts | 420 x 300 | big Wedges, hole Cylinders, Rock base, plateau, Big Wheel plinth | ≤ 70 | new |
-| Market stall + perch rail | `Models.Market.stall(town)` | M1 | parts | 24 x 14 | stall, 4 awning stripes, rail | ≤ 12 | new |
-| Goods pile | `Models.Market.pile(good)` | M1 | parts | 12 (x scale) | crate pyramid + 2x icon + flag; ScaleTo by stock | ≤ 12 | new |
-| Want bubble | `Models.Market.bubble(good)` | M1 | parts | 12 x 9 | Ball + 2 tail Balls + icon + Billboard | ≤ 6 + icon | new |
-| Post Chute | `Models.Market.chute()` | M1 | parts | 6 x 14 | brass hopper, pipe, coin cart | ≤ 8 | new |
-| Post Board | `Models.Mail.board(town)` | M1 | parts | 10 x 12 | board, posts, roof, header, 3 envelopes | ≤ 10 | new |
-| Bell frame + beacon | `Models.Town.bell()` | M1 | parts | 8 x 14 | posts, beam, brass bell; beacon Beam | ≤ 6 | new |
-| Safe Roof ring | `Models.Town.safeRing(town, r)` | M1 | parts | radius per GDD | 12 poles + Beam bunting | 12 | new |
-| Town impostor | `Models.Town.impostor(town)` | M1 | parts | landmark | silhouette + ground disc, Persistent | ≤ 10 | new |
-| Giant Scarecrow | `Models.Landmark.scarecrow()` | M1 | parts | 90 x 130 | see World props | ≤ 70 | new |
-| Hawk Crag | `Models.Landmark.crag()` | M1 | parts | 80 x 220 | Slate spire + nest | ≤ 70 | new |
-| Windy Hill, cart, basket, rings | `Models.Intro.build()` | M1 | parts | hill Ø 120 | hill, cart, basket + lid, 3 rings | ≤ 40 + 36 | new |
-| Cloud bank | `Models.Sky.cloud(seed)` | M1 | parts | Ø 60-140 | base + 3-4 Balls | ≤ 5 | adapt 002 Backdrop clouds |
-| Tailwind ribbon | `Fx.tailwind(points)` | M1 | Beams | 10 wide | Attachments + Beams + streaks | 0-1 | new |
-| Thermal | `Fx.thermal(pos)` | M1 | particles | Ø 40 | emitter + spiral Beam + sunflower patch (4) | ≤ 5 | new |
-| Ground | `Models.Ground.build()` | M1 | parts | 2,800 x 2,800 | slabs, fields, roads, river, sea, edge hills | ≤ 260 | new |
-| Tree / hedge / fence | `Models.Scenery.*` | M1 | parts | 8-20 | trunk + Leaf Balls; hedge Block; fence 3 | ≤ 4 | adapt 002/004 Scenery |
-| Roost Row + Post Office | `Models.Roost.row()` | M1 | parts | 360 x 120 | lane, Post Office, 3 Kit booths, 12 plots | ≤ 120 | Kit.World.Booth |
-| Roost tiers | `Models.Roost.tier(n)` | M1 | parts | 24 x 24 | Twig 3, Nest 8, Loft 20, Dovecote 36 | ≤ 36 | new |
-| Washing line | `Models.Sky.washing(town)` | M1 | parts | 30 long | 2 poles + Beam rope + 4-6 laundry | ≤ 8 | new |
-| Crumb trail | `Models.Sky.crumbs(n)` | M1 | parts | 0.6 each | Balls with sparkles | ≤ 12 per trail | new |
-| Fx: poof, dash, coins, stamps | `Fx.*` | M1 | particles/UI | | 004 poof + dash streak (DashCyan), coin arcs | ≤ 1 | 004 Fx |
-| Sheep, boats, sunflowers | `Models.Scenery.*` | 4B | parts | | 4 / 8 / 3 parts | ≤ 8 | new |
-| Leaderboard wall, shop skins, trails | Kit `BoardWall`, `Shop` | 4B | kit | | at Roost Row | kit | Kit |
-| Remaining recipients (to 16) | `Models.Townsfolk.build(id)` | 4B | parts | | same recipe | ≤ 14 | above |
+| Pigeon | `Models.Pigeon.build(skin?)` | M1 | mesh | wingspan 7.2 | 004 mesh as is | 6.2k | 004 MeshIds.Pigeon |
+| Postie gear | `Models.Pigeon.gear()` | M1 | mesh | cap, satchel, tube | one GLB: Cap, Satchel, Strap, TubeR, TubeL, TubeCap, Sprout nodes (Brass, Leather, PostBlue; TubeCap tints SealRed/Brass) | 1.5k | new |
+| Crate | `Models.Goods.crate(good)` | M1 | mesh | 1.6 x 1.2 x 1.6 | bevelled planks + corner irons, light-grey texture tinted per good, goods glyph decal painted per good (5 textures) | 0.3k | new |
+| Goods icons | `Models.Goods.icon(good)` | M1 | mesh | 2-4 | loaf, seed sack, fish, teacup + saucer, cheese wedge | 0.4-0.8k each | new |
+| Loose letter | `Models.Mail.loose()` | M1 | mesh | 1.4 x 0.2 x 1 | envelope with a modelled wax seal | 0.2k | new |
+| Hawk | `Models.Hawk.build()` | M1 | mesh | wingspan 16 | 5 nodes as the pigeon | ≤ 10k | new (meshlib) |
+| NPC Postbird | `Models.Pigeon.build("Dove")` + gear | M1 | mesh | as pigeon | 004 Plain looks, Cream cap variant | 6.2k + 1.5k | 004 |
+| Recipients (12) | `Models.Townsfolk.build(id)` | M1 | mesh | 3-6 tall | people sheet; nodes Body, Head, ArmL, ArmR, Pupils (+Legs) | 3-6k each | new |
+| Recipient spot | `Models.Townsfolk.spot(kind)` | M1 | mesh | sill 6 wide | sill, hinged shutters (nodes), flower box; or part of the house mesh | 0.6k | new |
+| Crumbsby houses (5) | `Models.Town.house("Crumbsby", n)` | M1 | mesh | 14-30 | Cottage, Jettied, Bakery, Corner, Terrace | 2-4k each | new |
+| Clock Tower | `Models.Landmark.clockTower()` | M1 | mesh | 26 x 110 x 26 | 9 nodes (see Crumbsby) | 14-16k | new |
+| Crumbsby clutter (≈ 16) | `Models.Props.*` | M1 | mesh | 1-6 | baskets, sacks, cart, barrels, benches, lamp post, well, planters, bike, cat, churn, firewood | 0.2-1.5k each | new |
+| Cobble plaza | `Models.Town.plaza("Crumbsby")` | M1 | mesh | Ø 120 | cobbles, well ring, kerbs | 3-5k | new |
+| Other towns' houses (4 x 5) | `Models.Town.house(town, n)` | M1 | mesh | 14-30 | per the towns table | 2-4k each | new |
+| Windmill / Lighthouse / Teapot | `Models.Landmark.*` | M1 | mesh | as v1 | several nodes (sails, lamp, lid turn) | 8-18k | new |
+| Cheese Mountain | `Models.Landmark.cheeseMountain()` | M1 | mesh | 420 x 300 | 3-4 nodes (wedge, holes, rock base, plateau); collision from Layout shapes | ≤ 18k | new |
+| Other towns' clutter | `Models.Props.*` | M1 | mesh | | 8-12 props per town | 0.2-1.5k each | new |
+| Market stall + perch rail | `Models.Market.stall(town)` | M1 | mesh | 24 x 14 | awning folds, rail, crates on the counter | 2k | new |
+| Goods pile | `Models.Market.pile(good)` | M1 | mesh | 12 (ScaleTo) | crate pyramid + icon + flag in one mesh | 3k | crate, icons |
+| Want bubble | `Models.Market.bubble(good)` | M1 | mesh | 12 x 9 | puffy bubble + tail puffs; icon inside | 1.5k + icon | icons |
+| Post Chute | `Models.Market.chute()` | M1 | mesh | 6 x 14 | brass hopper with rivets, pipe, coin cart | 2.5k | new |
+| Post Board | `Models.Mail.board(town)` | M1 | mesh | 10 x 12 | carved board, roof, header; the 3 envelopes stay client-side meshes | 2k + 3 x 0.2k | new |
+| Bell frame | `Models.Town.bell()` | M1 | mesh | 8 x 14 | timber frame, brass bell (swing node) | 1.5k | new |
+| Safe Roof ring | `Models.Town.safeRing(town, r)` | M1 | mesh + Beams | radius per GDD | 1 pole mesh x 12, Beam bunting | 0.3k x 12 | new |
+| Town impostor | `Models.Town.impostor(town)` | M1 | mesh | landmark | merged low-poly landmark + colour disc, Persistent | ≤ 1k | new |
+| Giant Scarecrow | `Models.Landmark.scarecrow()` | M1 | mesh | 200 tall (dec. 16) | nodes Post, Body, Head, Hat, Pocket; patchwork stitching painted | 12-18k | new |
+| Hawk Crag | `Models.Landmark.crag()` | M1 | mesh | 80 x 220 | jagged faceted rock, nest | 8-12k | new |
+| Windy Hill, cart, basket, rings | `Models.Intro.build()` | M1 | mesh | | cart 2k, basket + lid node 1.5k, ring 0.8k x 3 | ≤ 6k | new |
+| Ground tiles | `Models.Ground.tile(i)` | M1 | mesh | 250 x 250 tiles | follow Layout.groundY; painted fields, paths, banks; Persistent | 2-4k each | new |
+| Crop rows | `Models.Nature.crop(kind)` | M1 | mesh | 40-stud strips | wheat, lavender, cabbage/turnip, sunflower | 1-1.5k | new |
+| Hedge / stone wall / fence | `Models.Nature.*` | M1 | mesh | 20-stud segments | lumpy bushes, dry stone, post-and-rail + gate | 0.4-1k | new |
+| Trees (3 kinds x 2 sizes) | `Models.Nature.tree(kind, size)` | M1 | mesh | 10-30 | oak, poplar, blossom (+ pine for Rindleford) | 0.8-2k | new |
+| Grass tufts, flowers, reeds, lily pads | `Models.Nature.tuft(kind)` | M1 | mesh | 1-3 | scattered near towns, paths, water | 0.1-0.2k | new |
+| River and sea surface | `Models.Ground.water()` | M1 | mesh | | painted water, foam edges | 2-4k per piece | new |
+| Stone bridge | `Models.Nature.bridge()` | M1 | mesh | 40 x 12 | arched, rounded stones | 2k | new |
+| Distant hills | `Models.Ground.backdrop()` | M1 | mesh | beyond 1,500 | painted patchwork, merged forest masses | ≤ 18k per node | new |
+| Cloud bank | `Models.Sky.cloud(seed)` | M1 | mesh | Ø 60-140 | 3 puffy variants, flat soft bottoms | 1k | new |
+| Roost Row + Post Office | `Models.Roost.row()` | M1 | mesh | 360 x 120 | Post Office 6k, lane, plot posts | ≤ 10k | Kit.World.Booth (logic) |
+| Roost tiers | `Models.Roost.tier(n)` | M1 | mesh | 24 x 24 | Twig 0.3k, Nest 1k, Loft 2.5k, Dovecote 4k | ≤ 4k | new |
+| Washing line | `Models.Sky.washing(town)` | M1 | mesh | 30 long | 2 poles + laundry pieces (rope stays a Beam) | 1k | new |
+| Tailwind ribbons, coins, poofs, stamps | `Fx.*` | M1 | Beams, particles, UI | | v1 spec | 0 | 004 Fx |
+| Sheep, boats, sunflower thermals | `Models.Nature.*` | 4B | mesh | | sheep 0.8k, boat 2-3k | | new |
+| Remaining recipients (to 16) | `Models.Townsfolk.build(id)` | 4B | mesh | | same sheet style | 3-6k | above |
 
-**World part total (M1 cap 6,000):** towns 5 x 480 = 2,400 (incl. landmarks) / recipients 12 x 18 = 216 / Scarecrow
-+ Crag + intro = 216 / Roost Row 120 + 12 x 36 = 552 / ground 260 / clouds 50 x 5 = 250 / low-sky course 260 /
-scenery 700 / live towers, loose items, NPC caps ≈ 250 = **≈ 5,100**, about 900 in reserve. Meshes: 2 (1 reused, 1 new).
+**Triangle budget check (phone, one town in view):** 20 houses x 3k = 60k (5 meshes reused) + landmark 16k + 40
+clutter x 0.7k = 28k + market set 15k + 3 recipients x 5k = 15k + plaza 4k + 9 ground tiles x 3k = 27k + 120 trees
+and hedges x 1k = 120k (StreamingEnabled trims far ones) + birds 4 x 8k = 32k ≈ **317k at full radius; the
+StreamingTargetRadius and RenderFidelity Automatic bring it under 300k.** If a phone render is over, cut tree count
+near towns first, then clutter, never the landmark or people. Parts in the world: colliders, anchors and pads only
+(well under 6,000).
 
 ## Layout notes (for the world-builder; +Z = south, ground y 0)
 | Place | Centre | Why there |

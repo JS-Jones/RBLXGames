@@ -76,6 +76,14 @@ local P = {
 	Pink = rgb(255, 170, 180),
 	TearBlue = rgb(120, 190, 255),
 	TextDim = rgb(110, 100, 124),
+	-- Mesh-detail support (v2: painted into textures; also part fallbacks)
+	HoneyStone = rgb(226, 196, 140),
+	Brick = rgb(180, 88, 60),
+	DryStone = rgb(190, 182, 166),
+	Wheat = rgb(232, 192, 96),
+	Mud = rgb(140, 106, 72),
+	Moss = rgb(110, 154, 70),
+	Thatch = rgb(210, 168, 96),
 	-- Hawk
 	HawkBrown = rgb(122, 78, 48),
 	HawkCream = rgb(236, 214, 170),
@@ -122,6 +130,13 @@ Theme.Colors = {
 	Cobble = P.Cobble,
 	ThermalCream = P.ThermalCream,
 	PigeonSlate = P.PigeonSlate,
+	HoneyStone = P.HoneyStone,
+	Brick = P.Brick,
+	DryStone = P.DryStone,
+	Wheat = P.Wheat,
+	Mud = P.Mud,
+	Moss = P.Moss,
+	Thatch = P.Thatch,
 	HawkBrown = P.HawkBrown,
 	HawkCream = P.HawkCream,
 	HawkBeak = P.HawkBeak,
@@ -184,10 +199,10 @@ Theme.Lighting = {
 			Brightness = 3.2,
 			Ambient = rgb(132, 126, 120),
 			OutdoorAmbient = rgb(162, 156, 148),
-			EnvironmentDiffuseScale = 0.8,
-			EnvironmentSpecularScale = 0.3,
+			EnvironmentDiffuseScale = 1.0,
+			EnvironmentSpecularScale = 0.25,
 			GlobalShadows = true,
-			ShadowSoftness = 0.3,
+			ShadowSoftness = 0.2,
 			ExposureCompensation = 0,
 			FogStart = 0,
 			FogEnd = 100000,
@@ -201,7 +216,7 @@ Theme.Lighting = {
 			Glare = 0.25,
 			Haze = 0.9,
 		},
-		ColorCorrection = { Brightness = 0.02, Contrast = 0.08, Saturation = 0.25, TintColor = rgb(255, 250, 240) },
+		ColorCorrection = { Brightness = 0.02, Contrast = 0.1, Saturation = 0.25, TintColor = rgb(255, 250, 240) },
 		Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.4 },
 		SunRays = { Intensity = 0.1, Spread = 0.6 },
 	},
@@ -214,7 +229,7 @@ Theme.Lighting = {
 	-- below the Cloud Line again
 	LowSky = {
 		Tween = 0.6,
-		ColorCorrection = { Saturation = 0.25, Contrast = 0.08, TintColor = rgb(255, 250, 240) },
+		ColorCorrection = { Saturation = 0.25, Contrast = 0.1, TintColor = rgb(255, 250, 240) },
 		Atmosphere = { Density = 0.2 },
 	},
 	-- a delivery: a short warm glow, never a camera lock
@@ -531,6 +546,23 @@ Theme.World = {
 	SeaReflectance = 0.05,
 	IntroRing = { Color = P.DashCyan, Material = Enum.Material.Neon, Diameter = 24, Segments = 12 },
 	HeroShot = { Eye = Vector3.new(-90, 140, 1260), Target = Vector3.new(40, 60, 300) },
+}
+
+-- Mesh rules (style.md "Mesh-first look"): textures, shadows, reuse
+Theme.Mesh = {
+	RenderFidelity = Enum.RenderFidelity.Automatic,
+	CollisionFidelity = Enum.CollisionFidelity.Box,
+	Material = Enum.Material.SmoothPlastic, -- the baked texture carries the look
+	PxPerStud = { Building = 8, Prop = 12, Person = 24, Face = 32, Ground = 4 },
+	MaxTexture = 2048,
+	MaxTris = 20000,
+	TownTriBudget = 300000,
+	CastShadowMinSize = 2, -- clutter smaller than this (and ground tiles) casts no shadow
+	ScaleJitter = 0.08,
+	MaxPointLightsPerTown = 8,
+	-- Crumbsby door colours (house texture variants) and flower box flowers
+	CrumbsbyDoors = { P.PostBlue, P.Leaf, P.Bark },
+	Flowers = { P.Rose, P.Cheese, P.White },
 }
 
 Theme.Fx = {
