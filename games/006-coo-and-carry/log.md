@@ -22,3 +22,4 @@
 - 2026-12-24 20:21Z advisor contract review: go with 12 fixes, all accepted; Phase 4A started
 - 2026-12-24 20:24Z GDD synced with decisions 15-21; stamina 120-200, ribbon cover 0.75
 - 2026-12-24 20:39Z G1a flight: v56, 010 19/19, 011 7/7; Guard log-only
+- 2026-12-24 20:45Z W1 world: v58, tests 015 9/9; Producer review: too sparse, second builder added

@@ -2,12 +2,12 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-24T20:39Z",
+  "updated": "2026-12-24T20:45Z",
   "slot": 5,
-  "lastGoodVersion": 56,
+  "lastGoodVersion": 58,
   "waivers": [
     "B"
   ],
-  "now": "G1a flight done: 26/26 tests on Saved v56 (flat stub world; not yet flown on a real client). Running: W1 world (world-builder), G0+G2 trading (gameplay-engineer), U1 bird/tower/HUD (ui-engineer)",
-  "next": "combined Saved upload with world + tower; then G3 mail, G4 hawks+snatch, G5 Big Order -> Gate C"
+  "now": "W1 world on Saved v58 (015 9/9, 1,013 parts): readable but sparse. Running: G0+G2 trading, U1 bird/tower/HUD, W2 four towns + Crumbsby density, W3/W4 people, hawk, sky",
+  "next": "combined Saved upload; G3 mail (fresh engineer), G4 hawks+snatch, G5 Big Order -> Gate C"
 }
