@@ -12,3 +12,10 @@
 8. **First minute:** the player sees a hawk hit an NPC bird from a safe distance. Granny Pip's punchline must land through her reaction for kids who don't read.
 9. M1 trims from the pitch's Producer review stand (Satchel, Wings and Roost only; Kit Daily, Boards, Milestones, skins and trails in 4B).
 10. Gate B is waived by the owner. The studio decides, sends a short summary and builds.
+
+## 2026-12-24, Producer, Phase 2 cross-check (gdd.md + style.md)
+11. **Confirmed from the GDD:** upgrades sold at every town's Post Office counter; Post Rank scales letter pay; third tube at Satchel V; parcels are 50 % of capacity; Market Flash x2 on the first 20 weight; far buyers x1.35;
+    hawks ignore birds without goods; the snatcher must carry 3+ weight; one-way pair cooldown; the shifty-eye warning.
+12. **The high sky must be worth the risk.** The sim gives low = 86-91 % of high, without counting snatches. Target: low = 70-80 % of high for an average dodger, by making the high sky faster (ribbons), not by paying the low sky less.
+13. **Danger is white** (ring, glint, edge arrow). Red is only the letter, gold only the best buyer.
+14. The Robux table in GDD section 1 is a draft. Nothing is created without the owner's go-ahead.
