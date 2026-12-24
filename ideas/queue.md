@@ -19,6 +19,13 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ---
 
 <!-- Queue starts below. Newest or most urgent at the top. -->
+### Carrier pigeon life (owner, 2026-12-24): GAME 006
+- **Idea:** "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know"
+- **Must keep:** you ARE a carrier pigeon; the struggles of the job are the game; comedy.
+- **Inspiration:** game 004's owner-approved pigeon meshes and flight code
+- **Gates:** A, B and C active.
+- **Status:** in progress (game 006, concept)
+
 ### Mountain plinko tycoon (owner, 2026-12-17): GAME 005
 - **Idea:** "Let's work on game 5 now. I want this to a sort of replica of game 2, but we are going to move more toward a tycoon builder sort of style. Player lives on the edge of a mountain. That side of the mountain is where they can drop the ball just like how they do in game 2. The difference is that player always starts at the top and is unlocking pegs, peg types, bottom multipliers, etc. players have to also scavenge for balls. Idk how that would work whether that entails mining rocks and the rocks produce a ball in a machine? Still use stereotypical stepping buttons on the ground to unlock stuff. Generate game plan- I'll approve plans for now"
 - **Must keep:** game 002's drop feel; a mountainside plot per player, starting at the top; tycoon step-on buttons that unlock pegs, peg types and bin multipliers; scavenging/producing balls.

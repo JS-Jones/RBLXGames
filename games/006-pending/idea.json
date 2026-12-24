@@ -1,0 +1,16 @@
+{
+  "rolled": "2026-12-24",
+  "roll": {
+    "goal": "Make it home",
+    "setting": "A giant's pocket",
+    "genre": "Murder mystery",
+    "art_style": "Pure black and white",
+    "twist": "Players vote on a new rule every round",
+    "bonus": "A collectible card for every enemy",
+    "mode": "Tournament bracket"
+  },
+  "queued": "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know",
+  "inspiration": [
+    "games/004-bird-brain-heist (reuse: owner-approved pigeon meshes, flap/glide/dash flight code, mesh pipeline)"
+  ]
+}
