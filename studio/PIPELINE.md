@@ -102,6 +102,7 @@ published, Public, with a full store page.
      `python3 scripts/roll_idea.py --save NNN-pending`, then add `"queued"` (verbatim) and `"inspiration"` to `idea.json`.
    - Otherwise roll with `python3 scripts/roll_idea.py --save NNN-pending`.
 6. **Slot:** the first entry in `slots.json` with `game: null` (if there are none, the report flags it).
+   Spare tests (kitdemo, a busy slot) use slot 1, the shared test slot: `--slot 1`.
 7. Write the status (`python3 scripts/status.py games/NNN-pending --phase concept --now "kickoff" --next "concept"`;
    start from `studio/templates/status.json` for the slot), commit and push.
 

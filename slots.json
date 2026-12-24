@@ -41,7 +41,10 @@
     {
       "universeId": 10782016794,
       "placeId": 121635570982727,
-      "game": null
+      "game": "006-pending",
+      "name": "006-pending",
+      "status": "reserved"
     }
-  ]
+  ],
+  "_testSlot": "Slot 1 is the shared test slot (always pass --slot 1). Game 001 is paused, never shipped; its last good build is place version 78 in the version history."
 }
