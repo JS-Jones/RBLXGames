@@ -10,3 +10,4 @@
 - 2026-12-24 19:34Z restart try 1: Coo & Carry
 - 2026-12-24 19:36Z Gate A approved by the owner: Coo & Carry, with the studio's recommendations
 - 2026-12-24 19:36Z owner note: closely related to real carrier pigeons, mail from person to person (core)
+- 2026-12-24 19:36Z Coo & Carry try 1 rated 6.5; try 2 started with the mail note
