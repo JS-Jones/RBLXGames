@@ -1,0 +1,3 @@
+--!strict
+-- Intentionally empty (contract §4.1): replaces Roblox's default Health regen script. Birds have no health;
+-- the Humanoid's Health is never used.
