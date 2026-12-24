@@ -3,7 +3,8 @@
 ## Current binding rules (the Producer keeps this block current; agents read only this)
 - The game is an ORIGINAL open-world TRADING game in the genre of Tradelands (Roblox): buy cheap, sell dear, living prices, routes and risk, careers, a persistent shared world. (2026-12-24)
 - Never copy Tradelands: not its name, world, islands, factions, UI, art or content. Same genre only. (2026-12-24)
-- Vehicle: the carrier pigeon (the owner's original idea) is the studio's reading; classic sailing ships are offered as the alternative at Gate A. (2026-12-24, lead's reading)
+- Concept APPROVED (Gate A): Coo & Carry, open-world trading as a courier pigeon (not ships). Bandits and bounty hunting come in the second milestone. (2026-12-24)
+- Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
 - Gates A, B and C are active. (2026-12-24)
@@ -33,3 +34,11 @@ What it means: Pigeon Post Panic! is rejected and archived in design/rejected/pi
 > Yeah I want to go with that style instead generate me a game plan
 
 What it means (the lead's reading): an original open-world trading game in that genre, with the courier pigeon as the vehicle; sailing ships offered as the alternative.
+
+### 2026-12-24, Gate A (direct, in chat)
+> Approve the concept, go with your recommendations
+
+The Producer asked which concept, because the recommendations had been in the rejected plan. The owner picked: "Coo & Carry (Recommended)"
+(described as: open-world trading as a courier pigeon, pigeons instead of sailing ships, bandits and bounty hunting in the second milestone).
+
+What it means: Gate A is passed for Coo & Carry. The idea rating hadn't landed yet. Gates B and C stay active.

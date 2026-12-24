@@ -8,3 +8,4 @@
 - 2026-12-24 19:22Z try 2 rated 7.8; rater's fixes adopted in the plan (not re-rated); Gate A sent
 - 2026-12-24 19:28Z Gate A: owner rejected Pigeon Post Panic! ('Nah, I don't like it'); new direction: Tradelands-style trading game
 - 2026-12-24 19:34Z restart try 1: Coo & Carry
+- 2026-12-24 19:36Z Gate A approved by the owner: Coo & Carry, with the studio's recommendations
