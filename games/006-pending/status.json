@@ -1,11 +1,11 @@
 {
-  "phase": "awaiting-approval-concept",
+  "phase": "concept",
   "round": 0,
-  "conceptTries": 2,
-  "updated": "2026-12-24T19:22Z",
+  "conceptTries": 0,
+  "updated": "2026-12-24T19:28Z",
   "slot": 5,
   "lastGoodVersion": 0,
   "waivers": [],
-  "now": "Gate A: Pigeon Post Panic! (idea 7.8, bar 8.5 missed, 2/2 tries used). Plan in design/plan.md, waiting for the owner",
-  "next": "on approval: git mv to games/006-pigeon-post-panic, update the slot 5 game name in slots.json, Phase 2"
+  "now": "Pigeon Post Panic! rejected by the owner; new direction: original open-world trading game (Tradelands genre) as a courier pigeon",
+  "next": "3 candidates + pick, idea rating, plan.md, Gate A again"
 }

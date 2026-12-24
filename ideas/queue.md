@@ -24,6 +24,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Must keep:** you ARE a carrier pigeon; the struggles of the job are the game; comedy.
 - **Inspiration:** game 004's owner-approved pigeon meshes and flight code
 - **Gates:** A, B and C active.
+- **Direction (owner, 2026-12-24):** first concept rejected ("Nah, I don't like it"); now an original open-world trading game in the Tradelands genre: "Yeah I want to go with that style instead generate me a game plan"
 - **Status:** in progress (game 006, concept)
 
 ### Mountain plinko tycoon (owner, 2026-12-17): GAME 005

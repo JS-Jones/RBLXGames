@@ -1,7 +1,10 @@
 # Owner notes on game 006 (binding; they override the general [USER] lessons for this game)
 
 ## Current binding rules (the Producer keeps this block current; agents read only this)
-- The game is all about being a carrier pigeon and the struggles that come with it. (2026-12-24)
+- The game is an ORIGINAL open-world TRADING game in the genre of Tradelands (Roblox): buy cheap, sell dear, living prices, routes and risk, careers, a persistent shared world. (2026-12-24)
+- Never copy Tradelands: not its name, world, islands, factions, UI, art or content. Same genre only. (2026-12-24)
+- Vehicle: the carrier pigeon (the owner's original idea) is the studio's reading; classic sailing ships are offered as the alternative at Gate A. (2026-12-24, lead's reading)
+- "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
 - Gates A, B and C are active. (2026-12-24)
 - The game uses slot 5. Never touch slot 1; spare tests go to slot 3 as Saved uploads only, never live. (2026-12-24)
@@ -20,3 +23,13 @@ What it means: game 006 takes slot 5; the shared test slot moves to slot 1 (the 
 > No don't change 1, u can change rock tycoon
 
 What it means: slot 1 stays untouched; the spare test place is slot 3 (Rock Tycoon), Saved uploads only.
+
+### 2026-12-24, Gate A answer (relayed by the lead session)
+> Nah, I don't like it
+
+What it means: Pigeon Post Panic! is rejected and archived in design/rejected/pigeon-post-panic/.
+
+### 2026-12-24, new direction (relayed by the lead session; asked whether they knew Tradelands on Roblox)
+> Yeah I want to go with that style instead generate me a game plan
+
+What it means (the lead's reading): an original open-world trading game in that genre, with the courier pigeon as the vehicle; sailing ships offered as the alternative.
