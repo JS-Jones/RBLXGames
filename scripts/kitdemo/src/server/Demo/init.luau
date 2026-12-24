@@ -219,6 +219,20 @@ function Demo.Start(opts: { manual: boolean? }?)
 		shop = {
 			items = Config.Shop.items,
 			onAbility = freeze,
+			-- K8 hooks, delegated so tests can set Config.Shop.canBuy / onBuy (nil = the default path)
+			canBuy = function(h: any, item: any): (boolean, string?)
+				local f = (Config.Shop :: any).canBuy
+				if f then
+					return f(h, item)
+				end
+				return true, nil
+			end,
+			onBuy = function(h: any, item: any)
+				local f = (Config.Shop :: any).onBuy
+				if f then
+					f(h, item)
+				end
+			end,
 		},
 		collection = Config.Collection,
 		podium = {

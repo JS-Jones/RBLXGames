@@ -4,7 +4,8 @@
 	KitConfig.remotes(): { [name]: spec }   every game remote built so far (contract §9)
 	KitConfig.shopItems(): { Item }         the upgrade ladders as Kit Shop items satchel2..6, wings2..5, roost2..4
 	KitConfig.build(hooks): cfg
-	Rounds: K7 (`rounds = false`) lands in G2; until then the fallback queue that never starts (contract §1.1).
+	rounds = false (K7: no round loop). Shop = the upgrade ladders with K8 canBuy (next tier only, perched at a Post
+	Board or Gus's counter, the SERVER-side PerchAt) and onBuy (republish the bird).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +16,7 @@ local KitConfig = {}
 function KitConfig.remotes(): { [string]: any }
 	return {
 		Dash = { kind = "event", args = { "vec3" }, perSec = 4, burst = 4 },
+		Buy = { kind = "event", args = { { t = "int", min = 0, max = Config.Goods.MaxBuy } }, perSec = 4, burst = 6 },
 		GameEvent = { kind = "event", dir = "out" },
 	}
 end
@@ -43,6 +45,7 @@ function KitConfig.saveDefaults(): { [string]: any }
 		introDone = false,
 		plot = 0,
 		hintsSeen = {},
+		startGiven = false,
 		stats = {
 			lettersDelivered = 0,
 			unitsSold = 0,
@@ -56,16 +59,16 @@ function KitConfig.saveDefaults(): { [string]: any }
 	}
 end
 
-function KitConfig.build(hooks: { [string]: any }): { [string]: any }
+function KitConfig.build(hooks: { [string]: any }, shop: { canBuy: any, onBuy: any }): { [string]: any }
 	return {
 		storeName = Config.Kit.StoreName,
 		saveDefaults = KitConfig.saveDefaults(),
 		remotes = KitConfig.remotes(),
-		rounds = { entry = "queue", minPlayers = 99, lobby = 3600 },
+		rounds = false,
 		score = { leaderstats = { "Coins" }, top = false },
 		currency = { name = "Coins", perPoint = 0, minimum = 0, winBonus = 0, maxPerRound = 0 },
 		podium = false,
-		shop = { items = KitConfig.shopItems(), kinds = { "satchel", "wings", "roost" } },
+		shop = { items = KitConfig.shopItems(), kinds = { "satchel", "wings", "roost" }, canBuy = shop.canBuy, onBuy = shop.onBuy },
 		hooks = hooks,
 	}
 end

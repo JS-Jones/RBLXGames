@@ -204,6 +204,7 @@ function Birds.popTop(h: any, n: number, cause: string): { { g: string, n: numbe
 		table.insert(out, { g = g :: string, n = k, npc = npc })
 	end
 	if #out > 0 then
+		Ctx.stats.dropped += #out
 		Birds.setCargo(h, c)
 		local loose = Ctx.S.Loose
 		if loose and type(loose.spawnCrates) == "function" then

@@ -2,12 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-24T20:49Z",
+  "updated": "2026-12-24T23:50Z",
   "slot": 5,
   "lastGoodVersion": 58,
   "waivers": [
-    "B"
+    "B",
+    "C"
   ],
-  "now": "Owner: 'needs to be higher poly and more detailed' -> world moves to our own textured meshes (decisions 22-26). Running: Crumbsby mesh sample, people/hawk/trees meshes, G0+G2 trading, U1 bird/tower/HUD",
-  "next": "show the owner the Crumbsby sample; then the other 4 towns, G3 mail, G4 hawks+snatch, G5 Big Order -> Gate C"
+  "now": "5-hour limit stopped all agents ~20:55Z; resumed 23:50Z. In progress: G0+G2 trading (020/030 being written), U1 bird/tower/HUD, Crumbsby meshes, people/hawk/nature meshes, style v2",
+  "next": "Producer checks the Crumbsby sample, then 4 towns, G3 mail (fresh engineer), G4 hawks+snatch, G5 Big Order, core playable -> 4B. All gates waived"
 }

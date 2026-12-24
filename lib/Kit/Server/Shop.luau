@@ -4,7 +4,9 @@
 	ability only, no Robux. Saved in the Store blob: shop.owned[id] = true, shop.equipped[kind] = id.
 
 	Shop.Start({ items = { Item }, starter = { id }?, onEquip = fn(h, item?, kind)?, onAbility = fn(h, item) -> boolean?,
-	             abilityNeedsRound = true })
+	             abilityNeedsRound = true, canBuy = fn(h, item) -> (boolean, reason?)?, onBuy = fn(h, item)? })
+		K8: canBuy runs before the spend (false + reason refuses; nil = today's path); onBuy runs (pcall) after the
+		owned write (both nil = byte-identical to before).
 		Item = { id, kind = "skin" | "trail" | "ability", price, name?, look = { color?, color2?, material? }?,
 		         cooldown? (abilities, s, default 15), duration? (abilities, s), pass? }
 		pass (K6): a Kit.Robux pass key: the item is Robux-only (buy -> "pass"); the pass's `items` grant it.
@@ -13,7 +15,7 @@
 		onAbility: the game's effect; return false to refuse (no cooldown spent).
 	Shop.enabled(): boolean   Shop.catalog(): { Item }   Shop.item(id): Item?
 	Shop.owns(h, id): boolean   Shop.equipped(h, kind): string?
-	Shop.buy(h, id): (boolean, reason?)        reasons "unknown" | "owned" | "funds" | "loading" | "pass"
+	Shop.buy(h, id): (boolean, reason?)        reasons "unknown" | "owned" | "funds" | "loading" | "pass" | canBuy's reason
 	Shop.equip(h, id): (boolean, reason?)      one per kind; "unknown" | "notOwned"
 	Shop.unequip(h, kind): (boolean, reason?)
 	Shop.useAbility(h, inRound): (boolean, reason?, readyAt?)   "none" | "cooldown" | "phase" | "blocked"
@@ -51,6 +53,8 @@ type Settings = {
 	onAbility: ((Handle, Item) -> boolean?)?,
 	abilityNeedsRound: boolean?,
 	kinds: { string }?, -- extra item kinds a game adds (e.g. 002's "shape"); equip / unequip work like skin and trail
+	canBuy: ((Handle, Item) -> (boolean, string?))?, -- K8: runs before the spend; false + reason refuses (e.g. a tier ladder)
+	onBuy: ((Handle, Item) -> ())?, -- K8: runs (pcall) after the owned write
 }
 
 local BASE_KINDS = { "skin", "trail", "ability" }
@@ -207,6 +211,16 @@ function Shop.buy(h: Handle, id: string): (boolean, string?)
 	if item.pass ~= nil then
 		return false, "pass" -- Robux-only (K6): never for the soft currency
 	end
+	local st = S
+	if st and st.canBuy then
+		local ok, allowed, why = pcall(st.canBuy, h, item)
+		if not ok then
+			return false, "error"
+		end
+		if allowed ~= true then
+			return false, if type(why) == "string" then why else "blocked"
+		end
+	end
 	if not Currency.spend(h, item.price) then
 		return false, "funds"
 	end
@@ -214,6 +228,9 @@ function Shop.buy(h: Handle, id: string): (boolean, string?)
 		d.shop.owned[id] = true
 	end)
 	Hooks.fire("Dirty", h)
+	if st and st.onBuy then
+		pcall(st.onBuy, h, item)
+	end
 	return true, nil
 end
 

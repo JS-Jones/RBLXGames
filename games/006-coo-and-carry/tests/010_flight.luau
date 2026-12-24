@@ -293,6 +293,45 @@ test("perch: slow inside a pad radius = PerchAt (when Layout has pads)", functio
 	expect(h.attrs.PerchAt == "", "too fast = not perched")
 end)
 
+test("climb out of every town: a full Wings I bird reaches the ribbon floor from every pad on one bar", function()
+	local pads = Sky.pads()
+	local world = T.world()
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	local list = {}
+	for _, n in { "Solid", "Towns", "Roost" } do
+		local f = world and world:FindFirstChild(n)
+		if f then
+			table.insert(list, f)
+		end
+	end
+	rp.FilterDescendantsInstances = list
+	local n, worst, worstId, blocked = 0, math.huge, "", {}
+	for id, p in pads do
+		n += 1
+		local h = fresh("Out" .. n, { cargo = { { g = "Crusts", n = 6 } } })
+		local start = p + Vector3.new(0, Config.Flight.RootSize / 2 + 0.5, 0)
+		T.place(h, start, nil, FWD)
+		local top = math.max(Config.Sky.RibbonY[1], start.Y + 20)
+		local t = T.flyUntil(h, input(nil, true), function(b: any)
+			return b.pos.Y >= top
+		end, 30, { tick = false })
+		local left = T.stamina(h).value
+		expect(t ~= nil and not T.stamina(h).puffed, id .. ": puffed before y " .. top)
+		if left < worst then
+			worst, worstId = left, id
+		end
+		-- straight up from the pad: anything solid in the first 40 studs would cap the climb
+		local hit = workspace:Raycast(start, Vector3.new(0, 40, 0), rp)
+		if hit then
+			table.insert(blocked, id .. " (" .. hit.Instance:GetFullName() .. ")")
+		end
+	end
+	print(string.format("climb-out: %d pads, worst stamina left %.1f at %s; blocked straight up: %s", n, worst, worstId, if #blocked > 0 then table.concat(blocked, ", ") else "none"))
+	expect(n >= 12, "pads found: " .. n)
+	expect(#blocked == 0, "a pad has a roof over it: " .. table.concat(blocked, ", "))
+end)
+
 test("flight mods are pure and the Guard cap includes the ribbon", function()
 	local m = Flight.mods({ speedMult = 1.32, fill = 0 })
 	near(Flight.guardSpeed(m), math.sqrt((55 * 1.32 * 2) ^ 2 + 30 ^ 2), 0.01, "guard speed")

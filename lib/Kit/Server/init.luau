@@ -7,7 +7,8 @@
 	cfg = {
 		storeName = "MyGame_v1", saveDefaults = { ... }?        -- ONE saved blob (see Store); game keys under data.game
 		remotes = { Click = { kind = "event", args = { "id" }, perSec = 8, burst = 12 } }?   -- see Net
-		rounds = { lobby, countdown, roundTime, results, minPlayers, entry, earlyEnd, lateJoin, lateJoinUntil }?
+		rounds = { lobby, countdown, roundTime, results, minPlayers, entry, earlyEnd, lateJoin, lateJoinUntil } | false?
+		  false (K7): no round loop, no KitPhase attributes, no payouts or podium from rounds (persistent worlds)
 		lives = { perRound = 3, loseOnDeath = false }?
 		score = { leaderstats = { "Score", "Lives", "Best" }, labels = { Coins = "Crumbs" }?,
 		          top = { store, size, refresh, writeEvery } | false }?   -- leaderstats may also list "Wins" (d.wins)
@@ -573,13 +574,15 @@ function Kit.Start(config: { [string]: any })
 	Hooks.on("RoundTick", function(dt: number, elapsed: number)
 		callHook("onRoundTick", dt, elapsed)
 	end)
-	-- Rounds
-	Rounds.Start(config.rounds or {}, {
-		onStart = onRoundStart,
-		onEnter = onEnter,
-		onEnd = onRoundEnd,
-		isOut = Lives.isOut,
-	})
+	-- Rounds (K7: rounds = false runs no round loop at all: persistent-world games)
+	if config.rounds ~= false then
+		Rounds.Start(config.rounds or {}, {
+			onStart = onRoundStart,
+			onEnter = onEnter,
+			onEnd = onRoundEnd,
+			isOut = Lives.isOut,
+		})
+	end
 	-- Player hooks
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, p in Players:GetPlayers() do

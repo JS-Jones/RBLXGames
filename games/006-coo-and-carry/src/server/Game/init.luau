@@ -2,7 +2,8 @@
 --[[
 	Game: Coo & Carry, server wiring (contract §3, §11). Builds the World (world-builder; a flat stub when the World
 	module isn't in yet), the StarterCharacter, starts the Kit, wires the remotes and runs one fixed-order tick
-	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds, each pcall-wrapped. G1a = the flyable bird.
+	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds -> Market -> Orders, each pcall-wrapped.
+	Built so far: G1a (the flyable bird), G2 (market, Flash, Pay, Profile, BUY, the chute, upgrades via Kit Shop K8).
 
 	Game.Start(opts?: { manual: boolean?, seed: number? })   idempotent
 	Game.tick(dt)
@@ -11,6 +12,8 @@
 		place(h, pos, vel?, heading?)  pos(h)  fly(h, input, seconds, opts?)  flyUntil(h, input, cond, maxSeconds, opts?)
 		mods(h, pos?, heading?)  stamina(h)  dash(h, dir?)  guard(h, dist, dt)  seedCargo(h, cargo)  setTier(h, kind, n)
 		state(h)  stats()  world()
+		perch(h, padId)  buy(h, n)  upgrade(h, itemId)  market()  setPile(g, n)  setBubble(town, g, n)
+		forceFlash(town, good, secs?)  flash()  died(h)  credit(h, n)  setCoins(h, n)  trip(h, from, to, opts?)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -29,6 +32,10 @@ local Character = require(script.Character)
 local Assets = require(script.Assets)
 local Birds = require(script.Birds)
 local KitConfig = require(script.KitConfig)
+local Pay = require(script.Pay)
+local Orders = require(script.Orders)
+local Market = require(script.Market)
+local Profile = require(script.Profile)
 
 local Game = {}
 
@@ -107,11 +114,13 @@ end
 
 -- kit hooks ----------------------------------------------------------------------------------------------------
 local function onJoin(h: any)
-	Birds.setup(h)
+	Profile.onJoin(h)
 end
 
 local function onLeave(h: any)
 	-- leaving never drops cargo (advice 1): it stays in the saved blob
+	Profile.onLeave(h)
+	Market.forget(h)
 	Actors.remove(h)
 	Guard.forget(h)
 	Birds.forget(h)
@@ -155,6 +164,35 @@ function Game.tick(dt: number)
 	guarded("Birds", function()
 		Birds.step(now, dt)
 	end)
+	guarded("Market", function()
+		Market.step(now, dt)
+	end)
+	guarded("Orders", function()
+		Orders.step(now)
+	end)
+end
+
+-- K8: upgrades only in order, only perched at a Post Board (a town's Post Office counter) or Gus's counter
+local function canBuy(h: any, item: any): (boolean, string?)
+	local kind, n = string.match(tostring(item.id), "^(%a+)(%d+)$")
+	if kind == "satchel" or kind == "wings" or kind == "roost" then
+		if not Profile.ready(h) then
+			return false, "loading"
+		end
+		if Birds.tier(h, kind) ~= (tonumber(n) or 0) - 1 then
+			return false, "tier"
+		end
+		local pad = h.attrs.PerchAt
+		if type(pad) ~= "string" or not (string.match(pad, "%.Board$") or pad == "Roost.Counter") then
+			return false, "perch"
+		end
+	end
+	return true, nil
+end
+
+local function onBuy(h: any, item: any)
+	Birds.publish(h)
+	Ctx.emit(h, "upgraded", { id = item.id, kind = item.kind })
 end
 
 local function result(ok: boolean, why: string?): string
@@ -183,10 +221,22 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 			Character.redress(h.player, lookOpts(h))
 		end
 	end
-	local cfg = KitConfig.build({ onJoin = onJoin, onLeave = onLeave, onCharacter = onCharacter })
+	local cfg = KitConfig.build({ onJoin = onJoin, onLeave = onLeave, onCharacter = onCharacter }, { canBuy = canBuy, onBuy = onBuy })
 	Kit.Net.on("Dash", function(h: any, dir: Vector3): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
 		return result(Birds.dash(h, dir))
 	end)
+	Kit.Net.on("Buy", function(h: any, n: number): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		local ok, res = Market.buy(h, n)
+		return result(ok, if ok then nil else res)
+	end)
+	Orders.Start()
+	Market.Start()
 	if Ctx.manual then
 		Kit.Test.start(cfg)
 		Assets.folder()
@@ -219,10 +269,13 @@ function T.boot(seed: number?)
 	Actors.reset()
 	Guard.reset()
 	Birds.reset()
+	Profile.reset()
 	Ctx.resetStats()
 	Ctx.setSeed(seed or 3)
 	table.clear(stam)
 	Sky.reset()
+	Orders.reset()
+	Market.reset()
 end
 
 function T.world(): Instance?
@@ -246,8 +299,8 @@ function T.add(name: string, opts: { pos: Vector3?, satchel: number?, wings: num
 	local o = opts or {}
 	local h = Kit.Test.addFake(name, o.id)
 	Actors.ensure(h)
-	if h.attrs.Tower == nil then
-		Birds.setup(h)
+	if not Profile.ready(h) then
+		Profile.onJoin(h)
 	end
 	if o.satchel then
 		T.setTier(h, "satchel", o.satchel)
@@ -278,7 +331,9 @@ end
 function T.rejoin(id: number, name: string?): any
 	local h = Kit.Test.addFake(name or "Rejoin", id)
 	Actors.ensure(h)
-	Birds.setup(h)
+	if not Profile.ready(h) then
+		Profile.onJoin(h)
+	end
 	return h
 end
 
@@ -422,6 +477,87 @@ end
 
 function T.stats(): { [string]: number }
 	return table.clone(Ctx.stats)
+end
+
+-- G2 hooks ---------------------------------------------------------------------------------------------------
+-- puts the bird on a perch pad (still) and steps until PerchAt shows it; false if the pad doesn't exist
+function T.perch(h: any, padId: string): boolean
+	local p = Sky.pads()[padId]
+	if not p then
+		return false
+	end
+	T.place(h, p + Vector3.new(0, 1, 0), Vector3.zero)
+	T.run(0.1, 0.05)
+	return h.attrs.PerchAt == padId
+end
+
+function T.buy(h: any, n: number): (boolean, any)
+	return Kit.Test.remote(h, "Buy", n)
+end
+
+function T.upgrade(h: any, itemId: string): any
+	return Kit.Test.action(h, "Buy", itemId)
+end
+
+function T.market(): { [string]: any }
+	local lv = Market.levels()
+	return { piles = lv.piles, bubbles = lv.bubbles, flash = Orders.flash() }
+end
+
+function T.setPile(g: string, n: number)
+	Market.setPile(g, n)
+end
+
+function T.setBubble(town: string, g: string, n: number)
+	Market.setBubble(town, g, n)
+end
+
+function T.forceFlash(town: string, g: string, secs: number?): boolean
+	return Orders.forceFlash(town, g, secs)
+end
+
+function T.flash(): any
+	return Orders.flash()
+end
+
+function T.died(h: any)
+	Birds.onDied(h)
+end
+
+function T.setCoins(h: any, n: number)
+	Pay.spend(h, Pay.balance(h))
+	if n > 0 then
+		T.credit(h, n)
+	end
+end
+
+function T.credit(h: any, n: number)
+	Pay.credit(h, "test", { { key = "Test", amount = n } }, { silent = true })
+end
+
+-- one trade trip by the exact remote paths: perch at from's stall, FILL, perch at to's chute until the chute stops
+-- (flight time is not simulated here; 100 sims do that). Returns { cost, pay, bought, sold }
+function T.trip(h: any, from: string, to: string, opts: { maxSeconds: number? }?): { [string]: number }
+	local c0 = Pay.balance(h)
+	assert(T.perch(h, from .. ".Stall"), "no stall pad for " .. from)
+	local ok, res = T.buy(h, 0)
+	local bought = if ok and res == "ok" then Cargo.units(Birds.cargo(h)) else 0
+	local c1 = Pay.balance(h)
+	assert(T.perch(h, to .. ".Chute"), "no chute pad for " .. to)
+	local t = 0
+	local maxS = (opts and opts.maxSeconds) or 30
+	local before = Cargo.units(Birds.cargo(h))
+	while t < maxS do
+		T.run(0.12, 0.04)
+		t += 0.12
+		local now = Cargo.units(Birds.cargo(h))
+		if now == before and t > 0.5 then
+			break
+		end
+		before = now
+	end
+	local c2 = Pay.balance(h)
+	return { cost = c0 - c1, pay = c2 - c1, bought = bought, sold = bought - Cargo.units(Birds.cargo(h)) }
 end
 
 return Game

@@ -282,11 +282,11 @@ height` (Control/Cam reads `Tower` length).
 | `Actors` | S→C unreliable | `buffer` | 10 Hz | §5.9 |
 GameEvent kinds: `snap {pos}`, `knock {dir, dist}`, `impact {..}`, `mail {..}`, `delivered {..}`, `reading {..}`,
 `pay {reason, lines, total}`, `loose {item}`, `looseEnd {id, how, by}`, `dive {key, target, impactAt}`,
-`diveEnd {key, result}`, `glint {from, t0}`, `snatchEnd {a, b, result}`, `snatchable {ids}`, `eyes {ids}`, `sold {good, n,
-coins}`, `full {}`, `hint {id}`, `intro {}`, `homing {until}`, `sploosh {}`, `flash {..}`, `order {..}`, `finale {arc}`.
+`diveEnd {key, result}`, `glint {from, t0}`, `snatchEnd {a, b, result}`, `snatchable {ids}`, `eyes {ids}`, `sold {good,
+coins, total, left}`, `soldDone {units, total}`, `bought {good, n, cost, prices}`, `upgraded {id, kind}`, `flashEnd {town, good}`, `full {}`, `hint {id}`, `intro {}`, `homing {until}`, `sploosh {}`, `flash {..}`, `order {..}`, `finale {arc}`.
 
 ## 10. Replicated state
-**workspace attrs:** `Pile_<Good>`, `Bubble_<Town>_<Good>`, `FlashTown/FlashGood/FlashUntil/FlashNextAt`,
+**workspace attrs:** `Pile_<Good>`, `Bubble_<Town>_<Good>`, `FlashTown/FlashGood/FlashUntil/FlashNextAt/FlashId`,
 `OrderTown/OrderGood/OrderNeed/OrderGot/OrderUntil/OrderTally`, Kit `KitEvent*`, `HawkCount`, `ServerSeed`.
 **Player attrs (public):** `Tower`, `Load`, `Cap`, `Satchel`, `Wings`, `Roost`, `Plot`, `Tubes`, `SpeedMult`, `Fill`,
 `StaminaMax`, `DashCd`, `DashAt`, `DashNextAt`, `LungeAt`, `LungeTarget`, `Zone`, `PerchAt`, `Fledgling`, `RuffledUntil`,

@@ -38,3 +38,4 @@
     Aim for at most 300k visible triangles in a town on a phone. Group assets into a few uploads per set, so the server loads quickly, and keep a simple fallback if an asset fails to load.
 25. **Ground:** rolling, textured ground tiles as Persistent meshes (fields, paths, river banks painted in), matching Layout.groundY, with simple invisible collision below. No flat slabs.
 26. **Crumbsby first.** One finished town plus its surrounding countryside is the quality sample. The owner sees it before the other four towns are built.
+27. **No waiting (owner: "No need for my approval just build").** This replaces the last sentence of 26: Crumbsby is still built first as the quality sample, but the Producer checks it and the other towns follow at once.

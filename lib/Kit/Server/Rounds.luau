@@ -226,7 +226,10 @@ local function build()
 	})
 end
 
+local roundsStarted = false
+
 function Rounds.Start(settings: Settings, callbacks: Callbacks)
+	roundsStarted = true
 	S = settings
 	cb = callbacks
 	build()
@@ -340,6 +343,9 @@ function Rounds.shorten(seconds: number): boolean
 end
 
 function Rounds.reset()
+	if not roundsStarted then
+		return -- K7: rounds = false never started the loop
+	end
 	table.clear(entered)
 	pendingEnd = nil
 	endReason = nil

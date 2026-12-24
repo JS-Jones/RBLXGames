@@ -86,7 +86,7 @@ Config.World = {
 	TownOrder = { "Crumbsby", "Millwhistle", "Gullhaven", "Saucerton", "Rindleford" },
 	Roost = { center = V(320, 10, 1050), safe = 200 },
 	WindyHill = V(-100, 50, 1350),
-	HawkCrag = V(400, 0, -300),
+	HawkCrag = V(480, 0, -300), -- Layout.Crag wins
 	Scarecrow = V(0, 0, 0),
 	SeaX = 1150,
 	SeaLevel = -2, -- Layout.SeaY
@@ -102,14 +102,16 @@ Config.Tower = { WeightPerCrate = 3, MaxCrates = 15, PopUp = 3, CrateHeight = 1.
 
 ---------------------------------------------------------------- trading (gdd 5)
 Config.Goods = {
+	-- V = the sell base at an adjacent buyer; a far buyer (> FarDistance from the maker) pays V x FarPremium
+	-- (gdd 5 table: e.g. Crusts sell 9 in Millwhistle, 9 x 1.35 = 12.15 in Rindleford; economy.py want_v)
 	Order = { "Crusts", "Seeds", "Fish", "Teacups", "Cheese" },
-	Crusts = { town = "Crumbsby", B = 5, weight = 1, pileMax = 120, code = "C", wants = { Millwhistle = 9, Rindleford = 12 }, bubbleMax = 90 },
-	Seeds = { town = "Millwhistle", B = 5, weight = 1, pileMax = 120, code = "S", wants = { Crumbsby = 9, Gullhaven = 12 }, bubbleMax = 90 },
-	Fish = { town = "Gullhaven", B = 6, weight = 1, pileMax = 110, code = "F", wants = { Saucerton = 10, Millwhistle = 13.5 }, bubbleMax = 80 },
-	Teacups = { town = "Saucerton", B = 7, weight = 1, pileMax = 100, code = "T", wants = { Gullhaven = 12, Rindleford = 12 }, bubbleMax = 75, fragile = true },
-	Cheese = { town = "Rindleford", B = 12, weight = 2, pileMax = 60, code = "H", wants = { Saucerton = 20, Crumbsby = 27 }, bubbleMax = 45 },
+	Crusts = { town = "Crumbsby", B = 5, V = 9, weight = 1, pileMax = 120, bubbleMax = 90, code = "C", wants = { "Millwhistle", "Rindleford" } },
+	Seeds = { town = "Millwhistle", B = 5, V = 9, weight = 1, pileMax = 120, bubbleMax = 90, code = "S", wants = { "Crumbsby", "Gullhaven" } },
+	Fish = { town = "Gullhaven", B = 6, V = 10, weight = 1, pileMax = 110, bubbleMax = 80, code = "F", wants = { "Saucerton", "Millwhistle" } },
+	Teacups = { town = "Saucerton", B = 7, V = 12, weight = 1, pileMax = 100, bubbleMax = 75, code = "T", wants = { "Gullhaven", "Rindleford" }, fragile = true },
+	Cheese = { town = "Rindleford", B = 12, V = 20, weight = 2, pileMax = 60, bubbleMax = 45, code = "H", wants = { "Saucerton", "Crumbsby" } },
 	FarPremium = 1.35,
-	FarDistance = 1700,
+	FarDistance = 1500,
 	BuyMult = { 1.5, 0.7 },
 	SellMult = { 0.5, 0.7 },
 	PileRefill = 180,
@@ -119,7 +121,11 @@ Config.Goods = {
 	PersonalStick = 60, -- [4B]
 	ChuteStep = 0.12,
 	MinPrice = 1,
+	MaxBuy = 64, -- eng: the Buy remote's n range (0 = FILL)
 }
+
+-- a brand-new profile's coins, so the intro's first FILL (6 Crusts, ~24) is affordable (DESIGN ISSUE raised: gdd has none)
+Config.Start = { Coins = 30 }
 
 Config.Flash = { Gap = { 90, 120 }, Length = 60, Mult = 2, CapWeight = 20 }
 

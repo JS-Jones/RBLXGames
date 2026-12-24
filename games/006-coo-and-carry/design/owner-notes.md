@@ -10,7 +10,7 @@
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
-- The studio makes its own best decisions on design and building, always. Gate B is waived; send a short summary and keep going. Gate C (the owner plays the core build) stays. Robux products still need the owner's explicit go-ahead. (2026-12-24)
+- No approval stops: gates A (passed), B and C are waived. The studio decides, builds and finishes the game, and tells the owner when it's playable. Robux products still need the owner's explicit go-ahead. (2026-12-24)
 - The game uses slot 5. Never touch slot 1; spare tests go to slot 3 as Saved uploads only, never live. (2026-12-24)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -66,3 +66,8 @@ Gate C stays, because it's the owner's chance to play. Creating Robux products i
 > It definitely needs to be higher poly and more detailed
 
 What it means: the part-built, blocky world isn't good enough. The studio moves the world to its own textured meshes and shows Crumbsby first as the quality sample.
+
+### 2026-12-24, approvals (direct, in chat, after the Producer said pictures of Crumbsby would come before the other towns)
+> No need for my approval just build
+
+What it means: no waiting for approval on the look or at Gate C. The build continues through 4B, review and ship as in PIPELINE.md. Robux products aren't covered by this.

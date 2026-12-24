@@ -24,3 +24,4 @@
 - 2026-12-24 20:39Z G1a flight: v56, 010 19/19, 011 7/7; Guard log-only
 - 2026-12-24 20:45Z W1 world: v58, tests 015 9/9; Producer review: too sparse, second builder added
 - 2026-12-24 20:49Z owner note on the look; mesh-first decisions 22-26
+- 2026-12-24 23:50Z owner: 'No need for my approval just build' -> Gate C waived; usage limit 20:55Z-23:20Z, agents resumed

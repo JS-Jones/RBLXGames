@@ -7,9 +7,9 @@
 	Ctx.emit(h, kind, data?)           own GameEvent       Ctx.emitAll(kind, data?)   GameEvent to everyone
 	Ctx.attr(h, key, value)            a public player attribute (Kit Handles; fakes keep them in h.attrs)
 	Ctx.wattr(key, value)              a workspace attribute
-	Ctx.stats                          { guard, snaps, errors, dashes, rejected, sploosh }
+	Ctx.stats                          { guard, snaps, errors, dashes, rejected, sploosh, dropped (crates popped loose) }
 	Ctx.world                          workspace.World (or nil before the world-builder's World exists)
-	Ctx.solidParams(): RaycastParams   World.Solid only (empty filter = nothing when there is no World)
+	Ctx.solidParams(): RaycastParams   World.Solid + World.Towns + World.Roost (ground and buildings)
 	Ctx.handles(): { Handle }          Ctx.manual: boolean (tests)    Ctx.S: late-bound systems
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,12 +22,12 @@ Ctx.manual = false
 Ctx.seed = 1
 Ctx.world = nil :: Instance?
 Ctx.S = {} :: { [string]: any } -- late-bound systems (no require cycles): Loose, Hawks, Snatch, ...
-Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, rejected = 0, sploosh = 0 }
+Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, rejected = 0, sploosh = 0, dropped = 0 }
 
 local rngs: { [string]: Random } = {}
 
 function Ctx.resetStats()
-	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, rejected = 0, sploosh = 0 }
+	Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, rejected = 0, sploosh = 0, dropped = 0 }
 end
 
 function Ctx.setSeed(seed: number)
@@ -59,8 +59,14 @@ function Ctx.solidParams(): RaycastParams
 		rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Include
 		local world = Ctx.world
-		local solid = world and world:FindFirstChild("Solid")
-		rp.FilterDescendantsInstances = if solid then { solid } else {}
+		local list = {}
+		for _, name in { "Solid", "Towns", "Roost" } do
+			local f = world and world:FindFirstChild(name)
+			if f then
+				table.insert(list, f)
+			end
+		end
+		rp.FilterDescendantsInstances = list
 		solidParams = rp
 	end
 	return rp :: RaycastParams
