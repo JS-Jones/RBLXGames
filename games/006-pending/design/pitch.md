@@ -128,3 +128,14 @@
   3. **A hit must not feel double-punishing.** You lose the parcels (scramble) and your wet paint. If the playtest feels harsh, keep the scramble and spare the paint.
   4. The landing ring and the swinging stack are prototyped first; everything else in M1 waits for them to feel good on a phone.
 - **Verdict:** approved for rating.
+
+## Producer decision after the rating (try 2: 7.8; both tries used; these rules override the pitch above)
+1. **Only the rain washes paint.** A hawk or rival hit costs parcels (the 8 s scramble), never paint. The HUD shows "5 WET" next to the bag number.
+2. **Drying protects.** A house you just dried can't get a rival order for 20 s. New orders go to grey houses first, then to the paint leader's houses,
+   wet before dry. The paint leader wears a crown (M1).
+3. **The Golden Parcel paints its street (3-4 houses) WET.** The carrier still has to make it home.
+4. **Gerald plays by the same rules:** he can be stolen from, the hawk hunts him, and his paint is wet until he's home. Solo HUD: "YOU 7 : GERALD 5", plus a personal best.
+5. **One winner:** most dry houses. Each dry house at the whistle also pays a tip bonus.
+6. **One fixed map:** 24 houses, up to 8 players. Only the open orders scale (players + 3, at least 4). This replaces "the house count is set to match the server size" in the Producer review.
+7. **A late rush order expires** with an angry shout and no slipper. Slippers are only for missed drops. The M1 granny is one crumb cloud with no AI.
+These changes haven't been re-rated.

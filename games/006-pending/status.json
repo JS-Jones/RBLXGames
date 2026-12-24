@@ -1,11 +1,11 @@
 {
-  "phase": "concept",
+  "phase": "awaiting-approval-concept",
   "round": 0,
-  "conceptTries": 1,
-  "updated": "2026-12-24T19:18Z",
+  "conceptTries": 2,
+  "updated": "2026-12-24T19:22Z",
   "slot": 5,
   "lastGoodVersion": 0,
   "waivers": [],
-  "now": "try 1 rated 6.9 (pop 6.5, add 7, orig 7.5); pitch try 2 in progress",
-  "next": "rate try 2, take the best, write plan.md, Gate A"
+  "now": "Gate A: Pigeon Post Panic! (idea 7.8, bar 8.5 missed, 2/2 tries used). Plan in design/plan.md, waiting for the owner",
+  "next": "on approval: git mv to games/006-pigeon-post-panic, update the slot 5 game name in slots.json, Phase 2"
 }

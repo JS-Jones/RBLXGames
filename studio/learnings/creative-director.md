@@ -6,3 +6,5 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - (002) The payoff moment is the product in incremental games: spec the fall/reveal (screen FX per stage, pitch-climbing audio, a freeze on the jackpot) concretely in the pitch. The owner praised exactly that part.
 - (002) Every number in the hook must exist in-game and appear in the thumbnail. Review the store art for the hook (avatar + the action + the big number), not just the world renders.
 - (002) Owner playtests found basics that no review caught (invisible walls, a stat with no felt effect, freezing during an action, toasts too fast to read). Put them in the genre checklist, and score Stability low until the client UI has actually run.
+
+- (006) A rolled art style can be the mechanic: "black and white" went from decoration to "deliveries paint the town" (idea 6.9 to 7.8). With an owner fantasy, turn each struggle into something that acts on the body or the haul.
