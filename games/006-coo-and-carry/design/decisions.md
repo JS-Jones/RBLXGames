@@ -29,3 +29,12 @@
     the Nest Home Letter and Dovecote weathervane. M1 stealing takes crates only, so a bird with only letters can't be snatched from.
 20. **Stays in M1:** washing lines (the low sky needs something to dodge, and the intro uses a gap), roost tiers and their Loft and Dovecote bonuses.
 21. Server size is 12.
+
+## 2026-12-24, Producer, after the owner's note "It definitely needs to be higher poly and more detailed"
+22. **The world is mesh-first.** Everything a player looks at is our own textured mesh (assets/, meshlib.py, mesh_glb.py, upload_asset.py), not raw parts: houses, landmarks, market pieces, people, trees, crops, props, the hawk, the postie gear.
+    Parts stay for collision, invisible anchors, simple flat signs and fallbacks. This overrides every "Build: parts" row and part budget in style.md. "Chunky storybook" stays as the mood: rounded, bevelled, hand-made shapes, never flat boxes.
+23. **What detailed means:** bevelled edges and rounded forms; modelled roof tiles, window frames, sills, shutters, doors, chimneys, beams, stonework; baked textures with wood grain, plaster, tile variation and soft shading (ambient occlusion); clutter that tells you who lives there.
+24. **Budgets (phones first).** Triangles per asset: house 2-4k, landmark 8-18k over several nodes, person 3-6k, hawk up to 10k, tree 0.8-2k, prop 0.2-1.5k. No single mesh above 20k. Reuse the same meshes many times (tint, turn, scale) so they batch. RenderFidelity Automatic.
+    Aim for at most 300k visible triangles in a town on a phone. Group assets into a few uploads per set, so the server loads quickly, and keep a simple fallback if an asset fails to load.
+25. **Ground:** rolling, textured ground tiles as Persistent meshes (fields, paths, river banks painted in), matching Layout.groundY, with simple invisible collision below. No flat slabs.
+26. **Crumbsby first.** One finished town plus its surrounding countryside is the quality sample. The owner sees it before the other four towns are built.

@@ -23,3 +23,4 @@
 - 2026-12-24 20:24Z GDD synced with decisions 15-21; stamina 120-200, ribbon cover 0.75
 - 2026-12-24 20:39Z G1a flight: v56, 010 19/19, 011 7/7; Guard log-only
 - 2026-12-24 20:45Z W1 world: v58, tests 015 9/9; Producer review: too sparse, second builder added
+- 2026-12-24 20:49Z owner note on the look; mesh-first decisions 22-26

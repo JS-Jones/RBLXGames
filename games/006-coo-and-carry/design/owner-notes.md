@@ -6,6 +6,7 @@
 - Concept APPROVED (Gate A): Coo & Carry, open-world trading as a courier pigeon (not ships). Bandits and bounty hunting come in the second milestone. (2026-12-24)
 - The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
 - Stealing between players is allowed, and goes into M1 in a light form (the Snatch). Bandit careers and bounty hunting stay in the second milestone. (2026-12-24)
+- The game must be HIGHER POLY and MORE DETAILED than the first part-built world (v58). Applies to the whole look: towns, landmarks, countryside, people, props. (2026-12-24)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
@@ -60,3 +61,8 @@ What it means: answers the Producer's note that the rater wanted light player-to
 
 What it means: the studio decides design and build questions itself. The Producer reads this as waiving Gate B (approval before building), and told the owner so.
 Gate C stays, because it's the owner's chance to play. Creating Robux products isn't covered by this.
+
+### 2026-12-24, the look (direct, in chat, after the first world build v58)
+> It definitely needs to be higher poly and more detailed
+
+What it means: the part-built, blocky world isn't good enough. The studio moves the world to its own textured meshes and shows Crumbsby first as the quality sample.
