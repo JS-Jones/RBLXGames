@@ -8,3 +8,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - (002) Owner playtests found basics that no review caught (invisible walls, a stat with no felt effect, freezing during an action, toasts too fast to read). Put them in the genre checklist, and score Stability low until the client UI has actually run.
 
 - (006) A rolled art style can be the mechanic: "black and white" went from decoration to "deliveries paint the town" (idea 6.9 to 7.8). With an owner fantasy, turn each struggle into something that acts on the body or the haul.
+- (006) When two systems share a trip (mail and trade), make them pay into each other (a letter that asks for goods); side by side, players ignore the weaker one.
