@@ -19,3 +19,13 @@
 12. **The high sky must be worth the risk.** The sim gives low = 86-91 % of high, without counting snatches. Target: low = 70-80 % of high for an average dodger, by making the high sky faster (ribbons), not by paying the low sky less.
 13. **Danger is white** (ring, glint, edge arrow). Red is only the letter, gold only the best buyer.
 14. The Robux table in GDD section 1 is a draft. Nothing is created without the owner's go-ahead.
+
+## 2026-12-24, Producer, after the advisor's contract review (go with fixes; details in advice.md)
+15. **All 12 must-fixes and the should-fixes in `advice.md` are accepted.** Where gdd.md, style.md or contract.md still differ, this list and `advice.md` win.
+16. **World:** bounds ±1,450, ground ±1,500. The Giant Scarecrow is 200 studs tall. Ribbon lanes are 30 apart, x2.0. The "Post Office counter" in a town is its Post Board pad. Roost Row is a non-market place ("Roost") for mail.
+17. **Hawks hunt in the whole high sky** outside Safe Roofs, not only near the Crag. No chase in M1: the hawk appears behind and above, then the telegraph.
+18. **Snatch counter:** dashing at the glint always works, even while the dash is on cooldown (it still spends the dash).
+19. **Moved to 4B (not cut):** stealing LETTERS, with the "different pigeon" sniff and the Second Copy; the Snatch in the Big Order approach lane; personal price impact (the shared cap stays); chimney smoke and thermals;
+    the Nest Home Letter and Dovecote weathervane. M1 stealing takes crates only, so a bird with only letters can't be snatched from.
+20. **Stays in M1:** washing lines (the low sky needs something to dodge, and the intro uses a gap), roost tiers and their Loft and Dovecote bonuses.
+21. Server size is 12.

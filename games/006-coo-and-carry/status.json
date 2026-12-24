@@ -1,13 +1,13 @@
 {
-  "phase": "preproduction",
+  "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-24T20:13Z",
+  "updated": "2026-12-24T20:21Z",
   "slot": 5,
   "lastGoodVersion": 0,
   "waivers": [
     "B"
   ],
-  "now": "Phase 3: contract written, builds clean; advisor reviewing",
-  "next": "advisor reviews the contract, short summary to the owner, build M1 (Gate B waived): flight+tower first"
+  "now": "Building M1. Advisor: go with fixes (decisions 15-21, advice.md). Running: G1a flight (gameplay-engineer), W1a Layout + first town (world-builder), GDD sync (game-designer)",
+  "next": "first flyable Saved upload on slot 5; then U1/G1b/W1b, G2 trading, G3 mail, G4 hawks+snatch, G5 Big Order -> Gate C"
 }

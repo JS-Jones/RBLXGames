@@ -19,3 +19,4 @@
 - 2026-12-24 20:04Z Phase 2 cross-checked: decisions 11-14; Phase 3 contract started
 - 2026-12-24 20:07Z high sky retuned (ribbons x2.0, 70 %): low = 75 % of high; economy.py deterministic, verified
 - 2026-12-24 20:13Z contract.md + project file (gameplay-engineer); kit requests K7 (rounds=false), K8 (shop.canBuy), K9 (Podium anchor)
+- 2026-12-24 20:21Z advisor contract review: go with 12 fixes, all accepted; Phase 4A started
