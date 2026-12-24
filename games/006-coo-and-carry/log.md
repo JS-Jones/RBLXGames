@@ -21,3 +21,4 @@
 - 2026-12-24 20:13Z contract.md + project file (gameplay-engineer); kit requests K7 (rounds=false), K8 (shop.canBuy), K9 (Podium anchor)
 - 2026-12-24 20:21Z advisor contract review: go with 12 fixes, all accepted; Phase 4A started
 - 2026-12-24 20:24Z GDD synced with decisions 15-21; stamina 120-200, ribbon cover 0.75
+- 2026-12-24 20:39Z G1a flight: v56, 010 19/19, 011 7/7; Guard log-only

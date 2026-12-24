@@ -1,7 +1,7 @@
 # Tech contract: Coo & Carry (game 006)
 
 Owner: gameplay-engineer. Binding, in order: `owner-notes.md` (current block), `decisions.md`, `gdd.md`, `style.md`
-(models, layout), `sheet.md`. Every number lives in `src/shared/Config.luau` under the GDD §18 names (`Config.Sky.RibbonMult`,
+(models, layout), `sheet.md`; `advice.md` + decisions 15-21 win where they differ. Every number lives in `src/shared/Config.luau` under the GDD §18 names (`Config.Sky.RibbonMult`,
 `Config.Hawks.Gap`, ...); this contract names numbers, it never fixes them. Strings: `Content.luau`; looks: `Theme.luau`.
 "§n" = GDD section. **M1** = core build (Phase 4A, Gate C), **4B** = full build, **M2** = second milestone.
 
@@ -21,19 +21,20 @@ Owner: gameplay-engineer. Binding, in order: `owner-notes.md` (current block), `
 | `Boards`, `Milestones`, `Daily`, `Stations` (Sorting Desk), `Robux`/`Offers` (ids 0), `Invites`, `BoardWall`, `Goals` | §1 GDD tables; fed by `Kit.count` from `Game/Pay` and `Game/Stats` | 4B |
 | `lib/Sfx` (AudioIds names, 0 = silent), `lib/Build`, `lib/HudKit`, `lib/Data` (through Kit Store) | everywhere | M1 |
 
-**Kit requests** (built by gameplay-engineer in G0, each with a kitdemo test, full kitdemo suite + `check.sh` 002/004/005):
-- **K7** `rounds = false`: no Rounds loop, no Kit phase attributes, `Kit.state` without round fields. Fallback if refused:
-  `rounds = { entry = "queue", minPlayers = 99 }` (never starts; UI hides RoundHud).
-- **K8** `shop.canBuy(h, item) -> (boolean, reason?)`: runs before `Currency.spend` in `Shop.buy`; nil = today's path
-  byte-identical. Fallback: a game remote `Upgrade(kind)` that spends and writes `Store` directly.
-- **K9 (check only)**: `Podium.show` must read the anchor's CFrame at show time; if it caches it at Start, a one-line fix.
+**Kit requests** (gameplay-engineer in G0, part of G2; kitdemo tests, full kitdemo suite + `check.sh` 002/004/005):
+- **K7** `rounds = false`: `if config.rounds ~= false then Rounds.Start(..)` (init ~577); `Rounds.reset()` returns early
+  when never started. Test: 900 s with `rounds = false` → no KitPhase, no podium, also after `Test.reset`.
+- **K8** Shop `canBuy(h, item) -> (boolean, reason?)` before `Currency.spend` and `onBuy(h, item)` (pcall) after the owned
+  write; both nil = today's path. `canBuy` checks the SERVER-side position (PerchAt), never the prompt.
+- **K9** none: `Podium.show` reads the anchor when it runs; Game moves the anchor, shows at EventEnd, clears at EventStart.
+- **Before 4B ships:** an UpdateAsync session lock in Kit Store; Lib.Data BindToClose waits only 2 s for 12 saves.
 
 ### 1.2 Game 004 files (copied, never edited in place; 004 path → 006 path)
 | 004 source | 006 | Changes |
 |---|---|---|
-| `shared/Flight.luau` | `shared/Flight.luau` | Mods gain `fill` (speed x (1 - FillSlow x fill)), `ribbon` (maxH x RibbonMult, sink 0 in a lane), `lift` (thermal), `stamina`/`puffed` (no climb). Zones: `free` + soft world box (`Bounds`, `Ceiling`, EdgePush); sealed/goal/netted/cards removed. `Flight.live` reads 006 attrs (§4.2). Sink 6, MaxH 55 from Config |
+| `shared/Flight.luau` | `shared/Flight.luau` | Mods gain `fill` (speed x (1 - FillSlow x fill)), `ribbon` (maxH x RibbonMult, sink 0 in a lane), `stamina`/`puffed` (no climb). Zones: `free` + soft world box (`Bounds`, `Ceiling`, EdgePush); sealed/goal/netted/cards removed. `Flight.live` reads 006 attrs (§4.2). All numbers from Config |
 | `shared/Rules.luau` (`dashUse`) | `shared/Rules.luau` | single-charge dash with Wings cooldown; + snatch/hawk/loose pure rules (§5-8) |
-| `server/Game/Actors`, `Guard`, `Character`, `Assets`, `Ctx`, `Bots` | same names | Actors keeps a 1 s position ring (Heartbeat samples) for swept tests and lag rewind; Guard headroom = `Config.Sky.RibbonMult` (x2.0) + thermal lift; Character dresses cap/satchel/tubes/sprout; Assets loads Pigeon, PigeonPlain, Hawk; Bots = fake-player policies + session sims |
+| `server/Game/Actors`, `Guard`, `Character`, `Assets`, `Ctx`, `Bots` | same names | Actors keeps a 1 s position ring (Heartbeat samples) for swept tests and lag rewind; Guard headroom = `Config.Sky.RibbonMult` (x2.0); Character dresses cap/satchel/tubes/sprout; Assets loads Pigeon, PigeonPlain, Hawk; Bots = fake-player policies + session sims |
 | `client/Control/{init,Pilot,Input,Cam,Buttons}` | same | Pilot: stamina, ribbons, lunge homing, knock/sea bounce, perch slow-down; Cam pull-back by tower height; Buttons FLAP / DASH⇄SNATCH / HOME; no turret/aim |
 | `character/Animate.client`, `Health.server` | same | empty overrides, unchanged |
 | `shared/Models/{Pigeon,Mesh,Looks,Birds,Util}`, `assets/meshlib.py`, `MeshIds.Pigeon*` | world-builder copies | + cap, satchel, leg tubes, sprout; hawk mesh via `assets/hawk/build.py` |
@@ -75,27 +76,29 @@ Every player action is rejected until `Profile.ready(h)` (after Store load + cla
 ### 4.1 Character (copy of 004)
 StarterCharacter = invisible root (2.6 cube) + Humanoid (no limbs, PlatformStand flight, states disabled) + `Look`
 (`Models.Pigeon.build({ postie = true })`: cap, satchel, tube R; tube L at Satchel III, 3rd tube at V as a satchel pocket;
-sprout while Fledgling). Collision groups `Birds` (no bird-bird), `Solid`, `Look`. **The client owns the root**
+sprout while Fledgling). `game.json` serverSize 12; a 13th bird gets plot 0 (HOME lands at the Post Office;
+`Profile.ready` never waits for a plot). Collision groups `Birds` (no bird-bird), `Solid`, `Look`. **The client owns the root**
 (`SetNetworkOwner(player)` after every un-anchor); the server never moves it except by teleport (`Actors.setPos` +
 `Guard.teleported`) or by asking the client (`GameEvent knock {dir, dist}` → Pilot applies, Guard `allow(dist)`).
-RespawnTime = `Config.Respawn`; CharacterAdded → dress + place at the roost perch; Died/removed mid-air → `Birds.dropAll`.
+RespawnTime = `Config.Respawn`; CharacterAdded → dress + place at the roost perch. **Only `Humanoid.Died` drops cargo**
+(loose items spawned and cargo cleared in ONE `Store.update`); PlayerRemoving/CharacterRemoving never spawn items, the
+cargo stays saved (no duplication by leaving).
 
 ### 4.2 Flight (Pilot on the client, Bots/Npcs on the server, same `Flight` code)
 `Flight.live(get, now, pos)` builds Mods from public attrs: `SpeedMult` (Wings, server-set), `Fill` (load / cap,
 server-set), `DizzyUntil` (no flap/dash, x DizzySpeed), `PuffedUntil`, plus `Sky.at(pos, heading)` →
-`{ ribbon: number (1 or RibbonMult), lift: number, smoke: boolean, washing: boolean, high: boolean, safe: string? }`.
+`{ ribbon: number (1 or RibbonMult), washing: boolean, high: boolean, safe: string? }` (4B: `lift` thermals, `smoke`).
 `Sky` is pure: ribbons = for each town pair two lanes (`Sky.ribbons(): { { a, b, dir, y0, y1, width } }`) over the middle
-`RibbonCover` of the line between `Layout.Towns` centres, offset ±15; thermals = `Layout.Thermals`. The world-builder
-DRAWS `Sky.ribbons()` (Beams); nobody hand-places a lane. Stamina is client-simulated with `Config.Stamina`; the server
-runs a shadow copy from observed vy (log-only flag `stats.puffCheat`; accepted M1 risk: it only speeds the climb).
+`RibbonCover` of the line between `Layout.Towns` centres, offset ±15, `Sky.RibbonWidth` wide; 4B thermals = `Layout.Thermals`. The world-builder
+DRAWS `Sky.ribbons()` (Beams); nobody hand-places a lane. Stamina is client-simulated with `Config.Stamina` (no server shadow; accepted risk: it only speeds the climb).
 Perch: the Pilot eases below `Config.Perch.Speed` within `Config.Perch.Radius` of a Layout pad (feels like landing).
 
 ### 4.3 Guard (004 token bucket, retuned)
 `budget += guardSpeed(mods) x Config.Guard.Slack x dt`, cap `Config.Guard.CapSeconds` of travel, where `guardSpeed =
-sqrt((maxH x RibbonMult)^2 + (climb + ThermalLift)^2)` **always** (headroom x2.0 everywhere; no lane test), so a
+sqrt((maxH x RibbonMult)^2 + climb^2)` **always** (headroom x2.0 everywhere; no lane test), so a
 Wings V bird at ~145 studs/s in a ribbon never trips it. A valid Dash adds `maxH x RibbonMult x Dash.Mult x Dash.GuardTime`;
 knocks and sea bounces add via `Guard.allow`. Budget < 0 on `Strikes` consecutive checks = flag (`stats.guard`), snap to
-the last good position only when `Config.Guard.Enforce` (M1 starts log-only, QA turns it on after the flight test pass).
+the last good position only when `Config.Guard.Enforce` (log-only through G4; ON before the Gate C upload).
 Outside `Config.World.Bounds` + slack or above `Ceiling` + slack: always snap. A flag in the last `SuspectSecs` voids a
 catch, a snatch and a Big Order delivery. Teleports (HOME, respawn, intro) skip until near the target or `TeleportGrace`.
 
@@ -103,27 +106,29 @@ catch, a snatch and a Big Order delivery. Teleports (HOME, respawn, intro) skip 
 ### 5.1 Birds and cargo (`Game/Birds`, pure `Shared/Cargo`)
 Cargo = ordered stacks bottom→top `{ { g: GoodId, n: int, npc: boolean } }` (buy order; mixed goods). `Cargo.weight`,
 `Cargo.add(c, g, n, npc)`, `Cargo.popCrate(c, perCrate) -> (g, n, npc)` (top visible crate = up to `Tower.WeightPerCrate`
-weight of the top good), `Cargo.encode(c): string` = one char per visible crate, bottom→top: `C S F T H` (Crusts, Seeds,
-Fish, Teacups, cHeese), lowercase = NPC-tagged; ≤ `Theme.Tower.MaxCrates` chars. Public attr `Tower` = that string,
+units of the top good: max(1, floor(`Config.Tower.WeightPerCrate` / unit weight))), `Cargo.add` merges into the top stack
+when good and NPC tag match; crates per stack = ceil(weight / WeightPerCrate). `Cargo.encode(c): string` = one char per
+crate, bottom→top: `C S F T H` (Crusts, Seeds, Fish, Teacups, cHeese), lowercase = NPC-tagged; above `Config.Tower.MaxCrates`
+the bottom crates are dropped from the string (the top stays exact). Public attr `Tower` = that string,
 `Load`, `Cap`. `Birds.zone(h)`: "safe" (inside a Safe Roof), "low", "high" (y > Sky.CloudLineY) → attr `Zone`.
 `Birds.perch(h)`: pad id within `Perch.Radius` + `Perch.Slack` and speed < `Perch.Speed` + slack → attr `PerchAt`
 ("" none; ids `Crumbsby.Stall`, `.Chute`, `.Board`, `Roost.Counter`, `Roost.Board`). Sea (`Layout.isSea(pos)`): SPLOOSH,
 top crate gone, knock up `Sea.Bounce`, stamina refilled. HOME: `Home()` → checks empty satchel + empty tube + cooldown →
 `HomingUntil` (`Home.Channel`); a hawk hit or a snatch cancels it; at the end `RequestStreamAroundAsync`
-(task + pcall) then teleport to `Layout.Roost.plots[plot].perch`. Fledgling = until Satchel II **and** `Snatch.FledgeSeconds`.
+(task + pcall) then teleport to `Layout.Roost.plots[plot].perch`. Fledgling = until Satchel II **and** `Snatch.FledgeSeconds`. Bounds ±1,450 (soft push), ground ±1,500.
 
 ### 5.2 Market (`Game/Market`, pure `Shared/Market`)
 Pure: `Market.buyPrice(good, pile)`, `sellPrice(town, good, bubble, far)`, `quoteBuy(good, pile, n, impact)`,
 `quoteSell(town, cargo, bubbles, impact, flash, order) -> { lines, total }`, `bestBuyer(cargo, state, impact) -> (town, total)`.
 Server state: `pile[good]`, `bubble[town][good]` (floats; regrowth per `Goods.PileRefill`/`BubbleRefill`), per-player
 `moved[h][key]` rolling window (`ImpactCap` units per `ImpactWindow`) and `personal[h][key] = { units, until }`.
-Over the cap a unit moves only the personal offset (sticks `PersonalStick`). **BUY** `Buy(n)`: PerchAt is a Stall,
+4B: over the cap a unit moves only a personal offset (sticks `PersonalStick`); M1: the shared cap only. **BUY** `Buy(n)`: PerchAt is a Stall,
 n = 0 means FILL; clamps to room, coins and pile; prices per unit, each ≥ 1. **SELL** is automatic while `PerchAt` is a
-Chute: one unit per `ChuteStep` for wanted goods (Big Order units first at order pay, then Flash on the first `Flash.CapWeight`
+Chute: one unit per `ChuteStep` for wanted goods (Big Order units first at order pay (leavers forfeit podium and fill bonuses), then Flash on the first `Flash.CapWeight`
 weight, then the bubble); leaving the pad stops it; a bubble at 0 skips that good. Parcel units count in `moved` (no pump).
 **Replication (cheap):** workspace attrs `Pile_<Good>` and `Bubble_<Town>_<Good>` (ints, 15 total), written at most
 `Config.Net.PriceHz` (2 Hz) and only when the int changes; the owner's personal offsets go privately as `GameEvent impact`
-(on change, ≤ 2 Hz). Clients compute every quote and the gold compass with the same `Shared/Market` code.
+(4B; on change, ≤ 2 Hz). Clients compute every quote and the gold compass with the same `Shared/Market` code.
 
 ### 5.3 Market Flash and Big Order (`Game/Orders`)
 Flash: own schedule `Flash.Gap` random (Ctx.rng "flash"), never the same pair twice, never the order town; attrs
@@ -131,7 +136,7 @@ Flash: own schedule `Flash.Gap` random (Ctx.rng "flash"), never the same pair tw
 EventStart pick (town, good) ≠ Flash pair; attrs `OrderTown`, `OrderGood`, `OrderNeed` (humans capped), `OrderGot`,
 `OrderUntil`, `OrderTally` (JSON top 5 `{ {id, name, n} }`, ≤ 1 Hz); first delivery x`First`; filled closes it; EventEnd
 → podium (Game moves `World.PodiumAnchor` to `Layout.Towns[T].podium`) + bonus lines via `Pay`. Leavers keep their units.
-Snatch lane: during an order, 220-450 studs from T at any height counts as snatchable (`Rules.snatchZone`).
+Client-side beacon from `Layout.Towns[T].bell`. 4B: the order approach lane is snatchable (`Rules.snatchZone`).
 
 ### 5.4 Mail (`Game/Mail`, pure `Shared/MailRules`)
 Letter = `{ uid: int, kind: "oneoff" | "arc" | "second" | "intro" | "home", arc: string?, step: int?, from: RecipientId,
@@ -143,17 +148,20 @@ data; every row tested). Per player: `boards[boardId] = { slots[3] = { letter?, 
 first perch, `tube[1..slots]`, `returnLock[uid]`, `arcs` (saved, §7). **Arc letters are derived, never stored:** an arc
 with `step = k` (next letter index) and no live copy is OFFERED in slot 1 of its sender's town board (Second Copy when
 `arcs[id].second`, after `SecondCopyDelay`). So logout = drop one-offs, arcs reappear from saved progress.
-Delivery: Mail tests the swept segment (Actors ring, last tick → now) against `Layout.Recipients[to].sill` radius
+Parcel price locks from the bubble only (no Flash/Order bonus); a partial parcel pays per unit delivered, non-NPC units
+first. Arc slot 1 never expires. Delivery: Mail tests the swept segment (Actors ring, last tick → now) against `Layout.Recipients[to].sill` radius
 `Letters.SillRadius`; pays at once via `Pay`; `GameEvent delivered { uid, to, text key, react, coins, reply? }` to the
 carrier and `GameEvent reading { to, key }` to players within 200 studs (DeliveryView queues readings per recipient).
 Replies go into a free tube slot or the recipient town's board slot 1. Remotes: `TakeLetter(slot)`, `ReturnLetter(tube)`.
 Private state goes to the owner only: `GameEvent mail { tube, boards[PerchAt], arcs }` on change + `GameSync`.
-Public: attr `Tubes` = "10" style (1 = a letter inside; caps turn red for everyone), `LetterTo` is **not** public.
+4B: letter stealing (FALLING/STOLEN, sniff, Second Copy from loss; a leave with an arc letter falling or stolen sets
+`arcs[id].second = true` before the save), Nest Home Letter. Public: attr `Tubes` = "10" style (1 = a letter inside; caps turn red for everyone), `LetterTo` is **not** public.
 
 ### 5.5 Loose items (`Game/Loose`, pure `Rules.loosePos`)
 Item = `{ id, kind: "crate" | "letter", g?, n?, npc?, uid?, p0: Vector3, v0: Vector3, t0: number, victim: number?,
 headUntil, expireAt }`. Path is deterministic: `Rules.loosePos(item, t)` (horizontal v0 decays, fall `Loose.CrateFall` /
-`LetterFall` zigzag), so the network carries only `GameEvent loose { item }` (all) and `looseEnd { id, how, by }`.
+`LetterFall` zigzag; a popped crate leaves sideways at `Loose.PopSpeed`, away from the attacker, plus `Tower.PopUp`;
+the victim's knock follows the attacker's direction), so the network carries only `GameEvent loose { item }` (all) and `looseEnd { id, how, by }`.
 Catch test at 30 Hz per bird: swept segment of the bird (Actors ring) vs the item at `t - Actors.lag(h)` (lag rewind,
 capped `Loose.LagCap`), radius `CatchRadius + min(relSpeed x Loose.SlackPerSpeed, Loose.SlackCap)`, so a 145 + dash bird
 cannot tunnel. Head start: only `victim` until `headUntil`; same tick → victim in head start, else the closer bird.
@@ -162,33 +170,31 @@ event). Max live items `Loose.Max` (oldest expires first). LooseView may hide an
 restores it if no `looseEnd` within 0.5 s.
 
 ### 5.6 Hawks (`Game/Hawks`; server state, client visuals)
-Count = `Base + floor(highBirds / PerHighBirds)`, ≤ `Max`. Hawk = `{ key, state: "patrol" | "approach" | "telegraph" |
-"dive" | "climb", pos, vel, target?, impactAt? }`, stepped with `Flight.step` (hawk Mods `Hawks.Speed*`). Scheduling is
-**per bird, not per chase**: each eligible bird (high, not safe, carrying goods, within `Range` of the Crag, not a fresh
-Fledgling) accrues `dt / Gap x (1 + load / LoadRef)`; at ≥ 1 (and `MinGap` since its last dive) the nearest free hawk is
-assigned. Pursuit holds at ribbon speeds: approach speed = `max(Hawks.SpeedApproach, 1.3 x target speed)` capped
-`Hawks.SpeedMaxApproach`; if the hawk can't reach telegraph range (`Hawks.TelegraphRange`) within `Hawks.ApproachMax`
-seconds (a 145-stud/s bird), it re-enters from a point `Hawks.ReentryBack` behind-above the target, off its screen. Then
-`telegraph` (fixed `impactAt = now + Telegraph`; `GameEvent dive { key, target, impactAt }` to all), the client draws the
-shadow/ring/arrow and flies the hawk on a curve that ends at the target's LIVE position at impactAt (always looks like a hit
-or a dodge). Resolve at `impactAt + DodgeWindow[2] + min(lag, Hawks.LagCap)`: a Dash received in
-`[impactAt + DodgeWindow[1], impactAt + DodgeWindow[2]] + lag` = DODGE! (+`DodgeCoins`), else hit: `Birds.popTop(h, 1 or 2)`
-→ Loose, knock down `KnockDown`, cancel Homing. Never letters or coins. Scripted first-minute dive: `Intro` calls
-`Hawks.forceDive(npcKey)` over Crumbsby (once per player, ≤ 1 per `Intro.ScriptedGap` per server).
+Count = `Base + floor(highBirds / PerHighBirds)`, ≤ `Max`. Hawk = `{ key, state: "rest" | "telegraph" | "dive" | "leave",
+pos, target?, impactAt? }`. Scheduling is **per bird**: each eligible bird (high sky anywhere outside Safe Roofs, carrying
+goods, not a fresh Fledgling) accrues `dt / Gap x (1 + load / LoadRef)`; at ≥ 1 (and `MinGap` since its last dive) a free
+hawk is assigned. **No pursuit in M1:** it appears `Hawks.ReentryBack` behind-above the target (off screen), then
+`telegraph` (fixed `impactAt = now + Telegraph`; `GameEvent dive { key, target, impactAt }` to all); the client draws
+shadow/ring/arrow and flies the hawk on a curve ending at the target's LIVE position, so speed never matters. **Dodge:** a
+Dash received in `[impactAt + DodgeWindow[1], impactAt + DodgeWindow[2] + min(lag, Hawks.LagCap)]` (the early edge never
+shifts); resolve at the late edge. DODGE! (+`DodgeCoins`), else hit: `Birds.popTop(h, 1 or 2)` → Loose, knock down
+`KnockDown`, cancel Homing. Never letters or coins. Idle hawks circle the Crag (Stream). Scripted first-minute dive: `Intro`
+calls `Hawks.forceDive(npcKey)` over Crumbsby (once per player, ≤ 1 per `Intro.ScriptedGap` per server).
 
-### 5.7 The Snatch (`Game/Snatch`, pure `Rules.canSnatch`)
-`Rules.canSnatch(a, b, ctx) -> (ok, reason)`: both non-Fledgling, zone high-and-not-safe or the order lane, a carries
-≥ `MinCarry`, b carries ≥ `MinCarry` weight or a letter, b not Ruffled, a not Ruffled-or-it-ends, pair lock (a→b) free,
-NPC lock per player. Eligibility (for SNATCH button + shifty eye) is server-computed at 4 Hz per pair within `EyeRange`
-and pushed privately on change: `GameEvent snatchable { ids }` to a, `GameEvent eyes { ids }` to b.
-`Snatch(target)` (target = "p<UserId>" or "n<k>"): positions rewound for both lags; range `LockRange + slack(relSpeed)`,
-cone `LockCone + Snatch.ConeSlack` vs the snatcher's server heading. Accept → `lunge = { a, b, t0, endsAt = t0 + Lunge }`,
-attr `LungeAt` on a (its Pilot homes on b for `Lunge`), `GameEvent glint { from, t0 }` to b at once. **Counter window:**
-b's Dash counts if received in `[t0, t0 + CounterWindow + min(lagB, Snatch.LagCap)]`; a counter = a Dizzy + a's top crate
-pops (b has the head start), "DODGED!". Resolve at the window end: min distance a↔b over the lunge (Actors ring) ≤
-`HitRange + min(relSpeed x Snatch.SlackPerSpeed, Snatch.SlackCap)` → hit: b's top crate or (no crates) its letter → Loose,
-b Ruffled, pair lock; else miss: a's next dash cooldown x`MissCooldownMult`. NPCs never counter-dash unless their seeded
-reaction (`Npc.React`) beats the window. Two snatchers, one target: first resolved wins, Ruffled stops the second.
+### 5.7 The Snatch (`Game/Snatch`, pure `Rules.canSnatch`; M1 = crates only)
+`Rules.canSnatch(a, b, ctx) -> (ok, reason)`: both non-Fledgling, both high and not safe, a carries ≥ `MinCarry`, b carries
+≥ `MinCarry` weight (letters-only birds can't be snatched in M1), b not Ruffled, a's Ruffled ends if it snatches, pair lock
+(a→b) free, NPC lock per player. **Button:** the server pushes only the NON-geometric eligibility of birds within
+`EyeRange + 60` (`GameEvent snatchable { ids }` to a, `eyes { ids }` to b, on change); the client shows SNATCH from
+rendered positions (`LockRange`, `LockCone`) and starts the lunge locally. `Snatch(target)` ("p<UserId>" / "n<k>"): the
+server re-checks with both lags rewound, range `LockRange + slack(relSpeed)`, cone `+ Snatch.ConeSlack`; a refusal sends
+`snatchEnd { result = "refused" }` and the Pilot aborts. Accept → `lunge { a, b, t0 }`, attr `LungeAt`, `glint { from, t0 }`
+to b at once. **Counter:** b's Dash counts if received in `[t0, t0 + CounterWindow + min(2 x lag(b), Snatch.LagCap)]`
+(round trip), **even on cooldown** (it still spends the dash; decision 18): a Dizzy + a's top crate pops (b's head start),
+"DODGED!". Resolve at the window end: min distance a↔b over the lunge (Actors ring) ≤ `HitRange + min(relSpeed x
+Snatch.SlackPerSpeed, Snatch.SlackCap)` → b's top crate → Loose, b Ruffled, pair lock; else miss: a's next dash cooldown
+x`MissCooldownMult`. NPCs counter only when their seeded reaction (`Npc.React`) beats the window. Two snatchers, one
+target: first resolved wins, Ruffled stops the second.
 
 ### 5.8 NPC Postbirds (`Game/Npcs`)
 `Npc.Count` by humans; each `{ key = "n1".., look, body: Flight.Body, cargo, plan }`, stepped server-side with `Flight.step`
@@ -228,15 +234,15 @@ Layout.Waypoints[TownId][TownId]: { Vector3 }   -- NPC and bot routes (low line;
 ```
 Radii and speeds (Safe Roof, perch, sill, bounds, Cloud Line) are Config, not Layout. **workspace.World** must contain:
 `World.PodiumAnchor` (invisible Part), `World.Solid` (Folder: ground, buildings, landmarks: raycast set), `World.Sea`
-(Part, top at sea level), `World.Impostors` (Persistent), `World.Towns.<TownId>` (Model, Atomic), `World.Roost.Plot<i>`
-(Model; Game calls `Models.Roost.tier(n)` into it on tier change, M1), `World.Ribbons`, `World.Thermals`. Model names and
+(Part, top at sea level), `World.Impostors` (Persistent), `World.Towns.<TownId>` (Model, ModelStreamingMode Default), `World.Roost.Plot<i>`
+(Model; Game calls `Models.Roost.tier(n)` into it on tier change, M1), `World.Ribbons` (Persistent: one anchor part per lane, Beam segments ≤ 100 studs), 4B `World.Thermals`. Model names and
 builders exactly as style.md "Model list" (`Models.Pigeon.build`, `Models.Hawk.build/fallback`, `Models.Goods.crate`,
 `Models.Mail.loose`, `Models.Townsfolk.build/spot`, `Models.Market.*`, `Models.Roost.tier`, ...). World never requires Game.
 
 **Streaming plan:** `StreamingEnabled` true, `StreamingMinRadius 256`, `StreamingTargetRadius 1024`,
 `StreamOutBehavior Opportunistic`. Persistent: ground slabs + sea (no fall-through, the high-sky quilt view), the
-Scarecrow, Crag, Cheese Mountain, 5 town impostors (≈ 560 parts). Atomic: every functional model (stall, chute, board,
-recipient spot, house cluster, roost plot). At 145 studs/s the min radius is ~1.7 s and the target radius ~7 s ahead; when a
+Scarecrow, Crag, Cheese Mountain, 5 town impostors, ribbon anchors (≈ 580 parts). Atomic: only small functional models
+(stall, chute, board, recipient spot, roost plot); the Big Order beacon is client-side from `Layout.Towns[T].bell`. At 145 studs/s the min radius is ~1.7 s and the target radius ~7 s ahead; when a
 bird crosses `Net.PrefetchRange` of a town on a closing course, the server calls `RequestStreamAroundAsync(town)` (task,
 pcall, ≤ 1 per town per 20 s). Pilot uses `Layout.groundY` when its down-ray misses (never falls through). Markers, beams
 and compass are client-local parts built from Layout (MarkerView), so targets show before the town streams in.
@@ -249,7 +255,7 @@ second }`. Not saved: tube letters, offers, loose items, prices, Ruffled/Dizzy. 
 dropped, n integer ≥ 1, cargo trimmed from the top to capacity, step in range, coins ≥ 0. Cargo changes mark the blob
 dirty; Profile coalesces (`Store.update` immediately, Lib.Data autosave 60 s + leave + BindToClose). Fakes (id < 0) use the
 memory backend only. A failed load = play with defaults, never saved (Lib.Data). Leaving mid-catch: falling items stay.
-Accepted M1 risk: Lib.Data has no session lock (fast server hop can duplicate cargo by one save window; see risk 6).
+Accepted M1 risk: Lib.Data has no session lock (a fast server hop can load a stale blob); a kit UpdateAsync lock before 4B.
 
 ## 8. Tower visuals for 12 players + 3 Postbirds on phones (ui-engineer, `View/TowerView`)
 Input: attr `Tower` (characters; `workspace.Npcs.*` + Stream pos for bots). Crates are client-only Parts from a pool
@@ -293,7 +299,8 @@ Game.Test.boot(seed: number?) -- World.Build({ meshes = false }) + Game.Start({ 
 Game.Test.add(name, opts: { pos: Vector3?, satchel: number?, wings: number?, coins: number?, cargo: { any }?,
     fledged: boolean?, introDone: boolean? }?): Handle     remove(h)    rejoin(id): Handle   (memory backend)
 Game.Test.run(seconds, dt: number?)   now(): number   events(h, kind?): { any }   clear(h)
-Game.Test.place(h, pos, vel: Vector3?)   pos(h): Vector3   fly(h, input: Flight.Input, seconds)
+Game.Test.place(h, pos, vel?, heading?)   pos(h)   fly(h, input, seconds, opts?)   flyUntil(h, input, cond, max)
+Game.Test.seedCargo(h, cargo)   setTier(h, kind, n)   stamina(h)   mods(h, pos?, heading?)   world()   -- G1a
 Game.Test.flyTo(h, pos, opts: { alt: number?, ribbon: boolean? }?): number   -- bot route; returns seconds
 Game.Test.perch(h, padId): boolean   -- place at the pad, step until PerchAt == padId
 -- exact remote paths (Kit.Test.remote / Kit.Test.action):
@@ -313,19 +320,19 @@ Game.Test.simulateSession(names, seed, opts: { minutes, policy: "trader"|"letter
         orders: { started, filled }, flags: { guard: number } }
 ```
 Bot policies (`Game/Bots`, on virtual bodies): `still`, `route` (trader loop), `letters`, `mixed`, `snatcher`, `dodger(p)`.
-**M1 must-pass** (qa-playtester files): 010 flight numbers (climb, glide sink, fill slow, stamina/PUFFED, ribbon x2.0, thermal,
+**M1 must-pass** (qa-playtester files): 010 flight numbers (climb, glide sink, fill slow, stamina/PUFFED, ribbon x2.0,
 ceiling/bounds) · 011 Guard (2x mover flags; Wings V ribbon + dash + knock doesn't) · 015 Layout vs World · 020 market
-formulas, cap, personal stick, regrowth, FILL, chute order, Flash · 030 profile (cargo + arcs persist via rejoin, clamp) ·
-040 every §7.3 row, parcels, replies, Second Copy pays no postage, stolen = postage only · 050 loose (head start, ties, full,
-tunnel at 360 studs/s) · 060 hawks (rate, MinGap, re-entry, dodge window ± lag, empty birds ignored) · 070 snatch (every
+formulas, shared cap, regrowth, FILL, chute order, Flash · 030 profile (cargo + arcs persist via rejoin, clamp; leave with cargo → 0 loose items) ·
+040 every M1 §7.3 row, parcels, replies, Second Copy pays no postage, (4B: stolen = postage only) · 050 loose (head start, ties, full,
+tunnel at 360 studs/s, `still` victim recatches ≤ 20 %) · 060 hawks (rate, MinGap, re-entry, dodge window ± lag, empty birds ignored) · 070 snatch (every
 refusal, counter, miss, Ruffled, pair lock) · 080 NPCs (no goods from nothing) · 090 Big Order (need, first x1.5, podium,
 filled, leaver) · 095 HOME + sea + respawn drop · 100 session sim vs `economy.py` (±15 % coins/min, pacing table, §2
 targets) · 110 `HudLayout.check(UI.HudSlots.slots)` empty.
 
 ## 12. Config sections (written in the build phase; names = GDD §18)
 `Flight`, `Dash`, `Stamina`, `Sky`, `World` (towns, Safe Roofs, bounds, Cloud Line), `Perch` (Radius, Speed, Slack),
-`Goods`, `Flash`, `Satchel`/`Wings`/`Roost` (+ RankStep), `Letters`, `Loose` (+ LagCap, SlackPerSpeed, SlackCap, Max),
-`Hawks` (+ SpeedPatrol/Approach/MaxApproach, TelegraphRange, ApproachMax, ReentryBack, LagCap), `Snatch` (+ ConeSlack,
+`Goods`, `Flash`, `Satchel`/`Wings`/`Roost` (+ RankStep), `Letters`, `Loose` (+ PopSpeed, LagCap, SlackPerSpeed, SlackCap, Max), `Tower` (WeightPerCrate, MaxCrates, PopUp),
+`Hawks` (+ ReentryBack, LagCap, CircleRadius/Speed), `Snatch` (+ ConeSlack,
 LagCap, SlackPerSpeed, SlackCap), `Npc` (+ LowY, HighY, React), `BigOrder`, `Home`, `Sea`, `Respawn`, `Intro`
 (HawkAt, ScriptedGap), `Guard` (Hz, Slack, CapSeconds, Strikes, Enforce, TeleportGrace, SuspectSecs), `Net` (PriceHz,
 StreamHz, ActorDrawRange, PrefetchRange), `View` (TowerWobbleRange, TowerStaticRange), `Kit` (store name, shop items).
@@ -333,20 +340,20 @@ StreamHz, ActorDrawRange, PrefetchRange), `View` (TowerWobbleRange, TowerStaticR
 ## 13. M1 build order (work packages; owner, depends, done when)
 | WP | Owner | Depends | Contents | Done when |
 |---|---|---|---|---|
-| **G0** | gameplay | - | K7, K8 (+K9 check) in the kit with kitdemo tests | full kitdemo suite green |
-| **W1** | world | contract | `Layout.luau` complete schema (all positions, groundY, isSea, waypoints); ground + sea (Persistent), Scarecrow, impostors, Windy Hill, Crumbsby; `Models.Pigeon` postie (cap/satchel/tubes/sprout), `Models.Goods.crate`; streaming modes | `World.Build()` idempotent, 015 passes for built anchors |
-| **G1** | gameplay | G0, W1 (Layout stub OK) | Config (Flight..Sky, Guard), Flight, Sky, Rules.dashUse, Cargo, Character, Assets, Actors, Guard, Birds (cargo attrs, zone, perch, sea, bounds), Control/*, `Test.add/fly/place/guard` + a `Tower` cargo seed for tests | **first flyable build:** Saved upload; on phone + desktop a bird flies Windy Hill → Crumbsby with a 6-crate wobbling tower, ribbons speed it x2.0; 010/011 pass |
-| **U1** | ui | W1 | PigeonView (+Perch/Strain), TowerView (§8), HudSlots (FLAP/DASH/HOME, coins, load chip, altimeter, compass strip stub), Mood HighSky | the G1 build shows the tower for self and another player |
-| **G2** | gameplay | G1 | Market, Orders.Flash, Pay, Profile, Buy, chute, price attrs, impact events | 020, 030 pass; a trip Crumbsby → Millwhistle earns the §6 table's coins ±1 |
+| **W1a** | world | contract | `Layout.luau` (§6 schema), ground + sea (Persistent), Windy Hill, Crumbsby, `Models.Pigeon` postie, `Models.Goods.crate` | `World.Build()` idempotent |
+| **G1a** | gameplay | W1a (guards if missing) | all of Config, Flight, Sky, Rules.dashUse, Cargo, Character, Assets, Actors, Guard (log-only), Birds (zone, perch, sea, bounds, cargo attrs), Control/*, stamina, `Test.add/fly/place/guard/seedCargo` | **first flyable Saved upload**; 010/011 pass |
+| **G1b/W1b** | gameplay / world | G1a | Pilot feel pass on touch; Scarecrow, impostors, ribbons drawn from `Sky`, streaming modes | ribbons x2.0 felt in play; 015 passes |
+| **U1** | ui | W1a | PigeonView (+Perch/Strain), TowerView (§8), HudSlots (FLAP/DASH/HOME, coins, load chip, altimeter, compass strip stub), Mood HighSky | the G1 build shows the tower for self and another player |
+| **G2** | gameplay | G1a | G0 (K7, K8 + kitdemo tests), Market, Orders.Flash, Pay, Profile, Buy, chute, price attrs | kitdemo green; 020, 030 pass; a trip Crumbsby → Millwhistle earns the §6 table's coins ±1 |
 | **W2/U2** | world / ui | W1 / G2 | 5 towns (stall, chute, pile, bubbles, board, bell, Safe Roof ring), landmarks / trade panel, gold compass, MarketView, Flash banner | perch → FILL → chute pays live |
 | **G3** | gameplay | G2 | MailRules, Mail, Intro (letter, rings), HintSeen, GameSync | 040 passes; intro letter → Pip → reply → Barnaby end to end |
 | **W3/U3** | world / ui | W2 / G3 | 12 recipients + spots, Post Boards, Windy Hill basket + rings / board panel, tube, red target, ON THE WAY +, DeliveryView, intro text, hints | Gate C first-minute script plays |
 | **G4** | gameplay | G2 | Loose, Hawks, Snatch, Npcs, Stream, scripted dive | 050-080 pass; 3 Postbirds trade solo |
-| **W4/U4** | world / ui | W1 / G4 | Hawk mesh + fallback, Crag, clouds, ribbons + thermals drawn from `Sky`, washing lines, smoke / ActorView, LooseView, TelegraphView, Tags | a dive and a snatch read on a phone |
-| **G5** | gameplay | G3, G4 | Orders.BigOrder, Podium, HOME, upgrades via Shop (K8), roost tiers, Fledgling, Bots sims | 090, 095, 100 pass |
+| **W4/U4** | world / ui | W1 / G4 | Hawk mesh + fallback, Crag, clouds, washing lines / ActorView, LooseView, TelegraphView, Tags | a dive and a snatch read on a phone |
+| **G5** | gameplay | G3, G4 | Orders.BigOrder, Podium, HOME, upgrades via Shop (K8), roost tiers, Fledgling, Bots sims | 090, 095, 100 pass; `Guard.Enforce` on |
 | **W5/U5** | world / ui | W2 / G5 | Roost Row + Post Office + plots + tiers, PodiumAnchor / Big Order banner + tally, shop panel, HOME button states | Gate C build: §19 M1 list complete, 110 passes |
 **4B:** audio (AudioIds), skins/trails (Shop kinds), Boards, Milestones, Daily, Robux/Offers (ids 0), Sorting Desk
-(Stations), crumb trails, 7 arcs, 4 recipients, Urgent if the sim allows, store page. **M2:** Pigeongrams, bandits/bounties,
+(Stations), crumb trails, letter stealing, order-lane Snatch, personal impact, smoke + thermals, Home Letter, weathervane, 7 arcs, 4 recipients, Urgent if the sim allows, store page. **M2:** Pigeongrams, bandits/bounties,
 storms (black and white), Parliament votes, album, flock, agencies, towns.
 
 ## 14. Risks (highest first, each with a fallback)
@@ -357,15 +364,14 @@ storms (black and white), Parliament votes, album, flock, agencies, towns.
    event; if QA finds > 20 % "felt unfair" fails at 200 ms, widen `Snatch.CounterWindow`/`Hawks.DodgeWindow` in Config.
 3. **Catch tunnelling and disputed catches at speed:** swept + rewind + speed slack; fallback a `Catch(id)` claim remote
    validated within `CatchRadius + 8` of the rewound path.
-4. **Mail state machine bugs (stolen, Second Copy, logout):** pure `MailRules.transition` with a row-per-test suite; if
-   STOLEN delivery fails 2 fixes, simplify: a caught foreign letter returns to its sender's board (creative-director call).
+4. **Mail state machine bugs (replies, arcs, Second Copy, logout):** pure `MailRules.transition`, a row-per-test suite;
+   letter stealing waits for 4B, so M1 has no FALLING/STOLEN rows.
 5. **Phone frame time (12 towers, hawk meshes, beams, particles):** pools, LOD ranges in Config, BulkMoveTo; fallback
    others' towers capped at 8 crates and hawks as the 18-part fallback beyond 300 studs.
-6. **DataStore without a session lock (cargo dupe on a fast server hop):** Profile writes `savedAt`/`jobId`; on load a
-   blob saved < 10 s ago by another job waits up to 6 s and reloads. Fallback: `REQUEST for kit: Store session lock` (4B).
+6. **DataStore without a session lock (stale load on a fast server hop):** M1 accepts the short window; the kit gets an
+   UpdateAsync session lock before 4B ships (`REQUEST for kit`). Leaving never drops cargo (test 030).
 7. **Kit gaps K7/K8 slip:** fallbacks in §1.1 (queue/minPlayers 99; `Upgrade(kind)` remote).
-8. **Hawk dives per trip below target after the x2.0 ribbon retune** (less high-sky time per trip): QA measures with
-   test 100; tune `Hawks.Gap` (Config only). See the design note in the finish message.
+8. **Hawk dive rate vs the §2 targets** (settled: `Hawks.Gap` stays 40): test 100 reports it; no pursuit, so speed can't dodge it.
 9. **NPC Postbirds clipping Cheese Mountain / towns:** Layout waypoints with clearance; server raycast guard lifts them.
 10. **Kit v2 UI panels never ran on a real client:** Gate C live check; fix in the kit, not forked.
 11. **Hawk mesh late or moderated:** 18-part fallback with the same nodes from day one.
@@ -384,5 +390,5 @@ storms (black and white), Parliament votes, album, flock, agencies, towns.
 ## 16. Project file
 `default.project.json`: name `CooAndCarry`; `src/shared` → `ReplicatedStorage.Shared`, `../../lib` → `ReplicatedStorage.Lib`,
 `src/server` → `ServerScriptService.Server`, `src/client` → `StarterPlayer.StarterPlayerScripts.Client`, `src/character`
-→ `StarterCharacterScripts`; Workspace streaming per §6; Lighting `ShadowMap`; Players `CharacterAutoLoads`, `RespawnTime 3`;
+→ `StarterCharacterScripts`; Workspace streaming per §6; Lighting `Future` (Theme); Players `CharacterAutoLoads`, `RespawnTime 3`;
 StarterPlayer as 004 (no appearance, no jump, no auto-jump, no mouse-lock option). Builds with `scripts/check.sh`.

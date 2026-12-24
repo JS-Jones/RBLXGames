@@ -1,0 +1,73 @@
+--!strict
+--[[
+	Game/KitConfig: the Kit.Start config for Coo & Carry (contract §1.1). Values come from Shared/Config.
+	KitConfig.remotes(): { [name]: spec }   every game remote built so far (contract §9)
+	KitConfig.shopItems(): { Item }         the upgrade ladders as Kit Shop items satchel2..6, wings2..5, roost2..4
+	KitConfig.build(hooks): cfg
+	Rounds: K7 (`rounds = false`) lands in G2; until then the fallback queue that never starts (contract §1.1).
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local KitConfig = {}
+
+function KitConfig.remotes(): { [string]: any }
+	return {
+		Dash = { kind = "event", args = { "vec3" }, perSec = 4, burst = 4 },
+		GameEvent = { kind = "event", dir = "out" },
+	}
+end
+
+function KitConfig.shopItems(): { any }
+	local items = {}
+	for n = 2, #Config.Satchel do
+		table.insert(items, { id = "satchel" .. n, kind = "satchel", price = Config.Satchel[n].cost, name = "Satchel " .. n })
+	end
+	for n = 2, #Config.Wings do
+		table.insert(items, { id = "wings" .. n, kind = "wings", price = Config.Wings[n].cost, name = "Wings " .. n })
+	end
+	for n = 2, #Config.Roost do
+		table.insert(items, { id = "roost" .. n, kind = "roost", price = Config.Roost[n].cost, name = Config.Roost[n].name })
+	end
+	return items
+end
+
+function KitConfig.saveDefaults(): { [string]: any }
+	return {
+		v = Config.Version,
+		cargo = {},
+		arcs = {},
+		playSeconds = 0,
+		fledged = false,
+		introDone = false,
+		plot = 0,
+		hintsSeen = {},
+		stats = {
+			lettersDelivered = 0,
+			unitsSold = 0,
+			catches = 0,
+			dodges = 0,
+			snatches = 0,
+			snatchDodges = 0,
+			bigOrderPodiums = 0,
+			arcsDone = 0,
+		},
+	}
+end
+
+function KitConfig.build(hooks: { [string]: any }): { [string]: any }
+	return {
+		storeName = Config.Kit.StoreName,
+		saveDefaults = KitConfig.saveDefaults(),
+		remotes = KitConfig.remotes(),
+		rounds = { entry = "queue", minPlayers = 99, lobby = 3600 },
+		score = { leaderstats = { "Coins" }, top = false },
+		currency = { name = "Coins", perPoint = 0, minimum = 0, winBonus = 0, maxPerRound = 0 },
+		podium = false,
+		shop = { items = KitConfig.shopItems(), kinds = { "satchel", "wings", "roost" } },
+		hooks = hooks,
+	}
+end
+
+return KitConfig

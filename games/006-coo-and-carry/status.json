@@ -2,12 +2,12 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-24T20:24Z",
+  "updated": "2026-12-24T20:39Z",
   "slot": 5,
-  "lastGoodVersion": 0,
+  "lastGoodVersion": 56,
   "waivers": [
     "B"
   ],
-  "now": "Building M1. Advisor: go with fixes (decisions 15-21, advice.md). Running: G1a flight (gameplay-engineer), W1a Layout + first town (world-builder), GDD sync (game-designer)",
-  "next": "first flyable Saved upload on slot 5; then U1/G1b/W1b, G2 trading, G3 mail, G4 hawks+snatch, G5 Big Order -> Gate C"
+  "now": "G1a flight done: 26/26 tests on Saved v56 (flat stub world; not yet flown on a real client). Running: W1 world (world-builder), G0+G2 trading (gameplay-engineer), U1 bird/tower/HUD (ui-engineer)",
+  "next": "combined Saved upload with world + tower; then G3 mail, G4 hawks+snatch, G5 Big Order -> Gate C"
 }

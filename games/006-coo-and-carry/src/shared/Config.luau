@@ -1,0 +1,302 @@
+--!strict
+--[[
+	Config: every number in Coo & Carry (owner: gameplay-engineer; contract §12). Names follow gdd.md §18; the GDD
+	(and decisions.md / advice.md) win. Engineering-only numbers (slack, rates, LOD) are marked "eng".
+	Town centres here are the GDD's; Shared/Layout (world-builder) holds the built anchors and wins for positions.
+]]
+
+local V = Vector3.new
+
+local Config = {}
+
+Config.Version = 1
+
+---------------------------------------------------------------- flight (gdd 4)
+Config.Flight = {
+	MaxH = 55, -- Wings I, empty
+	AccelH = 80,
+	FillAccel = 0.2, -- eng: horizontal accel x (1 - FillAccel x fill): a full tower winds up a little slower
+	FillFlap = 0.25, -- eng: flap impulse x (1 - FillFlap x fill)
+	TurnRate = 300, -- deg/s
+	Drift = 10,
+	Waddle = 16,
+	Climb = 30,
+	ClimbAccel = 90,
+	FlapImpulse = 18,
+	Sink = 6, -- glide sink (open-world glides carry)
+	SinkAccel = 30,
+	GroundSink = 6,
+	FillSlow = 0.35, -- speed x (1 - FillSlow x fill)
+	Ceiling = 600,
+	Bounds = 1450, -- soft EdgePush wall at |x|, |z| > Bounds
+	GroundHalf = 1500,
+	EdgePush = 30,
+	OverDecel = 35, -- eng: studs/s^2 back down to max after a ribbon (a glide out of the wind)
+	RootSize = 2.6,
+	LookDrop = 1.3,
+	GroundProbe = 2.2,
+	PitchMax = 25,
+	BankMax = 30,
+	HoverBrake = 60, -- eng: near a perch pad with no stick the bird brakes to a hover (perching needs < Perch.Speed)
+}
+
+Config.Dash = {
+	Mult = 2.5,
+	Time = 0.3,
+	EaseOut = 0.2,
+	Cooldown = { 3.0, 2.7, 2.4, 2.1, 1.8 }, -- by Wings tier
+	Tolerance = 0.15,
+	DoubleTap = 0.25,
+	GuardTime = 0.35,
+	FovKick = 8,
+}
+
+Config.Stamina = {
+	Max = { 120, 140, 160, 180, 200 }, -- by Wings tier
+	Drain = 10, -- per s while climbing
+	FillDrain = 0.5, -- drain x (1 + FillDrain x fill)
+	Regen = 20,
+	PuffedResume = 30,
+	Smoke = 30, -- [4B]
+}
+
+---------------------------------------------------------------- sky (gdd 3)
+Config.Sky = {
+	CloudLineY = 180,
+	RibbonMult = 2.0,
+	RibbonY = { 200, 280 },
+	RibbonCover = 0.75, -- the middle 75 % of each town-to-town line
+	RibbonGap = 30, -- the two lanes (one each way) are 30 apart
+	RibbonWidth = 10,
+	RibbonAlign = 0.6, -- eng: heading . lane dir >= this = "in its direction"
+	RibbonPull = 6, -- eng: studs/s lateral pull toward the lane's centre line (the wind holds you in)
+	ThermalLift = 25, -- [4B]
+	ThermalTop = 280, -- [4B]
+}
+
+---------------------------------------------------------------- world (gdd 3; Layout wins for built positions)
+Config.World = {
+	Towns = {
+		Crumbsby = { center = V(0, 0, 850), safe = 220 },
+		Millwhistle = { center = V(-1000, 0, 250), safe = 220 },
+		Gullhaven = { center = V(1000, 0, 250), safe = 220 },
+		Saucerton = { center = V(600, 0, -850), safe = 220 },
+		Rindleford = { center = V(-650, 230, -800), safe = 300 },
+	},
+	TownOrder = { "Crumbsby", "Millwhistle", "Gullhaven", "Saucerton", "Rindleford" },
+	Roost = { center = V(320, 10, 1050), safe = 200 },
+	WindyHill = V(-100, 50, 1350),
+	HawkCrag = V(400, 0, -300),
+	Scarecrow = V(0, 0, 0),
+	SeaX = 1150,
+	SeaLevel = -2, -- Layout.SeaY
+	BoundsSlack = 60, -- eng: Guard snaps only this far past the soft wall
+	CeilingSlack = 40,
+	FallY = -40,
+}
+
+Config.Perch = { Radius = 6, Speed = 8, Slack = 2, BrakeRange = 10 }
+
+---------------------------------------------------------------- crates (advice 7)
+Config.Tower = { WeightPerCrate = 3, MaxCrates = 15, PopUp = 3, CrateHeight = 1.2, CameraPullPerStud = 0.6 }
+
+---------------------------------------------------------------- trading (gdd 5)
+Config.Goods = {
+	Order = { "Crusts", "Seeds", "Fish", "Teacups", "Cheese" },
+	Crusts = { town = "Crumbsby", B = 5, weight = 1, pileMax = 120, code = "C", wants = { Millwhistle = 9, Rindleford = 12 }, bubbleMax = 90 },
+	Seeds = { town = "Millwhistle", B = 5, weight = 1, pileMax = 120, code = "S", wants = { Crumbsby = 9, Gullhaven = 12 }, bubbleMax = 90 },
+	Fish = { town = "Gullhaven", B = 6, weight = 1, pileMax = 110, code = "F", wants = { Saucerton = 10, Millwhistle = 13.5 }, bubbleMax = 80 },
+	Teacups = { town = "Saucerton", B = 7, weight = 1, pileMax = 100, code = "T", wants = { Gullhaven = 12, Rindleford = 12 }, bubbleMax = 75, fragile = true },
+	Cheese = { town = "Rindleford", B = 12, weight = 2, pileMax = 60, code = "H", wants = { Saucerton = 20, Crumbsby = 27 }, bubbleMax = 45 },
+	FarPremium = 1.35,
+	FarDistance = 1700,
+	BuyMult = { 1.5, 0.7 },
+	SellMult = { 0.5, 0.7 },
+	PileRefill = 180,
+	BubbleRefill = 150,
+	ImpactCap = 30,
+	ImpactWindow = 60,
+	PersonalStick = 60, -- [4B]
+	ChuteStep = 0.12,
+	MinPrice = 1,
+}
+
+Config.Flash = { Gap = { 90, 120 }, Length = 60, Mult = 2, CapWeight = 20 }
+
+---------------------------------------------------------------- upgrades (gdd 6)
+Config.Satchel = {
+	{ cap = 6, tubes = 1, cost = 0 },
+	{ cap = 10, tubes = 1, cost = 300 },
+	{ cap = 15, tubes = 2, cost = 1000 },
+	{ cap = 22, tubes = 2, cost = 2800 },
+	{ cap = 32, tubes = 3, cost = 7500 },
+	{ cap = 45, tubes = 3, cost = 20000 },
+}
+Config.Wings = {
+	{ speed = 1.00, cost = 0 },
+	{ speed = 1.08, cost = 1200 },
+	{ speed = 1.16, cost = 4000 },
+	{ speed = 1.24, cost = 11000 },
+	{ speed = 1.32, cost = 28000 },
+}
+Config.Roost = {
+	{ name = "Twig", cost = 0 },
+	{ name = "Nest", cost = 800 },
+	{ name = "Loft", cost = 3500, letterPay = 0.15 },
+	{ name = "Dovecote", cost = 12000, orderPay = 0.10 },
+}
+Config.RankStep = 0.25
+
+---------------------------------------------------------------- mail (gdd 7)
+Config.Letters = {
+	PostageBase = 2,
+	PostagePer = 1 / 80,
+	TipShare = 0.6,
+	ParBase = 12,
+	ParFill = 0.6,
+	ParcelChance = 1 / 3,
+	ParcelLocal = 0.8,
+	ParcelShare = 0.5,
+	ParcelMult = 1.5,
+	OnWay = 0.75,
+	MinDistance = 600,
+	ReplyChance = 0.5,
+	ArcTipMult = 2,
+	ArcFinale = 100,
+	SecondCopyDelay = 30,
+	OfferRefill = 15,
+	OfferLife = 120,
+	ReturnLock = 60,
+	SillRadius = 8,
+	ReadSeconds = 4,
+	ReadingRange = 200, -- eng
+	OnWayAngle = 25,
+}
+
+---------------------------------------------------------------- loose items (gdd 8, advice 8)
+Config.Loose = {
+	CrateFall = 20,
+	LetterFall = 6,
+	CatchRadius = 5,
+	CrateWindow = 4,
+	LetterWindow = 8,
+	HeadStart = 1,
+	NpcSellMult = 0.7,
+	PopSpeed = 25,
+	PopDecay = 1.5, -- eng: horizontal speed decays at this rate (1/s)
+	LagCap = 0.15, -- eng
+	SlackPerSpeed = 0.03, -- eng
+	SlackCap = 6, -- eng
+	Max = 30, -- eng
+	CatchHz = 30, -- eng
+}
+
+---------------------------------------------------------------- hawks (gdd 9, decision 17)
+Config.Hawks = {
+	Base = 2,
+	PerHighBirds = 3,
+	Max = 6,
+	Gap = 40,
+	LoadRef = 30,
+	MinGap = 12,
+	Telegraph = 1.5,
+	DodgeWindow = { -0.7, 0.1 },
+	ReentryBack = V(0, 60, 140), -- appear this far behind (+z local) and above the target, off screen
+	LagCap = 0.2,
+	FledgeSafe = 180,
+	KnockDown = 20,
+	PopsBig = 24,
+	DodgeCoins = 5,
+	CircleRadius = 90, -- eng: idle hawks circle the Crag
+	CircleSpeed = 40, -- eng
+	LeaveSeconds = 3, -- eng: after a dive the hawk flies off, then rests
+}
+
+---------------------------------------------------------------- the Snatch (gdd 10, decision 18)
+Config.Snatch = {
+	LockRange = 30,
+	LockCone = 35,
+	EyeRange = 40,
+	PushRange = 100, -- EyeRange + 60 (advice 3)
+	Lunge = 0.4,
+	CounterWindow = 0.5,
+	CounterIgnoresCooldown = true,
+	HitRange = 10,
+	Dizzy = 2,
+	DizzySpeed = 0.5,
+	Ruffled = 45,
+	PairCooldown = 300,
+	MinCarry = 3,
+	MissCooldownMult = 2,
+	FledgeSeconds = 600,
+	LagCap = 0.25,
+	ConeSlack = 10, -- eng
+	RangeSlack = 6, -- eng
+	SlackPerSpeed = 0.04, -- eng
+	SlackCap = 6, -- eng
+	LaneInner = 220, -- [4B]
+	LaneOuter = 450, -- [4B]
+}
+
+---------------------------------------------------------------- NPC Postbirds (gdd 11)
+Config.Npc = {
+	Count = { { maxPlayers = 6, n = 3 }, { maxPlayers = 10, n = 2 }, { maxPlayers = 12, n = 1 } },
+	Satchel = 15,
+	Pause = 10,
+	HighShare = 0.5,
+	BigOrderUnits = 4,
+	BigOrderArrive = { 60, 150 },
+	LowY = 120, -- eng
+	HighY = 240, -- eng (inside the ribbon band)
+	React = { 0.25, 0.6 }, -- eng: seeded counter reaction (gdd 2)
+}
+
+---------------------------------------------------------------- Big Order (gdd 12)
+Config.BigOrder = {
+	Gap = 480,
+	Length = 180,
+	NeedBase = 12,
+	NeedPer = 6,
+	NeedCapPlayers = 8,
+	Mult = 2,
+	First = 1.5,
+	Podium = { 0.25, 0.15, 0.10 },
+	Fill = 0.2,
+}
+
+---------------------------------------------------------------- home, sea, respawn, intro (gdd 13, 15, 16)
+Config.Home = { Channel = 3, Cooldown = 30 }
+Config.Sea = { Bounce = 40, Cooldown = 1.5 }
+Config.Respawn = 3
+Config.Intro = { HawkAt = 60, ScriptedGap = 60 }
+
+---------------------------------------------------------------- engineering
+Config.Guard = {
+	Enforce = false, -- log-only through G4; ON before the Gate C upload (advice should-fix)
+	SuspectSecs = 3,
+	Hz = 10,
+	Slack = 1.5,
+	CapSeconds = 2,
+	Strikes = 2,
+	TeleportNear = 10,
+	TeleportGrace = 1.5,
+}
+Config.Actors = { RingSeconds = 1, PingIsRTT = true }
+Config.Net = { PriceHz = 2, StreamHz = 10, ActorDrawRange = 900, PrefetchRange = 1100, PrefetchEvery = 20 }
+Config.View = { TowerWobbleRange = 150, TowerStaticRange = 500 }
+Config.Cam = {
+	Back = 15,
+	Up = 5,
+	Down = 12,
+	Fov = 75,
+	FovFast = 8, -- eng: + FOV at ribbon speed (speed feel)
+	Lag = 0.22,
+	Recenter = 1.5,
+	OrbitSens = 0.3,
+	PadOrbit = 180,
+}
+Config.Buttons = { Flap = 120, Dash = 96, Home = 64 }
+Config.Birds = { Hz = 20, SpawnUp = 4 }
+Config.Kit = { StoreName = "CooCarry_v1" }
+
+return Config

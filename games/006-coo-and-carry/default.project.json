@@ -12,7 +12,7 @@
     },
     "Lighting": {
       "$properties": {
-        "Technology": "ShadowMap"
+        "Technology": "Future"
       }
     },
     "Players": {

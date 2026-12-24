@@ -1,0 +1,427 @@
+--!strict
+--[[
+	Game: Coo & Carry, server wiring (contract §3, §11). Builds the World (world-builder; a flat stub when the World
+	module isn't in yet), the StarterCharacter, starts the Kit, wires the remotes and runs one fixed-order tick
+	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds, each pcall-wrapped. G1a = the flyable bird.
+
+	Game.Start(opts?: { manual: boolean?, seed: number? })   idempotent
+	Game.tick(dt)
+	Game.Test   headless hooks (contract §11):
+		boot(seed?)  add(name, opts?)  remove(h)  rejoin(id, name?)  run(seconds, dt?)  now()  events(h, kind?)  clear(h)
+		place(h, pos, vel?, heading?)  pos(h)  fly(h, input, seconds, opts?)  flyUntil(h, input, cond, maxSeconds, opts?)
+		mods(h, pos?, heading?)  stamina(h)  dash(h, dir?)  guard(h, dist, dt)  seedCargo(h, cargo)  setTier(h, kind, n)
+		state(h)  stats()  world()
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local RunService = game:GetService("RunService")
+
+local Kit = require(ReplicatedStorage.Lib.Kit.Server) :: any
+local Config = require(ReplicatedStorage.Shared.Config)
+local Flight = require(ReplicatedStorage.Shared.Flight)
+local Sky = require(ReplicatedStorage.Shared.Sky)
+local Cargo = require(ReplicatedStorage.Shared.Cargo)
+
+local Ctx = require(script.Ctx)
+local Actors = require(script.Actors)
+local Guard = require(script.Guard)
+local Character = require(script.Character)
+local Assets = require(script.Assets)
+local Birds = require(script.Birds)
+local KitConfig = require(script.KitConfig)
+
+local Game = {}
+
+local started = false
+
+-- world ------------------------------------------------------------------------------------------------------
+-- a flat stub so flight can be tested before the world-builder's World lands (never used once World exists)
+local function stubWorld(): Instance
+	local existing = workspace:FindFirstChild("World")
+	if existing then
+		return existing
+	end
+	local world = Instance.new("Model")
+	world.Name = "World"
+	local solid = Instance.new("Folder")
+	solid.Name = "Solid"
+	solid.Parent = world
+	local half = Config.Flight.GroundHalf
+	local grass = (require(ReplicatedStorage.Shared.Theme) :: any).Colors.Meadow
+	-- 3 x 3 slabs (a part is at most 2,048 studs on a side)
+	local tile = half * 2 / 3
+	for ix = -1, 1 do
+		for iz = -1, 1 do
+			local p = Instance.new("Part")
+			p.Name = "Ground"
+			p.Anchored = true
+			p.Size = Vector3.new(tile, 4, tile)
+			p.Position = Vector3.new(ix * tile, -2, iz * tile)
+			p.Material = Enum.Material.Grass
+			p.Color = grass
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.Parent = solid
+		end
+	end
+	world.Parent = workspace
+	return world
+end
+
+local function buildWorld(meshes: boolean): Instance
+	local server = ServerScriptService:FindFirstChild("Server")
+	local mod = server and server:FindFirstChild("World")
+	if mod and mod:IsA("ModuleScript") then
+		local ok, res = pcall(function()
+			return (require(mod) :: any).Build({ meshes = meshes })
+		end)
+		if ok and typeof(res) == "Instance" then
+			return res
+		end
+		warn("[Game] World.Build failed, using the flat stub: " .. tostring(res))
+	end
+	return stubWorld()
+end
+
+local function resolveWorld(world: Instance)
+	Ctx.world = world
+	Ctx.resetParams()
+	local solid = world:FindFirstChild("Solid")
+	if solid then
+		for _, d in solid:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CollisionGroup = "Solid"
+			end
+		end
+	end
+end
+
+local function spawnCF(_h: any): CFrame
+	local cf = Sky.spawn()
+	return cf + Vector3.new(0, Config.Birds.SpawnUp, 0)
+end
+
+local function lookOpts(h: any): Character.LookOpts
+	local tubes = Config.Satchel[Birds.tier(h, "satchel")].tubes
+	return { tubes = tubes, fledgling = h.attrs.Fledgling == true }
+end
+
+-- kit hooks ----------------------------------------------------------------------------------------------------
+local function onJoin(h: any)
+	Birds.setup(h)
+end
+
+local function onLeave(h: any)
+	-- leaving never drops cargo (advice 1): it stays in the saved blob
+	Actors.remove(h)
+	Guard.forget(h)
+	Birds.forget(h)
+end
+
+local function onCharacter(h: any, char: Model)
+	Actors.ensure(h)
+	local cf = spawnCF(h)
+	Character.onCharacter(h, char, cf, lookOpts(h))
+	Guard.teleported(h, cf.Position)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.Died:Connect(function()
+			pcall(Birds.onDied, h)
+		end)
+	end
+end
+
+-- tick -----------------------------------------------------------------------------------------------------------
+local warnedKeys: { [string]: boolean } = {}
+
+local function guarded(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		Ctx.stats.errors += 1
+		if not warnedKeys[name] then
+			warnedKeys[name] = true
+			warn("[Game] " .. name .. ": " .. tostring(err))
+		end
+	end
+end
+
+function Game.tick(dt: number)
+	local now = Ctx.now()
+	guarded("Actors", function()
+		Actors.sample(now)
+	end)
+	guarded("Guard", function()
+		Guard.step(dt)
+	end)
+	guarded("Birds", function()
+		Birds.step(now, dt)
+	end)
+end
+
+local function result(ok: boolean, why: string?): string
+	if not ok then
+		Ctx.stats.rejected += 1
+	end
+	return if ok then "ok" else (why or "no")
+end
+
+function Game.Start(opts: { manual: boolean?, seed: number? }?)
+	if started then
+		return
+	end
+	started = true
+	local o = opts or {}
+	Ctx.manual = o.manual == true
+	Ctx.setSeed(o.seed or os.time())
+	Character.registerGroups()
+	resolveWorld(buildWorld(not Ctx.manual))
+	Character.buildStarter()
+	Guard.home = function(h: any): Vector3
+		return spawnCF(h).Position
+	end
+	Ctx.S.redress = function(h: any)
+		if h.player then
+			Character.redress(h.player, lookOpts(h))
+		end
+	end
+	local cfg = KitConfig.build({ onJoin = onJoin, onLeave = onLeave, onCharacter = onCharacter })
+	Kit.Net.on("Dash", function(h: any, dir: Vector3): any
+		return result(Birds.dash(h, dir))
+	end)
+	if Ctx.manual then
+		Kit.Test.start(cfg)
+		Assets.folder()
+		Assets.fallbackNow()
+	else
+		Kit.Start(cfg)
+		Assets.changed.Event:Connect(function(key: string)
+			if key == "Pigeon" then
+				for _, h in Ctx.handles() do
+					Ctx.S.redress(h)
+				end
+			end
+		end)
+		Assets.Start()
+		RunService.Heartbeat:Connect(Game.tick)
+	end
+end
+
+-- test hooks (contract §11) ---------------------------------------------------------------------------------------
+local T = {}
+Game.Test = T
+
+local stam: { [number]: Flight.Stamina } = {}
+
+function T.boot(seed: number?)
+	if not started then
+		Game.Start({ manual = true, seed = seed })
+	end
+	Kit.Test.reset()
+	Actors.reset()
+	Guard.reset()
+	Birds.reset()
+	Ctx.resetStats()
+	Ctx.setSeed(seed or 3)
+	table.clear(stam)
+	Sky.reset()
+end
+
+function T.world(): Instance?
+	return Ctx.world
+end
+
+function T.setTier(h: any, kind: string, n: number)
+	Kit.Store.update(h, function(d: any)
+		for k = 2, 8 do
+			d.shop.owned[kind .. k] = if k <= n then true else nil
+		end
+	end)
+	Birds.publish(h)
+end
+
+function T.seedCargo(h: any, c: { any })
+	Birds.setCargo(h, c)
+end
+
+function T.add(name: string, opts: { pos: Vector3?, satchel: number?, wings: number?, cargo: { any }?, fledged: boolean?, id: number? }?): any
+	local o = opts or {}
+	local h = Kit.Test.addFake(name, o.id)
+	Actors.ensure(h)
+	if h.attrs.Tower == nil then
+		Birds.setup(h)
+	end
+	if o.satchel then
+		T.setTier(h, "satchel", o.satchel)
+	end
+	if o.wings then
+		T.setTier(h, "wings", o.wings)
+	end
+	if o.fledged then
+		Kit.Store.update(h, function(d: any)
+			d.game.fledged = true
+		end)
+		Birds.publish(h)
+	end
+	if o.cargo then
+		T.seedCargo(h, o.cargo)
+	end
+	if o.pos then
+		Actors.setPos(h, o.pos)
+	end
+	return h
+end
+
+function T.remove(h: any)
+	Kit.Test.removeFake(h)
+	onLeave(h)
+end
+
+function T.rejoin(id: number, name: string?): any
+	local h = Kit.Test.addFake(name or "Rejoin", id)
+	Actors.ensure(h)
+	Birds.setup(h)
+	return h
+end
+
+function T.run(seconds: number, dt: number?)
+	local step = dt or 0.1
+	local n = math.max(1, math.floor(seconds / step + 0.5))
+	for _ = 1, n do
+		Kit.Test.step(step)
+		Game.tick(step)
+	end
+end
+
+function T.now(): number
+	return Ctx.now()
+end
+
+function T.events(h: any, kind: string?): { any }
+	local out = {}
+	for _, p in Kit.Test.outbox(h, "GameEvent") do
+		if kind == nil or p[1] == kind then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+function T.clear(h: any)
+	Kit.Test.clearOutbox(h)
+end
+
+function T.place(h: any, pos: Vector3, vel: Vector3?, heading: Vector3?)
+	Actors.setPos(h, pos, vel)
+	stam[h.id] = nil -- a placed bird starts on a full stamina bar
+	local b = Actors.body(h)
+	if b and heading then
+		local nb = table.clone(b)
+		local f = Vector3.new(heading.X, 0, heading.Z)
+		nb.heading = if f.Magnitude > 1e-3 then f.Unit else b.heading
+		nb.grounded = false
+		Actors.setBody(h, nb)
+	end
+end
+
+function T.pos(h: any): Vector3?
+	return Actors.pos(h)
+end
+
+function T.stamina(h: any): Flight.Stamina
+	local s = stam[h.id]
+	if not s then
+		s = { value = Flight.staminaMax(h.attrs.Wings), puffed = false }
+		stam[h.id] = s
+	end
+	return s :: Flight.Stamina
+end
+
+function T.mods(h: any, pos: Vector3?, heading: Vector3?): Flight.Mods
+	local b = Actors.body(h)
+	return Flight.live(function(k: string): any
+		return h.attrs[k]
+	end, Ctx.now(), pos or (b and b.pos), heading or (b and b.heading), { puffed = T.stamina(h).puffed })
+end
+
+-- steps a fake's virtual body exactly like the client Pilot (mods from attrs + Sky, stamina, ground); also runs the
+-- game tick so zone / perch / sea and the Guard see the flight. opts = { dt = 1/30, tick = true }
+local function stepFake(h: any, input: Flight.Input, dt: number, first: boolean)
+	local a = Actors.ensure(h)
+	local b = a.body or Flight.body(spawnCF(h).Position)
+	local s = T.stamina(h)
+	local m = T.mods(h, b.pos, b.heading)
+	local inp = { move = input.move, flap = input.flap, flapPressed = input.flapPressed and first }
+	local climbing = (inp.flap or inp.flapPressed) and not m.noFlap
+	stam[h.id] = Flight.stamina(s, climbing, tonumber(h.attrs.Fill) or 0, tonumber(h.attrs.StaminaMax) or Flight.staminaMax(1), dt)
+	a.body = Flight.step(b, inp, m, dt, nil, Sky.groundY(b.pos.X, b.pos.Z) + Config.Flight.RootSize / 2)
+end
+
+function T.fly(h: any, input: Flight.Input, seconds: number, opts: { dt: number?, tick: boolean? }?): Flight.Body
+	local o = opts or {}
+	local dt = o.dt or 1 / 30
+	local t = 0
+	local first = true
+	while t < seconds - 1e-6 do
+		stepFake(h, input, dt, first)
+		first = false
+		t += dt
+		if o.tick ~= false then
+			Kit.Test.step(dt)
+			Game.tick(dt)
+		end
+	end
+	return Actors.body(h) :: Flight.Body
+end
+
+function T.flyUntil(h: any, input: Flight.Input, cond: (Flight.Body) -> boolean, maxSeconds: number, opts: { dt: number?, tick: boolean? }?): (number?, Flight.Body)
+	local o = opts or {}
+	local dt = o.dt or 1 / 30
+	local t = 0
+	local first = true
+	while t < maxSeconds do
+		stepFake(h, input, dt, first)
+		first = false
+		t += dt
+		if o.tick ~= false then
+			Kit.Test.step(dt)
+			Game.tick(dt)
+		end
+		local b = Actors.body(h) :: Flight.Body
+		if cond(b) then
+			return t, b
+		end
+	end
+	return nil, Actors.body(h) :: Flight.Body
+end
+
+function T.dash(h: any, dir: Vector3?): (boolean, any)
+	return Kit.Test.remote(h, "Dash", dir or Vector3.zero)
+end
+
+function T.guard(h: any, dist: number, dt: number): number
+	return Guard.feed(h, dist, dt)
+end
+
+function T.state(h: any): { [string]: any }
+	local c = Birds.cargo(h)
+	return {
+		coins = Kit.Currency.balance(h),
+		satchel = Birds.tier(h, "satchel"),
+		wings = Birds.tier(h, "wings"),
+		roost = Birds.tier(h, "roost"),
+		cargo = c,
+		tower = h.attrs.Tower,
+		load = Cargo.weight(c),
+		cap = Birds.cap(h),
+		zone = h.attrs.Zone,
+		perch = h.attrs.PerchAt,
+		fledgling = h.attrs.Fledgling == true,
+		dizzyUntil = tonumber(h.attrs.DizzyUntil) or 0,
+		dashNextAt = tonumber(h.attrs.DashNextAt) or 0,
+	}
+end
+
+function T.stats(): { [string]: number }
+	return table.clone(Ctx.stats)
+end
+
+return Game
