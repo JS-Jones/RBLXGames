@@ -1,5 +1,5 @@
 -- Mesh pipeline probe (design: games/003-vacuum-champ/design/mesh-pipeline.md). Edit the ids in the test at the bottom.
--- Run: python3 scripts/luau_test.py games/003-vacuum-champ --slot 1 scripts/mesh_probe.luau
+-- Run: python3 scripts/luau_test.py games/003-vacuum-champ --slot 3 scripts/mesh_probe.luau
 local InsertService = game:GetService("InsertService")
 local function dump(id)
 	local t0 = os.clock()

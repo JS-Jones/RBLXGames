@@ -38,7 +38,7 @@ events, invites, HUD layout and booths from game 002) and the element catalog (`
 | `games/NNN-slug/` | One game: `idea.json`, `status.json`, `game.json`, `design/`, `reviews/`, `audio/`, `store/`, `tests/`, `src/` |
 | `ideas/queue.md`, `inspiration/` | Owner ideas and sample content |
 | `feedback/`, `reports/` | Owner feedback in; cycle reports out |
-| `slots.json` | Roblox experiences that games publish into (group `917179301`). Slot 1 is the shared test slot (`--slot 1`) for kitdemo and spare tests |
+| `slots.json` | Roblox experiences that games publish into (group `917179301`). Spare tests (kitdemo) go to slot 3 with `--saved --slot 3` only, never live; never touch slot 1 |
 
 ## Tools (`scripts/`, run from the repo root)
 | Command | What it does |

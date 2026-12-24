@@ -116,5 +116,5 @@ reuses anything that already exists by name and writes the ids into the game's C
 `110_offers` (starter window, boost, Daily Deal, every can't-afford guardrail, the Buy hook),
 `120_progression` (milestones, prestige, Kit.count, Kit.boost), `130_world_systems` (stations, events, hype/FEVER,
 invites anti-alt, boards, announce), `140_kit_v2_pure` (HudLayout on 5 devices, ProgressMap, Booth, Content words).
-Run: `scripts/check.sh scripts/kitdemo && python3 scripts/publish.py scripts/kitdemo --saved --slot 1` then
-`python3 scripts/luau_test.py scripts/kitdemo --slot 1 --version N scripts/kitdemo/tests/*.luau`.
+Run: `scripts/check.sh scripts/kitdemo && python3 scripts/publish.py scripts/kitdemo --saved --slot 3` then
+`python3 scripts/luau_test.py scripts/kitdemo --slot 3 --version N scripts/kitdemo/tests/*.luau`.

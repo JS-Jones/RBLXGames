@@ -46,5 +46,5 @@
       "status": "reserved"
     }
   ],
-  "_testSlot": "Slot 1 is the shared test slot (always pass --slot 1). Game 001 is paused, never shipped; its last good build is place version 78 in the version history."
+  "_testSlot": "Spare tests use slot 3 (Rock Tycoon): --saved --slot 3 only, NEVER a live publish. Its latest Saved version may be a test build; Rock Tycoon's code is games/005-rock-tycoon (live v50). Don't touch slot 1 (owner)."
 }
