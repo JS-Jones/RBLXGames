@@ -4,6 +4,7 @@
 - The game is an ORIGINAL open-world TRADING game in the genre of Tradelands (Roblox): buy cheap, sell dear, living prices, routes and risk, careers, a persistent shared world. (2026-12-24)
 - Never copy Tradelands: not its name, world, islands, factions, UI, art or content. Same genre only. (2026-12-24)
 - Concept APPROVED (Gate A): Coo & Carry, open-world trading as a courier pigeon (not ships). Bandits and bounty hunting come in the second milestone. (2026-12-24)
+- The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
@@ -42,3 +43,8 @@ The Producer asked which concept, because the recommendations had been in the re
 (described as: open-world trading as a courier pigeon, pigeons instead of sailing ships, bandits and bounty hunting in the second milestone).
 
 What it means: Gate A is passed for Coo & Carry. The idea rating hadn't landed yet. Gates B and C stay active.
+
+### 2026-12-24, design note after Gate A (direct, in chat)
+> Be closely related to carrier pigeons that carried mail also from person to person
+
+What it means: person-to-person mail joins trading as a core pillar in M1, and the pigeon's real history (message tubes, homing) shapes the design. Trading stays ("also").

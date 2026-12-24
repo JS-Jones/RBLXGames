@@ -9,3 +9,4 @@
 - 2026-12-24 19:28Z Gate A: owner rejected Pigeon Post Panic! ('Nah, I don't like it'); new direction: Tradelands-style trading game
 - 2026-12-24 19:34Z restart try 1: Coo & Carry
 - 2026-12-24 19:36Z Gate A approved by the owner: Coo & Carry, with the studio's recommendations
+- 2026-12-24 19:36Z owner note: closely related to real carrier pigeons, mail from person to person (core)
