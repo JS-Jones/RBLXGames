@@ -13,3 +13,4 @@
 - 2026-12-24 19:36Z Coo & Carry try 1 rated 6.5; try 2 started with the mail note
 - 2026-12-24 19:38Z owner: 'You can add stealing' -> the Snatch is in M1
 - 2026-12-24 19:38Z owner: 'Use your best decision and always do to ur building' -> Gate B waived, Gate C kept
+- 2026-12-24 19:40Z pitch try 2: person-to-person mail + the Snatch; folder renamed to 006-coo-and-carry
