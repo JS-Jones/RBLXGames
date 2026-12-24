@@ -27,3 +27,4 @@
 - 2026-12-24 23:50Z owner: 'No need for my approval just build' -> Gate C waived; usage limit 20:55Z-23:20Z, agents resumed
 - 2026-12-24 23:52Z G0 kit K7/K8 (103/103 on slot 3 v52), G2 trading (50/50 on v60); G3 started with a fresh engineer
 - 2026-12-24 23:54Z style.md v2 (mesh-first detail spec, 10-point preview checklist), Theme tokens
+- 2026-12-24 23:56Z U1 done: tower, HUD, compass, altimeter (110 6/6 on v62); red removed from the load chip and price trend (decision 13)

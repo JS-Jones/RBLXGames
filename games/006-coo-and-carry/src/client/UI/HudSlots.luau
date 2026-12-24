@@ -29,7 +29,7 @@ HudSlots.slots = {
 	-- top centre
 	{ name = "Compass", anchor = "TC", w = 360, h = 56, phone = { w = 300, h = 52 } },
 	{ name = "Chips", anchor = "TC", w = 360, h = 34, phone = { w = 260, h = 28 } },
-	{ name = "Objective", anchor = "TC", w = 420, h = 32, phone = { w = 300, h = 26 } },
+	{ name = "Objective", anchor = "TC", w = 420, h = 32, phone = { w = 270, h = 26 } },
 	-- right edge (middle band between the top-right corner and the flight buttons)
 	{ name = "Altimeter", anchor = "R", w = 34, h = 300, phone = { w = 28, h = 84 } },
 	-- bottom right: stamina on top, then HOME, DASH (SNATCH overlays it), FLAP

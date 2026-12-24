@@ -28,7 +28,9 @@ local TowerMath = require(script.Parent.TowerMath)
 local TowerView = {}
 
 type Source = { tower: () -> string, anchor: () -> CFrame?, zone: (() -> string)? }
-type Crate = { good: string, model: Model, part: BasePart, cf: CFrame }
+-- a crate is whatever Models.Goods.crate builds (one part or a textured mesh with several): every part moves with
+-- the crate pivot (base centre) using its offset captured at build time
+type Crate = { good: string, model: Model, parts: { BasePart }, rel: { CFrame }, colors: { Color3 }, cf: CFrame }
 type Pop = { c: Crate, cf0: CFrame, t: number, dir: Vector3, spin: Vector3 }
 type Tower = {
 	key: string,
@@ -42,6 +44,7 @@ type Tower = {
 	parked: boolean,
 	glintAt: number,
 	glintUntil: number,
+	glinting: boolean?,
 }
 
 local Theme = Ctx.Theme
@@ -95,6 +98,7 @@ local function plainCrate(good: string): Model
 	p.Size = TT.CrateSize
 	p.Color = (Theme.Goods[good] or Theme.Goods.Crusts).Crate
 	p.Material = TT.Material
+	p.PivotOffset = CFrame.new(0, -TT.CrateSize.Y / 2, 0) -- pivot = base centre, like Models.Goods.crate
 	p.Parent = m
 	m.PrimaryPart = p
 	return m
@@ -115,12 +119,15 @@ local function take(good: string): Crate
 	else
 		m = plainCrate(good)
 	end
-	local part = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
-	if not part then
+	if not m:FindFirstChildWhichIsA("BasePart", true) then
 		m:Destroy()
 		m = plainCrate(good)
-		part = m.PrimaryPart
 	end
+	if not m.PrimaryPart then
+		m.PrimaryPart = m:FindFirstChildWhichIsA("BasePart", true) :: BasePart
+	end
+	m:PivotTo(CFrame.identity)
+	local parts, rel, colors = {}, {}, {}
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -129,20 +136,40 @@ local function take(good: string): Crate
 			d.CanTouch = false
 			d.CastShadow = true
 			d.Massless = true
+			table.insert(parts, d)
+			table.insert(rel, d.CFrame)
+			table.insert(colors, d.Color)
 		end
 	end
-	local p = part :: BasePart
-	p.CFrame = PARK
+	m:PivotTo(PARK)
 	m.Parent = getFolder()
 	live += 1
-	return { good = good, model = m, part = p, cf = PARK }
+	return { good = good, model = m, parts = parts, rel = rel, colors = colors, cf = PARK }
+end
+
+local function moveNow(c: Crate, cf: CFrame)
+	for i, p in c.parts do
+		p.CFrame = cf * c.rel[i]
+	end
+	c.cf = cf
+end
+
+local function tint(c: Crate, white: number?)
+	for i, p in c.parts do
+		p.Color = if white then Color3.new(1, 1, 1):Lerp(c.colors[i], white) else c.colors[i]
+	end
+end
+
+local function fade(c: Crate, t: number)
+	for _, p in c.parts do
+		p.LocalTransparencyModifier = t
+	end
 end
 
 local function release(c: Crate)
-	c.part.CFrame = PARK
-	c.part.LocalTransparencyModifier = 0
-	c.part.Color = (Theme.Goods[c.good] or Theme.Goods.Crusts).Crate
-	c.cf = PARK
+	moveNow(c, PARK)
+	fade(c, 0)
+	tint(c, nil)
 	local list = pool[c.good]
 	if not list then
 		list = {}
@@ -158,8 +185,7 @@ local function park(t: Tower)
 	end
 	t.parked = true
 	for _, c in t.crates do
-		c.part.CFrame = PARK
-		c.cf = PARK
+		moveNow(c, PARK)
 	end
 end
 
@@ -324,7 +350,7 @@ end
 function TowerView.top(key: string): CFrame?
 	local t = towers[key]
 	local c = t and t.crates[#t.crates]
-	return if c and c.cf ~= PARK then c.cf else nil
+	return if c and c.cf ~= PARK then c.cf * CFrame.new(0, TT.CrateSize.Y / 2, 0) else nil
 end
 
 function TowerView.count(): number
@@ -334,6 +360,15 @@ end
 local myKey = ""
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
+local half = CFrame.new(0, -TT.CrateSize.Y / 2, 0) -- TowerMath gives crate centres; the pivot is the base centre
+
+local function queue(c: Crate, cf: CFrame)
+	c.cf = cf
+	for i, p in c.parts do
+		table.insert(parts, p)
+		table.insert(cfs, cf * c.rel[i])
+	end
+end
 
 local function frame(dt: number)
 	local cam = workspace.CurrentCamera
@@ -403,10 +438,7 @@ local function frame(dt: number)
 			t.parked = false
 			for k = 1, n do
 				local c = t.crates[k]
-				local cf = a * offs[k]
-				c.cf = cf
-				table.insert(parts, c.part)
-				table.insert(cfs, cf)
+				queue(c, a * offs[k] * half)
 			end
 			-- the top crate (the one you'd lose) glints white every TopGlint.Every s in the high sky
 			local G = TT.TopGlint
@@ -417,12 +449,12 @@ local function frame(dt: number)
 					t.glintAt = now
 					t.glintUntil = now + GLINT_TIME
 				end
-				local base = (Theme.Goods[top.good] or Theme.Goods.Crusts).Crate
 				if now < t.glintUntil then
-					local k = 1 - (t.glintUntil - now) / GLINT_TIME
-					top.part.Color = G.Color:Lerp(base, k)
-				elseif top.part.Color ~= base then
-					top.part.Color = base
+					tint(top, 1 - (t.glintUntil - now) / GLINT_TIME)
+					t.glinting = true
+				elseif t.glinting then
+					tint(top, nil)
+					t.glinting = false
 				end
 			end
 		end)
@@ -443,11 +475,8 @@ local function frame(dt: number)
 			local up = popUp * math.sin(math.min(1, k * 1.6) * math.pi * 0.5) - math.max(0, k - 0.6) * 6
 			local pos = p.cf0.Position + Vector3.new(0, up, 0) + p.dir * (k * 7)
 			local rot = p.cf0.Rotation * CFrame.Angles(p.spin.X * p.t, p.spin.Y * p.t, p.spin.Z * p.t)
-			local cf = CFrame.new(pos) * rot
-			p.c.cf = cf
-			p.c.part.LocalTransparencyModifier = math.clamp((k - 0.55) / 0.45, 0, 1)
-			table.insert(parts, p.c.part)
-			table.insert(cfs, cf)
+			fade(p.c, math.clamp((k - 0.55) / 0.45, 0, 1))
+			queue(p.c, CFrame.new(pos) * rot)
 		end
 	end
 	if #parts > 0 then
