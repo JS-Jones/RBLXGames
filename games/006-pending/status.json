@@ -5,7 +5,9 @@
   "updated": "2026-12-24T19:38Z",
   "slot": 5,
   "lastGoodVersion": 0,
-  "waivers": [],
+  "waivers": [
+    "B"
+  ],
   "now": "Gate A approved: Coo & Carry. Idea rating try 1 = 6.5. Pitch try 2 in progress (person-to-person mail as core + rating fixes)",
-  "next": "rating in -> creative-director folds in the mail note + rating fixes, re-rate, rename to 006-coo-and-carry, plan.md, Phase 2, Phase 3, Gate B"
+  "next": "pitch try 2 in -> rate, rename to 006-coo-and-carry, plan.md, Phase 2, Phase 3, then build M1 (Gate B waived) -> Gate C playtest"
 }

@@ -9,7 +9,7 @@
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
-- Gates A, B and C are active. (2026-12-24)
+- The studio makes its own best decisions on design and building, always. Gate B is waived; send a short summary and keep going. Gate C (the owner plays the core build) stays. Robux products still need the owner's explicit go-ahead. (2026-12-24)
 - The game uses slot 5. Never touch slot 1; spare tests go to slot 3 as Saved uploads only, never live. (2026-12-24)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
@@ -54,3 +54,9 @@ What it means: person-to-person mail joins trading as a core pillar in M1, and t
 > You can add stealing
 
 What it means: answers the Producer's note that the rater wanted light player-to-player stealing in the first playable build. The Snatch is in M1.
+
+### 2026-12-24, decisions (direct, in chat)
+> Use your best decision and always do to ur building
+
+What it means: the studio decides design and build questions itself. The Producer reads this as waiving Gate B (approval before building), and told the owner so.
+Gate C stays, because it's the owner's chance to play. Creating Robux products isn't covered by this.
