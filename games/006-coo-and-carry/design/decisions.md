@@ -39,3 +39,5 @@
 25. **Ground:** rolling, textured ground tiles as Persistent meshes (fields, paths, river banks painted in), matching Layout.groundY, with simple invisible collision below. No flat slabs.
 26. **Crumbsby first.** One finished town plus its surrounding countryside is the quality sample. The owner sees it before the other four towns are built.
 27. **No waiting (owner: "No need for my approval just build").** This replaces the last sentence of 26: Crumbsby is still built first as the quality sample, but the Producer checks it and the other towns follow at once.
+28. **Starting coins: 30** (Config.Start.Coins), once per new profile, as in the pitch. The GDD section 6 Satchel VI chute figure is 429 in M1, because personal price impact is 4B.
+29. **The kit Store session lock** is built before 4B ships (advice.md point 9).
