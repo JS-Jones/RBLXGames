@@ -6,17 +6,17 @@
 - [x] One-tap FILL; selling is automatic on the Post Chute (gdd 5).
 - [x] Several routes: each good has an adjacent buyer and a far buyer paying x1.35 (gdd 5, route table gdd 3).
 - [x] Solved route broken by Market Flash (90-120 s) and the Big Order (8 min) (gdd 5, 12).
-- [x] Visible risk: low sky safe/slow (75 % of high-sky earnings) vs high sky x1.54 with hawks and snatchers; the Cloud Line is shown 4 ways (gdd 3, 9).
+- [x] Visible risk: low sky safe/slow (76 % of high-sky earnings) vs high sky x1.60 with hawks and snatchers; the Cloud Line is shown 4 ways (gdd 3, 9).
 - [x] Each Satchel tier raises coins/min, proven in the worked table and economy.py (gdd 6).
-- [x] Second career: person-to-person mail with parcels, tips and arcs; letters-first earns 89 % of a trader (gdd 6-7).
-- [x] Impact cap 30 units per player per 60 s, personal impact sticks 60 s; parcels count toward it (gdd 5, 7.2).
+- [x] Second career: person-to-person mail with parcels, tips and arcs; letters-first earns 90 % of a trader (gdd 6-7).
+- [x] Impact cap 30 units per player per 60 s, parcels count toward it; [4B] personal impact sticks 60 s (gdd 5, 7.2).
 
 ## Trading: feedback and readability
 - [x] Gold best-buyer ring with "+profit", red letter diamond, ON THE WAY + chip (gdd 5, 7.1).
 - [x] Crate-by-crate "+11" pops and ka-ching down the chute (gdd 5).
 - [x] The wobbling crate tower is visible to all; the top crate glints in the high sky (style.md).
 - [x] Flash and Big Order announced with timers; the Big Order has a gold beacon and tally (gdd 5, 12).
-- [x] Readable cues: pile/bubble sizes, the hawk ring telegraph, the snatch glint, the shifty eye (gdd 9, 10).
+- [x] Readable cues: pile/bubble sizes, the hawk ring telegraph (hawks appear behind and above, off screen, then warn), the snatch glint, the shifty eye (gdd 9, 10).
 
 ## Trading: difficulty and fail states
 - [x] Cargo can be lost (hawks, Snatch, sea); coins, upgrades and roost never (gdd 9, 10, 16).
@@ -26,8 +26,8 @@
 
 ## Trading: multiplayer
 - [x] Shared piles and bubbles for everyone (gdd 5).
-- [x] Snatch counterplay: the target's DASH makes the snatcher Dizzy and pops its crate; the snatcher must carry 3+ (gdd 10).
-- [x] Anti-farming: 5-min pair cooldown, victim-wide Ruffled 45 s, NPC loot sells at 70 %, Second Copy pays no postage, no snatch board (gdd 7.3, 10).
+- [x] Snatch counterplay: the target's DASH (even on cooldown) makes the snatcher Dizzy and pops its crate; the snatcher must carry 3+ (gdd 10).
+- [x] Anti-farming: 5-min pair cooldown, victim-wide Ruffled 45 s, NPC loot sells at 70 %, no snatch board; [4B] Second Copy pays no postage (gdd 7.3, 10).
 - [x] Big Order need scales 18-60 for 1-8 players; NPCs deliver too (gdd 12).
 - [x] Solo: 3 NPC Postbirds trade from real piles and get hit by hawks (gdd 11).
 - [x] Cargo, tiers and arcs saved; mobile FLAP / DASH / HOME / FILL / TAKE buttons (gdd 4, 17).

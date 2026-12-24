@@ -57,7 +57,7 @@ Content.Hints = {
 	HighSky = "HIGH SKY: FASTER, BUT HAWKS!",
 	LowSky = "LOW SKY: SLOWER, BUT SAFE",
 	Ribbon = "RIDE THE BLUE WIND RIBBONS!",
-	Thermal = "SUNFLOWERS = FREE LIFT!",
+	Thermal = "SUNFLOWERS = FREE LIFT!", -- (4B)
 	Stamina = "CLIMBING USES STAMINA",
 	Upgrade = "BUY UPGRADES AT ANY POST OFFICE",
 	Fledged = "High sky open! Guard your tower!",
@@ -772,7 +772,7 @@ Content.Tooltips = {
 	Ruffled = "You were just snatched: nobody can snatch you for 45 s.",
 	Safe = "Inside the bunting poles: no hawks, no snatching.",
 	HighSky = "Above the clouds: wind ribbons are fast, but hawks and snatchers hunt here.",
-	Stamina = "Climbing uses stamina. Glide or ride a sunflower thermal to refill.",
+	Stamina = "Climbing uses stamina. Stop flapping to glide and refill.",
 	Home = "Fly home to your roost. Only with an empty bag and tube.",
 	OnTheWay = "Your letter and the best buyer are the same way. Do both!",
 }

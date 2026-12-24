@@ -80,8 +80,8 @@ def sell_mult(level, mx):
 BASE_SPEED = 55          # studs/s, empty, Wings I (004 was 42 in a 600-stud arena)
 FILL_SLOW = 0.35         # full satchel = x0.65
 RIBBON_MULT = 2.0        # tailwind ribbon lane speed (decision 12: the high sky must clearly beat the low)
-RIBBON_COVER = 0.7       # ribbons cover the middle 70 % of each route
-THERMAL_SAVE = 1.0       # s: thermals by every town give the climb for free
+RIBBON_COVER = 0.75      # ribbons cover the middle 75 % of each route
+THERMAL_SAVE = 0.0       # s: thermals are 4B (decision 19); M1 climbs on stamina only
 HIGH_FACTOR = 1 / ((1 - RIBBON_COVER) + RIBBON_COVER / RIBBON_MULT)
 HIGH_OVERHEAD = 2.5      # s: climb above the Cloud Line and dive back
 LOW_FACTOR = 0.97        # washing lines + smoke puffs
