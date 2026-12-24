@@ -5,6 +5,7 @@
 - Never copy Tradelands: not its name, world, islands, factions, UI, art or content. Same genre only. (2026-12-24)
 - Concept APPROVED (Gate A): Coo & Carry, open-world trading as a courier pigeon (not ships). Bandits and bounty hunting come in the second milestone. (2026-12-24)
 - The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
+- Stealing between players is allowed, and goes into M1 in a light form (the Snatch). Bandit careers and bounty hunting stay in the second milestone. (2026-12-24)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
@@ -48,3 +49,8 @@ What it means: Gate A is passed for Coo & Carry. The idea rating hadn't landed y
 > Be closely related to carrier pigeons that carried mail also from person to person
 
 What it means: person-to-person mail joins trading as a core pillar in M1, and the pigeon's real history (message tubes, homing) shapes the design. Trading stays ("also").
+
+### 2026-12-24, stealing (direct, in chat)
+> You can add stealing
+
+What it means: answers the Producer's note that the rater wanted light player-to-player stealing in the first playable build. The Snatch is in M1.
