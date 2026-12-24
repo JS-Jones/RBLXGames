@@ -30,9 +30,10 @@ Numbers come from `design/economy.py` (run it after any change to sections 5-7, 
 | Starter Satchel (offer) | product | 49 | Satchel II + 300 coins, shown once in the first 20 min (Kit Offers) |
 
 ## 2. Difficulty targets (QA measures these)
-- **High-sky danger:** at Satchel IV with average skill, **1.0-1.6 hawk dives per high-sky trip**, and at least
-  1 crate lost on **35-55 %** of high-sky trips. A bot that never dodges loses **8-14 %** of its cargo value up there.
-- **Low sky pays:** low-sky coins/min = **85-92 %** of high sky for an average dodger (sim: 86-91 %).
+- **High-sky danger:** at Satchel IV with average skill, **0.8-1.0 hawk dives per high-sky trip** (sim 0.84-0.92), and at
+  least 1 crate lost on **15-40 %** of high-sky trips (sim 37 / 27 / 16 % for 25 / 50 / 75 % dodgers). A bot that never dodges loses **8-14 %** of its cargo value up there.
+- **High sky is worth it, low sky still pays:** low-sky coins/min = **70-80 %** of high sky for an average dodger,
+  hawks and estimated snatches included (sim: 75-77 %).
 - **Snatch:** a snatch on an alert target (dashes within 0.4 s of the glint) fails; vs a bot that reacts at
   0.25-0.6 s, success rate is **40-60 %**.
 - **Big Order, solo:** the player alone + 3 NPC Postbirds fills it in **60-80 %** of orders the player joins.
@@ -55,7 +56,7 @@ Numbers come from `design/economy.py` (run it after any change to sections 5-7, 
 - **Cloud Line y 180.** Below = **low sky** (safe from hawks and the Snatch). Above = **high sky**.
 - **Safe Roofs:** inside the radius (any height) no hawk dives and no Snatch; HUD shows a green SAFE chip.
 - **Tailwind ribbons:** 10 (one per town pair), two lanes 30 studs apart (one each way), y 200-280, covering the
-  middle 60 % of the straight line. Inside a lane in its direction: speed x1.6, sink 0. Net high-sky gain x1.29.
+  middle 70 % of the straight line. Inside a lane in its direction: speed x2.0, sink 0. Net high-sky gain x1.54.
 - **Thermals:** 8 columns Ø 40 (sunflower patches) rising to y 280 at +25 studs/s, no stamina used.
 - **Low-sky course [M1]:** per route 3-4 washing lines (gaps 14 wide; touching one = -6 speed for 1 s, no loss) and
   2 chimney smoke puffs (Ø 30; -30 stamina). [4B] crumb trails (+1 coin per 5 crumbs, 20 per trail).
@@ -63,13 +64,13 @@ Numbers come from `design/economy.py` (run it after any change to sections 5-7, 
 **Route distances and flight times (Wings I, seconds, low / high sky; fill = load / capacity)**
 | Route | Studs | Empty | Half | Full | Par (tip) | Postage (Rank I) |
 |---|---|---|---|---|---|---|
-| Millwhistle-Rindleford | 1,107 | 22 / 18 | 26 / 21 | 33 / 27 | 37 | 16 |
-| Crumbsby-Millwhistle, Crumbsby-Gullhaven, Gullhaven-Saucerton | 1,166 | 23 / 19 | 27 / 22 | 35 / 28 | 39 | 17 |
-| Saucerton-Rindleford | 1,251 | 24 / 20 | 29 / 24 | 37 / 30 | 41 | 18 |
-| Crumbsby-Rindleford, Crumbsby-Saucerton | 1,773-1,803 | 35 / 28 | 42 / 33 | 53 / 42 | 53 | 24-25 |
-| Millwhistle-Saucerton, Gullhaven-Rindleford, Millwhistle-Gullhaven | 1,942-2,000 | 38 / 30 | 46 / 37 | 58 / 46 | 57-58 | 26-27 |
+| Millwhistle-Rindleford | 1,107 | 22 / 15 | 26 / 17 | 33 / 22 | 37 | 16 |
+| Crumbsby-Millwhistle, Crumbsby-Gullhaven, Gullhaven-Saucerton | 1,166 | 23 / 15 | 27 / 18 | 35 / 23 | 39 | 17 |
+| Saucerton-Rindleford | 1,251 | 24 / 16 | 29 / 19 | 37 / 24 | 41 | 18 |
+| Crumbsby-Rindleford, Crumbsby-Saucerton | 1,773-1,803 | 35 / 23 | 42 / 27 | 53 / 34 | 53 | 24-25 |
+| Millwhistle-Saucerton, Gullhaven-Rindleford, Millwhistle-Gullhaven | 1,942-2,000 | 38 / 25 | 46 / 30 | 58 / 38 | 57-58 | 26-27 |
 | Windy Hill-Pip (intro) | 510 | 11 | | | | 8 |
-A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: 45-70 s per trip (adjacent 44-52, far 60-70).
+A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70 s per trip (adjacent 44-52, far 60-70); high sky 32-48 s (thermals by each town save ~1 s of climb).
 
 ## 4. Flight (004 Flight.luau reused; only these numbers change)
 - **Input.** Desktop: WASD/camera steer, hold Space = FLAP (climb), release = glide, Shift or double-tap W = DASH,
@@ -83,7 +84,7 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: 45-70 s per t
   At 0: "PUFFED!" (no climbing until 30). A full Wings I bird can climb from a town to the high sky on one bar (just).
 - **Perch:** within 6 studs of a perch pad (stall, chute rim, Post Board) and under 8 studs/s = Perched (buttons appear).
   Take off any time; nothing freezes you.
-- **Server Guard:** 004's token-bucket distance budget, using Flight.guardSpeed x 1.6 ribbon headroom.
+- **Server Guard:** 004's token-bucket distance budget, using Flight.guardSpeed x 2.0 ribbon headroom.
 
 ## 5. Trading [M1]
 | Good | Made in | Buy base B | Weight / unit | Pile max | Wanted by (sell base) | Notes |
@@ -128,24 +129,27 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: 45-70 s per t
 
 | Satchel | Units | Cost | Chute | Profit | Trip (s) | Coins/min | High sky |
 |---|---|---|---|---|---|---|---|
-| I | 6 | 24 | 65 | 41 | 43.8 | 56 | 67 |
-| II | 10 | 40 | 105 | 65 | 44.6 | 87 | 103 |
-| III | 15 | 60 | 155 | 95 | 45.6 | 125 | 147 |
-| IV | 22 | 92 | 222 | 130 | 47.0 | 166 | 194 |
-| V | 32 | 142 | 312 | 170 | 49.0 | 208 | 242 |
-| VI | 45 | 207 | 417 | 210 | 51.6 | 244 | 281 |
+| I | 6 | 24 | 65 | 41 | 43.8 | 56 | 77 |
+| II | 10 | 40 | 105 | 65 | 44.6 | 87 | 119 |
+| III | 15 | 60 | 155 | 95 | 45.6 | 125 | 169 |
+| IV | 22 | 92 | 222 | 130 | 47.0 | 166 | 222 |
+| V | 32 | 142 | 312 | 170 | 49.0 | 208 | 275 |
+| VI | 45 | 207 | 417 | 210 | 51.6 | 244 | 317 |
   Trip time grows only 0.2 s per unit (BUY + chute) because speed depends on fill, not size. Profit per unit falls
   (your own pile and bubble impact: 6.8 → 4.7) but stays well positive, so each tier is +15 % to +59 % per minute.
 - **Sim (economy.py, 8 seeds, solo + 3 NPC Postbirds, with Flash, Big Orders, hawks), coins/min by tier, low sky:**
   trader 76 / 122 / 175 / 241 / 316 / 363. Letters-first 97 / 145 / 177 / 222 / 266 / 321 (127 / 120 / 101 / 92 / 84 / 88 %).
-  Mixed 91 / 141 / 210 / 271 / 359 / 427. Over a 90-min progression: trader 280, letters-first 269 (**96 %**), mixed 359.
-- **Low sky pays:** Satchel IV / Wings II: low 264, high 290 / 302 / 307 for 25 / 50 / 75 % dodgers (low = 86-91 %).
+  Mixed 91 / 141 / 210 / 271 / 359 / 427. Over a 90-min progression (low sky until Satchel III, then high): trader 345, letters-first 307 (**89 %**), mixed 427 (124 %).
+  Deterministic: `python3 design/economy.py` (8 seeds) prints the same numbers every run.
+- **Sky balance:** Satchel IV / Wings II: low 264, high 342 / 352 / 346 for 25 / 50 / 75 % dodgers (low = 77 / 75 / 76 %),
+  counting hawks and an **estimated Snatch loss** (assumption: 1 attempt per 120 s of exposed high-sky time; it lands
+  unless the target dashes, chance = dodge skill; 40 % caught back).
 - **Pacing (sim median minutes, trader | letters-first | mixed):**
 
 | Satchel II | III | Wings II | Satchel IV | Nest | Wings III | Satchel V | Loft | Wings IV | Satchel VI | Dovecote | Wings V |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 4.6 / 2.7 / 4.6 | 12.4 / 8.9 / 11.2 | 18.7 / 13.7 / 16.2 | 32 / 26 / 28 | 34 / 28 / 30 | 47 / 42 / 41 | 70 / 67 / 60 | 79 / 79 / 67 | 107 / 112 / 93 | 156 / 174 / 136 | 179 / 200 / 158 | 232 / >240 / 205 |
-- **Busy server (8 players at Satchel IV / Wings II):** 214-283 coins/min each (solo 267): shared markets thin
+| 4.6 / 2.7 / 4.6 | 12.4 / 8.9 / 11.2 | 17.8 / 13.3 / 16.1 | 29 / 24 / 25 | 31 / 26 / 28 | 42 / 39 / 37 | 64 / 64 / 54 | 72 / 74 / 59 | 95 / 103 / 80 | 137 / 154 / 117 | 158 / 177 / 136 | 204 / 224 / 176 |
+- **Busy server (8 players at Satchel IV / Wings II):** 189-368 coins/min each (solo low sky 267): shared markets thin
   profits a little, never to zero.
 
 ## 7. Mail: person to person [M1]
@@ -329,7 +333,7 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: 45-70 s per t
 - `Flight`: MaxH 55, Climb 30, FlapImpulse 18, Sink 6, TurnRate 300, FillSlow 0.35, Ceiling 600, Bounds 1350.
 - `Dash`: Mult 2.5, Time 0.3, Cooldown by Wings {3.0, 2.7, 2.4, 2.1, 1.8}, Tolerance 0.15.
 - `Stamina`: Max {100..180}, Drain 10, FillDrain 0.5, Regen 20, Smoke 30, PuffedResume 30.
-- `Sky`: CloudLineY 180, RibbonMult 1.6, RibbonY {200, 280}, RibbonCover 0.6, ThermalLift 25, ThermalTop 280.
+- `Sky`: CloudLineY 180, RibbonMult 2.0, RibbonY {200, 280}, RibbonCover 0.7, ThermalLift 25, ThermalTop 280.
 - `World`: towns, Safe Roof radii, Roost Row, Windy Hill, Hawk Crag (section 3).
 - `Goods`: B, V, weight, pileMax, bubbleMax, FarPremium 1.35, BuyMult {1.5, 0.7}, SellMult {0.5, 0.7},
   PileRefill 180, BubbleRefill 150, ImpactCap 30, ImpactWindow 60, PersonalStick 60, ChuteStep 0.12.

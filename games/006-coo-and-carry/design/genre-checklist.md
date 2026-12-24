@@ -6,9 +6,9 @@
 - [x] One-tap FILL; selling is automatic on the Post Chute (gdd 5).
 - [x] Several routes: each good has an adjacent buyer and a far buyer paying x1.35 (gdd 5, route table gdd 3).
 - [x] Solved route broken by Market Flash (90-120 s) and the Big Order (8 min) (gdd 5, 12).
-- [x] Visible risk: low sky safe/slow vs high sky fast with hawks and snatchers; the Cloud Line is shown 4 ways (gdd 3, 9).
+- [x] Visible risk: low sky safe/slow (75 % of high-sky earnings) vs high sky x1.54 with hawks and snatchers; the Cloud Line is shown 4 ways (gdd 3, 9).
 - [x] Each Satchel tier raises coins/min, proven in the worked table and economy.py (gdd 6).
-- [x] Second career: person-to-person mail with parcels, tips and arcs; letters-first earns 96 % of a trader (gdd 6-7).
+- [x] Second career: person-to-person mail with parcels, tips and arcs; letters-first earns 89 % of a trader (gdd 6-7).
 - [x] Impact cap 30 units per player per 60 s, personal impact sticks 60 s; parcels count toward it (gdd 5, 7.2).
 
 ## Trading: feedback and readability

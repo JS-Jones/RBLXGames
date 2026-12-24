@@ -79,7 +79,10 @@ def sell_mult(level, mx):
 # ---------------------------------------------------------------- flight (gdd section 4)
 BASE_SPEED = 55          # studs/s, empty, Wings I (004 was 42 in a 600-stud arena)
 FILL_SLOW = 0.35         # full satchel = x0.65
-HIGH_FACTOR = 1.29       # ribbons cover the middle 60 % of each route at x1.6 -> 1 / (0.4 + 0.6/1.6)
+RIBBON_MULT = 2.0        # tailwind ribbon lane speed (decision 12: the high sky must clearly beat the low)
+RIBBON_COVER = 0.7       # ribbons cover the middle 70 % of each route
+THERMAL_SAVE = 1.0       # s: thermals by every town give the climb for free
+HIGH_FACTOR = 1 / ((1 - RIBBON_COVER) + RIBBON_COVER / RIBBON_MULT)
 HIGH_OVERHEAD = 2.5      # s: climb above the Cloud Line and dive back
 LOW_FACTOR = 0.97        # washing lines + smoke puffs
 LOW_OVERHEAD = 1.0
@@ -101,6 +104,7 @@ LOFT_LETTER_MULT = 1.15
 # ---------------------------------------------------------------- hawks (gdd section 9)
 HAWK_GAP = 40.0          # s of high-sky time between dives on an empty bird
 HAWK_LOAD = 30.0         # +100 % dive rate per 30 weight carried
+SNATCH_GAP = 120.0       # ASSUMPTION (multiplayer): one snatch attempt per 120 s of exposed high-sky time
 CATCH_BACK = 0.4         # chance the victim re-catches a knocked crate
 FLEDGE_SAFE_S = 180      # no dives on a new player in their first 3 min
 
@@ -240,6 +244,8 @@ class Bot:
     def __init__(self, pid, kind, rng, sky="low", skill=0.5, sat=0, wings=0, upgrades=True, npc=False):
         self.pid, self.kind, self.rng, self.sky, self.skill = pid, kind, rng, sky, skill
         self.auto = sky == "auto"
+        self.pvp = False
+        self.stats = {"trips": 0, "dives": 0, "losstrips": 0, "snatched": 0}
         self.sat, self.wings, self.roost = sat, wings, 0
         self.coins, self.earned = 0.0, 0.0
         self.t = 0.0
@@ -281,7 +287,7 @@ class Bot:
         sky = sky or self.sky
         v = BASE_SPEED * self.wmult() * (1 - FILL_SLOW * fill)
         if sky == "high":
-            return d / (v * HIGH_FACTOR) + HIGH_OVERHEAD
+            return d / (v * HIGH_FACTOR) + HIGH_OVERHEAD - THERMAL_SAVE
         return d / (v * LOW_FACTOR) + LOW_OVERHEAD
 
     def hawk_loss(self, flight_t, crates, w):
@@ -290,6 +296,13 @@ class Bot:
         exp = flight_t * HIGH_SHARE * (1 + crates * w / HAWK_LOAD) / HAWK_GAP
         lost = 0
         n = poisson(self.rng, exp)
+        self.stats["trips"] += 1
+        self.stats["dives"] += n
+        if self.pvp:  # ASSUMPTION: 1 snatch attempt per 120 s of exposed high-sky time; it lands unless the target
+            for _ in range(poisson(self.rng, flight_t * HIGH_SHARE / SNATCH_GAP)):  # dashes (chance = dodge skill)
+                if self.rng.random() >= self.skill and self.rng.random() >= CATCH_BACK:
+                    lost += min(crates - lost, max(1, 3 // w))
+                    self.stats["snatched"] += 1
         for _ in range(n):
             if self.rng.random() < self.skill:
                 self.add(5, "trade")  # DODGE! +5
@@ -302,6 +315,8 @@ class Bot:
                     lost += units
             if lost >= crates:
                 break
+        if lost:
+            self.stats["losstrips"] += 1
         return lost
 
     def make_letter(self, board_town, rec, parcel, arc):
@@ -594,14 +609,18 @@ def epm(bot, t0, t1, seed, **kw):
     return bot
 
 
-def fixed_rate(kind, sat, wings, sky, skill, seed, minutes=20, npc=3):
+def fixed_rate(kind, sat, wings, sky, skill, seed, minutes=20, npc=3, pvp=False, stats=None):
     b = Bot(1, kind, None, sky=sky, skill=skill, sat=sat, wings=wings, upgrades=False)
+    b.pvp = pvp
     b.t, b.earned, b.coins = 0.0, 0.0, 0.0
     b.tube = []
     b.arc_left = 0
     b.t = FLEDGE_SAFE_S + 1  # hawks active
     start_e = 0.0
     run([b], minutes + 3, seed, npc)
+    if stats is not None:
+        for k, v in b.stats.items():
+            stats[k] = stats.get(k, 0) + v
     return (b.earned - start_e) / (b.t / 60 - 3)
 
 
@@ -611,7 +630,7 @@ def med(xs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seeds", type=int, default=12)
+    ap.add_argument("--seeds", type=int, default=8)  # deterministic: same seeds, same output
     a = ap.parse_args()
     S = range(1, a.seeds + 1)
 
@@ -632,11 +651,16 @@ def main():
         mx = med([fixed_rate("mixed", s, 0, "low", 0.5, x) for x in S])
         print(f"   Satchel {'I II III IV V VI'.split()[s]:>3}: trader {tr:4.0f}  letters {le:4.0f} ({le / tr * 100:3.0f} %)  mixed {mx:4.0f} ({mx / tr * 100:3.0f} %)")
 
-    print("\nB. Low sky vs high sky (trader, Satchel IV, Wings II), by dodge skill")
+    print(f"\nB. Low sky vs high sky (trader, Satchel IV, Wings II), by dodge skill; high sky x{HIGH_FACTOR:.2f},"
+          f" hawks + estimated snatches (1 try / {SNATCH_GAP:.0f} s exposed, lands unless dodged)")
     for skill, name in ((0.25, "new"), (0.5, "average"), (0.75, "skilled")):
+        st = {}
         low = med([fixed_rate("trader", 3, 1, "low", skill, x) for x in S])
-        high = med([fixed_rate("trader", 3, 1, "high", skill, x) for x in S])
-        print(f"   {name:>8} dodger ({int(skill * 100)} %): low {low:5.0f}  high {high:5.0f}  low/high = {low / high * 100:4.0f} %")
+        high = med([fixed_rate("trader", 3, 1, "high", skill, x, pvp=True, stats=st) for x in S])
+        hs = med([fixed_rate("trader", 3, 1, "high", skill, x) for x in S])
+        print(f"   {name:>8} dodger ({int(skill * 100)} %): low {low:5.0f}  high {high:5.0f} (solo, no snatch {hs:4.0f})"
+              f"  low/high = {low / high * 100:4.0f} %   dives/trip {st['dives'] / st['trips']:.2f}"
+              f"  trips losing a crate {st['losstrips'] / st['trips'] * 100:3.0f} %")
 
     print("\nC. Full progression, 90 min solo, average dodge, mixed sky (low until Satchel III, then high)")
     res = {}
