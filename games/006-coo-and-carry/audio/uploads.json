@@ -1,0 +1,386 @@
+{
+ "FlapLight": {
+  "file": "flap_light.ogg",
+  "sha1": "6fc1e2d74b446654add0b882cb4c8cec9bb0160c",
+  "assetId": 90645193476568,
+  "moderation": "Approved"
+ },
+ "FlapHeavy": {
+  "file": "flap_heavy.ogg",
+  "sha1": "e66fefa48bd1d745476f6d1b718eb86c9c1a146e",
+  "assetId": 123669116865293,
+  "moderation": "Approved"
+ },
+ "Wind": {
+  "file": "loop_wind.ogg",
+  "sha1": "650132e9d639896452e7f97bd13b99dde8fca189",
+  "assetId": 118793692095295,
+  "moderation": "Approved"
+ },
+ "Ribbon": {
+  "file": "loop_ribbon.ogg",
+  "sha1": "86d0aa562d70c2b42c52841e15d11beab2b9ac9d",
+  "assetId": 117577188031271,
+  "moderation": "Approved"
+ },
+ "RibbonEnter": {
+  "file": "ribbon_enter.ogg",
+  "sha1": "dbafe26b8d5472b6dc5641345aabda5e318af72e",
+  "assetId": 93113021852786,
+  "moderation": "Approved"
+ },
+ "Dash": {
+  "file": "dash.ogg",
+  "sha1": "eb00cfd64f1268ec5769329ac39ca998ff6fb384",
+  "assetId": 94347866421531,
+  "moderation": "Approved"
+ },
+ "SellCrate": {
+  "file": "sell_crate.ogg",
+  "sha1": "347abd8226904290599461391cc6fad2f92c80bc",
+  "assetId": 123163661055638,
+  "moderation": "Approved"
+ },
+ "SellStamp": {
+  "file": "sell_stamp.ogg",
+  "sha1": "7a5af7b349a638630e6ccceeb03d35f526640cef",
+  "assetId": 92204818525694,
+  "moderation": "Approved"
+ },
+ "TubeClick": {
+  "file": "tube_click.ogg",
+  "sha1": "263ad7097f7ee0e6b23c4137c187844b3d01cd96",
+  "assetId": 92021267412586,
+  "moderation": "Approved"
+ },
+ "Paper": {
+  "file": "paper.ogg",
+  "sha1": "3ce5c1f2b8f172db192d63dac1e2cb87ef81eafb",
+  "assetId": 136575438582397,
+  "moderation": "Approved"
+ },
+ "Shutters": {
+  "file": "shutters.ogg",
+  "sha1": "1ba09985300090ca01bb132d0e183cb868a4e8e1",
+  "assetId": 108641591514073,
+  "moderation": "Approved"
+ },
+ "Delivered": {
+  "file": "delivered.ogg",
+  "sha1": "1119cbe1c22d2fd7808f41daa41eab0642d35275",
+  "assetId": 91863164697399,
+  "moderation": "Approved"
+ },
+ "Voice_deadpan": {
+  "file": "voice_deadpan.ogg",
+  "sha1": "09f3ea9a68b408266f1a3b276c864b2ca3c8d120",
+  "assetId": 73410794566517,
+  "moderation": "Approved"
+ },
+ "Voice_boaster": {
+  "file": "voice_boaster.ogg",
+  "sha1": "05346d5cfd99cf72afd8b9cf8715fcc7c5d2347c",
+  "assetId": 121878903472959,
+  "moderation": "Approved"
+ },
+ "Voice_worrier": {
+  "file": "voice_worrier.ogg",
+  "sha1": "1b4c209b8ccbc826bb4134b03b1690d5c9abe9d4",
+  "assetId": 106576610197312,
+  "moderation": "Approved"
+ },
+ "Voice_excitable": {
+  "file": "voice_excitable.ogg",
+  "sha1": "1feb74f32deb48ae35c86956f638b9106f2cda78",
+  "assetId": 120746834708553,
+  "moderation": "Approved"
+ },
+ "Voice_grumpy": {
+  "file": "voice_grumpy.ogg",
+  "sha1": "a7faa2398d5c2047aba4f4e1316f3c90faa0aaff",
+  "assetId": 103947343658245,
+  "moderation": "Approved"
+ },
+ "Voice_gossip": {
+  "file": "voice_gossip.ogg",
+  "sha1": "b7839d0adb3121dfebb4d8b305e2b219119bb2b4",
+  "assetId": 119074658898160,
+  "moderation": "Approved"
+ },
+ "Voice_fussy": {
+  "file": "voice_fussy.ogg",
+  "sha1": "3977b7ba37b84e40c901e323caac9d0141005610",
+  "assetId": 75571692159644,
+  "moderation": "Approved"
+ },
+ "React_Deadpan": {
+  "file": "react_deadpan.ogg",
+  "sha1": "8115c7d3b11be2f89c57768a272f12075846bc29",
+  "assetId": 84301248182866,
+  "moderation": "Approved"
+ },
+ "React_Cheer": {
+  "file": "react_cheer.ogg",
+  "sha1": "62f3126eec3fec7d73a6e2af18d154f59b5084fd",
+  "assetId": 78535434164110,
+  "moderation": "Approved"
+ },
+ "React_Gasp": {
+  "file": "react_gasp.ogg",
+  "sha1": "ad0869e39ca72ebc81cef09b696f9c7ccb8fe60c",
+  "assetId": 133020312617124,
+  "moderation": "Approved"
+ },
+ "React_Stomp": {
+  "file": "react_stomp.ogg",
+  "sha1": "f4d25a53aab04c309b462e9db29aaaea24c65016",
+  "assetId": 130480912353847,
+  "moderation": "Approved"
+ },
+ "React_Faint": {
+  "file": "react_faint.ogg",
+  "sha1": "bfb1480cb7d2ed9ce13da6b678201b787859ef3d",
+  "assetId": 109147725805669,
+  "moderation": "Approved"
+ },
+ "React_Laugh": {
+  "file": "react_laugh.ogg",
+  "sha1": "7b41477da5c0190ba3aa6d7c84d759be5b235bde",
+  "assetId": 122160457591398,
+  "moderation": "Approved"
+ },
+ "React_HappyCry": {
+  "file": "react_happycry.ogg",
+  "sha1": "face4bc1b92243b2d00d4a149f16c1bf3ab98868",
+  "assetId": 91098958403098,
+  "moderation": "Approved"
+ },
+ "React_Sniff": {
+  "file": "react_sniff.ogg",
+  "sha1": "e315bad94fe7694ab5b32eaa8857ab2bf81abe76",
+  "assetId": 88128433641405,
+  "moderation": "Approved"
+ },
+ "HawkScreech": {
+  "file": "hawk_screech.ogg",
+  "sha1": "0892e8ec5474f1bf7afa88e998fd71d7accaef31",
+  "assetId": 97636050874591,
+  "moderation": "Approved"
+ },
+ "HawkDive": {
+  "file": "hawk_dive.ogg",
+  "sha1": "ee61db825aea38d5a12c55e75a7601aefed74ce4",
+  "assetId": 132889307462746,
+  "moderation": "Approved"
+ },
+ "Dodge": {
+  "file": "dodge.ogg",
+  "sha1": "e6eff5ca65638a05facaec60ee2a5a25d1347d26",
+  "assetId": 110313110624203,
+  "moderation": "Approved"
+ },
+ "Bonk": {
+  "file": "bonk.ogg",
+  "sha1": "813be77a9608520b4d051063f735e3b3d0827cc5",
+  "assetId": 117579189823886,
+  "moderation": "Approved"
+ },
+ "CrateTumble": {
+  "file": "crate_tumble.ogg",
+  "sha1": "8b40086d29e3d247f064e386e26da3bf1201f8fe",
+  "assetId": 118953275805896,
+  "moderation": "Approved"
+ },
+ "Catch": {
+  "file": "catch.ogg",
+  "sha1": "cd2ee44bf428aaf5c7f4143acc6ebe54e2fe5a7c",
+  "assetId": 86879565287874,
+  "moderation": "Approved"
+ },
+ "Shatter": {
+  "file": "shatter.ogg",
+  "sha1": "013d09c4dd773db2dd6d7f120f33341efa0085be",
+  "assetId": 132241071972849,
+  "moderation": "Approved"
+ },
+ "Ting": {
+  "file": "ting.ogg",
+  "sha1": "9038d43adc45b35fe5ce8b9c87441ae9918af6eb",
+  "assetId": 83450196919614,
+  "moderation": "Approved"
+ },
+ "FlashBell": {
+  "file": "flash_bell.ogg",
+  "sha1": "495f0e25f0f9b6b82f9d4f2c32a31212763fc20a",
+  "assetId": 88384481280947,
+  "moderation": "Approved"
+ },
+ "Bell": {
+  "file": "big_order_bell.ogg",
+  "sha1": "2a9c92b89755a3b39f09ea4a3690e6b1287e8415",
+  "assetId": 79776824435439,
+  "moderation": "Approved"
+ },
+ "Coins": {
+  "file": "coins.ogg",
+  "sha1": "3a5e1141efedcc71054061abf70d309b3a246c45",
+  "assetId": 102619846484451,
+  "moderation": "Approved"
+ },
+ "Upgrade": {
+  "file": "upgrade.ogg",
+  "sha1": "95cbd2dc6e407813160c93770f00d4fd6eea705c",
+  "assetId": 97821786658015,
+  "moderation": "Approved"
+ },
+ "Click": {
+  "file": "click.ogg",
+  "sha1": "ee7e51f2f868c7e08fea1acd6cb3e1e906cf914f",
+  "assetId": 124670224228074,
+  "moderation": "Approved"
+ },
+ "Deny": {
+  "file": "deny.ogg",
+  "sha1": "a513928fa1392a367d3c9ca28c7a62a52cc19ce5",
+  "assetId": 75844615369243,
+  "moderation": "Approved"
+ },
+ "LowSky": {
+  "file": "music_low_sky.ogg",
+  "sha1": "a3c52ecf33cde91b60d58f0d6b3df25704ab7f91",
+  "assetId": 74262853097852,
+  "moderation": "Approved"
+ },
+ "HighSky": {
+  "file": "music_high_sky.ogg",
+  "sha1": "877335e1acb15622131b95498f3e8f2eefc0702b",
+  "assetId": 74701859455123,
+  "moderation": "Approved"
+ },
+ "BigOrder": {
+  "file": "music_big_order.ogg",
+  "sha1": "7d723f5cab58fa7ef70aba24e3b7b4ebce14e309",
+  "assetId": 110363242592600,
+  "moderation": "Approved"
+ },
+ "StoryFinale": {
+  "file": "story_finale.ogg",
+  "sha1": "ff83954f41a6fd775751acc46716e18cef098e0a",
+  "assetId": 84783185189491,
+  "moderation": "Approved"
+ },
+ "Fanfare": {
+  "file": "fanfare.ogg",
+  "sha1": "ee458a3f9e4c6edeeb50713a679b46280482e7d2",
+  "assetId": 131516067489701,
+  "moderation": "Approved"
+ },
+ "AmbCountry": {
+  "file": "amb_country.ogg",
+  "sha1": "cd2b5f2b76a2a82b3aa49e9162bce2a62eace5e6",
+  "assetId": 127863465099665,
+  "moderation": "Approved"
+ },
+ "AmbHigh": {
+  "file": "amb_high.ogg",
+  "sha1": "08c7e16319087ad74d113556e74bd6f08e48f26e",
+  "assetId": 119241328492634,
+  "moderation": "Approved"
+ },
+ "AmbTown": {
+  "file": "amb_town.ogg",
+  "sha1": "ba87a54801b388d9e982ea131dc94078fd2c019e",
+  "assetId": 84032223866091,
+  "moderation": "Reviewing"
+ },
+ "AmbSea": {
+  "file": "amb_sea.ogg",
+  "sha1": "384e3951a20c12022eb13994b9d250baf695024f",
+  "assetId": 105527906592869,
+  "moderation": "Approved"
+ },
+ "CrateStack": {
+  "file": "crate_stack.ogg",
+  "sha1": "8d28a127c669969926d5bf49567c644ea3bca0bd",
+  "assetId": 77572825560046,
+  "moderation": "Approved"
+ },
+ "Coo": {
+  "file": "coo.ogg",
+  "sha1": "d82e56d6f01f49285332bc2aa56ffcc4f2fe7557",
+  "assetId": 94059472842377,
+  "moderation": "Reviewing"
+ },
+ "Puffed": {
+  "file": "puffed.ogg",
+  "sha1": "794edf9476fc82baae0178a0b30b60fc08f34391",
+  "assetId": 81160236474213,
+  "moderation": "Approved"
+ },
+ "HomeWhoosh": {
+  "file": "home_whoosh.ogg",
+  "sha1": "689c47883908bb5a41aa72de6b326449187bc304",
+  "assetId": 81745556262508,
+  "moderation": "Approved"
+ },
+ "Splash": {
+  "file": "splash.ogg",
+  "sha1": "5c3e29dc6d51b5c66f2656a9e95feb9afeeeb41e",
+  "assetId": 139365979468942,
+  "moderation": "Approved"
+ },
+ "Dizzy": {
+  "file": "dizzy.ogg",
+  "sha1": "33c0391828982eac655223730d81b1516cb357a6",
+  "assetId": 114273473042622,
+  "moderation": "Approved"
+ },
+ "Yoink": {
+  "file": "yoink.ogg",
+  "sha1": "acf2caf0496f5670e6ad9535d0fc057c5be62113",
+  "assetId": 110324772033067,
+  "moderation": "Reviewing"
+ },
+ "OrderTick": {
+  "file": "order_tick.ogg",
+  "sha1": "9ac51ba76c1557c97feb97e1763d75efdbb37d2a",
+  "assetId": 130418840092223,
+  "moderation": "Reviewing"
+ },
+ "OrderFizzle": {
+  "file": "order_fizzle.ogg",
+  "sha1": "bd57772373f06beced4955f262bf134f400601fb",
+  "assetId": 81613481269016,
+  "moderation": "Approved"
+ },
+ "Town_Crumbsby": {
+  "file": "music_town_crumbsby.ogg",
+  "sha1": "c519e6034f8f5c637566a7477e8238e444cd315a",
+  "assetId": 70584120735261,
+  "moderation": "Reviewing"
+ },
+ "Town_Millwhistle": {
+  "file": "music_town_millwhistle.ogg",
+  "sha1": "63982ff6526a52f0e415cbe2129c3e32c1ef765d",
+  "assetId": 139868437588387,
+  "moderation": "Reviewing"
+ },
+ "Town_Gullhaven": {
+  "file": "music_town_gullhaven.ogg",
+  "sha1": "a9490ea6ef09f7729b970d39a9b6a281fc0bc199",
+  "assetId": 140167564881648,
+  "moderation": "Reviewing"
+ },
+ "Town_Saucerton": {
+  "file": "music_town_saucerton.ogg",
+  "sha1": "063c114497b44d55ab8804e4c80162eb0d61897f",
+  "assetId": 140432503853891,
+  "moderation": "Reviewing"
+ },
+ "Town_Rindleford": {
+  "file": "music_town_rindleford.ogg",
+  "sha1": "3c53c3d54c989cb7365a67189f5cf58032824ec5",
+  "assetId": 121273717285238,
+  "moderation": "Reviewing"
+ }
+}

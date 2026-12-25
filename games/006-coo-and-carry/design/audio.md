@@ -68,3 +68,71 @@ Bell, Fanfare.
 
 ## Upload log
 Group-owned, uploaded 2026-12-25 with `audio/upload.py` (`scripts/upload_asset.py`). The full per-file list with sha1 is in `audio/uploads.json`.
+Status as of the last `upload.py --status` check (Reviewing = silent until Roblox approves it; no code change needed).
+
+| Name | File | Asset ID | Status |
+|------|------|----------|--------|
+| FlapLight | flap_light.ogg | 90645193476568 | Approved |
+| FlapHeavy | flap_heavy.ogg | 123669116865293 | Approved |
+| Wind | loop_wind.ogg | 118793692095295 | Approved |
+| Ribbon | loop_ribbon.ogg | 117577188031271 | Approved |
+| RibbonEnter | ribbon_enter.ogg | 93113021852786 | Approved |
+| Dash | dash.ogg | 94347866421531 | Approved |
+| SellCrate | sell_crate.ogg | 123163661055638 | Approved |
+| SellStamp | sell_stamp.ogg | 92204818525694 | Approved |
+| TubeClick | tube_click.ogg | 92021267412586 | Approved |
+| Paper | paper.ogg | 136575438582397 | Approved |
+| Shutters | shutters.ogg | 108641591514073 | Approved |
+| Delivered | delivered.ogg | 91863164697399 | Approved |
+| Voice_deadpan | voice_deadpan.ogg | 73410794566517 | Approved |
+| Voice_boaster | voice_boaster.ogg | 121878903472959 | Approved |
+| Voice_worrier | voice_worrier.ogg | 106576610197312 | Approved |
+| Voice_excitable | voice_excitable.ogg | 120746834708553 | Approved |
+| Voice_grumpy | voice_grumpy.ogg | 103947343658245 | Approved |
+| Voice_gossip | voice_gossip.ogg | 119074658898160 | Approved |
+| Voice_fussy | voice_fussy.ogg | 75571692159644 | Approved |
+| React_Deadpan | react_deadpan.ogg | 84301248182866 | Approved |
+| React_Cheer | react_cheer.ogg | 78535434164110 | Approved |
+| React_Gasp | react_gasp.ogg | 133020312617124 | Approved |
+| React_Stomp | react_stomp.ogg | 130480912353847 | Approved |
+| React_Faint | react_faint.ogg | 109147725805669 | Approved |
+| React_Laugh | react_laugh.ogg | 122160457591398 | Approved |
+| React_HappyCry | react_happycry.ogg | 91098958403098 | Approved |
+| React_Sniff | react_sniff.ogg | 88128433641405 | Approved |
+| HawkScreech | hawk_screech.ogg | 97636050874591 | Approved |
+| HawkDive | hawk_dive.ogg | 132889307462746 | Approved |
+| Dodge | dodge.ogg | 110313110624203 | Approved |
+| Bonk | bonk.ogg | 117579189823886 | Approved |
+| CrateTumble | crate_tumble.ogg | 118953275805896 | Approved |
+| Catch | catch.ogg | 86879565287874 | Approved |
+| Shatter | shatter.ogg | 132241071972849 | Approved |
+| Ting | ting.ogg | 83450196919614 | Approved |
+| FlashBell | flash_bell.ogg | 88384481280947 | Approved |
+| Bell | big_order_bell.ogg | 79776824435439 | Approved |
+| Coins | coins.ogg | 102619846484451 | Approved |
+| Upgrade | upgrade.ogg | 97821786658015 | Approved |
+| Click | click.ogg | 124670224228074 | Approved |
+| Deny | deny.ogg | 75844615369243 | Approved |
+| LowSky | music_low_sky.ogg | 74262853097852 | Approved |
+| HighSky | music_high_sky.ogg | 74701859455123 | Approved |
+| BigOrder | music_big_order.ogg | 110363242592600 | Approved |
+| StoryFinale | story_finale.ogg | 84783185189491 | Approved |
+| Fanfare | fanfare.ogg | 131516067489701 | Approved |
+| AmbCountry | amb_country.ogg | 127863465099665 | Approved |
+| AmbHigh | amb_high.ogg | 119241328492634 | Approved |
+| AmbTown | amb_town.ogg | 84032223866091 | Reviewing |
+| AmbSea | amb_sea.ogg | 105527906592869 | Approved |
+| CrateStack | crate_stack.ogg | 77572825560046 | Approved |
+| Coo | coo.ogg | 94059472842377 | Reviewing |
+| Puffed | puffed.ogg | 81160236474213 | Approved |
+| HomeWhoosh | home_whoosh.ogg | 81745556262508 | Approved |
+| Splash | splash.ogg | 139365979468942 | Approved |
+| Dizzy | dizzy.ogg | 114273473042622 | Approved |
+| Yoink | yoink.ogg | 110324772033067 | Reviewing |
+| OrderTick | order_tick.ogg | 130418840092223 | Reviewing |
+| OrderFizzle | order_fizzle.ogg | 81613481269016 | Approved |
+| Town_Crumbsby | music_town_crumbsby.ogg | 70584120735261 | Reviewing |
+| Town_Millwhistle | music_town_millwhistle.ogg | 139868437588387 | Reviewing |
+| Town_Gullhaven | music_town_gullhaven.ogg | 140167564881648 | Reviewing |
+| Town_Saucerton | music_town_saucerton.ogg | 140432503853891 | Reviewing |
+| Town_Rindleford | music_town_rindleford.ogg | 121273717285238 | Reviewing |
