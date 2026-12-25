@@ -18,6 +18,8 @@
 	TowerView.kick(key, lean: Vector2?, squash: number?)   key "p<UserId>" or a tracked key (lean x = right, y = forward)
 	TowerView.top(key): CFrame?                            the top crate's world CFrame (pops, snatch fx)
 	TowerView.popTo(key, pos?, seconds?)                   for `seconds`, popped crates arc into pos (the chute)
+	TowerView.dive(key, k)                                 the Dive's tuck 0..1: the stack bends back and rattles
+	TowerView.flush()                                      drop pooled crates + rebuild towers (the Gear pack arrived)
 	TowerView.claimPop(key): boolean                       LooseView draws the popped crate: hide the pop animation
 	TowerView.count(): number                              live crates (budget check: <= 225)
 ]]
@@ -65,6 +67,7 @@ local towers: { [string]: Tower } = {}
 local external: { [string]: Source } = {}
 local pops: { Pop } = {}
 local claims: { [string]: { n: number, untilAt: number } } = {}
+local dives: { [string]: number } = {}
 local pool: { [string]: { Crate } } = {}
 local folder: Folder? = nil
 local crateBuilder: any = false
@@ -473,6 +476,11 @@ local function frame(dt: number)
 				offs = TowerMath.offsets(n, t.st, 0, { rigid = true })
 			else
 				TowerMath.step(t.st, dt, a.Position, a.LookVector, a.RightVector)
+				-- the Dive: the stack bends back against the drop and rattles (DiveView sets the tuck 0..1)
+				local dk = dives[key]
+				if dk and dk > 0.01 then
+					TowerMath.dive(t.st, dt, dk, math.random() - 0.5)
+				end
 				for k, v in t.drop do
 					local nv = v + dt / TowerMath.DropTime
 					t.drop[k] = if nv >= 1 then nil else nv
@@ -537,6 +545,84 @@ local function frame(dt: number)
 end
 
 local started = false
+-- the Gear mesh pack arrived after crates were built as parts: drop every pooled crate and rebuild every tower,
+-- so nobody keeps flat part crates for the whole session (popped crates still in the air finish as they are)
+function TowerView.dive(key: string, k: number)
+	dives[key] = if k > 0.01 then math.clamp(k, 0, 1) else nil
+end
+
+function TowerView.flush()
+	for _, t in towers do
+		for _, c in t.crates do
+			release(c)
+		end
+		t.crates = {}
+		t.drop = {}
+		t.str = ""
+		t.parked = true
+	end
+	for _, list in pool do
+		for _, c in list do
+			c.model:Destroy()
+		end
+	end
+	table.clear(pool)
+end
+
+local function watchGear()
+	local okM, Models = pcall(function()
+		return require(Ctx.Shared:WaitForChild("Models", 5) :: any)
+	end)
+	local Scenery = okM and type(Models) == "table" and (Models :: any).Scenery
+	if not Scenery then
+		local m = Ctx.Shared:FindFirstChild("Models")
+		local s = m and m:FindFirstChild("Scenery")
+		if s then
+			local okS, r = pcall(require, s)
+			Scenery = if okS then r else nil
+		end
+	end
+	local done = false
+	local function check(pack: any)
+		if done or (pack ~= nil and pack ~= "Gear") then
+			return
+		end
+		local ready = Scenery and type(Scenery.ready) == "function" and Scenery.ready("Gear")
+		if ready then
+			done = true
+			TowerView.flush()
+		end
+	end
+	if Scenery and Scenery.changed then
+		Scenery.changed.Event:Connect(check)
+	end
+	-- on a client the pack arrives by replication (ReplicatedStorage.Assets.Pack_Gear, attr Ready)
+	task.spawn(function()
+		local assets = game:GetService("ReplicatedStorage"):WaitForChild("Assets", 120)
+		if not assets then
+			return
+		end
+		local function onPack(f: Instance)
+			if f.Name == "Pack_Gear" then
+				if f:GetAttribute("Ready") then
+					task.defer(check, nil)
+				end
+				f:GetAttributeChangedSignal("Ready"):Connect(function()
+					task.defer(check, nil)
+				end)
+			end
+		end
+		for _, f in assets:GetChildren() do
+			onPack(f)
+		end
+		assets.ChildAdded:Connect(onPack)
+	end)
+	-- crates built before this point may be parts: if the pack is already here, nothing was wrong
+	if Scenery and type(Scenery.ready) == "function" and Scenery.ready("Gear") then
+		done = true
+	end
+end
+
 function TowerView.Start()
 	if started then
 		return
@@ -544,6 +630,7 @@ function TowerView.Start()
 	started = true
 	myKey = "p" .. Players.LocalPlayer.UserId
 	getFolder()
+	watchGear()
 	-- the DASH: the stack lags behind (own bird instantly from the Pilot, others from DashAt)
 	task.spawn(function()
 		for _ = 1, 30 do

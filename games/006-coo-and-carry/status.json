@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:18Z",
+  "updated": "2026-12-25T05:21Z",
   "slot": 5,
-  "lastGoodVersion": 95,
+  "lastGoodVersion": 98,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Faces, nature, crag, Roost Row and Post Office as meshes (v95), accepted. Running: the Dive + re-measure (engineer), GDD/letters (designer), audio, towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
+  "now": "Dive visuals, crate-pool flush, audio hooks done (110+120: 33/33 on v98). Running: Dive physics + re-measure (engineer), audio, towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

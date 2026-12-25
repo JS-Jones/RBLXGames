@@ -419,6 +419,71 @@ test("120 a Big Order from start to podium, HOME, respawn, a player joining and 
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)
 
+test("120 the Dive (every bird), the crate pool flush, audio rules", function()
+	local DiveView = require(SP.View.DiveView) :: any
+	local TowerView = require(SP.View.TowerView) :: any
+	local TowerMath = require(SP.View.TowerMath) :: any
+	local AudioView = require(SP.View.AudioView) :: any
+	-- pure: tuck eases in, release starts the swoop, both settle
+	local st = { tuck = 0, swoop = 0, on = false, swoopUntil = 0 }
+	for _ = 1, 30 do
+		DiveView.step(st, true, 1 / 60, 10, 1)
+	end
+	expect(st.tuck > 0.95 and st.swoop == 0, "tucked " .. st.tuck)
+	DiveView.step(st, false, 1 / 60, 10.5, 1)
+	expect(st.swoop > 0.9, "swoop on release " .. st.swoop)
+	DiveView.step(st, false, 1 / 60, 11.6, 1)
+	expect(st.swoop == 0, "swoop ends")
+	-- the tower bends back and stays on the bird
+	local ts = TowerMath.newState()
+	for _ = 1, 120 do
+		TowerMath.step(ts, 1 / 60, Vector3.zero, Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
+		TowerMath.dive(ts, 1 / 60, 1, math.random() - 0.5)
+	end
+	expect(ts.lean.Y < -0.3 and ts.lean.Magnitude <= TowerMath.LeanMax * 1.4 + 1e-6, "bent back, bounded: " .. tostring(ts.lean))
+	-- a stand-in DASH button so the "hold to dive" chevron runs
+	local cb = Instance.new("ScreenGui")
+	cb.Name = "ControlButtons"
+	local db = Instance.new("Frame")
+	db.Name = "DashBtn"
+	Instance.new("UIStroke").Parent = db
+	db.Parent = cb
+	cb.Parent = lp:FindFirstChildOfClass("PlayerGui")
+	-- you and another bird dive, then let go
+	local p4 = Ctx.Test.addPlayer("Diver", 4242, Vector3.new(20, 250, 0))
+	p4:SetAttribute("Tower", "FFCC")
+	lp:SetAttribute("Tower", "SSFF")
+	run(0.3)
+	lp:SetAttribute("Diving", true)
+	p4:SetAttribute("Diving", now())
+	run(1)
+	expect(DiveView.get(lp).tuck > 0.9 and DiveView.get(p4).tuck > 0.9, "both tucked")
+	expect(db:FindFirstChild("CooDiveCue") ~= nil, "DASH shows hold-to-dive")
+	local look = lp.Character:FindFirstChild("Look")
+	expect(look and look:FindFirstChild("CooDiveTrail", true) ~= nil, "wing-tip trails")
+	lp:SetAttribute("Diving", false)
+	p4:SetAttribute("Diving", 0)
+	run(0.2)
+	expect(DiveView.get(lp).swoop > 0.5, "release swoop")
+	run(1.3)
+	expect(DiveView.get(lp).tuck < 0.05 and DiveView.get(lp).swoop == 0, "settled")
+	Ctx.Test.removePlayer(p4)
+	-- the Gear pack arriving late: every pooled part crate goes, towers rebuild
+	TowerView.flush()
+	run(0.5)
+	expect(TowerView.count() > 0, "towers rebuilt after the flush: " .. TowerView.count())
+	-- audio: the music rules (the ids aren't in this build: every play is silent-safe)
+	expect(AudioView.want(true, false) == "BigOrder" and AudioView.want(false, true) == "HighSky" and AudioView.want(false, false) == "LowSky", "music rules")
+	AudioView.play("HawkScreech")
+	workspace:SetAttribute("OrderTown", "Crumbsby")
+	workspace:SetAttribute("OrderUntil", now() + 10)
+	expect(AudioView.track() == "BigOrder", "Big Order music")
+	workspace:SetAttribute("OrderTown", nil)
+	workspace:SetAttribute("OrderUntil", nil)
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
 test("120 Control: what runs headless (reported, never edited by the UI side)", function()
 	local Control = require(SP.Control) :: any
 	local notes = {}

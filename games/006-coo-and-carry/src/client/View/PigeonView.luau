@@ -18,6 +18,7 @@ local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
+local DiveView = require(script.Parent.DiveView)
 
 local PigeonView = {}
 
@@ -33,6 +34,9 @@ local PigeonModel: any = nil
 local state: { [Player]: Map } = {}
 
 local FIELDS = { "wingRoll", "wingYaw", "headPitch", "tailPitch", "bodyBob", "bank" }
+-- the Dive's two poses (degrees, the 004 rig rule): wings folded back along the body / spread wide and forward
+local TUCK = { wingRoll = 26, wingYaw = 82, headPitch = -20, tailPitch = 14, bodyBob = 0 }
+local SWOOP = { wingRoll = 18, wingYaw = -12, headPitch = 10, tailPitch = -22, bodyBob = 0 }
 local rad = math.rad
 
 -- the 004 rig rule (Motor6D Transforms in Body), with an asymmetric bank roll on the wings and a tail rudder
@@ -241,6 +245,28 @@ local function step(p: Player, dt: number, now: number)
 	end
 	if not flapping then
 		s.phase = 0
+	end
+	-- the Dive (DiveView): blend to the TUCK while diving, open WIDE in the release swoop
+	local dv = DiveView.get(p)
+	if dv.tuck > 0.01 or dv.swoop > 0.01 then
+		local mix = table.clone(pose)
+		for f, v in TUCK do
+			mix[f] = (tonumber(mix[f]) or 0) + (v - (tonumber(mix[f]) or 0)) * dv.tuck
+		end
+		for f, v in SWOOP do
+			mix[f] = (tonumber(mix[f]) or 0) + (v - (tonumber(mix[f]) or 0)) * dv.swoop * (1 - dv.tuck)
+		end
+		pose = mix
+		bank *= 1 - 0.6 * dv.tuck
+	end
+	-- the body tips nose-down on its RootJoint in the tuck and lifts in the swoop
+	local rj = lk:FindFirstChild("Body") and (lk :: any).Body:FindFirstChild("RootJoint")
+	if rj and rj:IsA("Motor6D") then
+		local tip = -24 * dv.tuck + 12 * dv.swoop * (1 - dv.tuck)
+		if math.abs(tip) > 0.05 or s.tipped then
+			rj.Transform = CFrame.Angles(rad(tip), 0, 0)
+			s.tipped = math.abs(tip) > 0.05
+		end
 	end
 	local target = table.clone(pose)
 	target.bank = bank

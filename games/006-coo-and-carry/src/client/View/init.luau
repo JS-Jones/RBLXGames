@@ -24,7 +24,7 @@ function View.Start()
 	pcall(function()
 		(require(script.Parent.UI.Beacon) :: any).Start()
 	end)
-	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView" } do
+	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView", "DiveView", "AudioView" } do
 		local m = script:FindFirstChild(name)
 		if m and m:IsA("ModuleScript") then
 			local ok, err = pcall(function()

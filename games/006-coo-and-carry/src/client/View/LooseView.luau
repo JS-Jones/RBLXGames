@@ -26,6 +26,7 @@ local DangerMath = require(script.Parent.DangerMath)
 local TowerView = require(script.Parent.TowerView)
 local Who = require(script.Parent.Who)
 local Fx = require(script.Parent.Fx)
+local AudioView = require(script.Parent.AudioView)
 
 local LooseView = {}
 
@@ -367,6 +368,7 @@ function LooseView.finish(d: any)
 				local S = Theme.Fx.Stamps.Caught
 				Fx.screenStamp(S.Text, S.Color, S.Stroke)
 				Fx.ring(p, C.White, 3)
+				AudioView.play("Caught")
 			end
 			snapTo(it, by)
 			return
@@ -375,8 +377,10 @@ function LooseView.finish(d: any)
 	it.ending = true
 	if how == "sea" or how == "splash" then
 		Fx.splash(Vector3.new(p.X, math.max(p.Y, -2), p.Z))
+		AudioView.play("Splash", it.parts[1])
 	elseif how == "shatter" or (good == "Teacups" and (how == "ground" or how == "land")) then
 		Fx.shatter(p)
+		AudioView.play("Crash", it.parts[1])
 		local cam = workspace.CurrentCamera
 		if cam and (cam.CFrame.Position - p).Magnitude < 120 then
 			Fx.stamp(p, string.match(Content.Toasts.Shattered, "^(%S+)") or "CRASH!", C.White, C.Ink)

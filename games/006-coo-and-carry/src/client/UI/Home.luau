@@ -219,6 +219,9 @@ function Home.Start()
 				-- arrived only if the channel wasn't cancelled (a hit resets HomingUntil)
 				if Ctx.num("HomingUntil", 0) == hu then
 					toast(Content.Misc.HomeArrive, "good")
+					pcall(function()
+						(require(script.Parent.Parent.View.AudioView) :: any).play("Home")
+					end)
 					toast(Ctx.fmt(Content.Toasts.Rest, { name = Players.LocalPlayer.DisplayName }), "good")
 				end
 			end)

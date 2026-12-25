@@ -174,6 +174,15 @@ function TowerMath.step(st: State, dt: number, pos: Vector3, look: Vector3, righ
 	return st
 end
 
+-- the Dive (decision 38): at tuck k the stack is pushed BACK (lean y < 0) toward DiveLean and rattles sideways;
+-- jitter in -0.5..0.5 (the caller's random). The springs keep it bounded and it settles when k drops to 0.
+TowerMath.DiveLean = 1.6
+TowerMath.DiveRattle = 9
+function TowerMath.dive(st: State, dt: number, k: number, jitter: number)
+	local want = -TowerMath.DiveLean * k
+	st.leanV += Vector2.new(jitter * TowerMath.DiveRattle * k, (want - st.lean.Y) * 30 * k) * dt
+end
+
 function TowerMath.kick(st: State, lean: Vector2?, squash: number?)
 	if lean then
 		st.leanV += lean

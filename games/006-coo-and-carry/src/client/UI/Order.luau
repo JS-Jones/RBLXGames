@@ -74,16 +74,12 @@ local function banner(text: string, color: Color3, seconds: number, sub: string?
 	end
 end
 
-local SfxMod: any = false
 local function sfx(name: string)
-	if SfxMod == false then
-		local ok, m = pcall(function()
-			return require(Ctx.Lib:WaitForChild("Sfx", 2) :: any)
-		end)
-		SfxMod = if ok and type(m) == "table" then m else nil
-	end
-	if SfxMod and type(SfxMod.Play) == "function" then
-		pcall(SfxMod.Play, name)
+	local ok, A = pcall(function()
+		return require(script.Parent.Parent.View.AudioView) :: any
+	end)
+	if ok and A then
+		A.play(name)
 	end
 end
 

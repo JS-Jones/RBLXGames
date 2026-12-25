@@ -43,3 +43,4 @@
 - 2026-12-25 05:13Z G5: Big Order, HOME, roosts, bots, session sim (141/141 v94); measured sky balance inverted -> the Dive
 - 2026-12-25 05:15Z mesh polish + Roost Row accepted (v95); face card floats on turned poses (later polish)
 - 2026-12-25 05:18Z GDD/sheet: the Dive; Content: 4 new arcs (Wave 2, 9 in all), 12 bodies + 8 reactions per personality, StolenBy sniffs; accepted
+- 2026-12-25 05:21Z Dive visuals + AudioView ready (v98)

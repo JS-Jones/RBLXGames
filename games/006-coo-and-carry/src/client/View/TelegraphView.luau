@@ -32,6 +32,7 @@ local ActorView = require(script.Parent.ActorView)
 local Who = require(script.Parent.Who)
 local Fx = require(script.Parent.Fx)
 local LooseView = require(script.Parent.LooseView)
+local AudioView = require(script.Parent.AudioView)
 
 local TelegraphView = {}
 
@@ -88,17 +89,8 @@ local function flash(color: Color3, s: number)
 	end
 end
 
-local SfxMod: any = false
 local function sfx(name: string, parent: Instance?)
-	if SfxMod == false then
-		local ok, m = pcall(function()
-			return require(Ctx.Lib:WaitForChild("Sfx", 2) :: any)
-		end)
-		SfxMod = if ok and type(m) == "table" then m else nil
-	end
-	if SfxMod and type(SfxMod.Play) == "function" then
-		pcall(SfxMod.Play, name, { parent = parent })
-	end
+	AudioView.play(name, parent)
 end
 
 function TelegraphView.result(r: any): string
@@ -665,6 +657,7 @@ local function onSnatchEnd(d: any)
 			local S = Theme.Fx.Stamps.Snatch
 			Fx.screenStamp(S.Text, S.Color, S.Stroke)
 			toast(Content.Toasts.Snatch, "gold")
+			sfx("Snatch")
 		elseif res == "miss" then
 			toast(Content.Toasts.SnatchMissed, "info")
 		elseif res == "counter" or res == "dodge" then
