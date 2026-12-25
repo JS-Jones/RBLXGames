@@ -6,3 +6,6 @@ scripts/selftest/audio/*.ogg
 __pycache__/
 scripts/selftest/reviews/
 scripts/selftest/store/
+# mesh generator output (rebuilt by assets/*/build.py)
+games/006-coo-and-carry/assets/**/out/
+games/006-coo-and-carry/assets/wb/cache/

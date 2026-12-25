@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T00:11Z",
+  "updated": "2026-12-25T00:32Z",
   "slot": 5,
-  "lastGoodVersion": 70,
+  "lastGoodVersion": 72,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Mail and trading done, server and UI (v70, 110 13/13); no UI seen on a real client. Running: G4 hawks+snatch+NPCs, U4/U5 danger + Big Order UI (fresh ui-engineer), Crumbsby meshes, people/hawk/nature meshes",
+  "now": "People, hawk, nature, gear, crag, clouds as meshes (v72, loads in 0.42 s), accepted with polish. Running: Crumbsby meshes, polish + Roost Row (fresh world-builder), G4 danger server, U4/U5 danger + Big Order UI",
   "next": "check the finished Crumbsby, then 4 towns; G5 Big Order, HOME, roosts; core playable -> 4B. All gates waived"
 }

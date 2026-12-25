@@ -30,6 +30,8 @@ return {
 	Town = require(script.Town),
 	Landmark = require(script.Landmark),
 	Townsfolk = require(script.Townsfolk),
+	Hawk = require(script.Hawk),
+	Scenery = require(script.Scenery),
 	Intro = require(script.Intro),
 	Ground = require(script.Ground),
 	Looks = require(script.Looks),

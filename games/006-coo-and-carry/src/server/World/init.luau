@@ -120,6 +120,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	scenery.Parent = world
 	model("Ribbons", world, Enum.ModelStreamingMode.Persistent)
 	model("Thermals", world, Enum.ModelStreamingMode.Persistent)
+	Sky.build(world) -- W3/W4: Crag, ribbons, Cloud Line, washing lines, recipients (+ mesh upgrade task)
 	local anchor = Instance.new("Part")
 	anchor.Name = "PodiumAnchor"
 	anchor.Anchored = true
