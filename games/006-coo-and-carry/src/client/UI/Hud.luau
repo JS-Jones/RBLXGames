@@ -534,7 +534,9 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 					full = fh.full,
 					stock = fh.stock,
 				})
-				local tpl = Content.Hints[key] or ""
+				local UIS = game:GetService("UserInputService")
+				local keyboard = UIS.KeyboardEnabled and not UIS.TouchEnabled
+				local tpl = (if keyboard and key == "Buy" then Content.Hints.BuyKeyboard else nil) or Content.Hints[key] or ""
 				if type(params) == "table" then
 					text = Ctx.fmt(tpl, {
 						good = (Content.Goods[params.good] and Content.Goods[params.good].Name) or tostring(params.good),

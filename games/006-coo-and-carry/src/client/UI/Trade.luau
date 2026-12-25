@@ -418,7 +418,8 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 				if soldTotal > 0 then
 					chuteLine.Text = Ctx.fmt(Content.Toasts.Sold, { qty = soldUnits, good = goodName(soldGood), coins = soldTotal })
 				elseif #cargo == 0 then
-					chuteLine.Text = Content.Hints.Buy
+					local keys = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+					chuteLine.Text = if keys then Content.Hints.BuyKeyboard or Content.Hints.Buy else Content.Hints.Buy
 				elseif units == 0 then
 					local bt, bp = TradeMath.best(wget, cargo, now)
 					chuteLine.Text = Ctx.fmt(Content.Toasts.NotHere, { town = townName(town), good = goodName(top) })

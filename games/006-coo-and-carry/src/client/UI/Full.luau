@@ -11,7 +11,8 @@
 	Full.Start(gui)
 	Full.hud(): { full: "sell" | "mail" | nil, stock: { good, town }?, match: string? }
 	Full.recent(seconds): boolean       a FULL DELIVERY played in the last `seconds` (Trade skips its SOLD banner)
-	Full.play(coins)                    the celebration (tests)
+	Full.play(coins)                    the celebration (tests); Full.plays(): number this session
+	It gets shorter after the first three (FullMath.style): a treat, not an interruption.
 ]]
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
@@ -224,8 +225,15 @@ local function label(parent: Instance, name: string, text: string, color: Color3
 	return l
 end
 
+local plays = 0
+function Full.plays(): number
+	return plays
+end
+
 function Full.play(coins: number)
 	lastPlay = os.clock()
+	plays += 1
+	local ST = FullMath.style(plays)
 	local g = screen()
 	if not g then
 		return
@@ -287,17 +295,23 @@ function Full.play(coins: number)
 	bs.Parent = badge
 	badge.Parent = holder
 	local hs = Instance.new("UIScale")
-	hs.Scale = 2.6
+	hs.Scale = ST.slam
 	hs.Parent = holder
 	holder.Parent = g
 	-- the slam
-	TweenService:Create(hs, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	TweenService:Create(hs, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = ST.scale }):Play()
 	task.delay(0.16, function()
 		local F = fb()
 		if F then
-			pcall(F.shake, 0.7, 0.35)
-			pcall(F.flash, Theme.UI.Hud.Coins, 0.3)
-			pcall(F.confetti, 60)
+			if ST.shake > 0 then
+				pcall(F.shake, ST.shake, 0.35)
+			end
+			if ST.flash then
+				pcall(F.flash, Theme.UI.Hud.Coins, 0.3)
+			end
+			if ST.confetti > 0 then
+				pcall(F.confetti, ST.confetti)
+			end
 		end
 		local Fx = view("Fx")
 		local p = myPos()
@@ -308,8 +322,10 @@ function Full.play(coins: number)
 		Style.pop(holder, 1.06)
 	end)
 	sound("SellStamp", 0.14)
-	sound("Fanfare", 0.16)
-	sound("Bell", 0.45)
+	if ST.fanfare then
+		sound("Fanfare", 0.16)
+		sound("Bell", 0.45)
+	end
 	-- the x2 badge spins on
 	task.delay(0.35, function()
 		badge.Rotation = 200
@@ -336,7 +352,7 @@ function Full.play(coins: number)
 		end
 	end)
 	-- then it flies into the coin counter
-	task.delay(2.4, function()
+	task.delay(ST.hold, function()
 		if not holder.Parent then
 			return
 		end

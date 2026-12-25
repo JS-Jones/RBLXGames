@@ -412,7 +412,7 @@ local function run(d: any, mine: boolean)
 		end
 		return
 	end
-	local react = if type(d.react) == "string" and RX[d.react] then d.react else "Cheer"
+	local react = if d.stolen == true then "Sniff" elseif type(d.react) == "string" and RX[d.react] then d.react else "Cheer"
 	local text = if type(d.text) == "string" then d.text else ""
 	local sc = MailMath.script(react, #text, SB.CharsPerSecond, READ)
 	local spot, fig = findSpot(to)
@@ -443,6 +443,19 @@ local function run(d: any, mine: boolean)
 	end
 	at(sc.bubble)
 	local bb, label = bubble(head)
+	-- a Second Copy is read out crossly: a SealRed bubble edge and the SECOND COPY stamp over the window
+	if d.second or d.kind == "second" then
+		local f = label.Parent
+		local st = f and f:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = Theme.Mail.Seal
+			st.Thickness = SB.StrokeThickness + 2
+		end
+		local SC = Content.SecondCopy
+		if SC and SC.Stamp then
+			Fx.stamp(head.Position + Vector3.new(0, 5, 0), SC.Stamp, Theme.Mail.Seal, C.White)
+		end
+	end
 	-- type the letter out, page by page
 	local pages = MailMath.wrap(text, SB.MaxChars or 28)
 	local per = (sc.readEnd - sc.bubble) / math.max(1, #pages)
@@ -460,6 +473,33 @@ local function run(d: any, mine: boolean)
 			end
 		end
 		at(sc.bubble + per * pi)
+	end
+	-- a stolen letter: the reading STOPS, the recipient leans out further and sniffs, sniffs (the pause is the
+	-- joke, like Pip's Deadpan); then the side-eye "?" and their StolenBy line
+	if react == "Sniff" then
+		label.Text = Content.Misc.Sniff or "..."
+		if fig and fig:IsA("Model") then
+			local m = fig :: Model
+			local home = m:GetPivot()
+			pcall(m.PivotTo, m, home * CFrame.new(0, 0, -0.8))
+			task.delay(sc.react - sc.readEnd, function()
+				if m.Parent then
+					pcall(m.PivotTo, m, home)
+				end
+			end)
+		end
+		for k = 0, 2 do
+			task.delay(0.15 + k * 0.42, function()
+				if head.Parent then
+					Fx.puff(head.Position + head.CFrame.LookVector * -1.6 + Vector3.new(0, 0.4, 0), C.White, 0.6, 0.25)
+					local sc2 = label.Parent and label.Parent:FindFirstChildOfClass("UIScale")
+					if sc2 then
+						sc2.Scale = 1.06
+						TweenService:Create(sc2, TweenInfo.new(0.18), { Scale = 1 }):Play()
+					end
+				end
+			end)
+		end
 	end
 	-- the beat, then the reaction with the whole body
 	at(sc.react)

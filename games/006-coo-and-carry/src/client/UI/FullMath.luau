@@ -18,6 +18,9 @@
 	FullMath.stock(s): { good, town }?            the objective "FILL Crusts FOR Millwhistle!": you're in town `here`,
 	    a tube letter's town buys what `here` makes, you carry none of the goods that town buys, and the bag has room.
 	    s = { here, tubeTowns, cargoGoods, makes: (town) -> good?, wants: (town) -> { good }, room }
+	FullMath.style(n): Style                 how big the n-th FULL DELIVERY of the session plays, so it stays a treat:
+	    1-3 the whole show; 4-8 shorter (no confetti or fanfare); 9+ a quick stamp that still counts the coins.
+	    Style = { slam, hold, scale, confetti, shake, fanfare, flash }
 ]]
 
 local FullMath = {}
@@ -111,6 +114,17 @@ function FullMath.stock(s: { [string]: any }): { good: string, town: string }?
 		end
 	end
 	return nil
+end
+
+export type Style = { slam: number, hold: number, scale: number, confetti: number, shake: number, fanfare: boolean, flash: boolean }
+
+function FullMath.style(n: number): Style
+	if n <= 3 then
+		return { slam = 2.6, hold = 2.4, scale = 1, confetti = 60, shake = 0.7, fanfare = true, flash = true }
+	elseif n <= 8 then
+		return { slam = 1.8, hold = 1.5, scale = 0.9, confetti = 0, shake = 0.4, fanfare = false, flash = true }
+	end
+	return { slam = 1.4, hold = 1.0, scale = 0.75, confetti = 0, shake = 0, fanfare = false, flash = false }
 end
 
 return FullMath

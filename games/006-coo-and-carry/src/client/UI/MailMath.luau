@@ -14,7 +14,8 @@
 	MailMath.script(react, textLen, cps, readSeconds): Script   the delivery beat timings (seconds from start):
 	                         { open, lean, bubble, readEnd, react, say, coins, close }; the reaction lands AFTER
 	                         the reading and a deadpan Hold, so the pose carries the joke for kids who don't read
-	MailMath.hint(id, keyboard): string      the Content.Hints key to show (keyboard variants: Flap, Dash)
+	MailMath.hint(id, keyboard): string      the Content.Hints key to show (keyboard variants: Flap, Dash, Buy)
+	MailMath.stolen(letter): boolean        caught from another bird's tube (state STOLEN / stolen = true): postage only
 	MailMath.wrap(text, maxChars): { string }   speech-bubble pages of at most 2 lines x maxChars
 ]]
 
@@ -63,7 +64,12 @@ function MailMath.card(l: any, names: { [string]: any }): { [string]: any }
 	if type(l.parcel) == "table" then
 		out.parcel = fmt(B.Parcel, { qty = l.parcel.qty or 0, good = names.good(l.parcel.good), coins = l.parcel.price or 0 })
 	end
-	if l.second then
+	if MailMath.stolen(l) then
+		-- caught from someone else's tube: it pays postage only, and it isn't yours
+		out.tag = B.Stolen
+		out.pay = fmt(B.StolenPay or B.Pay, { coins = l.postage or 0 })
+		out.parcel = nil
+	elseif l.second then
 		out.tag = B.SecondCopy
 	elseif l.newArc then
 		out.tag = B.NewArc
@@ -71,6 +77,11 @@ function MailMath.card(l: any, names: { [string]: any }): { [string]: any }
 		out.tag = B.Story
 	end
 	return out
+end
+
+-- a letter caught from another bird's tube (4B): the server's public view says state STOLEN (or stolen = true)
+function MailMath.stolen(l: any): boolean
+	return type(l) == "table" and (l.stolen == true or l.state == "STOLEN")
 end
 
 function MailMath.stripes(tube: { any }): { string? }
@@ -90,7 +101,8 @@ function MailMath.script(react: string?, textLen: number, cps: number, readSecon
 	local typing = textLen / math.max(1, cps)
 	local readEnd = bubble + math.clamp(typing + 1.2, readSeconds, 7)
 	-- the beat before the reaction: a deadpan hold is the joke
-	local beat = if react == "Deadpan" then 1.0 else 0.25
+	-- a stolen letter's Sniff: the reading stops, a long sniff-sniff pause, THEN the side-eye (same care as Deadpan)
+	local beat = if react == "Deadpan" then 1.0 elseif react == "Sniff" then 1.6 else 0.25
 	local reactAt = readEnd + beat
 	local say = reactAt + 0.35
 	local coins = reactAt + 0.2
@@ -99,7 +111,7 @@ function MailMath.script(react: string?, textLen: number, cps: number, readSecon
 end
 
 function MailMath.hint(id: string, keyboard: boolean): string
-	if keyboard and (id == "Flap" or id == "Dash") then
+	if keyboard and (id == "Flap" or id == "Dash" or id == "Buy") then
 		return id .. "Keyboard"
 	end
 	return id

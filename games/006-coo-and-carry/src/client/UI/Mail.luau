@@ -12,6 +12,11 @@
 	  Toasts     delivered (on time / late, parcel, reply), tube full, return lock
 	State comes from GameEvent "mail" { tube, board, offers, arcs, locks } and GameSync on start. Intents only:
 	TakeLetter(slot), ReturnLetter(tube).
+	Stealing (4B) a letter caught from someone else's tube sits CROOKED and crumpled in yours, with a grey seal, and its
+	           card says NOT YOURS / postage only; delivering it toasts "Delivered (not yours)". Your own letter
+	           knocked out: the red target jumps to it ("CATCH IT!", View/LooseView.myLetter); then one toast says
+	           what happened (got it back / NAME grabbed your letter / lost) and, for a story letter, where its
+	           Second Copy waits. A Second Copy on the board is a battered card with a crosser SECOND COPY stamp.
 	Mail.Start(gui, hud, compass, trade, upgrades)   Mail.state(): table   Mail.open(letter, opts)
 ]]
 local Players = (require(script.Parent.Ctx) :: any).Players
@@ -21,6 +26,8 @@ local RunService = (require(script.Parent.Ctx) :: any).RunService
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)
 local MailMath = require(script.Parent.MailMath)
+local LooseView = require(script.Parent.Parent.View.LooseView)
+local Who = require(script.Parent.Parent.View.Who)
 local HudMath = require(script.Parent.HudMath)
 
 local Mail = {}
@@ -120,7 +127,7 @@ function Mail.open(l: any, opts: { [string]: any })
 		return
 	end
 	local v = MailMath.card(l, NAMES)
-	cardLabels.Tag.Text = v.tag or ""
+	cardLabels.Tag.Text = (v.tag or "") .. (if l.second and Content.SecondCopy and Content.SecondCopy.Sub then " " .. Content.SecondCopy.Sub else "")
 	cardLabels.Tag.Visible = v.tag ~= nil
 	cardLabels.To.Text = v.to
 	cardLabels.Place.Text = v.place
@@ -227,7 +234,7 @@ local function buildCard(gui: ScreenGui)
 end
 
 -- the Post Board view (inside the Perch panel) -----------------------------------------------------------------------------
-local boardCards: { { b: TextButton, stripe: Frame, to: TextLabel, town: TextLabel, pay: TextLabel, tag: TextLabel, x2: Frame } } = {}
+local boardCards: { { b: TextButton, stripe: Frame, to: TextLabel, town: TextLabel, pay: TextLabel, tag: TextLabel, x2: Frame, second: TextLabel } } = {}
 local boardTown: string? = nil
 
 
@@ -274,7 +281,27 @@ local function buildBoard(body: Frame, upgrades: any): Frame
 		Style.stroke(x2, C.Ink, 2)
 		Style.text(x2, "Text", Content.Board.Full, { z = 8, max = 18, size = UDim2.fromScale(0.8, 0.7), pos = UDim2.fromScale(0.1, 0.15) })
 		x2.Parent = b
-		boardCards[i] = { b = b, stripe = stripe, to = to, town = town, pay = pay, tag = tag, x2 = x2 }
+		-- a Second Copy: the crosser stamp across the card
+		local sc = Instance.new("TextLabel")
+		sc.Name = "SecondStamp"
+		sc.BackgroundTransparency = 1
+		sc.AnchorPoint = Vector2.new(0.5, 0.5)
+		sc.Position = UDim2.fromScale(0.5, 0.55)
+		sc.Size = UDim2.fromScale(1.05, 0.3)
+		sc.Rotation = -18
+		sc.Font = UI.Font
+		sc.Text = (Content.SecondCopy and Content.SecondCopy.Stamp) or Content.Board.SecondCopy
+		sc.TextScaled = true
+		sc.TextColor3 = UI.LetterCard.Seal
+		sc.TextTransparency = 0.15
+		sc.ZIndex = 9
+		sc.Visible = false
+		local scs = Instance.new("UIStroke")
+		scs.Color = C.White
+		scs.Thickness = 2
+		scs.Parent = sc
+		sc.Parent = b
+		boardCards[i] = { b = b, stripe = stripe, to = to, town = town, pay = pay, tag = tag, x2 = x2, second = sc }
 		b.Activated:Connect(function()
 			local l = state.offers and state.offers[i]
 			if type(l) == "table" then
@@ -324,8 +351,13 @@ local function updateBoard()
 				end
 			end
 			bc.tag.Text = if v.tag then v.tag elseif v.parcel then Content.Board.Parcel:match("^(%u+)") or "" else ""
-			bc.b.BackgroundColor3 = C.Cream
+			-- a Second Copy looks handled: a darker, tilted card with the crosser stamp
+			bc.b.BackgroundColor3 = if l.second then C.Cream:Lerp(C.Ink, 0.12) else C.Cream
+			bc.b.Rotation = if l.second then -3 else 0
+			bc.second.Visible = l.second == true
 		else
+			bc.b.Rotation = 0
+			bc.second.Visible = false
 			bc.stripe.BackgroundColor3 = C.Cream
 			bc.to.Text = ""
 			bc.town.Text = Content.Board.Empty
@@ -338,6 +370,13 @@ local function updateBoard()
 end
 
 -- wiring ----------------------------------------------------------------------------------------------------------------
+local known: { [any]: any } = {} -- every letter seen in your tube this session, by uid (stealing outcomes)
+
+-- where a lost / stolen story letter's Second Copy will wait: its sender's town
+local function senderTown(l: any): string?
+	local r = type(l) == "table" and Content.Recipients[l.from]
+	return if r then r.Town else nil
+end
 local function apply(d: any)
 	if type(d) ~= "table" then
 		return
@@ -352,8 +391,13 @@ local function apply(d: any)
 	state.arcs = d.arcs or {}
 	state.locks = d.locks or {}
 	for i, l in state.tube do
-		if type(l) == "table" and before[i] ~= l.uid then
-			Ctx.emit("tubeIn", { i = i, letter = l })
+		if type(l) == "table" then
+			if l.uid ~= nil then
+				known[l.uid] = l
+			end
+			if before[i] ~= l.uid then
+				Ctx.emit("tubeIn", { i = i, letter = l })
+			end
 		end
 	end
 end
@@ -424,6 +468,35 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 		if e then
 			Style.pop(e, 1.5)
 		end
+		if MailMath.stolen(d.letter) then
+			toast(Content.Board.Stolen .. ": " .. Ctx.fmt(Content.Board.StolenPay, { coins = d.letter.postage or 0 }), "gold")
+		end
+	end)
+	-- your letter knocked out of your tube: ONE line says how it ended, and where a story letter comes back
+	Ctx.on("letterGone", function(d: any)
+		if not d.mine then
+			return
+		end
+		local item = if type(d.item) == "table" then d.item else {}
+		local l = (d.uid ~= nil and known[d.uid]) or item.letter or item
+		local by = d.by
+		if (d.how == "caught" or d.how == "catch") and type(by) == "string" and Who.isMe(by) then
+			toast(Content.Toasts.LetterBack, "good")
+			return
+		end
+		if (d.how == "caught" or d.how == "catch") and type(by) == "string" and by ~= "" then
+			local nm = Who.name(by)
+			toast(Ctx.fmt(Content.Toasts.LetterStolen, { name = if nm ~= "" then nm else Content.Misc.Someone }), "bad")
+		else
+			toast(Content.Toasts.LetterLost, "bad")
+		end
+		local story = l.kind == "arc" or l.kind == "second" or l.kind == "intro" or l.story == true
+		local town = senderTown(l)
+		if story and town then
+			task.delay(1.6, function()
+				toast(Ctx.fmt(Content.Toasts.SecondCopy, { town = townName(town) }), "info")
+			end)
+		end
 	end)
 	-- delivered: the toasts (DeliveryView does the window, the bubble, the coins)
 	Ctx.on("delivered", function(d: any)
@@ -441,7 +514,10 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 		if type(d.parcel) == "table" then
 			toast(if parcelPay > 0 then Ctx.fmt(Content.Toasts.ParcelPaid, { coins = parcelPay }) else Content.Toasts.NoParcel, if parcelPay > 0 then "gold" else "info")
 		end
-		if not d.second then
+		local wasStolen = d.stolen == true or (d.uid ~= nil and MailMath.stolen(known[d.uid]))
+		if wasStolen then
+			toast(Ctx.fmt(Content.Toasts.StolenDelivered, { coins = d.coins or 0 }), "gold")
+		elseif not d.second then
 			toast(if tip > 0 then Ctx.fmt(Content.Toasts.OnTime, { tip = tip }) else Content.Toasts.Late, if tip > 0 then "good" else "info")
 		end
 		local r = d.reply
@@ -482,6 +558,43 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 				if st[i] then
 					s.BackgroundColor3 = townColor(st[i])
 				end
+				-- a letter that isn't yours: crooked, crumpled, a grey seal
+				local e = envs[i]
+				if e then
+					local bad = MailMath.stolen(tube[i])
+					e.Rotation = if bad then 11 else 0
+					local seal = e:FindFirstChild("Seal") :: Frame?
+					if seal then
+						seal.BackgroundColor3 = if bad then C.Ink:Lerp(C.White, 0.45) else Theme.Mail.Seal
+					end
+					local cr = e:FindFirstChild("Crumple")
+					if bad and not cr then
+						local f = Instance.new("Folder")
+						f.Name = "Crumple"
+						for k, spec in { { 0.3, 0.62, 35 }, { 0.68, 0.7, -28 }, { 0.5, 0.82, 8 } } do
+							local line = Instance.new("Frame")
+							line.Name = "Crease" .. k
+							line.BackgroundColor3 = C.Ink
+							line.BackgroundTransparency = 0.35
+							line.BorderSizePixel = 0
+							line.AnchorPoint = Vector2.new(0.5, 0.5)
+							line.Position = UDim2.fromScale(spec[1], spec[2])
+							line.Size = UDim2.new(0.42, 0, 0, 1.5)
+							line.Rotation = spec[3]
+							line.ZIndex = 6
+							line.Parent = e
+							line:SetAttribute("Crumple", true)
+						end
+						f.Parent = e
+					elseif not bad and cr then
+						cr:Destroy()
+						for _, ch in e:GetChildren() do
+							if ch:GetAttribute("Crumple") then
+								ch:Destroy()
+							end
+						end
+					end
+				end
 			end
 			local ch = Players.LocalPlayer.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -490,7 +603,11 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 			end
 			local _, l = MailMath.target(tube, root.Position, Mail.sill)
 			local sill = l and Mail.sill(l.to)
-			if l and sill then
+			local falling = LooseView.myLetter()
+			if falling then
+				-- your letter is falling: the red target is IT, until it's caught or lost
+				compass.set("letter", { pos = falling, label = Content.Hud.CatchIt })
+			elseif l and sill then
 				compass.set("letter", { pos = sill, label = Ctx.fmt(Content.Hud.TargetLetter, { to = recipient(l.to) }) })
 			else
 				compass.set("letter", nil)

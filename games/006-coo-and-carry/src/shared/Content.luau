@@ -47,6 +47,7 @@ Content.Hints = {
 	Rings = "FLY THROUGH THE RINGS!",
 	Deliver = "FLY TO THE RED DIAMOND!",
 	Buy = "BIG PILE = CHEAP! TAP FILL",
+	BuyKeyboard = "BIG PILE = CHEAP! PRESS E TO FILL",
 	Bubble = "BIG BUBBLE = THEY PAY MORE",
 	Chute = "PERCH ON THE CHUTE TO SELL",
 	OnTheWay = "BOTH TARGETS ONE WAY? BONUS TRIP!",
@@ -104,7 +105,8 @@ Content.Hud = {
 	HighSky = "HIGH SKY",
 	LowSky = "LOW SKY",
 	OnTheWay = "ON THE WAY +",
-	OnTheWayFull = "SAME TOWN: x2!", -- your letter's town buys what you carry (FULL DELIVERY)
+	OnTheWayFull = "SAME TOWN: x2!",
+	CatchIt = "CATCH IT!", -- the red target on YOUR falling letter (4B letter stealing) -- your letter's town buys what you carry (FULL DELIVERY)
 	Full = "FULL",
 	Puffed = "PUFFED!",
 	Fledgling = "FLEDGLING",
@@ -172,6 +174,8 @@ Content.Toasts = {
 	BigOrderFizzled = "The party fizzled! Pay kept",
 	Dive = "DIVE!",
 	Swoop = "SWOOP!",
+	LetterOut = "CATCH YOUR LETTER!", -- the stamp when a snatch knocks your letter out (4B)
+	Nicked = "NICKED!", -- the stamp when another bird catches it
 	FullDelivery = "FULL DELIVERY!", -- the stamp (with Board.Full and the bonus coins)
 	FullBonus = "+{coins} x2 BONUS",
 }
@@ -306,6 +310,8 @@ Content.Board = {
 	TubeFull = "Tube full! Deliver one first",
 	ReturnLock = "You just returned that one",
 	HomeLetter = "HOME LETTER",
+	Stolen = "NOT YOURS", -- a caught letter in the thief's tube
+	StolenPay = "Pays {coins}: postage only",
 	Full = "x2", -- the card badge: this letter's town buys this town's goods
 	FullLine = "Bring {good} too: x2 pay!",
 }
@@ -1068,6 +1074,8 @@ Content.Misc = {
 	HomeArrive = "Home sweet nest!",
 	RoostPlot = "{name}'s {item}",
 	Sploosh = "SPLOOSH!",
+	Sniff = "*sniff... sniff*",
+	Someone = "Someone", -- a thief whose name we don't know (left the server) -- the pause before a stolen letter's StolenBy line
 }
 
 ---------------------------------------------------------------- tooltips (stay until dismissed)

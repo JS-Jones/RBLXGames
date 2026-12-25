@@ -13,7 +13,14 @@
 	  ground    a puff (teacups SHATTER: shards + "CRASH!"), sea: a splash
 	  optimistic: flying through it with room in your satchel hides it at once; it comes back if the server sends no
 	            looseEnd within 0.5 s (contract §5.5)
+	letters   (4B stealing, kind "letter") a paper plane: it banks and sways down along the shared path (the sway is
+	          only the look; the catch point stays the server's), a white trail, the same shrinking catch ring (8 s).
+	          Yours: "CATCH YOUR LETTER!" stamp + the DashCyan chevron in your head start, and UI/Mail's red compass
+	          target points at it (LooseView.myLetter). Catching one needs a free tube, not satchel room; a caught
+	          letter flies to the catcher's bird (no tower). The outcome goes out as the local event
+	          "letterGone" { uid, how, by, mine (you were the victim), item } for UI/Mail's words.
 	LooseView.Start()
+	LooseView.myLetter(): Vector3?                 your own letter falling right now (the compass target)
 	LooseView.recentLost(seconds): { g, n, name }?   what popped off YOUR tower in the last seconds (BONKED! toast)
 	LooseView.count(): number                       live loose items
 	LooseView.add(item) / LooseView.finish(d)       the event handlers (tests)
@@ -212,6 +219,37 @@ local function cleanup(it: Item)
 	it.model:Destroy()
 end
 
+function LooseView.myLetter(): Vector3?
+	local uid = Players.LocalPlayer.UserId
+	for _, it in items do
+		if it.item.kind == "letter" and not it.ending and DangerMath.isMine(it.item.victim, uid) then
+			return it.pos
+		end
+	end
+	return nil
+end
+
+-- a white paper trail behind a falling letter
+local function letterTrail(main: BasePart)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(-main.Size.X / 2, 0, 0)
+	a0.Parent = main
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(main.Size.X / 2, 0, 0)
+	a1.Parent = main
+	local tr = Instance.new("Trail")
+	tr.Attachment0 = a0
+	tr.Attachment1 = a1
+	tr.Color = ColorSequence.new((LT.Letter and LT.Letter.Trail) or C.White)
+	tr.LightEmission = 0.6
+	tr.Lifetime = 0.9
+	tr.MinLength = 0.05
+	tr.FaceCamera = true
+	tr.Transparency = NumberSequence.new(0.1, 1)
+	tr.WidthScale = NumberSequence.new(1, 0.2)
+	tr.Parent = main
+end
+
 function LooseView.count(): number
 	local n = 0
 	for _ in items do
@@ -292,7 +330,18 @@ function LooseView.add(item: any)
 		pos = p,
 	}
 	items[item.id] = it
-	AudioView.play("CrateTumble", { at = p })
+	if item.kind == "letter" then
+		letterTrail(main)
+		AudioView.play("Paper", { at = p })
+		if victimMe then
+			-- within two seconds the victim knows: their letter is out, it's THAT one (red target), catch it
+			local S = Theme.Fx.Stamps.Delivered
+			Fx.screenStamp(Content.Toasts.LetterOut, S.Color, S.Stroke)
+			AudioView.play("Deny")
+		end
+	else
+		AudioView.play("CrateTumble", { at = p })
+	end
 	if victimMe and item.kind ~= "letter" then
 		table.insert(lost, { t = os.clock(), g = tostring(item.g), n = tonumber(item.n) or 1 })
 		while #lost > 8 do
@@ -334,7 +383,8 @@ local function snapTo(it: Item, key: string)
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.RenderStepped:Connect(function()
 		local k = math.clamp((os.clock() - t0) / 0.16, 0, 1)
-		local top = TowerView.top(key)
+		local isLetter = it.item.kind == "letter"
+		local top = if isLetter then nil else TowerView.top(key)
 		local tp = (top and top.Position) or Who.pos(key) or from
 		local p = from:Lerp(tp + Vector3.new(0, 0.6, 0), k * k)
 		local cf = CFrame.new(p)
@@ -345,7 +395,9 @@ local function snapTo(it: Item, key: string)
 			if conn then
 				conn:Disconnect()
 			end
-			TowerView.kick(key, nil, -1)
+			if not isLetter then
+				TowerView.kick(key, nil, -1)
+			end
 			cleanup(it)
 		end
 	end)
@@ -363,6 +415,13 @@ function LooseView.finish(d: any)
 	end
 	local p = it.pos
 	local good = tostring(it.item.g or "")
+	if it.item.kind == "letter" then
+		local lv = if type(it.item.letter) == "table" then it.item.letter else {}
+		Ctx.emit("letterGone", { uid = it.item.uid or lv.uid, how = how, by = by, mine = DangerMath.isMine(it.item.victim, Players.LocalPlayer.UserId), item = it.item })
+		if (how == "caught" or how == "catch") and type(by) == "string" and by ~= "" and not Who.isMe(by) and DangerMath.isMine(it.item.victim, Players.LocalPlayer.UserId) then
+			Fx.screenStamp(Content.Toasts.Nicked, C.White, C.Ink)
+		end
+	end
 	if how == "caught" or how == "catch" then
 		if type(by) == "string" and by ~= "" then
 			if Who.isMe(by) then
@@ -400,6 +459,7 @@ local function frame()
 	local cam = workspace.CurrentCamera
 	local camPos = cam and cam.CFrame.Position
 	local room = Ctx.num("Load", 0) < Ctx.num("Cap", 0)
+	local tubeRoom = string.find(Ctx.str("Tubes"), "0", 1, true) ~= nil
 	local catchR = (LC.CatchRadius or 5) + 1
 	-- the nearest MAX_HL items get the outline
 	local order: { Item } = {}
@@ -429,13 +489,29 @@ local function frame()
 			cleanup(it)
 			continue
 		end
-		local cf = CFrame.new(p) * CFrame.fromAxisAngle(it.spin.Unit, it.spin.Magnitude * (now - (tonumber(item.t0) or now)))
+		local age = now - (tonumber(item.t0) or now)
+		local cf: CFrame
+		if item.kind == "letter" then
+			-- a paper plane: nose along its drift, banking side to side as it sways down (look only)
+			local v0 = if typeof(item.v0) == "Vector3" then item.v0 else Vector3.zero
+			local dir = Vector3.new(v0.X, 0, v0.Z)
+			if dir.Magnitude < 0.1 then
+				dir = Vector3.new(1, 0, 0)
+			end
+			local sway = math.sin(age * 2.6)
+			local side = dir.Unit:Cross(Vector3.yAxis)
+			cf = CFrame.lookAt(p + side * sway * 0.7, p + side * sway * 0.7 + dir.Unit)
+				* CFrame.Angles(math.rad(-12), 0, math.rad(sway * 38))
+		else
+			cf = CFrame.new(p) * CFrame.fromAxisAngle(it.spin.Unit, it.spin.Magnitude * age)
+		end
 		for k, part in it.parts do
 			part.CFrame = cf * it.rel[k]
 		end
 		-- optimistic catch (only when the satchel has room and the head start allows you)
 		local hidden = it.hiddenAt ~= nil
-		if not hidden and myPos and room and (it.mine or not st.head) and (myPos - p).Magnitude <= catchR then
+		local canTake = if item.kind == "letter" then tubeRoom else room
+		if not hidden and myPos and canTake and (it.mine or not st.head) and (myPos - p).Magnitude <= catchR then
 			it.hiddenAt = t
 			hidden = true
 		elseif hidden and t - (it.hiddenAt :: number) > 0.5 then

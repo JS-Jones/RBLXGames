@@ -770,6 +770,100 @@ test("120 FULL DELIVERY: teach (objective, chip, board badge), both orders of th
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)
 
+test("120 letter stealing: the paper plane, the victim's two seconds, the thief's crooked letter, the sniff, the Second Copy", function()
+	local MailMath = require(SP.UI.MailMath) :: any
+	local AudioView = require(SP.View.AudioView) :: any
+	local LooseView = require(SP.View.LooseView) :: any
+	local FullMath = require(SP.UI.FullMath) :: any
+	local Mail = require(SP.UI.Mail) :: any
+	-- pure: the sniff pause is long, its sound sits inside it; keyboard Buy; the Full stamp shrinks with use
+	local sc = MailMath.script("Sniff", 40, 40, 3)
+	local at = AudioView.stingerAt("Sniff", sc)
+	expect(sc.react - sc.readEnd >= 1.5 and at > sc.readEnd and at < sc.react, "sniff pause")
+	expect(MailMath.hint("Buy", true) == "BuyKeyboard" and Content.Hints.BuyKeyboard ~= nil, "keyboard Buy hint")
+	expect(FullMath.style(1).hold > FullMath.style(5).hold and FullMath.style(5).hold > FullMath.style(12).hold and FullMath.style(12).confetti == 0, "Full stamp shortens")
+	expect(MailMath.stolen({ stolen = true }) and MailMath.stolen({ state = "STOLEN" }) and not MailMath.stolen({}), "stolen")
+	local names = { recipient = function(i) return i end, town = function(i) return i end, good = function(i) return i end, spot = function() return "" end, fmt = Ctx.fmt, Board = Content.Board }
+	local cv = MailMath.card({ to = "GrannyPip", from = "Barnaby", town = "Crumbsby", postage = 16, stolen = true, parcel = { good = "Fish", qty = 2, price = 9 } }, names)
+	expect(cv.tag == Content.Board.Stolen and string.find(cv.pay, "postage only", 1, true) and cv.parcel == nil, "stolen card: " .. cv.pay)
+	for _, k in { "LetterOut", "Nicked", "LetterStolen", "LetterLost", "LetterBack", "SecondCopy", "StolenDelivered" } do
+		expect(type(Content.Toasts[k]) == "string", "Content.Toasts." .. k)
+	end
+	-- the client: my story letter is knocked out
+	local root = lp.Character.HumanoidRootPart
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	local hud = pg:FindFirstChild("CooHud")
+	lp:SetAttribute("PerchAt", "")
+	lp:SetAttribute("Zone", "high")
+	root.CFrame = CFrame.new(0, 260, 300)
+	local mine = { uid = 601, kind = "arc", story = true, from = "GrannyPip", to = "Barnaby", town = "Millwhistle", postage = 16, tip = 10 }
+	Ctx.emit("mail", { tube = { mine }, offers = {} })
+	lp:SetAttribute("Tubes", "100")
+	run(0.3)
+	local function letterItem(id: number, uid: number): any
+		local t = now()
+		return { id = id, kind = "letter", g = "", n = 0, p0 = root.Position + Vector3.new(6, 2, 0), v0 = Vector3.new(20, 3, 0), t0 = t, victim = myKey, head = myKey, headUntil = t + 1, expireAt = t + 8,
+			letter = { uid = uid, to = "Barnaby", town = "Millwhistle", story = true, second = false, stolen = false } }
+	end
+	Ctx.emit("loose", { item = letterItem(950, 601) })
+	Ctx.emit("mail", { tube = {}, offers = {} })
+	lp:SetAttribute("Tubes", "000")
+	run(0.5)
+	local stamp = pg:FindFirstChild("CooStamps") and pg.CooStamps:FindFirstChild("Stamp")
+	expect(stamp and stamp.Text == Content.Toasts.LetterOut, "CATCH YOUR LETTER! stamp")
+	expect(LooseView.myLetter() ~= nil, "my falling letter is tracked")
+	local folder = workspace:FindFirstChild("CooLoose")
+	local trail = folder and folder:FindFirstChildWhichIsA("Trail", true)
+	expect(trail ~= nil, "white paper trail")
+	local cl = hud:FindFirstChild("Compass"):FindFirstChild("letter")
+	expect(cl and cl.Visible and string.find(cl.Label.Text, Content.Hud.CatchIt, 1, true) ~= nil, "red target on the falling letter: " .. tostring(cl and cl.Label.Text))
+	-- someone else catches it: one line names them, then where the Second Copy waits
+	Ctx.emit("looseEnd", { id = 950, how = "caught", by = otherKey })
+	run(2.2)
+	expect(fbHas("toast", "grabbed your letter"), "the thief is named")
+	expect(fbHas("toast", Ctx.fmt(Content.Toasts.SecondCopy, { town = "Crumbsby" })), "Second Copy waits in Crumbsby")
+	expect(LooseView.myLetter() == nil, "no target after the catch")
+	-- another one lands: lost
+	Ctx.emit("loose", { item = letterItem(951, 601) })
+	run(0.3)
+	Ctx.emit("looseEnd", { id = 951, how = "ground" })
+	run(0.3)
+	expect(fbHas("toast", Content.Toasts.LetterLost), "letter lost")
+	-- the thief's side: a stolen letter in MY tube is crooked, crumpled, postage only
+	local loot = { uid = 602, kind = "oneoff", stolen = true, from = "Barnaby", to = "GrannyPip", town = "Crumbsby", postage = 16, tip = 10 }
+	Ctx.emit("mail", { tube = { loot }, offers = {} })
+	lp:SetAttribute("Tubes", "100")
+	run(0.6)
+	expect(fbHas("toast", Content.Board.Stolen), "NOT YOURS toast")
+	local env = hud:FindFirstChild("Tube1", true)
+	expect(env and env.Rotation ~= 0 and env:FindFirstChild("Crumple") ~= nil, "crooked crumpled envelope")
+	Mail.open(loot, { tube = 1 })
+	local lc = hud:FindFirstChild("LetterCard")
+	expect(lc.Tag.Text == Content.Board.Stolen and string.find(lc.Pay.Text, "postage only", 1, true) ~= nil, "card: " .. lc.Tag.Text .. " / " .. lc.Pay.Text)
+	Mail.close()
+	-- the delivery: the reading stops, sniff... sniff, then the line
+	local d = { uid = 602, to = "GrannyPip", town = "Crumbsby", text = "Dear Pip, the hens are fine.", say = Content.StolenBy.deadpan, react = "Grumble", stolen = true, coins = 16, lines = { { key = "Postage", amount = 16 } } }
+	Ctx.emit("delivered", d)
+	run(0.5)
+	expect(fbHas("toast", "not yours"), "Delivered (not yours) toast")
+	run(8)
+	Ctx.emit("mail", { tube = {}, offers = {} })
+	lp:SetAttribute("Tubes", "000")
+	-- the Second Copy on the board: battered card, crosser stamp
+	lp:SetAttribute("PerchAt", "Crumbsby.Board")
+	Ctx.emit("mail", { tube = {}, offers = { { uid = 603, kind = "second", second = true, story = true, from = "GrannyPip", to = "Barnaby", town = "Millwhistle", postage = 0, tip = 20 } } })
+	run(0.5)
+	local board = hud:FindFirstChild("Board", true)
+	expect(board.Card1.SecondStamp.Visible and board.Card1.Rotation ~= 0, "battered Second Copy card")
+	lp:SetAttribute("PerchAt", "")
+	-- a Second Copy read out crossly (no errors)
+	local DeliveryView = require(SP.View.DeliveryView) :: any
+	DeliveryView.play({ uid = 603, to = "Barnaby", text = "SECOND COPY. Be more CAREFUL.", say = "Took you long enough!", react = "Stomp", second = true, coins = 20 }, true)
+	run(7)
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
 test("120 Control: what runs headless (reported, never edited by the UI side)", function()
 	local Control = require(SP.Control) :: any
 	local notes = {}

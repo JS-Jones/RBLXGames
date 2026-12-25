@@ -134,6 +134,9 @@ function AudioView.stingerAt(react: string, sc: { [string]: number }): number
 	if react == "Deadpan" then
 		return sc.readEnd + (sc.react - sc.readEnd) * 0.45
 	end
+	if react == "Sniff" then
+		return sc.readEnd + 0.35 -- the sniff itself, inside the pause; the side-eye lands in silence
+	end
 	return sc.react
 end
 
