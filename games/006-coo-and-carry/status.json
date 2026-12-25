@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:17Z",
+  "updated": "2026-12-25T15:22Z",
   "slot": 5,
   "lastGoodVersion": 135,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v129; all 5 towns + north done (Saved v135, 015 9/9). Feature freeze. Finishing: simple world edge (world-builder), store art (art-director)",
-  "next": "edge in -> full suite -> new live PRIVATE version; QA pass, review, store page, ship. Wave 2 and route set pieces wait"
+  "now": "LIVE but PRIVATE v135: complete world (5 towns, north, edge), all features. Tests on v135: 145/145 without the UI files (those running). Feature freeze. Running: remove old EdgeHill humps, store art, QA pass",
+  "next": "QA must-fixes -> new live PRIVATE version; CD review + rating, store page, ship (Public needs the owner's questionnaire). Wave 2 and route set pieces wait"
 }
