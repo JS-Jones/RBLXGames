@@ -28,6 +28,8 @@ local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Sky = require(script.Sky)
 local Towns = require(script.Towns)
 local Dress = require(script.Dress)
+local Saucerton = require(script.Saucerton)
+local North = require(script.North)
 
 local World = {}
 World.Sky = Sky
@@ -105,6 +107,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	Towns.impostors(world)
 	local towns = folder("Towns", world)
 	Towns.crumbsby(towns)
+	Saucerton.build(towns)
 	roost(world)
 	intro(world)
 	local scenery = Models.Ground.scenery()
@@ -146,6 +149,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	world:SetAttribute("HeroCamera", CFrame.lookAt(hs.Eye, hs.Target))
 	world.Parent = workspace
 	Dress.async(world) -- loads the mesh kits in a task and swaps Crumbsby's part visuals for meshes
+	North.async(world) -- the north towns' kits (Saucerton, ...) the same way
 	return world
 end
 

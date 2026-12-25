@@ -563,3 +563,216 @@ def export(nodes, path):
         m.roughness = 0.7
         parts.append((nd["name"], m))
     return write_glb(path, parts)
+
+
+# ================================================================== north towns (Saucerton, Rindleford): added painters
+# (towns B builder; existing painters above are unchanged). Registered into PAINTERS at the bottom.
+PAL.update(rosed=C(188, 62, 120), cheesed=C(214, 154, 28), rind=C(232, 160, 40), paste=C(255, 220, 110),
+           slate=C(128, 122, 142), slated=C(90, 84, 104), mint=C(196, 236, 214), blush=C(255, 222, 232),
+           sky=C(150, 196, 236), gold=C(226, 182, 76), log=C(150, 100, 62), pine=C(40, 104, 70), snow=C(246, 248, 255))
+
+
+def _around(L, s):
+    """(u, v) on a piece: u = arc length round local +Y for round pieces (s['round']), else local x; v = local y."""
+    if s.get("round"):
+        r = np.hypot(L[:, 0], L[:, 2])
+        return np.arctan2(L[:, 0], L[:, 2]) * s.get("u_r", np.maximum(r, 1e-3)), L[:, 1]
+    return L[:, 0], L[:, 1]
+
+
+def p_porcelain(s, P, N, L, Ln):
+    """Glossy glazed plaster / china: soft mottling, a fake gloss sheen, optional painted decoration in the piece
+    frame: band=(y0, y1, colour) (border lines + a rosette-and-leaf vine between), dots=(spacing, radius, colour)
+    polka dots, rim=(y, colour) a gold line; ground dirt like plaster."""
+    c = np.asarray(s["color"])
+    out = c[None] * (1 + fbm(P, 2.6, 2, 101) * 0.025)[:, None]
+    gloss = np.clip(N[:, 1] * 0.5 + 0.5, 0, 1) ** 6 * 0.08
+    out = out + gloss[:, None]
+    u, v = _around(L, s)
+    if "dots" in s:
+        sp, rr, dc = s["dots"]
+        row = np.floor(v / sp)
+        uu = u / sp + 0.5 * (row % 2)
+        du, dv = (uu - np.round(uu)) * sp, (v / sp - row - 0.5) * sp
+        d = np.hypot(du, dv)
+        m = smooth(rr, rr * 0.8, d)
+        out = out * (1 - m)[:, None] + np.asarray(dc)[None] * m[:, None]
+    if "band" in s:
+        y0, y1, bc = s["band"]
+        bc = np.asarray(bc)
+        inb = (v > y0) & (v < y1)
+        line = (np.abs(v - y0 - 0.18) < 0.12) | (np.abs(v - y1 + 0.18) < 0.12)
+        mid = (y0 + y1) / 2
+        hgt = (y1 - y0) * 0.5
+        per = max(hgt * 2.2, 1.2)
+        k = u / per
+        f = (k - np.floor(k)) - 0.5
+        vine = np.abs((v - mid) - 0.35 * hgt * np.sin(2 * np.pi * k)) < 0.09
+        ros = np.hypot(f * per, (v - mid) - 0.35 * hgt * np.sin(2 * np.pi * np.round(k))) < hgt * 0.42
+        petal = ros & (np.hypot(f * per, (v - mid) - 0.35 * hgt * np.sin(2 * np.pi * np.round(k))) > hgt * 0.14)
+        m = inb & (line | vine | petal)
+        out[m] = bc
+        eye = inb & ros & ~petal
+        out[eye] = PAL["cheese"]
+    if "rim" in s:
+        ry, rc = s["rim"]
+        m = np.abs(v - ry) < s.get("rim_w", 0.22)
+        out[m] = np.asarray(rc) * (1 + 0.15 * np.clip(N[m, 1], 0, 1))[:, None]
+    y0 = s.get("ground", None)
+    if y0 is not None:
+        dirt = 1 - smooth(0, 1.2, P[:, 1] - y0)
+        out = out * (1 - 0.08 * dirt)[:, None] + PAL["mud"][None] * (0.05 * dirt)[:, None]
+    return out
+
+
+def p_saucer(s, P, N, L, Ln):
+    """Glazed ceramic paving in rings round the piece origin (plaza): tiles split by angle, grout lines, rings of
+    colours from s['rings'] = [(r_out, colour), ...] (sorted), a little wear and moss in the grout."""
+    rr = np.hypot(L[:, 0], L[:, 2])
+    ang = np.arctan2(L[:, 0], L[:, 2])
+    rings = s["rings"]
+    edges = np.array([r for r, _ in rings])
+    k = np.clip(np.searchsorted(edges, rr), 0, len(rings) - 1)
+    cols = np.array([c for _, c in rings])
+    base = cols[k]
+    r0 = np.concatenate([[0.0], edges])[k]
+    w = s.get("tile", 2.2)
+    nseg = np.maximum(np.round(2 * np.pi * np.maximum((r0 + edges[k]) / 2, 1) / w), 6)
+    t = (ang / (2 * np.pi) + 0.5) * nseg + (k % 2) * 0.5
+    ti = np.floor(t)
+    rowh = s.get("row", 2.0)
+    rk = np.floor((rr - r0) / rowh)
+    fu = t - ti
+    fv = (rr - r0) / rowh - rk
+    hj = h01(ti.astype(np.int64), (k * 100 + rk).astype(np.int64), seed=111)
+    tile = jitter(base, hj, 0.05)
+    tile = tile * (1 + 0.03 * fbm(P, 0.7, 2, 112))[:, None]
+    seg_len = 2 * np.pi * np.maximum(rr, 0.5) / nseg
+    e = np.minimum(np.minimum(fu, 1 - fu) * seg_len, np.minimum(fv, 1 - fv) * rowh)
+    g = 1 - smooth(0.03, 0.11, e)
+    grout = C(176, 166, 152)
+    mz = np.clip(fbm(P, 5.0, 2, 113) * 1.4, 0, 1)
+    grout_c = grout[None] * (1 - 0.4 * mz)[:, None] + (PAL["leaf"] * 0.7)[None] * (0.4 * mz)[:, None]
+    out = tile * (1 - g)[:, None] + grout_c * g[:, None]
+    wear = np.clip(fbm(P, 9.0, 2, 114), 0, 1) * 0.06
+    return out * (1 - wear)[:, None]
+
+
+def p_flag(s, P, N, L, Ln):
+    """Flagstone paving (irregular cellular stones) in a warm tint: lanes and paths."""
+    c = np.asarray(s["color"])
+    q = np.asarray(P, np.float32) * np.array([1, 0, 1], np.float32)
+    cl = sdf.cellular(q, s.get("cell", 1.6), 121).astype(np.float64)
+    cid = np.floor(P[:, [0, 2]] / s.get("cell", 1.6)).astype(np.int64)
+    hj = h01(cid[:, 0], cid[:, 1], seed=122)
+    stone = jitter(c[None] * np.ones((len(P), 1)), hj, 0.07) * (1.03 - 0.16 * np.clip(cl, 0, 1) ** 2)[:, None]
+    gap = smooth(0.65, 0.88, cl)
+    gc = c * 0.62
+    out = stone * (1 - gap)[:, None] + gc[None] * gap[:, None]
+    if "half" in s:
+        ax = np.abs(L[:, 0]) / s["half"][0]
+        gr = smooth(0.78, 1.0, ax + fbm(P, 1.2, 2, 123) * 0.2)
+        grass = PAL["meadow"] * (0.9 + 0.15 * fbm(P, 0.8, 2, 124))[:, None]
+        out = out * (1 - gr)[:, None] + grass * gr[:, None]
+    return out
+
+
+def p_cheese(s, P, N, L, Ln):
+    """Cheese paste with painted holes and a waxy rind. holes: (n, 4) world x, y, z, r (painted dark bowls with a
+    lit lower lip); rind_y: world y above which the side turns to rind (top rim band); rind faces: s['rind'] = True."""
+    c = np.asarray(s.get("color", PAL["paste"]))
+    out = c[None] * (1 + fbm(P, 6.0, 3, 131) * 0.05 + fbm(P, 1.2, 2, 132) * 0.025)[:, None]
+    pin = sdf.cellular(np.asarray(P, np.float32), 1.9, 133).astype(np.float64) < 0.12
+    out[pin] *= 0.86
+    holes = s.get("holes")
+    if holes is not None and len(holes):
+        H = np.asarray(holes, np.float64)
+        best = np.full(len(P), 9.0)
+        dy = np.zeros(len(P))
+        for h in H:
+            d = np.linalg.norm(P - h[:3], axis=1) / h[3]
+            closer = d < best
+            best = np.where(closer, d, best)
+            dy = np.where(closer, (P[:, 1] - h[1]) / h[3], dy)
+        inside = best < 1.0
+        depth = np.clip(1 - best, 0, 1)
+        shade = 0.55 + 0.3 * np.clip(-dy, 0, 1) - 0.25 * np.clip(dy, 0, 1)
+        hole_c = (np.asarray(s.get("hole", PAL["cheesed"])) * shade[:, None]) * (0.85 + 0.15 * (1 - depth))[:, None]
+        out = np.where(inside[:, None], hole_c, out)
+        lip = (best >= 1.0) & (best < 1.12) & (dy < 0)
+        out[lip] = np.clip(out[lip] * 1.12, 0, 1)
+    if s.get("rind") or "rind_y" in s:
+        rc = np.asarray(s.get("rind_col", PAL["rind"]))
+        m = np.ones(len(P)) if s.get("rind") else smooth(s["rind_y"] - 0.6, s["rind_y"] + 0.6, P[:, 1])
+        rind = rc[None] * (1 + fbm(P, 3.0, 2, 134) * 0.06)[:, None]
+        out = out * (1 - m)[:, None] + rind * m[:, None]
+    return out
+
+
+def p_slate(s, P, N, L, Ln):
+    """Cliff rock in strata: horizontal bands (world y), vertical cracks, lighter ledges, optional grass on tops."""
+    c = np.asarray(s.get("color", PAL["slate"]))
+    y = P[:, 1]
+    band = fbm(np.stack([P[:, 0] * 0.05, y * 0.6, P[:, 2] * 0.05], 1), 1.0, 2, 141)
+    k = np.floor(y / s.get("strata", 3.2) + band * 0.8)
+    hj = h01(k.astype(np.int64), seed=142)
+    out = jitter(c[None] * np.ones((len(P), 1)), hj, 0.08)
+    crack = np.abs(fbm(np.stack([P[:, 0] * 0.4, y * 0.05, P[:, 2] * 0.4], 1), 1.0, 2, 143)) < 0.03
+    out[crack] *= 0.72
+    out *= (1 + 0.06 * fbm(P, 1.1, 2, 144))[:, None]
+    top = np.clip((N[:, 1] - 0.45) / 0.35, 0, 1)
+    out = out * (1 + 0.12 * top)[:, None]
+    if s.get("grass"):
+        g = smooth(0.55, 0.8, N[:, 1] + fbm(P, 2.0, 2, 145) * 0.15)
+        gc = PAL["meadow"] * (0.85 + 0.2 * fbm(P, 3.0, 2, 146))[:, None]
+        out = out * (1 - g)[:, None] + gc * g[:, None]
+    if s.get("moss"):
+        mz = (fbm(P, 2.5, 2, 147) > 0.35) & (N[:, 1] > 0.1)
+        out[mz] = out[mz] * 0.7 + PAL["leaf"] * 0.3
+    return out
+
+
+def p_grass(s, P, N, L, Ln):
+    """Mottled meadow with sun patches and flower specks (mountain shelves, gardens)."""
+    c = np.asarray(s.get("color", PAL["meadow"]))
+    m = fbm(P, 9.0, 3, 151)
+    out = c[None] * (0.9 + 0.14 * m)[:, None]
+    sun = np.clip(fbm(P, 25.0, 2, 152) * 2 - 0.3, 0, 1) * 0.25
+    out = out * (1 - sun)[:, None] + C(168, 210, 92)[None] * sun[:, None]
+    fl = sdf.cellular(np.asarray(P, np.float32), 1.3, 153).astype(np.float64) < 0.07
+    pick = h01(np.floor(P[:, 0] / 1.3).astype(np.int64), np.floor(P[:, 2] / 1.3).astype(np.int64), seed=154)
+    fc = np.array([PAL["white"], PAL["cheese"], PAL["lavender"]])[np.minimum((pick * 3).astype(int), 2)]
+    out[fl] = fc[fl]
+    side = np.clip(1 - N[:, 1], 0, 1)
+    out = out * (1 - 0.25 * side)[:, None] + PAL["mud"][None] * (0.25 * side)[:, None]
+    return out
+
+
+PAINTERS.update(porcelain=p_porcelain, saucer=p_saucer, flag=p_flag, cheese=p_cheese, slate=p_slate, grass=p_grass)
+
+
+def p_scales(s, P, N, L, Ln):
+    """Round-roof tiles (domes, onion domes, cones): u = arc length round local +Y, rows from world y (ya..yb of
+    the ring); fish-scale lips, per-tile jitter, a darker lower lip, optional moss low on the roof."""
+    c = np.asarray(s["color"])
+    tw = s.get("tile", 1.0)
+    r = np.maximum(np.hypot(L[:, 0], L[:, 2]), 0.3)
+    ring_r = s.get("ring_r", None)
+    u = np.arctan2(L[:, 0], L[:, 2]) * (ring_r if ring_r else r)
+    x = u / tw + s.get("offset", 0.0)
+    ti = np.floor(x)
+    fx = x - ti
+    hj = h01(ti.astype(np.int64), np.full(len(L), s.get("row", 0)), seed=161)
+    out = jitter(c[None] * np.ones((len(L), 1)), hj, 0.06)
+    out *= (0.84 + 0.16 * np.sin(fx * np.pi) ** 0.6)[:, None]
+    zrel = np.clip(1 - (P[:, 1] - s["ya"]) / max(s["yb"] - s["ya"], 1e-3), 0, 1)
+    lip = zrel - (0.5 + 0.45 * np.sin(fx * np.pi))
+    out *= (1 - 0.3 * smooth(-0.05, 0.1, lip))[:, None]
+    out[Ln[:, 1] < -0.5] *= 0.55
+    if s.get("moss", 0) > 0:
+        mz = (fbm(P, 1.0, 2, 162) * 0.5 + 0.5) * s["moss"]
+        out = out * (1 - mz)[:, None] + PAL["leaf"][None] * mz[:, None]
+    return out
+
+
+PAINTERS.update(scales=p_scales)

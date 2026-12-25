@@ -49,3 +49,4 @@
 - 2026-12-25 05:36Z audio wired; first complete core build v107, owner told it's playable in Studio
 - 2026-12-25 05:39Z no single pay raise fits decision 41's targets; Full Delivery x2 decided (42)
 - 2026-12-25 05:46Z Full Delivery x2 (v111, 156/156); kit session lock started
+- 2026-12-25 05:48Z Crumbsby v3 accepted (v112): 36 houses, paths, gardens, clock and bell work

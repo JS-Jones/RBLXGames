@@ -26,11 +26,12 @@ def base(T):
                           [c[0] - w * 0.8, y0 + h, c[2] + w * 0.8], [c[0] + w * 0.8, y0 + h, c[2] + w * 0.8]], "stone",
                          color=PAL["honey"] * 1.03, course=1.0, block=2.0)
     nd.box((0, 30.2, 0), (14.6, 0.7, 14.6), "stone", None, 0.25, color=PAL["drystone"], course=1.4, block=2.6)
-    A.door(nd, (0, 2.0, -14.0), (0, 0, -1.0), 7.0, 12.0, color=T["doors"][2], surround=PAL["drystone"])
+    A.doorway(nd, (0, 2.0, -14.0), (0, 0, -1.0), 7.0, 12.0, color=T["doors"][2], surround=PAL["drystone"])
     for n in FACES4[1:]:
         o = np.array([0, 18.0, 0]) + np.array(n) * 14.0
-        A.window(nd, o, n, 3.0, 6.0, mull=(1, 2), sill_col=PAL["drystone"])
-    A.window(nd, (0, 18.0, -14.0), (0, 0, -1.0), 3.0, 6.0, mull=(1, 2), sill_col=PAL["drystone"])
+        A.win(nd, o, n, 3.0, 6.0, mull=(1, 2), sill_col=PAL["drystone"])
+    A.win(nd, (0, 18.0, -14.0), (0, 0, -1.0), 3.0, 6.0, mull=(1, 2), sill_col=PAL["drystone"])
+    A.flush(nd)
     return nd
 
 
@@ -42,16 +43,17 @@ def shaft(T):
         o = np.array([0, 30.9, 0]) + np.array(n) * 13.0
         posts = 5 if n != FACES4[0] else 4
         braces = [(0, "x"), (3, "x")] if posts == 5 else [(0, "x"), (2, "x")]
-        A.beams_rect(nd, o, n, 26.0, 33.2, posts=posts, braces=braces, t=0.85)
+        A.beams(nd, o, n, 26.0, 33.2, posts=posts, braces=braces, t=0.85)
         for y in (41.5, 52.0):
             nd.seg(o + R @ np.array([-13, y - 30.9, 0.12]), o + R @ np.array([13, y - 30.9, 0.12]), (0.8, 0.35), "wood",
                    up=R[:, 2], color=PAL["bark"], bevel=0.0)
         if n != FACES4[0]:
-            A.window(nd, o + R @ np.array([0, 12.0, 0]), n, 3.6, 5.2, shutter=T["shutter"], mull=(1, 2), sill="wood",
+            A.win(nd, o + R @ np.array([0, 12.0, 0]), n, 3.6, 5.2, shutter=T["shutter"], mull=(1, 2), sill="wood",
                      sill_col=PAL["white"])
-            A.window(nd, o + R @ np.array([0, 23.6, 0]), n, 3.2, 4.4, mull=(1, 1), sill="wood", sill_col=PAL["white"])
+            A.win(nd, o + R @ np.array([0, 23.6, 0]), n, 3.2, 4.4, mull=(1, 1), sill="wood", sill_col=PAL["white"])
     # Pip's window: a dark recess 6 x 7 above y 54 with a heavy timber surround (the spot adds sill + shutters)
     z = -13.0
+    A.opening(nd, (0, 54.0, z), FACES4[0], 5.2, -1.5, 9.2)
     nd.box((0, 57.5, z - 0.02), (3.0, 3.5, 0.06), "flat", None, 0.0, color=kit.C(40, 36, 52), edges=False)
     for sx in (-1, 1):
         nd.box((sx * 3.5, 57.7, z - 0.25), (0.5, 4.1, 0.3), "wood", None, 0.08, color=PAL["bark"], grain=1)
@@ -66,6 +68,7 @@ def shaft(T):
             nd.hullp([p + R @ np.array([-0.3, 0.6, 0]), p + R @ np.array([0.3, 0.6, 0]), p + R @ np.array([-0.3, 0.6, 1.2]),
                       p + R @ np.array([0.3, 0.6, 1.2]), p + R @ np.array([-0.3, -0.8, 0]), p + R @ np.array([0.3, -0.8, 0])],
                      "wood", color=PAL["bark"], grain=1)
+    A.flush(nd)
     return nd
 
 
@@ -89,6 +92,7 @@ def belfry(T):
     nd.lathe([(0, 2.4), (0.6, 2.4), (1.1, 2.0), (1.5, 0.6), (1.9, -1.0), (2.6, -1.9), (2.6, -2.2), (0, -2.2)], 14, "metal", None,
              (0, 96.5, 0), color=PAL["brass"])
     nd.box((0, 100.4, 0), (11.4, 0.4, 11.4), "wood", None, 0.15, color=PAL["bark"], grain=0)
+    A.flush(nd)
     return nd
 
 
@@ -106,6 +110,7 @@ def faces(T):
             p = c + Rw @ np.array([np.sin(a) * 7.2, np.cos(a) * 7.2, 0.45])
             nd.ball(p, 0.75 if big else 0.42, "flat", seg=8, rings=4, scale=(1, 1, 0.5), color=PAL["ink"])
         nd.ball(c + Rw @ np.array([0, 0, 0.5]), 0.8, "metal", seg=8, rings=4, color=PAL["brass"])
+    A.flush(nd)
     return nd
 
 
@@ -118,6 +123,7 @@ def hand(name, length, width):
     nd.hullp([[-w * 0.9, length * 0.55, -0.32], [w * 0.9, length * 0.55, -0.32], [0, length * 0.72, -0.32], [0, length * 0.4, -0.32],
               [-w * 0.9, length * 0.55, -0.05], [w * 0.9, length * 0.55, -0.05], [0, length * 0.72, -0.05], [0, length * 0.4, -0.05]],
              "metal", color=PAL["brass"])
+    A.flush(nd)
     return nd
 
 
@@ -144,6 +150,7 @@ def spire(T):
     nd.ball((0, y1 + 3.2, 0), 1.0, "metal", color=PAL["brass"])
     nd.cyl((0, y1 + 5.0, 0), 0.25, 2.0, "metal", rotX(90), 6, 0.0, color=PAL["brass"])
     nd.hullp(kit.lumpy((0, 0, 0), (2.4, 0.9, 0.35), 30, seed=12, flat_bottom=False), "metal", None, (0, y1 + 7.4, 0), color=PAL["brass"])
+    A.flush(nd)
     return nd
 
 

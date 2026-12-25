@@ -183,15 +183,18 @@ def bunting(T, span=113.9, sag=7.0, flags=22):
     return nd
 
 
+COBBLE = kit.C(188, 160, 126)      # v3: darker, warmer than PAL["cobble"] (decision 35)
+
+
 def plaza(T, r=66.0, well_r=0.0):
     """Cobble plaza disc (top y 0.5 at the rim): a ring pattern, a worn path, a honey-stone kerb."""
     nd = kit.Node("Plaza")
-    seg = 64
+    seg = 48
     rings = [0.0, 6, 14, 24, 36, 48, 58, r - 1.2]
     for k in range(len(rings) - 1):
         r0, r1 = rings[k], rings[k + 1]
         nd.lathe([(r0, 0.0), (r0, 0.5), (r1, 0.5), (r1, 0.0), (r0, 0.0)] if r0 > 0 else [(0, 0.5), (r1, 0.5), (r1, 0.0), (0, 0.0)], seg, "cobble",
-                 None, (0, 0, 0), color=PAL["cobble"] * (1.0 if k % 2 == 0 else 0.96), cell=1.25, angle=60, edges=False)
+                 None, (0, 0, 0), color=COBBLE * (1.0 if k % 2 == 0 else 0.95), cell=1.25, angle=60, edges=False)
     nd.lathe([(r - 1.2, 0.0), (r - 1.2, 0.75), (r - 0.9, 0.95), (r - 0.1, 0.95), (r, 0.75), (r, 0.0), (r - 1.2, 0.0)], seg, "stone", None, (0, 0, 0),
              color=PAL["honey"], course=0.95, block=2.2, angle=50)
     for k in range(1, 6):
@@ -205,4 +208,88 @@ def lane(T, length=151.0, w=14.0):
     """A packed-earth lane with grass verges and low kerbs, along -z from 0 (local), top y 0.4."""
     nd = kit.Node("Lane")
     nd.box((0, 0.2, -length / 2), (w / 2 + 2.5, 0.2, length / 2), "earth", None, 0.0, color=kit.C(178, 138, 92), edges=False)
+    return nd
+
+
+def veg_plot(T, w=9.0, d=5.0, seed=0):
+    """A raised vegetable bed: plank edging, dark tilled soil, rows of cabbages and carrot tops, a stick label."""
+    nd = kit.Node("VegPlot")
+    for sx in (-1, 1):
+        nd.box((sx * (w / 2), 0.45, 0), (0.22, 0.45, d / 2 + 0.22), "wood", None, 0.05, color=PAL["wood"] * 0.85, grain=2)
+    for sz in (-1, 1):
+        nd.box((0, 0.45, sz * (d / 2)), (w / 2, 0.45, 0.22), "wood", None, 0.05, color=PAL["wood"] * 0.85, grain=0)
+    nd.box((0, 0.55, 0), (w / 2 - 0.1, 0.32, d / 2 - 0.1), "flat", None, 0.12, color=kit.C(96, 66, 44), cell=0.6)
+    rng = np.random.default_rng(seed + 90)
+    rows = 3
+    for r in range(rows):
+        z = (r - (rows - 1) / 2) * (d / rows)
+        kind = (r + seed) % 3
+        n = int(w // 1.6)
+        for i in range(n):
+            x = (i - (n - 1) / 2) * 1.6 + rng.uniform(-0.15, 0.15)
+            if kind == 0:     # cabbage
+                nd.hullp(kit.lumpy((0, 0, 0), (0.62, 0.5, 0.62), 18, seed=int(rng.integers(999))), "leaf", None, (x, 1.1, z),
+                         color=kit.C(110, 170, 80), cell=0.3)
+            elif kind == 1:   # carrot tops
+                nd.hullp(kit.lumpy((0, 0, 0), (0.35, 0.6, 0.35), 14, seed=int(rng.integers(999))), "leaf", None, (x, 1.3, z),
+                         color=kit.C(70, 150, 60), cell=0.25)
+            else:             # lettuce, lower and lighter
+                nd.hullp(kit.lumpy((0, 0, 0), (0.55, 0.35, 0.55), 16, seed=int(rng.integers(999))), "leaf", None, (x, 1.0, z),
+                         color=kit.C(150, 200, 90), cell=0.3)
+    nd.box((w / 2 - 0.6, 1.4, -d / 2 + 0.4), (0.06, 0.8, 0.06), "wood", None, 0.0, color=PAL["wood"])
+    nd.box((w / 2 - 0.6, 2.1, -d / 2 + 0.36), (0.45, 0.3, 0.05), "wood", None, 0.0, color=PAL["white"], painted=True)
+    return nd
+
+
+def flower_bed(T, w=8.0, seed=0):
+    """A border of flowers in a low stone edge (fronts of houses, along paths)."""
+    nd = kit.Node("FlowerBed")
+    n = 7
+    for i in range(n):
+        x = (i - (n - 1) / 2) * (w / n)
+        nd.hullp(kit.lumpy((0, 0, 0), (0.55, 0.3, 0.4), 22, seed=i), "stone", None, (x, 0.18, -0.95),
+                 color=PAL["drystone"], course=0.5, block=0.9)
+    for k in range(3):
+        x = (k - 1) * (w / 3)
+        A.flower_mound(nd, (x, 0.35, 0), (w / 6 + 0.3, 0.75 + 0.15 * (k % 2), 0.85), T["flowers"][k:] + T["flowers"][:k],
+                       seed=seed + k)
+    return nd
+
+
+def tufts(T, seed=0):
+    """A clump of grass tufts and two daisies (close-up ground detail, scattered by the plan)."""
+    nd = kit.Node("Tufts")
+    rng = np.random.default_rng(seed + 7)
+    for k in range(4):
+        cx, cz = rng.uniform(-1.4, 1.4), rng.uniform(-1.4, 1.4)
+        for b in range(5):
+            a = 2 * np.pi * b / 5 + rng.uniform(-0.3, 0.3)
+            h = rng.uniform(0.6, 1.1)
+            lean = 0.35 + rng.uniform(0, 0.25)
+            dx, dz = np.cos(a), np.sin(a)
+            px, pz = -dz * 0.12, dx * 0.12
+            base = np.array([cx + dx * 0.1, 0, cz + dz * 0.1])
+            tip = base + np.array([dx * lean, h, dz * lean])
+            pts = [base + [px, 0, pz], base - [px, 0, pz], base + [dx * 0.06, 0, dz * 0.06], tip]
+            nd.hullp(np.array(pts), "leaf", None, (0, 0, 0), color=kit.C(96, 168, 66) * rng.uniform(0.85, 1.1), cell=0.3)
+    for k in range(2):
+        x, z = rng.uniform(-1.2, 1.2), rng.uniform(-1.2, 1.2)
+        nd.ball((x, 0.32, z), 0.22, "flat", seg=6, rings=3, scale=(1, 0.5, 1), color=PAL["white"])
+        nd.ball((x, 0.42, z), 0.09, "flat", seg=4, rings=2, color=PAL["cheese"])
+    return nd
+
+
+def bell_swing2(T):
+    """The brass bell on its timber headstock (pivot = the headstock axle at (0, 2.9, 0) above the bell centre; the
+    node origin stays at the bell centre so it places where the old BellSwing did). Code swings it about the axle."""
+    nd = kit.Node("BellSwing")
+    nd.lathe([(0, 2.4), (0.6, 2.4), (1.1, 2.0), (1.5, 0.6), (1.9, -1.0), (2.6, -1.9), (2.6, -2.25), (2.2, -2.25), (1.6, -1.6),
+              (0, -1.6)], 20, "metal", None, (0, 0, 0), color=PAL["brass"], angle=35)
+    nd.lathe([(2.0, -1.2), (2.25, -1.2), (2.25, -0.9), (2.0, -0.9)], 20, "metal", None, (0, 0, 0), color=PAL["brass"] * 0.8)
+    nd.box((0, 2.9, 0), (1.1, 0.5, 0.75), "wood", None, 0.12, color=PAL["bark"], grain=0)
+    for sx in (-1, 1):
+        nd.box((sx * 0.75, 2.2, 0), (0.12, 0.6, 0.55), "metal", None, 0.03, color=PAL["iron"])
+    nd.cyl((-1.9, 2.9, 0), 0.22, 3.8, "metal", rotZ(-90), 8, 0.03, color=PAL["iron"])
+    nd.cyl((0, -2.0, 0), 0.12, 2.6, "metal", None, 6, 0.0, color=PAL["iron"])
+    nd.ball((0, -2.15, 0), 0.5, "metal", color=PAL["iron"])
     return nd

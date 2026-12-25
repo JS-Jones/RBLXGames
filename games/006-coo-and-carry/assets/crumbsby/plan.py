@@ -128,14 +128,25 @@ def keepouts():
     return k
 
 
+HOUSE_CAP = 37
+TREES = ("OakA", "OakB", "Blossom")
+
+
+def door_offset(node):
+    """The front door's local x (model frame) per house node, for the painted door paths."""
+    return {"Cottage": 3.4, "Townhouse": 3.2, "Terrace": 1.6, "Corner": -4.5, "Bakery": 6.5}.get(node, 0.0)
+
+
 def main():
-    rng = np.random.default_rng(1006)
+    rng = np.random.default_rng(3006)
     ko = keepouts()
     lines = washing_lines()
     placed = []          # rects
     items = []
+    paths = []           # footpath polylines [(x, z)...] (ground paints them)
+    doors = []           # (door point, path point) pairs (ground paints a little path)
 
-    def free_rect(A, pad=2.0, lane_clear=7.5):
+    def free_rect(A, pad=2.0, lane_clear=7.5, path_clear=3.5):
         for q, rq in ko:
             if rect_circle(A, q, rq):
                 return False
@@ -145,16 +156,20 @@ def main():
         for d in LANES.values():
             if rect_seg_dist(A, C + d * 60, C + d * 260) < lane_clear:
                 return False
+        for pl in paths:
+            for a, b in zip(pl[:-1], pl[1:]):
+                if rect_seg_dist(A, np.array([a[0], 0, a[1]]), np.array([b[0], 0, b[1]])) < path_clear:
+                    return False
         for a, b in lines:
             if rect_seg_dist(A, a, b) < 3.0:
                 return False
         corners = [A[0] + A[1] * sx * A[3] + A[2] * sz * A[4] for sx in (-1, 1) for sz in (-1, 1)]
-        if max(np.linalg.norm(cn - np.array([C[0], C[2]])) for cn in corners) > SAFE_R - 14:
+        if max(np.linalg.norm(cn - np.array([C[0], C[2]])) for cn in corners) > SAFE_R - 12:
             return False
         return True
 
     def free(p, r, pad=0.5):
-        return free_rect(rect(p, 0, r, r), pad, 7.2)
+        return free_rect(rect(p, 0, r, r), pad, 7.2, 2.2)
 
     def put(node, p, yaw, scale=1.0, r=None, kind="house", half=None):
         items.append(dict(n=node, x=round(float(p[0]), 2), y=round(float(p[1]), 2), z=round(float(p[2]), 2),
@@ -168,62 +183,117 @@ def main():
         d = flat(target) - flat(p)
         return math.degrees(math.atan2(-d[0], -d[2]))       # model front (-Z) toward target
 
-    def try_house(node, p, yaw, sc, pad=1.5):
+    def frame(yaw):
+        a = math.radians(yaw)
+        return np.array([-math.sin(a), 0, -math.cos(a)]), np.array([math.cos(a), 0, -math.sin(a)])
+
+    nh = [0]
+
+    def try_house(node, p, yaw, sc, pad=2.0, to=None):
+        if nh[0] >= HOUSE_CAP:
+            return False
         hx, hz = HALF[node]
         A = rect(p, yaw, hx * sc, hz * sc)
         if free_rect(A, pad):
             put(node, p, yaw, sc, None, "house", (hx * sc, hz * sc))
+            nh[0] += 1
+            fwd, right = frame(yaw)
+            dp = p + fwd * (hz * sc) + right * (door_offset(node) * sc)
+            if to is not None:
+                doors.append(([float(dp[0]), float(dp[2])], [float(to[0]), float(to[2])]))
             return True
         return False
 
-    kinds = ["Cottage", "Townhouse", "Terrace", "Cottage", "Townhouse", "Corner"]
+    def garden(it, rng):
+        """Behind / beside a house: a vegetable plot, a fence or hedge line, a flower bed at the front."""
+        yaw = it["r"]
+        fwd, right = frame(yaw)
+        hx, hz = HALF[it["n"]]
+        p = np.array([it["x"], 0, it["z"]])
+        if rng.random() < 0.7:
+            q = p - fwd * (hz * it["s"] + 5.5) + right * rng.uniform(-hx * 0.4, hx * 0.4)
+            if free(q, 3.5, 0.2):
+                put("VegPlot", q, yaw + rng.choice([0, 180]) + rng.uniform(-6, 6), rng.uniform(0.9, 1.1), 3.5, "prop")
+        if rng.random() < 0.6:
+            g = "Fence" if rng.random() < 0.6 else "Hedge"
+            span = 8.0 if g == "Fence" else 10.0
+            back = p - fwd * (hz * it["s"] + 10.5)
+            for j in (-1, 0, 1):
+                q = back + right * j * span
+                if free(q, 2.0, 0.2):
+                    put(g, q, yaw + rng.uniform(-3, 3), 1.0, None, "prop")
+        if rng.random() < 0.6:
+            q = p + fwd * (hz * it["s"] + 2.2) - right * (door_offset(it["n"]) * it["s"] * 0.0 + rng.choice([-1, 1]) * hx * 0.45)
+            if free(q, 1.1, 0.0):
+                put("FlowerBed", q, yaw + 180, rng.uniform(0.85, 1.05), 1.1, "prop")
+
+    kinds = ["Cottage", "Townhouse", "Cottage", "Terrace", "Townhouse", "Cottage", "Corner", "Townhouse"]
     ki = 0
-    # 1) houses lining the lanes (two rows), fronts to the lane
+    # 1) houses along the 5 lanes: uneven setbacks, small turns, garden gaps
     for lane, d in LANES.items():
         side = np.cross(d, [0, 1.0, 0])
         side /= np.linalg.norm(side)
-        for row in (0,):
-            for sgn in (1, -1):
-                t = 78.0 + rng.uniform(0, 6) + row * 12
-                while t < 168:
-                    node = kinds[ki % len(kinds)]
-                    sc = rng.uniform(0.94, 1.06)
-                    hx, hz = HALF[node]
-                    off = 7.5 + 1.0 + hz * sc + row * (2 * 10.5 + 6)
-                    p = C + d * (t + hx * sc) + side * sgn * off
-                    yaw = yaw_facing(p, p - side * sgn) + rng.uniform(-3, 3)
-                    if row == 1:
-                        yaw += 180 if rng.random() < 0.5 else 0
-                    if try_house(node, p, yaw, sc):
-                        ki += 1
-                        t += 2 * hx * sc + rng.uniform(1.5, 4)
-                    else:
-                        t += 4
-    # 2) rings between the lanes (fronts to the plaza)
-    for ring, r0 in enumerate((90.0, 118.0, 147.0)):
-        a = rng.uniform(0, 2 * math.pi)
-        a_end = a + 2 * math.pi
-        while a < a_end:
-            node = kinds[ki % len(kinds)] if ring < 3 else ["Cottage", "Townhouse"][ki % 2]
-            sc = rng.uniform(0.93, 1.07)
-            rr = r0 + rng.uniform(-4, 4)
-            p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
-            yaw = yaw_facing(p, C) + rng.uniform(-8, 8)
-            if try_house(node, p, yaw, sc):
+        for sgn in (1, -1):
+            t = 76.0 + rng.uniform(0, 14)
+            while t < 150:
+                node = kinds[ki % len(kinds)]
+                sc = rng.uniform(0.93, 1.07)
+                hx, hz = HALF[node]
+                off = 9.0 + hz * sc + rng.uniform(0, 5.5)
+                p = C + d * (t + hx * sc) + side * sgn * off
+                yaw = yaw_facing(p, p - side * sgn) + rng.uniform(-6, 6)
+                if try_house(node, p, yaw, sc, to=C + d * (t + hx * sc)):
+                    ki += 1
+                    t += 2 * hx * sc + rng.uniform(2.5, 7)
+                    if rng.random() < 0.28:
+                        t += rng.uniform(12, 20)          # a garden gap (filled below)
+                else:
+                    t += 5
+    # 2) one curving footpath per wedge between neighbouring lanes, with houses along it
+    angs = sorted((math.atan2(d[0], d[2]), n) for n, d in LANES.items())
+    for i in range(len(angs)):
+        a0 = angs[i][0]
+        a1 = angs[(i + 1) % len(angs)][0]
+        if a1 <= a0:
+            a1 += 2 * math.pi
+        if a1 - a0 < 0.7:
+            continue
+        r0 = rng.uniform(108, 140)
+        amp = rng.uniform(10, 20)
+        ph = rng.uniform(0, 6.28)
+        span = (a1 - a0) * rng.uniform(0.5, 0.72)
+        if rng.random() < 0.5:
+            ts = np.linspace(a0 + 0.1, a0 + 0.1 + span, 22)
+        else:
+            ts = np.linspace(a1 - 0.1 - span, a1 - 0.1, 22)
+        r0 += np.linspace(0, rng.uniform(-25, 30), 22)
+        pl = [(C[0] + math.sin(a) * (r0[j] + amp * math.sin(4 * (a - a0) + ph)), C[2] + math.cos(a) * (r0[j] + amp * math.sin(4 * (a - a0) + ph)))
+              for j, a in enumerate(ts)]
+        paths.append(pl)
+        arc = [np.array([x, 0, z]) for x, z in pl]
+        L = np.cumsum([0] + [np.linalg.norm(arc[k + 1] - arc[k]) for k in range(len(arc) - 1)])
+        s_ = rng.uniform(4, 10)
+        sgn = 1 if rng.random() < 0.5 else -1
+        while s_ < L[-1] - 12:
+            k = int(np.searchsorted(L, s_)) - 1
+            k = max(0, min(k, len(arc) - 2))
+            q = arc[k] + (arc[k + 1] - arc[k]) * ((s_ - L[k]) / max(L[k + 1] - L[k], 1e-6))
+            tang = unit(arc[k + 1] - arc[k])
+            nrm = np.cross(tang, [0, 1.0, 0])
+            node = ["Cottage", "Townhouse", "Cottage", "Corner", "Terrace"][ki % 5]
+            sc = rng.uniform(0.92, 1.06)
+            hx, hz = HALF[node]
+            p = q + nrm * sgn * (4.5 + hz * sc + rng.uniform(0, 3))
+            yaw = yaw_facing(p, q) + rng.uniform(-7, 7)
+            if try_house(node, p, yaw, sc, pad=2.5, to=q):
                 ki += 1
-                if ring >= 2:
-                    back = unit(p - C)
-                    sideg = np.cross(back, [0, 1.0, 0])
-                    gp = p + back * (DEPTH[node] * sc + 4.5)
-                    gnode = "Fence" if rng.random() < 0.55 else "Hedge"
-                    span = 8.0 if gnode == "Fence" else 10.0
-                    for j in (-1, 0, 1):
-                        q = gp + sideg * j * span
-                        if free(q, 3.0):
-                            put(gnode, q, yaw_facing(q, q + back) + (180 if gnode == "Fence" else 0), 1.0, None, "prop")
-                a += (2 * HALF[node][0] * sc + rng.uniform(2, 5)) / rr
+                s_ += 2 * hx * sc + rng.uniform(3, 9)
+                sgn = -sgn if rng.random() < 0.6 else sgn
             else:
-                a += 0.04
+                s_ += 5
+    houses = [it for it in items if it["k"] == "house"]
+    for it in houses:
+        garden(it, rng)
     # 3) plaza and street clutter
     def prop(node, x, z, yaw, s=1.0, r=3.0):
         p = C + np.array([x, 0.0, z])
@@ -235,28 +305,77 @@ def main():
     prop("Well", 0, -4, 0, 1.0, 6)
     for (x, z, y) in ((-16, 40, 180), (16, 40, 180), (-44, -40, 40), (44, -36, -40)):
         prop("Bench", x, z, y, 1.0, 3.5)
-    # bakery yard (bakery at (40, 42) facing the centre): bread rack, handcart, sacks, crates, planters
     for node, x, z, yaw, r in (("BreadRack", 26, 26, 225, 4.5), ("Handcart", 58, 26, 200, 5.5), ("Sacks", 22, 34, 30, 2.5),
                                ("CrateStack", 60, 34, 120, 3.5), ("Barrel", 56, 58, 0, 2.0), ("Firewood", 22, 56, 90, 3.0),
                                ("Planter", 33, 28, 225, 2.8), ("Churn", 63, 40, 0, 1.2)):
         prop(node, x, z, yaw, 1.0, r)
-    # market extras by the stall and the chute
     for node, x, z, yaw, r in (("CrateStack", -44, -12, 20, 3.5), ("Sacks", -40, 6, 0, 2.5), ("Barrel", 40, -14, 0, 2.0),
                                ("Barrel", 43, -10, 0, 2.0), ("Planter", -10, 30, 0, 2.8), ("Planter", 10, 30, 0, 2.8),
                                ("Handcart", -58, -24, 60, 5.0), ("BreadRack", -30, -24, 0, 4.0)):
         prop(node, x, z, yaw, 1.0, r)
-    # by each house: barrels / firewood / planters / churns near the front door
     extras = ["Barrel", "Planter", "Firewood", "Churn", "Sacks", "Barrel", "Planter", "CrateStack"]
-    houses = [it for it in items if it["k"] == "house"]
     for i, it in enumerate(houses):
-        yaw = math.radians(it["r"])
-        fwd = np.array([-math.sin(yaw), 0, -math.cos(yaw)])
-        right = np.array([math.cos(yaw), 0, -math.sin(yaw)])
-        p = np.array([it["x"], 0, it["z"]]) + fwd * (DEPTH[it["n"]] * it["s"] + 3.0) + right * (6.0 if i % 2 else -6.0)
+        fwd, right = frame(it["r"])
+        p = np.array([it["x"], 0, it["z"]]) + fwd * (DEPTH[it["n"]] * it["s"] + 2.5) + right * (6.5 if i % 2 else -6.5)
         node = extras[i % len(extras)]
-        if free(p, 1.8):
+        if i % 3 != 2 and free(p, 1.8):
             put(node, p, it["r"] + rng.uniform(-30, 30), rng.uniform(0.95, 1.05), 1.8, "prop")
-    # 4) Safe Roof ring: 12 poles + 12 bunting spans (pole tops at y 29.4)
+    # 4) trees, bushes and tufts in the gaps (Nature pack: k = "nature"); tufts are kit nodes
+    nt = 0
+    for _ in range(600):
+        if nt >= 11:
+            break
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(80, 200)
+        p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
+        if free(p, 7.0, 1.0):
+            put(TREES[nt % 3], p, rng.uniform(0, 360), rng.uniform(0.75, 0.95), 5.0, "nature")
+            nt += 1
+    # the outer band (r 178-210, inside the Safe Roof poles): allotments (2 x 2 vegetable plots in a fence) and trees
+    na = 0
+    for _ in range(400):
+        if na >= 4:
+            break
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(180, 196)
+        p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
+        if free(p, 11.0, 1.0):
+            yaw = yaw_facing(p, C) + rng.uniform(-10, 10)
+            fwd, right = frame(yaw)
+            for i_ in (-1, 1):
+                for j_ in (-1, 1):
+                    put("VegPlot", p + right * i_ * 5.2 + fwd * j_ * 3.4, yaw + rng.uniform(-3, 3), 1.0, None, "prop")
+            for j_ in (-1, 1):
+                put("Fence", p + fwd * 7.6 + right * j_ * 4.0, yaw, 1.0, None, "prop")
+                put("Fence", p - fwd * 7.6 + right * j_ * 4.0, yaw, 1.0, None, "prop")
+            placed.append(rect(p, yaw, 10.5, 8.0))
+            na += 1
+    for _ in range(600):
+        if nt >= 19:
+            break
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(176, 208)
+        p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
+        if free(p, 7.0, 1.0):
+            put(TREES[nt % 3], p, rng.uniform(0, 360), rng.uniform(0.8, 1.0), 5.0, "nature")
+            nt += 1
+    nb = 0
+    for _ in range(600):
+        if nb >= 24:
+            break
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(72, 205)
+        p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
+        if free(p, 2.5, 0.3):
+            put("Bush", p, rng.uniform(0, 360), rng.uniform(0.7, 1.0), 2.0, "nature")
+            nb += 1
+    ntf = 0
+    for _ in range(1500):
+        if ntf >= 70:
+            break
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(68, 212)
+        p = C + np.array([math.sin(a) * rr, 0, math.cos(a) * rr])
+        if free(p, 1.6, 0.0):
+            items.append(dict(n="Tufts", x=round(float(p[0]), 2), y=0.0, z=round(float(p[2]), 2), r=round(float(rng.uniform(0, 360)), 1),
+                              s=round(float(rng.uniform(0.8, 1.3)), 3), k="prop"))
+            ntf += 1
+    # 5) Safe Roof ring: 12 poles + 12 bunting spans (pole tops at y 29.4)
     for i in range(12):
         a = math.radians(i * 30 + 15)
         p = C + [math.sin(a) * SAFE_R, 0, math.cos(a) * SAFE_R]
@@ -266,7 +385,7 @@ def main():
         m = (p + q) / 2 + [0, 29.4, 0]
         d = flat(q - p)
         put("Bunting", m, math.degrees(math.atan2(-d[2], d[0])), 1.0, None, "ring")
-    # 5) lanes (packed earth) from the kerb outwards
+    # 6) lanes (packed earth) from the kerb outwards
     for lane, d in LANES.items():
         p = C + d * 64
         put("Lane", p, math.degrees(math.atan2(-d[0], -d[2])), 1.0, None, "ground")
@@ -274,9 +393,13 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "plan.json"), "w") as fh:
         json.dump(items, fh, indent=0)
+    with open(os.path.join(OUT, "paths.json"), "w") as fh:
+        json.dump(dict(paths=paths, doors=doors, center=[float(C[0]), float(C[2])], plaza=66.0,
+                       lanes=[[float(C[0] + d[0] * 60), float(C[2] + d[2] * 60), float(C[0] + d[0] * 215), float(C[2] + d[2] * 215)]
+                              for d in LANES.values()]), fh)
     lua = ["--!strict", "-- GENERATED by assets/crumbsby/plan.py (do not edit by hand): every Crumbsby kit mesh placement.",
            "-- n = kit node, x/y/z = world position of the node's base centre, r = yaw degrees (model front -Z turned),",
-           "-- s = scale, k = house | prop | ring | ground", "return {"]
+           "-- s = scale, k = house | prop | ring | ground | nature (Nature pack via Models.Scenery)", "return {"]
     for it in items:
         lua.append(f'\t{{ n = "{it["n"]}", x = {it["x"]}, y = {it["y"]}, z = {it["z"]}, r = {it["r"]}, s = {it["s"]}, k = "{it["k"]}" }},')
     lua.append("}")

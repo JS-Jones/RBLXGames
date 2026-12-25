@@ -204,14 +204,117 @@ def make_plan(rng, fields):
         if len([i for i in items if i["n"] in ("Bush", "RockA", "RockB")]) > 24:
             break
     # gardens round Crumbsby: oaks and bushes just outside the Safe Roof poles
-    for k in range(26):
-        ang = 2 * math.pi * k / 26 + rng.uniform(-0.05, 0.05)
+    for k in range(16):
+        ang = 2 * math.pi * k / 16 + rng.uniform(-0.05, 0.05)
         r = rng.uniform(200, 214)
         x, z = TOWN[0] + math.sin(ang) * r, TOWN[1] + math.cos(ang) * r
         X, Z = np.array([x]), np.array([z])
         if road_dist(X, Z)[0] > 14 and not in_box(X, Z, 8)[0]:
-            put(["OakA", "Bush", "OakB", "Blossom", "Bush"][k % 5], x, z, rng.uniform(0, 360), rng.uniform(0.85, 1.1))
+            put(["OakA", "Bush", "Bush", "Blossom", "Bush", "OakB", "Bush", "Bush"][k % 8], x, z, rng.uniform(0, 360), rng.uniform(0.85, 1.1))
     return items
+
+
+# ------------------------------------------------------------------ town ground (v3: paths, worn grass, gardens)
+TOWN_PLANS = ["crumbsby"]          # assets/<town>/out/{plan,paths}.json; each town adds its name here
+HALVES = {"Cottage": (10.2, 9.2), "Townhouse": (8.8, 10.5), "Terrace": (16.4, 7.6), "Corner": (14.3, 14.0), "Bakery": (13.0, 10.0)}
+
+
+def _town_data():
+    out = []
+    for t in TOWN_PLANS:
+        d = os.path.join(HERE, "..", t, "out")
+        if not os.path.exists(os.path.join(d, "paths.json")):
+            continue
+        with open(os.path.join(d, "paths.json")) as fh:
+            pj = json.load(fh)
+        with open(os.path.join(d, "plan.json")) as fh:
+            pl = json.load(fh)
+        halves = dict(HALVES)
+        halves.update({k: tuple(v) for k, v in pj.get("halves", {}).items()})
+        out.append((pj, pl, halves))
+    return out
+
+
+_TD = None
+
+
+def seg_dist2(X, Z, a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ab = b - a
+    t = np.clip(((X - a[0]) * ab[0] + (Z - a[1]) * ab[1]) / max(ab @ ab, 1e-9), 0, 1)
+    return np.hypot(X - (a[0] + ab[0] * t), Z - (a[1] + ab[1] * t))
+
+
+def paint_towns(X, Z, col):
+    """Town ground over the meadow: worn trodden grass, footpaths and door paths (warm packed earth with ragged
+    verges), dark soil under vegetable plots, contact shade round every house, scattered daisies."""
+    global _TD
+    if _TD is None:
+        _TD = _town_data()
+    for pj, plan, halves in _TD:
+        c = np.array(pj["center"])
+        R = pj.get("radius", 215.0)
+        if (np.hypot(X - c[0], Z - c[1]).min()) > R + 20:
+            continue
+        dt = np.hypot(X - c[0], Z - c[1])
+        inside = 1 - smooth(R - 25, R + 10, dt)
+        # trodden grass: lighter, yellower, in soft patches; strongest near the plaza and the lanes
+        lane_d = np.full(X.shape, 1e9)
+        for l in pj["lanes"]:
+            lane_d = np.minimum(lane_d, seg_dist2(X, Z, l[:2], l[2:]))
+        wear = np.clip(nz(X, Z, 9, 3, 31) * 1.2 + 0.25, 0, 1) * 0.35 + (1 - smooth(pj["plaza"], pj["plaza"] + 30, dt)) * 0.45
+        wear += (1 - smooth(8, 20, lane_d)) * 0.35
+        wear = np.clip(wear, 0, 0.75) * inside
+        col = col * (1 - wear[..., None]) + kit.C(170, 184, 100)[None, None] * wear[..., None]
+        # lush darker grass in patches between gardens
+        lush = np.clip(nz(X, Z, 14, 2, 33) * 1.5 - 0.2, 0, 1) * 0.25 * inside
+        col = col * (1 - lush[..., None] * 0.35)
+        # daisies
+        dots = (nz(X, Z, 0.45, 1, 35) > 0.62) & (nz(X, Z, 12, 2, 36) > 0.0) & (inside > 0.5)
+        col[dots] = col[dots] * 0.3 + np.array([0.98, 0.97, 0.9]) * 0.7
+        # footpaths and door paths
+        pd = np.full(X.shape, 1e9)
+        for pl in pj["paths"]:
+            for a, b in zip(pl[:-1], pl[1:]):
+                pd = np.minimum(pd, seg_dist2(X, Z, a, b))
+        dd = np.full(X.shape, 1e9)
+        for a, b in pj["doors"]:
+            dd = np.minimum(dd, seg_dist2(X, Z, a, b))
+        rag = nz(X, Z, 1.6, 2, 37) * 0.7
+        earth = kit.C(196, 160, 112)[None, None] * (1 + 0.07 * nz(X, Z, 1.2, 2, 38))[..., None]
+        m = np.maximum(1 - smooth(2.2, 3.4, pd + rag), 1 - smooth(1.2, 2.0, dd + rag * 0.7))
+        edge = np.maximum(smooth(1.6, 2.6, pd + rag) * (1 - smooth(2.6, 4.2, pd + rag)), 0) * 0.12
+        col = col * (1 - edge[..., None])
+        col = col * (1 - m[..., None]) + earth * m[..., None]
+        # stepping-stone flecks on the door paths
+        st = (1 - smooth(0.6, 1.0, dd)) * (nz(X, Z, 0.9, 1, 39) > 0.25)
+        col = col * (1 - 0.3 * st[..., None]) + PAL["drystone"][None, None] * (0.3 * st[..., None])
+        # soil under vegetable plots, contact shade round houses
+        occ = np.zeros(X.shape)
+        for it in plan:
+            if abs(it["x"] - X.mean()) > 160 or abs(it["z"] - Z.mean()) > 160:
+                continue
+            if it["n"] in halves and it["k"] == "house":
+                hx, hz = halves[it["n"]]
+                hx, hz = hx * it["s"], hz * it["s"]
+                a = math.radians(it["r"])
+                dx, dz = X - it["x"], Z - it["z"]
+                u = dx * math.cos(a) - dz * math.sin(a)
+                v = dx * math.sin(a) + dz * math.cos(a)
+                e = np.maximum(np.abs(u) - hx * 0.85, np.abs(v) - hz * 0.85)
+                occ = np.maximum(occ, 1 - smooth(0.0, 4.0, e))
+            elif it["n"] == "VegPlot":
+                a = math.radians(it["r"])
+                dx, dz = X - it["x"], Z - it["z"]
+                u = dx * math.cos(a) - dz * math.sin(a)
+                v = dx * math.sin(a) + dz * math.cos(a)
+                soil = (1 - smooth(5.2, 6.2, np.abs(u))) * (1 - smooth(3.2, 4.2, np.abs(v)))
+                col = col * (1 - soil[..., None] * 0.6) + PAL["mud"][None, None] * (soil[..., None] * 0.6)
+            elif it["k"] == "nature" and it["n"] in ("OakA", "OakB", "Blossom"):
+                d = np.hypot(X - it["x"], Z - it["z"])
+                occ = np.maximum(occ, (1 - smooth(2.0, 8.0, d)) * 0.8)
+        col = col * (1 - 0.3 * occ[..., None])
+    return col
 
 
 # ------------------------------------------------------------------ painting
@@ -223,10 +326,7 @@ def paint_tile(x0, z0, fields, plan):
     sun = np.clip(nz(X, Z, 110, 2, 2) * 2 - 0.4, 0, 1)[..., None] * 0.35
     col = base * (1 - sun) + kit.C(168, 210, 92)[None, None] * sun
     col *= (1 + 0.05 * nz(X, Z, 3.0, 2, 3) + 0.03 * nz(X, Z, 0.8, 1, 4))[..., None]
-    # town: worn, lighter grass near the plaza and lanes
-    dt = np.hypot(X - TOWN[0], Z - TOWN[1])
-    worn = (1 - smooth(70, 120, dt)) * 0.5
-    col = col * (1 - worn[..., None]) + kit.C(176, 196, 110)[None, None] * worn[..., None]
+    col = paint_towns(X, Z, col)
     # fields
     for f in fields:
         u, v = field_local(f, X, Z)

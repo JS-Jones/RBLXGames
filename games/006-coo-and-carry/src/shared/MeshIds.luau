@@ -14,9 +14,9 @@ return {
 	PackRoost = 135046241081855, -- Roost Row: PostOffice, Plot, NamePost, Twig/Nest/Loft/Dovecote, Lane, Lantern, SpotSill, ShutterL/R; 14.2k tris
 	-- World kits (Models/Kit; one GLB each, assets/crumbsby/build.py --export): 0 = the part build stays
 	World = {
-		crumbsby = 120168478823170, -- 5 houses, market set, clutter, plaza, lane
-		clocktower = 112614911960892, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
-		ground = 125661437061848, -- 16 rolling ground tiles round Crumbsby (assets/ground)
+		crumbsby = 74726109879530, -- v3: 5 houses (beams stop at openings), market set, clutter, gardens, tufts, plaza, lane
+		clocktower = 90474773369275, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
+		ground = 100390125664394, -- 16 rolling ground tiles round Crumbsby, town paths and gardens painted (assets/ground)
 		scarecrow = 76885534122744, -- Post, Body, Head, Hat, Pocket (assets/scarecrow)
 	},
 }

@@ -48,10 +48,22 @@ def town_nodes(with_ground=True):
         insts.append(preview.inst(node(name), rotY(yaw), pos, scale, name=f"{name}#{k}"))
     with open(os.path.join(OUT, "plan.json")) as fh:
         plan = json.load(fh)
+    nat = nature_nodes()
     for it in plan:
+        if it["k"] == "nature":
+            if it["n"] in nat:
+                k += 1
+                insts.append(preview.inst(nat[it["n"]], rotY(it["r"]), (it["x"], it["y"], it["z"]), it["s"], name=f"{it['n']}#{k}"))
+            continue
         add(it["n"], (it["x"], it["y"], it["z"]), it["r"], it["s"])
-    # functional pieces (Layout.Template; Crumbsby's frame = world axes)
-    for name, (x, z) in (("Stall", (-28, -6)), ("Chute", (28, -6)), ("Board", (0, 24)), ("BellFrame", (0, -36)), ("Pile", (-50, 4))):
+    # functional pieces (Layout.Template; Crumbsby's frame = world axes), turned about their pads to face FACE_AT
+    for name, (x, z), pad in (("Stall", (-28, -6), (0, -5)), ("Chute", (28, -6), (0, 0)), ("Board", (0, 24), (0, 0))):
+        base = C + [x, 0, z]
+        padw = base + [pad[0], 0, pad[1]]
+        yaw = face_yaw(padw)
+        R = rotY(yaw)
+        add(name, padw - R @ np.array([pad[0], 0, pad[1]]), yaw)
+    for name, (x, z) in (("BellFrame", (0, -36)), ("Pile", (-50, 4))):
         add(name, C + [x, 0, z], 0.0)
     add("BellSwing", C + [0, 11, -36], 0.0)
     # bakery (Layout.Buildings.CrumbsbyBakery: local (40, 42) facing the centre)
@@ -95,6 +107,14 @@ def town_nodes(with_ground=True):
     return insts
 
 
+FACE_AT = np.array([150.0, 0, 1080.0])   # stall, chute and board fronts face the Roost Row / Windy Hill arrivals
+
+
+def face_yaw(p):
+    d = FACE_AT - p
+    return math.degrees(math.atan2(-d[0], -d[2]))
+
+
 def town_trees():
     return []
 
@@ -133,11 +153,40 @@ def nature_nodes():
     return _nat
 
 
+def view_tris(nodes, eye, fov_h=70.0, fov_v=44.0, far=1000.0):
+    best = 0
+    for h in range(8):
+        a = math.radians(h * 45)
+        f = np.array([math.sin(a), -0.25, math.cos(a)])
+        f /= np.linalg.norm(f)
+        r = np.cross(f, [0, 1.0, 0])
+        r /= np.linalg.norm(r)
+        u = np.cross(r, f)
+        n = 0
+        for nd in nodes:
+            if nd["name"].startswith("_"):
+                continue
+            v = nd["v"]
+            lo, hi = v.min(0), v.max(0)
+            c, rad = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2
+            d = c - eye
+            z = d @ f
+            if z < -rad or z - rad > far:
+                continue
+            if abs(d @ r) - rad > max(z, 0) * math.tan(math.radians(fov_h / 2)) or abs(d @ u) - rad > max(z, 0) * math.tan(math.radians(fov_v / 2)):
+                continue
+            n += len(nd["f"])
+        best = max(best, n)
+    return best
+
+
 SHOTS = {
     "fly": ((-150, 175, 1090), (-10, 20, 820), 1600, 900, 55),
     "street": ((50, 6, 952), (8, 11, 862), 1600, 900, 62),
     "market": ((-4, 24, 800), (-24, 6, 846), 1600, 900, 58),
     "top": ((0, 700, 851), (0, 0, 850), 1200, 1200, 40),
+    "lane": ((-30, 7, 985), (-2, 12, 868), 1600, 900, 62),
+    "perch": ((8, 20, 900), (-20, 8, 820), 1600, 900, 62),
     "far": ((420, 330, 1450), (0, 30, 850), 1600, 900, 50),
 }
 
@@ -151,6 +200,7 @@ def main():
     nodes = town_nodes()
     tris = sum(len(n["f"]) for n in nodes if not n["name"].startswith("_"))
     print("town triangles (all placed meshes):", tris)
+    print("in view from the plaza (worst of 8 headings, 70 deg phone frustum, <= 1000 studs):", view_tris(nodes, C + [0, 30, 0]))
     os.makedirs(a.out, exist_ok=True)
     for s in a.shots.split(","):
         eye, tgt, W, H, fov = SHOTS[s]
