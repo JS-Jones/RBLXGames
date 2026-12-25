@@ -39,6 +39,7 @@ local Actors = require(script.Parent.Actors)
 local Birds = require(script.Parent.Birds)
 local Pay = require(script.Parent.Pay)
 local Market = require(script.Parent.Market)
+local Full = require(script.Parent.Full)
 
 local L = Config.Letters
 local G = Config.Goods :: any
@@ -566,6 +567,7 @@ local function deliver(h: any, p: P, i: number, now: number)
 	end
 	local parcelInfo = nil
 	local parcelPay = 0
+	local parcelW = 0
 	if l.parcel then
 		local pc = l.parcel :: MailRules.Parcel
 		local c = Birds.cargo(h)
@@ -592,8 +594,14 @@ local function deliver(h: any, p: P, i: number, now: number)
 				parcelPay += npc * each
 			end
 			Market.note(h, l.town, pc.good, n)
+			parcelW = n * (Config.Goods :: any)[pc.good].weight
 		end
 		parcelInfo = { good = pc.good, n = n, need = pc.qty }
+	end
+	-- FULL DELIVERY (decision 42): goods sold here in the window (or the parcel's) double postage + tip
+	local full = Full.onLetter(h, l, postage + tip, parcelW)
+	if full > 0 then
+		table.insert(lines, { key = "Full", amount = full })
 	end
 	if Birds.tier(h, "roost") >= 3 then
 		local bonus = math.floor((postage + tip + parcelPay) * (Config.Roost[3].letterPay or 0))

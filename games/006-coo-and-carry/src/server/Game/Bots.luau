@@ -73,6 +73,7 @@ type Bot = {
 	upgrades: boolean,
 	dodgeAcc: number,
 	dive: boolean,
+	fullGood: string?,
 }
 
 local function net(T: any, b: Bot): number
@@ -266,7 +267,8 @@ local function letterValue(T: any, l: any, to: string, v: number): (number, numb
 	if not l or l.town ~= to then
 		return 0, 0
 	end
-	local pay = l.postage * (1 + Config.Letters.TipShare)
+	-- the trip sells wanted goods at `to`: a FULL DELIVERY (decision 42)
+	local pay = l.postage * (1 + Config.Letters.TipShare) * Config.Full.Mult
 	if l.parcel then
 		-- the parcel's goods would otherwise sell at the chute for about the bubble price
 		pay += l.parcel.qty * math.max(0, l.parcel.price - (M.sellBase(to, l.parcel.good) or 0) * 0.6)
@@ -411,7 +413,9 @@ local function takeLetters(T: any, b: Bot, town: string, dt: number, want: (any)
 	local order = {}
 	for slot, l in offers do
 		if l and want(l) then
-			table.insert(order, { slot = slot, v = (l.postage + (if l.parcel then l.parcel.qty * l.parcel.price * 0.3 else 0)) / math.max(100, l.dist) })
+			-- a letter to a town that buys what this town makes can be a FULL DELIVERY (decision 42)
+			local full = if b.fullGood and M.wanted(l.town, b.fullGood :: string) then Config.Full.Mult else 1
+			table.insert(order, { slot = slot, v = (l.postage * full + (if l.parcel then l.parcel.qty * l.parcel.price * 0.3 else 0)) / math.max(100, l.dist) })
 		end
 	end
 	table.sort(order, function(x, y)
@@ -461,6 +465,7 @@ end
 function lettersTrip(T: any, b: Bot, dt: number)
 	local town = b.town or "Crumbsby"
 	local made = M.makes(town)
+	b.fullGood = made
 	takeLetters(T, b, town, dt, function(l: any): boolean
 		return l.parcel == nil or l.parcel.good == made
 	end)

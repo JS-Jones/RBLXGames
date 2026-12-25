@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:39Z",
+  "updated": "2026-12-25T05:46Z",
   "slot": 5,
-  "lastGoodVersion": 110,
+  "lastGoodVersion": 111,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "v110: Big Order bots 2 units (solo fill ~78 %), better mixed bot. Playable core. Running: Full Delivery (engineer), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
+  "now": "Full Delivery done: 156/156 on v111; mail beats pure trading (112-116 %). Running: save session lock (fresh engineer), Full Delivery UI + first-ten-minutes audit (ui), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

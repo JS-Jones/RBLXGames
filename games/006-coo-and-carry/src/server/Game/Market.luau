@@ -31,6 +31,7 @@ local Ctx = require(script.Parent.Ctx)
 local Birds = require(script.Parent.Birds)
 local Pay = require(script.Parent.Pay)
 local Orders = require(script.Parent.Orders)
+local Full = require(script.Parent.Full)
 
 local G = Config.Goods :: any
 
@@ -280,6 +281,7 @@ local function sellOne(h: any, town: string): (string?, number)
 			end
 			Birds.setCargo(h, c)
 			Pay.stat(h, "unitsSold", 1)
+			Full.onSale(h, town, G[s.g].weight)
 			return s.g, coins
 		end
 	end
@@ -311,6 +313,7 @@ local function sellOne(h: any, town: string): (string?, number)
 			Birds.setCargo(h, c)
 			Pay.credit(h, "sale", { { key = if flash then "Flash" else "Sale", amount = coins } }, { silent = true })
 			Pay.stat(h, "unitsSold", 1)
+			Full.onSale(h, town, w)
 			return s.g, coins
 		end
 	end

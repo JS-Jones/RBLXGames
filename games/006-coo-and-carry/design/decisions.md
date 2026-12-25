@@ -62,3 +62,4 @@
 42. **Full Delivery (replaces the targets in decision 41).** Deliver a letter in a town and sell goods that town wants on the same visit (either order, within 60 s, no leaving the Safe Roof in between), and that letter's postage and tip pay double, with a "FULL DELIVERY! x2" stamp.
     It's the one thing only a pigeon doing both jobs can earn, it's easy to explain, and the ON THE WAY + chip already points to it.
     New targets, 5 seeds: mixed at least 105 % of a trader, letters-first 100-125 %. Mail may beat pure trading: mail is the heart of the game. Trader pacing stays as measured.
+43. **Full Delivery is accepted as measured** (x2: mixed 116 %, letters-first 112 % of a trader). Mixed bots fill 52 % of solo Big Orders because they choose letter routes; that's a fair player choice, so no change.

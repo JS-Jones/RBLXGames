@@ -149,6 +149,9 @@ Config.Goods = {
 -- a brand-new profile's coins, so the intro's first FILL (6 Crusts, ~24) is affordable (DESIGN ISSUE raised: gdd has none)
 Config.Start = { Coins = 30 }
 
+-- FULL DELIVERY (decision 42): a letter + wanted goods sold in the same town visit = postage and tip x Mult
+Config.Full = { Mult = 2, Window = 60, MinWeight = 3, Margin = 80 } -- Margin (eng): studs past the Safe Roof that still count as the town (outlying sills)
+
 Config.Flash = { Gap = { 90, 120 }, Length = 60, Mult = 2, CapWeight = 20 }
 
 ---------------------------------------------------------------- upgrades (gdd 6)
