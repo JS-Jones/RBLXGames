@@ -12,6 +12,8 @@
 	Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	Hud.setOnTheWay(on: boolean)        the Compass lights the ON THE WAY + chip
 	Hud.setPerched(on: boolean)         UI/Trade hides Status while its panel shows
+	Hud.setLineProvider(fn)             UI/Mail adds the par timer to the objective line
+	Hud.envelopes: { Frame }            the tube envelopes (UI/Mail decorates them)
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -39,6 +41,15 @@ local perched = false
 function Hud.setPerched(on: boolean)
 	perched = on
 end
+
+-- UI/Mail: the line under the chips while you carry a letter ("On time: 23s"), when no Flash runs
+local lineFn: (() -> (string?, Color3?))? = nil
+function Hud.setLineProvider(fn: () -> (string?, Color3?))
+	lineFn = fn
+end
+
+-- the tube envelopes (UI/Mail adds the destination stripes and taps)
+Hud.envelopes = {} :: { Frame }
 
 local SkyMod: any = false
 local function sky(): any
@@ -175,6 +186,7 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	for i = 1, 3 do
 		envs[i] = envelope(tubes, i)
 	end
+	Hud.envelopes = envs
 	local lastTubes = "?"
 	local function onTubes()
 		local s = Ctx.str("Tubes")
@@ -407,8 +419,16 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 				key = HudMath.objective({ tubes = Ctx.str("Tubes"), load = Ctx.num("Load", 0), perch = Ctx.str("PerchAt") })
 				text = Content.Hints[key] or ""
 			end
+			local lineColor: Color3? = nil
+			if not fl and lineFn then
+				local okL, t2, c2 = pcall(lineFn :: any)
+				if okL and type(t2) == "string" and t2 ~= "" then
+					text = (Content.Hints[key] or "") .. "  " .. t2
+					lineColor = c2
+				end
+			end
 			objText.Text = text
-			objText.TextColor3 = if fl then H.Coins else UI.TextOnWorld
+			objText.TextColor3 = if fl then H.Coins else (lineColor or UI.TextOnWorld)
 			if key ~= lastObj then
 				lastObj = key
 				Style.pop(obj, 1.1)

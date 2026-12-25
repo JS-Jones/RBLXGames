@@ -4,12 +4,13 @@
 	always-on HUD, every element placed by Lib.Kit.UI.HudLayout.bind from UI/HudSlots:
 	  Hud (Coins, Tubes, Load, Stamina, Chips, Objective), Compass (towns + red letter / gold buyer targets),
 	  Altimeter (Cloud Line, ribbon band, your bird); U2: Trade (the Perch panel: stall FILL / +1, chute total,
-	  upgrade tiles; the gold compass target; Flash banner) and Upgrades (Gus's card, Kit Shop Buy). Kit Feedback (toasts, floats, flashes) starts here if nobody
+	  upgrade tiles; the gold compass target; Flash banner) and Upgrades (Gus's card, Kit Shop Buy); U3: Mail (tube, red target, par, Post Board cards, letter card) and
+	  Guide (intro lines, hints). Kit Feedback (toasts, floats, flashes) starts here if nobody
 	  started it. Later packages add the trade panel, board cards, letter card, banners, hints and the shop.
 	Main.client.luau calls UI.Start() after Control and View; each part starts under its own pcall.
 
 	UI.Start()
-	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades
+	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades    UI.Mail    UI.Guide
 ]]
 local Players = game:GetService("Players")
 
@@ -20,6 +21,8 @@ local Compass = require(script.Compass)
 local Altimeter = require(script.Altimeter)
 local Trade = require(script.Trade)
 local Upgrades = require(script.Upgrades)
+local Mail = require(script.Mail)
+local Guide = require(script.Guide)
 
 local UI = {}
 UI.Hud = Hud
@@ -27,6 +30,8 @@ UI.Compass = Compass
 UI.HudSlots = HudSlots
 UI.Trade = Trade
 UI.Upgrades = Upgrades
+UI.Mail = Mail
+UI.Guide = Guide
 
 local started = false
 
@@ -76,6 +81,12 @@ function UI.Start()
 	end)
 	try("Trade", function()
 		Trade.Start(gui, bind, Hud, Compass, Upgrades)
+	end)
+	try("Mail", function()
+		Mail.Start(gui, Hud, Compass, Trade, Upgrades)
+	end)
+	try("Guide", function()
+		Guide.Start(gui, bind)
 	end)
 end
 

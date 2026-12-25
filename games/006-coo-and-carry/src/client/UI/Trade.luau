@@ -11,7 +11,9 @@
 	The client only sends intents: remote Buy(n) (0 = FILL), Kit Buy(itemId); the server decides.
 
 	Trade.Start(gui, bind, hud, compass, upgrades)
-	Trade.view(): string   "" | "Stall" | "Chute" | "Counter" (what the panel shows now)
+	Trade.view(): string   "" | "Stall" | "Chute" | "Counter" | a registered view ("Board")
+	Trade.registerView(name, build, title, update)   another module's Perch view (UI/Mail: the Post Board)
+	Trade.toast(text, kind?)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -60,6 +62,20 @@ function Trade.toast(text: string, kind: string?)
 end
 
 local view = ""
+-- extra Perch views from other modules (UI/Mail adds "Board"): name -> { frame, title(town) -> string, update(town) }
+local extra: { [string]: { frame: Frame, title: (string?) -> string, update: (string?) -> () } } = {}
+local bodyFrame: Frame? = nil
+
+-- Trade.registerView(name, build(body) -> Frame, title(town), update(town)): a panel view shown for PerchAt "<T>.<name>"
+function Trade.registerView(name: string, build: (Frame) -> Frame, title: (string?) -> string, update: (string?) -> ())
+	local b = bodyFrame
+	if not b then
+		return
+	end
+	local f = build(b)
+	f.Visible = false
+	extra[name] = { frame = f, title = title, update = update }
+end
 function Trade.view(): string
 	return view
 end
@@ -117,6 +133,7 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 	body.Position = UDim2.fromScale(0.03, 0.32)
 	body.Size = UDim2.fromScale(0.94, 0.64)
 	body.Parent = panel
+	bodyFrame = body
 
 	-- STALL ------------------------------------------------------------------------------------------------------------
 	local stall = Instance.new("Frame")
@@ -297,7 +314,10 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 			local now = Ctx.now()
 			local pad = Ctx.str("PerchAt")
 			local town, kind = TradeMath.town(pad)
-			local v = if kind == "Stall" or kind == "Chute" then kind elseif kind == "Board" or kind == "Counter" then "Counter" else ""
+			local v = if kind == "Stall" or kind == "Chute" then kind
+				elseif kind and extra[kind] then kind
+				elseif kind == "Board" or kind == "Counter" then "Counter"
+				else ""
 			if pad ~= lastPad then
 				lastPad = pad
 				if v == "Chute" then
@@ -316,7 +336,18 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 			stall.Visible = v == "Stall"
 			chute.Visible = v == "Chute"
 			counter.Visible = v == "Counter"
+			for name, x in extra do
+				x.frame.Visible = v == name
+			end
 			if v == "" then
+				return
+			end
+			local ex = extra[v]
+			if ex then
+				local T = town and Theme.Towns[town]
+				header.BackgroundColor3 = if T then T.Roof else C.PostBlue
+				title.Text = ex.title(town)
+				ex.update(town)
 				return
 			end
 			local tt, col = headerFor(town, v)

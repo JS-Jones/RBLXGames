@@ -198,3 +198,101 @@ test("TradeMath best buyer and chute match Shared/Market; flash; clock; upgrades
 		expect(type(Content.Buttons[k]) == "string", "Content.Buttons." .. k)
 	end
 end)
+
+-- U3 mail ------------------------------------------------------------------------------------------------------------
+local MailMath = require(SP.UI.MailMath)
+local Content = require(game:GetService("ReplicatedStorage").Shared.Content)
+local Theme = require(game:GetService("ReplicatedStorage").Shared.Theme)
+local Fmt = require(game:GetService("ReplicatedStorage").Lib.Kit.Shared.Content)
+
+local NAMES = {
+	recipient = function(id: string): string
+		return Content.Recipients[id] and Content.Recipients[id].Name or id
+	end,
+	town = function(id: string): string
+		return Content.Towns[id] and Content.Towns[id].Name or id
+	end,
+	good = function(id: string): string
+		return Content.Goods[id] and Content.Goods[id].Name or id
+	end,
+	spot = function(id: string): string
+		return Content.Recipients[id] and Content.Recipients[id].Spot or ""
+	end,
+	fmt = Fmt.format,
+	Board = Content.Board,
+}
+
+test("MailMath: red target, par, card, stripes, script, hints, wrap (local fake letters)", function()
+	local sills = { GrannyPip = Vector3.new(0, 60, 800), Barnaby = Vector3.new(-1000, 40, 250) }
+	local function sill(to: string): Vector3?
+		return sills[to]
+	end
+	local tube = { { uid = 1, to = "Barnaby", town = "Millwhistle" }, false, { uid = 2, to = "GrannyPip", town = "Crumbsby" } }
+	local i, l = MailMath.target(tube, Vector3.new(0, 100, 900), sill)
+	expect(i == 3 and l.to == "GrannyPip", "nearest window")
+	expect(MailMath.target({}, Vector3.zero, sill) == nil, "no letters, no target")
+	local k, s = MailMath.par({ deadline = 130 }, 100)
+	expect(k == "Par" and s == 30, "par left")
+	expect((MailMath.par({ deadline = 90 }, 100)) == "ParMissed" and (MailMath.par({}, 0)) == "", "late / none")
+	local c = MailMath.card({ to = "GrannyPip", from = "Barnaby", town = "Crumbsby", postage = 8, story = true, parcel = { good = "Fish", qty = 4, price = 15 } }, NAMES)
+	expect(c.to == "To: Granny Pip, Crumbsby" and c.from == "From: Barnaby" and c.tag == Content.Board.Story, "card " .. c.to)
+	expect(c.pay == "Pays 8 + tip" and c.parcel == "PARCEL: bring 4 Fish (15 each)", "pay/parcel " .. tostring(c.parcel))
+	local st = MailMath.stripes(tube)
+	expect(st[1] == "Millwhistle" and st[2] == nil and st[3] == "Crumbsby", "stripes")
+	local sc = MailMath.script("Deadpan", 60, 40, 4)
+	expect(sc.open < sc.lean and sc.lean < sc.bubble and sc.bubble < sc.readEnd and sc.readEnd < sc.react, "order")
+	expect(sc.readEnd - sc.bubble >= 4 - 1e-6, "kids get >= ReadSeconds to read")
+	expect(sc.react - sc.readEnd >= 0.99, "Deadpan holds a full beat before the reaction")
+	expect(sc.close - sc.open < 15, "the whole scene is short: " .. sc.close)
+	local sc2 = MailMath.script("Cheer", 60, 40, 4)
+	expect(sc2.react - sc2.readEnd < 0.5, "other reactions land fast")
+	expect(MailMath.hint("Flap", true) == "FlapKeyboard" and MailMath.hint("Flap", false) == "Flap" and MailMath.hint("Rings", true) == "Rings", "hint keys")
+	for _, id in { "Flap", "Dash" } do
+		expect(Content.Hints[id .. "Keyboard"] ~= nil, "Content.Hints." .. id .. "Keyboard")
+	end
+	local pages = MailMath.wrap("I have learned to WHISTLE! Come and hear it, it is the loudest whistle in all of Millwhistle.", 28)
+	expect(#pages >= 2, "pages " .. #pages)
+	for _, p in pages do
+		local lines = string.split(p, "\n")
+		expect(#lines <= 2, "<= 2 lines a page")
+		for _, ln in lines do
+			expect(#ln <= 28, "line too long: " .. ln)
+		end
+	end
+	for _, key in { "Title", "Lines", "Skip", "FirstLetter" } do
+		expect(Content.Intro[key] ~= nil, "Content.Intro." .. key)
+	end
+end)
+
+test("U3 contract: the server's letter views and delivered events fit the client (real Game)", function()
+	local SSS = game:GetService("ServerScriptService")
+	local Game = require(SSS.Server.Game) :: any
+	local GMail = require(SSS.Server.Game.Mail) :: any
+	local T = Game.Test
+	T.boot(7)
+	local h = T.add("U3Bird", { pos = Vector3.new(0, 120, 600) })
+	T.intro(h) -- Gus's intro letter (Whistle1, to Granny Pip) clicks into tube 1
+	local l = GMail.tube(h)[1]
+	expect(l ~= nil, "a letter in the tube")
+	local v = GMail.publicView(l)
+	local intro = T.events(h, "intro")
+	expect(#intro > 0 and type(intro[#intro][2].lines) == "table", "intro event lines")
+	for _, f in { "uid", "to", "from", "town", "postage" } do
+		expect(v[f] ~= nil, "publicView." .. f)
+	end
+	local c = MailMath.card(v, NAMES)
+	expect(type(c.to) == "string" and c.to ~= "" and type(c.pay) == "string", "card from a real view")
+	local sync = GMail.sync(h)
+	expect(type(sync.tube) == "table" and type(sync.tube[1]) == "table", "GameSync tube")
+	local d = T.deliver(h, 1)
+	expect(type(d) == "table", "delivered")
+	for _, f in { "to", "text", "say", "react", "coins" } do
+		expect(d[f] ~= nil, "delivered." .. f)
+	end
+	expect(Theme.Reactions[d.react] ~= nil, "react is a Theme.Reactions key: " .. tostring(d.react))
+	local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout) :: any
+	for id in Content.Recipients do
+		local r = Layout.Recipients[id]
+		expect(r and typeof(r.spot) == "CFrame" and typeof(r.sill) == "Vector3", "Layout.Recipients." .. id)
+	end
+end)
