@@ -352,6 +352,15 @@ end
 function Hawks.Start()
 	Ctx.S.Hawks = Hawks
 	table.insert(Birds.onDash, onDash)
+	Birds.warnOpen = function(h: any, now: number): boolean
+		local key = Who.key(h)
+		for _, k in hawks do
+			if k.state == "telegraph" and k.target == key and now <= lateEdge(k, h) then
+				return true
+			end
+		end
+		return false
+	end
 end
 
 return Hawks

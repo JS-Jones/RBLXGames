@@ -18,7 +18,8 @@
 		G3: take(h, slot)  returnLetter(h, tube)  introDone(h)  hintSeen(h, id)  sync(h)  (exact remote paths)
 		    offer(h, boardId, spec, slot?)  offers(h, boardId)  tube(h)  arcs(h)  mail(h)  deliver(h, tube)
 		    give(h, spec)  intro(h) (begin)  sill(rid)
-		G5: simulateSession(names, seed, opts?)  home(h)  plot(h)  homeOwners()  forceOrder(town?, good?, secs?)  order()  endOrder()  enable("orders") (the Kit Events schedule)
+		Dive: fly(h, { move, flap, flapPressed, dive = true }, ...) dives (sets Diving like the remote)  dive(h, on) (the remote)
+	G5: simulateSession(names, seed, opts?)  home(h)  plot(h)  homeOwners()  forceOrder(town?, good?, secs?)  order()  endOrder()  enable("orders") (the Kit Events schedule)
 	G4: move(h, pos, vel?) (keeps the ring)  enable("npcs" | "hawks", on?)  snatch(h, key)  key(h)  setLag(h, s)  popTop(h, n?, cause?, opts?)  loose()  spawnLoose(spec)  hawks()
 		    forceDive(key, opts?)  diveLog()  clientError(h, line)  beacon()  npcs()  npc(key)  npcCounts()  lunges()  stream()
 		add(name, opts): opts.introDone == false starts the intro (fakes skip it by default: introDone = true)
@@ -343,6 +344,12 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Kit.Net.on("ClientError", function(h: any, line: string): any
 		return result(Beacon.report(h, line), "limited")
 	end)
+	Kit.Net.on("Dive", function(h: any, on: boolean): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Birds.setDiving(h, on))
+	end)
 	Kit.Net.on("Home", function(h: any): any
 		if not Profile.ready(h) then
 			return result(false, "loading")
@@ -560,8 +567,12 @@ local function stepFake(h: any, input: Flight.Input, dt: number, first: boolean)
 	local b = a.body or Flight.body(spawnCF(h).Position)
 	local s = T.stamina(h)
 	local m = T.mods(h, b.pos, b.heading)
-	local inp = { move = input.move, flap = input.flap, flapPressed = input.flapPressed and first }
-	local climbing = (inp.flap or inp.flapPressed) and not m.noFlap
+	local diving = (input :: any).dive == true
+	if diving ~= (h.attrs.Diving == true) then
+		Birds.setDiving(h, diving) -- what the client's Dive remote does
+	end
+	local inp = { move = input.move, flap = input.flap, flapPressed = input.flapPressed and first, dive = diving }
+	local climbing = (inp.flap or inp.flapPressed) and not m.noFlap and not diving
 	stam[h.id] = Flight.stamina(s, climbing, tonumber(h.attrs.Fill) or 0, tonumber(h.attrs.StaminaMax) or Flight.staminaMax(1), dt)
 	a.body = Flight.step(b, inp, m, dt, nil, Sky.groundY(b.pos.X, b.pos.Z) + Config.Flight.RootSize / 2)
 end
@@ -602,6 +613,10 @@ function T.flyUntil(h: any, input: Flight.Input, cond: (Flight.Body) -> boolean,
 		end
 	end
 	return nil, Actors.body(h) :: Flight.Body
+end
+
+function T.dive(h: any, on: boolean): (boolean, any)
+	return Kit.Test.remote(h, "Dive", on)
 end
 
 function T.dash(h: any, dir: Vector3?): (boolean, any)

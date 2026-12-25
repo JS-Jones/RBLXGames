@@ -20,6 +20,11 @@
 	Pilot.lunge(getPos, seconds)     the SNATCH lunge: homes on getPos() at dash speed (advice 3: starts locally)
 	Pilot.abortLunge()               the server refused (GameEvent snatchEnd "refused")
 	Pilot.glint(untilT)              a snatch glint: until untilT a DASH goes out even on cooldown (decision 18)
+	Pilot.warn(untilT)               a hawk telegraph on me: until untilT a DASH press always goes out as a DASH (even
+	                                 on cooldown, never a SNATCH): the dodge
+	Pilot.diving(): boolean          Pilot.diveT(): number (s in the tuck)   Pilot.swooping(): boolean
+	The Dive (decision 38): DASH held past Dive.Hold s (after the dash itself, or on cooldown) = the tuck; the server
+	gets Dive(on) on each change (public attr Diving). A press that became a SNATCH never dives.
 	Pilot.snatchHook: (() -> boolean)?   asked first when DASH is pressed; true = it became a SNATCH (Control/Snatcher)
 	Pilot.snatch(id, pos?)           fire Snatch(id) + start the local lunge (set by Control/Snatcher; View/SnatchView calls it)
 ]]
@@ -56,6 +61,13 @@ local stam: Flight.Stamina = { value = Config.Stamina.Max[1], puffed = false }
 local lastSpeed = 0
 local lastCruise = F.MaxH
 local lastLane: Sky.Lane? = nil
+local DV = Config.Dive
+local diveT = 0
+local swoopT = 0
+local pressAt: number? = nil
+local pressUsed = false -- this hold became a SNATCH: no dive
+local warnUntil = 0
+local sentDive = false
 local warned = false
 local lungeT = 0
 local lungeGet: (() -> Vector3?)? = nil
@@ -71,6 +83,35 @@ local function attrNum(key: string, default: number): number
 	end
 	local v = player:GetAttribute(key)
 	return if type(v) == "number" and v == v then v else default
+end
+
+function Pilot.diving(): boolean
+	return diveT > 0
+end
+
+function Pilot.diveT(): number
+	return diveT
+end
+
+function Pilot.swooping(): boolean
+	return diveT <= 0 and swoopT > 0
+end
+
+function Pilot.warn(untilT: number)
+	warnUntil = math.max(warnUntil, untilT)
+	glintUntil = math.max(glintUntil, untilT)
+end
+
+local function sendDive(on: boolean)
+	if on == sentDive then
+		return
+	end
+	sentDive = on
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local re = remotes and remotes:FindFirstChild("Dive")
+	if re and re:IsA("RemoteEvent") then
+		re:FireServer(on)
+	end
 end
 
 function Pilot.heading(): Vector3
@@ -123,6 +164,8 @@ end
 local function unbind()
 	root, hum, lv, ao = nil, nil, nil, nil
 	dashT = 0
+	diveT, swoopT = 0, 0
+	sendDive(false)
 end
 
 local function bind(char: Model)
@@ -181,6 +224,7 @@ end
 function Pilot.snap(_pos: Vector3?)
 	dashT = 0
 	ease = 0
+	diveT, swoopT = 0, 0
 	local l = lv
 	if l then
 		l.VectorVelocity = Vector3.zero
@@ -195,6 +239,7 @@ function Pilot.knock(dir: Vector3, dist: number?)
 	local r = root
 	if r and typeof(dir) == "Vector3" and dir.Magnitude > 0 then
 		dashT = 0
+		diveT, swoopT = 0, 0
 		local d = if type(dist) == "number" and dist == dist then math.clamp(dist, 0, 80) else 20
 		-- the speed that carries the bird about d studs before Flight's decel (OverDecel / SinkAccel) eats it
 		r.AssemblyLinearVelocity += dir.Unit * math.sqrt(2 * Config.Flight.OverDecel * d)
@@ -239,7 +284,9 @@ local function tryDash(input: Flight.Input, m: Flight.Mods, pos: Vector3, vel: V
 		-- a counter at the glint goes out even on cooldown (it still spends the dash)
 		s2 = { charges = 0, max = 1, cooldown = dash.cooldown, nextAt = now + dash.cooldown }
 	end
-	glintUntil = 0
+	if now > warnUntil then
+		glintUntil = 0
+	end
 	dash = s2
 	local b = Flight.dash({ pos = pos, vel = vel, heading = heading, grounded = false, dashT = 0, dashDir = dashDir, ease = 0 }, input, m)
 	heading, dashT, dashDir = b.heading, b.dashT, b.dashDir
@@ -288,22 +335,50 @@ local function update(dt: number)
 		end
 	end
 	local input: Flight.Input = { move = move, flap = Input.flapHeld(), flapPressed = Input.takeFlapPress() }
-	-- stamina (client-simulated, contract §4.2)
-	local climbing = (input.flap or input.flapPressed) and not stam.puffed
+	local now = workspace:GetServerTimeNow()
+	local pressed = Input.takeDash()
+	if pressed then
+		pressAt, pressUsed = now, false
+	end
+	if not Input.dashHeld() and not pressed then
+		pressAt, pressUsed = nil, false
+	end
+	-- the Dive: DASH held past Dive.Hold, after the dash itself, airborne, not lunging or dizzy
+	local wantDive = pressAt ~= nil and not pressUsed and now - (pressAt :: number) >= DV.Hold and dashT <= 0 and lungeT <= 0
+		and not grounded and not m.noDash
+	if wantDive then
+		input.dive = true
+		-- the floor for the pull-out: ground, roofs (a down-ray) and perch pads
+		local clr = Flight.clearance(pos, floor) - half
+		local down = workspace:Raycast(pos, Vector3.new(0, -DV.Probe, 0), rayParams)
+		if down then
+			clr = math.min(clr, pos.Y - down.Position.Y - half)
+		end
+		input.clear = clr
+	elseif swoopT > 0 then
+		local down = workspace:Raycast(pos, Vector3.new(0, -DV.Probe, 0), rayParams)
+		input.clear = math.min(Flight.clearance(pos, floor), if down then pos.Y - down.Position.Y else math.huge) - half
+	end
+	sendDive(wantDive)
+	-- stamina (client-simulated, contract §4.2; the dive costs none)
+	local climbing = (input.flap or input.flapPressed) and not stam.puffed and not wantDive
 	local was = stam.puffed
 	stam = Flight.stamina(stam, climbing, attrNum("Fill", 0), attrNum("StaminaMax", Config.Stamina.Max[1]), dt)
 	if stam.puffed ~= was then
 		Pilot.puffed:Fire(stam.puffed)
 		m.noFlap = m.noFlap or stam.puffed
 	end
-	if Input.takeDash() then
+	if pressed then
 		local hook = Pilot.snatchHook
 		local snatched = false
-		if hook and not m.noDash then
+		-- during a hawk warning a press is always the dodge (never a SNATCH)
+		if hook and not m.noDash and now > warnUntil then
 			local okH, res = pcall(hook)
 			snatched = okH and res == true
 		end
-		if not snatched then
+		if snatched then
+			pressUsed = true
+		else
 			tryDash(input, m, pos, vel)
 		end
 	end
@@ -316,9 +391,11 @@ local function update(dt: number)
 		dashT = dashT,
 		dashDir = dashDir,
 		ease = ease,
+		dive = diveT,
+		swoop = swoopT,
 	}
-	local nv, hd, dt2, e2 = Flight.velocity(b, input, m, dt, nil)
-	heading, dashT, ease = hd, dt2, e2
+	local nv, hd, dt2, e2, dv2, sw2 = Flight.velocity(b, input, m, dt, nil)
+	heading, dashT, ease, diveT, swoopT = hd, dt2, e2, dv2, sw2
 	if lungeT > 0 then
 		lungeT -= dt
 		local tp = lungeGet and lungeGet()

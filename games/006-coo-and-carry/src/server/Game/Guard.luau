@@ -9,6 +9,7 @@
 
 	Guard.step(dt)                     live: every tick (real players only; tests feed fakes with Guard.feed)
 	Guard.feed(h, dist, dt): number    one check with a known displacement; returns the budget after it
+	Guard.setDiving(h, on)             the Diving attr changed: dive headroom while on and Dive.GuardGrace s after
 	Guard.dashed(h)                    a valid Dash adds maxH0 x RibbonMult x Dash.Mult x Dash.GuardTime
 	Guard.allow(h, dist)               a server-caused shove (knock, sea bounce)
 	Guard.snap(h, pos, why)            PivotTo + own GameEvent snap {pos} + a teleport grace
@@ -40,6 +41,7 @@ type Rec = {
 	skipUntil: number,
 	target: Vector3?,
 	flagAt: number?,
+	diveUntil: number?,
 }
 
 local Guard = {}
@@ -56,6 +58,11 @@ local function mods(h: any): Flight.Mods
 	end, Ctx.now(), nil, nil)
 end
 
+local function diving(h: any): boolean
+	local r = recs[h.id]
+	return r ~= nil and Ctx.now() < (r.diveUntil or -math.huge)
+end
+
 local function rec(h: any): Rec
 	local r = recs[h.id]
 	if not r then
@@ -64,6 +71,12 @@ local function rec(h: any): Rec
 		recs[h.id] = r
 	end
 	return r
+end
+
+-- the Dive (decision 38): while Diving (and Dive.GuardGrace s after) the cap allows the fullest dive sink
+function Guard.setDiving(h: any, on: boolean)
+	local r = rec(h)
+	r.diveUntil = if on then math.huge else Ctx.now() + Config.Dive.GuardGrace
 end
 
 function Guard.budget(h: any): number
@@ -114,7 +127,7 @@ end
 
 function Guard.feed(h: any, dist: number, dt: number): number
 	local r = rec(h)
-	local speed = Flight.guardSpeed(mods(h))
+	local speed = Flight.guardSpeed(mods(h), diving(h))
 	local cap = speed * G.CapSeconds
 	r.budget = math.min(cap, r.budget + speed * G.Slack * dt) + r.bonus - dist
 	r.bonus = 0

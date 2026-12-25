@@ -45,3 +45,4 @@
 - 2026-12-25 05:18Z GDD/sheet: the Dive; Content: 4 new arcs (Wave 2, 9 in all), 12 bodies + 8 reactions per personality, StolenBy sniffs; accepted
 - 2026-12-25 05:21Z Dive visuals + AudioView ready (v98)
 - 2026-12-25 05:21Z audio: 64 original sounds uploaded; wiring to AudioView
+- 2026-12-25 05:31Z Dive + 5-seed sims (v106); decisions 39-41: Big Order bots 2 units, letter pay up

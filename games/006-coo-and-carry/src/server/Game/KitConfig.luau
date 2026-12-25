@@ -24,6 +24,7 @@ function KitConfig.remotes(): { [string]: any }
 		GameSync = { kind = "function", args = {}, perSec = 1, burst = 3 },
 		Snatch = { kind = "event", args = { "id" }, perSec = 2, burst = 2 },
 		Home = { kind = "event", args = {}, perSec = 1, burst = 2 },
+		Dive = { kind = "event", args = { "bool" }, perSec = 6, burst = 8 },
 		ClientError = { kind = "event", args = { { t = "str", len = 300 } }, perSec = 1, burst = 5, needsLoaded = false },
 		GameEvent = { kind = "event", dir = "out" },
 		Actors = { kind = "unreliable", dir = "out" },

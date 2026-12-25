@@ -19,6 +19,8 @@
 	Birds.perchAt(pos, vel): string      the pad id the bird is perched on ("" = none)
 	Birds.onDash                          late-bound listeners: { (h, now) -> () } (hawk dodge, snatch counter)
 	Birds.counterOpen(h, now): boolean    late-bound (Snatch): lets a glint counter dash through on cooldown
+	Birds.warnOpen(h, now): boolean       late-bound (Hawks): a press during a hawk's telegraph always dashes
+	Birds.setDiving(h, on)                the Dive remote: public attr Diving + the Guard's dive headroom
 	Birds.useDash(h): boolean             spends the dash for a SNATCH lunge (no onDash listeners)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,6 +40,7 @@ local Birds = {}
 
 Birds.onDash = {} :: { (any, number) -> () }
 Birds.counterOpen = nil :: ((any, number) -> boolean)? -- Snatch: a counter window is open for this bird
+Birds.warnOpen = nil :: ((any, number) -> boolean)? -- Hawks: a dive is telegraphed on this bird (a press always dashes)
 
 type Rec = { acc: number, playAcc: number, splooshAt: number, dash: Rules.DashState, missMult: number }
 
@@ -146,6 +149,7 @@ function Birds.setup(h: any)
 	Ctx.attr(h, "PerchAt", "")
 	Ctx.attr(h, "DashAt", 0)
 	Ctx.attr(h, "DashNextAt", 0)
+	Ctx.attr(h, "Diving", false)
 	Birds.publish(h)
 	Ctx.emit(h, "cargo", { cargo = Birds.cargo(h) })
 end
@@ -170,8 +174,8 @@ function Birds.dash(h: any, dir: Vector3): (boolean, string?)
 	local ok, s2 = Rules.dashUse(s, now + Config.Dash.Tolerance)
 	if not ok then
 		-- decision 18: a dash at a snatch glint counts even on cooldown (it still spends the dash)
-		local counter = Birds.counterOpen
-		if counter and counter(h, now) then
+		local counter, warned = Birds.counterOpen, Birds.warnOpen
+		if (counter and counter(h, now)) or (warned and warned(h, now)) then
 			ok, s2 = true, { charges = 0, max = 1, cooldown = cd, nextAt = now + cd }
 		else
 			return false, "cooldown"
@@ -216,6 +220,19 @@ function Birds.useDash(h: any): boolean
 	Ctx.attr(h, "DashNextAt", s2.nextAt)
 	Guard.dashed(h)
 	return true
+end
+
+-- the Dive remote (decision 38): public attr Diving (View poses the bird, bends the tower); the Guard's dive headroom
+function Birds.setDiving(h: any, on: boolean): (boolean, string?)
+	if type(on) ~= "boolean" then
+		return false, "bad"
+	end
+	if h.attrs.Diving == on then
+		return true, nil
+	end
+	Ctx.attr(h, "Diving", on)
+	Guard.setDiving(h, on)
+	return true, nil
 end
 
 -- the next dash's cooldown x mult (a snatch miss)

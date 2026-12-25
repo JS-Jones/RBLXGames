@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:21Z",
+  "updated": "2026-12-25T05:31Z",
   "slot": 5,
-  "lastGoodVersion": 98,
+  "lastGoodVersion": 106,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Audio made and uploaded (64 sounds, 55 approved, 9 in moderation); wiring now. Running: Dive physics + re-measure (engineer), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
+  "now": "Dive tuned: low = 71 % of high (v106, 148/149; the 1 failure is unfinished audio wiring). Running: letter pay tune (engineer), audio wiring (ui), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

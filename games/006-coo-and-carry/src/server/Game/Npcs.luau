@@ -131,8 +131,8 @@ local function jobTrip(n: any, town: string, now: number): boolean
 	if not maker or maker == j.town then
 		return false
 	end
-	if town == maker and Cargo.weight(n.cargo) + G[j.good].weight * j.units > n.cap then
-		return false -- sells its load first
+	if town == maker and Cargo.weight(n.cargo) + G[j.good].weight > n.cap then
+		return false -- no room at all: it sells its load first
 	end
 	local high = Ctx.rng("npcsky"):NextNumber() < N.HighShare
 	local y = if high then N.HighY else N.LowY
@@ -153,6 +153,43 @@ local function jobTrip(n: any, town: string, now: number): boolean
 		n.plan = { state = "pause", untilT = math.max(now + N.Pause, j.earliest - eta), town = town, to = j.town, high = high, pts = pts, i = 1, job = j }
 	else
 		n.plan = { state = "pause", untilT = now + 1, town = town, to = maker, high = high, pts = route(town, maker, y), i = 1, fetch = true }
+	end
+	return true
+end
+
+-- a straight line from where the bird is to a town's pad at cruise height y
+local function direct(n: any, to: Vector3, y: number): { Vector3 }
+	local p = Who.pos(n) or to
+	return {
+		Vector3.new(p.X, cruiseAt(p.X, p.Z, y), p.Z),
+		Vector3.new(to.X, cruiseAt(to.X, to.Z, y), to.Z),
+		to + Vector3.new(0, 1, 0),
+	}
+end
+
+-- a Big Order started while the Postbird flies: with the good aboard straight to the order chute, else to the
+-- maker's chute (then its stall: jobTrip buys the load from the real pile)
+local function redirect(n: any, j: any, _now: number): boolean
+	local maker = G[j.good] and G[j.good].town
+	if not maker then
+		return false
+	end
+	local y = if n.plan and n.plan.high then N.HighY else N.LowY
+	if Cargo.units(n.cargo, j.good) >= j.units then
+		-- it already carries the load: to the order town's stall, perched there until its arrival time
+		n.plan = { state = "fly", town = n.plan.town, to = j.town, high = y == N.HighY, pts = direct(n, pad(j.town, "Stall"), y), i = 1, stage = j }
+	else
+		-- room at the maker after selling there what it wants? Otherwise finish this trip (the next stall picks it up)
+		local keep = 0
+		for _, st in n.cargo do
+			if not M.wanted(maker, st.g) then
+				keep += G[st.g].weight * st.n
+			end
+		end
+		if keep + G[j.good].weight > n.cap then
+			return false
+		end
+		n.plan = { state = "fly", town = n.plan.town, to = maker, high = y == N.HighY, pts = direct(n, pad(maker, "Chute"), y), i = 1, fetch = true }
 	end
 	return true
 end
@@ -277,19 +314,43 @@ local function stepNpc(n: any, now: number, dt: number)
 	if not plan then
 		return
 	end
-	if plan.state == "pause" then
-		if not plan.job and not plan.fetch and Orders.job(n) and jobTrip(n, plan.town, now) then
+	if not plan.job and not plan.fetch and not plan.stage then
+		local j = Orders.job(n)
+		if j and plan.state == "pause" and jobTrip(n, plan.town, now) then
+			j.routed = true
 			return -- a Big Order started while it waited at a stall: go now
+		elseif j and plan.state ~= "pause" and not j.routed then
+			j.routed = true
+			if redirect(n, j, now) then
+				return -- mid-flight: turn for the order at once (gdd 11: one load, 60-150 s in)
+			end
 		end
+	end
+	if plan.state == "pause" then
 		if now >= plan.untilT then
 			plan.state = "fly"
 		end
 	elseif plan.state == "fly" then
 		fly(n, now, dt)
-		if plan.i > #plan.pts then
+		if plan.i > #plan.pts and plan.stage then
+			-- perched at the order town's stall: wait, then hop onto the chute and hand in the load
+			local j = plan.stage
+			local s, c = pad(plan.to, "Stall"), pad(plan.to, "Chute")
+			n.plan = {
+				state = "pause",
+				untilT = math.max(now + 2, j.earliest - 3),
+				town = plan.to,
+				to = plan.to,
+				high = false,
+				pts = { s + Vector3.new(0, 12, 0), c + Vector3.new(0, 12, 0), c + Vector3.new(0, 1, 0) },
+				i = 1,
+				job = j,
+			}
+			return
+		elseif plan.i > #plan.pts then
 			-- at the chute: hand in the Big Order load, sell, then hop to this town's stall and pause there
 			if plan.job then
-				local have = Cargo.units(n.cargo, plan.job.good)
+				local have = math.min(Cargo.units(n.cargo, plan.job.good), plan.job.units)
 				local took = select(1, Orders.npcDeliver(n, have))
 				if took > 0 then
 					n.cargo = Cargo.take(n.cargo, plan.job.good, took)

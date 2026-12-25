@@ -180,8 +180,9 @@ function Buttons.Start()
 			flap.BackgroundTransparency = 0.1
 		end
 	end)
-	pressed(dash, function()
+	pressed(dash, function(io)
 		Input.requestDash()
+		Input.dashBegin(io) -- keep holding = the Dive (Input's InputEnded lets go of THAT touch)
 	end)
 
 	local wasReady = true

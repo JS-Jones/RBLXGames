@@ -11,6 +11,8 @@
 	Input.takeDash(): boolean        true once per DASH request
 	Input.flapBegin(obj?) / Input.flapEnd(obj?)   a touch FLAP press (held until THAT InputObject ends)
 	Input.requestDash()
+	Input.dashBegin(obj?) / Input.dashEnd(obj?) / Input.dashHeld(): boolean   DASH held (Shift / X / RB / the DASH
+	                                 button; a double-tap only dashes): Pilot tucks into the Dive (decision 38)
 	Input.home: BindableEvent        H / Y / the HOME button (G5 wires the remote)
 	Input.interact: BindableEvent    E / click while perched (UI listens)
 	Input.lastDevice(): "Keyboard" | "Gamepad" | "Touch"
@@ -28,6 +30,7 @@ Input.interact = Instance.new("BindableEvent")
 local controls: any = nil
 local flapKeys: { [any]: boolean } = {}
 local flapPress = false
+local dashKeys: { [any]: boolean } = {}
 local dashReq = false
 local lastTap: { [Enum.KeyCode]: number } = {}
 local device = "Keyboard"
@@ -69,6 +72,18 @@ end
 
 function Input.requestDash()
 	dashReq = true
+end
+
+function Input.dashBegin(obj: any)
+	dashKeys[obj or "button"] = true
+end
+
+function Input.dashEnd(obj: any)
+	dashKeys[obj or "button"] = nil
+end
+
+function Input.dashHeld(): boolean
+	return next(dashKeys) ~= nil
 end
 
 function Input.takeDash(): boolean
@@ -147,6 +162,7 @@ function Input.Start()
 		local kc = io.KeyCode
 		if kc == Enum.KeyCode.LeftShift or kc == Enum.KeyCode.RightShift or kc == Enum.KeyCode.ButtonX or kc == Enum.KeyCode.ButtonR1 then
 			Input.requestDash()
+			Input.dashBegin(kc)
 		elseif kc == Enum.KeyCode.H or kc == Enum.KeyCode.ButtonY then
 			Input.home:Fire()
 		elseif kc == Enum.KeyCode.E then
@@ -164,9 +180,12 @@ function Input.Start()
 	UserInputService.InputEnded:Connect(function(io)
 		flapKeys[io] = nil
 		flapKeys[io.KeyCode] = nil
+		dashKeys[io] = nil
+		dashKeys[io.KeyCode] = nil
 	end)
 	UserInputService.WindowFocusReleased:Connect(function()
 		table.clear(flapKeys)
+		table.clear(dashKeys)
 	end)
 end
 

@@ -51,6 +51,28 @@ Config.Dash = {
 	FovKick = 8,
 }
 
+-- the Dive (decision 38): hold DASH after the dash = tuck and dive; release = swoop out (no stamina, any cooldown)
+Config.Dive = {
+	Hold = 0.2, -- s of holding DASH before the tuck (a tap is only a dash); after a dash the tuck starts as it ends
+	Sink = 70, -- studs/s down at full tuck, empty tower
+	FillSink = 0.3, -- x (1 + FillSink x fill): a fuller tower drops faster
+	Accel = 110, -- studs/s^2 into the dive
+	Speed = 1.4, -- forward target x the current max speed (fill-slowed, never above a ribbon's)
+	AccelH = 45, -- studs/s^2 of forward gain while diving
+	Turn = 0.75, -- turn rate x in the dive ...
+	FillTurn = 0.4, -- ... x (1 - FillTurn x fill): a fuller tower turns wider
+	PullAccel = 150, -- studs/s^2: the automatic pull-out's braking curve over the ground, roofs and perch pads
+	PullFloor = 7, -- studs above the floor where the pull-out finishes (vy 0)
+	PadRange = 30, -- eng: perch pads within this flat distance count as the floor
+	Probe = 160, -- eng: the client's down-ray for roofs
+	Swoop = 1.0, -- s the extra forward speed is kept after letting go
+	SwoopPull = 130, -- studs/s^2: vertical speed back to SwoopLift on release
+	SwoopLift = 6, -- studs/s up at the end of the swoop
+	GuardGrace = 1.5, -- s after Diving goes off the Guard still allows dive speeds
+	Fov = 14, -- the camera widens ...
+	CamPitch = 16, -- ... and tips down (degrees) at full tuck
+}
+
 Config.Stamina = {
 	Max = { 120, 140, 160, 180, 200 }, -- by Wings tier
 	Drain = 10, -- per s while climbing
@@ -203,7 +225,7 @@ Config.Hawks = {
 	Base = 2,
 	PerHighBirds = 3,
 	Max = 6,
-	Gap = 18, -- decision 30 (was 40: 0.30-0.40 dives per high-sky trip measured)
+	Gap = 30, -- G5 with the Dive (decision 38): 0.89 dives per loaded high trip on the trader's real routes (test 100; 18 gave 1.4)
 	LoadRef = 30,
 	MinGap = 12,
 	Telegraph = 1.5,

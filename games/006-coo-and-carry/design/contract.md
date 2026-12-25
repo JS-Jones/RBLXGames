@@ -273,6 +273,7 @@ height` (Control/Cam reads `Tower` length).
 | `Buy` | C→S event | `n int 0..64` (0 = FILL) | 4/s, burst 6 | PerchAt = a Stall; room, coins, pile > 0 |
 | `TakeLetter` | C→S event | `slot int 1..3` | 3/s, burst 3 | PerchAt = a Board; offer exists; free tube; return lock; 1 per arc |
 | `ReturnLetter` | C→S event | `tube int 1..3` | 2/s, burst 2 | PerchAt = any Board; tube holds a letter |
+| `Dive` | C→S event | `on bool` | 6/s, burst 8 | bool only; sets public attr `Diving` + the Guard's dive headroom (decision 38) |
 | `Home` | C→S event | - | 1/s | empty satchel + tube, cooldown, not homing, not in the intro |
 | `IntroDone` | C→S event | - | 1/s | intro running → finish (gives the intro letter if not yet) |
 | `HintSeen` | C→S event | `id id` (Content.Hints key) | 2/s, burst 6 | known key; set once |
@@ -290,7 +291,7 @@ coins, total, left}`, `soldDone {units, total}`, `bought {good, n, cost, prices}
 `OrderTown/OrderGood/OrderNeed/OrderGot/OrderUntil/OrderTally`, Kit `KitEvent*`, `HawkCount`, `ServerSeed`.
 **Player attrs (public):** `Tower`, `Load`, `Cap`, `Satchel`, `Wings`, `Roost`, `Plot`, `Tubes`, `SpeedMult`, `Fill`,
 `StaminaMax`, `DashCd`, `DashAt`, `DashNextAt`, `LungeAt`, `LungeTarget`, `Zone`, `PerchAt`, `Fledgling`, `RuffledUntil`,
-`DizzyUntil`, `HomingUntil`, `Ready`. **Private** (GameEvent + GameSync only): letters, offers, arcs, personal impact,
+`DizzyUntil`, `HomingUntil`, `HomeNextAt`, `Diving` (decision 38), `Ready`. **Private** (GameEvent + GameSync only): letters, offers, arcs, personal impact,
 eyes/snatchable lists, pair locks, stats, hints. Kit: `KitCoins`, Shop state.
 
 ## 11. Test hooks (`Game.Test`; headless, no server script runs, stepped Kit Clock, seeded Random)

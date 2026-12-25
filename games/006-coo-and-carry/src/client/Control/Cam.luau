@@ -3,7 +3,8 @@
 	Control/Cam: the chase camera (contract §4, §8; copied from game 004's pigeon mode). Behind and above the bird,
 	following the heading with a short lag; right-drag (mouse), a free touch drag or the right stick orbits, and it
 	recentres after Config.Cam.Recenter s idle. It pulls back by Tower.CameraPullPerStud x the tower height (attr
-	Tower) so the whole stack stays in view, widens the FOV with speed above cruise (ribbons, dash) and kicks on DASH.
+	Tower) so the whole stack stays in view, widens the FOV with speed above cruise (ribbons, dash) and kicks on DASH. In the Dive it tips down
+	(Dive.CamPitch) and widens (Dive.Fov), easing back through the swoop.
 
 	Cam.Start()      Cam.kick()
 ]]
@@ -28,6 +29,7 @@ local lastOrbit = 0
 local kickT = 0
 local pull = 0
 local dragging = false
+local diveK = 0
 local dragTouch: InputObject? = nil
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -79,7 +81,10 @@ local function update(dt: number)
 	local tower = player:GetAttribute("Tower")
 	local height = (if type(tower) == "string" then #tower else 0) * Config.Tower.CrateHeight
 	pull += (height * Config.Tower.CameraPullPerStud - pull) * math.min(1, dt * 3)
-	local rot = CFrame.Angles(0, yaw + orbitYaw, 0) * CFrame.Angles(-math.rad(C.Down) - orbitPitch, 0, 0)
+	local DV = Config.Dive
+	local wantK = if Pilot.diving() then math.clamp(Pilot.diveT() / 0.35, 0, 1) else 0
+	diveK += (wantK - diveK) * math.min(1, dt * (if wantK > diveK then 6 else 3))
+	local rot = CFrame.Angles(0, yaw + orbitYaw, 0) * CFrame.Angles(-math.rad(C.Down + DV.CamPitch * diveK) - orbitPitch, 0, 0)
 	local target = root.Position + Vector3.new(0, height * 0.4, 0)
 	local back = C.Back + pull + (if kickT > 0 then 0.6 else 0)
 	local desired = target + Vector3.new(0, C.Up + pull * 0.3, 0) - rot.LookVector * back
@@ -91,7 +96,7 @@ local function update(dt: number)
 	kickT = math.max(0, kickT - dt)
 	local base = Config.Flight.MaxH
 	local over = math.clamp((Pilot.speed() - base) / base, 0, 1) -- 0 at Wings I cruise, 1 at x2 (a ribbon)
-	local fov = C.Fov + over * C.FovFast + (if kickT > 0 then Config.Dash.FovKick else 0)
+	local fov = C.Fov + over * C.FovFast + (if kickT > 0 then Config.Dash.FovKick else 0) + DV.Fov * diveK
 	cam.FieldOfView += (fov - cam.FieldOfView) * math.min(1, dt * 8)
 end
 

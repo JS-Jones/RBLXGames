@@ -9,6 +9,9 @@
 	Control.Input, Control.Pilot, Control.Cam, Control.Buttons   (UI / View read Pilot.dashed, Pilot.stamina ...)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Input = require(script.Input)
 local Pilot = require(script.Pilot)
@@ -60,7 +63,14 @@ function Control.Start()
 		local ev = remotes and remotes:WaitForChild("GameEvent", 30)
 		if ev and ev:IsA("RemoteEvent") then
 			ev.OnClientEvent:Connect(function(kind: any, data: any)
-				if kind == "snap" then
+				if kind == "dive" and type(data) == "table" and type(data.impactAt) == "number" then
+					-- a hawk telegraph on me: a DASH press until the window closes is always the dodge
+					local me = Players.LocalPlayer
+					if me and data.target == "p" .. tostring(me.UserId) then
+						local H = Config.Hawks
+						Pilot.warn(data.impactAt + H.DodgeWindow[2] + H.LagCap)
+					end
+				elseif kind == "snap" then
 					Pilot.snap(if type(data) == "table" then data.pos else nil)
 				elseif kind == "knock" and type(data) == "table" and typeof(data.dir) == "Vector3" then
 					Pilot.knock(data.dir, data.dist)

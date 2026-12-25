@@ -55,3 +55,7 @@
     Pressing DASH still dashes at once (dodging stays instant). Keep holding it and the pigeon tucks its wings and dives: a steep, fast drop that gains forward speed. Letting go pulls out in a swoop that keeps the extra speed for about a second.
     Diving needs no stamina and works while the dash is on cooldown. A full tower dives faster but turns wider. You can dive after a falling crate. Same control on phone, keyboard and gamepad; the hint says "HOLD DASH TO DIVE".
     Flight.Sink stays 6: long, calm glides are part of the feel. Tune the dive, then re-measure Hawks.Gap.
+39. **The Dive is accepted as measured:** low sky = 73 / 71 / 62 % of high at 25 / 50 / 75 % dodge. A skilled dodger earning more is a fair reward, so the 62 % stays. Hawks.Gap is 30 (0.85-0.93 dives per loaded high trip).
+40. **Npc.BigOrderUnits 2** (was 4): solo Big Orders fill about 75 % instead of 96 %, without raising the need in multiplayer.
+41. **Mail must pay for itself.** Measured on the server, mixed play earns the same as pure trading (277 against 281 coins/min; the plan was about 120 %). Raise letter pay (postage, tip or parcels, the smallest change) until
+    mixed earns 110-125 % of a trader and letters-first 85-100 %, without changing the first ten minutes' pacing much.

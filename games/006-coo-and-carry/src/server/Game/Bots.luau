@@ -9,7 +9,7 @@
 
 	Bots.session(T, names, seed, opts): Result     opts = { minutes, policy "trader" | "letters" | "mixed",
 	    sky "low" | "high" | "auto" (low until Satchel III, then high), dodge 0..1, react s, satchel?, wings?,
-	    upgrades = true, fledged?, dt = 0.1 }
+	    upgrades = true, fledged?, dive = true (descend with the Dive), dt = 0.1 }
 	Result = { players = { [name]: { coinsPerMin, net, minutes, tierAt = { [itemId]: minutes }, perTier = { [sat]: cpm },
 	           dives, hits, dodges, cratesLost, unitsCarried, lossTrips, highTrips, trips, snatches, letters } },
 	           orders = { started, joined, filledJoined, filled }, flags = { guard }, cpu }
@@ -72,6 +72,7 @@ type Bot = {
 	lastPos: Vector3?,
 	upgrades: boolean,
 	dodgeAcc: number,
+	dive: boolean,
 }
 
 local function net(T: any, b: Bot): number
@@ -131,10 +132,12 @@ local function steer(T: any, b: Bot, target: Vector3, cruise: number?, maxS: num
 		local fd = flat(d)
 		local dist = fd.Magnitude
 		local wantY = target.Y
-		-- a glide path: stop flapping once the remaining distance is what a glide (Sink) needs to lose the height
+		-- the descent: hold the cruise until the Dive's path (about 1.15 studs forward per stud down) reaches the
+		-- target, then dive (decision 38); without the dive (opts.dive = false) a glide path at Flight.Sink
+		local above = p.Y - target.Y
 		local hs = math.max(20, flat(Actors_vel(T, h)).Magnitude)
-		local glide = math.max(0, p.Y - target.Y) / Config.Flight.Sink * hs
-		if cruise and dist > math.max(90, glide + 20) then
+		local descent = if b.dive then math.max(0, above) * 1.15 + 25 else math.max(0, above) / Config.Flight.Sink * hs + 20
+		if cruise and dist > math.max(90, descent) then
 			local ahead = p + (if dist > 1e-3 then fd.Unit else Vector3.zero) * 60
 			wantY = math.max(cruise, Sky.groundY(p.X, p.Z) + 35, Sky.groundY(ahead.X, ahead.Z) + 35)
 		end
@@ -142,17 +145,26 @@ local function steer(T: any, b: Bot, target: Vector3, cruise: number?, maxS: num
 			return true
 		end
 		local move = if dist > 1e-3 then fd.Unit else Vector3.zero
-		if dist < 30 then
-			move = move * math.clamp(dist / 30, 0.15, 1) -- ease the stick near the target (no overshoot)
+		local diving = b.dive and above > 10 and dist <= descent and wantY == target.Y
+		if diving then
+			move = move * math.clamp(dist / math.max(1, descent), 0, 1)
+		else
+			if dist < 30 then
+				move = move * math.clamp(dist / 30, 0.15, 1) -- ease the stick near the target (no overshoot)
+			end
+			if dist < 25 and math.abs(target.Y - p.Y) > 6 then
+				move = move * 0.3 -- hold over the target while climbing or sinking onto it
+			end
 		end
-		if dist < 25 and math.abs(target.Y - p.Y) > 6 then
-			move = move * 0.3 -- hold over the target while climbing or sinking onto it
+		local up = not diving and (p.Y < wantY - 1.5 or p.Y < Sky.groundY(p.X, p.Z) + 4)
+		if diving then
+			b.stats.dives2 += 1
 		end
-		local up = p.Y < wantY - 1.5 or p.Y < Sky.groundY(p.X, p.Z) + 4
-		T.fly(h, { move = move, flap = up, flapPressed = up }, 0.2, { dt = dt })
+		T.fly(h, { move = move, flap = up, flapPressed = up, dive = diving }, 0.2, { dt = dt })
 		t += 0.2
 		onTick(T, b)
 	end
+	b.stats.timeouts += 1
 	tlog(T, "steer TIMEOUT at", T.pos(h), "target", target)
 	return false
 end
@@ -222,7 +234,9 @@ local function maybeUpgrade(T: any, b: Bot, dt: number)
 			continue
 		end
 		local c = cost(id)
-		if T.state(b.h).coins < c then
+		-- keep enough for the next load (players who spend everything live on letters until the next sale)
+		local reserve = T.state(b.h).cap * 8
+		if T.state(b.h).coins < c + reserve then
 			return
 		end
 		flyToPad(T, b, (b.town :: string) .. ".Board", dt)
@@ -255,7 +269,7 @@ local function bestTrade(T: any, b: Bot): (string, string, string)
 	local cap = st.cap
 	local v = Config.Flight.MaxH * Config.Wings[st.wings].speed
 	local high = useHigh(T, b)
-	local best, bf, bt, bg = -math.huge, "Crumbsby", "Millwhistle", "Crusts"
+	local best, bf, bt, bg = -math.huge, "", "", ""
 	for _, p in M.pairs() do
 		local g = p.good
 		local from = G[g].town
@@ -356,8 +370,16 @@ local function takeLetters(T: any, b: Bot, town: string, dt: number, want: (any)
 	T.run(Bots.TakeTime, dt)
 end
 
+local lettersTrip: (any, Bot, number) -> ()
+
 local function tradeTrip(T: any, b: Bot, dt: number)
 	local from, to, g = bestTrade(T, b)
+	if from == "" then
+		lettersTrip(T, b, dt) -- broke: letters pay without goods
+		return
+	end
+	local st0 = T.state(b.h)
+	tlog(T, "trade", from, to, g, "coins", st0.coins, "satchel", st0.satchel, "load", st0.load)
 	if b.policy == "mixed" then
 		takeLetters(T, b, from, dt, function(l: any): boolean
 			return l.town == to and (l.parcel == nil or l.parcel.good == g)
@@ -379,7 +401,7 @@ local function tradeTrip(T: any, b: Bot, dt: number)
 	end
 end
 
-local function lettersTrip(T: any, b: Bot, dt: number)
+function lettersTrip(T: any, b: Bot, dt: number)
 	local town = b.town or "Crumbsby"
 	local made = M.makes(town)
 	takeLetters(T, b, town, dt, function(l: any): boolean
@@ -394,8 +416,13 @@ local function lettersTrip(T: any, b: Bot, dt: number)
 		end
 	end
 	if not dest then
-		-- nothing to carry: trade one load to a wanting town
-		tradeTrip(T, b, dt)
+		-- nothing to carry: trade one load to a wanting town (when it can afford one)
+		local from = bestTrade(T, b)
+		if from ~= "" then
+			tradeTrip(T, b, dt)
+		else
+			T.run(5, dt)
+		end
 		return
 	end
 	-- goods: what the parcels need, plus a full load when the destination wants this town's good
@@ -462,10 +489,11 @@ function Bots.session(T: any, names: { string }, seed: number, opts: { [string]:
 			tierRate = {},
 			planned = {},
 			pending = {},
-			stats = { dives = 0, trips = 0, highTrips = 0, cratesLost = 0, unitsCarried = 0, lossTrips = 0, letters = 0 },
+			stats = { timeouts = 0, dives2 = 0, dives = 0, trips = 0, highTrips = 0, cratesLost = 0, unitsCarried = 0, lossTrips = 0, letters = 0 },
 			lastPos = nil,
 			upgrades = o.upgrades ~= false,
 			dodgeAcc = 0.5,
+			dive = o.dive ~= false,
 		}
 		table.insert(bots, b)
 	end
@@ -514,6 +542,7 @@ function Bots.session(T: any, names: { string }, seed: number, opts: { [string]:
 				T.run(1, dt)
 			end
 			watchOrder()
+			task.wait() -- the sim runs on the fake Clock; yield so a long session never hits the script timeout
 		end
 	end
 	local out = { players = {}, orders = orders, flags = { guard = T.stats().guard - guard0 }, cpu = os.clock() - clock0 }
@@ -545,6 +574,8 @@ function Bots.session(T: any, names: { string }, seed: number, opts: { [string]:
 			tierAt = b.tierAt,
 			perTier = b.tierRate,
 			dives = b.stats.dives,
+			diveSeconds = b.stats.dives2 * 0.2,
+			timeouts = b.stats.timeouts,
 			hits = hits,
 			dodges = dodges,
 			cratesLost = b.stats.cratesLost,
