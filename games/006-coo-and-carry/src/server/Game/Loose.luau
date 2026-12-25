@@ -184,12 +184,19 @@ local function catchStep(now: number)
 	local t0 = lastT or now
 	lastT = now
 	local birds = Who.all()
+	-- broad phase: a bird this far from the crate now can't have touched it since t0 (rewind included)
+	local reach = LC.CatchRadius + LC.SlackCap + LC.CullSpeed * (now - t0 + LC.LagCap) + 25
 	for i = #items, 1, -1 do
 		local it = items[i]
 		local winner, winD, winHead = nil, math.huge, false
+		local ip = Rules.loosePos(it, now)
 		for _, x in birds do
 			local key = Who.key(x)
 			if now < it.headUntil and key ~= it.head then
+				continue
+			end
+			local cur = Who.pos(x)
+			if cur and (cur - ip).Magnitude > reach then
 				continue
 			end
 			local d, rs = approach(x, it, t0, now)

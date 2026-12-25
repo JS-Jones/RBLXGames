@@ -5,7 +5,8 @@
 	never the same pair twice in a row, never the Big Order's town; its bubble refills to max at the start and pays
 	x Flash.Mult on each player's first Flash.CapWeight weight. workspace attrs FlashTown, FlashGood, FlashUntil,
 	FlashNextAt, FlashId; GameEvent "flash" { town, good, untilT, id } / "flashEnd" { town, good } to everyone;
-	Kit Announce "FlashStart" { town, good } (display names).
+	Kit Announce "FlashStart" { town, good } (display names). A Flash or a Big Order start rings the town's bell
+	(World.Dress.ringBell, pcall: a town without its mesh bell does nothing).
 
 	Orders.Start()   Orders.reset()   Orders.step(now)
 	Orders.flash(): { id, town, good, untilT }?      the running flash
@@ -113,6 +114,17 @@ local function name(tbl: any, id: string): string
 	return if type(row) == "table" and type(row.Name) == "string" then row.Name else id
 end
 
+-- swings the town's bell (World.Dress); a town without its mesh bell yet (or no World) does nothing
+local function ringBell(town: string)
+	pcall(function()
+		local world = script.Parent.Parent:FindFirstChild("World")
+		local dress = world and world:FindFirstChild("Dress")
+		if dress and dress:IsA("ModuleScript") then
+			(require(dress) :: any).ringBell(town)
+		end
+	end)
+end
+
 local function begin(town: string, g: string, seconds: number)
 	serial += 1
 	local f = { id = serial, town = town, good = g, untilT = Ctx.now() + seconds }
@@ -123,6 +135,7 @@ local function begin(town: string, g: string, seconds: number)
 	end
 	publish()
 	Ctx.emitAll("flash", { town = town, good = g, untilT = f.untilT, id = f.id })
+	ringBell(town)
 	pcall(Kit.Announce.all, "FlashStart", { town = name(Content.Towns, town), good = name(Content.Goods, g) }, { kind = "gold" })
 end
 
@@ -341,6 +354,7 @@ local function beginBig(town: string, g: string, untilT: number)
 	pcall(Kit.Podium.clear)
 	table.clear(batches)
 	bigSerial += 1
+	ringBell(town)
 	local now = Ctx.now()
 	local need = BO.NeedBase + BO.NeedPer * math.clamp(humans(), 1, BO.NeedCapPlayers)
 	local b: BigOrder = {

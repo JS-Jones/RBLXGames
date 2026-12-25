@@ -52,3 +52,4 @@
 - 2026-12-25 05:48Z Crumbsby v3 accepted (v112): 36 houses, paths, gardens, clock and bell work
 - 2026-12-25 09:50Z usage limit ~05:50Z-09:50Z; WIP committed, 5 agents resumed 09:51Z
 - 2026-12-25 09:55Z Saucerton accepted (v113, 95k tris in view)
+- 2026-12-25 10:06Z session lock, shutdown saves, server perf (v117); letter stealing started

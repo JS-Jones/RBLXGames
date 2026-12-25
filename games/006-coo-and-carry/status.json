@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T09:55Z",
+  "updated": "2026-12-25T10:06Z",
   "slot": 5,
   "lastGoodVersion": 113,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Crumbsby and Saucerton finished (v113). Running: Rindleford + northern countryside (fresh builder), Millwhistle + southern ground, Gullhaven, save session lock, Full Delivery UI + first-ten-minutes audit",
+  "now": "Save lock + parallel shutdown saves done (kitdemo 109/109; game 158/159 on v117, the 1 fail is UI in progress); server tick 0.14 ms. Running: letter stealing (engineer), Full Delivery UI + audit, Rindleford + north, Millwhistle + south, Gullhaven",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

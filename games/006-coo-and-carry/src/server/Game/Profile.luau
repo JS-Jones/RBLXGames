@@ -4,7 +4,8 @@
 	Clamp on load (unknown goods dropped, n integer >= 1, cargo trimmed from the top to the capacity: Birds.setup),
 	schema version `v`, the one-time starting coins (Config.Start.Coins, new profiles only), and the ready gate: no
 	player action is accepted until Profile.ready(h). Cargo writes go straight into the cached blob (Store.update);
-	Lib.Data saves every 60 s, on leave and on BindToClose. Leaving never drops cargo (advice 1).
+	Lib.Data saves every 60 s, on leave and on BindToClose (all players in parallel). Leaving never drops cargo
+	(advice 1). Session lock on (KitConfig saveOptions): a server hop loads the newest save, never an older one.
 
 	Profile.onJoin(h) (also assigns the Roost Row plot: Game/Home)      Profile.onLeave(h)      Profile.ready(h): boolean      Profile.reset()
 ]]

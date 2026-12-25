@@ -6,6 +6,7 @@
 	Kit.Start(cfg)          idempotent. Order: Handles -> Store -> Net -> features -> Rounds -> player hooks.
 	cfg = {
 		storeName = "MyGame_v1", saveDefaults = { ... }?        -- ONE saved blob (see Store); game keys under data.game
+		saveOptions = { sessionLock = true, loadFail = "kick" }?  -- opt-in Lib.Data session lock + parallel shutdown
 		remotes = { Click = { kind = "event", args = { "id" }, perSec = 8, burst = 12 } }?   -- see Net
 		rounds = { lobby, countdown, roundTime, results, minPlayers, entry, earlyEnd, lateJoin, lateJoinUntil } | false?
 		  false (K7): no round loop, no KitPhase attributes, no payouts or podium from rounds (persistent worlds)
@@ -503,7 +504,7 @@ function Kit.Start(config: { [string]: any })
 		top = (config.score or {}).top,
 		live = not config.manual,
 	})
-	Store.Start(config.storeName or "KitGame_v1", config.saveDefaults)
+	Store.Start(config.storeName or "KitGame_v1", config.saveDefaults, config.saveOptions)
 	Store.onLoaded(function(h)
 		join(h)
 	end)

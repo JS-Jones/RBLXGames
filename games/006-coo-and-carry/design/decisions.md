@@ -63,3 +63,5 @@
     It's the one thing only a pigeon doing both jobs can earn, it's easy to explain, and the ON THE WAY + chip already points to it.
     New targets, 5 seeds: mixed at least 105 % of a trader, letters-first 100-125 %. Mail may beat pure trading: mail is the heart of the game. Trader pacing stays as measured.
 43. **Full Delivery is accepted as measured** (x2: mixed 116 %, letters-first 112 % of a trader). Mixed bots fill 52 % of solo Big Orders because they choose letter routes; that's a fair player choice, so no change.
+44. **Letter stealing starts now** (from 4B, decision 34), because the server is ready while the towns are being built. The quality pass (decision 33) still comes before the other 4B features.
+45. **Save lock accepted.** A takeover after 15 s can lose at most the last minute of play on the old server; that's better than a stuck loading screen or duplicated cargo.

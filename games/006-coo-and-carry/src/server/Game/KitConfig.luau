@@ -73,6 +73,9 @@ function KitConfig.build(hooks: { [string]: any }, shop: { canBuy: any, onBuy: a
 	return {
 		storeName = Config.Kit.StoreName,
 		saveDefaults = KitConfig.saveDefaults(),
+		-- Lib.Data session lock (UpdateAsync + JobId heartbeat, takeover after 15 s, parallel shutdown saves); a load
+		-- that still fails after 25 s kicks with "please rejoin" instead of playing unsaved
+		saveOptions = { sessionLock = true, loadFail = "kick" },
 		remotes = KitConfig.remotes(),
 		rounds = false,
 		score = { leaderstats = { "Coins" }, top = false },

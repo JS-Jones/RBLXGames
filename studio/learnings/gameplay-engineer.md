@@ -12,3 +12,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Validate an argument before recording a dedup/event id, or a rejected call uses the id up. When a payout is capped, cap the itemised lines too (add a negative line), not just the total.
 - (006, advisor) When a client-owned character leaves, never spawn loose items from its saved inventory (dupe); drop only on Died. When the server sends a cue and waits for the client's answer, the grace is the round trip (2 x one-way lag).
 - (006) Danger rates tuned in a paper sim missed by half on the server: faster travel shortens exposure. Measure exposed seconds per trip on the real map before setting a "one per N seconds" rate. Slot uploads can report an old version for minutes: always test with an explicit --version.
+- (006) New games opt in to the kit's session lock (KitConfig saveOptions, kit README "Save safety"): hop, crash and shutdown safe, nobody waits more than 25 s.

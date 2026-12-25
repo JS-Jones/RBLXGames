@@ -118,3 +118,20 @@ reuses anything that already exists by name and writes the ids into the game's C
 invites anti-alt, boards, announce), `140_kit_v2_pure` (HudLayout on 5 devices, ProgressMap, Booth, Content words).
 Run: `scripts/check.sh scripts/kitdemo && python3 scripts/publish.py scripts/kitdemo --saved --slot 3` then
 `python3 scripts/luau_test.py scripts/kitdemo --slot 3 --version N scripts/kitdemo/tests/*.luau`.
+
+## Save safety (2026-12-25, opt-in; games that don't opt in behave exactly as before)
+`Kit.Start{ saveOptions = { sessionLock = true, loadFail = "kick" } }` passes options to `Lib.Data.new(name, defaults, opts)`.
+- **Session lock:** every load and save is an `UpdateAsync`; the blob carries `_lock = { j = JobId, s = session, t }`
+  beside the normal keys, so old code still reads a locked save and new code reads an old one. The autosave (60 s) is
+  the heartbeat. A load finding another server's live lock retries every 2 s and **takes over after 15 s** (that server's
+  session is ending; we load the newest data in the store); a lock older than 150 s (a crashed server) is taken at once.
+  A lock taken over makes the old server's saves refuse (it never writes again) and kicks that player there. DataStore
+  errors / throttling retry until 25 s, then the load fails: defaults, never saved (`loadFail = "kick"`: "please
+  rejoin" instead, not in Studio). A quick rejoin on the same server waits for its own leave save.
+- **Shutdown:** with `sessionLock` (or `closeWait = true`) BindToClose runs every player's final save in parallel and
+  waits until all finish or 25 s, instead of a fixed 2 s; a leave save already running isn't repeated.
+- **Tests:** `Data.memoryStore(latency?)` is a fake DataStore (`:fail(n)`, `:raw(key)`); two `Data.new(..., { store =
+  mem, jobId = "A" | "B", now, wait })` are two servers. `Store.sessionBackend(ds)` sends kit fakes through the real lock
+  code, `Store.shutdown()` is the BindToClose path, `Store.crashFake(h)` drops a fake with no save. Kitdemo test
+  `170_session_lock` (hop, hop while saving, crash, takeover, errors, same-server rejoin, 12-player shutdown,
+  both-ways reads, a real-DataStore probe on the test store `KitTest_SessionLock_v1`). First user: game 006.

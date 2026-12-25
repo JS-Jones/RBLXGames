@@ -44,7 +44,7 @@
       "game": "006-coo-and-carry",
       "name": "006-coo-and-carry",
       "status": "reserved",
-      "testVersion": 114
+      "testVersion": 119
     }
   ],
   "_testSlot": "Spare tests use slot 3 (Rock Tycoon): --saved --slot 3 only, NEVER a live publish. Its latest Saved version may be a test build; Rock Tycoon's code is games/005-rock-tycoon (live v50). Don't touch slot 1 (owner)."

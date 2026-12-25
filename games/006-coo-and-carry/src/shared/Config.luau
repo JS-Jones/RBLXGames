@@ -217,6 +217,7 @@ Config.Loose = {
 	PopSpeed = 25,
 	PopDecay = 1.5, -- eng: horizontal speed decays at this rate (1/s)
 	LagCap = 0.25, -- eng: covers a 250 ms one-way phone lag
+	CullSpeed = 500, -- eng: a bird farther than this x (step + LagCap) + slack from a crate can't catch it (server cost)
 	SlackPerSpeed = 0.03, -- eng
 	SlackCap = 6, -- eng
 	Max = 30, -- eng

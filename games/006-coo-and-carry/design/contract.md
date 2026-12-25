@@ -255,7 +255,7 @@ second }`. Not saved: tube letters, offers, loose items, prices, Ruffled/Dizzy. 
 dropped, n integer ≥ 1, cargo trimmed from the top to capacity, step in range, coins ≥ 0. Cargo changes mark the blob
 dirty; Profile coalesces (`Store.update` immediately, Lib.Data autosave 60 s + leave + BindToClose). Fakes (id < 0) use the
 memory backend only. A failed load = play with defaults, never saved (Lib.Data). Leaving mid-catch: falling items stay.
-Accepted M1 risk: Lib.Data has no session lock (a fast server hop can load a stale blob); a kit UpdateAsync lock before 4B.
+Session lock ON (`saveOptions = { sessionLock = true, loadFail = "kick" }`, kit README "Save safety"): a hop loads the newest save; takeover after 15 s; parallel BindToClose saves (030).
 
 ## 8. Tower visuals for 12 players + 3 Postbirds on phones (ui-engineer, `View/TowerView`)
 Input: attr `Tower` (characters; `workspace.Npcs.*` + Stream pos for bots). Crates are client-only Parts from a pool
