@@ -191,7 +191,7 @@ Config.Loose = {
 	NpcSellMult = 0.7,
 	PopSpeed = 25,
 	PopDecay = 1.5, -- eng: horizontal speed decays at this rate (1/s)
-	LagCap = 0.15, -- eng
+	LagCap = 0.25, -- eng: covers a 250 ms one-way phone lag
 	SlackPerSpeed = 0.03, -- eng
 	SlackCap = 6, -- eng
 	Max = 30, -- eng
@@ -209,7 +209,7 @@ Config.Hawks = {
 	Telegraph = 1.5,
 	DodgeWindow = { -0.7, 0.1 },
 	ReentryBack = V(0, 60, 140), -- appear this far behind (+z local) and above the target, off screen
-	LagCap = 0.2,
+	LagCap = 0.25, -- covers a 250 ms one-way phone lag (advice 2)
 	FledgeSafe = 180,
 	KnockDown = 20,
 	PopsBig = 24,
@@ -226,7 +226,8 @@ Config.Snatch = {
 	EyeRange = 40,
 	PushRange = 100, -- EyeRange + 60 (advice 3)
 	Lunge = 0.4,
-	CounterWindow = 0.5,
+	CounterWindow = 0.42, -- gdd 10 says 0.5, but gdd 2 wants 40-60 % success vs 0.25-0.6 s reactions while every <= 0.4 s
+	-- reaction counters: 0.5 measured 25 %; 0.42 meets both (G4 design fix, logged in the report)
 	CounterIgnoresCooldown = true,
 	HitRange = 10,
 	Dizzy = 2,
@@ -236,7 +237,8 @@ Config.Snatch = {
 	MinCarry = 3,
 	MissCooldownMult = 2,
 	FledgeSeconds = 600,
-	LagCap = 0.25,
+	LagCap = 0.5, -- eng: 2 x lag up to 250 ms one-way (advice 2: the counter grace is the round trip)
+	Interp = 0.1, -- eng: the client renders other birds this far behind
 	ConeSlack = 10, -- eng
 	RangeSlack = 6, -- eng
 	SlackPerSpeed = 0.04, -- eng
@@ -256,6 +258,11 @@ Config.Npc = {
 	LowY = 120, -- eng
 	HighY = 240, -- eng (inside the ribbon band)
 	React = { 0.25, 0.6 }, -- eng: seeded counter reaction (gdd 2)
+	DodgeChance = 0.3, -- eng: a Postbird dodges a hawk this often
+	Coins = 200, -- eng: a Postbird's starting purse (it buys from the real piles)
+	Speed = 1.0, -- eng: Wings I
+	Climb = 30, -- eng: studs/s up or down between cruise height and a pad
+	ArriveRadius = 4, -- eng
 }
 
 ---------------------------------------------------------------- Big Order (gdd 12)

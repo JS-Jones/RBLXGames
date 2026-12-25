@@ -41,3 +41,5 @@
 27. **No waiting (owner: "No need for my approval just build").** This replaces the last sentence of 26: Crumbsby is still built first as the quality sample, but the Producer checks it and the other towns follow at once.
 28. **Starting coins: 30** (Config.Start.Coins), once per new profile, as in the pitch. The GDD section 6 Satchel VI chute figure is 429 in M1, because personal price impact is 4B.
 29. **The kit Store session lock** is built before 4B ships (advice.md point 9).
+30. **Hawks.Gap 18** (was 40). Measured 0.30-0.40 dives per high-sky trip against the 0.8-1.0 target, because ribbons shorten the exposed time to about 9.5 s. The target stays; re-measure with test 066.
+31. **Snatch.CounterWindow 0.42** stays: it gives 57 % success against average reactions, inside the 40-60 % target. gdd.md section 2 wins over the 0.5 in section 10. The LagCaps (0.25 / 0.5 / 0.25) are accepted.

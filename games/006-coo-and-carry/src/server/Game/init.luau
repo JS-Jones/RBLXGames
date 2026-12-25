@@ -2,8 +2,8 @@
 --[[
 	Game: Coo & Carry, server wiring (contract §3, §11). Builds the World (world-builder; a flat stub when the World
 	module isn't in yet), the StarterCharacter, starts the Kit, wires the remotes and runs one fixed-order tick
-	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds -> Market -> Mail -> Intro -> Orders, each
-	pcall-wrapped. Built so far: G1a (the flyable bird), G2 (market, Flash, Pay, Profile, BUY, the chute, upgrades via
+	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds -> Market -> Mail -> Intro -> Loose -> Snatch ->
+	Hawks -> Npcs -> Orders -> Stream, each pcall-wrapped. G4: loose crates, hawks, the Snatch, Postbirds, the stream. Built so far: G1a (the flyable bird), G2 (market, Flash, Pay, Profile, BUY, the chute, upgrades via
 	Kit Shop K8), G3 (mail: boards, tubes, parcels, replies, arcs; the intro; hints; GameSync).
 
 	Game.Start(opts?: { manual: boolean?, seed: number? })   idempotent
@@ -18,6 +18,8 @@
 		G3: take(h, slot)  returnLetter(h, tube)  introDone(h)  hintSeen(h, id)  sync(h)  (exact remote paths)
 		    offer(h, boardId, spec, slot?)  offers(h, boardId)  tube(h)  arcs(h)  mail(h)  deliver(h, tube)
 		    give(h, spec)  intro(h) (begin)  sill(rid)
+		G4: move(h, pos, vel?) (keeps the ring)  enable("npcs" | "hawks", on?)  snatch(h, key)  key(h)  setLag(h, s)  popTop(h, n?, cause?, opts?)  loose()  spawnLoose(spec)  hawks()
+		    forceDive(key, opts?)  diveLog()  clientError(h, line)  beacon()  npcs()  npc(key)  npcCounts()  lunges()  stream()
 		add(name, opts): opts.introDone == false starts the intro (fakes skip it by default: introDone = true)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,6 +46,13 @@ local Profile = require(script.Profile)
 local Mail = require(script.Mail)
 local Intro = require(script.Intro)
 local MailRules = require(ReplicatedStorage.Shared.MailRules)
+local Who = require(script.Who)
+local Loose = require(script.Loose)
+local Hawks = require(script.Hawks)
+local Snatch = require(script.Snatch)
+local Npcs = require(script.Npcs)
+local Stream = require(script.Stream)
+local Beacon = require(script.Beacon)
 
 local Game = {}
 
@@ -133,6 +142,8 @@ local function onLeave(h: any)
 	Profile.onLeave(h)
 	Mail.forget(h)
 	Intro.forget(h)
+	Snatch.forget(h)
+	Beacon.onLeave(h)
 	Market.forget(h)
 	Actors.remove(h)
 	Guard.forget(h)
@@ -189,8 +200,26 @@ function Game.tick(dt: number)
 	guarded("Intro", function()
 		Intro.step(now, dt)
 	end)
+	guarded("Loose", function()
+		Loose.step(now, dt)
+	end)
+	guarded("Snatch", function()
+		Snatch.step(now, dt)
+	end)
+	guarded("Hawks", function()
+		Hawks.step(now, dt)
+	end)
+	guarded("Npcs", function()
+		Npcs.step(now, dt)
+	end)
 	guarded("Orders", function()
 		Orders.step(now)
+	end)
+	guarded("Stream", function()
+		Stream.step(now, dt)
+	end)
+	guarded("Beacon", function()
+		Beacon.step(dt)
 	end)
 end
 
@@ -299,10 +328,25 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 		snap.cargo = Birds.cargo(h)
 		return snap
 	end)
+	-- the client error beacon (no Profile.ready gate: a client may fail before it loads)
+	Kit.Net.on("ClientError", function(h: any, line: string): any
+		return result(Beacon.report(h, line), "limited")
+	end)
+	Kit.Net.on("Snatch", function(h: any, target: string): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Snatch.request(h, target))
+	end)
 	Orders.Start()
 	Market.Start()
 	Mail.Start()
 	Intro.Start()
+	Loose.Start()
+	Hawks.Start()
+	Snatch.Start()
+	Npcs.Start()
+	Stream.Start()
 	if Ctx.manual then
 		Kit.Test.start(cfg)
 		Assets.folder()
@@ -332,6 +376,9 @@ function T.boot(seed: number?)
 		Game.Start({ manual = true, seed = seed })
 	end
 	Kit.Test.reset()
+	Ctx.flags.npcs = false
+	Ctx.flags.hawks = false
+	Ctx.flags.stream = false
 	Actors.reset()
 	Guard.reset()
 	Birds.reset()
@@ -344,6 +391,12 @@ function T.boot(seed: number?)
 	Market.reset()
 	Mail.reset()
 	Intro.reset()
+	Loose.reset()
+	Hawks.reset()
+	Snatch.reset()
+	Npcs.reset()
+	Stream.reset()
+	Beacon.reset()
 end
 
 function T.world(): Instance?
@@ -548,6 +601,7 @@ function T.state(h: any): { [string]: any }
 		fledgling = h.attrs.Fledgling == true,
 		dizzyUntil = tonumber(h.attrs.DizzyUntil) or 0,
 		dashNextAt = tonumber(h.attrs.DashNextAt) or 0,
+		ruffledUntil = tonumber(h.attrs.RuffledUntil) or 0,
 		tube = Mail.tube(h),
 		arcs = Mail.arcs(h),
 		stats = (Kit.Store.get(h) or { game = {} }).game.stats,
@@ -708,6 +762,91 @@ function T.deliver(h: any, tube: number): any
 		return ev[#ev][2]
 	end
 	return nil
+end
+
+-- G4 hooks (loose, hawks, snatch, Postbirds, stream) ----------------------------------------------------------
+-- turns on what tests boot without: "npcs" (Postbirds), "hawks" (dive scheduling), "stream" (the Actors remote)
+function T.enable(name: string, on: boolean?)
+	(Ctx.flags :: any)[name] = on ~= false
+end
+
+-- moves a fake (or Postbird) body WITHOUT clearing its position ring (swept tests), velocity optional
+function T.move(h: any, pos: Vector3, vel: Vector3?)
+	local b = Actors.body(h)
+	if b then
+		local nb = table.clone(b)
+		nb.pos = pos
+		nb.vel = vel or Vector3.zero
+		local f = Vector3.new(nb.vel.X, 0, nb.vel.Z)
+		if f.Magnitude > 0.5 then
+			nb.heading = f.Unit
+		end
+		Actors.setBody(h, nb)
+	end
+end
+
+function T.key(h: any): string
+	return Who.key(h)
+end
+
+function T.setLag(h: any, seconds: number?)
+	Actors.setLag(h, seconds)
+end
+
+function T.snatch(h: any, target: string): (boolean, any)
+	return Kit.Test.remote(h, "Snatch", target)
+end
+
+function T.popTop(h: any, n: number?, cause: string?, opts: { [string]: any }?): { any }
+	return Who.popTop(h, n or 1, cause or "test", opts)
+end
+
+function T.loose(): { any }
+	return Loose.items()
+end
+
+function T.spawnLoose(spec: { [string]: any }): any
+	return Loose.spawn(spec)
+end
+
+function T.hawks(): { any }
+	return Hawks.list()
+end
+
+function T.clientError(h: any, line: string): (boolean, any)
+	return Kit.Test.remote(h, "ClientError", line)
+end
+
+function T.beacon(): { any }
+	return Beacon.ring
+end
+
+function T.diveLog(): { any }
+	return Hawks.log()
+end
+
+function T.forceDive(key: string, opts: { hit: boolean? }?): number?
+	return Hawks.forceDive(key, opts)
+end
+
+function T.npcs(): { any }
+	return Npcs.list()
+end
+
+function T.npc(key: string): any
+	return Npcs.get(key)
+end
+
+function T.npcCounts(): { [string]: number }
+	return Npcs.counts()
+end
+
+function T.lunges(): { any }
+	return Snatch.lunges()
+end
+
+function T.stream(): { any }
+	return Stream.snapshot()
 end
 
 return Game

@@ -16,6 +16,8 @@
 	Market.levels(): { piles = { [g]: n }, bubbles = { [town]: { [g]: n } } }   (floats)
 	Market.setPile(g, n)  Market.setBubble(town, g, n)   Market.room(h, key): number   Market.forget(h)
 	Market.flashLeft(h): number   weight left at x2 in the running flash
+	Market.npcBuy(npc, town): number   a Postbird FILLs at town's stall from the REAL pile (its purse, the shared cap)
+	Market.npcSell(npc, town): (units, coins)   a Postbird sells every wanted unit into the real bubbles
 	Market.note(h, town, g, n)     parcel units delivered count toward the shared cap there (gdd 7.2: no pump)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -192,6 +194,61 @@ function Market.buy(h: any, n: number): (boolean, any)
 	local res = { good = g, n = k, cost = cost, prices = prices }
 	Ctx.emit(h, "bought", res)
 	return true, res
+end
+
+function Market.npcBuy(npc: any, town: string): number
+	local g = M.makes(town)
+	if not g or (pile[g] or 0) < 1 then
+		return 0
+	end
+	local w = G[g].weight
+	local roomUnits = math.floor((npc.cap - Cargo.weight(npc.cargo)) / w)
+	if roomUnits < 1 then
+		return 0
+	end
+	local key = "p:" .. g
+	local share = Market.room(npc, key)
+	local k, cost = M.quoteBuy(g, pile[g], roomUnits, share, npc.coins)
+	if k < 1 then
+		return 0
+	end
+	local shared = math.min(k, share)
+	pile[g] = math.max(0, pile[g] - shared)
+	record(npc, key, shared)
+	npc.coins -= cost
+	npc.cargo = Cargo.add(npc.cargo, g, k, true)
+	Market.publish()
+	return k
+end
+
+function Market.npcSell(npc: any, town: string): (number, number)
+	local units, coins = 0, 0
+	local c = npc.cargo
+	local b = bubble[town]
+	if not b then
+		return 0, 0
+	end
+	for i = #c, 1, -1 do
+		local s = c[i]
+		while s.n > 0 and b[s.g] ~= nil and b[s.g] >= 1 do
+			coins += M.unitPay(town, s.g, b[s.g], false, false)
+			local key = "b:" .. town .. ":" .. s.g
+			if Market.room(npc, key) > 0 then
+				b[s.g] = math.max(0, b[s.g] - 1)
+				record(npc, key, 1)
+			end
+			s.n -= 1
+			units += 1
+		end
+		if s.n <= 0 then
+			table.remove(c, i)
+		end
+	end
+	npc.coins += coins
+	if units > 0 then
+		Market.publish()
+	end
+	return units, coins
 end
 
 function Market.flashLeft(h: any): number

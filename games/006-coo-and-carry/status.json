@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T00:33Z",
+  "updated": "2026-12-25T00:40Z",
   "slot": 5,
-  "lastGoodVersion": 76,
+  "lastGoodVersion": 78,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "U4/U5 danger + Big Order UI done (110 25/25 on v76; no UI seen on a real client). Running: G4 danger server, client smoke test + error beacon (ui-engineer), Crumbsby meshes, polish + Roost Row",
-  "next": "check the finished Crumbsby, then 4 towns; G5 Big Order, HOME, roosts; core playable -> 4B. All gates waived"
+  "now": "G4 hawks, snatch, Postbirds, error beacon done: 117/117 on v78 (hawk rate too low, Gap -> 18). Running: G5 (fresh engineer), client smoke test, Crumbsby meshes, polish + Roost Row",
+  "next": "check the finished Crumbsby, then 4 towns; QA session sim (test 100); advisor core gate; core playable -> 4B. All gates waived"
 }

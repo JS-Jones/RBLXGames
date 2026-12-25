@@ -12,11 +12,14 @@
 	Birds.publish(h)                     Tower, Load, Cap, Fill, SpeedMult, StaminaMax, DashCd, Satchel, Wings, Roost,
 	                                     Tubes, Fledgling (contract §10)
 	Birds.dash(h, dir): (boolean, string?)   the Dash remote: not dizzy; Rules.dashUse with Dash.Tolerance
-	Birds.popTop(h, n, cause): { { g, n, npc } }   pops up to n top crates (Ctx.S.Loose spawns them when it exists)
+	Birds.popTop(h, n, cause, opts?): { { g, n, npc } }   pops up to n top crates; Ctx.S.Loose.spawnCrates(h, out,
+	                                     cause, opts) throws them (opts = { from: Vector3? attacker pos, head: key? })
 	Birds.onDied(h)                      the only path that drops cargo (advice 1): every crate pops, in ONE update
 	Birds.step(now, dt)                  zone, perch, sea, play time (Config.Birds.Hz)
 	Birds.perchAt(pos, vel): string      the pad id the bird is perched on ("" = none)
 	Birds.onDash                          late-bound listeners: { (h, now) -> () } (hawk dodge, snatch counter)
+	Birds.counterOpen(h, now): boolean    late-bound (Snatch): lets a glint counter dash through on cooldown
+	Birds.useDash(h): boolean             spends the dash for a SNATCH lunge (no onDash listeners)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +37,7 @@ local Guard = require(script.Parent.Guard)
 local Birds = {}
 
 Birds.onDash = {} :: { (any, number) -> () }
+Birds.counterOpen = nil :: ((any, number) -> boolean)? -- Snatch: a counter window is open for this bird
 
 type Rec = { acc: number, playAcc: number, splooshAt: number, dash: Rules.DashState, missMult: number }
 
@@ -165,7 +169,13 @@ function Birds.dash(h: any, dir: Vector3): (boolean, string?)
 	-- the client predicts with the same rule; Tolerance absorbs clock and latency jitter
 	local ok, s2 = Rules.dashUse(s, now + Config.Dash.Tolerance)
 	if not ok then
-		return false, "cooldown"
+		-- decision 18: a dash at a snatch glint counts even on cooldown (it still spends the dash)
+		local counter = Birds.counterOpen
+		if counter and counter(h, now) then
+			ok, s2 = true, { charges = 0, max = 1, cooldown = cd, nextAt = now + cd }
+		else
+			return false, "cooldown"
+		end
 	end
 	s2.nextAt = now + cd
 	r.dash = s2
@@ -191,12 +201,29 @@ function Birds.dash(h: any, dir: Vector3): (boolean, string?)
 	return true, nil
 end
 
+function Birds.useDash(h: any): boolean
+	local now = Ctx.now()
+	local r = rec(h)
+	local cd = Rules.dashCooldown(h.attrs.Wings) * r.missMult
+	local ok, s2 = Rules.dashUse({ charges = r.dash.charges, max = 1, cooldown = cd, nextAt = r.dash.nextAt }, now + Config.Dash.Tolerance)
+	if not ok then
+		return false
+	end
+	s2.nextAt = now + cd
+	r.dash = s2
+	r.missMult = 1
+	Ctx.attr(h, "DashAt", now)
+	Ctx.attr(h, "DashNextAt", s2.nextAt)
+	Guard.dashed(h)
+	return true
+end
+
 -- the next dash's cooldown x mult (a snatch miss)
 function Birds.penalise(h: any, mult: number)
 	rec(h).missMult = mult
 end
 
-function Birds.popTop(h: any, n: number, cause: string): { { g: string, n: number, npc: boolean } }
+function Birds.popTop(h: any, n: number, cause: string, opts: { [string]: any }?): { { g: string, n: number, npc: boolean } }
 	local c = Birds.cargo(h)
 	local out = {}
 	for _ = 1, n do
@@ -212,7 +239,7 @@ function Birds.popTop(h: any, n: number, cause: string): { { g: string, n: numbe
 		Birds.setCargo(h, c)
 		local loose = Ctx.S.Loose
 		if loose and type(loose.spawnCrates) == "function" then
-			pcall(loose.spawnCrates, h, out, cause)
+			pcall(loose.spawnCrates, h, out, cause, opts)
 		end
 	end
 	return out

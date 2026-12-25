@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Control: the local player's controls (owner: gameplay-engineer; contract §2, §4). Input (keys, pad, touch), Pilot
-	(flight + DASH + stamina), Cam (chase camera), Buttons (FLAP / DASH touch buttons) and the server's GameEvent
+	(flight + DASH + stamina), Cam (chase camera), Buttons (FLAP / DASH / SNATCH / HOME touch buttons), Snatcher (the
+	client half of the Snatch: SNATCH from rendered positions, the local lunge, the glint counter) and the server's GameEvent
 	"snap" / "knock" that reset or shove the flight body. Each part starts in its own pcall.
 
 	Control.Start()
@@ -13,12 +14,14 @@ local Input = require(script.Input)
 local Pilot = require(script.Pilot)
 local Cam = require(script.Cam)
 local Buttons = require(script.Buttons)
+local Snatcher = require(script.Snatcher)
 
 local Control = {}
 Control.Input = Input
 Control.Pilot = Pilot
 Control.Cam = Cam
 Control.Buttons = Buttons
+Control.Snatcher = Snatcher
 
 local started = false
 
@@ -38,6 +41,7 @@ function Control.Start()
 	try("Pilot", Pilot.Start)
 	try("Cam", Cam.Start)
 	try("Buttons", Buttons.Start)
+	try("Snatcher", Snatcher.Start)
 	task.spawn(function()
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 30)
 		local ev = remotes and remotes:WaitForChild("GameEvent", 30)

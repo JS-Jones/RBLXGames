@@ -17,6 +17,11 @@
 	Pilot.dashState(): Rules.DashState   the locally predicted dash (Buttons draws the cooldown wipe)
 	Pilot.snap(pos?)                 reset after a server snap (GameEvent "snap")
 	Pilot.knock(dir, dist?)          a shove (GameEvent "knock": hawk hit, sea bounce)
+	Pilot.lunge(getPos, seconds)     the SNATCH lunge: homes on getPos() at dash speed (advice 3: starts locally)
+	Pilot.abortLunge()               the server refused (GameEvent snatchEnd "refused")
+	Pilot.glint(untilT)              a snatch glint: until untilT a DASH goes out even on cooldown (decision 18)
+	Pilot.snatchHook: (() -> boolean)?   asked first when DASH is pressed; true = it became a SNATCH (Control/Snatcher)
+	Pilot.snatch(id, pos?)           fire Snatch(id) + start the local lunge (set by Control/Snatcher; View/SnatchView calls it)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,6 +57,11 @@ local lastSpeed = 0
 local lastCruise = F.MaxH
 local lastLane: Sky.Lane? = nil
 local warned = false
+local lungeT = 0
+local lungeGet: (() -> Vector3?)? = nil
+local glintUntil = 0
+Pilot.snatchHook = nil :: (() -> boolean)?
+Pilot.snatch = nil :: ((string, Vector3?) -> ())?
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -188,6 +198,21 @@ function Pilot.knock(dir: Vector3, dist: number?)
 	end
 end
 
+function Pilot.lunge(getPos: () -> Vector3?, seconds: number)
+	lungeGet = getPos
+	lungeT = seconds
+	dashT = 0
+end
+
+function Pilot.abortLunge()
+	lungeT = 0
+	lungeGet = nil
+end
+
+function Pilot.glint(untilT: number)
+	glintUntil = untilT
+end
+
 local function nearPad(pos: Vector3): boolean
 	local range = Config.Perch.BrakeRange
 	for _, p in Sky.pads() do
@@ -202,10 +227,16 @@ local function tryDash(input: Flight.Input, m: Flight.Mods, pos: Vector3, vel: V
 	if m.noDash then
 		return
 	end
-	local ok, s2 = Rules.dashUse(dash, workspace:GetServerTimeNow())
+	local now = workspace:GetServerTimeNow()
+	local ok, s2 = Rules.dashUse(dash, now)
 	if not ok then
-		return
+		if now > glintUntil then
+			return
+		end
+		-- a counter at the glint goes out even on cooldown (it still spends the dash)
+		s2 = { charges = 0, max = 1, cooldown = dash.cooldown, nextAt = now + dash.cooldown }
 	end
+	glintUntil = 0
 	dash = s2
 	local b = Flight.dash({ pos = pos, vel = vel, heading = heading, grounded = false, dashT = 0, dashDir = dashDir, ease = 0 }, input, m)
 	heading, dashT, dashDir = b.heading, b.dashT, b.dashDir
@@ -263,7 +294,15 @@ local function update(dt: number)
 		m.noFlap = m.noFlap or stam.puffed
 	end
 	if Input.takeDash() then
-		tryDash(input, m, pos, vel)
+		local hook = Pilot.snatchHook
+		local snatched = false
+		if hook and not m.noDash then
+			local okH, res = pcall(hook)
+			snatched = okH and res == true
+		end
+		if not snatched then
+			tryDash(input, m, pos, vel)
+		end
 	end
 	local before = heading
 	local b: Flight.Body = {
@@ -277,6 +316,23 @@ local function update(dt: number)
 	}
 	local nv, hd, dt2, e2 = Flight.velocity(b, input, m, dt, nil)
 	heading, dashT, ease = hd, dt2, e2
+	if lungeT > 0 then
+		lungeT -= dt
+		local tp = lungeGet and lungeGet()
+		if tp then
+			local d = tp - pos
+			if d.Magnitude > 0.5 then
+				nv = d.Unit * math.max(m.maxH * m.ribbon * Config.Dash.Mult, d.Magnitude / math.max(lungeT, 0.05) * 0.5)
+				local f = Rules.flat(d)
+				if f.Magnitude > 0.1 then
+					heading = f.Unit
+				end
+			end
+		end
+		if lungeT <= 0 then
+			lungeGet = nil
+		end
+	end
 	l.VectorVelocity = nv
 	lastSpeed = Vector3.new(nv.X, 0, nv.Z).Magnitude
 	lastCruise = m.maxH * m.ribbon

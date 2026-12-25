@@ -11,7 +11,8 @@
 	Actors.sample(now)         record every actor's position (Game.tick, every Heartbeat)
 	Actors.at(h, t): Vector3?  the position at time t (linear between samples; clamped to the ring)
 	Actors.since(h, t): { { t, pos } }   samples newer than t (oldest first), for swept segments
-	Actors.lag(h): number      one-way owner lag estimate (s): GetNetworkPing (halved when PingIsRTT); fakes 0
+	Actors.lag(h): number      one-way owner lag estimate (s): GetNetworkPing (halved when PingIsRTT); fakes 0 or the
+	                           simulated lag set with Actors.setLag(h, seconds) (tests: 50 / 150 / 250 ms)
 	Actors.body(h): Flight.Body?   Actors.setBody(h, body)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,7 @@ export type Actor = { h: any, body: Flight.Body?, ring: { Sample } }
 local Actors = {}
 
 local byId: { [number]: Actor } = {}
+local fakeLag: { [number]: number } = {}
 
 function Actors.ensure(h: any): Actor
 	local a = byId[h.id]
@@ -52,6 +54,7 @@ function Actors.remove(h: any)
 end
 
 function Actors.reset()
+	table.clear(fakeLag)
 	table.clear(byId)
 end
 
@@ -175,7 +178,15 @@ function Actors.since(h: any, t: number): { Sample }
 	return out
 end
 
+function Actors.setLag(h: any, seconds: number?)
+	fakeLag[h.id] = seconds
+end
+
 function Actors.lag(h: any): number
+	local fl = fakeLag[h.id]
+	if fl then
+		return fl
+	end
 	local p = h.player
 	if not p then
 		return 0

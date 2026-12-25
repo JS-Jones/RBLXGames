@@ -22,7 +22,10 @@ function KitConfig.remotes(): { [string]: any }
 		IntroDone = { kind = "event", args = {}, perSec = 1, burst = 1 },
 		HintSeen = { kind = "event", args = { "id" }, perSec = 2, burst = 6 },
 		GameSync = { kind = "function", args = {}, perSec = 1, burst = 3 },
+		Snatch = { kind = "event", args = { "id" }, perSec = 2, burst = 2 },
+		ClientError = { kind = "event", args = { { t = "str", len = 300 } }, perSec = 1, burst = 5, needsLoaded = false },
 		GameEvent = { kind = "event", dir = "out" },
+		Actors = { kind = "unreliable", dir = "out" },
 	}
 end
 
