@@ -58,3 +58,4 @@
 - 2026-12-25 10:24Z advisor core gate: fix first; decisions 46-52
 - 2026-12-25 10:24Z letter stealing server + hints: 170/170 on v122
 - 2026-12-25 10:29Z Millwhistle + 42 southern tiles accepted (v125, 175k tris in view)
+- 2026-12-25 10:30Z gate must-fix 2 done: world beacons (v124)

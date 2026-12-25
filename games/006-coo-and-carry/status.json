@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T10:29Z",
+  "updated": "2026-12-25T10:30Z",
   "slot": 5,
   "lastGoodVersion": 125,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Crumbsby, Saucerton, Millwhistle + southern countryside finished (v125). Running: gate fixes (engineer), world beacons (ui), world edge + route set pieces (fresh builder), Rindleford + north, Gullhaven",
+  "now": "World beacons, preload, FPS reports done (110+120 38/38 on v124). Running: gate fixes (engineer), Pigeongrams + skins/boards/jobs/daily design (designer), world edge + route set pieces, Rindleford + north, Gullhaven",
   "next": "gate fixes, lane Snatch, crumbs + thermals, Pigeongrams, world edge + route set pieces; CD + rater on the build; skins, boards, jobs, daily, store page; review; ship. All gates waived"
 }

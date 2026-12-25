@@ -560,3 +560,37 @@ test("U4 contract: real dive, diveEnd, loose and looseEnd events fit the client 
 	local le = T.events(h, "looseEnd")
 	expect(#le > 0 and le[#le][2].id ~= nil and type(le[#le][2].how) == "string", "looseEnd id + how")
 end)
+
+test("core gate: world targets (look), no ON THE WAY + chip, FPS beacon line, preload collect", function()
+	local TargetView = require(SP.View.TargetView) :: any
+	local Beacon = require(SP.UI.Beacon) :: any
+	local Preload = require(SP.View.Preload) :: any
+	local far = TargetView.look(800, true, false)
+	local faint = TargetView.look(800, false, false)
+	local near = TargetView.look(40, true, false)
+	local danger = TargetView.look(800, true, true)
+	expect(far.shell < faint.shell and far.pillT < faint.pillT and far.pill and not far.near, "strong beats faint")
+	expect(near.near and TargetView.look(40, false, false).near == false, "the ring only for the strong one, within 60")
+	expect(not TargetView.look(10, true, false).pill, "the pill goes when you're at the window")
+	expect(danger.shell >= 0.9 and danger.pillT >= 0.8, "danger fades the targets")
+	for _, k in HudMath.chips({ zone = "low", onTheWay = true }) do
+		expect(k ~= "OnTheWay", "decision 49: no ON THE WAY + chip")
+	end
+	expect(table.find(HudMath.chips({ zone = "low", full = true }), "OnTheWayFull") ~= nil, "SAME TOWN: x2! stays")
+	expect(Beacon.fpsLine(60 * 30, 60, 0.05, true, 5) == nil, "30 fps: nothing sent")
+	local line = Beacon.fpsLine(60 * 18, 60, 0.21, true, 3)
+	expect(type(line) == "string" and string.find(line, "18 avg", 1, true) and string.find(line, "touch", 1, true), "fps line: " .. tostring(line))
+	local f = Instance.new("Folder")
+	for i = 1, 3 do
+		local m = Instance.new("MeshPart")
+		m.Position = Vector3.new(i * 10, 0, 0)
+		m.Parent = f
+		local dcl = Instance.new("Decal")
+		dcl.Texture = "rbxassetid://" .. (100 + (i % 2))
+		dcl.Parent = m
+	end
+	local ids = Preload.collect({ f })
+	expect(#ids == 2, "unique ids only: " .. #ids)
+	expect(#Preload.collect({ f }, Vector3.new(10, 0, 0), 5) == 1, "radius filter")
+	f:Destroy()
+end)

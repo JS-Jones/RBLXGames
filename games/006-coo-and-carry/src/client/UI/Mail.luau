@@ -28,6 +28,7 @@ local Style = require(script.Parent.Style)
 local MailMath = require(script.Parent.MailMath)
 local LooseView = require(script.Parent.Parent.View.LooseView)
 local Who = require(script.Parent.Parent.View.Who)
+local TargetView = require(script.Parent.Parent.View.TargetView)
 local HudMath = require(script.Parent.HudMath)
 
 local Mail = {}
@@ -371,6 +372,13 @@ end
 
 -- wiring ----------------------------------------------------------------------------------------------------------------
 local known: { [any]: any } = {} -- every letter seen in your tube this session, by uid (stealing outcomes)
+local chosen: any = nil -- the uid you tapped on the HUD tube: it beats "nearest" as the strong target
+function Mail.chosen(): any
+	return chosen
+end
+function Mail.choose(uid: any)
+	chosen = uid
+end
 
 -- where a lost / stolen story letter's Second Copy will wait: its sender's town
 local function senderTown(l: any): string?
@@ -459,6 +467,7 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 		hit.Activated:Connect(function()
 			local l = state.tube and state.tube[i]
 			if type(l) == "table" then
+				chosen = l.uid -- the tapped letter becomes THE target (world beam, compass)
 				Mail.open(l, { tube = i })
 			end
 		end)
@@ -602,6 +611,24 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 				return
 			end
 			local _, l = MailMath.target(tube, root.Position, Mail.sill)
+			local pick: any = nil
+			for _, x in tube do
+				if type(x) == "table" and chosen ~= nil and x.uid == chosen then
+					pick = x
+				end
+			end
+			if pick and Mail.sill(pick.to) then
+				l = pick
+			end
+			-- the world beacons: every tube letter, the strong one = l
+			local marks = {}
+			for _, x in tube do
+				local sp = type(x) == "table" and Mail.sill(x.to)
+				if sp then
+					table.insert(marks, { to = x.to, pos = sp, name = recipient(x.to), strong = x == l })
+				end
+			end
+			pcall(TargetView.setLetters, marks)
 			local sill = l and Mail.sill(l.to)
 			local falling = LooseView.myLetter()
 			if falling then

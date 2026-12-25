@@ -864,6 +864,78 @@ test("120 letter stealing: the paper plane, the victim's two seconds, the thief'
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)
 
+test("120 world targets: beams, pills, near ring + glow, the gold chute inside its town, faded under danger", function()
+	local TargetView = require(SP.View.TargetView) :: any
+	local Mail = require(SP.UI.Mail) :: any
+	local L = require(RS.Shared.Layout) :: any
+	local root = lp.Character.HumanoidRootPart
+	lp:SetAttribute("PerchAt", "")
+	for _, k in { "FlashTown", "FlashGood", "FlashUntil" } do
+		workspace:SetAttribute(k, nil)
+	end
+	local a = { uid = 701, kind = "oneoff", from = "GrannyPip", to = "Barnaby", town = "Millwhistle", postage = 16, tip = 10 }
+	local b = { uid = 702, kind = "oneoff", from = "GrannyPip", to = "Bess", town = "Saucerton", postage = 20, tip = 12 }
+	Ctx.emit("mail", { tube = { a, b }, offers = {} })
+	lp:SetAttribute("Tubes", "110")
+	root.CFrame = CFrame.new(0, 120, 600)
+	run(0.8)
+	local st = TargetView.state()
+	expect(st.letters == 2 and st.strong ~= nil, "two letter beams, one strong: " .. tostring(st.strong))
+	local folder = workspace:FindFirstChild("CooTargets")
+	expect(folder and #folder:GetChildren() >= 2, "beams built")
+	local strongShell = 1
+	for _, m in folder:GetChildren() do
+		if m.Name == "Target_letter" and m.Shell.Transparency < strongShell then
+			strongShell = m.Shell.Transparency
+		end
+	end
+	expect(strongShell < 0.6, "the strong beam is bright: " .. strongShell)
+	-- tap Bess's envelope: she becomes the strong one
+	Mail.choose(702)
+	run(0.6)
+	expect(TargetView.state().strong == Content.Recipients.Bess.Name, "chosen letter is strong: " .. tostring(TargetView.state().strong))
+	-- fly to her window: the ring and the glow
+	local sill = L.Recipients.Bess.sill
+	root.CFrame = CFrame.new(sill + Vector3.new(30, 6, 0))
+	run(0.6)
+	expect(TargetView.state().near, "near the window: ring")
+	-- the gold chute only inside the buyer's town
+	Ctx.emit("cargo", { cargo = { { g = "Teacups", n = 4, npc = false } } })
+	lp:SetAttribute("Load", 4)
+	root.CFrame = CFrame.new(0, 120, 600)
+	run(1)
+	expect(not TargetView.state().buyer, "no gold beam outside the town")
+	local bt = TargetView.buyerTown()
+	expect(bt ~= nil, "Trade feeds the best buyer")
+	root.CFrame = CFrame.new(L.Towns[bt].center + Vector3.new(0, 60, 0))
+	run(0.5)
+	expect(TargetView.state().buyer, "gold beam at the chute inside the town")
+	-- danger: a falling crate fades everything
+	local t = now()
+	Ctx.emit("loose", { item = { id = 990, kind = "crate", g = "Fish", n = 1, npc = false, p0 = root.Position + Vector3.new(0, 3, 4), v0 = Vector3.new(5, 0, 0), t0 = t, victim = otherKey, head = otherKey, headUntil = t, expireAt = t + 4 } })
+	run(0.3)
+	expect(TargetView.state().faded, "faded while a crate falls")
+	Ctx.emit("looseEnd", { id = 990, how = "ground" })
+	Mail.choose(nil)
+	Ctx.emit("mail", { tube = {}, offers = {} })
+	Ctx.emit("cargo", { cargo = {} })
+	lp:SetAttribute("Tubes", "000")
+	lp:SetAttribute("Load", 0)
+	run(0.6)
+	expect(TargetView.state().letters == 0, "beams go with the letters")
+	-- decision 49: a parcel card never also says "Bring ... too"
+	lp:SetAttribute("PerchAt", "Crumbsby.Board")
+	local parcel = { uid = 704, kind = "oneoff", from = "GrannyPip", to = "Barnaby", town = "Millwhistle", postage = 16, tip = 10, parcel = { good = "Crusts", qty = 4, price = 9 } }
+	Mail.open(parcel, { take = 1 })
+	local lc = lp:FindFirstChildOfClass("PlayerGui").CooHud:FindFirstChild("LetterCard")
+	expect(string.find(lc.Pay.Text, "too", 1, true) == nil, "parcel card: " .. lc.Pay.Text)
+	Mail.close()
+	lp:SetAttribute("PerchAt", "")
+	expect(lp:FindFirstChildOfClass("PlayerGui").CooHud:FindFirstChild("OnTheWay", true) == nil or not lp:FindFirstChildOfClass("PlayerGui").CooHud:FindFirstChild("OnTheWay", true).Visible, "no ON THE WAY + chip")
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
 test("120 Control: what runs headless (reported, never edited by the UI side)", function()
 	local Control = require(SP.Control) :: any
 	local notes = {}

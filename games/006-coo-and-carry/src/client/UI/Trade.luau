@@ -25,6 +25,7 @@ local TradeMath = require(script.Parent.TradeMath)
 local Order = require(script.Parent.Order)
 local HudMath = require(script.Parent.HudMath)
 local Full = require(script.Parent.Full)
+local TargetView = require(script.Parent.Parent.View.TargetView)
 local UserInputService = game:GetService("UserInputService")
 
 local Trade = {}
@@ -459,9 +460,13 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 				local L = Ctx.layout()
 				local tt = t and L and L.Towns and L.Towns[t]
 				if t and tt and pay > 0 then
-					compass.set("buyer", { pos = tt.chute.Position, label = Ctx.fmt(Content.Hud.TargetBuyer, { town = townName(t), coins = pay }) })
+					local label = Ctx.fmt(Content.Hud.TargetBuyer, { town = townName(t), coins = pay })
+					compass.set("buyer", { pos = tt.chute.Position, label = label })
+					-- the gold beam at that chute (TargetView shows it once you're inside the town)
+					pcall(TargetView.setBuyer, { town = t, pos = tt.chute.Position, label = label })
 				else
 					compass.set("buyer", nil)
+					pcall(TargetView.setBuyer, nil)
 				end
 			end)
 			if not ok then

@@ -113,10 +113,9 @@ function HudMath.chips(s: { [string]: any }): { string }
 	if s.fledgling and s.zone == "high" then
 		table.insert(out, "Fledgling")
 	end
+	-- decision 49: one rule for letters + goods; the plain ON THE WAY + chip is gone (s.onTheWay is ignored)
 	if s.full then
 		table.insert(out, "OnTheWayFull")
-	elseif s.onTheWay then
-		table.insert(out, "OnTheWay")
 	end
 	if s.homing then
 		table.insert(out, "Homing")
