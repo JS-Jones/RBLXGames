@@ -69,6 +69,12 @@ Content.Hints = {
 	Home = "EMPTY BAG? TAP HOME TO FLY BACK",
 	Tube2 = "2 TUBES NOW: CARRY 2 LETTERS!",
 	Tube3 = "3 TUBES! YOU'RE A POST LEGEND!",
+	Dive = "HOLD DASH TO DIVE",
+	DiveKeyboard = "HOLD SHIFT TO DIVE",
+	DivePad = "HOLD X TO DIVE",
+	DiveRelease = "LET GO TO SWOOP!",
+	DiveCrate = "CRATE FALLING! DIVE AFTER IT!",
+	DiveDown = "HIGH UP? DIVE TO GET DOWN FAST!",
 }
 
 ---------------------------------------------------------------- HUD and buttons
@@ -154,6 +160,11 @@ Content.Toasts = {
 	Rest = "Rest well, {name}!",
 	Respawn = "Gus fished you out!",
 	NpcSell = "Hot goods: sold at {pct}%",
+	BigOrderStart = "BIG ORDER: {town} needs {need} {good}!",
+	BigOrderFilled = "FILLED! The party's on!",
+	BigOrderFizzled = "The party fizzled! Pay kept",
+	Dive = "DIVE!",
+	Swoop = "SWOOP!",
 }
 
 ---------------------------------------------------------------- the world
@@ -248,6 +259,9 @@ Content.Gus = {
 		"Inside the bunting poles it's safe. I checked. Twice.",
 		"Parcel letters pay best. Bring the goods along!",
 		"I once delivered a letter to myself. Lovely surprise.",
+		"Hold DASH and tuck those wings. Down you go, whoosh!",
+		"Dropped a crate? DIVE! Crates don't wait for anyone.",
+		"Diving's free. No puff needed. Just a strong stomach!",
 	},
 }
 
@@ -289,7 +303,8 @@ Content.Board = {
 -- Row: Id, From, To (recipient ids), Text (read aloud by the recipient), Say (their reaction line), React,
 -- Second (the crosser Second Copy text), Parcel (good id or nil; qty follows gdd 7.2). Each letter's reply is the
 -- next row; the last row is the finale. Unlock: Whistle first; its 2nd delivery unlocks CrustFeud and PenPals;
--- PenPals' 2nd unlocks BigWheel; CrustFeud's 2nd unlocks TeaParty.
+-- PenPals' 2nd unlocks BigWheel; CrustFeud's 2nd unlocks TeaParty. Wave 2: BigWheel -> Ghost -> Election,
+-- TeaParty -> Mavis -> Birthday.
 export type ArcLetter = {
 	Id: string,
 	From: string,
@@ -300,7 +315,8 @@ export type ArcLetter = {
 	Second: string,
 	Parcel: string?,
 }
-export type Arc = { Id: string, Title: string, Unlock: string?, Letters: { ArcLetter } }
+export type Arc = { Id: string, Title: string, Unlock: string?, Wave: number?, Letters: { ArcLetter } }
+-- Wave: nil/1 = the first five arcs; 2 = unlock after them (each chained to a first-wave parent)
 
 Content.Arcs = {
 	{
@@ -540,6 +556,194 @@ Content.Arcs = {
 			},
 		},
 	},
+	-- Wave 2 (unlock after the first five): each unlocks when its parent's 2nd letter is delivered
+	{
+		Id = "Ghost",
+		Title = "The Haunted Lighthouse",
+		Unlock = "BigWheel",
+		Wave = 2,
+		Letters = {
+			{
+				Id = "Ghost1",
+				From = "KeeperWick",
+				To = "Bess",
+				Text = "Bess! My lighthouse goes 'OOOooOOO' every night. It's a GHOST. Or a cow. Wick",
+				Say = "A GHOST?! Ooh, can I tell people?!",
+				React = "Gasp",
+				Second = "Bess! SECOND COPY! Still OOOooOOO. Still haunted. Still maybe a cow. Wick",
+			},
+			{
+				Id = "Ghost2",
+				From = "Bess",
+				To = "MadameBrew",
+				Text = "Madame! Keeper Wick has a GHOST! Lend me your biggest teapot to catch it in! Bess",
+				Say = "Ghosts don't drink tea. How RUDE.",
+				React = "Stomp",
+				Second = "Madame! Second Copy! The ghost needs a teapot! A big one! Bess",
+			},
+			{
+				Id = "Ghost3",
+				From = "MadameBrew",
+				To = "CaptainFlounder",
+				Text = "Captain. Ghost catching needs a boat and bravery. You have one of those. Madame Brew",
+				Say = "A boat AND bravery! ...Which one have I got?",
+				React = "Laugh",
+				Second = "Captain. Second Copy. You still have the boat. Bravery pending. Madame Brew",
+			},
+			{
+				Id = "Ghost4",
+				From = "CaptainFlounder",
+				To = "KeeperWick",
+				Text = "Wick. Sat by your lighthouse all night. No ghost. Fell asleep. Woke up. Ghost was back! Capt.",
+				Say = "Captain... that ghost was YOUR SNORING!",
+				React = "Laugh",
+				Second = "Wick. Second Copy. Slept there again. Ghost came back AGAIN. Spooky! Capt.",
+			},
+		},
+	},
+	{
+		Id = "Mavis",
+		Title = "The Sheep Who Wanted to Fly",
+		Unlock = "TeaParty",
+		Wave = 2,
+		Letters = {
+			{
+				Id = "Mavis1",
+				From = "ShepherdFennel",
+				To = "Barnaby",
+				Text = "Barnaby. My sheep Mavis watches pigeons all day. Now she's on my roof. Flapping. Fennel",
+				Say = "A FLYING SHEEP?! Best day of my LIFE!",
+				React = "Cheer",
+				Second = "Barnaby. SECOND COPY. Mavis is STILL on the roof. Still flapping. Fennel",
+			},
+			{
+				Id = "Mavis2",
+				From = "Barnaby",
+				To = "FarmerOats",
+				Text = "Mr Oats! How do you make a sheep fly? It's for Mavis! She's VERY determined! B",
+				Say = "You... don't? Oh no. Oh, it's spreading.",
+				React = "Faint",
+				Second = "Mr Oats! Second Copy! Flying sheep! How?! Mavis is waiting! B",
+			},
+			{
+				Id = "Mavis3",
+				From = "FarmerOats",
+				To = "ShepherdFennel",
+				Text = "Shepherd. Pigeons fly on seeds, so feed Mavis these. Actually, don't. Actually, do. Oats",
+				Say = "She ate them. Now she's on the WINDMILL.",
+				React = "Stomp",
+				Second = "Shepherd. Second Copy. More seeds. I'm still not sure about this. Oats",
+				Parcel = "Seeds",
+			},
+			{
+				Id = "Mavis4",
+				From = "ShepherdFennel",
+				To = "GrannyPip",
+				Text = "Pip. You're sensible. My sheep is on top of a windmill. Advice? Fennel",
+				Say = "Get a taller windmill.",
+				React = "Deadpan",
+				Second = "Pip. Second Copy. Sheep. Windmill. Still. Please. Fennel",
+			},
+			{
+				Id = "Mavis5",
+				From = "GrannyPip",
+				To = "ShepherdFennel",
+				Text = "Fennel. Mavis came down for tea. Lovely manners. She took the stairs. Pip",
+				Say = "She took the STAIRS? She's all grown up.",
+				React = "HappyCry",
+				Second = "Fennel. Second Copy. Mavis is fine. She's on my sofa now. Pip",
+			},
+		},
+	},
+	{
+		Id = "Election",
+		Title = "Vote for Mayor Brie!",
+		Unlock = "Ghost",
+		Wave = 2,
+		Letters = {
+			{
+				Id = "Vote1",
+				From = "MayorBrie",
+				To = "BakerCrumble",
+				Text = "Crumble. Election day! I'm up against a goat named Gerald. I need votes. And pastries. Mayor",
+				Say = "A goat? I'd beat a goat! ...Am I running?",
+				React = "Laugh",
+				Second = "Crumble. SECOND COPY. The goat is ahead. Send pastries FASTER. Mayor",
+			},
+			{
+				Id = "Vote2",
+				From = "BakerCrumble",
+				To = "Bess",
+				Text = "Bess, spread the word: vote Brie! The goat promises free grass. We can't beat free grass. C",
+				Say = "FREE GRASS?! I'm telling the whole town!",
+				React = "Gasp",
+				Second = "Bess, Second Copy: vote Brie! Ignore the grass! Mostly! C",
+			},
+			{
+				Id = "Vote3",
+				From = "Bess",
+				To = "PostmasterGus",
+				Text = "Gus! Everyone's voting for the goat! Should I worry? Please say no. Bess",
+				Say = "Too late! I've started worrying for you!",
+				React = "Faint",
+				Second = "Gus! SECOND COPY! The goat has a hat now! Should I worry MORE?! Bess",
+			},
+			{
+				Id = "Vote4",
+				From = "PostmasterGus",
+				To = "MayorBrie",
+				Text = "Mayor, the votes are in. You won by one vote. The goat voted for you. Lovely goat. Gus",
+				Say = "Gerald! My greatest ally!",
+				React = "HappyCry",
+				Second = "Mayor, Second Copy. Still won. Gerald sends his regards. And a nibble. Gus",
+			},
+		},
+	},
+	{
+		Id = "Birthday",
+		Title = "The Birthday Surprise",
+		Unlock = "Mavis",
+		Wave = 2,
+		Letters = {
+			{
+				Id = "Bday1",
+				From = "PostmasterGus",
+				To = "BakerDough",
+				Text = "Dough, it's Granny Pip's birthday. She said 'no fuss'. So, a small cake. Tiny. Gus",
+				Say = "Tiny?! I only bake HUGE. Hmph.",
+				React = "Stomp",
+				Second = "Dough, Second Copy. Small cake. SMALL. You heard me the first time. Gus",
+			},
+			{
+				Id = "Bday2",
+				From = "BakerDough",
+				To = "Barnaby",
+				Text = "Barnaby. Cake's done. It's the size of a cart. Bring friends. Bring a cart. Dough",
+				Say = "A CART-SIZED CAKE! I'm bringing EVERYONE!",
+				React = "Cheer",
+				Second = "Barnaby. Second Copy. The cake got BIGGER while I waited. Hurry. Dough",
+			},
+			{
+				Id = "Bday3",
+				From = "Barnaby",
+				To = "CaptainFlounder",
+				Text = "Captain! Can your boat take a cake to Gran? It's a SURPRISE! Don't tell her! B",
+				Say = "I once carried a whale! A cake's EASY!",
+				React = "Laugh",
+				Second = "Captain! SECOND COPY! Cake! Boat! Gran! Shhh! B",
+			},
+			{
+				Id = "Bday4",
+				From = "CaptainFlounder",
+				To = "GrannyPip",
+				Text = "Pip. Happy birthday! The cake sank. Here's some fish instead. SURPRISE! Capt.",
+				Say = "...Best birthday in years.",
+				React = "Deadpan",
+				Second = "Pip. Second Copy. Still sorry about the cake. More fish! Happy birthday! Capt.",
+				Parcel = "Fish",
+			},
+		},
+	},
 } :: { Arc }
 
 -- The intro letter is Arcs[1].Letters[1] (Whistle1), handed over by Gus in the basket.
@@ -556,6 +760,12 @@ Content.OneOffs = {
 			"Dear {to}. The clock struck thirteen today. I've decided to allow it. {from}",
 			"Dear {to}. I took up skydiving. Joking. I took up napping. {from}",
 			"Dear {to}. This pigeon is better than your pigeon. That's all. {from}",
+			"Dear {to}. I finally understood a joke from 1962. Ha. {from}",
+			"Dear {to}. I bought a kettle. It whistles better than my grandson. {from}",
+			"Dear {to}. {other} asked if I was having fun. I said yes. With this face. {from}",
+			"Dear {to}. My cat learned to open the fridge. We have an agreement now. {from}",
+			"Dear {to}. I watched paint dry. Then it rained. The sequel was better. {from}",
+			"Dear {to}. Writing to say nothing happened today. It was wonderful. {from}",
 		},
 		boaster = {
 			"Dear {to}! I arm-wrestled a walrus. I won. Twice. Yours truly, {from}",
@@ -564,6 +774,12 @@ Content.OneOffs = {
 			"Dear {to}! Rate my moustache from 1 to 10. Hint: it's 11. {from}",
 			"Dear {to}! I beat {other} at chess. And checkers. And napping. {from}",
 			"Dear {to}! I wrote this with my LEFT hand. Show-off? Yes. {from}",
+			"Dear {to}! I won the {town} hide-and-seek contest. Nobody's found me yet. {from}",
+			"Dear {to}! My muscles have muscles. The small ones are jealous. {from}",
+			"Dear {to}! I taught a fish to swim. It already could. I helped anyway. {from}",
+			"Dear {to}! I'm so fast I beat my own shadow home. It sulked. {from}",
+			"Dear {to}! {other} asked for my autograph. I signed their whole fence. {from}",
+			"Dear {to}! I lifted a cheese wheel with one finger! A small finger! {from}",
 		},
 		worrier = {
 			"Dear {to}. Is it normal for clouds to look at you? Asking for me. {from}",
@@ -572,6 +788,12 @@ Content.OneOffs = {
 			"Dear {to}. What if the hawks start sending letters? What would they SAY? {from}",
 			"Dear {to}. I locked the door, then checked it eleven times. It's fine. Probably. {from}",
 			"Dear {to}. If this letter's late, a hawk got it. If it's on time: PHEW. {from}",
+			"Dear {to}. My shadow followed me all day. Is that allowed? {from}",
+			"Dear {to}. What if turnips are just shy potatoes? I can't stop thinking. {from}",
+			"Dear {to}. I sneezed and a bird flew off. I hope it wasn't personal. {from}",
+			"Dear {to}. The Giant Scarecrow winked at me. Or it was windy. PLEASE be windy. {from}",
+			"Dear {to}. I packed an umbrella, a spare umbrella, and one for the spare. {from}",
+			"Dear {to}. Gus says one pigeon in six gets lost. I counted six. Help. {from}",
 		},
 		excitable = {
 			"Dear {to}! I found a stick that looks EXACTLY like a slightly different stick! {from}",
@@ -580,6 +802,12 @@ Content.OneOffs = {
 			"Dear {to}! I'm teaching {other} to juggle! We've only lost three teacups! {from}",
 			"Dear {to}! I built a rocket! It's a bucket! But a FAST bucket! {from}",
 			"Dear {to}! I ate my own weight in {good}! Well, half! Okay, one! {from}",
+			"Dear {to}! I can touch my nose with my tongue! My chin! NEAR my chin! {from}",
+			"Dear {to}! I named a cloud Steve! He left! COME BACK, STEVE! {from}",
+			"Dear {to}! I ran so fast I lost a shoe! Then the other one! I'm FREE! {from}",
+			"Dear {to}! {other} gave me a sticker! It says GOOD JOB! I did a good job! {from}",
+			"Dear {to}! I stayed up till NINE! I saw the moon! It saw me back! {from}",
+			"Dear {to}! I've got a wobbly tooth! When it falls out I'll be RICH! {from}",
 		},
 		grumpy = {
 			"Dear {to}. Your rooster woke me up. I live in {town}. That's FAR. {from}",
@@ -588,6 +816,12 @@ Content.OneOffs = {
 			"Dear {to}. Today I smiled by accident. It won't happen again. {from}",
 			"Dear {to}. The pigeon was late. I won't say WHICH pigeon. Ahem. {from}",
 			"Dear {to}. Who keeps leaving {good} on my doorstep? Thank you. Now STOP. {from}",
+			"Dear {to}. Birds sang at my window at dawn. I sang back. Louder. They left. {from}",
+			"Dear {to}. I'm writing to complain about the weather. It's too weathery. {from}",
+			"Dear {to}. Someone said 'have a nice day'. I'll have whatever day I like. {from}",
+			"Dear {to}. {other} hugged me. Without asking. I'm still recovering. {from}",
+			"Dear {to}. My kettle is too cheerful. It WHISTLES. Tea is serious. {from}",
+			"Dear {to}. I liked your last letter. Don't let it go to your head. {from}",
 		},
 		gossip = {
 			"Dear {to}! Guess who {other} talked to for an hour. A goat! A GOAT! {from}",
@@ -596,6 +830,12 @@ Content.OneOffs = {
 			"Dear {to}! Don't tell, but {other} sings to their teapot. Badly. {from}",
 			"Dear {to}! Big news! No news! Isn't that news?! Write back! {from}",
 			"Dear {to}! They say hawks are scared of the Scarecrow's hat. Pass it on! {from}",
+			"Dear {to}! {other} has a SECRET! It's that they don't have one! Suspicious! {from}",
+			"Dear {to}! A gull stole the Mayor's chip! The Mayor stole it BACK! Scandal! {from}",
+			"Dear {to}! Rumour says the clock tower is a minute fast. Or we're all slow! {from}",
+			"Dear {to}! I won't say who ate the last biscuit. It was {other}. Shh! {from}",
+			"Dear {to}! Someone in {town} wore socks with sandals! I nearly fainted! {from}",
+			"Dear {to}! I heard pigeons can READ! Is this pigeon reading this?! Hi! {from}",
 		},
 		fussy = {
 			"Dear {to}. Your last letter had a crease. A CREASE. Do better. {from}",
@@ -604,6 +844,12 @@ Content.OneOffs = {
 			"Dear {to}. {other} used the wrong spoon at dinner. I fainted. Twice. {from}",
 			"Dear {to}. Kindly ask your pigeon to wipe its feet. It's a pigeon. Still. {from}",
 			"Dear {to}. I've sorted my socks A to Z. There are 26. Obviously. {from}",
+			"Dear {to}. I ironed my sheets. Then my bed. Then the cat objected. {from}",
+			"Dear {to}. Your handwriting has improved. It's merely terrible now. {from}",
+			"Dear {to}. {other} served tea in a MUG. A mug! I needed a lie-down. {from}",
+			"Dear {to}. I've labelled my labels. The label maker is labelled too. {from}",
+			"Dear {to}. A leaf fell in my garden. I've written to the tree. {from}",
+			"Dear {to}. Please don't fold this letter. ...Too late? Of course it is. {from}",
 		},
 	} :: { [string]: { string } },
 
@@ -612,30 +858,44 @@ Content.OneOffs = {
 		deadpan = {
 			"Dear {to}. Here are {qty} {good}. Don't make it weird. {from}",
 			"Dear {to}. {qty} {good}, as asked. Try not to cry. {from}",
+			"Dear {to}. {qty} {good}. Counting them was the highlight of my week. {from}",
+			"Dear {to}. Here are {qty} {good}. Thrilling. Try to stay calm. {from}",
 		},
 		boaster = {
 			"Dear {to}! {qty} of the FINEST {good} in history. You're welcome. {from}",
 			"Dear {to}! Here are {qty} {good}. Best ever. I checked. {from}",
+			"Dear {to}! {qty} {good}! I could've sent a hundred. I'm being modest. {from}",
+			"Dear {to}! These {qty} {good} were picked by a champion. Me. {from}",
 		},
 		worrier = {
 			"Dear {to}. Here are {qty} {good}. Count them. Then count them again. {from}",
 			"Dear {to}. {qty} {good}. Please say they arrived. Please. {from}",
+			"Dear {to}. {qty} {good}, wrapped in a blanket in case they get cold. {from}",
+			"Dear {to}. {qty} {good}. If one's missing, it ran off. Not my fault! {from}",
 		},
 		excitable = {
 			"Dear {to}! Here are {qty} {good}! I nearly ate them! NEARLY! {from}",
 			"Dear {to}! {qty} {good}! Do a happy dance when they land! {from}",
+			"Dear {to}! {qty} {good}! I named every one! Don't eat Gary! {from}",
+			"Dear {to}! {qty} {good}! And a hug! It's in the box! Probably! {from}",
 		},
 		grumpy = {
 			"Dear {to}. Here are {qty} {good}. Don't thank me. I mean it. {from}",
 			"Dear {to}. {qty} {good}. Take them before I change my mind. {from}",
+			"Dear {to}. {qty} {good}. I had too many. NOT because I like you. {from}",
+			"Dear {to}. Here's {qty} {good}. Say 'aww' and I'll take them back. {from}",
 		},
 		gossip = {
 			"Dear {to}! Here are {qty} {good}. Don't tell {other} I sent them! {from}",
 			"Dear {to}! {qty} {good}! The whole town's talking about them! {from}",
+			"Dear {to}! {qty} {good}! All of {town} is jealous! I told them! {from}",
+			"Dear {to}! These {qty} {good} have a STORY. I'll tell you later! {from}",
 		},
 		fussy = {
 			"Dear {to}. {qty} {good}, in a ribbon. Untie it PROPERLY. {from}",
 			"Dear {to}. Here are {qty} {good}. Count them in pairs, please. {from}",
+			"Dear {to}. {qty} {good}, sorted by size. Keep them in order. {from}",
+			"Dear {to}. Here are {qty} {good}. Each one polished. Twice. {from}",
 		},
 	} :: { [string]: { string } },
 
@@ -646,42 +906,70 @@ Content.OneOffs = {
 			{ Say = "I'll frame it. In the bin.", React = "Deadpan" },
 			{ Say = "Hm. Ha. Hm.", React = "Laugh" },
 			{ Say = "Fascinating. Truly. No.", React = "Deadpan" },
+			{ Say = "I'm laughing. Inside. Far inside.", React = "Deadpan" },
+			{ Say = "Well. That happened.", React = "Deadpan" },
+			{ Say = "I've read worse. Once.", React = "Deadpan" },
+			{ Say = "Ha. That was my big laugh.", React = "Laugh" },
 		},
 		boaster = {
 			{ Say = "Ha! I'd have written it better!", React = "Laugh" },
 			{ Say = "More fan mail! Naturally!", React = "Cheer" },
 			{ Say = "I KNEW it! I know everything!", React = "Cheer" },
 			{ Say = "Impressive. Almost as good as me.", React = "Laugh" },
+			{ Say = "I get ten of these a day! Eleven!", React = "Cheer" },
+			{ Say = "Clearly my biggest fan!", React = "Cheer" },
+			{ Say = "Not bad! For someone who isn't me!", React = "Laugh" },
+			{ Say = "I'll read it to my mirror. It loves me.", React = "Laugh" },
 		},
 		worrier = {
 			{ Say = "Oh no. Oh no no. Oh. Oh, it's fine!", React = "Faint" },
 			{ Say = "Is it safe to read? ...Phew.", React = "Gasp" },
 			{ Say = "Was that a hawk?! No? Okay.", React = "Gasp" },
 			{ Say = "I'll worry about this later. And now.", React = "Faint" },
+			{ Say = "Why is it so short?! Is it a CODE?!", React = "Gasp" },
+			{ Say = "Good news! I think! Is it?!", React = "Gasp" },
+			{ Say = "I'll read it sitting down. Lying down.", React = "Faint" },
+			{ Say = "Phew. Wait. What if it's TOO nice?", React = "Faint" },
 		},
 		excitable = {
 			{ Say = "BEST. LETTER. EVER!", React = "Cheer" },
 			{ Say = "WOW! Wait, what did it say?!", React = "Cheer" },
 			{ Say = "Reading it again! And AGAIN!", React = "Laugh" },
 			{ Say = "AAAH! A LETTER! FOR ME!", React = "Cheer" },
+			{ Say = "I'm keeping it FOREVER! In my sock!", React = "Cheer" },
+			{ Say = "GREATEST DAY EVER! Again!", React = "Cheer" },
+			{ Say = "HA! HAHA! Read it again!", React = "Laugh" },
+			{ Say = "So happy I could BURST! Not really!", React = "HappyCry" },
 		},
 		grumpy = {
 			{ Say = "Hmph. Fine. Thanks. Go away.", React = "Stomp" },
 			{ Say = "A letter? At THIS hour?", React = "Stomp" },
 			{ Say = "I'm not smiling. This is my face.", React = "Deadpan" },
 			{ Say = "Bah! ...Read it to me again.", React = "Stomp" },
+			{ Say = "Nobody tell anyone I liked this.", React = "Deadpan" },
+			{ Say = "Too many words. All good ones. Hmph.", React = "Stomp" },
+			{ Say = "I'm not crying. It's onions.", React = "HappyCry" },
+			{ Say = "Fine. FINE. It's funny. Leave.", React = "Stomp" },
 		},
 		gossip = {
 			{ Say = "Ooh! Wait till everyone hears!", React = "Gasp" },
 			{ Say = "No WAY! Who else knows?!", React = "Gasp" },
 			{ Say = "Juicy! Tell me more, pigeon!", React = "Laugh" },
 			{ Say = "I'm telling the whole harbour!", React = "Cheer" },
+			{ Say = "A secret! Mine now! Everyone's soon!", React = "Gasp" },
+			{ Say = "Wait till the gulls hear THIS!", React = "Laugh" },
+			{ Say = "I KNEW it! I didn't! Now I DO!", React = "Gasp" },
+			{ Say = "Pigeon, you're my favourite gossip!", React = "Cheer" },
 		},
 		fussy = {
 			{ Say = "Smudged. But acceptable.", React = "Deadpan" },
 			{ Say = "On time? How very proper!", React = "Cheer" },
 			{ Say = "The stamp is crooked! I'll cope.", React = "Faint" },
 			{ Say = "Lovely. Now wipe your feet.", React = "Stomp" },
+			{ Say = "The full stop is wobbly. Shocking.", React = "Faint" },
+			{ Say = "Delightful. Almost tidy enough to keep.", React = "Cheer" },
+			{ Say = "Lovely! Hold it by the edges, please.", React = "Cheer" },
+			{ Say = "Was this written on a bumpy cart?!", React = "Stomp" },
 		},
 	} :: { [string]: { { Say: string, React: string } } },
 
@@ -695,6 +983,17 @@ Content.Stolen = {
 	"Sticky feathers on this envelope. Suspicious.",
 	"Did you... nab this? I'll pretend I didn't see.",
 }
+
+-- (4B, decision 34) the same joke in each recipient personality's voice; React = "Sniff"
+Content.StolenBy = {
+	deadpan = "This smells of a different pigeon. I'll allow it.",
+	boaster = "A different pigeon?! MY pigeon is far better!",
+	worrier = "Not my usual pigeon! Is my pigeon okay?!",
+	excitable = "It smells of a NEW pigeon! Hi, new pigeon!",
+	grumpy = "...Why does this smell of a DIFFERENT pigeon?",
+	gossip = "A different pigeon?! Ooh, who nicked it?!",
+	fussy = "This smells of a DIFFERENT pigeon. How common.",
+} :: { [string]: string }
 
 -- Second Copy read-aloud tag (shown above Second text)
 Content.SecondCopy = {

@@ -6,7 +6,8 @@ Numbers come from `design/economy.py` (run it after any change to sections 5-7, 
 ## 1. Kit configuration
 - **No Kit Rounds, no Kit Lives.** It's a persistent open world (owner: Tradelands-style). The round-like beat is the
   **Big Order** (every 8 min: a countdown, a live tally, a podium, a winner), configured on `Kit.Events`.
-- **Currency** `Coins` (Kit Currency, saved). Earned from sales, letters, DODGE!, Big Orders. Never lost.
+- **Currency** `Coins` (Kit Currency, saved). **New profiles start with 30** (`Config.Start.Coins`, once). Earned from
+  sales, letters, DODGE!, Big Orders. Never lost.
 - **Shop** (Kit Shop with `shop.kinds` = `satchel`, `wings`, `roost`): the upgrade ladders in section 6, sold at Gus's
   **Post Office counter** in every town and on Roost Row (3 Kit booths). [4B] `skin` and `trail` kinds.
 - **Kit UI:** HudLayout (every HUD slot), Tooltip (stays until dismissed), Feed (toasts), Tags (Fledgling, Ruffled,
@@ -38,6 +39,9 @@ Numbers come from `design/economy.py` (run it after any change to sections 5-7, 
   0.25-0.6 s, success rate is **40-60 %**.
 - **Big Order, solo:** the player alone + 3 NPC Postbirds fills it in **60-80 %** of orders the player joins.
 - **Pacing (sim, trader):** Satchel II at **4-5 min**, Satchel III at **10-13**, Satchel IV at **25-35** (section 6).
+  **Measured** on the real server by `tests/100_session.luau` (prints per policy: coins/min, minutes to each upgrade,
+  dives, crates lost). Before the Dive it measured low = 125-144 % of high (a bird off a ribbon glided ~37 s down);
+  re-measure after the Dive is tuned, together with test 066 for the dive rate. Until then section 6 is the sim.
 
 ## 3. World and coordinates (+Z = south, ground y 0; matches style.md)
 | Place | Centre (x, y, z) | Safe Roof radius | Notes |
@@ -80,6 +84,13 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70
   Speed depends on how **full** the satchel is, never its size, so every Satchel tier carries more at the same speed.
 - Climb 30, flap impulse 18, **glide sink 6** (004: 16; open-world glides), TurnRate 300, Drift 10, Waddle 16.
 - **Dash:** x2.5 for 0.3 s, cooldown by Wings (3.0 → 1.8 s), FOV kick. Dodges hawks, counters and lands snatches.
+- **The Dive (decision 38, core):** pressing DASH still dashes at once. **Keep holding** it and the pigeon tucks its
+  wings and dives: a steep, fast drop that gains forward speed. **Let go** to pull out in a swoop that keeps the extra
+  speed for about 1 s. No stamina; works while the dash is on cooldown. A full tower dives faster but turns wider.
+  Dive after a falling crate to catch it. Same control everywhere (hold DASH / Shift / X); hint "HOLD DASH TO DIVE".
+  Starting points, **tuned in Config** (`Config.Dive`): hold > 0.3 s starts it, sink 90 studs/s, forward x1.4,
+  full-tower sink x1.2 and turn x0.6, swoop 1 s. Sink 6 stays for calm glides. It's how a high-sky bird gets
+  down to a town fast, which is what makes the high sky pay (target section 2).
 - **Stamina [M1]:** 120 (+20 per Wings tier). Climbing drains 10/s x (1 + 0.5 x fill); refills 20/s when not climbing.
   At 0: "PUFFED!" (no climbing until 30). Check (no thermals in M1): a full Wings I bird climbing from ground y 3 to
   the ribbon floor y 200 takes 6.6 s x 15/s = 99 of 120, from every town and Roost Row (Rindleford sits at y 230).
@@ -135,7 +146,8 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70
 | III | 15 | 60 | 155 | 95 | 45.6 | 125 | 168 |
 | IV | 22 | 92 | 222 | 130 | 47.0 | 166 | 221 |
 | V | 32 | 142 | 312 | 170 | 49.0 | 208 | 274 |
-| VI | 45 | 207 | 417 | 210 | 51.6 | 244 | 316 |
+| VI | 45 | 207 | 429 | 222 | 51.6 | 258 | 335 |
+  (Satchel VI chutes 429 in M1: over the 30-unit cap, units sell at the shared price; [4B] personal impact gives 417.)
   Trip time grows only 0.2 s per unit (BUY + chute) because speed depends on fill, not size. Profit per unit falls
   (your own pile and bubble impact: 6.8 → 4.7) but stays well positive, so each tier is +15 % to +59 % per minute.
 - **Sim (economy.py, 8 seeds, solo + 3 NPC Postbirds, with Flash, Big Orders, hawks), coins/min by tier, low sky:**
@@ -212,13 +224,15 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70
 - **Can't-take:** a letter you RETURNED can't be retaken for 60 s. At most 1 arc letter in the tube per arc.
 
 ### 7.4 Content
-- **5 handwritten arcs (M1), 3-5 letters each, per player:** The Whistle (Pip and Barnaby, the tutorial arc, 4),
+- **9 handwritten arcs, 3-5 letters each, per player.** Wave 1 (M1): The Whistle (Pip and Barnaby, the tutorial arc, 4),
   The Crust Feud (Crumble and Dough, 5), Pen Pals (Oats and Wick, 4), Who Nicked the Big Wheel? (Mayor Brie's
   whodunnit, 5), The Tea Party (Madame Brew, 4). An arc unlocks when its parent arc's 2nd letter is delivered
-  (Whistle → Crust Feud and Pen Pals; Pen Pals → Big Wheel; Crust Feud → Tea Party). [4B] 7 more arcs.
-- **One-offs from templates:** body by **sender personality** (6 + 2 parcel bodies each) x reaction by **recipient
-  personality** (4 each), with slots {to} {from} {good} {qty} {town} {other}. 7 x 8 bodies x 4 reactions = hundreds of
-  combinations. [4B] more rows only.
+  (Whistle → Crust Feud and Pen Pals; Pen Pals → Big Wheel; Crust Feud → Tea Party). **Wave 2** (`Wave = 2`, unlock
+  after the first five): The Haunted Lighthouse (4), The Sheep Who Wanted to Fly (5), Vote for Mayor Brie! (4), The
+  Birthday Surprise (4); Big Wheel → Ghost → Election, Tea Party → Mavis → Birthday. [4B] 3 more arcs.
+- **One-offs from templates:** body by **sender personality** (12 + 4 parcel bodies each) x reaction by **recipient
+  personality** (8 each), with slots {to} {from} {good} {qty} {town} {other}: 112 bodies x 56 reactions. [4B] letter
+  stealing uses `Content.StolenBy` (one sniff per personality) and every arc row's Second Copy text (already written).
 
 ## 8. Loose items (shared by hawks, the Snatch and Big Order chaos)
 - A popped **tower crate** (1 visible crate = up to 3 weight of the top good, `Theme.Tower.WeightPerCrate`) falls at
@@ -233,7 +247,7 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70
 ## 9. Hawks [M1]
 - **Count:** 2 + 1 per 3 birds in the high sky, max 6. They rest on Hawk Crag and hunt the **whole high sky**.
 - **Targets:** any bird above the Cloud Line, outside Safe Roofs, **carrying goods** (empty birds are ignored). No chase
-  in M1: an assigned hawk appears behind and above you (off screen), then the telegraph starts. Rate per bird: 1 dive per 40 s of high-sky time x (1 + load / 30). At least 12 s between dives on one bird.
+  in M1: an assigned hawk appears behind and above you (off screen), then the telegraph starts. Rate per bird: 1 dive per **18 s** of high-sky time x (1 + load / 30) (decision 30; re-measured with test 066 after the Dive). At least 12 s between dives on one bird.
   Fledglings: no dives in their first 3 min of play.
 - **Telegraph 1.5 s:** screech + the hawk's shadow sliding onto you, a **white ring with an ink outline** shrinking from
   Ø 14 to Ø 5 round your bird, flashing faster, and a white "!" edge arrow if the hawk is off screen.
@@ -254,7 +268,7 @@ A trip = flight + about 9 s in towns (perch, BUY, chute). Targets: low sky 45-70
 - **Readable:** an eligible snatcher within 40 studs shows a **shifty-eye** icon over its head to the target.
 - **Input:** when an eligible target is within 30 studs and 35° ahead, your DASH button turns into **SNATCH** (beak
   icon). Press: a 0.4 s homing lunge. The target sees a **white glint** + "ting" + edge arrow at the start.
-- **Counter:** if the target DASHES during the lunge (server window 0.5 s + latency grace), **even with the dash on
+- **Counter:** if the target DASHES during the lunge (server window **0.42 s** + latency grace, decision 31: 57 % success vs average reactions), **even with the dash on
   cooldown** (it still spends the dash) → "DODGED!": the snatcher is
   **Dizzy** 2 s (no flap or dash, x0.5 speed) and **its own top crate pops** (target has the head start).
 - **Miss** (the target moved away, out of 10 studs at lunge end): the snatcher's next dash cooldown doubles.
@@ -340,6 +354,8 @@ Clamped on load (unknown goods/arcs dropped, cargo trimmed to capacity from the 
 ## 18. Tunables for Config (all numbers above; names for the programmer)
 - `Flight`: MaxH 55, Climb 30, FlapImpulse 18, Sink 6, TurnRate 300, FillSlow 0.35, Ceiling 600, Bounds 1450, GroundHalf 1500.
 - `Dash`: Mult 2.5, Time 0.3, Cooldown by Wings {3.0, 2.7, 2.4, 2.1, 1.8}, Tolerance 0.15.
+- `Dive` (tuned in Config): HoldToDive 0.3, Sink 90, ForwardMult 1.4, FullSinkMult 1.2, FullTurnMult 0.6, Swoop 1.0.
+- `Start`: Coins 30.
 - `Stamina`: Max {120, 140, 160, 180, 200}, Drain 10, FillDrain 0.5, Regen 20, PuffedResume 30; [4B] Smoke 30.
 - `Sky`: CloudLineY 180, RibbonMult 2.0, RibbonY {200, 280}, RibbonCover 0.75, RibbonGap 30, RibbonWidth 10; [4B] ThermalLift 25, ThermalTop 280.
 - `World`: towns, Safe Roof radii, Roost Row, Windy Hill, Hawk Crag (section 3).
@@ -351,9 +367,9 @@ Clamped on load (unknown goods/arcs dropped, cargo trimmed to capacity from the 
   ParcelLocal 0.8, ParcelShare 0.5, ParcelMult 1.5, OnWay 0.75, MinDistance 600, ReplyChance 0.5, ArcTipMult 2,
   ArcFinale 100, SecondCopyDelay 30, OfferRefill 15, OfferLife 120, ReturnLock 60, SillRadius 8, ReadSeconds 4.
 - `Loose`: CrateFall 20, LetterFall 6, CatchRadius 5, CrateWindow 4, LetterWindow 8, HeadStart 1, NpcSellMult 0.7.
-- `Hawks`: Base 2, PerHighBirds 3, Max 6, Gap 40, LoadRef 30, MinGap 12, Telegraph 1.5, DodgeWindow {-0.7, 0.1},
+- `Hawks`: Base 2, PerHighBirds 3, Max 6, Gap 18, LoadRef 30, MinGap 12, Telegraph 1.5, DodgeWindow {-0.7, 0.1},
   ReentryBack (appear behind + above, off screen), LagCap, FledgeSafe 180, KnockDown 20, PopsBig 24, DodgeCoins 5.
-- `Snatch`: LockRange 30, LockCone 35, EyeRange 40, Lunge 0.4, CounterWindow 0.5, HitRange 10, Dizzy 2, DizzySpeed 0.5,
+- `Snatch`: LockRange 30, LockCone 35, EyeRange 40, Lunge 0.4, CounterWindow 0.42, HitRange 10, Dizzy 2, DizzySpeed 0.5,
   Ruffled 45, PairCooldown 300, MinCarry 3, MissCooldownMult 2, FledgeSeconds 600, LagCap, CounterIgnoresCooldown true; [4B] LaneInner 220, LaneOuter 450.
 - `Npc`: Count {3, 2, 1} by players, Satchel 15, Pause 10, HighShare 0.5, BigOrderUnits 4.
 - `BigOrder`: Gap 480, Length 180, NeedBase 12, NeedPer 6, NeedCapPlayers 8, Mult 2, First 1.5, Podium {0.25, 0.15, 0.10}, Fill 0.2.
@@ -363,6 +379,6 @@ Clamped on load (unknown goods/arcs dropped, cargo trimmed to capacity from the 
 - **M1 (Gate C):** sections 3-16, Content M1 rows, Kit Currency/Shop/Tags/Feed/Announce/Tooltip/HudLayout/Podium/Events.
 - **4B:** letter stealing (FALLING / STOLEN / Second Copy), the approach-lane Snatch, personal price impact, smoke
   puffs and thermals, the Nest Home Letter, the Dovecote weathervane, music and SFX, skins and trails, Boards, Milestones, Daily, Invites, Robux (ids 0), Sorting Desk, crumb trails,
-  7 more arcs, 4 more recipients, store page.
+  3 more arcs, 4 more recipients, store page. (Audio moved forward to now, decision 32.)
 - **M2 (in order):** Pigeongrams between players (preset phrases + stamps, roost inbox), bandit careers and bounties,
   black-and-white storm cells, Pigeon Parliament votes, the stamp album, a hired flock, agencies, new towns.
