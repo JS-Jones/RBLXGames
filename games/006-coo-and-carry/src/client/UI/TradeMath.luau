@@ -5,8 +5,7 @@
 	(`get(name)` = workspace:GetAttribute), so QA can test it headlessly with a table.
 
 	TradeMath.levels(get): { piles: { [g]: n }, bubbles: { [town]: { [g]: n } } }   from Pile_<G> / Bubble_<T>_<G>
-	TradeMath.cargo(tower, load): Cargo       the satchel rebuilt from the public Tower string + Load (the client has
-	                                          no private cargo): crates -> units of each stack, trimmed to Load
+	TradeMath.cargo(raw): Cargo               the server's exact stacks (GameEvent "cargo" / GameSync), sanitised
 	TradeMath.flash(get, now): { town, good, left, id }?   the running Market Flash (left = seconds)
 	TradeMath.stall(town, get, coins, load, cap): Stall   the stall panel's numbers:
 		{ good, each, fillN, fillCost, reason: "full" | "soldout" | "funds" | nil, pile: 0..1 }
@@ -49,59 +48,17 @@ function TradeMath.levels(get: Get): { piles: { [string]: number }, bubbles: { [
 	return { piles = piles, bubbles = bubbles }
 end
 
-function TradeMath.cargo(tower: any, load: number): { { g: string, n: number, npc: boolean } }
-	local out: { { g: string, n: number, npc: boolean, w: number, crates: number } } = {}
-	if type(tower) ~= "string" then
-		return {}
+function TradeMath.cargo(raw: any): { { g: string, n: number, npc: boolean } }
+	local out = {}
+	if type(raw) ~= "table" then
+		return out
 	end
-	local map: { [string]: string } = {}
-	for _, g in G.Order do
-		map[string.upper(G[g].code)] = g
-	end
-	local per = Config.Tower.WeightPerCrate
-	for i = 1, #tower do
-		local ch = string.sub(tower, i, i)
-		local g = map[string.upper(ch)]
-		if g then
-			local npc = ch ~= string.upper(ch)
-			local top = out[#out]
-			if top and top.g == g and top.npc == npc then
-				top.crates += 1
-			else
-				table.insert(out, { g = g, n = 0, npc = npc, w = 0, crates = 1 })
-			end
+	for _, st in raw do
+		if type(st) == "table" and type(st.g) == "string" and G[st.g] and type(st.n) == "number" and st.n >= 1 then
+			table.insert(out, { g = st.g, n = math.floor(st.n), npc = st.npc == true })
 		end
 	end
-	-- a stack of k crates weighs more than (k - 1) x per and at most k x per (Cargo.encode: ceil(weight / per)),
-	-- so its units lie in [nMin, nMax]; start at nMax and trim the excess over Load from the top down
-	local res = {}
-	local total = 0
-	for _, s in out do
-		local w = G[s.g].weight
-		s.w = w
-		s.n = math.max(1, math.floor(s.crates * per / w))
-		total += s.n * w
-	end
-	local excess = total - math.max(0, load)
-	for i = #out, 1, -1 do
-		if excess <= 0 then
-			break
-		end
-		local s = out[i]
-		local nMin = math.max(1, math.floor((s.crates - 1) * per / s.w) + 1)
-		local cut = math.min(s.n - nMin, math.ceil(excess / s.w))
-		if cut > 0 then
-			s.n -= cut
-			excess -= cut * s.w
-		end
-	end
-	if excess < 0 and #out > 0 then
-		out[1].n += math.floor(-excess / out[1].w) -- crates above MaxCrates hide at the bottom
-	end
-	for _, s in out do
-		table.insert(res, { g = s.g, n = s.n, npc = s.npc })
-	end
-	return res
+	return out
 end
 
 function TradeMath.flash(get: Get, now: number): { town: string, good: string, left: number, id: number }?

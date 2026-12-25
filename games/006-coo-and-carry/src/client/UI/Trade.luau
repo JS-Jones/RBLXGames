@@ -6,7 +6,7 @@
 	           A blocked FILL says why (SATCHEL FULL!, SOLD OUT, Not enough coins yet!). E / ButtonX = FILL.
 	  Chute    the running SOLD total (counts up with every "sold"), or why nothing sells here + the best buyer
 	  Counter  (a town's Post Board, Gus's counter) the next tier of Satchel / Wings / Roost; a tap opens UI/Upgrades
-	Plus: the gold compass target (Shared/Market.bestBuyer over the replicated levels, 4 Hz, label "Millwhistle +62"),
+	Plus: the gold compass target (Shared/Market.bestBuyer over the replicated levels and your exact cargo, 4 Hz, label "Millwhistle +62"),
 	the Market Flash banner (GameEvent flash / flashEnd) and the toasts for bought / full / upgraded.
 	The client only sends intents: remote Buy(n) (0 = FILL), Kit Buy(itemId); the server decides.
 
@@ -62,6 +62,7 @@ function Trade.toast(text: string, kind: string?)
 end
 
 local view = ""
+local myCargo: { { g: string, n: number, npc: boolean } } = {}
 -- extra Perch views from other modules (UI/Mail adds "Board"): name -> { frame, title(town) -> string, update(town) }
 local extra: { [string]: { frame: Frame, title: (string?) -> string, update: (string?) -> () } } = {}
 local bodyFrame: Frame? = nil
@@ -254,6 +255,21 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 		Trade.toast(Ctx.fmt(Content.Toasts.Bought, { qty = d.n or 0, good = g, coins = d.cost or 0 }), "info")
 		Style.pop(icon, 1.25)
 	end)
+	-- the exact satchel (private): GameEvent "cargo" on every change; UI/Mail relays GameSync's cargo the same way
+	Ctx.on("cargo", function(d: any)
+		myCargo = TradeMath.cargo(d.cargo)
+	end)
+	Ctx.on("buyFail", function(d: any)
+		local why = tostring(d.reason)
+		local text = if why == "full" then Content.Toasts.BagFull
+			elseif why == "soldout" then Content.Toasts.SoldOut
+			elseif why == "funds" then Content.Toasts.Funds
+			else nil
+		if text then
+			Trade.toast(text, "bad")
+			Style.pop(fill, 0.9)
+		end
+	end)
 	Ctx.on("full", function()
 		Trade.toast(Content.Toasts.BagFull, "bad")
 	end)
@@ -383,7 +399,7 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 				plusBig.TextColor3 = if q.reason then UI.TextDim else UI.BuyText
 			elseif v == "Chute" and town then
 				title.Text = if panel.AbsoluteSize.X >= 380 then tt .. " - " .. townName(town) else townName(town)
-				local cargo = TradeMath.cargo(Ctx.str("Tower"), load)
+				local cargo = myCargo
 				local units, _, top = TradeMath.chute(town, wget, cargo, now)
 				if soldTotal > 0 then
 					chuteLine.Text = Ctx.fmt(Content.Toasts.Sold, { qty = soldUnits, good = goodName(soldGood), coins = soldTotal })
@@ -418,7 +434,7 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 		while true do
 			task.wait(0.25)
 			local ok, err = pcall(function()
-				local cargo = TradeMath.cargo(Ctx.str("Tower"), Ctx.num("Load", 0))
+				local cargo = myCargo
 				local t, pay = TradeMath.best(wget, cargo, Ctx.now())
 				local L = Ctx.layout()
 				local tt = t and L and L.Towns and L.Towns[t]

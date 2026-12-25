@@ -142,14 +142,10 @@ local function attrs(t: { [string]: any }): (string) -> any
 	end
 end
 
-test("TradeMath.cargo rebuilds the satchel from Tower + Load", function()
-	local c = TradeMath.cargo("CCF", 7) -- 2 Crusts crates (6) + 1 Fish crate (1..3); load 7 -> 6 Crusts + 1 Fish
-	expect(#c == 2 and c[1].g == "Crusts" and c[1].n == 6 and c[2].g == "Fish" and c[2].n == 1, "CCF/7")
-	local h = TradeMath.cargo("Hh", 4) -- Cheese weight 2: one own crate + one NPC crate
-	expect(#h == 2 and h[1].npc == false and h[2].npc == true and h[1].n + h[2].n == 2, "cheese npc split")
-	expect(#TradeMath.cargo("", 0) == 0 and #TradeMath.cargo(nil, 3) == 0, "empty")
-	local full = TradeMath.cargo(string.rep("S", Config.Tower.MaxCrates), 50) -- crates above MaxCrates hide at the bottom
-	expect(full[1].n == 50, "hidden bottom crates counted: " .. full[1].n)
+test("TradeMath.cargo sanitises the server's exact stacks", function()
+	local c = TradeMath.cargo({ { g = "Crusts", n = 6, npc = false }, { g = "Fish", n = 1.7, npc = true }, { g = "Nope", n = 3 }, { g = "Seeds", n = 0 }, "x" })
+	expect(#c == 2 and c[1].g == "Crusts" and c[1].n == 6 and c[2].n == 1 and c[2].npc == true, "clean stacks")
+	expect(#TradeMath.cargo(nil) == 0, "nil")
 end)
 
 test("TradeMath.stall quotes exactly what Shared/Market charges", function()
@@ -295,4 +291,23 @@ test("U3 contract: the server's letter views and delivered events fit the client
 		local r = Layout.Recipients[id]
 		expect(r and typeof(r.spot) == "CFrame" and typeof(r.sill) == "Vector3", "Layout.Recipients." .. id)
 	end
+end)
+
+test("U2 contract: real cargo and buyFail events fit the client", function()
+	local SSS = game:GetService("ServerScriptService")
+	local Game = require(SSS.Server.Game) :: any
+	local T = Game.Test
+	T.boot(11)
+	local h = T.add("U2Bird", { pos = Vector3.new(0, 120, 600), cargo = { { g = "Crusts", n = 4, npc = false } } })
+	T.run(0.2, 0.05)
+	T.buy(h, 0) -- not perched at a stall
+	T.run(0.1, 0.05)
+	local fails = T.events(h, "buyFail")
+	expect(#fails > 0 and fails[#fails][2].reason == "perch", "buyFail perch")
+	T.seedCargo(h, { { g = "Fish", n = 2, npc = true } })
+	T.run(0.1, 0.05)
+	local cg = T.events(h, "cargo")
+	expect(#cg > 0, "cargo event")
+	local c = TradeMath.cargo(cg[#cg][2].cargo)
+	expect(#c == 1 and c[1].g == "Fish" and c[1].n == 2 and c[1].npc, "exact cargo reaches the client")
 end)

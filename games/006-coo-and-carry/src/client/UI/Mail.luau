@@ -317,6 +317,9 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 				local ok, res = pcall(f.InvokeServer, f)
 				if ok and type(res) == "table" then
 					apply(res)
+					if type(res.cargo) == "table" then
+						Ctx.emit("cargo", { cargo = res.cargo })
+					end
 					return
 				end
 				task.wait(2)

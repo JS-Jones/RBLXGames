@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T00:10Z",
+  "updated": "2026-12-25T00:11Z",
   "slot": 5,
-  "lastGoodVersion": 68,
+  "lastGoodVersion": 70,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "G3 mail (71/71, v68) and U3 mail UI (110 12/12) done; neither seen on a real client. Running: G4 hawks+snatch+NPCs, Crumbsby meshes, people/hawk/nature meshes",
-  "next": "fresh ui-engineer for U4 danger UI; check the finished Crumbsby, then 4 towns; G5 Big Order, HOME, roosts; core playable -> 4B. All gates waived"
+  "now": "Mail and trading done, server and UI (v70, 110 13/13); no UI seen on a real client. Running: G4 hawks+snatch+NPCs, U4/U5 danger + Big Order UI (fresh ui-engineer), Crumbsby meshes, people/hawk/nature meshes",
+  "next": "check the finished Crumbsby, then 4 towns; G5 Big Order, HOME, roosts; core playable -> 4B. All gates waived"
 }
