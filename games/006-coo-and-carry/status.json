@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T10:16Z",
+  "updated": "2026-12-25T10:24Z",
   "slot": 5,
   "lastGoodVersion": 121,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Letter stealing UI done (110+120 36/36 on v121, fake events). Running: letter stealing server + hints (engineer), advisor core gate, Rindleford + north, Millwhistle + south, Gullhaven",
-  "next": "act on the core gate; creative-director + rater on the build when the towns are in; then rest of 4B (daily, jobs, boards, skins, store page), review, ship. All gates waived"
+  "now": "Core gate: FIX FIRST (3 must-fixes), design and look praised. Running: letter stealing server -> gate fixes (engineer), world beacons (ui), Rindleford + north, Millwhistle + south, Gullhaven",
+  "next": "gate fixes, lane Snatch, crumbs + thermals, Pigeongrams, world edge + route set pieces; CD + rater on the build; skins, boards, jobs, daily, store page; review; ship. All gates waived"
 }

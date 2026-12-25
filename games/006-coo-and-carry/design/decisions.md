@@ -65,3 +65,13 @@
 43. **Full Delivery is accepted as measured** (x2: mixed 116 %, letters-first 112 % of a trader). Mixed bots fill 52 % of solo Big Orders because they choose letter routes; that's a fair player choice, so no change.
 44. **Letter stealing starts now** (from 4B, decision 34), because the server is ready while the towns are being built. The quality pass (decision 33) still comes before the other 4B features.
 45. **Save lock accepted.** A takeover after 15 s can lose at most the last minute of play on the old server; that's better than a stuck loading screen or duplicated cargo.
+
+## 2026-12-25, Producer, after the advisor's core-game gate (advice.md)
+46. **All must-fixes and should-fixes are accepted** and come before any other 4B work.
+47. **Pulled forward from 4B:** the Snatch in the Big Order approach lane, crumb trails and thermals. Every trip needs something to collect, and every Big Order a dogfight.
+48. **Pigeongrams (from M2 to 4B): mail between real players.** The owner's "person to person" between real people. At a Post Board you can send a pigeongram to a player on the server: preset phrases, a stamp, an optional coin or crate gift, no free text.
+    Any other player can carry it and deliver it to that player's roost for good postage; the delivery scene plays there, and sender, carrier and receiver all get something. If nobody takes it for 60 s, a Postbird brings it. No self-dealing: caps per pair and per hour, gifts are never created from nothing.
+49. **One rule for letters plus goods.** Full Delivery is the rule players learn. Parcel letters only appear after Satchel II, count as a Full Delivery by themselves, and their card never also says "Bring ... too". The ON THE WAY + chip goes; SAME TOWN: x2! stays.
+50. **4B order after this:** skins and trails first (nothing changes how you look today), then boards, jobs, daily, store page.
+51. **The world edge** gets hills, cliffs and haze; each route gets one set piece.
+52. The owner is asked for an optional 5-minute phone test. Nothing waits for it.
