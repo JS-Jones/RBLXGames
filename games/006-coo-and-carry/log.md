@@ -29,3 +29,4 @@
 - 2026-12-24 23:54Z style.md v2 (mesh-first detail spec, 10-point preview checklist), Theme tokens
 - 2026-12-24 23:56Z U1 done: tower, HUD, compass, altimeter (110 6/6 on v62); red removed from the load chip and price trend (decision 13)
 - 2026-12-25 00:04Z U2 trading UI, chute payoff, MarketView, upgrade card (v67)
+- 2026-12-25 00:05Z Producer review of previews: postie and cottage approved; people sent back (whistle reads as a cigarette, brows mirrored, eyelids, crate edges)
