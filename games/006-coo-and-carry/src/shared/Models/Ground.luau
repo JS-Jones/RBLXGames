@@ -288,9 +288,9 @@ function Ground.scenery(): Model
 				local h = 10 + rng:NextNumber() * 8
 				local d = 12 + rng:NextNumber() * 8
 				local trunk = add(m, "Trunk", "Cylinder", V(h, 2.6, 2.6), Util.vcyl(q.X, gy + h / 2, q.Z), C.Bark, M.Wood)
-				Util.solid(trunk)
+				trunk.CanCollide = false -- pass-through, the same as the mesh trees that replace it (QA Q5)
 				local crown = add(m, "Crown", "Ball", V(d, d, d), CFrame.new(q.X, gy + h + d * 0.3, q.Z), C.Leaf)
-				Util.solid(crown)
+				crown.CanCollide = false
 				add(m, "Crown", "Ball", V(d * 0.7, d * 0.7, d * 0.7), CFrame.new(q.X + d * 0.3, gy + h + d * 0.55, q.Z - d * 0.15), C.Leaf:Lerp(C.Meadow, 0.25))
 				placed += 1
 			end

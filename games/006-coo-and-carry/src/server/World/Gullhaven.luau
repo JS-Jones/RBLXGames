@@ -319,6 +319,7 @@ function Gullhaven.dress(world: Model): boolean
 	for _, n in { "Cliff", "Cap", "Stairs" } do
 		Kit.place("lighthouse", "Light" .. n, lm, CLIFF, { shadow = n ~= "Cap", name = n })
 	end
+	Dress.collide(lm:FindFirstChild("Stairs"))
 	lm.Parent = town
 	local imp = world:FindFirstChild("Impostors")
 	local gi = imp and imp:FindFirstChild(ID)

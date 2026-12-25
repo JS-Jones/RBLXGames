@@ -449,20 +449,19 @@ test("NPC Postbird routes (low and high) are clear of colliders", function()
 	local N = Config.Npc
 	local pads = Sky.pads()
 	local out = {}
-	local function cruiseAt(p: Vector3, y: number): Vector3
-		return V(p.X, math.max(y, Sky.groundY(p.X, p.Z) + 40), p.Z)
-	end
+	local Npcs = require(SSS.Server.Game.Npcs) :: any
 	for _, a in Layout.TownOrder do
 		for _, b in Layout.TownOrder do
 			if a ~= b then
 				for _, y in { N.LowY, N.HighY } do
 					local s = pads[a .. ".Stall"]
 					local c = pads[b .. ".Chute"]
-					local pts = { s + V(0, R + 0.5, 0), cruiseAt(s, y) }
-					for _, w in Layout.Waypoints[a][b] do
-						table.insert(pts, cruiseAt(w, y))
+					-- the real flight line (Game/Npcs.route), with the pad ends lifted to the bird's centre
+					local pts = { s + V(0, R + 0.5, 0) }
+					local rt = Npcs.route(a, b, y)
+					for i = 1, #rt - 1 do
+						table.insert(pts, rt[i])
 					end
-					table.insert(pts, cruiseAt(c, y))
 					table.insert(pts, c + V(0, R + 0.5, 0))
 					sweepLine(pts, R, "npc " .. a .. "->" .. b .. " y" .. y, out, 1)
 				end

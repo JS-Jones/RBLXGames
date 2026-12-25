@@ -152,6 +152,27 @@ function Dress.ringBell(townId: string)
 	end)
 end
 
+--[[ Dress.collide(mesh, inset?): Part?   one invisible box collider over a placed visual MeshPart (its bbox, shrunk by
+	inset studs per side), so solid-looking props can't be flown through (QA Q4). Parented next to the mesh. ]]
+function Dress.collide(mesh: Instance?, inset: number?): BasePart?
+	if not mesh or not mesh:IsA("BasePart") then
+		return nil
+	end
+	local k = inset or 0.5
+	local p = Instance.new("Part")
+	p.Name = mesh.Name .. "Collider"
+	p.Anchored = true
+	p.Transparency = 1
+	p.CastShadow = false
+	p.CanCollide = true
+	p.CanQuery = true
+	p.CanTouch = false
+	p.Size = Vector3.new(math.max(1, mesh.Size.X - 2 * k), math.max(1, mesh.Size.Y - k), math.max(1, mesh.Size.Z - 2 * k))
+	p.CFrame = mesh.CFrame * CFrame.new(0, -k / 2, 0)
+	p.Parent = mesh.Parent
+	return p
+end
+
 function Dress.crumbsby(world: Model): boolean
 	local towns = world:FindFirstChild("Towns")
 	local town = towns and towns:FindFirstChild("Crumbsby")
@@ -292,7 +313,7 @@ function Dress.ground(world: Model): boolean
 	if quilt then
 		for _, p in quilt:GetChildren() do
 			if p:IsA("BasePart") and p.Name ~= "Bridge" and p.Name ~= "Rail" and inRegion(p.Position, -10) then
-				p.Transparency = 1
+				p:Destroy() -- a flat decal under the tiles, never a collider (QA Q1: part budget)
 			end
 		end
 	end
@@ -300,9 +321,7 @@ function Dress.ground(world: Model): boolean
 	if scen then
 		for _, p in scen:GetDescendants() do
 			if p:IsA("BasePart") and inRegion(p.Position, 20) then
-				p.Transparency = 1
-				p.CanCollide = false
-				p.CanQuery = false
+				p:Destroy() -- a fallback tree replaced by the Nature meshes (pass-through, QA Q1 / Q5)
 			end
 		end
 	end
@@ -369,7 +388,7 @@ function Dress.groundSet(world: Model, plan: any, name: string): boolean
 	if quilt then
 		for _, p in quilt:GetChildren() do
 			if p:IsA("BasePart") and p.Name ~= "Bridge" and p.Name ~= "Rail" and under(p.Position, -10) then
-				p.Transparency = 1
+				p:Destroy() -- a flat decal under the tiles, never a collider (QA Q1: part budget)
 			end
 		end
 	end
@@ -377,9 +396,7 @@ function Dress.groundSet(world: Model, plan: any, name: string): boolean
 	if scen then
 		for _, p in scen:GetDescendants() do
 			if p:IsA("BasePart") and under(p.Position, 0) then
-				p.Transparency = 1
-				p.CanCollide = false
-				p.CanQuery = false
+				p:Destroy() -- a fallback tree replaced by the Nature meshes (pass-through, QA Q1 / Q5)
 			end
 		end
 	end

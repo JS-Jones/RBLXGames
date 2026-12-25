@@ -180,6 +180,7 @@ function Rindleford.dress(world: Model): boolean
 	end
 	cable(dressing)
 	Kit.place("rindleford", "Plaza", dressing, CFrame.new(t.center) * t.frame.Rotation, { shadow = false })
+	Dress.collide(dressing:FindFirstChild("CableHut"))
 	dressing.Parent = town
 	trees.Parent = town
 	for _, p in town:GetChildren() do

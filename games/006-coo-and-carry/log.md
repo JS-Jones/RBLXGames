@@ -70,3 +70,4 @@
 - 2026-12-25 15:34Z store art + store page applied, kept PRIVATE
 - 2026-12-25 15:34Z edge humps removed, ground tiles rebuilt (v136)
 - 2026-12-25 15:42Z QA round 1: 0/0/11
+- 2026-12-25 15:44Z Q1, Q4, Q5 fixed (v138)

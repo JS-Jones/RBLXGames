@@ -2,13 +2,13 @@
   "phase": "5",
   "round": 1,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:42Z",
+  "updated": "2026-12-25T15:44Z",
   "slot": 5,
-  "lastGoodVersion": 136,
+  "lastGoodVersion": 138,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "QA round 1 on v135: 0 BLOCKER, 0 MAJOR, 11 MINOR; soak 60 min x 12 clean. Running: MINOR fixes (fresh engineer: Q2, Q3, Q6-Q10; world-builder: Q1, Q4, Q5)",
+  "now": "QA minors: world ones fixed (Saved v138, 015+130 18/18, 5,656 parts). Running: engineer on Q2, Q3, Q6-Q10",
   "next": "full suite on one version -> final live PRIVATE version -> CD review + rating -> tell the owner; Public needs the owner's questionnaire. Wave 2 and set pieces wait for the owner's feedback"
 }

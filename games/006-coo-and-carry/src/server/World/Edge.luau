@@ -90,6 +90,14 @@ function Edge.dress(world: Model): boolean
 			any = true
 		end
 	end
+	if Kit.loaded("edgenear") and Kit.loaded("edgefar") then
+		-- the meadow ring lies fully under the meshes: no longer needed (QA Q1: part budget; the sea stays)
+		for _, p in m:GetChildren() do
+			if p:IsA("Part") and p.Name == "Floor" then
+				p:Destroy()
+			end
+		end
+	end
 	m:SetAttribute("Dressed", any)
 	return any
 end

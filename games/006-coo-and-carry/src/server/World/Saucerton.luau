@@ -148,6 +148,8 @@ function Saucerton.dress(world: Model): boolean
 			Kit.place("saucerton", it.n, dressing, planCF(it), { scale = it.s, shadow = if it.k == "ground" then false else nil })
 		end
 	end
+	Dress.collide(dressing:FindFirstChild("Fountain"))
+	Dress.collide(dressing:FindFirstChild("Bandstand"))
 	dressing.Parent = town
 	trees.Parent = town
 	for _, p in town:GetChildren() do
