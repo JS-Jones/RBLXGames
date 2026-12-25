@@ -13,6 +13,8 @@
 	Feedback.banner(text, color?, seconds?, sub?)             a big centre banner
 	Feedback.flash(color?, seconds?)        Feedback.shake(amplitude?, seconds?)     Feedback.confetti(count?)
 	Feedback.pop(gui, scale?)
+	Feedback.dock(holder: GuiObject?, maxToasts?)   moves the toast column into a game's own HUD frame (it fills it,
+	                                        toasts stack from its top); nil puts it back in the default spot
 	Feedback.screen: ScreenGui?
 ]]
 
@@ -36,6 +38,14 @@ local function C(): Map
 	return ctx.theme.Colors or {}
 end
 
+-- the default column spot (Start): a game can dock it in its own HUD frame instead (a HudLayout-placed holder),
+-- so toasts never land on the game's top-centre panels
+local function placeDefault(col: Frame)
+	col.AnchorPoint = Vector2.new(0.5, 0)
+	col.Position = UDim2.fromScale(0.5, 0.24)
+	col.Size = UDim2.fromScale(0.6, 0.3)
+end
+
 function Feedback.Start(c: Map, s: Map?)
 	ctx = c
 	if s then
@@ -48,9 +58,7 @@ function Feedback.Start(c: Map, s: Map?)
 	local col = Instance.new("Frame")
 	col.Name = "Toasts"
 	col.BackgroundTransparency = 1
-	col.AnchorPoint = Vector2.new(0.5, 0)
-	col.Position = UDim2.fromScale(0.5, 0.24)
-	col.Size = UDim2.fromScale(0.6, 0.3)
+	placeDefault(col)
 	local cons = Instance.new("UISizeConstraint")
 	cons.MaxSize = Vector2.new(560, 200)
 	cons.Parent = col
@@ -58,6 +66,25 @@ function Feedback.Start(c: Map, s: Map?)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	col.Parent = gui
 	column = col
+end
+
+function Feedback.dock(holder: GuiObject?, maxToasts: number?)
+	local col = column
+	if maxToasts then
+		settings.maxToasts = math.max(1, math.floor(maxToasts))
+	end
+	if not col then
+		return
+	end
+	if holder then
+		col.AnchorPoint = Vector2.zero
+		col.Position = UDim2.fromScale(0, 0)
+		col.Size = UDim2.fromScale(1, 1)
+		col.Parent = holder
+	else
+		placeDefault(col)
+		col.Parent = Feedback.screen
+	end
 end
 
 local function kindColor(kind: string?): Color3

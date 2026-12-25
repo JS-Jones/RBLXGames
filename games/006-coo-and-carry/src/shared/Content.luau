@@ -75,6 +75,11 @@ Content.Hints = {
 	DiveRelease = "LET GO TO SWOOP!",
 	DiveCrate = "CRATE FALLING! DIVE AFTER IT!",
 	DiveDown = "HIGH UP? DIVE TO GET DOWN FAST!",
+	-- FULL DELIVERY (decision 42): a letter AND goods to one town = that letter pays x2
+	Full = "LETTER + GOODS TO ONE TOWN = x2 PAY!",
+	Stock = "FILL {good} FOR {town}!", -- the objective: your letter's town buys what this town makes
+	FullSell = "SELL HERE TOO: x2 PAY!", -- delivered here; you carry goods this town buys
+	FullMail = "DELIVER HERE TOO: x2 PAY!", -- sold here; your letter goes here
 }
 
 ---------------------------------------------------------------- HUD and buttons
@@ -84,6 +89,7 @@ Content.Buttons = {
 	Snatch = "SNATCH",
 	Home = "HOME",
 	Fill = "FILL",
+	FillKeyboard = "FILL (E)",
 	BuyOne = "+1",
 	Take = "TAKE",
 	Return = "RETURN",
@@ -98,6 +104,7 @@ Content.Hud = {
 	HighSky = "HIGH SKY",
 	LowSky = "LOW SKY",
 	OnTheWay = "ON THE WAY +",
+	OnTheWayFull = "SAME TOWN: x2!", -- your letter's town buys what you carry (FULL DELIVERY)
 	Full = "FULL",
 	Puffed = "PUFFED!",
 	Fledgling = "FLEDGLING",
@@ -165,6 +172,8 @@ Content.Toasts = {
 	BigOrderFizzled = "The party fizzled! Pay kept",
 	Dive = "DIVE!",
 	Swoop = "SWOOP!",
+	FullDelivery = "FULL DELIVERY!", -- the stamp (with Board.Full and the bonus coins)
+	FullBonus = "+{coins} x2 BONUS",
 }
 
 ---------------------------------------------------------------- the world
@@ -297,6 +306,8 @@ Content.Board = {
 	TubeFull = "Tube full! Deliver one first",
 	ReturnLock = "You just returned that one",
 	HomeLetter = "HOME LETTER",
+	Full = "x2", -- the card badge: this letter's town buys this town's goods
+	FullLine = "Bring {good} too: x2 pay!",
 }
 
 ---------------------------------------------------------------- handwritten arcs (gdd 7.4)
@@ -1013,6 +1024,8 @@ Content.Snatch = {
 	Eye = "Shifty pigeon nearby!",
 	Ready = "SNATCH!",
 	Glint = "DASH!",
+	GlintKeyboard = "SHIFT!",
+	GlintPad = "X!",
 }
 
 ---------------------------------------------------------------- Big Order (gdd 12)

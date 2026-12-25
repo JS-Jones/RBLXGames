@@ -12,7 +12,8 @@
 	Ctx.num(key, default, player?)      a numeric player attribute (NaN-safe)
 	Ctx.str(key, player?): string       a string attribute, "" when missing (a "" attr is NOT truthy: learnings 002)
 	Ctx.wattr(key): any                 a workspace attribute
-	Ctx.on(kind, fn): () -> ()          GameEvent of that kind (server -> client); fn(data)
+	Ctx.on(kind, fn): () -> ()          GameEvent of that kind (server -> client); fn(data). A listener added in the
+	                                    first 30 s also gets that kind's events that arrived before it (startup order)
 	Ctx.emit(kind, data)                a local event for other client modules (same hub as Ctx.on)
 	Ctx.warnOnce(key, err)              one warn per key per session
 	Ctx.fmt(template, params)           Kit Content.format ({key} templates)
@@ -353,6 +354,11 @@ end
 -- the event hub: server GameEvents + local events share one listener table
 local listeners: { [string]: { (any) -> () } } = {}
 local hooked = false
+-- server events from the first EARLY_SECS after the hook: a module that starts listening a little later (the queue
+-- of a RemoteEvent flushes into the FIRST connection, which may be another module's) still gets "intro", "mail" ...
+local EARLY_SECS, EARLY_MAX = 30, 64
+local early: { { kind: string, data: any } } = {}
+local hookAt = 0
 
 function Ctx.emit(kind: string, data: any)
 	local list = listeners[kind]
@@ -376,9 +382,14 @@ local function hook()
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 60)
 		local ev = remotes and remotes:WaitForChild("GameEvent", 60)
 		if ev and ev:IsA("RemoteEvent") then
+			hookAt = os.clock()
 			ev.OnClientEvent:Connect(function(kind: any, data: any)
 				if type(kind) == "string" then
-					Ctx.emit(kind, if type(data) == "table" then data else {})
+					local d = if type(data) == "table" then data else {}
+					if os.clock() - hookAt < EARLY_SECS and #early < EARLY_MAX then
+						table.insert(early, { kind = kind, data = d })
+					end
+					Ctx.emit(kind, d)
 				end
 			end)
 		end
@@ -393,6 +404,23 @@ function Ctx.on(kind: string, fn: (any) -> ()): () -> ()
 		listeners[kind] = list
 	end
 	table.insert(list, fn)
+	-- replay what this listener missed in the first seconds (only events that arrived BEFORE it registered)
+	local missed = {}
+	for _, e in (if os.clock() - hookAt < EARLY_SECS then early else {}) do
+		if e.kind == kind then
+			table.insert(missed, e.data)
+		end
+	end
+	if #missed > 0 then
+		task.defer(function()
+			for _, d in missed do
+				local ok, err = pcall(fn, d)
+				if not ok then
+					Ctx.warnOnce("on:" .. kind, err)
+				end
+			end
+		end)
+	end
 	return function()
 		local l = listeners[kind]
 		local i = l and table.find(l, fn)

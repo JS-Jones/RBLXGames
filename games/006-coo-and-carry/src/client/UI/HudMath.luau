@@ -13,9 +13,14 @@
 	HudMath.alt(y, top): number               0..1 altimeter fraction (0 = sea level, 1 = top), clamped
 	HudMath.zone(zone): string                Content.Hud key: "Safe" | "HighSky" | "LowSky"
 	HudMath.chips(s): { string }              ordered Content.Hud keys for the status chips:
-	                                          s = { zone, fledgling, ruffled, dizzy, puffed, onTheWay }
-	HudMath.objective(s): string              Content.Hints key for the one-line objective:
-	                                          s = { tubes: string, load, perch: string }
+	                                          s = { zone, par ("Par" | "ParMissed" | nil), fledgling (shown only in
+	                                          the high sky, where it protects you), ruffled, dizzy, puffed, onTheWay,
+	                                          full (your letter's town buys your goods: "OnTheWayFull" wins), homing }
+	HudMath.objective(s): (string, params?)   Content.Hints key (+ its {params}) for the one-line objective:
+	                                          s = { tubes: string, load, perch: string, full: "sell" | "mail" | nil,
+	                                          stock: { good, town }? }  (UI/FullMath decides full / stock)
+	HudMath.toastRect(layout): Rect           where the toast column docks: top right, left of the altimeter and
+	                                          right of the top-centre slots (2 toasts on phones, 3 elsewhere)
 	HudMath.tubes(s): { boolean }             the public Tubes attr ("10") -> { true, false }
 	HudMath.fill(load, cap): number           0..1
 	HudMath.home(s): (state, secs)            the HOME button (gdd §13): s = { load, tubes: string, now, nextAt,
@@ -92,6 +97,9 @@ end
 
 function HudMath.chips(s: { [string]: any }): { string }
 	local out = { HudMath.zone(tostring(s.zone or "low")) }
+	if s.par == "Par" or s.par == "ParMissed" then
+		table.insert(out, s.par)
+	end
 	if s.puffed then
 		table.insert(out, "Puffed")
 	end
@@ -101,10 +109,12 @@ function HudMath.chips(s: { [string]: any }): { string }
 	if s.ruffled then
 		table.insert(out, "Ruffled")
 	end
-	if s.fledgling then
+	if s.fledgling and s.zone == "high" then
 		table.insert(out, "Fledgling")
 	end
-	if s.onTheWay then
+	if s.full then
+		table.insert(out, "OnTheWayFull")
+	elseif s.onTheWay then
 		table.insert(out, "OnTheWay")
 	end
 	if s.homing then
@@ -124,17 +134,47 @@ function HudMath.tubes(s: any): { boolean }
 	return out
 end
 
-function HudMath.objective(s: { [string]: any }): string
+function HudMath.objective(s: { [string]: any }): (string, { [string]: any }?)
+	if s.full == "sell" then
+		return "FullSell", nil
+	elseif s.full == "mail" then
+		return "FullMail", nil
+	end
 	local tubes = HudMath.tubes(s.tubes)
 	for _, full in tubes do
 		if full then
-			return "Deliver"
+			if type(s.stock) == "table" then
+				return "Stock", s.stock
+			end
+			return "Deliver", nil
 		end
 	end
 	if (tonumber(s.load) or 0) > 0 then
-		return "Chute"
+		return "Chute", nil
 	end
-	return "Buy"
+	return "Buy", nil
+end
+
+-- the toast column (Kit Feedback.dock): top right, between the top-centre slots and the altimeter, so a toast never
+-- covers the compass, the objective, the Perch panel or a button. A small phone has too little room: there it may
+-- reach over the compass's right end (2 short toasts) rather than become unreadable.
+function HudMath.toastRect(L: { [string]: any }): { x: number, y: number, w: number, h: number }
+	local small = L.small == true
+	local gap = if small then 6 else 8
+	local edge = if small then 8 else 12
+	local tcRight = L.w / 2
+	for _, n in { "Compass", "Status", "Perch" } do
+		local r = L.rects[n]
+		if r then
+			tcRight = math.max(tcRight, r.x + r.w)
+		end
+	end
+	local alt = L.rects.Altimeter
+	local right = (if alt then alt.x else L.w - edge) - gap
+	local minW, maxW = if small then 200 else 230, if small then 240 else 340
+	local w = math.clamp(right - (tcRight + gap), minW, maxW)
+	local n = if small then 2 else 3
+	return { x = math.floor(right - w), y = if small then 4 else 8, w = math.floor(w), h = n * 44 + (n - 1) * 6 }
 end
 
 function HudMath.home(s: { [string]: any }): (string, number)
