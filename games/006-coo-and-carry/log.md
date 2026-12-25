@@ -38,3 +38,4 @@
 - 2026-12-25 00:40Z G4: 117/117 on v78; dives 0.30-0.40/trip vs 0.8-1.0 -> Gap 18; G5 started
 - 2026-12-25 04:50Z usage limit; WIP committed; 4 agents resumed 04:51Z
 - 2026-12-25 04:55Z client smoke test (4 bugs fixed), beacon client half; check.sh deletes the old build first
+- 2026-12-25 04:58Z owner: 'Make it better' -> audio forward, quality pass (decisions 32-34)

@@ -7,6 +7,7 @@
 - The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
 - Stealing between players is allowed, and goes into M1 in a light form (the Snatch). Bandit careers and bounty hunting stay in the second milestone. (2026-12-24)
 - The game must be HIGHER POLY and MORE DETAILED than the first part-built world (v58). Applies to the whole look: towns, landmarks, countryside, people, props. (2026-12-24)
+- "Make it better": keep raising the quality of the whole game (look, feel, sound, fun), not just finishing the feature list. (2026-12-25)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
 - The studio uses its best judgement on the rest; the roll is spice. (2026-12-24)
@@ -71,3 +72,8 @@ What it means: the part-built, blocky world isn't good enough. The studio moves 
 > No need for my approval just build
 
 What it means: no waiting for approval on the look or at Gate C. The build continues through 4B, review and ship as in PIPELINE.md. Robux products aren't covered by this.
+
+### 2026-12-25, quality (direct, in chat, after the progress note on v84)
+> Make it better
+
+What it means (the Producer's reading): no specific complaint was given, so raise the bar across the board. Sound comes forward, and the core gets a "make it better" pass before 4B features.

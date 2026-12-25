@@ -43,3 +43,8 @@
 29. **The kit Store session lock** is built before 4B ships (advice.md point 9).
 30. **Hawks.Gap 18** (was 40). Measured 0.30-0.40 dives per high-sky trip against the 0.8-1.0 target, because ribbons shorten the exposed time to about 9.5 s. The target stays; re-measure with test 066.
 31. **Snatch.CounterWindow 0.42** stays: it gives 57 % success against average reactions, inside the 40-60 % target. gdd.md section 2 wins over the 0.5 in section 10. The LagCaps (0.25 / 0.5 / 0.25) are accepted.
+
+## 2026-12-25, Producer, after the owner's note "Make it better"
+32. **Audio comes forward** from 4B to now: music, ambience and every key sound. A silent flight game can't feel good.
+33. **A quality pass before any new 4B feature.** Once Crumbsby, G5 and the audio are in, the game-rater and the creative-director judge the real build and name the few changes that lift it most. Look, flight feel, the delivery moment and the sale payoff come first.
+34. **The first ten minutes get the most polish.** Letter stealing (the "different pigeon" joke) is the first 4B feature after that, because it joins the game's two best parts, mail and stealing.
