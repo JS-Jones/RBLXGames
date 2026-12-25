@@ -18,7 +18,8 @@
 	BR  Stamina (bar over the flight buttons), then one button row: HomeBtn, DashBtn (SnatchBtn overlays it: the
 	    same spot, never shown together), FlapBtn at the far right under the thumb.
 	    The buttons are Control/Buttons' (gameplay-engineer); keep this ORDER, the overlay rule depends on it.
-	Toasts, stamps, banners, hints and the letter card are transient centre overlays, not slots.
+	Stamps, banners, hints and the letter card are transient centre overlays, not slots. The Kit toasts dock top right
+	in the free space beside the TC slots and left of the altimeter (HudMath.toastRect; test 120 checks all 5 devices).
 
 	HudSlots.slots: { Slot }   HudSlots.opts   HudSlots.names: { string }
 	HudSlots.ui: { string }   slots bound by UI/*       HudSlots.control: { string }   slots bound by Control/*

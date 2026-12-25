@@ -19,8 +19,9 @@
 	HudMath.objective(s): (string, params?)   Content.Hints key (+ its {params}) for the one-line objective:
 	                                          s = { tubes: string, load, perch: string, full: "sell" | "mail" | nil,
 	                                          stock: { good, town }? }  (UI/FullMath decides full / stock)
-	HudMath.toastRect(layout): Rect           where the toast column docks: top right, left of the altimeter and
-	                                          right of the top-centre slots (2 toasts on phones, 3 elsewhere)
+	HudMath.toastRect(layout): Rect + n       where the toast column docks: top right, left of the altimeter and
+	                                          right of the top-centre slots; n toasts fit (2 on phones, 3 elsewhere,
+	                                          1 beside the compass when a small phone has no room beside the panels)
 	HudMath.tubes(s): { boolean }             the public Tubes attr ("10") -> { true, false }
 	HudMath.fill(load, cap): number           0..1
 	HudMath.home(s): (state, secs)            the HOME button (gdd §13): s = { load, tubes: string, now, nextAt,
@@ -158,7 +159,7 @@ end
 -- the toast column (Kit Feedback.dock): top right, between the top-centre slots and the altimeter, so a toast never
 -- covers the compass, the objective, the Perch panel or a button. A small phone has too little room: there it may
 -- reach over the compass's right end (2 short toasts) rather than become unreadable.
-function HudMath.toastRect(L: { [string]: any }): { x: number, y: number, w: number, h: number }
+function HudMath.toastRect(L: { [string]: any }): { x: number, y: number, w: number, h: number, n: number }
 	local small = L.small == true
 	local gap = if small then 6 else 8
 	local edge = if small then 8 else 12
@@ -172,9 +173,15 @@ function HudMath.toastRect(L: { [string]: any }): { x: number, y: number, w: num
 	local alt = L.rects.Altimeter
 	local right = (if alt then alt.x else L.w - edge) - gap
 	local minW, maxW = if small then 200 else 230, if small then 240 else 340
-	local w = math.clamp(right - (tcRight + gap), minW, maxW)
+	local free = right - (tcRight + gap)
 	local n = if small then 2 else 3
-	return { x = math.floor(right - w), y = if small then 4 else 8, w = math.floor(w), h = n * 44 + (n - 1) * 6 }
+	if free < minW then
+		-- too narrow beside the panels: ONE toast beside the compass only (it may cover the compass's right end,
+		-- never the Status / Perch panel under it)
+		n = 1
+	end
+	local w = math.clamp(free, minW, maxW)
+	return { x = math.floor(right - w), y = if small then 4 else 8, w = math.floor(w), h = n * 44 + (n - 1) * 6, n = n }
 end
 
 function HudMath.home(s: { [string]: any }): (string, number)

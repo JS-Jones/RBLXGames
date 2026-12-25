@@ -100,7 +100,7 @@ end
 local visit: FullMath.Visit? = nil
 local cargo: { { g: string, n: number, npc: boolean } } = {}
 local lastPlay = -math.huge
-local delivered: { [any]: boolean } = {} -- uids delivered this session (goods-first chaining)
+local delivered: { [any]: number } = {} -- uid -> os.clock() of its delivery (goods-first chaining)
 local landed: { [any]: boolean } = {}
 local lastSold = -math.huge
 local saleOpen = false
@@ -367,9 +367,12 @@ end
 local function celebrate(d: any)
 	local coins = tonumber(d.coins) or 0
 	local uid = d.uid
+	lastPlay = os.clock() -- counts as recent from now: Trade's SOLD banner stands aside for the stamp
+	local got = os.clock()
 	task.spawn(function()
-		task.wait(0.3) -- goods first: the "delivered" for this uid comes right behind
-		if uid ~= nil and delivered[uid] then
+		task.wait(0.3) -- goods first: the server sends this BEFORE the letter's own "delivered" (same uid)
+		local at = if uid ~= nil then delivered[uid] else nil
+		if at and at >= got and not landed[uid] then
 			local t0 = os.clock()
 			while not landed[uid] and os.clock() - t0 < 7 do
 				task.wait(0.1)
@@ -391,7 +394,7 @@ function Full.Start(gui: ScreenGui)
 	end)
 	Ctx.on("delivered", function(d: any)
 		if d.uid ~= nil then
-			delivered[d.uid] = true
+			delivered[d.uid] = os.clock()
 		end
 		local v = refresh()
 		if v and v.town == d.town then

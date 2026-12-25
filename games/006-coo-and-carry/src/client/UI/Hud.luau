@@ -5,14 +5,18 @@
 	  Tubes      the leg-tube slots (attr Tubes "10"): a Cream envelope with a SealRed seal when a letter is inside
 	  Load       mini tower glyph + "12/22" + a fill bar (attrs Load, Cap); FULL when full; pops on change
 	  Stamina    the climb bar over the flight buttons (Control's Pilot.stamina); PUFFED! when empty; fades when full
-	  Status     the chips row: SAFE / HIGH SKY / LOW SKY (from your real position via Shared/Sky, instant), PUFFED!,
-	             DIZZY, RUFFLED, FLEDGLING, ON THE WAY + (from the Compass), Homing... (HomingUntil); under it one line: the Market Flash
-	             countdown while one runs (CoinGold), else what to do next (Content.Hints, from your tube and load).
+	  Status     the chips row: SAFE / HIGH SKY / LOW SKY (from your real position via Shared/Sky, instant), the letter's
+	             par ("On time: 23s" / "Late: no tip"), PUFFED!, DIZZY, RUFFLED, FLEDGLING (high sky only, where it
+	             matters), ON THE WAY + (from the Compass) or SAME TOWN: x2! (UI/Full: your letter's town buys your
+	             goods), Homing... (HomingUntil). The row shrinks its text to fit (phones). Under it ONE short line:
+	             the Market Flash countdown while one runs (CoinGold), else what to do next (Content.Hints via
+	             HudMath.objective + UI/Full: FULL DELIVERY steps, "FILL Crusts FOR Millwhistle!", deliver / sell / buy).
 	             Hidden while perched: the Perch panel (UI/Trade) takes the same spot.
+	  The coin counter waits for a delivery's coins to land at your bird (DeliveryView "deliveryLanded", max 7 s).
 	Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	Hud.setOnTheWay(on: boolean)        the Compass lights the ON THE WAY + chip
 	Hud.setPerched(on: boolean)         UI/Trade hides Status while its panel shows
-	Hud.setLineProvider(fn)             UI/Mail adds the par timer to the objective line
+	Hud.setLineProvider(fn)             UI/Mail: fn() -> ("Par" | "ParMissed" | nil, secs?) for the par chip
 	Hud.envelopes: { Frame }            the tube envelopes (UI/Mail decorates them)
 ]]
 local Players = (require(script.Parent.Ctx) :: any).Players
@@ -42,9 +46,9 @@ function Hud.setPerched(on: boolean)
 	perched = on
 end
 
--- UI/Mail: the line under the chips while you carry a letter ("On time: 23s"), when no Flash runs
-local lineFn: (() -> (string?, Color3?))? = nil
-function Hud.setLineProvider(fn: () -> (string?, Color3?))
+-- UI/Mail: the par chip while you carry a letter ("On time: 23s" / "Late: no tip")
+local lineFn: (() -> (string?, number?))? = nil
+function Hud.setLineProvider(fn: () -> (string?, number?))
 	lineFn = fn
 end
 
@@ -83,6 +87,9 @@ local CHIP: { [string]: { bg: Color3, text: Color3 } } = {
 	Ruffled = { bg = H.Chips.Ruffled, text = H.Chips.Text },
 	Fledgling = { bg = H.Chips.Fledgling, text = H.Chips.Text },
 	OnTheWay = { bg = Theme.Markers.OnTheWay.Color, text = Theme.Markers.OnTheWay.Text },
+	OnTheWayFull = { bg = H.Coins, text = C.Ink },
+	Par = { bg = C.Cream, text = C.Ink },
+	ParMissed = { bg = C.Cream, text = UI.TextDim },
 	Homing = { bg = Theme.UI.HomeButton.Stroke, text = C.Ink },
 }
 
@@ -162,20 +169,45 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	local shown = Ctx.num("KitCoins", 0)
 	local wanted = shown
 	coinText.Text = HudMath.coins(shown)
+	-- a delivery's coins fly from the window to your bird first: the counter waits for them (max 7 s)
+	local holdUntil = 0
+	local held = 0
+	local function gain(n: number)
+		Style.pop(coins, 1.12)
+		local ok, Feedback = pcall(function()
+			return require(Ctx.Lib.Kit.UI.Feedback) :: any
+		end)
+		if ok and Feedback and Feedback.screen then
+			pcall(Feedback.floatAt, coinText, "+" .. HudMath.coins(n), H.Coins, 30)
+		end
+	end
+	local function release()
+		holdUntil = 0
+		if held > 0 then
+			gain(held)
+			held = 0
+		end
+	end
 	local function onCoins()
 		local v = Ctx.num("KitCoins", 0)
 		if v > wanted then
-			Style.pop(coins, 1.12)
-			local ok, Feedback = pcall(function()
-				return require(Ctx.Lib.Kit.UI.Feedback) :: any
-			end)
-			if ok and Feedback and Feedback.screen then
-				pcall(Feedback.floatAt, coinText, "+" .. HudMath.coins(v - wanted), H.Coins, 30)
+			if os.clock() < holdUntil then
+				held += v - wanted
+			else
+				gain(v - wanted)
 			end
 		end
 		wanted = v
 	end
 	player:GetAttributeChangedSignal("KitCoins"):Connect(onCoins)
+	Ctx.on("delivered", function(d: any)
+		if (tonumber(d.coins) or 0) > 0 then
+			holdUntil = os.clock() + 7
+		end
+	end)
+	Ctx.on("deliveryLanded", function()
+		release()
+	end)
 
 	------------------------------------------------------------------ Tubes
 	local tubes = Instance.new("Frame")
@@ -334,13 +366,34 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	local objText = Style.text(obj, "Text", "", { max = 22 })
 	Style.worldText(objText)
 	local lastObj = ""
+	local chipSize = UI.TextSizes.Small
+	local fullHinted = false
+	local FullMod: any = false
+	local function fullHud(): { [string]: any }
+		if FullMod == false then
+			local okF, m = pcall(function()
+				return require(script.Parent.Full) :: any
+			end)
+			FullMod = if okF and type(m) == "table" then m else nil
+		end
+		if FullMod then
+			local okH, r = pcall(FullMod.hud)
+			if okH and type(r) == "table" then
+				return r
+			end
+		end
+		return {}
+	end
 
 	------------------------------------------------------------------ per frame (cheap: text only on change)
 	local acc = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		local ok, err = pcall(function()
 			-- coins count up toward the server value
-			if shown ~= wanted then
+			if holdUntil > 0 and os.clock() >= holdUntil then
+				release()
+			end
+			if shown ~= wanted and os.clock() >= holdUntil then
 				local step = math.max(1, math.abs(wanted - shown) * math.min(1, dt * 8))
 				shown = if shown < wanted then math.min(wanted, shown + step) else math.max(wanted, shown - step)
 				coinText.Text = HudMath.coins(shown)
@@ -383,8 +436,18 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 					zone = z
 				end
 			end
+			local parKey, parSecs = nil, nil
+			if lineFn then
+				local okL, k2, s2 = pcall(lineFn :: any)
+				if okL and (k2 == "Par" or k2 == "ParMissed") then
+					parKey, parSecs = k2, tonumber(s2)
+				end
+			end
+			local fh = fullHud()
 			local keys = HudMath.chips({
 				zone = zone,
+				par = parKey,
+				full = fh.match ~= nil,
 				puffed = puffed,
 				dizzy = Ctx.num("DizzyUntil", 0) > now,
 				ruffled = Ctx.num("RuffledUntil", 0) > now,
@@ -410,6 +473,46 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 					end
 				end
 			end
+			-- the par chip's live text; the last 10 s tick with a pop
+			local pf = chipFrames.Par
+			local pl = pf and pf:FindFirstChild("Text") :: TextLabel?
+			if pf and pl and parKey == "Par" and parSecs then
+				local t = Ctx.fmt(Content.Hud.Par, { secs = parSecs })
+				if pl.Text ~= t then
+					pl.Text = t
+					if parSecs <= 10 then
+						Style.pop(pf, 1.12)
+					end
+				end
+			end
+			-- the first SAME TOWN: x2! explains FULL DELIVERY once (Guide shows it as a hint card)
+			if fh.match and not fullHinted then
+				fullHinted = true
+				Ctx.emit("hint", { id = "Full" })
+			end
+			-- phones: the row shrinks its text until it fits (then drops the plain LOW SKY chip)
+			local cw, aw = list.AbsoluteContentSize.X, chips.AbsoluteSize.X
+			if aw > 0 then
+				local want2 = chipSize
+				if cw > aw and chipSize > 13 then
+					want2 = chipSize - 1
+				elseif cw < aw * 0.85 and chipSize < UI.TextSizes.Small then
+					want2 = chipSize + 1
+				end
+				if want2 ~= chipSize then
+					chipSize = want2
+					for _, f in chipFrames do
+						local tl = f:FindFirstChild("Text")
+						if tl and tl:IsA("TextLabel") then
+							tl.TextSize = chipSize
+						end
+					end
+				end
+				local low = chipFrames.LowSky
+				if low and shownChips.LowSky and cw > aw and chipSize <= 13 then
+					low.Visible = false
+				end
+			end
 			status.Visible = not perched
 			-- the Market Flash countdown wins the line while it runs
 			local fl = TradeMath.flash(function(k: string): any
@@ -423,19 +526,28 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 				local gn = (Content.Goods[fl.good] and Content.Goods[fl.good].Name) or fl.good
 				text = Ctx.fmt(Content.Toasts.FlashStart, { town = tn, good = gn }) .. "  " .. TradeMath.clock(fl.left)
 			else
-				key = HudMath.objective({ tubes = Ctx.str("Tubes"), load = Ctx.num("Load", 0), perch = Ctx.str("PerchAt") })
-				text = Content.Hints[key] or ""
-			end
-			local lineColor: Color3? = nil
-			if not fl and lineFn then
-				local okL, t2, c2 = pcall(lineFn :: any)
-				if okL and type(t2) == "string" and t2 ~= "" then
-					text = (Content.Hints[key] or "") .. "  " .. t2
-					lineColor = c2
+				local params: any
+				key, params = HudMath.objective({
+					tubes = Ctx.str("Tubes"),
+					load = Ctx.num("Load", 0),
+					perch = Ctx.str("PerchAt"),
+					full = fh.full,
+					stock = fh.stock,
+				})
+				local tpl = Content.Hints[key] or ""
+				if type(params) == "table" then
+					text = Ctx.fmt(tpl, {
+						good = (Content.Goods[params.good] and Content.Goods[params.good].Name) or tostring(params.good),
+						town = (Content.Towns[params.town] and Content.Towns[params.town].Name) or tostring(params.town),
+					})
+					key = key .. ":" .. tostring(params.good) .. tostring(params.town)
+				else
+					text = tpl
 				end
 			end
 			objText.Text = text
-			objText.TextColor3 = if fl then H.Coins else (lineColor or UI.TextOnWorld)
+			local fullLine = key == "FullSell" or key == "FullMail"
+			objText.TextColor3 = if fl or fullLine then H.Coins else UI.TextOnWorld
 			if key ~= lastObj then
 				lastObj = key
 				Style.pop(obj, 1.1)

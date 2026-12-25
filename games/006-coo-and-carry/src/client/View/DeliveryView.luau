@@ -12,7 +12,9 @@
 	queue. Positions from Shared/Layout (Recipients[id].spot); spot / figure instances only when streamed in.
 
 	DeliveryView.Start()
-	DeliveryView.play(d, mine)   d = { to, town?, text, say, react, coins? }   (tests / the intro can call it)
+	DeliveryView.play(d, mine)   d = { uid?, to, town?, text, say, react, coins?, lines? }   (tests / the intro can call it)
+	Local event "deliveryLanded" { uid, to } when your coins reach your bird (the HUD counter and UI/Full wait for it);
+	a FULL DELIVERY letter (a "Full" pay line) throws twice the coins.
 ]]
 local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
@@ -342,9 +344,10 @@ local function glyph(anchor: BasePart, react: string)
 end
 
 -- coins arc from the window to your bird (tracking its live position)
-local function coinArc(from: Vector3, coins: number)
+local function coinArc(from: Vector3, coins: number, extra: boolean?, onLand: (() -> ())?)
 	local CF = Theme.Fx.Coins
-	local n = math.clamp(CF.Count or 8, 3, 12)
+	-- a FULL DELIVERY letter (its pay has the "Full" line) throws twice the coins
+	local n = math.clamp((CF.Count or 8) * (if extra then 2 else 1), 3, 20)
 	local arcT = CF.ArcTime or 0.6
 	for i = 1, n do
 		task.delay((i - 1) * 0.05, function()
@@ -379,6 +382,9 @@ local function coinArc(from: Vector3, coins: number)
 							pcall(F.float, to + Vector3.new(0, 3, 0), "+" .. tostring(coins), CF.Color)
 						end
 						Fx.puff(to, CF.Color, 1.4, 0.2)
+						if onLand then
+							pcall(onLand)
+						end
 					end
 					return
 				end
@@ -397,7 +403,13 @@ local queue: { [string]: { any } } = {}
 local function run(d: any, mine: boolean)
 	local to = tostring(d.to)
 	local cf = spotCF(to)
+	local function landed()
+		Ctx.emit("deliveryLanded", { uid = d.uid, to = to })
+	end
 	if not cf then
+		if mine then
+			landed()
+		end
 		return
 	end
 	local react = if type(d.react) == "string" and RX[d.react] then d.react else "Cheer"
@@ -460,7 +472,13 @@ local function run(d: any, mine: boolean)
 	end
 	if mine and (tonumber(d.coins) or 0) > 0 then
 		at(sc.coins)
-		coinArc(head.Position, tonumber(d.coins) or 0)
+		local full = false
+		for _, ln in (if type(d.lines) == "table" then d.lines else {}) do
+			if type(ln) == "table" and ln.key == "Full" then
+				full = true
+			end
+		end
+		coinArc(head.Position, tonumber(d.coins) or 0, full, landed)
 		AudioView.play("Delivered")
 		task.delay((Theme.Fx.Coins and Theme.Fx.Coins.ArcTime) or 0.6, function()
 			AudioView.play("Coins")

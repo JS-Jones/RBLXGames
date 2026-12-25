@@ -11,6 +11,8 @@
 
 	UI.Start()
 	U5: Order (Big Order banner, the bottom-centre pill, podium toast) and Home (HOME button states).
+	Full (FULL DELIVERY: the stamp moment + what the HUD says finishes one). The Kit toasts dock in a "Toasts"
+	frame top right (HudMath.toastRect, Kit Feedback.dock).
 	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades    UI.Mail    UI.Guide    UI.Order    UI.Home
 ]]
 local Players = (require(script.Ctx) :: any).Players
@@ -18,6 +20,7 @@ local Players = (require(script.Ctx) :: any).Players
 local Ctx = require(script.Ctx)
 local HudSlots = require(script.HudSlots)
 local Hud = require(script.Hud)
+local HudMath = require(script.HudMath)
 local Compass = require(script.Compass)
 local Altimeter = require(script.Altimeter)
 local Trade = require(script.Trade)
@@ -27,6 +30,7 @@ local Guide = require(script.Guide)
 local Order = require(script.Order)
 local Home = require(script.Home)
 local Mute = require(script.Mute)
+local Full = require(script.Full)
 
 local UI = {}
 UI.Hud = Hud
@@ -38,6 +42,7 @@ UI.Mail = Mail
 UI.Guide = Guide
 UI.Order = Order
 UI.Home = Home
+UI.Full = Full
 
 local started = false
 
@@ -73,6 +78,32 @@ function UI.Start()
 			Feedback.Start({ theme = Ctx.Theme })
 		end
 	end)
+	-- the Kit toasts dock top right (HudMath.toastRect: right of the top-centre slots, left of the altimeter), so
+	-- a toast never covers the compass, the objective, the Perch panel or a button (on phones it held them all)
+	try("Toasts", function()
+		local Feedback = require(Ctx.Lib.Kit.UI.Feedback) :: any
+		local UIS = game:GetService("UserInputService")
+		local holder = Instance.new("Frame")
+		holder.Name = "Toasts"
+		holder.BackgroundTransparency = 1
+		holder.Parent = gui
+		local function place()
+			local sz = gui.AbsoluteSize
+			if sz.X <= 0 then
+				return
+			end
+			local small = math.min(sz.X, sz.Y + 58) <= 500
+			local L = HudLayout.compute(HudSlots.slots, sz.X, sz.Y, { touch = UIS.TouchEnabled, small = small, exclusive = HudSlots.opts.exclusive })
+			local r = HudMath.toastRect(L)
+			holder.Position = UDim2.fromOffset(r.x, r.y)
+			holder.Size = UDim2.fromOffset(r.w, r.h)
+			if type(Feedback.dock) == "function" then
+				Feedback.dock(holder, r.n)
+			end
+		end
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		place()
+	end)
 	try("Hud", function()
 		Hud.Start(gui, bind)
 	end)
@@ -105,6 +136,9 @@ function UI.Start()
 	end)
 	try("Home", function()
 		Home.Start()
+	end)
+	try("Full", function()
+		Full.Start(gui)
 	end)
 	try("Mute", function()
 		Mute.Start(gui, bind)

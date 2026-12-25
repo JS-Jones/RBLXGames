@@ -4,8 +4,9 @@
 	  Tube       the HUD envelopes get the destination town's stripe; tap one to see its letter card
 	  Red target the compass's SealRed diamond points at the nearest tube letter's window (Layout sill), "Granny Pip 640";
 	             with the gold buyer it lights ON THE WAY + (Compass)
-	  Par        "On time: 23s" / "Late: no tip" on the objective line while you carry a letter
-	  Board      perched at a Post Board: 3 letter cards (town stripe, To, pay, STORY / PARCEL / NEW STORY! tags) and
+	  Par        Hud.setLineProvider: "Par" / "ParMissed" + seconds for the HUD's par chip while you carry a letter
+	  Board      perched at a Post Board: 3 letter cards (town stripe, the TOWN, To, pay, STORY / PARCEL / NEW STORY! tags,
+	             the x2 coin badge when that town buys this town's goods: FULL DELIVERY; the card adds "Bring Crusts too") and
 	             Gus's upgrades button; tap a card for the letter card (TAKE / CLOSE)
 	  Card       Paper card: seal, "To: Granny Pip, Crumbsby", her window, pay, parcel line, TAKE / RETURN / CLOSE
 	  Toasts     delivered (on time / late, parcel, reply), tube full, return lock
@@ -77,6 +78,27 @@ local function toast(text: string, kind: string?)
 	end
 end
 
+-- FULL DELIVERY (decision 42): this letter's town buys what the board's town makes (bring both: x2)
+local MarketMod: any = false
+local function fullGood(letterTown: string?, here: string?): string?
+	if not (letterTown and here) or letterTown == here then
+		return nil
+	end
+	if MarketMod == false then
+		local ok, m = pcall(function()
+			return require(Ctx.Shared:WaitForChild("Market", 5) :: any)
+		end)
+		MarketMod = if ok and type(m) == "table" then m else nil
+	end
+	local M = MarketMod
+	if not M then
+		return nil
+	end
+	local okG, g = pcall(M.makes, here)
+	local okW, w = pcall(M.wanted, letterTown, g)
+	return if okG and okW and w == true and type(g) == "string" then g else nil
+end
+
 -- the letter card -------------------------------------------------------------------------------------------------------
 local card: Frame? = nil
 local cardLabels: { [string]: TextLabel } = {}
@@ -103,7 +125,9 @@ function Mail.open(l: any, opts: { [string]: any })
 	cardLabels.To.Text = v.to
 	cardLabels.Place.Text = v.place
 	cardLabels.From.Text = v.from
-	cardLabels.Pay.Text = v.pay .. (if v.parcel then "\n" .. v.parcel else "")
+	local here = string.match(Ctx.str("PerchAt"), "^(%w+)%.")
+	local fg = fullGood(l.town, here)
+	cardLabels.Pay.Text = v.pay .. (if v.parcel then "\n" .. v.parcel elseif fg then "\n" .. Ctx.fmt(Content.Board.FullLine, { good = goodName(fg) }) else "")
 	if cardStripe then
 		cardStripe.BackgroundColor3 = townColor(l.town)
 	end
@@ -203,7 +227,9 @@ local function buildCard(gui: ScreenGui)
 end
 
 -- the Post Board view (inside the Perch panel) -----------------------------------------------------------------------------
-local boardCards: { { b: TextButton, stripe: Frame, to: TextLabel, pay: TextLabel, tag: TextLabel } } = {}
+local boardCards: { { b: TextButton, stripe: Frame, to: TextLabel, town: TextLabel, pay: TextLabel, tag: TextLabel, x2: Frame } } = {}
+local boardTown: string? = nil
+
 
 local function buildBoard(body: Frame, upgrades: any): Frame
 	local f = Instance.new("Frame")
@@ -227,13 +253,28 @@ local function buildBoard(body: Frame, upgrades: any): Frame
 		stripe.Size = UDim2.fromScale(1, 0.14)
 		stripe.ZIndex = 4
 		stripe.Parent = b
-		local tag = Style.text(b, "Tag", "", { z = 5, max = 14, color = UI.LetterCard.Seal, size = UDim2.fromScale(0.94, 0.2), pos = UDim2.fromScale(0.03, 0.15) })
-		local to = Style.text(b, "To", "", { z = 5, max = 18, size = UDim2.fromScale(0.94, 0.34), pos = UDim2.fromScale(0.03, 0.34) })
+		-- the town is what you decide by (where you fly), so it gets the biggest line; then who, then the pay
+		local tag = Style.text(b, "Tag", "", { z = 5, max = 14, color = UI.LetterCard.Seal, size = UDim2.fromScale(0.7, 0.18), pos = UDim2.fromScale(0.03, 0.15) })
+		local town = Style.text(b, "Town", "", { z = 5, max = 20, size = UDim2.fromScale(0.94, 0.26), pos = UDim2.fromScale(0.03, 0.32) })
+		local to = Style.text(b, "To", "", { z = 5, max = 16, size = UDim2.fromScale(0.94, 0.18), pos = UDim2.fromScale(0.03, 0.57) })
 		to.Font = UI.FontLetter
-		to.TextWrapped = true
-		local pay = Style.text(b, "Pay", "", { z = 5, max = 18, color = UI.Hud.Coins, size = UDim2.fromScale(0.94, 0.28), pos = UDim2.fromScale(0.03, 0.7) })
+		local pay = Style.text(b, "Pay", "", { z = 5, max = 18, color = UI.Hud.Coins, size = UDim2.fromScale(0.94, 0.24), pos = UDim2.fromScale(0.03, 0.75) })
 		Style.stroke(pay, C.Ink, 1.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		boardCards[i] = { b = b, stripe = stripe, to = to, pay = pay, tag = tag }
+		-- the x2 coin badge (top right): fill up here and this letter pays double there
+		local x2 = Instance.new("Frame")
+		x2.Name = "X2"
+		x2.BackgroundColor3 = UI.Hud.Coins
+		x2.AnchorPoint = Vector2.new(1, 0)
+		x2.Position = UDim2.new(1, 4, 0, -6)
+		x2.Size = UDim2.fromScale(0.42, 0.42)
+		x2.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		x2.ZIndex = 7
+		x2.Visible = false
+		Style.round(x2, 0.5)
+		Style.stroke(x2, C.Ink, 2)
+		Style.text(x2, "Text", Content.Board.Full, { z = 8, max = 18, size = UDim2.fromScale(0.8, 0.7), pos = UDim2.fromScale(0.1, 0.15) })
+		x2.Parent = b
+		boardCards[i] = { b = b, stripe = stripe, to = to, town = town, pay = pay, tag = tag, x2 = x2 }
 		b.Activated:Connect(function()
 			local l = state.offers and state.offers[i]
 			if type(l) == "table" then
@@ -273,12 +314,22 @@ local function updateBoard()
 			bc.b.AutoButtonColor = true
 			bc.stripe.BackgroundColor3 = townColor(l.town)
 			bc.to.Text = recipient(l.to)
+			bc.town.Text = townName(l.town)
 			bc.pay.Text = "+" .. HudMath.coins(l.postage or 0)
+			local fg = fullGood(l.town, boardTown)
+			if (fg ~= nil) ~= bc.x2.Visible then
+				bc.x2.Visible = fg ~= nil
+				if fg then
+					Style.pop(bc.x2, 1.3)
+				end
+			end
 			bc.tag.Text = if v.tag then v.tag elseif v.parcel then Content.Board.Parcel:match("^(%u+)") or "" else ""
 			bc.b.BackgroundColor3 = C.Cream
 		else
 			bc.stripe.BackgroundColor3 = C.Cream
-			bc.to.Text = Content.Board.Empty
+			bc.to.Text = ""
+			bc.town.Text = Content.Board.Empty
+			bc.x2.Visible = false
 			bc.pay.Text = ""
 			bc.tag.Text = ""
 			bc.b.BackgroundColor3 = C.White
@@ -335,7 +386,8 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 			return buildBoard(body, upgrades)
 		end, function(town: string?): string
 			return Content.Board.Title .. " - " .. townName(town)
-		end, function()
+		end, function(town: string?)
+			boardTown = town
 			updateBoard()
 		end)
 	end
@@ -401,7 +453,7 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 	end)
 	-- the red target + the par line (4 Hz)
 	if hud and type(hud.setLineProvider) == "function" then
-		hud.setLineProvider(function(): (string?, Color3?)
+		hud.setLineProvider(function(): (string?, number?)
 			local ch = Players.LocalPlayer.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			if not (root and root:IsA("BasePart")) then
@@ -409,10 +461,8 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 			end
 			local _, l = MailMath.target(state.tube or {}, root.Position, Mail.sill)
 			local key, secs = MailMath.par(l, Ctx.now())
-			if key == "Par" then
-				return Ctx.fmt(Content.Hud.Par, { secs = secs }), nil
-			elseif key == "ParMissed" then
-				return Content.Hud.ParMissed, UI.TextDim
+			if key == "Par" or key == "ParMissed" then
+				return key, secs
 			end
 			return nil
 		end)

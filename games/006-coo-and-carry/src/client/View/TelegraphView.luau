@@ -302,6 +302,17 @@ local function dashButton(): GuiObject?
 	return nil
 end
 
+-- the DASH cue names the real control: SHIFT! on a keyboard, X! on a gamepad, DASH! (the button) on touch
+local function dashWord(): string
+	local dev = Ctx.ctl("Input", "lastDevice")
+	if dev == "Keyboard" then
+		return Content.Snatch.GlintKeyboard or Content.Snatch.Glint
+	elseif dev == "Gamepad" then
+		return Content.Snatch.GlintPad or Content.Snatch.Glint
+	end
+	return Content.Snatch.Glint
+end
+
 local function stepCue(on: boolean, text: string, ringOn: boolean)
 	local t = cueText
 	local r = cueRing
@@ -577,7 +588,7 @@ local function stepMine(now: number)
 		s.Transparency = 1 - (1 - (TG.ShadowTransparency or 0.5)) * math.clamp(k * 2, 0, 1)
 		local cueOn = DangerMath.cue(now, mine.impactAt)
 		screen()
-		stepCue(cueOn or now < mine.t0 + 0.6, if cueOn then Content.Snatch.Glint else Content.Hawk.Warn, cueOn)
+		stepCue(cueOn or now < mine.t0 + 0.6, if cueOn then dashWord() else Content.Hawk.Warn, cueOn)
 		return
 	end
 	if r then
@@ -588,7 +599,7 @@ local function stepMine(now: number)
 	end
 	local g = glint
 	if g and os.clock() < g.untilAt then
-		stepCue(true, Content.Snatch.Glint, true)
+		stepCue(true, dashWord(), true)
 	else
 		stepCue(false, "", false)
 	end

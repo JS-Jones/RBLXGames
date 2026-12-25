@@ -24,6 +24,8 @@ local Style = require(script.Parent.Style)
 local TradeMath = require(script.Parent.TradeMath)
 local Order = require(script.Parent.Order)
 local HudMath = require(script.Parent.HudMath)
+local Full = require(script.Parent.Full)
+local UserInputService = game:GetService("UserInputService")
 
 local Trade = {}
 
@@ -293,7 +295,8 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 		if t > 0 then
 			Trade.toast(Ctx.fmt(Content.Toasts.Sold, { qty = d.units or soldUnits, good = goodName(soldGood), coins = t }), "gold")
 			local f = fb()
-			if f then
+			-- a FULL DELIVERY stamp is playing for this sale: it carries the moment (no second banner on top)
+			if f and not Full.recent(4) then
 				pcall(f.banner, Theme.Fx.Stamps.Sold.Text .. " +" .. HudMath.coins(t), Theme.Fx.Stamps.Sold.Color, 1.4)
 				if t >= 100 then
 					pcall(f.confetti, 30)
@@ -390,7 +393,9 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 				-- phones get the short line (readable size); wide panels add the town and the pile hint
 				local line = Ctx.fmt(Content.Market.Stall, { good = goodName(q.good), coins = q.each or 0 })
 				title.Text = if panel.AbsoluteSize.X >= 380 then tt .. ": " .. line .. "  " .. hint else line
-				fillBig.Text = Content.Buttons.Fill
+				-- keyboard players see the key (E) on the button
+				local keys = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+				fillBig.Text = if keys then Content.Buttons.FillKeyboard or Content.Buttons.Fill else Content.Buttons.Fill
 				if q.reason then
 					fill.BackgroundColor3 = C.Cream
 					fillBig.TextColor3 = UI.TextDim

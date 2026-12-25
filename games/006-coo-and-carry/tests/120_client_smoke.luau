@@ -614,6 +614,162 @@ test("120 audio: real AudioIds, every name wired, loops made once, no spam, mute
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)
 
+test("120 FULL DELIVERY: teach (objective, chip, board badge), both orders of the moment; first-minute tips", function()
+	local FullMath = require(SP.UI.FullMath) :: any
+	local HudMath = require(SP.UI.HudMath) :: any
+	local HudSlots = require(SP.UI.HudSlots) :: any
+	local HudLayout = require(RS.Lib.Kit.UI.HudLayout) :: any
+	local Market = require(RS.Shared.Market) :: any
+	local Full = require(SP.UI.Full) :: any
+	local Guide = require(SP.UI.Guide) :: any
+	-- pure
+	local towns = { { id = "Crumbsby", center = Vector3.new(0, 0, 850), safe = 220 } }
+	expect(FullMath.area(Vector3.new(0, 50, 1100), towns, 80) == "Crumbsby" and FullMath.area(Vector3.new(0, 50, 1200), towns, 80) == nil, "area = Safe Roof + margin")
+	local v = FullMath.newVisit("Millwhistle")
+	table.insert(v.letters, { uid = 1, t = 100, paid = false })
+	expect(FullMath.state({ visit = v, now = 110, window = 60, minWeight = 3, tubeTowns = {}, sellable = true }) == "sell", "letter here + goods = sell")
+	expect(FullMath.state({ visit = v, now = 170, window = 60, minWeight = 3, tubeTowns = {}, sellable = true }) == nil, "window over")
+	local v2 = FullMath.newVisit("Millwhistle")
+	table.insert(v2.sales, { t = 100, w = 2 })
+	expect(FullMath.state({ visit = v2, now = 101, window = 60, minWeight = 3, tubeTowns = { "Millwhistle" } }) == nil, "under MinWeight")
+	table.insert(v2.sales, { t = 101, w = 1 })
+	expect(FullMath.state({ visit = v2, now = 102, window = 60, minWeight = 3, tubeTowns = { "Millwhistle" } }) == "mail", "sold here + letter here = mail")
+	local st = FullMath.stock({ here = "Crumbsby", tubeTowns = { "Millwhistle" }, cargoGoods = {}, makes = Market.makes, wants = Market.wants, room = 6 })
+	expect(st and st.good == "Crusts" and st.town == "Millwhistle", "stock: Crusts for Millwhistle")
+	expect(FullMath.stock({ here = "Crumbsby", tubeTowns = { "Millwhistle" }, cargoGoods = { "Crusts" }, makes = Market.makes, wants = Market.wants, room = 6 }) == nil, "already carrying")
+	expect(FullMath.match({ "Millwhistle" }, { "Crusts" }, Market.wants) == "Millwhistle" and FullMath.match({ "Gullhaven" }, { "Crusts" }, Market.wants) == nil, "match")
+	local k, p = HudMath.objective({ tubes = "1", load = 0, stock = { good = "Crusts", town = "Millwhistle" } })
+	expect(k == "Stock" and p.good == "Crusts", "objective Stock")
+	expect(HudMath.objective({ tubes = "1", load = 3, full = "sell" }) == "FullSell" and HudMath.objective({ tubes = "1", full = "mail" }) == "FullMail", "objective full steps")
+	local lowChips = HudMath.chips({ zone = "low", fledgling = true, par = "Par", full = true, onTheWay = true })
+	expect(not table.find(lowChips, "Fledgling") and table.find(lowChips, "Par") and table.find(lowChips, "OnTheWayFull") and not table.find(lowChips, "OnTheWay"), "chips: " .. table.concat(lowChips, ","))
+	for _, key in lowChips do
+		expect(Content.Hud[key] ~= nil, "Content.Hud." .. key)
+	end
+	for _, key in { "Full", "Stock", "FullSell", "FullMail", "Dive", "DiveKeyboard", "DivePad", "DiveRelease", "Glide", "FlapKeyboard" } do
+		expect(type(Content.Hints[key]) == "string", "Content.Hints." .. key)
+	end
+	-- the docked toasts never cover a slot (a small phone may reach over the compass's right end only)
+	for _, d in HudLayout.Devices do
+		local L = HudLayout.compute(HudSlots.slots, d.w, d.h, { touch = d.touch, small = d.small, exclusive = HudSlots.opts.exclusive })
+		local r = HudMath.toastRect(L)
+		expect(r.x >= 0 and r.x + r.w <= d.w and r.w >= 200, d.name .. " toasts on screen " .. r.x .. "+" .. r.w)
+		for n, sr in L.rects do
+			if not (d.name == "smallPhone" and n == "Compass") then
+				expect(not HudLayout.hits(r, sr), d.name .. ": toasts x " .. n)
+			end
+		end
+		for z, zr in L.zones do
+			expect(not HudLayout.hits(r, zr), d.name .. ": toasts x " .. z)
+		end
+	end
+	-- the client: Pip delivered, Barnaby's reply in the tube, empty bag in Crumbsby
+	local root = lp.Character.HumanoidRootPart
+	local hud = lp:FindFirstChildOfClass("PlayerGui"):FindFirstChild("CooHud")
+	local objective = hud:FindFirstChild("Objective", true):FindFirstChild("Text")
+	-- the recorded session's Market Flash (server test clock) would own the objective line
+	for _, k in { "FlashTown", "FlashGood", "FlashUntil" } do
+		workspace:SetAttribute(k, nil)
+	end
+	lp:SetAttribute("PerchAt", "")
+	lp:SetAttribute("Zone", "safe")
+	lp:SetAttribute("Diving", false)
+	root.CFrame = CFrame.new(0, 40, 850)
+	local letter = { uid = 501, kind = "oneoff", from = "GrannyPip", to = "Barnaby", town = "Millwhistle", postage = 16, tip = 10, text = "Hi", say = "Oh!", react = "Cheer" }
+	Ctx.emit("mail", { tube = { letter }, offers = { letter, { uid = 502, kind = "oneoff", from = "GrannyPip", to = "Bess", town = "Saucerton", postage = 20, tip = 12 } } })
+	Ctx.emit("cargo", { cargo = {} })
+	lp:SetAttribute("Tubes", "100")
+	lp:SetAttribute("Load", 0)
+	lp:SetAttribute("Cap", 15)
+	run(0.6)
+	local stock = Full.hud().stock
+	expect(stock and stock.good == "Crusts" and stock.town == "Millwhistle", "stock objective state")
+	expect(string.find(objective.Text, "Crusts", 1, true) ~= nil and string.find(objective.Text, "Millwhistle", 1, true) ~= nil, "objective says what to fill: " .. objective.Text)
+	-- the board: the Millwhistle letter wears the x2 badge, the Saucerton one doesn't; its card has the x2 line
+	lp:SetAttribute("PerchAt", "Crumbsby.Board")
+	run(0.5)
+	local board = hud:FindFirstChild("Board", true)
+	expect(board and board.Card1.X2.Visible and not board.Card2.X2.Visible, "x2 badge on the matching letter only")
+	expect(board.Card1.Town.Text == "Millwhistle", "the card names the town: " .. board.Card1.Town.Text)
+	local Mail = require(SP.UI.Mail) :: any
+	Mail.open(letter, { take = 1 })
+	local lc = hud:FindFirstChild("LetterCard")
+	expect(string.find(lc.Pay.Text, "Crusts", 1, true) ~= nil, "letter card: bring Crusts too: " .. lc.Pay.Text)
+	Mail.close()
+	lp:SetAttribute("PerchAt", "")
+	-- fill up: SAME TOWN: x2! lights and the Full hint explains it once
+	Ctx.emit("cargo", { cargo = { { g = "Crusts", n = 6, npc = false } } })
+	lp:SetAttribute("Load", 6)
+	run(0.8)
+	local chip = hud:FindFirstChild("OnTheWayFull", true)
+	expect(chip and chip.Visible, "SAME TOWN: x2! chip")
+	local guide = hud:FindFirstChild("Guide")
+	expect((guide.Visible and guide.Text.Text == Content.Hints.Full) or Guide.seen("Full"), "the Full hint is shown, queued or done: " .. guide.Text.Text)
+	-- letter first: deliver at Millwhistle, then the objective says sell, then the sale + fullDelivery -> the stamp
+	root.CFrame = CFrame.new(-1000, 40, 250)
+	run(0.4)
+	Ctx.emit("delivered", { uid = 501, to = "Barnaby", town = "Millwhistle", text = "Hi", say = "Oh!", react = "Cheer", coins = 26, lines = { { key = "Postage", amount = 16 }, { key = "Tip", amount = 10 } } })
+	Ctx.emit("mail", { tube = {}, offers = {} })
+	lp:SetAttribute("Tubes", "000")
+	run(0.5)
+	expect(Full.hud().full == "sell", "after the letter: sell here too")
+	expect(objective.Text == Content.Hints.FullSell, "objective: " .. objective.Text)
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	lp:SetAttribute("PerchAt", "Millwhistle.Chute")
+	local banners0 = 0
+	for _, c in fbCalls do
+		if c[1] == "banner" then
+			banners0 += 1
+		end
+	end
+	for i = 1, 3 do
+		Ctx.emit("sold", { good = "Crusts", coins = 9, total = 9 * i, left = 3 - i })
+		run(0.1)
+	end
+	Ctx.emit("fullDelivery", { uid = 501, to = "Barnaby", town = "Millwhistle", coins = 26 })
+	run(0.2)
+	Ctx.emit("soldDone", { units = 3, total = 27 })
+	run(1.2)
+	local fg = pg:FindFirstChild("CooFull")
+	expect(fg and fg:FindFirstChild("FullStamp") ~= nil, "letter first: the FULL DELIVERY stamp plays after the sale")
+	local banners1 = 0
+	for _, c in fbCalls do
+		if c[1] == "banner" then
+			banners1 += 1
+		end
+	end
+	expect(banners1 == banners0, "no SOLD banner on top of the stamp")
+	run(2.5)
+	expect(fg:FindFirstChild("FullStamp") == nil, "the stamp flew into the coins")
+	-- goods first: sold, then the letter with a Full line -> the stamp waits for its coins to land
+	lp:SetAttribute("PerchAt", "")
+	Ctx.emit("fullDelivery", { uid = 503, to = "BakerDough", town = "Millwhistle", coins = 30 })
+	Ctx.emit("delivered", { uid = 503, to = "BakerDough", town = "Millwhistle", text = "Bread!", say = "Hmph.", react = "Stomp", coins = 60, lines = { { key = "Postage", amount = 18 }, { key = "Tip", amount = 12 }, { key = "Full", amount = 30 } } })
+	run(1)
+	expect(fg:FindFirstChild("FullStamp") == nil, "goods first: waits for the window's coins")
+	local t0 = os.clock()
+	while fg:FindFirstChild("FullStamp") == nil and os.clock() - t0 < 9 do
+		run(0.2)
+	end
+	expect(fg:FindFirstChild("FullStamp") ~= nil, "goods first: the stamp after the coins land")
+	run(3)
+	-- the Dive tip: 3 s in the high sky without diving, gone on the first dive
+	lp:SetAttribute("Zone", "high")
+	root.CFrame = CFrame.new(0, 260, 300)
+	run(3.8)
+	local tip = hud:FindFirstChild("CooTip", true)
+	-- (the earlier Dive test already dived: then the tip has been shown before and stays away)
+	expect(tip and (tip.Text.Text == Content.Hints.DiveKeyboard or tip.Text.Text == Content.Hints.Dive), "dive tip: " .. tostring(tip and tip.Text.Text))
+	expect(tip.Visible or Guide.seen("Dive"), "dive tip shows until the first dive")
+	lp:SetAttribute("Diving", true)
+	run(0.6)
+	expect(not tip.Visible or tip.Text.Text == Content.Hints.DiveRelease, "dive tip gone on the first dive")
+	lp:SetAttribute("Diving", false)
+	run(0.5)
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
 test("120 Control: what runs headless (reported, never edited by the UI side)", function()
 	local Control = require(SP.Control) :: any
 	local notes = {}

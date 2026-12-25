@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T10:06Z",
+  "updated": "2026-12-25T10:07Z",
   "slot": 5,
-  "lastGoodVersion": 113,
+  "lastGoodVersion": 119,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Save lock + parallel shutdown saves done (kitdemo 109/109; game 158/159 on v117, the 1 fail is UI in progress); server tick 0.14 ms. Running: letter stealing (engineer), Full Delivery UI + audit, Rindleford + north, Millwhistle + south, Gullhaven",
+  "now": "Full Delivery UI + first-ten-minutes audit done (10 fixes; 110+120 35/35 on v119). Running: letter stealing server (engineer) and UI (ui), Rindleford + north, Millwhistle + south, Gullhaven",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }
