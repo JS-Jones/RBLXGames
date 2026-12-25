@@ -68,3 +68,4 @@
 - 2026-12-25 15:17Z Rindleford, Cheese Mountain, 66 northern tiles (v135)
 - 2026-12-25 15:22Z world edge (v135); live PRIVATE v135 verified by probe; QA pass started
 - 2026-12-25 15:34Z store art + store page applied, kept PRIVATE
+- 2026-12-25 15:34Z edge humps removed, ground tiles rebuilt (v136)

@@ -64,8 +64,8 @@ function Edge.build(world: Model): Model
 	local grass = Theme.Materials.Grass or Enum.Material.Grass
 	-- the meadow ring, kept behind the coasts (the bay reaches about x 5,700 and z +-2,800)
 	slab(m, "Floor", -far, -far, -1500, far, -1, land, grass)
-	slab(m, "Floor", -1500, -far, 1000, -1600, -1, land, grass)
-	slab(m, "Floor", -1500, 1600, 1000, far, -1, land, grass)
+	slab(m, "Floor", -1500, -far, 1000, -1500, -1, land, grass)
+	slab(m, "Floor", -1500, 1500, 1000, far, -1, land, grass)
 	slab(m, "Floor", 1000, -far, far, -3000, -1, land, grass)
 	slab(m, "Floor", 1000, 3000, far, far, -1, land, grass)
 	slab(m, "Floor", 6000, -3000, far, 3000, -1, land, grass)

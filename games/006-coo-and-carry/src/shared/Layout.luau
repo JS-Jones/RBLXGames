@@ -335,21 +335,7 @@ cyl("LighthouseCliff", V(1262, 24, 175), 46, 40, "rock")
 for i, m in { V(-420, 0, 380), V(380, 0, 500), V(-420, 0, -150), V(900, 0, -500), V(-1150, 0, -300), V(150, 0, -1150), V(-1150, 0, 900), V(700, 0, 900) } do
 	ball("Mound" .. i, V(m.X, -100, m.Z), 125, "grass")
 end
--- the ring of tall rounded edge hills (north, west, south edges; the sea is the east edge). Seeded, deterministic.
-do
-	local rng = Random.new(6006)
-	local function edge(x: number, z: number)
-		local r = 150 + rng:NextNumber() * 70
-		ball("EdgeHill", V(x, -40 - rng:NextNumber() * 30, z), r, "grass")
-	end
-	for x = -1500, 1060, 200 do
-		edge(x + rng:NextNumber() * 60, -1590)
-		edge(x + rng:NextNumber() * 60, 1590)
-	end
-	for z = -1400, 1400, 200 do
-		edge(-1590, z + rng:NextNumber() * 60)
-	end
-end
+-- (the old ring of round EdgeHill balls is gone: the world's edge beyond +-1,500 is the World/Edge mesh landscape)
 Layout.Terrain = Terrain
 
 function Layout.isSeaXZ(x: number, z: number): boolean

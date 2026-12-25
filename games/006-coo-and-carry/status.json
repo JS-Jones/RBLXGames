@@ -4,11 +4,11 @@
   "conceptTries": 2,
   "updated": "2026-12-25T15:34Z",
   "slot": 5,
-  "lastGoodVersion": 135,
+  "lastGoodVersion": 136,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v135 (186/186), complete world, store page set (name, icon, thumbnails, description). Running: remove old EdgeHill humps, QA pass",
+  "now": "LIVE but PRIVATE v135 (186/186), store page set. Saved v136: old edge humps removed (010/015/080 37/37). Running: QA pass",
   "next": "QA must-fixes -> new live PRIVATE version; CD review + rating, store page, ship (Public needs the owner's questionnaire). Wave 2 and route set pieces wait"
 }
