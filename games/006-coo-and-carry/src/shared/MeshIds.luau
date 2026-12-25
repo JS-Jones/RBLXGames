@@ -11,7 +11,7 @@ return {
 	PackFolk = 112839330510687, -- 12 recipients (Body/Head/ArmL/ArmR/Legs) + Pupils + LidHalf/LidClosed; 61k tris, 53 nodes
 	PackNature = 111230525292376, -- 20.3k tris: leaf-clump trees (painterly leaves), bushes, crops (stalk wheat), hay, rocks, reeds, washing poles + laundry
 	PackSky = 126714670695401, -- Crag (jagged slate shards, 2.6k), CragNest, Cloud1..3; 7.7k tris
-	PackRoost = 122322927743711, -- Roost Row: PostOffice, Plot, NamePost, Twig/Nest/Loft/Dovecote, Lane, Lantern, SpotSill, ShutterL/R; 14.2k tris
+	PackRoost = 135046241081855, -- Roost Row: PostOffice, Plot, NamePost, Twig/Nest/Loft/Dovecote, Lane, Lantern, SpotSill, ShutterL/R; 14.2k tris
 	-- World kits (Models/Kit; one GLB each, assets/crumbsby/build.py --export): 0 = the part build stays
 	World = {
 		crumbsby = 120168478823170, -- 5 houses, market set, clutter, plaza, lane

@@ -41,3 +41,4 @@
 - 2026-12-25 04:58Z owner: 'Make it better' -> audio forward, quality pass (decisions 32-34)
 - 2026-12-25 05:07Z Crumbsby v2 on v88 (015 9/9): accepted; decisions 35-37; two fresh world-builders on the other four towns
 - 2026-12-25 05:13Z G5: Big Order, HOME, roosts, bots, session sim (141/141 v94); measured sky balance inverted -> the Dive
+- 2026-12-25 05:15Z mesh polish + Roost Row accepted (v95); face card floats on turned poses (later polish)

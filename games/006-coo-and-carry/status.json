@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:13Z",
+  "updated": "2026-12-25T05:15Z",
   "slot": 5,
-  "lastGoodVersion": 94,
+  "lastGoodVersion": 95,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "G5 done: 141/141 on v94, Guard on. Sim: high sky pays less than low (no fast descent) -> the Dive (decision 38) being built. Running: audio, mesh polish + Roost Row, towns A and B",
+  "now": "Faces, nature, crag, Roost Row and Post Office as meshes (v95), accepted. Running: the Dive + re-measure (engineer), GDD/letters (designer), audio, towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }
