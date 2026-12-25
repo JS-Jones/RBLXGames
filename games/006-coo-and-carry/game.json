@@ -1,12 +1,12 @@
 {
- "name": "Coo & Carry",
+ "name": "Coo & Carry: Pigeon Delivery Simulator",
  "tagline": "Fly the mail. Trade the goods. Guard your tower.",
  "features": [
   "Fly a carrier pigeon between five towns, delivering letters person to person and trading goods for coins",
   "Stack crates into a wobbling tower, ride the wind ribbons above the clouds and dodge the hawks",
   "Snatch crates and letters from other pigeons, race them in Big Orders and upgrade your satchel, wings and roost"
  ],
- "description": "🐦 Be a carrier pigeon! ✉️ Deliver the mail. 📦 Trade the goods.\n\nFly a real homing pigeon between five cosy towns.\n✉️ Take letters from the Post Board and fly them to the right window: every sender and every reader has a story, and some letters need goods too\n📦 Buy cheap at big piles, sell where the price bubbles are high, and watch your crate tower wobble\n🌬️ Ride the blue wind ribbons above the clouds, rise on sunflower thermals and grab crumb trails down low\n🦅 Hawks hunt the high sky: DASH when the ring closes!\n😈 Snatch crates and letters from other birds, but a stolen letter smells of a DIFFERENT pigeon...\n🔔 Big Orders: race everyone to fill the bell town's order and win the podium\n🏠 Upgrade your satchel, wings and roost on Roost Row\n\nCan you become a Post Legend?",
+ "description": "🐦 Be a carrier pigeon! Fly letters from person to person and trade goods between five storybook towns.\n\n✉️ Take a letter from the Post Board and land on the right windowsill. Every sender and reader has a story, and some letters need goods too.\n📦 Buy goods cheap where the pile is big, sell where the price bubble is high, and guard your wobbling crate tower.\n🌬️ Ride blue wind ribbons above the clouds, rise on sunflower thermals and follow crumb trails down low.\n🦅 Hawks hunt the high sky: DASH when the ring closes!\n🪶 Snatch crates and letters from other birds... but a reader can smell a stolen letter.\n🔔 When a town's bell rings, race everyone to fill its Big Order and top the podium.\n🏠 Upgrade your satchel, wings and roost on Roost Row.\n\nCan you become a Post Legend?",
  "accent": "#DC2638",
  "created": "2026-12-24",
  "serverSize": 12,
