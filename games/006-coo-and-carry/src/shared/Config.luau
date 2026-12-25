@@ -90,6 +90,7 @@ Config.Sky = {
 	RibbonCover = 0.75, -- the middle 75 % of each town-to-town line
 	RibbonGap = 30, -- the two lanes (one each way) are 30 apart
 	RibbonWidth = 10,
+	RibbonPlateauClear = 260, -- eng: lanes end at least this far from a raised (plateau) town's centre (Cheese Mountain r 175)
 	RibbonAlign = 0.6, -- eng: heading . lane dir >= this = "in its direction"
 	RibbonPull = 6, -- eng: studs/s lateral pull toward the lane's centre line (the wind holds you in)
 	ThermalLift = 25, -- decision 47: studs/s up inside a column, no stamina

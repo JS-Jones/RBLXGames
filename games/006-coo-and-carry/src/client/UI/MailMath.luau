@@ -14,7 +14,7 @@
 	MailMath.script(react, textLen, cps, readSeconds): Script   the delivery beat timings (seconds from start):
 	                         { open, lean, bubble, readEnd, react, say, coins, close }; the reaction lands AFTER
 	                         the reading and a deadpan Hold, so the pose carries the joke for kids who don't read
-	MailMath.hint(id, keyboard): string      the Content.Hints key to show (keyboard variants: Flap, Dash, Buy)
+	MailMath.hint(id, keyboard): string      the Content.Hints key to show (keyboard variants: Flap, Dash, Buy, Snatch)
 	MailMath.stolen(letter): boolean        caught from another bird's tube (state STOLEN / stolen = true): postage only
 	MailMath.wrap(text, maxChars): { string }   speech-bubble pages of at most 2 lines x maxChars
 ]]
@@ -111,7 +111,7 @@ function MailMath.script(react: string?, textLen: number, cps: number, readSecon
 end
 
 function MailMath.hint(id: string, keyboard: boolean): string
-	if keyboard and (id == "Flap" or id == "Dash" or id == "Buy") then
+	if keyboard and (id == "Flap" or id == "Dash" or id == "Buy" or id == "Snatch") then
 		return id .. "Keyboard"
 	end
 	return id

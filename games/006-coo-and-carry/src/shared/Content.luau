@@ -44,6 +44,7 @@ Content.Intro = {
 		"And take this to Granny Pip!",
 	},
 	Skip = "Tap to skip",
+	SkipKeyboard = "Click to skip",
 	WelcomeBack = "Welcome back, {name}!",
 	FirstLetter = "To: Granny Pip, clock tower window",
 }
@@ -69,10 +70,11 @@ Content.Hints = {
 	Ribbon = "RIDE THE BLUE WIND RIBBONS!",
 	Thermal = "SUNFLOWERS = FREE LIFT!", -- (4B)
 	Stamina = "CLIMBING USES STAMINA",
-	Upgrade = "BUY UPGRADES AT ANY POST OFFICE",
+	Upgrade = "BUY UPGRADES AT ANY POST BOARD",
 	Fledged = "High sky open! Guard your tower!",
 	SnatchEye = "SHIFTY EYE? IT WANTS YOUR CRATE!",
-	Snatch = "BEAK BUTTON = SNATCH THEIR TOP CRATE",
+	Snatch = "SNATCH BUTTON = GRAB THEIR TOP CRATE",
+	SnatchKeyboard = "SHIFT NEAR A TOWER = SNATCH ITS TOP",
 	Glint = "WHITE GLINT? DASH TO DODGE!",
 	Flash = "MARKET FLASH! FOLLOW THE GOLD!",
 	BigOrder = "BIG ORDER! RACE TO THE BEACON!",
@@ -145,7 +147,7 @@ Content.Toasts = {
 	ReplyWaits = "Reply waits on the {town} board",
 	Finale = "STORY FINALE! +{coins}",
 	NewArc = "NEW STORY: {title}",
-	ArcDone = "Story complete: {title}",
+	ArcDone = "THE END: {title}",
 	SecondCopy = "Second Copy waiting in {town}",
 	LetterLost = "Letter lost!",
 	LetterStolen = "{name} grabbed your letter!",
@@ -1029,6 +1031,15 @@ Content.SecondCopy = {
 }
 
 ---------------------------------------------------------------- hawks and the Snatch (gdd 9-10)
+-- the Unstuck toast (UI/Home.unstuckText): "ok" or the server's refusal reason
+Content.Unstuck = {
+	ok = "Unstuck! Back on a perch",
+	hawk = "Not now: a hawk is diving!",
+	glint = "Not now: dash away first!",
+	cooldown = "Unstuck again in {secs}s",
+	intro = "Finish Gus's first letter first!",
+}
+
 Content.Hawk = {
 	Name = "Hawk",
 	Warn = "HAWK!",

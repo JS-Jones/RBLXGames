@@ -192,8 +192,7 @@ local function step()
 end
 
 local started = false
--- the Unstuck toast for a server answer ("ok" or a refusal reason). Words: Content.Unstuck when the game-designer
--- adds it (REQUEST), else these lines
+-- the Unstuck toast for a server answer ("ok" or a refusal reason). Words: Content.Unstuck, else these lines
 local UNSTUCK = {
 	ok = "Unstuck! Back on a perch",
 	hawk = "Not now: a hawk is diving!",

@@ -81,3 +81,4 @@
 ## 2026-12-25, Producer, after the owner's note "I want you to finish up and make a playable version"
 55. **Feature freeze.** In: everything built up to now, the gate must-fixes, all five towns, the northern ground and a simple world edge. Out until the owner has played: wave 2 (Pigeongrams, looks, jobs, daily, boards, tier tricks) and the ten route set pieces.
 56. **A live version on slot 5 that stays Private** (`publish.py --no-store`): the owner can play it in the Roblox app and on a phone, and nobody else can. Going Public waits for the review, the store page and the questionnaire.
+57. **Washing lines are decoration** for now (QA Q10): bumping into them would change flight and the sky balance. Revisit after the owner has played.

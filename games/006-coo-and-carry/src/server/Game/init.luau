@@ -12,7 +12,7 @@
 		boot(seed?)  add(name, opts?)  remove(h)  rejoin(id, name?)  run(seconds, dt?)  now()  events(h, kind?)  clear(h)
 		place(h, pos, vel?, heading?)  pos(h)  fly(h, input, seconds, opts?)  flyUntil(h, input, cond, maxSeconds, opts?)
 		mods(h, pos?, heading?)  stamina(h)  dash(h, dir?)  guard(h, dist, dt)  seedCargo(h, cargo)  setTier(h, kind, n)
-		state(h)  stats()  world()
+		state(h)  stats()  world()  settleLoaded(h) (onJoin for a bird out before its data)
 		perch(h, padId)  buy(h, n)  upgrade(h, itemId)  market()  setPile(g, n)  setBubble(town, g, n)
 		forceFlash(town, good, secs?)  flash()  died(h)  credit(h, n)  setCoins(h, n)  trip(h, from, to, opts?)
 		G3: take(h, slot)  returnLetter(h, tube)  introDone(h)  hintSeen(h, id)  sync(h)  (exact remote paths)
@@ -136,10 +136,22 @@ local function lookOpts(h: any): Character.LookOpts
 end
 
 -- kit hooks ----------------------------------------------------------------------------------------------------
+-- the data just loaded and the bird is already out: it spawned at the intro basket (spawnCF before the load), so a
+-- returning player is moved to their roost perch (QA Q6); a new player starts the intro where they are
+local function settleLoaded(h: any)
+	if not Intro.pending(h) then
+		local cf = spawnCF(h)
+		Actors.setPos(h, cf.Position, Vector3.zero, cf.LookVector)
+		Ctx.emit(h, "snap", { pos = cf.Position })
+		Guard.teleported(h, cf.Position)
+	end
+	Intro.onReady(h)
+end
+
 local function onJoin(h: any)
 	Profile.onJoin(h)
 	if Kit.Handles.character(h) then
-		Intro.onReady(h)
+		settleLoaded(h)
 	end
 end
 
@@ -445,6 +457,11 @@ function T.boot(seed: number?)
 	Npcs.reset()
 	Stream.reset()
 	Beacon.reset()
+end
+
+-- the onJoin step for a bird that spawned before its data loaded (fakes have no character, so tests call it)
+function T.settleLoaded(h: any)
+	settleLoaded(h)
 end
 
 function T.world(): Instance?

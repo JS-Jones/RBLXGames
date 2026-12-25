@@ -168,8 +168,11 @@ function Sky.ribbons(): { Lane }
 					local right = dir:Cross(Vector3.yAxis)
 					local off = right * (S.RibbonGap / 2)
 					local full = (pb - pa).Magnitude
-					local a = pa + dir * (full * trim) + off
-					local b = pb - dir * (full * trim) + off
+					-- the plateau town (raised centre): end the lane clear of Cheese Mountain's rim and houses (QA Q2)
+					local ta = if pair[3].Y > 1 then math.max(full * trim, S.RibbonPlateauClear or 0) else full * trim
+					local tb = if pair[4].Y > 1 then math.max(full * trim, S.RibbonPlateauClear or 0) else full * trim
+					local a = pa + dir * ta + off
+					local b = pb - dir * tb + off
 					table.insert(out, {
 						id = pair[1] .. "-" .. pair[2],
 						from = pair[1],

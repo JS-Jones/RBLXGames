@@ -15,6 +15,7 @@
 	Npc = { npc = true, fake = true, id (negative), key "n1".., name, attrs, cargo, cap, coins, plan, folder,
 	        bought, sold, lost, caught (units: the ledger cargo + sold + lost == bought + caught) }
 	Npcs.counts(): { bought, sold, caught }   units through the market (test 080's ledger)
+	Npcs.route(a, b, y): { Vector3 }   the flight line a stall -> b chute (tests; low routes climb before Cheese Mountain)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -83,25 +84,62 @@ local function cruiseAt(x: number, z: number, y: number): number
 	return math.max(y, Sky.groundY(x, z) + 40)
 end
 
+-- the plateau town (raised centre) and the ring a low Postbird must already be up at plateau + 60 by (QA Q3)
+local function plateau(): (Vector3?, number)
+	for _, id in Config.World.TownOrder do
+		local c = Sky.center(id)
+		local t = Config.World.Towns[id]
+		if c and c.Y > 1 and t then
+			return c, t.safe + 30
+		end
+	end
+	return nil, 0
+end
+
 -- the route from town a's stall to town b's chute at cruise height y
 local function route(a: string, b: string, y: number): { Vector3 }
-	local pts = {}
+	local raw = {}
 	local s = pad(a, "Stall")
-	table.insert(pts, Vector3.new(s.X, cruiseAt(s.X, s.Z, y), s.Z))
+	table.insert(raw, Vector3.new(s.X, cruiseAt(s.X, s.Z, y), s.Z))
 	local L = Sky.layout()
 	local wps = L and L.Waypoints and L.Waypoints[a] and L.Waypoints[a][b]
 	if type(wps) == "table" then
 		for _, w in wps do
 			if typeof(w) == "Vector3" then
-				table.insert(pts, Vector3.new(w.X, cruiseAt(w.X, w.Z, y), w.Z))
+				-- keep the Y Layout raised (the plateau rim waypoint)
+				table.insert(raw, Vector3.new(w.X, math.max(w.Y, cruiseAt(w.X, w.Z, y)), w.Z))
 			end
 		end
 	end
 	local c = pad(b, "Chute")
-	table.insert(pts, Vector3.new(c.X, cruiseAt(c.X, c.Z, y), c.Z))
+	table.insert(raw, Vector3.new(c.X, cruiseAt(c.X, c.Z, y), c.Z))
+	-- climb to plateau + 60 before the mountain's ring (and only leave it there on the way out)
+	local pc, ring = plateau()
+	local pts = {}
+	if pc then
+		local hy = pc.Y + 60
+		local function d(p: Vector3): number
+			return Vector3.new(p.X - pc.X, 0, p.Z - pc.Z).Magnitude
+		end
+		for i, p in raw do
+			if i > 1 then
+				local q = raw[i - 1]
+				local dq, dp = d(q), d(p)
+				if (dq < ring) ~= (dp < ring) and math.abs(dp - dq) > 1e-3 then
+					local t = math.clamp((ring - dq) / (dp - dq), 0, 1)
+					local x = q:Lerp(p, t)
+					table.insert(pts, Vector3.new(x.X, math.max(hy, x.Y), x.Z))
+				end
+			end
+			table.insert(pts, if d(p) < ring then Vector3.new(p.X, math.max(hy, p.Y), p.Z) else p)
+		end
+	else
+		pts = raw
+	end
 	table.insert(pts, c + Vector3.new(0, 1, 0))
 	return pts
 end
+Npcs.route = route -- tests (130)
 
 local function publish(n: any)
 	Who.set(n, "Tower", Cargo.encode(n.cargo))

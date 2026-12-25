@@ -88,6 +88,7 @@ local skipBtn: TextButton? = nil
 local token = 0
 local onDone: (() -> ())? = nil
 local introRunning = false
+local introTaps = 0 -- a tap on the card moves the intro on to its next line (QA Q9)
 local queue: { string } = {}
 
 local function finish()
@@ -267,7 +268,10 @@ function Guide.intro(d: any)
 				return
 			end
 			show(tostring(line), true, nil, nil)
-			task.wait(4)
+			local t0, mark = os.clock(), introTaps
+			while introRunning and introTaps == mark and os.clock() - t0 < 4 do
+				task.wait(0.1)
+			end
 		end
 		if introRunning then
 			local F2 = feedback()
@@ -330,7 +334,8 @@ function Guide.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	tap.Parent = c
 	tap.Activated:Connect(function()
 		if introRunning then
-			return -- the intro lines move on by themselves; SKIP ends them
+			introTaps += 1 -- the next line (the lines also move on by themselves; SKIP ends the intro)
+			return
 		end
 		hide()
 	end)
@@ -341,7 +346,7 @@ function Guide.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	skip.Size = UDim2.new(0.34, -6, 0, UI.MinTouch)
 	skip.BackgroundColor3 = C.White
 	skip.Font = UI.FontBody
-	skip.Text = Content.Intro.Skip
+	skip.Text = if device() == "Keyboard" then Content.Intro.SkipKeyboard or Content.Intro.Skip else Content.Intro.Skip
 	skip.TextScaled = true
 	skip.TextColor3 = C.Ink
 	skip.ZIndex = 18
