@@ -28,6 +28,7 @@
 	MailRules.text(letter): (text, say, react)     the filled letter body, the recipient's line and Theme.Reactions key
 	MailRules.fill(template, params): string       {key} substitution
 	MailRules.transition(letter, event): (state?, { string })   the gdd 7.3 table as data (nil state = an exit)
+	MailRules.stolenSay(letter): string            the recipient's sniff for a STOLEN letter (Content.StolenBy)
 	MailRules.Rows                                 the table itself (tests walk every M1 row)
 ]]
 local Config = require(script.Parent.Config)
@@ -60,6 +61,9 @@ export type Letter = {
 	bi: number?,
 	ri: number?,
 	other: string?,
+	stolen: boolean?, -- caught by another bird once (stays stolen: postage only for every later carrier)
+	held: boolean?, -- the owner's saved Second Copy flag is up while it's out of the tube
+	prevSecond: boolean?,
 }
 
 local function vec(v: any): Vector3?
@@ -437,7 +441,7 @@ end
 
 ---------------------------------------------------------------- the letter state machine (gdd 7.3)
 -- Each row: from state, event, which letters (story = arc/intro/second, oneoff = one-offs, any), to state (nil =
--- an exit: DELIVERED / LOST / gone) and the effects the server applies. [4B] rows are data only in M1 (decision 19).
+-- an exit: DELIVERED / LOST / gone) and the effects the server applies. Every row is live (letter stealing: decision 44).
 export type Row = { from: string, event: string, who: string, to: string?, effects: { string }, m1: boolean }
 
 MailRules.Rows = {
@@ -449,16 +453,29 @@ MailRules.Rows = {
 	{ from = "IN_TUBE", event = "return", who = "story", to = "OFFERED", effects = { "sender", "lock" }, m1 = true },
 	{ from = "IN_TUBE", event = "logout", who = "oneoff", to = nil, effects = { "drop" }, m1 = true },
 	{ from = "IN_TUBE", event = "logout", who = "story", to = "OFFERED", effects = { "sender" }, m1 = true },
-	-- [4B] letter stealing (decision 19): the snatch knocks a letter loose; hawks never take letters
-	{ from = "IN_TUBE", event = "snatch", who = "any", to = "FALLING", effects = { "loose" }, m1 = false },
-	{ from = "FALLING", event = "catchOwner", who = "any", to = "IN_TUBE", effects = { "tube" }, m1 = false },
-	{ from = "FALLING", event = "catchOther", who = "any", to = "STOLEN", effects = { "tube" }, m1 = false },
-	{ from = "FALLING", event = "land", who = "oneoff", to = nil, effects = { "drop" }, m1 = false },
-	{ from = "FALLING", event = "land", who = "story", to = nil, effects = { "secondCopy" }, m1 = false },
-	{ from = "STOLEN", event = "deliver", who = "any", to = nil, effects = { "payPostageOnly", "read", "sniff" }, m1 = false },
-	{ from = "STOLEN", event = "logout", who = "oneoff", to = nil, effects = { "drop" }, m1 = false },
-	{ from = "STOLEN", event = "logout", who = "story", to = nil, effects = { "secondCopy" }, m1 = false },
+	-- letter stealing (decisions 19, 34, 44): the Snatch knocks a letter loose; hawks never take letters
+	{ from = "IN_TUBE", event = "snatch", who = "any", to = "FALLING", effects = { "loose" }, m1 = true },
+	{ from = "STOLEN", event = "snatch", who = "any", to = "FALLING", effects = { "loose" }, m1 = true },
+	{ from = "FALLING", event = "catchOwner", who = "any", to = "IN_TUBE", effects = { "tube" }, m1 = true },
+	{ from = "FALLING", event = "catchOther", who = "any", to = "STOLEN", effects = { "tube", "secondCopy" }, m1 = true },
+	{ from = "FALLING", event = "land", who = "oneoff", to = nil, effects = { "drop" }, m1 = true },
+	{ from = "FALLING", event = "land", who = "story", to = nil, effects = { "secondCopy" }, m1 = true },
+	{ from = "STOLEN", event = "deliver", who = "any", to = nil, effects = { "payPostageOnly", "read", "sniff" }, m1 = true },
+	{ from = "STOLEN", event = "return", who = "any", to = nil, effects = { "drop" }, m1 = true },
+	-- the victim's Second Copy was already set when it was stolen: a thief who leaves just drops it
+	{ from = "STOLEN", event = "logout", who = "any", to = nil, effects = { "drop" }, m1 = true },
 } :: { Row }
+
+-- the recipient's sniff when a STOLEN letter arrives (Content.StolenBy by personality, else Content.Stolen)
+function MailRules.stolenSay(letter: any): string
+	local per = (Content.Recipients[letter.to] or {}).Personality
+	local line = per and (Content.StolenBy or {})[per]
+	if type(line) == "string" then
+		return line
+	end
+	local list = Content.Stolen or {}
+	return list[((letter.uid or 1) - 1) % math.max(1, #list) + 1] or ""
+end
 
 function MailRules.transition(letter: any, event: string): (string?, { string })
 	local story = MailRules.isStory(letter)

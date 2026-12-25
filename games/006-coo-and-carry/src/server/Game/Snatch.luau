@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Game/Snatch: the Snatch (contract §5.7; gdd §10; decisions 4, 18, 19; advice 2 and 3). M1 = crates only, high
+	Game/Snatch: the Snatch (contract §5.7; gdd §10; decisions 4, 18, 19; advice 2 and 3). Crates, or a letter from a crate-less bird (decision 44), high
 	sky only, outside Safe Roofs. Pure eligibility: Rules.canSnatch.
 
 	Button (advice 3): the server pushes only the NON-geometric eligibility, every 0.25 s and on change:
@@ -15,7 +15,8 @@
 	counts even on cooldown (Birds.counterOpen): a is Dizzy, a's top crate pops (b has the head start), "countered".
 	Postbirds counter when their seeded reaction (Npc.React) falls inside the window. Otherwise resolved at the
 	window end (and not before Lunge): min distance a-b over the lunge <= HitRange + min(relSpeed x SlackPerSpeed,
-	SlackCap) = "hit" (b's top crate pops away from a, a has the head start; b Ruffled; pair lock a -> b, or the
+	SlackCap) = "hit" (b's top crate pops away from a, a has the head start; a crate-less b with a letter loses one
+	letter instead (Mail.knock, decision 44; snatchEnd letter = true); b Ruffled; pair lock a -> b, or the
 	per-player NPC lock; stats snatches), else "miss" (a's next dash cooldown x MissCooldownMult), "late" when someone
 	else got b first. "snatchEnd" { a, b, result } to a and b. Guard-flagged snatchers can't hit.
 
@@ -133,6 +134,9 @@ function Snatch.request(h: any, targetKey: string): (boolean, string?)
 	Who.cancelHoming(b)
 	Ctx.emitAll("lunge", { a = aKey, b = targetKey, t0 = now })
 	Who.emit(b, "glint", { from = aKey, t0 = now })
+	if not b.npc and Ctx.S.Intro then
+		pcall(Ctx.S.Intro.hint, b, "Glint")
+	end
 	return true, nil
 end
 
@@ -203,6 +207,7 @@ local function resolve(l: Lunge, now: number)
 	end
 	Who.set(a, "LungeTarget", "")
 	local result
+	local letter = false
 	if not b then
 		result = "miss"
 	elseif (tonumber(b.attrs.RuffledUntil) or 0) > now then
@@ -210,9 +215,15 @@ local function resolve(l: Lunge, now: number)
 	else
 		local d, rel = minDist(a, b, l.t0, now)
 		local reach = S.HitRange + math.min(rel * S.SlackPerSpeed, S.SlackCap)
-		if d <= reach and not (not a.npc and Guard.suspect(a, now)) and Who.load(b) > 0 then
+		local crates = Who.load(b) > 0
+		if d <= reach and not (not a.npc and Guard.suspect(a, now)) and (crates or Who.letters(b) > 0) then
 			result = "hit"
-			Who.popTop(b, 1, "snatch", { from = Who.pos(a), head = l.a })
+			if crates then
+				Who.popTop(b, 1, "snatch", { from = Who.pos(a), head = l.a })
+			elseif Ctx.S.Mail then
+				-- decision 44: no crates -> one letter flutters out (the victim has the head start)
+				letter = Ctx.S.Mail.knock(b, { from = Who.pos(a), by = l.a })
+			end
 			Who.set(b, "RuffledUntil", now + S.Ruffled)
 			pair[l.a .. ">" .. l.b] = now + S.PairCooldown
 			Who.stat(a, "snatches", 1)
@@ -221,7 +232,7 @@ local function resolve(l: Lunge, now: number)
 			Birds.penalise(a, S.MissCooldownMult)
 		end
 	end
-	local ev = { a = l.a, b = l.b, result = result }
+	local ev = { a = l.a, b = l.b, result = result, letter = if letter then true else nil }
 	Who.emit(a, "snatchEnd", ev)
 	if b then
 		Who.emit(b, "snatchEnd", ev)

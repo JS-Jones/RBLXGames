@@ -315,6 +315,10 @@ Config.Intro = {
 	LeaveRadius = 12, -- eng: the intro letter's par clock starts when the bird leaves the basket
 	Length = 150, -- eng: the intro's hint script stops after this (the scripted dive has happened by then)
 	WatchHz = 2, -- eng: how often the just-in-time hint triggers are checked
+	HintQuiet = 1, -- eng: no hint in the last second before a hawk hits (held back, sent after)
+	StaminaClimb = 10, -- eng: the Stamina hint: climbing faster than this (studs/s) ...
+	StaminaFor = 1.5, -- eng: ... for this long
+	RibbonNear = 150, -- eng: the Ribbon hint: within this of a wind ribbon, at ribbon height (-60)
 }
 
 ---------------------------------------------------------------- engineering

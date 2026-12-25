@@ -449,3 +449,270 @@ test("private extras for the UI: exact cargo on change and in GameSync, a reason
 	local f = last(h, "buyFail")
 	expect(f and f.reason == "perch", "buyFail reason: " .. tostring(f and f.reason))
 end)
+
+-- letter stealing (decisions 34, 44; gdd 7.3; advice 12) -------------------------------------------------------
+local Rules = require(RS.Shared.Rules) :: any
+local MarketRules = require(RS.Shared.Market) :: any
+local S = Config.Snatch
+local OPEN = Vector3.new(-300, 250, 400)
+local FWD = Vector3.new(0, 0, -1)
+
+local function bird(name: string, pos: Vector3, cargo: { any }?): any
+	local h = T.add(name, { satchel = 3, fledged = true, cargo = cargo or {} })
+	T.place(h, pos, Vector3.zero, FWD)
+	return h
+end
+
+local function letterItem(): any
+	for _, it in T.loose() do
+		if it.kind == "letter" then
+			return it
+		end
+	end
+	return nil
+end
+
+local function knock(a: any, b: any): any
+	T.run(0.6)
+	local _, r = T.snatch(a, T.key(b))
+	expect(r == "ok", "snatch accepted: " .. tostring(r))
+	local t1 = T.now() + S.CounterWindow + 0.05
+	while T.now() < t1 do
+		T.move(a, T.pos(b) + Vector3.new(0, 0, 1))
+		T.run(0.02, 0.02)
+	end
+	T.place(a, T.pos(a) + Vector3.new(0, 0, 40), Vector3.zero)
+	local it = letterItem()
+	expect(it ~= nil, "a letter fell")
+	return it
+end
+
+local function catchIt(h: any, it: any, maxT: number): boolean
+	T.place(h, Rules.loosePos(it, T.now()) + Vector3.new(0, 0, 3), Vector3.zero)
+	local t1 = T.now() + maxT
+	while T.now() < t1 do
+		if not table.find(T.loose(), it) then
+			return true
+		end
+		T.move(h, Rules.loosePos(it, T.now()))
+		T.run(1 / 30, 1 / 30)
+	end
+	return not table.find(T.loose(), it)
+end
+
+local function storyFor(b: any): any
+	Kit.Store.update(b, function(d: any)
+		d.game.arcs.Whistle = { step = 2, done = false, second = false }
+	end)
+	-- taken at its sender's board, like the Second Copy will be (same distance, same face postage)
+	local origin = MR.boardPos(MR.arcBoard("Whistle", 2)) :: Vector3
+	return T.give(b, MR.arcSpec("Whistle", 2, origin, { rank = MR.rank(3), wings = 1 }))
+end
+
+local function tubeIndex(h: any, pred: (any) -> boolean): number?
+	for i, l in T.tube(h) do
+		if l and pred(l) then
+			return i
+		end
+	end
+	return nil
+end
+
+local function takeSecond(b: any): any
+	local board = MR.arcBoard("Whistle", 2)
+	expect(T.perch(b, board), "perched at " .. board)
+	local offers = T.offers(b, board)
+	for i, o in offers do
+		if o and o.kind == "second" then
+			local ok = T.take(b, i)
+			expect(ok, "took the Second Copy")
+			local ti = tubeIndex(b, function(l)
+				return l.kind == "second"
+			end)
+			return T.deliver(b, ti :: number)
+		end
+	end
+	return nil
+end
+
+test("stolen story letter: Second Copy on the sender's board after 30 s; nothing pays twice", function()
+	T.boot(440)
+	local a = bird("Thief", OPEN, { { g = "Fish", n = 9 } })
+	local b = bird("Victim", OPEN + FWD * 20)
+	local l = storyFor(b)
+	local it = knock(a, b)
+	expect(T.arcs(b).Whistle.second == true, "the saved Second Copy flag is up at once (leave / crash safe)")
+	T.run(Config.Loose.HeadStart + 0.05)
+	expect(catchIt(a, it, 3), "the thief catches it")
+	local sc = T.events(b, "secondCopy")
+	expect(#sc == 1 and sc[1][2].board == MR.arcBoard("Whistle", 2), "secondCopy event with the board")
+	local board = MR.arcBoard("Whistle", 2)
+	local function hasSecond(): boolean
+		for _, o in T.offers(b, board) do
+			if o and o.kind == "second" then
+				return true
+			end
+		end
+		return false
+	end
+	local function hasArc(): boolean
+		for _, o in T.offers(b, board) do
+			if o and o.arc == "Whistle" then
+				return true
+			end
+		end
+		return false
+	end
+	expect(not hasArc(), "nothing on the board for 30 s")
+	T.run(L.SecondCopyDelay - 1)
+	expect(not hasArc(), "still waiting at 29 s")
+	T.run(1.5)
+	expect(hasSecond(), "SECOND COPY on the sender's board")
+	-- the thief: postage only, no story progress
+	local ca, cb = T.state(a).coins, T.state(b).coins
+	local d = T.deliver(a, tubeIndex(a, function(x)
+		return x.uid == l.uid
+	end) :: number)
+	expect(d.stolen and line(d, "Postage") == l.postage and line(d, "Tip") == nil and line(d, "Full") == nil, "postage only")
+	expect(T.arcs(a).Whistle == nil or T.arcs(a).Whistle.step ~= 3, "no progress for the thief")
+	expect(T.arcs(b).Whistle.step == 2, "no progress for the victim from the thief's delivery")
+	-- the victim's Second Copy: tip + progress, no postage
+	local d2 = takeSecond(b)
+	expect(d2 and line(d2, "Postage") == nil and (line(d2, "Tip") or 0) > 0, "Second Copy: no postage")
+	expect(T.arcs(b).Whistle.step == 3 and T.arcs(b).Whistle.second == false, "progress once")
+	-- friends can't farm it: thief + victim together never beat one honest delivery (postage + tip)
+	local honest = l.postage + math.round(l.postage * L.TipShare * L.ArcTipMult)
+	local got = (T.state(a).coins - ca) + (T.state(b).coins - cb)
+	expect(got <= honest, "pair total " .. got .. " <= honest " .. honest)
+	expect(not hasSecond(), "no second Second Copy")
+end)
+
+test("a one-off stolen: the pair earns less than one honest delivery; a lost one-off is just gone", function()
+	T.boot(441)
+	local a = bird("Thief", OPEN, { { g = "Fish", n = 9 } })
+	local b = bird("Victim", OPEN + FWD * 20)
+	local spec = MR.pickOne("Crumbsby", OPEN, Random.new(3), { rank = 1, wings = 1, cap = 10 })
+	spec.parcel = nil
+	local l = T.give(b, spec)
+	local it = knock(a, b)
+	T.run(Config.Loose.HeadStart + 0.05)
+	expect(catchIt(a, it, 3), "stolen")
+	local c0 = T.state(a).coins + T.state(b).coins
+	local d = T.deliver(a, 1)
+	expect(d and d.coins == l.postage, "postage only")
+	expect(T.state(a).coins + T.state(b).coins - c0 < l.postage + MR.tip(l, l.takenAt), "less than honest")
+	expect(#T.events(b, "secondCopy") == 0, "no Second Copy for a one-off")
+	-- lost: lands with nobody catching it
+	T.run(S.PairCooldown + 1)
+	local l2 = T.give(b, spec)
+	T.place(a, OPEN, Vector3.zero, FWD)
+	T.place(b, OPEN + FWD * 20, Vector3.zero, FWD)
+	T.run(S.Ruffled + 1)
+	local it2 = knock(a, b)
+	T.run(Config.Loose.LetterWindow + 0.5)
+	expect(not table.find(T.loose(), it2), "gone after 8 s")
+	expect(#T.events(b, "letterLost") >= 1 and #T.events(b, "secondCopy") == 0, "lost, no Second Copy")
+	expect(tubeIndex(b, function(x)
+		return x.uid == l2.uid
+	end) == nil, "not back")
+end)
+
+test("a lost story letter comes back as a Second Copy; leaving while it falls keeps it for the next visit", function()
+	T.boot(442)
+	local a = bird("Thief", OPEN, { { g = "Fish", n = 9 } })
+	local b = bird("Victim", OPEN + FWD * 20)
+	storyFor(b)
+	local it = knock(a, b)
+	-- the victim leaves while its story letter falls
+	local id = b.id
+	T.remove(b)
+	expect(table.find(T.loose(), it) ~= nil, "still falling")
+	T.run(Config.Loose.LetterWindow + 0.5)
+	local b2 = T.rejoin(id, "Victim")
+	expect(T.arcs(b2).Whistle.second == true, "the Second Copy flag was saved")
+	local d = takeSecond(b2)
+	expect(d and d.second and line(d, "Postage") == nil, "the Second Copy waited for the next visit, no postage")
+	expect(T.arcs(b2).Whistle.step == 3, "progress")
+	-- a story letter that just lands (owner present): Second Copy after the delay
+	T.run(S.PairCooldown + 1)
+	storyFor(b2)
+	T.place(a, OPEN, Vector3.zero, FWD)
+	T.place(b2, OPEN + FWD * 20, Vector3.zero, FWD)
+	T.seedCargo(a, { { g = "Fish", n = 9 } })
+	Kit.Store.update(b2, function(dd: any)
+		dd.game.arcs.Whistle = { step = 2, done = false, second = false }
+	end)
+	local it3 = knock(a, b2)
+	T.run(Config.Loose.LetterWindow + 0.5)
+	expect(not table.find(T.loose(), it3), "landed")
+	local lost = T.events(b2, "letterLost")
+	expect(#lost >= 1 and lost[#lost][2].second == true, "letterLost says a Second Copy comes")
+	expect(#T.events(b2, "secondCopy") >= 1, "secondCopy scheduled")
+end)
+
+test("first-time hints: Dash, Glint, OnTheWay, Ribbon, Stamina; none in the last second before a hawk hits", function()
+	local Intro = require(SSS.Server.Game.Intro) :: any
+	local function hinted(h: any, id: string): boolean
+		for _, e in T.events(h, "hint") do
+			if e[2] and e[2].id == id then
+				return true
+			end
+		end
+		return false
+	end
+	T.boot(443)
+	-- Dash at the first dive telegraph
+	local h = bird("Hawked", OPEN, { { g = "Fish", n = 9 } })
+	T.run(0.1)
+	local at = T.forceDive(T.key(h))
+	expect(at ~= nil and hinted(h, "Dash"), "Dash with the first hawk warning")
+	-- held back in the last second before the hit, sent after it
+	while T.now() < at - 0.5 do
+		T.run(0.05, 0.05)
+	end
+	expect(not Intro.hint(h, "Upgrade") and not hinted(h, "Upgrade"), "held under threat")
+	T.run(2)
+	expect(hinted(h, "Upgrade"), "sent after the hit")
+	-- Glint at the first lunge on you
+	local a = bird("Snatcher", OPEN + Vector3.new(80, 0, 0), { { g = "Fish", n = 9 } })
+	local b = bird("Target", OPEN + Vector3.new(80, 0, 0) + FWD * 20, { { g = "Fish", n = 9 } })
+	T.run(0.6)
+	local _, r = T.snatch(a, T.key(b))
+	expect(r == "ok" and hinted(b, "Glint"), "Glint: " .. tostring(r))
+	-- OnTheWay: perched at a stall whose good a tube letter's town wants
+	local w = T.add("Trader", { satchel = 3 })
+	local done = false
+	for _, town in Config.World.TownOrder do
+		local made = MarketRules.makes(town)
+		if made and not done then
+			for _, rid in MR.recipients() do
+				local pl = MR.place(rid)
+				if pl and pl ~= town and Config.World.Towns[pl] and MarketRules.wanted(pl, made) then
+					T.give(w, { kind = "oneoff", from = MR.inPlace(town)[1], to = rid, town = pl, dist = 700, postage = 20, par = 60, bi = 1, ri = 1 })
+					expect(T.perch(w, town .. ".Stall"), "stall pad")
+					T.run(1)
+					done = true
+					break
+				end
+			end
+		end
+	end
+	expect(done and hinted(w, "OnTheWay"), "OnTheWay")
+	-- Ribbon near a wind ribbon at ribbon height
+	local rb = T.add("Rider", { satchel = 3 })
+	local lane = Sky.ribbons()[1]
+	local mid = lane.a + lane.dir * (lane.len / 2)
+	T.place(rb, Vector3.new(mid.X, (lane.y0 + lane.y1) / 2, mid.Z) + lane.right * 60, Vector3.zero)
+	T.run(1)
+	expect(hinted(rb, "Ribbon"), "Ribbon")
+	-- Stamina on a sustained climb
+	local cl = T.add("Climber", { satchel = 3 })
+	local p = OPEN + Vector3.new(-200, -150, 0)
+	T.place(cl, p, Vector3.zero)
+	for _ = 1, 75 do
+		p += Vector3.new(0, 12 / 30, 0)
+		T.move(cl, p, Vector3.new(0, 12, 0))
+		T.run(1 / 30, 1 / 30)
+	end
+	expect(hinted(cl, "Stamina"), "Stamina")
+end)

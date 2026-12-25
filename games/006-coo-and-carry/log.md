@@ -56,3 +56,4 @@
 - 2026-12-25 10:07Z first-ten-minutes audit: 10 problems fixed (v119); missing server hints routed to the engineer
 - 2026-12-25 10:16Z letter stealing UI (v121); advisor core-game gate started
 - 2026-12-25 10:24Z advisor core gate: fix first; decisions 46-52
+- 2026-12-25 10:24Z letter stealing server + hints: 170/170 on v122

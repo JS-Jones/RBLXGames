@@ -83,7 +83,10 @@ test("pure: Rules.canSnatch covers every rule", function()
 	expect(why(with(base, "zone", "safe"), tgt, ctx) == "zone", "safe roof")
 	expect(why(base, with(tgt, "zone", "low"), ctx) == "target", "low target")
 	expect(why(with(base, "load", 2), tgt, ctx) == "carry", "snatcher carries 3+")
-	expect(why(base, with(tgt, "load", 2), ctx) == "empty", "target carries 3+ (letters don't count)")
+	expect(why(base, with(tgt, "load", 2), ctx) == "empty", "target carries 3+ or a letter")
+	expect(why(base, with(with(tgt, "load", 0), "letters", 1), ctx) == nil, "a crate-less bird with a letter (decision 44)")
+	expect(why(base, with(with(with(tgt, "load", 0), "letters", 1), "fledgling", true), ctx) == "fledgling", "a Fledgling's letters are safe")
+	expect(why(base, with(with(with(tgt, "load", 0), "letters", 1), "npc", true), ctx) == "empty", "Postbirds carry no letters")
 	expect(why(base, with(tgt, "ruffledUntil", 20), ctx) == "ruffled", "ruffled")
 	expect(why(with(base, "dizzyUntil", 20), tgt, ctx) == "dizzy", "dizzy")
 	expect(why(base, tgt, with(ctx, "pairUntil", 20)) == "pair", "pair lock")
@@ -112,10 +115,14 @@ test("refusals by the real remote, each answered with snatchEnd refused", functi
 	-- cooldown: the lunge spends the dash
 	T.dash(a, FWD)
 	refused(a, T.key(b), "cooldown", "dash on cooldown")
-	-- letters only: crates are the only thing to snatch in M1
+	-- nothing to take: no crates and no letter
 	local a2, l = pairAB(702, nil, { cargo = {} })
-	T.give(l, MR.arcSpec("Whistle", 2, OPEN, { rank = 1, wings = 1 }))
-	refused(a2, T.key(l), "empty", "letters-only bird")
+	refused(a2, T.key(l), "empty", "an empty bird")
+	-- a Fledgling's letters can't be touched
+	local fl = bird("FledgeMail", OPEN + FWD * 15 + Vector3.new(-5, 0, 0), { fledged = false, cargo = {} })
+	T.give(fl, MR.arcSpec("Whistle", 2, OPEN, { rank = 1, wings = 1 }))
+	T.run(0.1)
+	refused(a2, T.key(fl), "fledgling", "a Fledgling with a letter")
 	local a3, b3 = pairAB(703, { cargo = { { g = "Fish", n = 2 } } })
 	refused(a3, T.key(b3), "carry", "snatcher must carry 3")
 	local a4, b4 = pairAB(704, nil, nil, Vector3.new(-300, 100, 380))
@@ -292,4 +299,170 @@ test("Postbirds: snatchable in the high sky, seeded counter, NPC lock per player
 		end
 	end
 	expect(hits >= 1, "at least one hit on a Postbird")
+end)
+
+
+-- letter stealing (decisions 34, 44; gdd 7.3, 10) -------------------------------------------------------------
+local LC = Config.Loose
+
+local function oneoff(): any
+	local spec = MR.pickOne("Crumbsby", OPEN, Random.new(7), { rank = 1, wings = 1, cap = 10 })
+	spec.parcel = nil
+	return spec
+end
+
+local function l0to(): string
+	return MR.inPlace("Millwhistle")[1]
+end
+
+local function letterItem(): any
+	for _, it in T.loose() do
+		if it.kind == "letter" then
+			return it
+		end
+	end
+	return nil
+end
+
+-- flies h onto the falling item (placed beside it first so the Guard sees no jump); true when someone caught it
+local function catchIt(h: any, it: any, maxT: number): boolean
+	T.place(h, Rules.loosePos(it, T.now()) + Vector3.new(0, 0, 3), Vector3.zero)
+	local t1 = T.now() + maxT
+	while T.now() < t1 do
+		if not table.find(T.loose(), it) then
+			return true
+		end
+		T.move(h, Rules.loosePos(it, T.now()))
+		T.run(1 / 30, 1 / 30)
+	end
+	return not table.find(T.loose(), it)
+end
+
+-- A snatches crate-less B carrying one letter; returns the falling letter item
+local function knockLetter(seed: number, spec: any, bOpts: any?): (any, any, any)
+	local o = bOpts or {}
+	o.cargo = o.cargo or {}
+	local a, b = pairAB(seed, nil, o)
+	T.give(b, spec)
+	T.run(0.1)
+	local _, r = T.snatch(a, T.key(b))
+	expect(r == "ok", "snatch accepted on a letters-only bird: " .. tostring(r))
+	chase(a, b, T.now() + S.CounterWindow + 0.05)
+	local e = lastEnd(a)
+	expect(e and e.result == "hit" and e.letter == true, "hit took a letter: " .. tostring(e and e.result))
+	T.place(a, T.pos(a) + Vector3.new(0, 0, 40), Vector3.zero) -- out of the way
+	return a, b, letterItem()
+end
+
+test("letters: a crate-less bird loses one letter; it flutters slowly, the victim has the head start", function()
+	local a, b, it = knockLetter(720, oneoff())
+	expect(it ~= nil and it.head == T.key(b) and it.victim == T.key(b), "a letter item, B's head start")
+	expect(not string.find(b.attrs.Tubes or "", "1"), "B's tube is empty: " .. tostring(b.attrs.Tubes))
+	expect(it.expireAt - it.t0 == LC.LetterWindow, "catchable 8 s")
+	local p1, p2 = Rules.loosePos(it, it.t0 + 3), Rules.loosePos(it, it.t0 + 4)
+	expect(math.abs((p1.Y - p2.Y) - LC.LetterFall) < 1, "flutters at about 6 studs/s: " .. (p1.Y - p2.Y))
+	local ev = T.events(b, "letterKnocked")
+	expect(#ev == 1, "letterKnocked to the victim")
+	-- the thief can't catch it during the head start; the owner can, and gets it back
+	expect(catchIt(b, it, 0.6), "the owner catches it back")
+	local tube = T.tube(b)
+	local l = tube[1] or tube[2]
+	expect(l and l.state == "IN_TUBE" and not l.stolen, "back in B's tube, not stolen")
+	expect(#T.events(b, "letterBack") == 1, "letterBack")
+	expect(#T.events(a, "letterGot") == 0, "A got nothing")
+end)
+
+test("letters: the thief catches it after the head start -> STOLEN, postage only, the recipient sniffs", function()
+	local a, b, it = knockLetter(721, oneoff())
+	T.run(LC.HeadStart + 0.05)
+	expect(catchIt(a, it, 3), "A catches it")
+	local l = T.tube(a)[1]
+	expect(l and l.state == "STOLEN" and l.owner == b.id, "STOLEN in A's tube")
+	local st = T.events(b, "letterStolen")
+	expect(#st == 1 and st[1][2].by == T.key(a), "B told who took it")
+	local coins = T.state(a).coins
+	local d = T.deliver(a, 1)
+	expect(d and d.stolen == true and d.react == "Sniff", "a stolen delivery")
+	local Content = require(RS.Shared.Content) :: any
+	local per = Content.Recipients[l.to].Personality
+	expect(d.stolenSay == Content.StolenBy[per] and d.say == d.stolenSay, "the StolenBy line: " .. tostring(d.stolenSay))
+	expect(#d.lines == 1 and d.lines[1].key == "Postage" and d.coins == l.postage, "postage only: " .. d.coins)
+	expect(T.state(a).coins - coins == l.postage, "paid once")
+	expect(T.deliver(a, 1) == nil, "nothing left to deliver")
+	expect(T.state(a).stats.lettersDelivered == 0, "no delivery stat")
+end)
+
+test("letters: a full tube can't catch; a thief who leaves drops it; Postbirds never catch letters", function()
+	local a, b, it = knockLetter(722, oneoff(), nil)
+	T.give(a, oneoff())
+	T.give(a, oneoff())
+	T.run(LC.HeadStart + 0.05)
+	expect(not catchIt(a, it, 1), "A's tube is full: no catch")
+	expect(#T.events(a, "full") >= 1, "FULL told once")
+	-- a Postbird flying through a falling letter doesn't take it
+	T.enable("npcs", true)
+	local tries = 0
+	while #T.npcs() == 0 and tries < 600 do
+		T.run(0.1)
+		tries += 1
+	end
+	local n = T.npcs()[1]
+	expect(n ~= nil, "a Postbird spawned")
+	local fake = { uid = 9999, kind = "oneoff", state = "FALLING", owner = b.id, to = l0to(), town = "Millwhistle", postage = 10 }
+	local np = T.pos(n)
+	local li = T.spawnLoose({ kind = "letter", letter = fake, g = "", n = 0, p0 = np + Vector3.new(0, 0, 4), v0 = Vector3.zero, headFor = 0 })
+	expect(not catchIt(n, li, 1), "the Postbird never catches a letter")
+	expect(fake.state == "FALLING", "still falling")
+	T.enable("npcs", false)
+	-- a thief who leaves drops a stolen letter for good
+	local a2, b2, it2 = knockLetter(723, oneoff())
+	T.run(LC.HeadStart + 0.05)
+	expect(catchIt(a2, it2, 3), "A2 steals it")
+	local loose0 = #T.loose()
+	T.remove(a2)
+	T.run(1)
+	expect(#T.loose() <= loose0 and letterItem() == nil, "leaving drops nothing loose")
+	expect(#T.events(b2, "secondCopy") == 0, "a one-off has no Second Copy")
+end)
+
+test("letters: hawks never take letters", function()
+	T.boot(724)
+	local b = bird("Mailbird", OPEN, { cargo = {} })
+	T.give(b, oneoff())
+	T.run(0.1)
+	local at = T.forceDive(T.key(b), { hit = true })
+	if at then
+		runTo(at + 1)
+	end
+	local tube = T.tube(b)
+	expect(tube[1] or tube[2], "the letter stays in the tube")
+	expect(letterItem() == nil, "no letter knocked loose")
+end)
+
+test("letters: a stolen letter knocked out again stays stolen, even for its owner", function()
+	local a, b, it = knockLetter(725, oneoff())
+	T.run(LC.HeadStart + 0.05)
+	expect(catchIt(a, it, 3), "A steals it")
+	-- B snatches it back off A (revenge allowed) and catches it: still STOLEN, postage only
+	T.run(S.Ruffled + 1)
+	T.seedCargo(b, { { g = "Fish", n = 9 } })
+	T.seedCargo(a, {})
+	T.place(b, OPEN, Vector3.zero, FWD)
+	T.place(a, OPEN + FWD * 20, Vector3.zero, FWD)
+	T.run(0.6)
+	local _, r = T.snatch(b, T.key(a))
+	expect(r == "ok", "revenge: " .. tostring(r))
+	chase(b, a, T.now() + S.CounterWindow + 0.05)
+	local it2 = letterItem()
+	expect(it2 ~= nil, "knocked out of A")
+	T.place(b, T.pos(b) + Vector3.new(0, 0, 40), Vector3.zero)
+	T.run(LC.HeadStart + 0.05)
+	expect(catchIt(b, it2, 3), "B catches its own letter")
+	local mine
+	for _, l in T.tube(b) do
+		if l then
+			mine = l
+		end
+	end
+	expect(mine and mine.state == "STOLEN", "a stolen letter stays stolen")
 end)

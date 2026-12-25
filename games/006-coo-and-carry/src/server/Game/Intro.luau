@@ -8,7 +8,12 @@
 	Intro.RingRadius) send "introRing" { i, of }. At Intro.HawkAt the scripted dive runs (Ctx.S.Hawks.introDive, G4).
 	Delivering the intro letter (or IntroDone) saves introDone = true.
 	Hints: server-decided first-time events, GameEvent "hint" { id } (Content.Hints keys), at most once per session
-	and never again once the client acks HintSeen(id) (saved in data.game.hintsSeen).
+	and never again once the client acks HintSeen(id) (saved in data.game.hintsSeen). Never in the last
+	Intro.HintQuiet s before a hawk hits this bird (Hawks.impactIn): held back and sent on the next watch after.
+	Triggers: Flap, Rings, Deliver, Hawks (the intro); Dash (the first dive telegraph, Hawks); Glint (the first
+	lunge at you, Snatch); Snatch / SnatchEye (Snatch); Parcel (taking a parcel, Mail); watched at WatchHz: HighSky,
+	Buy, Chute, Upgrade, Tube2/3, Fledged, Flash, BigOrder, OnTheWay (perched at a stall whose good a letter's town
+	in your tube wants), Ribbon (near a wind ribbon at ribbon height), Stamina (a sustained climb).
 
 	Intro.Start()  Intro.reset()  Intro.forget(h)  Intro.step(now, dt)
 	Intro.pending(h): boolean            the saved introDone is false
@@ -36,6 +41,7 @@ local Guard = require(script.Parent.Guard)
 local Birds = require(script.Parent.Birds)
 local Pay = require(script.Parent.Pay)
 local Mail = require(script.Parent.Mail)
+local Market = require(ReplicatedStorage.Shared.Market)
 
 local I = Config.Intro
 
@@ -47,6 +53,7 @@ local recs: { [number]: Rec } = {}
 local begun: { [number]: boolean } = {}
 local sent: { [number]: { [string]: boolean } } = {}
 local watch: { [number]: { [string]: any } } = {}
+local held: { [number]: { [string]: boolean } } = {} -- hints held back under a hawk threat
 local watchAcc = 0
 
 local function gameData(h: any): any
@@ -103,6 +110,16 @@ function Intro.hint(h: any, id: string): boolean
 	end
 	if (s :: any)[id] then
 		return false
+	end
+	local hawks = Ctx.S.Hawks
+	if hawks and type(hawks.impactIn) == "function" then
+		local t = hawks.impactIn("p" .. tostring(h.id), Ctx.now())
+		if t <= I.HintQuiet and t > -1 then
+			local q = held[h.id] or {}
+			held[h.id] = q
+			q[id] = true
+			return false
+		end
 	end
 	(s :: any)[id] = true
 	Ctx.emit(h, "hint", { id = id })
@@ -275,8 +292,44 @@ local function watchHints(h: any)
 		watch[h.id] = w
 	end
 	local a = h.attrs
+	local q = held[h.id]
+	if q then
+		held[h.id] = nil
+		for id in q do
+			Intro.hint(h, id)
+		end
+	end
 	if a.Zone == "high" then
 		Intro.hint(h, "HighSky")
+	end
+	-- OnTheWay: perched at a stall whose good a letter in the tube is going to a buyer of
+	local stall = string.match(if type(a.PerchAt) == "string" then a.PerchAt else "", "^(%a+)%.Stall$")
+	local made = stall and Market.makes(stall)
+	if made then
+		for _, l in Mail.tube(h) do
+			if l and l.town ~= stall and Config.World.Towns[l.town] and Market.wanted(l.town, made) then
+				Intro.hint(h, "OnTheWay")
+				break
+			end
+		end
+	end
+	local pos = Actors.pos(h)
+	if pos then
+		if pos.Y >= Config.Sky.RibbonY[1] - 60 and pos.Y <= Config.Sky.RibbonY[2] + 60 then
+			for _, lane in Sky.ribbons() do
+				local rel = Vector3.new(pos.X - lane.a.X, 0, pos.Z - lane.a.Z)
+				local along = rel:Dot(lane.dir)
+				if along >= 0 and along <= lane.len and math.abs(rel:Dot(lane.right)) <= I.RibbonNear then
+					Intro.hint(h, "Ribbon")
+					break
+				end
+			end
+		end
+		local vy = Actors.vel(h).Y
+		w.climb = if vy >= I.StaminaClimb then (w.climb or 0) + 1 / I.WatchHz else 0
+		if w.climb >= I.StaminaFor then
+			Intro.hint(h, "Stamina")
+		end
 	end
 	local perch = if type(a.PerchAt) == "string" then a.PerchAt else ""
 	if string.match(perch, "%.Stall$") then
@@ -331,6 +384,7 @@ function Intro.forget(h: any)
 	begun[h.id] = nil
 	sent[h.id] = nil
 	watch[h.id] = nil
+	held[h.id] = nil
 end
 
 function Intro.reset()
@@ -338,6 +392,7 @@ function Intro.reset()
 	table.clear(begun)
 	table.clear(sent)
 	table.clear(watch)
+	table.clear(held)
 	watchAcc = 0
 end
 

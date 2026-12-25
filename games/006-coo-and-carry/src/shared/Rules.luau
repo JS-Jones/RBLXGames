@@ -10,7 +10,7 @@
 	Rules.loosePos(item, t): Vector3           a loose item's deterministic path (contract §5.5): the horizontal v0
 	                                           decays (Loose.PopDecay), v0.Y decays too, the fall is CrateFall/LetterFall
 	Rules.canSnatch(a, b, ctx): (ok, reason?)  contract §5.7; a, b = { key, fledgling, zone, load, ruffledUntil,
-	                                           dizzyUntil, npc } ; ctx = { now, pairUntil, npcUntil }
+	                                           dizzyUntil, npc, letters? } ; (b eligible with 3+ load OR a letter); ctx = { now, pairUntil, npcUntil }
 	                                           reasons: self fledgling zone target carry empty ruffled pair npc dizzy
 	Rules.packActors(list): buffer             Stream (contract §5.9): per entity u8 id, u8 kind*16+state,
 	Rules.unpackActors(buf): { Actor }         3 x f32 pos, i16 yaw (deg x 100), i16 vy (x 10)
@@ -136,7 +136,8 @@ function Rules.canSnatch(a: any, b: any, ctx: any): (boolean, string?)
 	if (a.load or 0) < S.MinCarry then
 		return false, "carry"
 	end
-	if (b.load or 0) < S.MinCarry then
+	-- the target carries 3+ weight of goods, or a letter (decision 44: a Snatch on a crate-less bird takes a letter)
+	if (b.load or 0) < S.MinCarry and (b.npc or (b.letters or 0) <= 0) then
 		return false, "empty"
 	end
 	if (b.ruffledUntil or 0) > now then

@@ -20,7 +20,21 @@
 	Mail.markDirty(h)                                 re-push the owner's mail state on the next step
 	Mail.sync(h): table                               the private snapshot (GameSync)
 	Mail.publicView(letter): table                    what the owner's client gets (text, say, react, deadline, tip)
-	Mail.onDelivered: { (h, letter, info) -> () }     late-bound listeners (Intro)
+	Mail.onDelivered: { (h, letter, info) -> () }     late-bound listeners (Intro; never for a STOLEN letter)
+	Letter stealing (decisions 34, 44; gdd 7.3; advice 12):
+	Mail.letters(h): number   Mail.canCatch(h): boolean (a free tube)
+	Mail.knock(h, opts?): boolean   the Snatch hit a crate-less bird: its last letter -> FALLING (Loose letter item).
+	    The victim's own story letter sets the saved arcs[id].second at once (so a leave or crash keeps the Second
+	    Copy) and hides the arc's offer while it falls.
+	Mail.caught(x, letter): boolean   Loose: the owner gets it back (IN_TUBE, the Second Copy flag restored; refused if
+	    that arc is already live in the tube), anyone else -> STOLEN in their tube (the owner's Second Copy shows on the
+	    sender's board after Letters.SecondCopyDelay s). A stolen letter stays stolen for every later catcher.
+	Mail.letterGone(letter, how)      Loose: landed / expired -> LOST (story: the Second Copy after the delay)
+	STOLEN delivery: postage only (MailRules.payPostage: a stolen Second Copy pays 0), no tip, parcel, Full Delivery,
+	Loft, story progress, reply or stat; the recipient sniffs (MailRules.stolenSay, react "Sniff").
+	GameEvents: delivered adds stolen = true, stolenSay; letterKnocked { uid, by } (victim); letterBack { uid } (owner);
+	letterStolen { uid, by (key), name } (owner); letterGot { uid, letter (publicView) } (thief); letterLost { uid,
+	second } (owner); secondCopy { arc, board, town, at } (owner). publicView adds stolen.
 	GameEvents (owner only): mail { tube, board, offers, arcs }, delivered { uid, to, town, text, say, react, coins,
 	lines, parcel?, reply?, finale? }; to others near the sill: reading { to, text, say, react }; to everyone:
 	finale { arc, town, by }.
@@ -55,6 +69,7 @@ type P = {
 	perch: string,
 	dirty: boolean,
 	refreshAcc: number,
+	away: { [string]: number }, -- arcId -> until: the story letter is falling (math.huge) or its Second Copy is due
 }
 
 local Mail = {}
@@ -72,7 +87,7 @@ end
 local function st(h: any): P
 	local p = players[h.id]
 	if not p then
-		p = { boards = {}, tube = {}, lock = {}, arcOffer = {}, lastT = nil, perch = "", dirty = true, refreshAcc = 0 }
+		p = { boards = {}, tube = {}, lock = {}, arcOffer = {}, lastT = nil, perch = "", dirty = true, refreshAcc = 0, away = {} }
 		players[h.id] = p
 	end
 	return p :: P
@@ -136,7 +151,7 @@ end
 
 local function liveArc(p: P, arcId: string): boolean
 	for _, l in p.tube do
-		if l and l.arc == arcId then
+		if l and l.arc == arcId and l.state ~= "STOLEN" then
 			return true
 		end
 	end
@@ -218,7 +233,7 @@ local function arcsDue(h: any, p: P, boardId: string): { Letter }
 		end
 		local s = arcs[a.Id]
 		if type(s) == "table" and not s.done and type(s.step) == "number" and s.step >= 1 and s.step <= #a.Letters then
-			if MailRules.arcBoard(a.Id, s.step) == boardId and not liveArc(p, a.Id) then
+			if MailRules.arcBoard(a.Id, s.step) == boardId and not liveArc(p, a.Id) and (p.away[a.Id] or 0) <= Ctx.now() then
 				local cached = p.arcOffer[a.Id]
 				local kind = if s.second then "second" else "arc"
 				local o = opts(h)
@@ -323,6 +338,7 @@ function Mail.publicView(l: any): { [string]: any }
 		story = MailRules.isStory(l),
 		newArc = l.kind == "arc" and l.step == 1,
 		second = l.kind == "second",
+		stolen = if l.state == "STOLEN" or (l :: any).stolen then true else nil,
 		text = text,
 		say = say,
 		react = react,
@@ -549,9 +565,52 @@ local function reply(h: any, p: P, l: Letter, now: number): Letter?
 	return nil
 end
 
+-- a STOLEN letter: postage only, and the recipient sniffs
+local function deliverStolen(h: any, p: P, i: number, l: Letter)
+	p.tube[i] = nil
+	l.state = "DELIVERED"
+	local lines = {}
+	local postage = MailRules.payPostage(l)
+	if postage > 0 then
+		table.insert(lines, { key = "Postage", amount = postage })
+	end
+	local total = if #lines > 0 then Pay.credit(h, "stolenLetter", lines) else 0
+	local text = MailRules.text(l)
+	local sniff = MailRules.stolenSay(l)
+	Ctx.emit(h, "delivered", {
+		uid = l.uid,
+		to = l.to,
+		town = l.town,
+		text = text,
+		say = sniff,
+		react = "Sniff",
+		coins = total,
+		lines = lines,
+		second = l.kind == "second",
+		stolen = true,
+		stolenSay = sniff,
+	})
+	local sill = MailRules.sill(l.to)
+	if sill then
+		for _, o in Ctx.handles() do
+			if o ~= h then
+				local op = Actors.pos(o)
+				if op and (op - sill).Magnitude <= L.ReadingRange then
+					Ctx.emit(o, "reading", { to = l.to, text = text, say = sniff, react = "Sniff", stolen = true })
+				end
+			end
+		end
+	end
+	p.dirty = true
+end
+
 local function deliver(h: any, p: P, i: number, now: number)
 	local l = p.tube[i] :: Letter
 	local _, effects = MailRules.transition(l, "deliver")
+	if table.find(effects, "payPostageOnly") then
+		deliverStolen(h, p, i, l)
+		return
+	end
 	if not table.find(effects, "pay") then
 		return
 	end
@@ -721,6 +780,170 @@ local function sweep(h: any, p: P, now: number)
 	end
 end
 
+---------------------------------------------------------------- letter stealing (decisions 34, 44)
+function Mail.letters(h: any): number
+	local p = players[h.id]
+	local n = 0
+	if p then
+		for _, l in p.tube do
+			if l then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+function Mail.canCatch(h: any): boolean
+	local p = players[h.id]
+	return p ~= nil and freeTube(h, p) ~= nil
+end
+
+local function ownerOf(l: any): any
+	local h = Kit.Handles.get(l.owner)
+	if h and h.present and players[h.id] then
+		return h
+	end
+	return nil
+end
+
+-- the owner's own story letter is out of the tube: the saved Second Copy flag goes up now (leave / crash safe)
+local function hold(h: any, p: P, l: any)
+	if not (MailRules.isStory(l) and l.arc) then
+		return
+	end
+	local arcId = l.arc :: string
+	Kit.Store.update(h, function(d: any)
+		local s = d.game.arcs[arcId]
+		if type(s) == "table" and s.step == (l.step or 1) and not s.done then
+			l.prevSecond = s.second == true
+			l.held = true
+			s.second = true
+		end
+	end)
+	p.away[arcId] = math.huge
+end
+
+local function unhold(h: any, p: P, l: any)
+	if not l.held then
+		return
+	end
+	local arcId = l.arc :: string
+	Kit.Store.update(h, function(d: any)
+		local s = d.game.arcs[arcId]
+		if type(s) == "table" and s.step == (l.step or 1) then
+			s.second = l.prevSecond == true
+		end
+	end)
+	l.held = nil
+	p.away[arcId] = nil
+	p.arcOffer[arcId] = nil
+end
+
+-- the owner's Second Copy appears on the sender's board after Letters.SecondCopyDelay
+local function dueSecond(l: any)
+	if not (l.held and l.arc) then
+		return
+	end
+	local h = ownerOf(l)
+	if not h then
+		return -- left: the saved flag already holds the Second Copy for the next visit
+	end
+	local p = st(h)
+	local at = Ctx.now() + L.SecondCopyDelay
+	p.away[l.arc] = at
+	p.arcOffer[l.arc] = nil
+	local boardId = MailRules.arcBoard(l.arc, l.step or 1)
+	Ctx.emit(h, "secondCopy", { arc = l.arc, board = boardId, town = boardId and MailRules.boardPlace(boardId), at = at })
+end
+
+function Mail.knock(h: any, how: { [string]: any }?): boolean
+	local p = players[h.id]
+	local loose = Ctx.S.Loose
+	if not p or not loose then
+		return false
+	end
+	for i = slots(h), 1, -1 do
+		local l = p.tube[i]
+		if l then
+			local to = MailRules.transition(l, "snatch")
+			if to ~= "FALLING" then
+				continue
+			end
+			local own = l.state == "IN_TUBE" and l.owner == h.id and not (l :: any).stolen
+			p.tube[i] = nil
+			l.state = "FALLING"
+			l.carrier = nil
+			if own then
+				hold(h, p, l)
+			end
+			loose.spawnLetter(h, l, how)
+			Ctx.emit(h, "letterKnocked", { uid = l.uid, by = how and how.by })
+			push(h)
+			return true
+		end
+	end
+	return false
+end
+
+function Mail.caught(x: any, l: any): boolean
+	if x.npc or l.state ~= "FALLING" then
+		return false
+	end
+	local p = players[x.id]
+	if not p then
+		return false
+	end
+	local i = freeTube(x, p)
+	if not i then
+		return false
+	end
+	local back = not l.stolen and l.owner == x.id
+	if back and l.arc and liveArc(p, l.arc) then
+		return false -- its Second Copy is already in the tube: never two copies of one step
+	end
+	local to = MailRules.transition(l, if back then "catchOwner" else "catchOther")
+	if to ~= "IN_TUBE" and to ~= "STOLEN" then
+		return false
+	end
+	l.state = to :: string
+	l.carrier = x.id
+	p.tube[i] = l
+	if back then
+		unhold(x, p, l)
+		Ctx.emit(x, "letterBack", { uid = l.uid })
+	else
+		local first = not l.stolen
+		l.stolen = true
+		if first then
+			local owner = ownerOf(l)
+			if owner then
+				Ctx.emit(owner, "letterStolen", { uid = l.uid, by = "p" .. tostring(x.id), name = x.name })
+			end
+			dueSecond(l)
+		end
+		Ctx.emit(x, "letterGot", { uid = l.uid, letter = Mail.publicView(l) })
+	end
+	push(x)
+	return true
+end
+
+function Mail.letterGone(l: any, _how: string?)
+	if l.state ~= "FALLING" then
+		return
+	end
+	MailRules.transition(l, "land")
+	l.state = "LOST"
+	if l.stolen then
+		return -- its Second Copy was due when it was first stolen
+	end
+	local owner = ownerOf(l)
+	if owner then
+		Ctx.emit(owner, "letterLost", { uid = l.uid, second = l.held == true })
+	end
+	dueSecond(l)
+end
+
 ---------------------------------------------------------------- lifecycle
 function Mail.step(now: number, dt: number)
 	for _, h in Ctx.handles() do
@@ -733,6 +956,12 @@ function Mail.step(now: number, dt: number)
 		if p.refreshAcc >= 0.5 then
 			p.refreshAcc = 0
 			refreshBoards(h, p, now)
+			for arcId, t in p.away do
+				if t <= now then
+					p.away[arcId] = nil
+					p.dirty = true
+				end
+			end
 			for k, t in p.lock do
 				if t <= now then
 					p.lock[k] = nil

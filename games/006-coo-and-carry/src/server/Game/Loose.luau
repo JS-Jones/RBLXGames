@@ -1,11 +1,12 @@
 --!strict
 --[[
-	Game/Loose: loose crates (contract §5.5; gdd §8; advice 8). M1 = crates only (letters can't be knocked loose:
-	decision 19). Each item flies a deterministic path, Rules.loosePos(item, t), so the network carries only
+	Game/Loose: loose crates and letters (contract §5.5; gdd §8; advice 8; decision 44: a Snatch on a crate-less bird
+	knocks a letter loose: kind "letter", falls at Loose.LetterFall, catchable for LetterWindow s, victim's head start;
+	players only, the catcher needs a free tube; Game/Mail decides IN_TUBE / STOLEN and the Second Copy). Each item flies a deterministic path, Rules.loosePos(item, t), so the network carries only
 	GameEvent "loose" { item } (everyone) and "looseEnd" { id, how, by } (how = "caught" | "ground" | "sea" | "expire" |
 	"shatter"; by = the catcher's key).
-	Item = { id, kind = "crate", g, n, npc, p0, v0, t0, victim (key), head (key with the head start), headUntil,
-	expireAt }   (t0 etc. are Kit Clock = workspace:GetServerTimeNow() on the client)
+	Item = { id, kind = "crate" | "letter", g, n, npc, p0, v0, t0, victim (key), head (key with the head start), headUntil,
+	expireAt, letter? (server only) }; the public item of a letter adds letter = { uid, to, town, story, second, stolen }   (t0 etc. are Kit Clock = workspace:GetServerTimeNow() on the client)
 
 	A popped crate leaves sideways at Loose.PopSpeed (plus Tower.PopUp upward), AWAY from the attacker; with no
 	attacker (reset) the direction is seeded. Catches at Loose.CatchHz: each bird's swept segment (Actors ring) against
@@ -17,7 +18,8 @@
 	Loose.Start()  Loose.reset()  Loose.step(now, dt)
 	Loose.spawnCrates(x, list, cause, opts?)   list = { { g, n, npc } } popped off bird x; opts = { from: Vector3?
 	                                           (attacker position), head: key? (default: the victim) }
-	Loose.spawn(spec): Item                    tests: { g, n, npc?, p0, v0?, victim?, head?, headFor? }
+	Loose.spawn(spec): Item                    tests: { g, n, npc?, p0, v0?, victim?, head?, headFor?, kind?, letter? }
+	Loose.spawnLetter(x, letter, opts?)        a letter knocked out of x's tube (opts = { from: Vector3? })
 	Loose.items(): { Item }                    Loose.pos(item, t?): Vector3
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,6 +67,16 @@ local function public(it: any): { [string]: any }
 		head = it.head,
 		headUntil = it.headUntil,
 		expireAt = it.expireAt,
+		letter = if it.kind == "letter" and it.letter
+			then {
+				uid = it.letter.uid,
+				to = it.letter.to,
+				town = it.letter.town,
+				story = it.letter.kind ~= "oneoff",
+				second = it.letter.kind == "second",
+				stolen = it.letter.stolen == true,
+			}
+			else nil,
 	}
 end
 
@@ -75,6 +87,9 @@ local function finish(i: number, how: string, by: string?)
 			how = "shatter"
 		end
 		Ctx.emitAll("looseEnd", { id = it.id, how = how, by = by })
+		if it.kind == "letter" and how ~= "caught" and Ctx.S.Mail then
+			pcall(Ctx.S.Mail.letterGone, it.letter, how)
+		end
 	end
 end
 
@@ -83,7 +98,8 @@ function Loose.spawn(spec: { [string]: any }): any
 	local now = Ctx.now()
 	local it = {
 		id = idSeq,
-		kind = "crate",
+		kind = spec.kind or "crate",
+		letter = spec.letter,
 		g = spec.g,
 		n = spec.n,
 		npc = spec.npc == true,
@@ -93,7 +109,7 @@ function Loose.spawn(spec: { [string]: any }): any
 		victim = spec.victim,
 		head = spec.head or spec.victim,
 		headUntil = now + (spec.headFor or LC.HeadStart),
-		expireAt = now + LC.CrateWindow,
+		expireAt = now + (if spec.kind == "letter" then LC.LetterWindow else LC.CrateWindow),
 	}
 	table.insert(items, it)
 	while #items > LC.Max do
@@ -146,6 +162,32 @@ function Loose.spawnCrates(x: any, list: { any }, cause: string, opts: { [string
 	end
 end
 
+function Loose.spawnLetter(x: any, letter: any, opts: { [string]: any }?): any
+	local o = opts or {}
+	local p = Who.pos(x)
+	if not p then
+		return nil
+	end
+	local away: Vector3
+	if typeof(o.from) == "Vector3" and Vector3.new(p.X - o.from.X, 0, p.Z - o.from.Z).Magnitude > 0.1 then
+		away = Vector3.new(p.X - o.from.X, 0, p.Z - o.from.Z).Unit
+	else
+		local a = Ctx.rng("loose"):NextNumber() * math.pi * 2
+		away = Vector3.new(math.cos(a), 0, math.sin(a))
+	end
+	local key = Who.key(x)
+	return Loose.spawn({
+		kind = "letter",
+		letter = letter,
+		g = "",
+		n = 0,
+		p0 = p + Vector3.new(0, 2, 0) + away * (LC.CatchRadius + 1.5),
+		v0 = away * LC.PopSpeed + Vector3.new(0, Config.Tower.PopUp * LC.PopDecay, 0),
+		victim = key,
+		head = key, -- the victim's head start (decision 44)
+	})
+end
+
 -- the closest approach of bird x to item it over the samples since t0 (relative motion swept, lag-rewound)
 local function approach(x: any, it: any, t0: number, now: number): (number?, number)
 	local pts = Actors.since(x, t0 - 1e-6)
@@ -190,10 +232,14 @@ local function catchStep(now: number)
 		local it = items[i]
 		local winner, winD, winHead = nil, math.huge, false
 		local ip = Rules.loosePos(it, now)
+		local isLetter = it.kind == "letter"
 		for _, x in birds do
 			local key = Who.key(x)
 			if now < it.headUntil and key ~= it.head then
 				continue
+			end
+			if isLetter and x.npc then
+				continue -- Postbirds never carry letters
 			end
 			local cur = Who.pos(x)
 			if cur and (cur - ip).Magnitude > reach then
@@ -205,8 +251,9 @@ local function catchStep(now: number)
 			end
 			local r = LC.CatchRadius + math.min(rs * LC.SlackPerSpeed, LC.SlackCap)
 			if d <= r then
-				local w = (G[it.g] and G[it.g].weight or 1) * it.n
-				if Who.room(x) < w then
+				local w = if isLetter then 0 else (G[it.g] and G[it.g].weight or 1) * it.n
+				local full = if isLetter then not (Ctx.S.Mail and Ctx.S.Mail.canCatch(x)) else Who.room(x) < w
+				if full then
 					local fk = key .. ":" .. it.id
 					if not fullSent[fk] then
 						fullSent[fk] = true
@@ -223,7 +270,13 @@ local function catchStep(now: number)
 				end
 			end
 		end
-		if winner then
+		if winner and isLetter then
+			if not (Ctx.S.Mail and Ctx.S.Mail.caught(winner, it.letter)) then
+				continue
+			end
+			Who.stat(winner, "catches", 1)
+			finish(i, "caught", Who.key(winner))
+		elseif winner then
 			local c = Cargo.add(Who.cargo(winner), it.g, it.n, it.npc)
 			Who.setCargo(winner, c)
 			Who.stat(winner, "catches", 1)

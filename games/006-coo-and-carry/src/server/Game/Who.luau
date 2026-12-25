@@ -13,7 +13,8 @@
 	Who.get(x, attr) / Who.set(x, attr, value)   public attributes (NPCs: workspace.Npcs.<key> attrs)
 	Who.zone(x): "safe" | "low" | "high"
 	Who.fledgling(x): boolean     Who.freshFledge(x): boolean (inside Hawks.FledgeSafe seconds of play)
-	Who.snap(x, now): table       the Rules.canSnatch view { key, npc, fledgling, zone, load, ruffledUntil, dizzyUntil }
+	Who.snap(x, now): table       the Rules.canSnatch view { key, npc, fledgling, zone, load, ruffledUntil, dizzyUntil, letters }
+	Who.letters(x): number        letters in the tube (players; Postbirds 0)
 	Who.popTop(x, n, cause, opts?): { { g, n, npc } }   crates thrown loose (Ctx.S.Loose)
 	Who.knock(x, dir, dist)       players: GameEvent knock + Guard.allow (fakes: the body moves); NPCs: the body moves
 	Who.cancelHoming(x)           Who.stat(x, key, n)   (players only)
@@ -188,6 +189,15 @@ function Who.freshFledge(x: any): boolean
 	return (tonumber(g.playSeconds) or 0) < Config.Hawks.FledgeSafe
 end
 
+-- letters in a player's tube (Postbirds never carry letters)
+function Who.letters(x: any): number
+	local mail = Ctx.S.Mail
+	if x.npc or not mail then
+		return 0
+	end
+	return mail.letters(x)
+end
+
 function Who.snap(x: any, _now: number): { [string]: any }
 	return {
 		key = Who.key(x),
@@ -197,6 +207,7 @@ function Who.snap(x: any, _now: number): { [string]: any }
 		load = Who.load(x),
 		ruffledUntil = tonumber(x.attrs.RuffledUntil) or 0,
 		dizzyUntil = tonumber(x.attrs.DizzyUntil) or 0,
+		letters = if x.npc then 0 else Who.letters(x),
 	}
 end
 

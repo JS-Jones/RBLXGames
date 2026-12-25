@@ -4,11 +4,11 @@
   "conceptTries": 2,
   "updated": "2026-12-25T10:24Z",
   "slot": 5,
-  "lastGoodVersion": 121,
+  "lastGoodVersion": 122,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Core gate: FIX FIRST (3 must-fixes), design and look praised. Running: letter stealing server -> gate fixes (engineer), world beacons (ui), Rindleford + north, Millwhistle + south, Gullhaven",
+  "now": "Letter stealing complete (170/170 on v122). Core gate: FIX FIRST (3 must-fixes). Running: gate fixes (engineer), world beacons (ui), Rindleford + north, Millwhistle + south, Gullhaven",
   "next": "gate fixes, lane Snatch, crumbs + thermals, Pigeongrams, world edge + route set pieces; CD + rater on the build; skins, boards, jobs, daily, store page; review; ship. All gates waived"
 }

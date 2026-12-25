@@ -20,6 +20,7 @@
 	Hawks.introDive(h): boolean         the scripted first-minute dive on a Postbird near the new bird (once per
 	                                    player, at most once per Intro.ScriptedGap per server)
 	Hawks.count(): number               Hawks.eligible(x): boolean
+	Hawks.impactIn(key, now): number    seconds to the next hit on this bird (math.huge = none; Intro holds hints)
 	Hawks.log(): { { key, target, impactAt, result?, pos? } }   every dive this session (tests and sims; capped 2000)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -149,10 +150,23 @@ local function assign(k: Hawk, x: any, now: number, force: boolean?)
 		accrue[key] = { acc = 0, need = 0.75 + Ctx.rng("hawks"):NextNumber() * 0.5, last = now }
 	end
 	Ctx.emitAll("dive", { key = k.key, target = key, impactAt = k.impactAt, from = k.from })
+	if not x.npc and Ctx.S.Intro then
+		pcall(Ctx.S.Intro.hint, x, "Dash") -- the first hawk warning (the telegraph is longer than HintQuiet)
+	end
 	table.insert(diveLog, { key = k.key, target = key, impactAt = k.impactAt })
 	if #diveLog > 2000 then
 		table.remove(diveLog, 1)
 	end
+end
+
+function Hawks.impactIn(key: string, now: number): number
+	local best = math.huge
+	for _, k in hawks do
+		if k.target == key and (k.state == "telegraph" or k.state == "dive") and k.impactAt then
+			best = math.min(best, (k.impactAt :: number) - now)
+		end
+	end
+	return best
 end
 
 function Hawks.forceDive(targetKey: string, opts: { hit: boolean? }?): number?
