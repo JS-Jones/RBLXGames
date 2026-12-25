@@ -14,3 +14,6 @@
 - (005) Agents sharing one working tree must `git add` only their own paths; a conflicting fix (both sides removed the same toast) needs the Producer to reconcile.
 - (005) Set a solo game's serverSize through Open Cloud (`places` PATCH serverSize, read back), now in store_page.py via game.json.
 - (005) Schedule a `send_later` resume at every usage-limit reset; a recurring 3-hour resume task alone leaves gaps.
+- (006) Put a live but Private version in the owner's hands as soon as the core works (`publish.py --no-store`; the group owner can join, also on a phone). The owner had to ask for it.
+- (006) Five parallel specialists use up a 5-hour limit in about an hour. An hourly scheduled check-in restarted the work by itself every time; commit work in progress before resuming.
+- (006) Read every message bundled with failure notices: an owner message ("No need for my approval just build") arrived inside a batch of limit errors and was missed for 3 hours.

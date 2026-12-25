@@ -1,14 +1,14 @@
 {
-  "phase": "5",
+  "phase": "awaiting-playtest",
   "round": 1,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:44Z",
+  "updated": "2026-12-25T15:55Z",
   "slot": 5,
-  "lastGoodVersion": 138,
+  "lastGoodVersion": 139,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "QA minors: world ones fixed (Saved v138, 015+130 18/18, 5,656 parts). Running: engineer on Q2, Q3, Q6-Q10",
-  "next": "full suite on one version -> final live PRIVATE version -> CD review + rating -> tell the owner; Public needs the owner's questionnaire. Wave 2 and set pieces wait for the owner's feedback"
+  "now": "LIVE but PRIVATE v139: finished playable version, 205/205, store page set. Waiting for the owner to play and give feedback. Hourly check-in switched off",
+  "next": "owner feedback first; then CD review + build rating; wave 2 (design/wave2.md) and route set pieces; Public after the owner's questionnaire; Phase 8 catalog and scoreboard"
 }

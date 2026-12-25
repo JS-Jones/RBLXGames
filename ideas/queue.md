@@ -25,7 +25,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Inspiration:** game 004's owner-approved pigeon meshes and flight code
 - **Gates:** A, B and C active.
 - **Direction (owner, 2026-12-24):** first concept rejected ("Nah, I don't like it"); now an original open-world trading game in the Tradelands genre: "Yeah I want to go with that style instead generate me a game plan"
-- **Status:** in progress (game 006 Coo & Carry, slot 5)
+- **Status:** playable, live but Private (game 006 Coo & Carry, slot 5, v139); waiting for the owner's playtest
 
 ### Mountain plinko tycoon (owner, 2026-12-17): GAME 005
 - **Idea:** "Let's work on game 5 now. I want this to a sort of replica of game 2, but we are going to move more toward a tycoon builder sort of style. Player lives on the edge of a mountain. That side of the mountain is where they can drop the ball just like how they do in game 2. The difference is that player always starts at the top and is unlocking pegs, peg types, bottom multipliers, etc. players have to also scavenge for balls. Idk how that would work whether that entails mining rocks and the rocks produce a ball in a machine? Still use stereotypical stepping buttons on the ground to unlock stuff. Generate game plan- I'll approve plans for now"

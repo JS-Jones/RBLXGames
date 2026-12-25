@@ -45,8 +45,8 @@
       "name": "Coo & Carry: Pigeon Delivery Simulator",
       "status": "published",
       "testVersion": 139,
-      "version": 135,
-      "publishedAt": "2026-12-25T15:17:28+00:00"
+      "version": 139,
+      "publishedAt": "2026-12-25T15:55:26+00:00"
     }
   ],
   "_testSlot": "Spare tests use slot 3 (Rock Tycoon): --saved --slot 3 only, NEVER a live publish. Its latest Saved version may be a test build; Rock Tycoon's code is games/005-rock-tycoon (live v50). Don't touch slot 1 (owner)."
