@@ -66,6 +66,9 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function attrNum(key: string, default: number): number
+	if not player then
+		return default -- headless (no LocalPlayer): defaults
+	end
 	local v = player:GetAttribute(key)
 	return if type(v) == "number" and v == v then v else default
 end
@@ -349,6 +352,9 @@ local function update(dt: number)
 end
 
 function Pilot.Start()
+	if not player then
+		return -- headless (no LocalPlayer)
+	end
 	player.CharacterAdded:Connect(function(c)
 		task.spawn(bind, c)
 	end)

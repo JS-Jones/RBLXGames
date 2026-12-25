@@ -18,7 +18,8 @@
 		G3: take(h, slot)  returnLetter(h, tube)  introDone(h)  hintSeen(h, id)  sync(h)  (exact remote paths)
 		    offer(h, boardId, spec, slot?)  offers(h, boardId)  tube(h)  arcs(h)  mail(h)  deliver(h, tube)
 		    give(h, spec)  intro(h) (begin)  sill(rid)
-		G4: move(h, pos, vel?) (keeps the ring)  enable("npcs" | "hawks", on?)  snatch(h, key)  key(h)  setLag(h, s)  popTop(h, n?, cause?, opts?)  loose()  spawnLoose(spec)  hawks()
+		G5: simulateSession(names, seed, opts?)  home(h)  plot(h)  homeOwners()  forceOrder(town?, good?, secs?)  order()  endOrder()  enable("orders") (the Kit Events schedule)
+	G4: move(h, pos, vel?) (keeps the ring)  enable("npcs" | "hawks", on?)  snatch(h, key)  key(h)  setLag(h, s)  popTop(h, n?, cause?, opts?)  loose()  spawnLoose(spec)  hawks()
 		    forceDive(key, opts?)  diveLog()  clientError(h, line)  beacon()  npcs()  npc(key)  npcCounts()  lunges()  stream()
 		add(name, opts): opts.introDone == false starts the intro (fakes skip it by default: introDone = true)
 ]]
@@ -53,6 +54,8 @@ local Snatch = require(script.Snatch)
 local Npcs = require(script.Npcs)
 local Stream = require(script.Stream)
 local Beacon = require(script.Beacon)
+local Home = require(script.Home)
+local Bots = require(script.Bots)
 
 local Game = {}
 
@@ -140,6 +143,8 @@ end
 local function onLeave(h: any)
 	-- leaving never drops cargo (advice 1): it stays in the saved blob
 	Profile.onLeave(h)
+	Home.onLeave(h)
+	Orders.forget(h)
 	Mail.forget(h)
 	Intro.forget(h)
 	Snatch.forget(h)
@@ -200,6 +205,9 @@ function Game.tick(dt: number)
 	guarded("Intro", function()
 		Intro.step(now, dt)
 	end)
+	guarded("Home", function()
+		Home.step(now)
+	end)
 	guarded("Loose", function()
 		Loose.step(now, dt)
 	end)
@@ -243,6 +251,9 @@ end
 
 local function onBuy(h: any, item: any)
 	Birds.publish(h)
+	if item.kind == "roost" then
+		Home.refresh(h)
+	end
 	Ctx.emit(h, "upgraded", { id = item.id, kind = item.kind })
 end
 
@@ -332,12 +343,19 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Kit.Net.on("ClientError", function(h: any, line: string): any
 		return result(Beacon.report(h, line), "limited")
 	end)
+	Kit.Net.on("Home", function(h: any): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Home.request(h))
+	end)
 	Kit.Net.on("Snatch", function(h: any, target: string): any
 		if not Profile.ready(h) then
 			return result(false, "loading")
 		end
 		return result(Snatch.request(h, target))
 	end)
+	Home.Start()
 	Orders.Start()
 	Market.Start()
 	Mail.Start()
@@ -379,10 +397,12 @@ function T.boot(seed: number?)
 	Ctx.flags.npcs = false
 	Ctx.flags.hawks = false
 	Ctx.flags.stream = false
+	Ctx.flags.orders = false
 	Actors.reset()
 	Guard.reset()
 	Birds.reset()
 	Profile.reset()
+	Home.reset()
 	Ctx.resetStats()
 	Ctx.setSeed(seed or 3)
 	table.clear(stam)
@@ -410,6 +430,9 @@ function T.setTier(h: any, kind: string, n: number)
 		end
 	end)
 	Birds.publish(h)
+	if kind == "roost" then
+		Home.refresh(h)
+	end
 end
 
 function T.seedCargo(h: any, c: { any })
@@ -508,6 +531,10 @@ end
 
 function T.pos(h: any): Vector3?
 	return Actors.pos(h)
+end
+
+function T.body(h: any): Flight.Body?
+	return Actors.body(h)
 end
 
 function T.stamina(h: any): Flight.Stamina
@@ -651,6 +678,37 @@ end
 
 function T.flash(): any
 	return Orders.flash()
+end
+
+-- G5: HOME and plots
+function T.home(h: any): (boolean, any)
+	return Kit.Test.remote(h, "Home")
+end
+
+function T.plot(h: any): number
+	return Home.plot(h)
+end
+
+function T.homeOwners(): { [number]: number }
+	return Home.owners()
+end
+
+-- G5: the session sim (Game/Bots): bots on the real systems; see Bots.session for opts and the result
+function T.simulateSession(names: { string }, seed: number, opts: { [string]: any }?): { [string]: any }
+	return Bots.session(T, names, seed, opts)
+end
+
+-- G5: Big Order
+function T.forceOrder(town: string?, g: string?, seconds: number?): boolean
+	return Orders.forceOrder(town, g, seconds)
+end
+
+function T.order(): any
+	return Orders.big()
+end
+
+function T.endOrder()
+	Orders.endOrder("test")
 end
 
 function T.died(h: any)

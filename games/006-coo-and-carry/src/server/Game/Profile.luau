@@ -6,7 +6,7 @@
 	player action is accepted until Profile.ready(h). Cargo writes go straight into the cached blob (Store.update);
 	Lib.Data saves every 60 s, on leave and on BindToClose. Leaving never drops cargo (advice 1).
 
-	Profile.onJoin(h)      Profile.onLeave(h)      Profile.ready(h): boolean      Profile.reset()
+	Profile.onJoin(h) (also assigns the Roost Row plot: Game/Home)      Profile.onLeave(h)      Profile.ready(h): boolean      Profile.reset()
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Birds = require(script.Parent.Birds)
 local Pay = require(script.Parent.Pay)
+local Home = require(script.Parent.Home)
 
 local Profile = {}
 
@@ -53,6 +54,7 @@ function Profile.onJoin(h: any)
 			Pay.credit(h, "start", { { key = "Start", amount = Config.Start.Coins } })
 		end
 	end
+	Home.onJoin(h) -- the plot (synchronous: ready never waits for one; a 13th player gets plot 0)
 	ready[h.id] = true
 end
 

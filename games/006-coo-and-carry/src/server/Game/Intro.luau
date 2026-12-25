@@ -19,7 +19,7 @@
 	Intro.hintSeen(h, id): (ok, reason?) HintSeen remote (known key; set once)
 	Intro.running(h): boolean            the intro script is running for this bird
 	Intro.spawnFor(h): CFrame            where a character spawns: the basket while the intro is pending, else
-	                                     Layout.Spawn (Roost Row; plots come with G5)
+	                                     your Roost Row plot's perch (Game/Home; plot 0 = Layout.Spawn)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -75,6 +75,10 @@ end
 function Intro.spawnFor(h: any): CFrame
 	local g = gameData(h)
 	if g and g.introDone == true then
+		local home = Ctx.S.Home
+		if home then
+			return home.spawnCF(h) -- your roost plot's perch (plot 0: the Post Office)
+		end
 		local L = Sky.layout()
 		if L and typeof(L.Spawn) == "CFrame" then
 			return L.Spawn

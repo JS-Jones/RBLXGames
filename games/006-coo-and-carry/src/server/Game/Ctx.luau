@@ -11,7 +11,7 @@
 	Ctx.world                          workspace.World (or nil before the world-builder's World exists)
 	Ctx.solidParams(): RaycastParams   World.Solid + World.Towns + World.Roost (ground and buildings)
 	Ctx.handles(): { Handle }          Ctx.manual: boolean (tests)    Ctx.S: late-bound systems
-	Ctx.flags = { npcs, hawks, stream }   spontaneous Postbirds / hawk scheduling / the Actors stream (tests opt in)
+	Ctx.flags = { npcs, hawks, stream, orders }   spontaneous Postbirds / hawk scheduling / the Actors stream / scheduled Big Orders (tests opt in)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,7 +22,7 @@ local Ctx = {}
 Ctx.manual = false
 Ctx.seed = 1
 Ctx.world = nil :: Instance?
-Ctx.flags = { npcs = true, hawks = true, stream = true } -- tests boot with both off (Game.Test.enable turns them on)
+Ctx.flags = { npcs = true, hawks = true, stream = true, orders = true } -- tests boot with both off (Game.Test.enable turns them on)
 Ctx.S = {} :: { [string]: any } -- late-bound systems (no require cycles): Loose, Hawks, Snatch, ...
 Ctx.stats = { guard = 0, snaps = 0, errors = 0, dashes = 0, rejected = 0, sploosh = 0, dropped = 0 }
 

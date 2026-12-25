@@ -247,6 +247,10 @@ function Who.knock(x: any, dir: Vector3, dist: number)
 	if dir.Magnitude < 1e-6 then
 		return
 	end
+	local home = Ctx.S.Home
+	if home and not x.npc then
+		home.cancel(x) -- a hawk hit or a snatch cancels Homing (gdd 13)
+	end
 	if x.npc or x.fake then
 		moveBody(x, dir.Unit * dist)
 		if x.npc then

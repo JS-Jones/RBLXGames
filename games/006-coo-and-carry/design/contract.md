@@ -371,7 +371,7 @@ storms (black and white), Parliament votes, album, flock, agencies, towns.
 6. **DataStore without a session lock (stale load on a fast server hop):** M1 accepts the short window; the kit gets an
    UpdateAsync session lock before 4B ships (`REQUEST for kit`). Leaving never drops cargo (test 030).
 7. **Kit gaps K7/K8 slip:** fallbacks in §1.1 (queue/minPlayers 99; `Upgrade(kind)` remote).
-8. **Hawk dive rate vs the §2 targets** (settled: `Hawks.Gap` stays 40): test 100 reports it; no pursuit, so speed can't dodge it.
+8. **Hawk dive rate vs the §2 targets** (decision 30: `Hawks.Gap` 18): test 100 reports it; no pursuit, so speed can't dodge it.
 9. **NPC Postbirds clipping Cheese Mountain / towns:** Layout waypoints with clearance; server raycast guard lifts them.
 10. **Kit v2 UI panels never ran on a real client:** Gate C live check; fix in the kit, not forked.
 11. **Hawk mesh late or moderated:** 18-part fallback with the same nodes from day one.

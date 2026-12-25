@@ -12,11 +12,12 @@
 	SELL: automatic while PerchAt is "<Town>.Chute": one unit per Goods.ChuteStep, top stack first, only wanted goods
 	      whose bubble >= 1 (Flash x2 on the player's first Flash.CapWeight weight, NPC-tagged x NpcSellMult). Own
 	      GameEvent "sold" { good, coins, total, left } per unit and "soldDone" { units, total } when it stops.
+	      A running Big Order at that town takes its good first (Orders.takeUnit; G5).
 	Market.Start()  Market.reset()  Market.step(now, dt)  Market.publish(force?)
 	Market.levels(): { piles = { [g]: n }, bubbles = { [town]: { [g]: n } } }   (floats)
 	Market.setPile(g, n)  Market.setBubble(town, g, n)   Market.room(h, key): number   Market.forget(h)
 	Market.flashLeft(h): number   weight left at x2 in the running flash
-	Market.npcBuy(npc, town): number   a Postbird FILLs at town's stall from the REAL pile (its purse, the shared cap)
+	Market.npcBuy(npc, town, maxUnits?): number   a Postbird FILLs at town's stall from the REAL pile (its purse, the shared cap)
 	Market.npcSell(npc, town): (units, coins)   a Postbird sells every wanted unit into the real bubbles
 	Market.note(h, town, g, n)     parcel units delivered count toward the shared cap there (gdd 7.2: no pump)
 ]]
@@ -196,13 +197,16 @@ function Market.buy(h: any, n: number): (boolean, any)
 	return true, res
 end
 
-function Market.npcBuy(npc: any, town: string): number
+function Market.npcBuy(npc: any, town: string, maxUnits: number?): number
 	local g = M.makes(town)
 	if not g or (pile[g] or 0) < 1 then
 		return 0
 	end
 	local w = G[g].weight
 	local roomUnits = math.floor((npc.cap - Cargo.weight(npc.cargo)) / w)
+	if maxUnits then
+		roomUnits = math.min(roomUnits, maxUnits)
+	end
 	if roomUnits < 1 then
 		return 0
 	end
@@ -264,6 +268,21 @@ end
 -- sells one unit at this town's chute; nil when nothing more sells here
 local function sellOne(h: any, town: string): (string?, number)
 	local c = Birds.cargo(h)
+	-- a running Big Order at this town takes its good first (2 x the sell base; the bubble isn't moved)
+	local oi = Orders.orderStack(town, c)
+	if oi then
+		local s = c[oi]
+		local coins = Orders.takeUnit(h, s.npc == true)
+		if coins then
+			s.n -= 1
+			if s.n <= 0 then
+				table.remove(c, oi)
+			end
+			Birds.setCargo(h, c)
+			Pay.stat(h, "unitsSold", 1)
+			return s.g, coins
+		end
+	end
 	local f = Orders.flash()
 	for i = #c, 1, -1 do
 		local s = c[i]

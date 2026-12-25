@@ -224,6 +224,10 @@ function Birds.penalise(h: any, mult: number)
 end
 
 function Birds.popTop(h: any, n: number, cause: string, opts: { [string]: any }?): { { g: string, n: number, npc: boolean } }
+	local home = Ctx.S.Home
+	if home then
+		home.cancel(h) -- a hawk hit or a snatch cancels Homing (gdd 13)
+	end
 	local c = Birds.cargo(h)
 	local out = {}
 	for _ = 1, n do

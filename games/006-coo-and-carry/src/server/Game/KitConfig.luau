@@ -4,7 +4,7 @@
 	KitConfig.remotes(): { [name]: spec }   every game remote built so far (contract §9)
 	KitConfig.shopItems(): { Item }         the upgrade ladders as Kit Shop items satchel2..6, wings2..5, roost2..4
 	KitConfig.build(hooks): cfg
-	rounds = false (K7: no round loop). Shop = the upgrade ladders with K8 canBuy (next tier only, perched at a Post
+	rounds = false (K7: no round loop). events: Kit Events runs the Big Order schedule (Game/Orders).  Shop = the upgrade ladders with K8 canBuy (next tier only, perched at a Post
 	Board or Gus's counter, the SERVER-side PerchAt) and onBuy (republish the bird).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +23,7 @@ function KitConfig.remotes(): { [string]: any }
 		HintSeen = { kind = "event", args = { "id" }, perSec = 2, burst = 6 },
 		GameSync = { kind = "function", args = {}, perSec = 1, burst = 3 },
 		Snatch = { kind = "event", args = { "id" }, perSec = 2, burst = 2 },
+		Home = { kind = "event", args = {}, perSec = 1, burst = 2 },
 		ClientError = { kind = "event", args = { { t = "str", len = 300 } }, perSec = 1, burst = 5, needsLoaded = false },
 		GameEvent = { kind = "event", dir = "out" },
 		Actors = { kind = "unreliable", dir = "out" },
@@ -75,7 +76,8 @@ function KitConfig.build(hooks: { [string]: any }, shop: { canBuy: any, onBuy: a
 		rounds = false,
 		score = { leaderstats = { "Coins" }, top = false },
 		currency = { name = "Coins", perPoint = 0, minimum = 0, winBonus = 0, maxPerRound = 0 },
-		podium = false,
+		podium = { anchor = "PodiumAnchor" }, -- Big Order podium (Orders moves World.PodiumAnchor to the order town)
+		events = { order = { "BigOrder" }, length = Config.BigOrder.Length, gap = Config.BigOrder.Gap - Config.BigOrder.Length },
 		shop = { items = KitConfig.shopItems(), kinds = { "satchel", "wings", "roost" }, canBuy = shop.canBuy, onBuy = shop.onBuy },
 		hooks = hooks,
 	}

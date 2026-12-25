@@ -28,6 +28,7 @@ local Ctx = require(script.Parent.Ctx)
 local Actors = require(script.Parent.Actors)
 local Market = require(script.Parent.Market)
 local Who = require(script.Parent.Who)
+local Orders = require(script.Parent.Orders)
 
 local N = Config.Npc
 local G = Config.Goods :: any
@@ -113,8 +114,54 @@ local function buyerFor(g: string): string
 	return wants[Ctx.rng("npcroute"):NextInteger(1, #wants)]
 end
 
+-- a Big Order job (gdd 11: one load of BigOrderUnits, arriving BigOrderArrive s in): at the maker's stall buy
+-- the units from the REAL pile and fly to the order town (waiting so it never lands before `earliest`); elsewhere
+-- fly empty-handed to the maker first. Returns true when it planned the trip.
+local function jobTrip(n: any, town: string, now: number): boolean
+	local j = Orders.job(n)
+	if not j then
+		return false
+	end
+	local maker = nil
+	for _, g in G.Order do
+		if g == j.good then
+			maker = G[g].town
+		end
+	end
+	if not maker or maker == j.town then
+		return false
+	end
+	if town == maker and Cargo.weight(n.cargo) + G[j.good].weight * j.units > n.cap then
+		return false -- sells its load first
+	end
+	local high = Ctx.rng("npcsky"):NextNumber() < N.HighShare
+	local y = if high then N.HighY else N.LowY
+	if town == maker then
+		local k = Market.npcBuy(n, town, j.units)
+		counts.bought += k
+		n.bought += k
+		publish(n)
+		if k < 1 then
+			return false
+		end
+		local pts = route(town, j.town, y)
+		local dist = 0
+		for i = 2, #pts do
+			dist += (pts[i] - pts[i - 1]).Magnitude
+		end
+		local eta = dist / (Config.Flight.MaxH * N.Speed)
+		n.plan = { state = "pause", untilT = math.max(now + N.Pause, j.earliest - eta), town = town, to = j.town, high = high, pts = pts, i = 1, job = j }
+	else
+		n.plan = { state = "pause", untilT = now + 1, town = town, to = maker, high = high, pts = route(town, maker, y), i = 1, fetch = true }
+	end
+	return true
+end
+
 -- at town's stall: FILL from the real pile, then plan the flight to a buyer
 local function startTrip(n: any, town: string, now: number)
+	if jobTrip(n, town, now) then
+		return
+	end
 	local k = Market.npcBuy(n, town)
 	counts.bought += k
 	n.bought += k
@@ -231,13 +278,26 @@ local function stepNpc(n: any, now: number, dt: number)
 		return
 	end
 	if plan.state == "pause" then
+		if not plan.job and not plan.fetch and Orders.job(n) and jobTrip(n, plan.town, now) then
+			return -- a Big Order started while it waited at a stall: go now
+		end
 		if now >= plan.untilT then
 			plan.state = "fly"
 		end
 	elseif plan.state == "fly" then
 		fly(n, now, dt)
 		if plan.i > #plan.pts then
-			-- at the chute: sell, then hop to this town's stall and pause there
+			-- at the chute: hand in the Big Order load, sell, then hop to this town's stall and pause there
+			if plan.job then
+				local have = Cargo.units(n.cargo, plan.job.good)
+				local took = select(1, Orders.npcDeliver(n, have))
+				if took > 0 then
+					n.cargo = Cargo.take(n.cargo, plan.job.good, took)
+					counts.sold += took
+					n.sold += took
+				end
+				plan.job.done = true
+			end
 			local units = Market.npcSell(n, plan.to)
 			counts.sold += units
 			n.sold += units

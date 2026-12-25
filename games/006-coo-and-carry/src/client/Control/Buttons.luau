@@ -114,6 +114,9 @@ local function pressed(f: Frame, fn: (InputObject) -> ())
 end
 
 function Buttons.Start()
+	if not player then
+		return -- headless (no LocalPlayer)
+	end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ControlButtons"
 	gui.ResetOnSpawn = false

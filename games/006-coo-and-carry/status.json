@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:07Z",
+  "updated": "2026-12-25T05:13Z",
   "slot": 5,
-  "lastGoodVersion": 88,
+  "lastGoodVersion": 94,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Crumbsby v2 meshes in the world (v88), accepted as the look standard; over the phone triangle budget (decision 36). Running: G5 server, audio, mesh polish + Roost Row, towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
+  "now": "G5 done: 141/141 on v94, Guard on. Sim: high sky pays less than low (no fast descent) -> the Dive (decision 38) being built. Running: audio, mesh polish + Roost Row, towns A and B",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

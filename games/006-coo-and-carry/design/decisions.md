@@ -51,3 +51,7 @@
 35. **Crumbsby v2 is the look standard** (reviews/renders/crumbsby_v2_*.png). Fix: beams crossing windows and doors, over-white cobbles, plain grass inside the town, regular house rings, stalls and boards showing their backs to arriving birds.
 36. **Triangle budget per town scene: at most 300k in view from the plaza, countryside included** (Crumbsby v2 previews at 637k). Fewer, better-placed houses (about 35-40 per town), cheaper far-side variants, crops and hedges thinned. No loss of detail where players perch and deliver.
 37. **Every town gets its own ground tiles** in the same system; the old quilt is replaced everywhere, so there's no hard edge between new and old ground.
+38. **The Dive (new core move, M1).** Measured: a bird coming off a ribbon glides about 37 s to the ground, so the high sky pays less than the low sky (low = 125-144 % of high; target 70-80 %).
+    Pressing DASH still dashes at once (dodging stays instant). Keep holding it and the pigeon tucks its wings and dives: a steep, fast drop that gains forward speed. Letting go pulls out in a swoop that keeps the extra speed for about a second.
+    Diving needs no stamina and works while the dash is on cooldown. A full tower dives faster but turns wider. You can dive after a falling crate. Same control on phone, keyboard and gamepad; the hint says "HOLD DASH TO DIVE".
+    Flight.Sink stays 6: long, calm glides are part of the feel. Tune the dive, then re-measure Hawks.Gap.

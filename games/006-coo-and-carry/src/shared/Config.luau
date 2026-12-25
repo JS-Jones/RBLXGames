@@ -203,7 +203,7 @@ Config.Hawks = {
 	Base = 2,
 	PerHighBirds = 3,
 	Max = 6,
-	Gap = 40,
+	Gap = 18, -- decision 30 (was 40: 0.30-0.40 dives per high-sky trip measured)
 	LoadRef = 30,
 	MinGap = 12,
 	Telegraph = 1.5,
@@ -293,7 +293,7 @@ Config.Intro = {
 
 ---------------------------------------------------------------- engineering
 Config.Guard = {
-	Enforce = false, -- log-only through G4; ON before the Gate C upload (advice should-fix)
+	Enforce = true, -- G5: on (test 100: 0 flags for honest bot flight over 3 x 45 min + sky runs); advice should-fix
 	SuspectSecs = 3,
 	Hz = 10,
 	Slack = 1.5,

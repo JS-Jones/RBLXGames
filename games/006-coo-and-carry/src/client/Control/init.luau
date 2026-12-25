@@ -42,6 +42,19 @@ function Control.Start()
 	try("Cam", Cam.Start)
 	try("Buttons", Buttons.Start)
 	try("Snatcher", Snatcher.Start)
+	-- H / gamepad Y = the HOME button (UI/Home sets Buttons.onHome to its press: toasts for locked / cooldown)
+	Input.home.Event:Connect(function()
+		local fn = Buttons.onHome
+		if fn then
+			pcall(fn)
+			return
+		end
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local e = remotes and remotes:FindFirstChild("Home")
+		if e and e:IsA("RemoteEvent") then
+			e:FireServer()
+		end
+	end)
 	task.spawn(function()
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 30)
 		local ev = remotes and remotes:WaitForChild("GameEvent", 30)

@@ -96,5 +96,5 @@ test("bounds: outside the world box, above the ceiling or below FallY is outside
 	expect(Guard.outside(Vector3.new(0, Config.Flight.Ceiling + Config.World.CeilingSlack + 5, 0)), "ceiling")
 	expect(Guard.outside(Vector3.new(0, Config.World.FallY - 1, 0)), "fall")
 	expect(not Guard.outside(Vector3.new(1400, 300, 1400)), "inside")
-	expect(Config.Guard.Enforce == false, "M1 Guard is log-only until Gate C")
+	expect(Config.Guard.Enforce == true, "Guard enforces from G5 (test 100: honest flight never flags)")
 end)
