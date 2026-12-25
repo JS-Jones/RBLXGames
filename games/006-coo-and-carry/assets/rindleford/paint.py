@@ -80,7 +80,7 @@ def p_wheel(s, P, N, L, Ln):
 
 
 def p_drip(s, P, N, L, Ln):
-    c = np.asarray(s.get("color", C(255, 204, 64)))
+    c = C(255, 204, 64)
     up = np.clip(N[:, 1], 0, 1)
     out = c[None] * (1 + 0.04 * fbm(P, 2.0, 2, 191))[:, None]
     hi = np.clip(1 - np.abs(N[:, 0] * 0.6 + N[:, 2] * 0.6 - 0.5), 0, 1) ** 4 * 0.12

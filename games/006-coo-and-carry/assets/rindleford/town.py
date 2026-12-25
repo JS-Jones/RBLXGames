@@ -370,7 +370,7 @@ def cable_post(T):
     return nd
 
 
-def plaza(T, lr=66.0):
+def plaza(T, r=66.0):
     """Flagstone plaza rings (top y 0.5 at the rim): warm grey stone, a ring of cheese-yellow stones round the centre
     and the outer band, a darker stone kerb."""
     nd = kit.Node("Plaza")

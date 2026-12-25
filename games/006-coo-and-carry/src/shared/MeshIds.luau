@@ -20,6 +20,10 @@ return {
 		scarecrow = 76885534122744, -- Post, Body, Head, Hat, Pocket (assets/scarecrow)
 		saucerton = 109222951845810, -- Saucerton: 6 houses, market set, clutter, saucer plaza, lanes, streets (assets/saucerton)
 		teapot = 97549524471233, -- the Grand Teapot: Body, Lid, Spout, Handle, Balcony (assets/saucerton/teapot.py)
+		cheesemtn = 77973613581787, -- Cheese Mountain: MtnRock0..3, MtnCheese0..3, MtnTop, MtnWheel, MtnWedge (assets/rindleford/mountain.py)
+		rindleford = 134470257820610, -- Rindleford: 4 chalet shapes, Hall, Fennel, CableHut, market set, clutter, plaza (assets/rindleford)
+		groundnw = 80031855560447, -- northern countryside tiles x < 0, z < 0 (assets/ground_north; Dress.groundSet via World/GroundNorthPlan)
+		groundne = 138713791844228, -- northern countryside tiles x >= 0, z < 0, coast dips under the sea (assets/ground_north)
 		millwhistle = 95571800888549, -- Millwhistle: 6 houses (gambrel barn, silo, longhouse, granary, thatch cottage, mill bakery), market, farm clutter, square (assets/millwhistle)
 		windmill = 116773943881926, -- the Windmill: MillTower, MillStage, MillCap, MillSails (assets/millwhistle/mw_mill.py)
 		groundsw = 136991581810746, -- southern countryside tiles, x < 0 (assets/ground/build.py --south)
@@ -27,5 +31,7 @@ return {
 		gullhaven = 98411751276988, -- Gullhaven: 5 houses (net shed, clapboard cottage, harbour house, boat shed, lookout), fish market set, harbour clutter, quay, sea walls, jetties, plaza (assets/gullhaven)
 		lighthouse = 127017923759619, -- the banded lighthouse (Base, Tower, Room, Lamp, Lens, Roof), cliff, cap, stairs + Captain Flounder's boat (assets/gullhaven/lighthouse.py)
 		gullground = 104230304868374, -- Gullhaven ground: 8 coast tiles (town + strip to z 1500, shared v3 grid) + 6 ShoreWater overlays (assets/gullhaven/ground.py)
+		edgenear = 77063830006639, -- world edge, inner ring (16 nodes, 1,500..2,500 out): rolling hills, fields, woods, sea cliffs (assets/edge)
+		edgefar = 134136453412664, -- world edge, outer ring (56 nodes, to 6,500): hazy mountains, bay islands, far shore (assets/edge)
 	},
 }

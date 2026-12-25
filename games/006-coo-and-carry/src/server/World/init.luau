@@ -34,6 +34,7 @@ local Millwhistle = require(script.Millwhistle)
 local North = require(script.North)
 local Rindleford = require(script.Rindleford)
 local Gullhaven = require(script.Gullhaven)
+local Edge = require(script.Edge)
 
 local World = {}
 World.Sky = Sky
@@ -122,6 +123,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	model("Ribbons", world, Enum.ModelStreamingMode.Persistent)
 	model("Thermals", world, Enum.ModelStreamingMode.Persistent)
 	Sky.build(world) -- W3/W4: Crag, ribbons, Cloud Line, washing lines, recipients (+ mesh upgrade task)
+	Edge.build(world) -- the world's edge: meadow ring + outer bay parts (meshes swap in via Edge.async)
 	local anchor = Instance.new("Part")
 	anchor.Name = "PodiumAnchor"
 	anchor.Anchored = true
@@ -158,6 +160,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	Dress.async(world) -- loads the mesh kits in a task and swaps Crumbsby's part visuals for meshes
 	North.async(world) -- the north towns' kits (Saucerton, ...) the same way
 	Gullhaven.async(world) -- Gullhaven's kits (houses, harbour, lighthouse, boat, ground tiles) the same way
+	Edge.async(world) -- the edge meshes: hill rings, hazy mountains, bay cliffs and islands
 	return world
 end
 

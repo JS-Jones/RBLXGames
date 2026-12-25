@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:13Z",
+  "updated": "2026-12-25T15:17Z",
   "slot": 5,
-  "lastGoodVersion": 133,
+  "lastGoodVersion": 135,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v129; Saved v133 good (110+120 41/41). Feature freeze. Finishing: Rindleford + northern ground, simple world edge, store art (art-director)",
-  "next": "all three in -> full suite -> new live PRIVATE version; QA pass, review, store page (name, icon, thumbnails), ship. Wave 2 and route set pieces wait"
+  "now": "LIVE but PRIVATE v129; all 5 towns + north done (Saved v135, 015 9/9). Feature freeze. Finishing: simple world edge (world-builder), store art (art-director)",
+  "next": "edge in -> full suite -> new live PRIVATE version; QA pass, review, store page, ship. Wave 2 and route set pieces wait"
 }
