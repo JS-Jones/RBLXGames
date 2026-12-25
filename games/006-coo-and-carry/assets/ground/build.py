@@ -215,7 +215,7 @@ def make_plan(rng, fields):
 
 
 # ------------------------------------------------------------------ town ground (v3: paths, worn grass, gardens)
-TOWN_PLANS = ["crumbsby"]          # assets/<town>/out/{plan,paths}.json; each town adds its name here
+TOWN_PLANS = ["crumbsby", "millwhistle", "gullhaven"]          # assets/<town>/out/{plan,paths}.json; each town adds its name here
 HALVES = {"Cottage": (10.2, 9.2), "Townhouse": (8.8, 10.5), "Terrace": (16.4, 7.6), "Corner": (14.3, 14.0), "Bakery": (13.0, 10.0)}
 
 
@@ -446,5 +446,294 @@ def main():
           f"{len(fields)} fields; plan {counts}")
 
 
+# ================================================================== v3: the shared countryside system (add-only)
+# Every builder uses these so tiles meet without seams: the same 250-stud grid aligned at x = -1500 + 250 i,
+# z = -1500 + 250 j, the same height function surface_v3 (Layout.groundY terrain + 0.25 + gentle rolling that is
+# flat round EVERY town centre, roads and boxes), the same meadow base paint (world-space noise), texel density
+# 4 px/stud near towns (1024 px, 32 quads) and 2 px/stud far out (512 px, 16 quads). Fields never cross z = 0
+# (the north/south seam) or a tile set's outer edge.
+CENTERS_V3 = {"Crumbsby": (0.0, 850.0), "Millwhistle": (-1000.0, 250.0), "Gullhaven": (1000.0, 250.0),
+              "Saucerton": (600.0, -850.0), "Rindleford": (-650.0, -800.0)}
+FLAT_V3 = {"Crumbsby": 232.0, "Millwhistle": 300.0, "Gullhaven": 260.0, "Saucerton": 240.0, "Rindleford": 330.0}
+GRID_V3 = (-1500.0, -1500.0)                  # grid origin (x, z); tiles are TILE wide
+
+
+def town_fade_v3(x, z):
+    f = np.ones_like(x)
+    for k, (cx, cz) in CENTERS_V3.items():
+        d = np.hypot(x - cx, z - cz)
+        f = f * smooth(FLAT_V3[k], FLAT_V3[k] + 70, d)
+    return f
+
+
+def rolling_v3(x, z):
+    fade = town_fade_v3(x, z) * smooth(9, 30, road_dist(x, z)) * (~in_box(x, z, 20)).astype(float)
+    return (nz(x, z, 70, 2, 5) * 0.5 + 0.5) * 1.0 * fade
+
+
+def surface_v3(x, z, spacing=0.0):
+    """Tile surface height. spacing > 0 (mesh vertices): the max of the terrain over +-spacing/2 so coarse
+    triangles never dip under the curved hill parts."""
+    g = ground_y(x, z)
+    if spacing > 0:
+        h = spacing / 2
+        for dx, dz in ((h, 0), (-h, 0), (0, h), (0, -h)):
+            g = np.maximum(g, ground_y(x + dx, z + dz))
+    return g + 0.25 + rolling_v3(x, z)
+
+
+def near_town_v3(x, z, r):
+    return min(math.hypot(x - cx, z - cz) for cx, cz in CENTERS_V3.values()) < r
+
+
+def make_fields_v3(rng, tiles, extra=()):
+    """Patchwork fields inside the given tile rects (x0, z0) (whole fields only), clear of towns, roads, hills."""
+    fields = list(extra)
+    rects = [(x0, z0, x0 + TILE, z0 + TILE) for x0, z0 in tiles]
+
+    def inside(px, pz, pad):
+        return any(a + pad < px < c - pad and b + pad < pz < d - pad for a, b, c, d in rects)
+    xs = sorted({r[0] for r in rects})
+    zs = sorted({r[1] for r in rects})
+    kinds = ["wheat", "lavender", "cabbage", "plough", "wheat", "meadow", "sunflower", "meadow"]
+    for cx in np.arange(min(xs) + 70, max(xs) + TILE - 40, 120):
+        for cz in np.arange(min(zs) + 70, max(zs) + TILE - 40, 120):
+            c = np.array([cx + rng.uniform(-20, 20), cz + rng.uniform(-20, 20)])
+            w, d = rng.uniform(60, 95), rng.uniform(50, 85)
+            ang = rng.uniform(-12, 12) + (90 if rng.random() < 0.5 else 0)
+            kind = kinds[rng.integers(len(kinds))]
+            if math.hypot(c[0] - CENTERS_V3["Millwhistle"][0], c[1] - CENTERS_V3["Millwhistle"][1]) < 650 and rng.random() < 0.45:
+                kind = "lavender"
+            f = dict(c=c, w=w, d=d, a=ang, kind=kind)
+            pts = np.vstack([field_corners(f), c[None]])
+            x, z = pts[:, 0], pts[:, 1]
+            if any(near_town_v3(px, pz, 275) for px, pz in pts):
+                continue
+            if (road_dist(x, z) < 12).any() or road_dist(np.array([c[0]]), np.array([c[1]]))[0] < max(w, d) / 2 + 10:
+                continue
+            if in_box(x, z, 25).any() or (np.hypot(x + 100, z - 1350) < 95).any() or (ground_y(x, z) > 1.0).any():
+                continue
+            if not all(inside(px, pz, 5) for px, pz in pts):
+                continue
+            if any(np.hypot(*(np.asarray(e["c"]) - c)) < (max(e["w"], e["d"]) + max(w, d)) / 2 + 6 for e in fields):
+                continue
+            fields.append(f)
+    return fields
+
+
+def make_plan_v3(rng, fields, tiles, budget_trees=70):
+    """Nature pack dressing for a tile set: poplars along roads, hedgerows and crops on fields near towns and
+    roads (where birds fly low), oak copses dense near roads and towns and sparse far out, bushes and rocks.
+    Far fields stay painted only. Items sit on surface_v3."""
+    items = []
+    rects = [(x0, z0, x0 + TILE, z0 + TILE) for x0, z0 in tiles]
+
+    def inside(px, pz, pad=6):
+        return any(a + pad < px < c - pad and b + pad < pz < d - pad for a, b, c, d in rects)
+
+    def put(n, x, z, yaw, s=1.0):
+        y = float(surface_v3(np.array([x]), np.array([z]))[0]) - 0.15
+        items.append(dict(n=n, x=round(float(x), 2), y=round(y, 2), z=round(float(z), 2), r=round(float(yaw) % 360, 1), s=round(float(s), 3)))
+
+    def clear(x, z, r):
+        X, Z = np.array([x]), np.array([z])
+        if near_town_v3(x, z, 232):
+            return False
+        if road_dist(X, Z)[0] < 9 + r or in_box(X, Z, 6 + r)[0] or ground_y(X, Z)[0] > 2.0:
+            return False
+        for f in fields:
+            u, v = field_local(f, x, z)
+            if abs(u) < f["w"] / 2 + r and abs(v) < f["d"] / 2 + r:
+                return False
+        for it in items:
+            if abs(it["x"] - x) < r + 6 and abs(it["z"] - z) < r + 6 and math.hypot(it["x"] - x, it["z"] - z) < r + 6:
+                return False
+        return inside(x, z)
+
+    def lowfly(x, z):
+        """1 near towns and roads (low flight), fading to 0 far out."""
+        X, Z = np.array([x]), np.array([z])
+        dr = road_dist(X, Z)[0]
+        dt = min(math.hypot(x - cx, z - cz) for cx, cz in CENTERS_V3.values())
+        return max(1 - smooth(40, 140, dr), 1 - smooth(260, 520, dt))
+    for a, b in ROADS:
+        L = np.linalg.norm(b - a)
+        d = (b - a) / L
+        side = np.array([-d[1], d[0]])
+        for t in np.arange(20, L, 48):
+            for sgn in (1, -1):
+                p = a + d * (t + (12 if sgn < 0 else 0)) + side * sgn * 14
+                if not near_town_v3(p[0], p[1], 250) and clear(p[0], p[1], 3):
+                    put("Poplar", p[0], p[1], rng.uniform(0, 360), rng.uniform(0.9, 1.1))
+    crop_kind = {"wheat": "Wheat", "lavender": "Lavender", "cabbage": "Turnips", "sunflower": "Sunflowers"}
+    crops = 0
+    for f in fields:
+        if f.get("fixed"):
+            continue
+        a = math.radians(f["a"])
+        ux, uz = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        lf = lowfly(*f["c"])
+        for edge in (1, -1):
+            if rng.random() < 0.55 * lf:
+                n = max(1, int(f["w"] // 23))
+                for k in range(n):
+                    p = f["c"] + uz * edge * (f["d"] / 2 + 3.5) + ux * ((k - (n - 1) / 2) * 23)
+                    put("Hedge", p[0], p[1], -f["a"] + rng.uniform(-2, 2))
+        ck = crop_kind.get(f["kind"])
+        if ck and crops < 4 and lf > 0.6 and rng.random() < 0.6:
+            crops += 1
+            rows = int(f["d"] // 14)
+            cols = max(1, int((f["w"] - 6) // 21))
+            for r_ in range(rows):
+                for c_ in range(cols):
+                    p = f["c"] + uz * ((r_ - (rows - 1) / 2) * 14) + ux * ((c_ - (cols - 1) / 2) * 21)
+                    put(ck, p[0], p[1], -f["a"])
+        elif f["kind"] == "wheat" and rng.random() < 0.6:
+            for k in range(int(rng.integers(2, 5))):
+                u, v = rng.uniform(-f["w"] / 2 + 6, f["w"] / 2 - 6), rng.uniform(-f["d"] / 2 + 6, f["d"] / 2 - 6)
+                p = f["c"] + ux * u + uz * v
+                put("HayBale" if k % 2 else "Haystack", p[0], p[1], rng.uniform(0, 360))
+    ntree = 0
+    for _ in range(4000):
+        if ntree >= budget_trees:
+            break
+        a0, b0, c0, d0 = rects[rng.integers(len(rects))]
+        x, z = rng.uniform(a0, c0), rng.uniform(b0, d0)
+        if rng.random() > 0.2 + 0.8 * lowfly(x, z):
+            continue
+        if clear(x, z, 8):
+            for k in range(int(rng.integers(1, 4))):
+                q = (x + rng.uniform(-12, 12), z + rng.uniform(-12, 12))
+                if clear(q[0], q[1], 5):
+                    put(["OakA", "OakB", "Blossom", "OakA"][rng.integers(4)], q[0], q[1], rng.uniform(0, 360), rng.uniform(0.85, 1.15))
+                    ntree += 1
+    nb = 0
+    for _ in range(3000):
+        if nb >= budget_trees:
+            break
+        a0, b0, c0, d0 = rects[rng.integers(len(rects))]
+        x, z = rng.uniform(a0, c0), rng.uniform(b0, d0)
+        if rng.random() > 0.3 + 0.7 * lowfly(x, z):
+            continue
+        if clear(x, z, 3):
+            put(["Bush", "Bush", "RockA", "RockB"][rng.integers(4)], x, z, rng.uniform(0, 360), rng.uniform(0.8, 1.2))
+            nb += 1
+    return items
+
+
+def tile_node_v3(x0, z0, fields, plan, res, grid, name):
+    global RES
+    g = np.linspace(0, TILE, grid + 1)
+    X, Z = np.meshgrid(x0 + g, z0 + g, indexing="xy")
+    Y = surface_v3(X, Z, TILE / grid)
+    v = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
+    uv = np.stack([((X - x0) / TILE).ravel(), ((Z - z0) / TILE).ravel()], 1)
+    f = []
+    n = grid
+    for r in range(n):
+        for c in range(n):
+            a, b, cc, d = r * (n + 1) + c, r * (n + 1) + c + 1, (r + 1) * (n + 1) + c, (r + 1) * (n + 1) + c + 1
+            f += [(a, cc, b), (b, cc, d)]
+    f = np.array(f)
+    nrm = kit.K.vertex_normals(v, f)
+    if nrm[:, 1].mean() < 0:
+        f = f[:, ::-1].copy()
+        nrm = -nrm
+    old = RES
+    RES = res
+    try:
+        col = paint_tile(x0, z0, fields, plan)
+    finally:
+        RES = old
+    rgba = np.concatenate([(col * 255 + 0.5).astype(np.uint8), np.full(col.shape[:2] + (1,), 255, np.uint8)], -1)
+    tan = np.tile([1.0, 0, 0, 1], (len(v), 1))
+    return dict(name=name, v=v, f=f, n=nrm, tan=tan, uv=uv, rgba=rgba)
+
+
+def south_tiles():
+    """This builder's southern tiles (z 0..1500): everything except the Crumbsby set (x -500..500, z 500..1500,
+    the "ground" kit) and Gullhaven's coast (x >= 750 for z < 500, x >= 1000 for z >= 500: the Gullhaven builder)."""
+    out = []
+    for i in range(12):
+        for j in range(6, 12):
+            x0, z0 = GRID_V3[0] + i * TILE, GRID_V3[1] + j * TILE
+            if -500 <= x0 < 500 and z0 >= 500:
+                continue
+            if (z0 < 500 and x0 >= 750) or (z0 >= 500 and x0 >= 1000):
+                continue
+            out.append((x0, z0))
+    return out
+
+
+def build_tile_set(set_name, tiles, seed, write_lua=None, extra_fields=()):
+    """Bake + export one tile set: out/<set>.glb + .json, nodes S_<x0>_<z0> (pickles), plan_<set>.json, and the
+    Luau plan (tile rects + Nature items) for Dress.groundSet. Returns (nodes, items)."""
+    rng = np.random.default_rng(seed)
+    fields = make_fields_v3(rng, tiles, extra_fields)
+    plan = make_plan_v3(rng, fields, tiles)
+    os.makedirs(os.path.join(OUT, "nodes"), exist_ok=True)
+    nodes = []
+    for (x0, z0) in tiles:
+        near = near_town_v3(x0 + TILE / 2, z0 + TILE / 2, 330)
+        nd = tile_node_v3(x0, z0, fields, plan, 1024 if near else 512, 32 if near else 16, f"S_{int(x0)}_{int(z0)}".replace("-", "m"))
+        with open(os.path.join(OUT, "nodes", nd["name"] + ".pkl"), "wb") as fh:
+            pickle.dump(nd, fh)
+        nodes.append(nd)
+    tris = kit.export(nodes, os.path.join(OUT, set_name + ".glb"))
+    info = {}
+    for nd in nodes:
+        lo, hi = nd["v"].min(0), nd["v"].max(0)
+        info[nd["name"]] = dict(tris=int(len(nd["f"])), centre=[round(float(x), 3) for x in (lo + hi) / 2],
+                                size=[round(float(x), 3) for x in hi - lo])
+    with open(os.path.join(OUT, set_name + ".json"), "w") as fh:
+        json.dump(info, fh, indent=1)
+    with open(os.path.join(OUT, f"plan_{set_name}.json"), "w") as fh:
+        json.dump(dict(fields=[dict(c=list(map(float, f["c"])), w=f["w"], d=f["d"], a=f["a"], kind=f["kind"]) for f in fields], items=plan,
+                       tiles=tiles), fh)
+    print(f"{set_name}.glb: {len(nodes)} tiles, {tris} tris, {os.path.getsize(os.path.join(OUT, set_name + '.glb')) / 1e6:.1f} MB; "
+          f"{len(fields)} fields; {len(plan)} items")
+    return nodes, plan
+
+
+def write_set_lua(path, comment, sets):
+    """sets: [(set_name, tiles, items)] -> a Luau module { Sets = { {name, tiles = {{x0, z0, x1, z1}}} }, Items = {...} }."""
+    lua = ["--!strict", f"-- GENERATED by assets/ground/build.py (do not edit): {comment}",
+           "-- Sets: tile kits (Models.Kit) + their tile rects (quilt decals / part trees under them are hidden).",
+           "-- Items: Nature pack nodes (Models.Scenery \"Nature\"); x/y/z = base centre on the tile surface, r = yaw, s = scale.",
+           "return {", "\tSets = {"]
+    for name, tiles, _ in sets:
+        rs = ", ".join(f"{{ {x0}, {z0}, {x0 + TILE}, {z0 + TILE} }}" for x0, z0 in tiles)
+        lua.append(f'\t\t{{ name = "{name}", tiles = {{ {rs} }} }},')
+    lua += ["\t},", "\tItems = {"]
+    for _, _, items in sets:
+        for it in items:
+            lua.append(f'\t\t{{ n = "{it["n"]}", x = {it["x"]}, y = {it["y"]}, z = {it["z"]}, r = {it["r"]}, s = {it["s"]} }},')
+    lua += ["\t},", "}"]
+    with open(path, "w") as fh:
+        fh.write("\n".join(lua) + "\n")
+
+
+def main_south():
+    """The southern countryside (this builder): two kits, groundsw (x < 0) and groundse (x >= 0)."""
+    tiles = south_tiles()
+    extra = []
+    pj = os.path.join(HERE, "..", "millwhistle", "out", "paths.json")
+    if os.path.exists(pj):
+        with open(pj) as fh:
+            for f in json.load(fh).get("fields", []):
+                extra.append(dict(c=np.array(f["c"]), w=f["w"], d=f["d"], a=f["a"], kind=f["kind"], fixed=True))
+    sets = []
+    for name, sel, seed in (("groundsw", [t for t in tiles if t[0] < 0], 3101), ("groundse", [t for t in tiles if t[0] >= 0], 3102)):
+        _, items = build_tile_set(name, sel, seed, extra_fields=[e for e in extra if (e["c"][0] < 0) == (name == "groundsw")])
+        sets.append((name, sel, items))
+    write_set_lua(os.path.join(GAME, "src", "server", "World", "GroundSouthPlan.luau"), "the southern countryside tiles + dressing", sets)
+    allitems = [it for s_ in sets for it in s_[2]]
+    with open(os.path.join(OUT, "plan_south.json"), "w") as fh:
+        json.dump(dict(items=allitems), fh)
+
+
 if __name__ == "__main__":
-    main()
+    if "--south" in sys.argv:
+        main_south()
+    else:
+        main()

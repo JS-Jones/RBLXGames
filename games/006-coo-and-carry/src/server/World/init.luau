@@ -30,7 +30,9 @@ local Sky = require(script.Sky)
 local Towns = require(script.Towns)
 local Dress = require(script.Dress)
 local Saucerton = require(script.Saucerton)
+local Millwhistle = require(script.Millwhistle)
 local North = require(script.North)
+local Gullhaven = require(script.Gullhaven)
 
 local World = {}
 World.Sky = Sky
@@ -109,6 +111,8 @@ function World.Build(_opts: { [string]: any }?): Model
 	local towns = folder("Towns", world)
 	Towns.crumbsby(towns)
 	Saucerton.build(towns)
+	Gullhaven.build(towns)
+	Millwhistle.build(towns)
 	roost(world)
 	intro(world)
 	local scenery = Models.Ground.scenery()
@@ -151,6 +155,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	world.Parent = workspace
 	Dress.async(world) -- loads the mesh kits in a task and swaps Crumbsby's part visuals for meshes
 	North.async(world) -- the north towns' kits (Saucerton, ...) the same way
+	Gullhaven.async(world) -- Gullhaven's kits (houses, harbour, lighthouse, boat, ground tiles) the same way
 	return world
 end
 

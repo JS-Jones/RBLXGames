@@ -14,11 +14,15 @@ return {
 	PackRoost = 135046241081855, -- Roost Row: PostOffice, Plot, NamePost, Twig/Nest/Loft/Dovecote, Lane, Lantern, SpotSill, ShutterL/R; 14.2k tris
 	-- World kits (Models/Kit; one GLB each, assets/crumbsby/build.py --export): 0 = the part build stays
 	World = {
-		crumbsby = 74726109879530, -- v3: 5 houses (beams stop at openings), market set, clutter, gardens, tufts, plaza, lane
+		crumbsby = 138640092318902, -- v3.1 (houses <= 4k tris): 5 houses (beams stop at openings), market set, clutter, gardens, tufts, plaza, lane
 		clocktower = 90474773369275, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
 		ground = 100390125664394, -- 16 rolling ground tiles round Crumbsby, town paths and gardens painted (assets/ground)
 		scarecrow = 76885534122744, -- Post, Body, Head, Hat, Pocket (assets/scarecrow)
 		saucerton = 109222951845810, -- Saucerton: 6 houses, market set, clutter, saucer plaza, lanes, streets (assets/saucerton)
 		teapot = 97549524471233, -- the Grand Teapot: Body, Lid, Spout, Handle, Balcony (assets/saucerton/teapot.py)
+		millwhistle = 95571800888549, -- Millwhistle: 6 houses (gambrel barn, silo, longhouse, granary, thatch cottage, mill bakery), market, farm clutter, square (assets/millwhistle)
+		windmill = 116773943881926, -- the Windmill: MillTower, MillStage, MillCap, MillSails (assets/millwhistle/mw_mill.py)
+		groundsw = 136991581810746, -- southern countryside tiles, x < 0 (assets/ground/build.py --south)
+		groundse = 72546659114024, -- southern countryside tiles, x >= 0 (assets/ground/build.py --south)
 	},
 }

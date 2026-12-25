@@ -61,6 +61,7 @@ end
 -- where each town's stall, chute and board fronts look (the arrivals: Roost Row and Windy Hill for Crumbsby)
 Dress.FaceAt = {
 	Crumbsby = Vector3.new(150, 0, 1080),
+	Millwhistle = Vector3.new(-1000, 0, 250) + (Vector3.new(1000, 0, 600)).Unit * 200, -- the Crumbsby road
 } :: { [string]: Vector3 }
 Dress.bells = {} :: { [string]: Model }
 
@@ -330,6 +331,62 @@ function Dress.countryside(world: Model, items: { any }, name: string): boolean
 	return true
 end
 
+--[[ Dress.groundSet(world, plan, name): YIELDS. A generated tile plan ({ Sets = { {name, tiles = {{x0, z0, x1, z1}}} },
+	Items }; assets/ground/build.py write_set_lua): each set's tiles go into World.GroundTiles_<set> (Persistent, visual
+	only; the Grass slabs and hill parts stay the collision), the quilt decals and part trees under the tiles are
+	hidden, then the Nature items go into World.<name> (Dress.countryside). Shared by every world-builder. ]]
+function Dress.groundSet(world: Model, plan: any, name: string): boolean
+	local any = false
+	local rects = {}
+	for _, set in plan.Sets do
+		if not world:FindFirstChild("GroundTiles_" .. set.name) and Kit.load(set.name) then
+			local tiles = Instance.new("Model")
+			tiles.Name = "GroundTiles_" .. set.name
+			tiles.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			for node, _ in (Models.KitInfo :: any)[set.name] do
+				Kit.place(set.name, node, tiles, CFrame.new(), { shadow = false })
+			end
+			tiles.Parent = world
+			any = true
+			for _, r in set.tiles do
+				table.insert(rects, r)
+			end
+		end
+	end
+	if #rects == 0 then
+		return any
+	end
+	local function under(p: Vector3, pad: number): boolean
+		for _, r in rects do
+			if p.X > r[1] - pad and p.X < r[3] + pad and p.Z > r[2] - pad and p.Z < r[4] + pad then
+				return true
+			end
+		end
+		return false
+	end
+	local solid = world:FindFirstChild("Solid")
+	local quilt = solid and solid:FindFirstChild("Ground") and (solid :: any).Ground:FindFirstChild("Quilt")
+	if quilt then
+		for _, p in quilt:GetChildren() do
+			if p:IsA("BasePart") and p.Name ~= "Bridge" and p.Name ~= "Rail" and under(p.Position, -10) then
+				p.Transparency = 1
+			end
+		end
+	end
+	local scen = world:FindFirstChild("Scenery")
+	if scen then
+		for _, p in scen:GetDescendants() do
+			if p:IsA("BasePart") and under(p.Position, 0) then
+				p.Transparency = 1
+				p.CanCollide = false
+				p.CanQuery = false
+			end
+		end
+	end
+	Dress.countryside(world, plan.Items, name)
+	return true
+end
+
 function Dress.scarecrow(world: Model): boolean
 	local solid = world:FindFirstChild("Solid")
 	local sc = solid and solid:FindFirstChild("Scarecrow")
@@ -360,6 +417,13 @@ function Dress.async(world: Model)
 		world:SetAttribute("KitLoadSeconds", math.floor((os.clock() - t0) * 100) / 100)
 		pcall(Dress.scarecrow, world)
 		pcall(Dress.ground, world)
+		pcall(Dress.groundSet, world, require(script.Parent.GroundSouthPlan) :: any, "CountrysideSouth")
+		local okM, resM = pcall(function()
+			return (require(script.Parent.Millwhistle) :: any).dress(world)
+		end)
+		if not okM then
+			warn("[World] Millwhistle dress failed: " .. tostring(resM))
+		end
 		if ok1 and ok2 then
 			local t1 = os.clock()
 			local ok, res = pcall(Dress.crumbsby, world)
