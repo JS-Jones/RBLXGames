@@ -75,3 +75,5 @@
 50. **4B order after this:** skins and trails first (nothing changes how you look today), then boards, jobs, daily, store page.
 51. **The world edge** gets hills, cliffs and haze; each route gets one set piece.
 52. The owner is asked for an optional 5-minute phone test. Nothing waits for it.
+53. **wave2.md is approved** (Pigeongrams, looks, jobs, daily, boards, tier tricks). Two phrases softened by the Producer. Pigeongrams fail closed: any error in `TextChatService:CanUsersChatAsync` means "can't send". No free text, ever.
+54. **Build order for wave 2:** looks and tier visuals, then Pigeongrams, then jobs, boards and daily. The gate fixes come before all of it.

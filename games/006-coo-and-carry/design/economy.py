@@ -258,6 +258,7 @@ class Bot:
         self.log = {}
         self.flash_used = {}
         self.letter_coins = 0.0
+        self.count = {"letters": 0, "units": 0, "dodges": 0, "orders": 0, "arcs": 0, "full": 0}
         self.trade_coins = 0.0
         if not npc:   # tutorial: Pip's letter, then the reply to Barnaby (Millwhistle) is already in the tube
             self.t = 30.0
@@ -306,6 +307,7 @@ class Bot:
         for _ in range(n):
             if self.rng.random() < self.skill:
                 self.add(5, "trade")  # DODGE! +5
+                self.count["dodges"] += 1
                 continue
             left_w = (crates - lost) * w
             pops = 2 if left_w >= 24 else 1          # a hit pops 1 tower crate (2 when the tower shows 8+)
@@ -347,6 +349,11 @@ class Bot:
         return out
 
     def deliver(self, L, arrive_t, srv, carrying):
+        self.count["letters"] += 1
+        if L["arc"] and (self.arc_left - 1) % 4 == 0:
+            self.count["arcs"] += 1
+        if L["to"] == getattr(self, "sell_town", None):
+            self.count["full"] += 1
         mult = LOFT_LETTER_MULT if self.roost >= 2 else 1.0
         pay = L["postage"]
         if arrive_t <= L["par"]:
@@ -458,6 +465,7 @@ class Bot:
         self.t += ft
         srv.tick(self.t, 1)
         carrying = {g: k}
+        self.sell_town = st
         self.mixed_deliver(srv, st, ft, carrying)
         k = carrying[g]
         self.sell_at(srv, st, g, k)
@@ -470,6 +478,7 @@ class Bot:
             pay = k * want_v(st, g) * BIG_MULT * (BIG_FIRST if not big["first"] else 1)
             big["first"] = True
             big["got"] += k
+            self.count["orders"] += 1
             if self.roost >= 3:
                 pay *= 1.1
             self.add(pay, "trade")
@@ -479,6 +488,7 @@ class Bot:
             if srv.flash and srv.flash[0] == st and srv.flash[1] == g:
                 self.flash_used[srv.flash_end] = fu + k * G["w"]
             self.add(pay, "trade")
+        self.count["units"] += max(0, k)
         self.t += TOWN_TIME + k * CRATE_SELL_S
 
     def mixed_take(self, srv, bt, st):
@@ -628,6 +638,100 @@ def med(xs):
     return statistics.median(xs)
 
 
+# ---------------------------------------------------------------- wave 2 (design/wave2.md): jobs, daily, looks
+JOBS = {  # stat: [(target, coins, look or None)]   Postmaster's Jobs (Kit Milestones)
+    "letters": [(5, 50, None), (25, 150, "cap:PilotCap"), (75, 400, None), (200, 1000, "satchel:MailSack")],
+    "units": [(50, 50, None), (300, 150, "paint:SkyBlue"), (1500, 400, None), (5000, 1000, "trail:GoldenComet")],
+    "dodges": [(5, 75, None), (25, 250, "trail:JetStream"), (100, 750, None)],
+    "arcs": [(1, 100, None), (3, 300, "skin:Dove"), (6, 600, None), (9, 1250, "cap:RoyalCrown")],
+    "orders": [(1, 75, None), (5, 250, "paint:Stripes"), (20, 750, None)],
+    "full": [(5, 100, None), (25, 300, "satchel:Tartan"), (100, 750, None)],
+}
+DAILY_STREAK = [50, 75, 100, 150, 200, 300, 600]
+DAILY_CHALLENGES = [("letters", 6, 100), ("units", 80, 100), ("dodges", 3, 100)]  # day 1's three, as the bot sees them
+LOOK_PRICES = [400] * 12 + [1500] * 11 + [5000] * 8 + [15000] * 5   # the shop, cheapest first (wave2.md section 2)
+SHOP_SHARE = 0.35        # a looks-buyer buys the next look when it costs <= 35 % of the next upgrade ...
+LOOK_EVERY = 15.0        # ... and nothing new arrived in the last 15 min (a real player's pace, not a spree)
+
+
+class Bot2(Bot):
+    def __init__(self, *a, jobs=True, shop=False, **k):
+        super().__init__(*a, **k)
+        self.jobs, self.shop = jobs, shop
+        self.done = set()
+        self.looks = []          # (minute, source)
+        self.extra = 0.0
+        self.look_i = 0
+        if jobs:
+            self.bonus(DAILY_STREAK[0])
+
+    def bonus(self, c):
+        self.coins += c
+        self.earned += c
+        self.extra += c
+
+    def step(self, srv, players):
+        super().step(srv, players)
+        if not self.jobs:
+            return
+        for stat, tiers in JOBS.items():
+            for i, (target, coins, look) in enumerate(tiers):
+                if (stat, i) not in self.done and self.count[stat] >= target:
+                    self.done.add((stat, i))
+                    self.bonus(coins)
+                    if look:
+                        self.looks.append((self.t / 60, "job"))
+        if self.t < 24 * 3600:
+            for stat, target, coins in DAILY_CHALLENGES:
+                if ("d", stat) not in self.done and self.count[stat] >= target:
+                    self.done.add(("d", stat))
+                    self.bonus(coins)
+
+    def maybe_upgrade(self):
+        if self.shop and self.look_i < len(LOOK_PRICES):
+            nxt = None
+            for kind, tier in PLAN:
+                have = {"S": self.sat, "W": self.wings, "R": self.roost}[kind]
+                if have < tier:
+                    nxt = {"S": SATCHEL, "W": WINGS, "R": ROOST_TIERS}[kind][tier][1]
+                    break
+            price = LOOK_PRICES[self.look_i]
+            last = self.looks[-1][0] if self.looks else -99
+            if self.coins >= price and (nxt is None or price <= SHOP_SHARE * nxt) and self.t / 60 - last >= LOOK_EVERY:
+                self.coins -= price
+                self.look_i += 1
+                self.looks.append((self.t / 60, "shop"))
+                self.t += SHOP_TIME
+                return
+        super().maybe_upgrade()
+
+
+def wave2_report(seeds):
+    print("\nF. Wave 2: Postmaster's Jobs + Daily (day 1) + buying looks, 180 min solo, auto sky, 50 % dodge")
+    keys = ["S3", "S4", "S5", "W3", "S6"]
+    for kind in ("trader", "mixed"):
+        rows = {}
+        for label, jobs, shop in (("base", False, False), ("jobs+daily", True, False), ("jobs+daily+looks", True, True)):
+            logs, shares, counts, gaps = [], [], [], []
+            for x in seeds:
+                b = Bot2(1, kind, None, sky="auto", skill=0.5, jobs=jobs, shop=shop)
+                run([b], 180, x)
+                logs.append(b.log)
+                shares.append(b.extra / max(1, b.earned))
+                times = sorted(t for t, _ in b.looks if t <= 180)
+                counts.append(len(times))
+                pts = [0.0] + times + [180.0]
+                gaps.append(max(pts[i + 1] - pts[i] for i in range(len(pts) - 1)))
+            rows[label] = logs
+            cols = []
+            for key in keys:
+                v = [l[key] for l in logs if key in l]
+                cols.append(f"{key} {med(v):5.1f}" if len(v) * 2 > len(logs) else f"{key}  >180")
+            extra = f"  bonus share {med(shares) * 100:3.0f} %" if jobs else ""
+            looks = f"  looks {med(counts):.0f}, longest gap {med(gaps):.0f} min" if jobs else ""
+            print(f"   {kind:>7} {label:>16}: {' | '.join(cols)}{extra}{looks}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, default=8)  # deterministic: same seeds, same output
@@ -712,3 +816,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    wave2_report(range(1, 6))

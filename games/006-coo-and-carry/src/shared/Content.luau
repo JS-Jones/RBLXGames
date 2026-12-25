@@ -23,7 +23,16 @@ Content.GameName = "Coo & Carry"
 -- Merged over the kit defaults with Kit.Shared.Content.merge(Content.Kit)
 Content.Kit = {
 	Currency = "Coins",
-	Kinds = { satchel = "Satchel", wings = "Wings", roost = "Roost", skin = "Skins", trail = "Trails" },
+	Kinds = {
+		satchel = "Satchel",
+		wings = "Wings",
+		roost = "Roost",
+		skin = "Skins",
+		trail = "Trails",
+		cap = "Caps",
+		satchelstyle = "Satchels",
+		paint = "Paint",
+	},
 }
 
 ---------------------------------------------------------------- onboarding (gdd 15)
@@ -1095,6 +1104,249 @@ Content.Tooltips = {
 	Stamina = "Climbing uses stamina. Stop flapping to glide and refill.",
 	Home = "Fly home to your roost. Only with an empty bag and tube.",
 	OnTheWay = "Your letter and the best buyer are the same way. Do both!",
+}
+
+---------------------------------------------------------------- wave 2 (design/wave2.md; 4B rows)
+-- Pigeongrams: preset phrases only, kind or silly; no free text, numbers, places, or real-life details.
+-- A gram = Greetings[i] .. " " .. Messages[j] .. " " .. SignOffs[k]; {to} = the receiver's display name.
+Content.Grams = {
+	Greetings = {
+		"Coo-ee, {to}!",
+		"Dear {to},",
+		"Ahoy, {to}!",
+		"Psst, {to}!",
+		"Hello hello, {to}!",
+		"Good day, {to}!",
+		"Hey there, {to}!",
+		"Hiya, {to}!",
+		"Greetings, {to}!",
+		"Yoo-hoo, {to}!",
+	},
+	Messages = {
+		"Your crate tower is AMAZING!",
+		"Nice flying out there!",
+		"That dive was SO cool!",
+		"Thanks for the help!",
+		"Race you to the next Big Order!",
+		"Watch out for hawks!",
+		"You're a top postie!",
+		"Let's do a delivery together!",
+		"Your roost looks fancy!",
+		"I like your hat!",
+		"Granny Pip says hello. Probably.",
+		"I found a really good crust today.",
+		"Sorry I snatched your crate!",
+		"Nice dodge back there!",
+		"This gram contains one (1) wave.",
+		"The Scarecrow winked at me again.",
+		"Cheese is the best. No arguments.",
+		"Here's a present for you!",
+		"Have a coo-l day!",
+		"Good luck with your next upgrade!",
+	},
+	SignOffs = {
+		"Flap on!",
+		"Coo coo!",
+		"Your pal,",
+		"From a fellow postie!",
+		"Happy flying!",
+		"See you in the sky!",
+		"Keep stacking!",
+		"Beak regards,",
+		"Wing-wave!",
+		"Feathery high five!",
+	},
+	-- 12 stamps (collectible; the first 4 are free). Look: Theme.Stamps by the same key.
+	Stamps = {
+		Classic = { Name = "Classic Coo", Free = true },
+		Crust = { Name = "Golden Crust", Free = true },
+		Wave = { Name = "Sea Breeze", Free = true },
+		Teacup = { Name = "Tea Time", Free = true },
+		Cheese = { Name = "Big Cheese" },
+		Windmill = { Name = "Windy Mill" },
+		Lighthouse = { Name = "Lighthouse Beam" },
+		Scarecrow = { Name = "Giant Scarecrow" },
+		Hawk = { Name = "Hawk Dodger" },
+		Ribbon = { Name = "Tailwind" },
+		Crown = { Name = "Royal Post" },
+		GoldenWing = { Name = "Golden Wing" },
+	},
+	Ui = {
+		Send = "SEND GRAM",
+		Post = "POST",
+		To = "To",
+		Greeting = "Hello",
+		Message = "Message",
+		SignOff = "Goodbye",
+		Stamp = "Stamp",
+		Gift = "Gift",
+		GiftNone = "No gift",
+		GiftCoins = "{coins} coins",
+		GiftCrate = "Top crate ({qty} {good})",
+		Fee = "Stamp fee: {coins}",
+		NoOne = "Nobody can get grams right now",
+		Card = "PIGEONGRAM",
+		CardFrom = "From {from} to {to}",
+		CardGift = "Gift inside!",
+		CardPay = "Pays {coins} + tip",
+		Tray = "Mail",
+		ReadNow = "READ",
+		Block = "Block {name}",
+		Blocked = "{name} can't send you grams now",
+		Setting = "Pigeongrams",
+		Everyone = "Everyone",
+		Friends = "Friends",
+		Off = "Off",
+		Album = "Stamp Album",
+		AlbumCount = "{n}/{need} stamps",
+	},
+	Toasts = {
+		Posted = "Gram posted! A pigeon will fly it",
+		Taken = "{name} is flying your gram!",
+		Postbird = "A Postbird took your gram",
+		Delivered = "Your gram reached {name}! +{coins}",
+		Waiting = "Gram from {from} at your roost!",
+		GotGift = "Gift: +{coins} coins!",
+		GotCrate = "Gift: {qty} {good}!",
+		GotStamp = "New stamp: {item}!",
+		Carried = "GRAM DELIVERED! +{coins}",
+		ToLoft = "Posted to their home loft",
+		Inbox = "You've got mail! {n} grams",
+		AlreadyTaken = "Already taken!",
+		Limit = "That's enough grams for now!",
+		NoCoins = "Not enough coins",
+		FanMail = "Fan mail from {from}!",
+	},
+}
+
+-- Solo fan grams from the townsfolk (wave2.md 1.7): Text is read at your roost; React = Theme.Reactions key.
+Content.FanMail = {
+	GrannyPip = {
+		{ Text = "Dear Postie. You're my favourite pigeon. Don't tell the others. Pip", React = "Deadpan" },
+		{ Text = "Postie. I knitted you a scarf. It's in the post. It's very long. Pip", React = "Deadpan" },
+	},
+	BakerCrumble = {
+		{ Text = "Postie! You deliver nearly as well as I bake! NEARLY! Crumble", React = "Cheer" },
+		{ Text = "Postie! I named a loaf after you. It's crusty and FAST. Crumble", React = "Laugh" },
+	},
+	PostmasterGus = {
+		{ Text = "Postie, you came back AGAIN! I was only a little bit worried! Gus", React = "HappyCry" },
+		{ Text = "Postie, I've polished your roost sign. Twice. Fly safe! Gus", React = "Cheer" },
+	},
+	Barnaby = {
+		{ Text = "POSTIE! You're the coolest bird in the WHOLE SKY! B", React = "Cheer" },
+		{ Text = "Postie! I drew you! You've got six wings in it! Sorry! B", React = "Laugh" },
+	},
+	FarmerOats = {
+		{ Text = "Postie. Please wear a scarf up there. Clouds are cold, I've heard. Oats", React = "Faint" },
+		{ Text = "Postie. My turnips cheered when you flew over. Quietly. Oats", React = "HappyCry" },
+	},
+	BakerDough = {
+		{ Text = "Postie. You're not bad. That's my highest praise. Dough", React = "Stomp" },
+		{ Text = "Postie. Here. Coins. Don't make a fuss. Dough", React = "Deadpan" },
+	},
+	CaptainFlounder = {
+		{ Text = "Postie! You fly almost as fast as I sail! Almost! Capt.", React = "Laugh" },
+		{ Text = "Postie! I told the gulls you're my best mate. They're jealous! Capt.", React = "Cheer" },
+	},
+	KeeperWick = {
+		{ Text = "Postie! The whole harbour talks about your tower! I started it! Wick", React = "Gasp" },
+		{ Text = "Postie! My lamp blinks twice when you pass. That means HI! Wick", React = "Cheer" },
+	},
+	Bess = {
+		{ Text = "Postie! Everyone in Saucerton says you're the best! I asked them! Bess", React = "Cheer" },
+		{ Text = "Postie! I saved you a teacup. It's shaped like a duck! Bess", React = "Laugh" },
+	},
+	MadameBrew = {
+		{ Text = "Postie. Your delivery was punctual. Splendid. Wipe your feet. Madame Brew", React = "Cheer" },
+		{ Text = "Postie. You are invited to tea. Dress code: FEATHERS. Madame Brew", React = "Cheer" },
+	},
+	MayorBrie = {
+		{ Text = "Postie. By order of the Mayor, you are VERY good at this. Mayor Brie", React = "Cheer" },
+		{ Text = "Postie. I'm giving you a medal. It's a cheese. It's medal-shaped. Mayor", React = "Laugh" },
+	},
+	ShepherdFennel = {
+		{ Text = "Postie. Mavis the sheep wants your autograph. I said fine. Fennel", React = "Stomp" },
+		{ Text = "Postie. You fly better than Mavis. Don't tell her. Fennel", React = "Deadpan" },
+	},
+}
+
+-- Looks (Kit Shop kinds skin, trail, cap, satchelstyle, paint); ids match Theme.Cosmetics / 004 Looks keys
+Content.Looks = {
+	Kinds = { skin = "Skins", trail = "Trails", cap = "Caps", satchelstyle = "Satchels", paint = "Paint" },
+	Rarity = { "Common", "Rare", "Epic", "Legendary" },
+	Items = {
+		Dove = "Dove", Sparrow = "Sparrow", Seagull = "Seagull", Crow = "Crow", Duck = "Duck", Parrot = "Parrot",
+		Owl = "Owl", Flamingo = "Flamingo", Toucan = "Toucan", GoldenPigeon = "Golden Pigeon",
+		JetStream = "Jet Stream", Bubbles = "Bubbles", CandyStripe = "Candy Stripe", Lightning = "Lightning",
+		Rainbow = "Rainbow", GoldenComet = "Golden Comet",
+		PilotCap = "Pilot Cap", PartyHat = "Party Hat", ChefHat = "Chef Hat", CowboyHat = "Cowboy Hat",
+		TopHat = "Top Hat", VikingHelmet = "Viking Helmet", RoyalCrown = "Royal Crown", GoldPostmasterCap = "Gold Postmaster Cap",
+		Patchwork = "Patchwork", Tartan = "Tartan", MailSack = "Mail Sack", PicnicBasket = "Picnic Basket",
+		ExplorerPack = "Explorer Pack", GoldenSatchel = "Golden Satchel",
+		SkyBlue = "Sky Blue", Mint = "Mint", Sunny = "Sunny", Lavender = "Lavender", Stripes = "Stripes",
+		PolkaDot = "Polka Dot", GoldLeaf = "Gold Leaf",
+	},
+	JobReward = "Reward from Postmaster's Jobs",
+	Equip = "WEAR",
+	Wearing = "WEARING",
+}
+
+-- Postmaster's Jobs (Kit Milestones; wave2.md 3)
+Content.Jobs = {
+	Title = "POSTMASTER'S JOBS",
+	Claim = "CLAIM",
+	Tracks = {
+		letters = "Deliver {need} letters",
+		units = "Sell {need} goods",
+		dodges = "DODGE! {need} hawks",
+		arcs = "Finish {need} stories",
+		orders = "Deliver to {need} Big Orders",
+		full = "Make {need} Full Deliveries",
+		grams = "Carry {need} Pigeongrams",
+		catches = "Catch {need} falling crates",
+	},
+	Done = "Job done! +{coins}",
+}
+
+-- Daily challenges (Kit Daily; pool of 10, 3 a day, 100 coins each)
+Content.Daily = {
+	Title = "DAILY JOBS",
+	Streak = "Day {n} streak: +{coins}",
+	AllDone = "All 3 done! +{coins}",
+	Pool = {
+		letters = "Deliver 6 letters",
+		units = "Sell 80 goods",
+		dodges = "DODGE! 3 hawks",
+		full = "Make 2 Full Deliveries",
+		order = "Deliver to a Big Order",
+		catches = "Catch 2 falling crates",
+		gram = "Carry a Pigeongram",
+		flash = "Sell in a Market Flash",
+		high = "Fly 3 trips in the high sky",
+		story = "Deliver 2 story letters",
+	},
+}
+
+Content.Boards = {
+	Richest = "RICHEST COURIER",
+	Mail = "MOST MAIL",
+	Catches = "BEST CATCHES",
+	You = "You: #{n}",
+}
+
+-- Tier tricks (wave2.md 4): shown on the upgrade card as "NEW: {item}" plus this tooltip
+Content.Tricks = {
+	New = "NEW: {item}",
+	Satchel2 = { Name = "Side Pockets", Tip = "Catch falling crates from a bit further away." },
+	Satchel3 = { Name = "Board Peek", Tip = "Open your Post Board from far away. No landing needed!" },
+	Satchel4 = { Name = "Tower Net", Tip = "Crates knocked off your tower fall slower. Easier to catch!" },
+	Satchel5 = { Name = "Express Stamp", Tip = "Once every 10 min, a letter gets 15 s more for its tip." },
+	Satchel6 = { Name = "Grand Delivery", Tip = "Sell 30+ goods at once and the whole town cheers!" },
+	Wings2 = { Name = "Flap Burst", Tip = "Double-tap FLAP for a quick hop up. Free every 10 s." },
+	Wings3 = { Name = "Ribbon Surf", Tip = "Jumping into a wind ribbon gives you a speed kick!" },
+	Wings4 = { Name = "Long Swoop", Tip = "Pull out of a dive and keep your speed for longer." },
+	Wings5 = { Name = "Thermal Nose", Tip = "See thermals from far away. They lift you higher!" },
 }
 
 return Content
