@@ -39,3 +39,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - (005) In a finite-resource tycoon, prove "no softlock" with a worst-order bot at real prices, not stage-start multipliers; otherwise most of the resource is dead reserve and scarcity isn't felt.
 - (005) render_map.py drew WedgePart/CornerWedgePart as boxes until 2026-12-18; old renders of wedge-heavy scenery look boxier than the game.
 - [USER] (006, 2026-12-24) Worlds need to look high-poly and detailed; blocky part-built towns aren't good enough. Plan textured meshes from our own pipeline from the start, and show one finished area early.
+- (006) Never let a failed check leave an old build behind; check.sh now deletes build/<game>.rbxl first. Run client code headless with recorded server events (tests/120_client_smoke.luau pattern): it found 4 real UI bugs that logic tests missed.

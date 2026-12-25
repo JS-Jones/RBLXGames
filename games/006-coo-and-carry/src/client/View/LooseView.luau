@@ -228,6 +228,14 @@ function LooseView.add(item: any)
 	end
 	-- the chevron and the head start belong to `head` (the victim, or the target who countered a snatch)
 	local uid = Players.LocalPlayer.UserId
+	-- a path stamped far from our clock (bad data, a clock jump) is rebased to now, so it falls and expires normally
+	local skew = Ctx.now() - item.t0
+	if math.abs(skew) > 2 then
+		item = table.clone(item)
+		item.t0 += skew
+		item.headUntil = (tonumber(item.headUntil) or item.t0) + skew
+		item.expireAt = (tonumber(item.expireAt) or (item.t0 + 4)) + skew
+	end
 	local mine = DangerMath.isMine(if item.head ~= nil then item.head else item.victim, uid)
 	local victimMe = DangerMath.isMine(item.victim, uid)
 	local m = buildModel(item)

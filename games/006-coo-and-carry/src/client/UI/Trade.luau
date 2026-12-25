@@ -244,13 +244,15 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 	plus.Activated:Connect(function()
 		buy(1)
 	end)
-	ContextActionService:BindAction("CooFill", function(_, st)
-		if st == Enum.UserInputState.Begin and view == "Stall" then
-			buy(0)
-			return Enum.ContextActionResult.Sink
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+	if Ctx.RunService:IsClient() then -- client-only API (the headless smoke test runs on the server)
+		ContextActionService:BindAction("CooFill", function(_, st)
+			if st == Enum.UserInputState.Begin and view == "Stall" then
+				buy(0)
+				return Enum.ContextActionResult.Sink
+			end
+			return Enum.ContextActionResult.Pass
+		end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+	end
 
 	Ctx.on("bought", function(d: any)
 		local g = goodName(d.good)

@@ -64,7 +64,7 @@ end
 
 local function myRoot(): BasePart?
 	local Pilot = Ctx.control("Pilot")
-	local r = Pilot and type(Pilot.root) == "function" and Pilot.root()
+	local r = if Pilot then Ctx.ctl("Pilot", "root") else nil
 	if r and r:IsA("BasePart") then
 		return r
 	end
@@ -347,7 +347,12 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 			end
 			-- stamina every frame (smooth)
 			local Pilot = Ctx.control("Pilot")
-			local st = Pilot and type(Pilot.stamina) == "function" and Pilot.stamina()
+			-- pcall: a Control error must never stop the whole HUD loop (the smoke test caught this)
+			local st: any = nil
+			if Pilot and type(Pilot.stamina) == "function" then
+				local okS, v = pcall(Pilot.stamina)
+				st = if okS then v else nil
+			end
 			local frac, puffed = 1, false
 			if type(st) == "table" then
 				frac = math.clamp((tonumber(st.value) or 0) / math.max(1, tonumber(st.max) or 1), 0, 1)

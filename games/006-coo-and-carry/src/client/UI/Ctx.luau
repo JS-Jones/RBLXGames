@@ -6,6 +6,7 @@
 	Ctx.Theme, Ctx.Content, Ctx.Config, Ctx.Shared, Ctx.Lib
 	Ctx.layout(): table?                Shared.Layout (world-builder data; never world instances: streaming)
 	Ctx.control(name): table?           Control.<name> (Pilot, Input, Cam, Buttons) when it loaded, else nil
+	Ctx.ctl(name, fn, ...): any         call Control.<name>.<fn> under pcall (nil on any error)
 	Ctx.now(): number                   workspace:GetServerTimeNow()
 	Ctx.attr(key, player?): any         a player attribute (LocalPlayer by default)
 	Ctx.num(key, default, player?)      a numeric player attribute (NaN-safe)
@@ -55,6 +56,15 @@ local function signal(): Sig
 			fn(...)
 		end)
 		return c
+	end
+	function sig.Wait(self: any): ...any
+		local co = coroutine.running()
+		local c: any = nil
+		c = self:Connect(function(...)
+			c.Disconnect()
+			task.spawn(co, ...)
+		end)
+		return coroutine.yield()
 	end
 	function sig.Fire(self: any, ...: any)
 		for _, fn in table.clone(self.list) do
@@ -282,6 +292,18 @@ function Ctx.control(name: string): any
 	end
 	local c = controlMod
 	return if type(c) == "table" then c[name] else nil
+end
+
+-- call a Control function safely: Ctx.ctl("Pilot", "speed") -> its result, or nil if Control isn't there or errors
+-- (a Control error must never stop a UI / View frame loop)
+function Ctx.ctl(name: string, fn: string, ...: any): any
+	local m = Ctx.control(name)
+	local f = m and m[fn]
+	if type(f) ~= "function" then
+		return nil
+	end
+	local ok, v = pcall(f, ...)
+	return if ok then v else nil
 end
 
 function Ctx.now(): number

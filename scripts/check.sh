@@ -9,6 +9,10 @@ if [ -f "$arg/default.project.json" ]; then dir="$arg"; else dir="games/$arg"; f
 test -f "$dir/default.project.json" || { echo "No Rojo project at $dir"; exit 1; }
 name="$(basename "$dir")"
 
+# Remove the old build first: if lint or build fails, publish.py must not ship a stale place file (game 006, v79)
+rm -f "build/$name.rbxl"
+trap 'echo "FAILED: build/$name.rbxl was NOT built (publish.py will refuse until this passes)"' ERR
+
 echo "== Selene ($dir/src + lib) =="
 selene "$dir/src" lib
 

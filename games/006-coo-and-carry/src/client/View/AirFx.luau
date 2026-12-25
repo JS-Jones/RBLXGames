@@ -117,12 +117,8 @@ function AirFx.Start()
 			local Pilot = Ctx.control("Pilot")
 			local speed, inRibbon = 0, false
 			if Pilot then
-				if type(Pilot.speed) == "function" then
-					speed = tonumber(Pilot.speed()) or 0
-				end
-				if type(Pilot.inRibbon) == "function" then
-					inRibbon = Pilot.inRibbon() == true
-				end
+				speed = tonumber(Ctx.ctl("Pilot", "speed")) or 0
+				inRibbon = Ctx.ctl("Pilot", "inRibbon") == true
 			end
 			local high = Mood.high()
 			local fast = math.clamp(speed / MAXH, 0, 2.5)
@@ -130,8 +126,8 @@ function AirFx.Start()
 			rush.Rate = if inRibbon then 50 + 20 * fast else 0
 			if inRibbon and not wasRibbon then
 				-- entering a ribbon: a cyan wind ring round the bird + a burst of streaks + screen lines
-				local root = Pilot and type(Pilot.root) == "function" and Pilot.root()
-				if root and root:IsA("BasePart") then
+				local root = Ctx.ctl("Pilot", "root")
+				if typeof(root) == "Instance" and root:IsA("BasePart") then
 					Fx.ring(root.Position, SKY.Tailwind.Core, 9, root.CFrame.LookVector)
 				end
 				rush:Emit(25)

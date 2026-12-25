@@ -110,7 +110,7 @@ end
 
 local function myHeight(): number?
 	local Pilot = Ctx.control("Pilot")
-	local r = Pilot and type(Pilot.root) == "function" and Pilot.root()
+	local r = if Pilot then Ctx.ctl("Pilot", "root") else nil
 	if not r then
 		local ch = Players.LocalPlayer.Character
 		r = ch and ch:FindFirstChild("HumanoidRootPart")

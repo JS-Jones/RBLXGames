@@ -428,6 +428,10 @@ local function startDive(d: any)
 		return
 	end
 	local now = Ctx.now()
+	-- an impossible impact time (bad data, a clock jump) would leave the ring up and SNATCH off forever: clamp it
+	if impactAt > now + TELE + 1 or impactAt < now - 1 then
+		impactAt = now + TELE
+	end
 	-- the server's re-entry point (behind and above the target), else the hawk where we draw it, else our own guess
 	local start: Vector3? = if typeof(d.from) == "Vector3" then d.from else ActorView.pos(key)
 	local tp = Who.pos(target)

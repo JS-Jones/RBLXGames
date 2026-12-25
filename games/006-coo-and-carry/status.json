@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T04:50Z",
+  "updated": "2026-12-25T04:55Z",
   "slot": 5,
-  "lastGoodVersion": 78,
+  "lastGoodVersion": 84,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Usage limit ~00:45Z-04:50Z; resumed 04:51Z. In progress: G5 Big Order/HOME/roosts/session sim (just started), client smoke test, Crumbsby meshes being placed in the world, mesh polish + Roost Row. Last good v78",
+  "now": "Client smoke test + beacon done (110+120: 32/32 on v84; 4 UI bugs fixed). Running: G5 Big Order/HOME/roosts/session sim, Crumbsby in the world, mesh polish + Roost Row",
   "next": "check the finished Crumbsby, then 4 towns; QA session sim (test 100); advisor core gate; core playable -> 4B. All gates waived"
 }
