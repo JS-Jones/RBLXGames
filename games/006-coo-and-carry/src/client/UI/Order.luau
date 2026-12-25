@@ -184,6 +184,7 @@ local function announceEnd(rec: any)
 		end
 	else
 		banner(BC.Fizzled, C.Cream, 2.5, if top then Ctx.fmt(BC.Winner, { name = top.name }) else nil)
+		sfx("OrderFizzle")
 	end
 	lastRank = if t.mine then t.mine.rank else 0
 	endedAt = os.clock()
@@ -332,6 +333,15 @@ function Order.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 					lastSec = sec
 					if sec <= 10 then
 						Style.pop(timer, 1.3)
+						if not s.filled then
+							-- the last 10 s: a woodblock tick every second, alternating pitch 1 / 0.84
+							local okA, A = pcall(function()
+								return require(script.Parent.Parent.View.AudioView) :: any
+							end)
+							if okA and A then
+								A.play("OrderTick", { pitch = if sec % 2 == 0 then 1 else 0.84 })
+							end
+						end
 					end
 				end
 				local t = OrderMath.tally(decodeTally(), myId())

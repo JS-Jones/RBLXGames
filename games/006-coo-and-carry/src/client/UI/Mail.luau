@@ -114,6 +114,7 @@ function Mail.open(l: any, opts: { [string]: any })
 	cardButtons.Return.Visible = tube ~= nil and perchBoard and l.kind ~= "intro"
 	cardAction = if take then { kind = "take", n = take } elseif tube then { kind = "return", n = tube } else nil
 	c.Visible = true
+	Ctx.emit("cardOpen", {})
 	Style.pop(c, 1.08)
 end
 

@@ -473,13 +473,143 @@ test("120 the Dive (every bird), the crate pool flush, audio rules", function()
 	run(0.5)
 	expect(TowerView.count() > 0, "towers rebuilt after the flush: " .. TowerView.count())
 	-- audio: the music rules (the ids aren't in this build: every play is silent-safe)
-	expect(AudioView.want(true, false) == "BigOrder" and AudioView.want(false, true) == "HighSky" and AudioView.want(false, false) == "LowSky", "music rules")
+	expect(AudioView.want({ order = true }) == "BigOrder" and AudioView.want({ high = true }) == "HighSky" and AudioView.want({}) == "LowSky", "music rules")
 	AudioView.play("HawkScreech")
 	workspace:SetAttribute("OrderTown", "Crumbsby")
 	workspace:SetAttribute("OrderUntil", now() + 10)
 	expect(AudioView.track() == "BigOrder", "Big Order music")
 	workspace:SetAttribute("OrderTown", nil)
 	workspace:SetAttribute("OrderUntil", nil)
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
+test("120 audio: real AudioIds, every name wired, loops made once, no spam, mutes, stinger timing", function()
+	local AudioView = require(SP.View.AudioView) :: any
+	local Ids = require(RS.Shared.AudioIds) :: any
+	local SoundService = game:GetService("SoundService")
+	local t0 = os.clock()
+	while not AudioView.ready() and os.clock() - t0 < 5 do
+		run(0.1)
+	end
+	expect(AudioView.ready(), "AudioIds loaded for real")
+	local function has(n: string): boolean
+		local v = Ids.Sfx[n] or Ids.Music[n] or Ids.Loops[n]
+		return type(v) == "number" and v > 0
+	end
+	for _, n in AudioView.NAMES do
+		expect(has(n), "id for " .. n)
+	end
+	for id, v in Ids.Voices do
+		expect(has(v.sfx), "voice " .. id .. " -> " .. v.sfx)
+	end
+	for k, n in Ids.Reactions do
+		expect(has(n) and Theme.Reactions[k] ~= nil, "stinger " .. k)
+	end
+	for t, n in Ids.TownMusic do
+		expect(has(n), "town music " .. t)
+	end
+	-- the other way round: every id in the table is played by something
+	local used: { [string]: boolean } = {}
+	for _, n in AudioView.NAMES do
+		used[n] = true
+	end
+	for _, v in Ids.Voices do
+		used[v.sfx] = true
+	end
+	for _, n in Ids.Reactions do
+		used[n] = true
+	end
+	for _, n in Ids.TownMusic do
+		used[n] = true
+	end
+	for _, group in { Ids.Sfx, Ids.Music, Ids.Loops } do
+		for n in group do
+			expect(used[n], "wired: " .. n)
+		end
+	end
+	for n in Ids.Mix do
+		expect(has(n), "Mix entry has an id: " .. n)
+	end
+	-- music rules, moderation fallbacks, the Deadpan tick inside its pause
+	expect(AudioView.want({ town = "Gullhaven", high = false }) == "Town_Gullhaven", "town music in the low sky")
+	expect(AudioView.want({ town = "Gullhaven", high = false, bad = { Town_Gullhaven = true } }) == "LowSky", "a track in review falls back")
+	expect(AudioView.want({ order = true, town = "Gullhaven" }) == "BigOrder", "Big Order wins")
+	local amb = AudioView.amb({ town = "Gullhaven" })
+	expect(amb.AmbTown and amb.AmbSea, "Gullhaven: town + sea ambience")
+	expect(AudioView.amb({ town = "Crumbsby", bad = { AmbTown = true } }).AmbCountry, "AmbTown in review -> country")
+	local MailMath = require(SP.UI.MailMath) :: any
+	local sc = MailMath.script("Deadpan", 40, 40, 3)
+	local at = AudioView.stingerAt("Deadpan", sc)
+	expect(at > sc.readEnd and at < sc.react, "Deadpan tick inside the pause")
+	expect(AudioView.stingerAt("Cheer", MailMath.script("Cheer", 40, 40, 3)) == MailMath.script("Cheer", 40, 40, 3).react, "others on the pose")
+	expect(AudioView.sellPitch(1) == 1 and AudioView.sellPitch(99) == 2 and AudioView.sellPitch(3) > AudioView.sellPitch(2), "sell pitch climbs")
+	-- loops: walk through every place twice; each looped Sound exists once
+	local root = lp.Character.HumanoidRootPart
+	for _ = 1, 2 do
+		for _, spot in { { "low", Vector3.new(0, 120, 300) }, { "high", Vector3.new(0, 260, 300) }, { "safe", Vector3.new(0, 40, 850) }, { "low", Vector3.new(1300, 60, 0) } } do
+			lp:SetAttribute("Zone", spot[1])
+			root.CFrame = CFrame.new(spot[2])
+			run(0.6)
+		end
+	end
+	local made = 0
+	for n, snd in AudioView.loops() do
+		made += 1
+		expect(snd.Looped and snd.Parent == SoundService, "loop " .. n)
+	end
+	local inService = 0
+	for _, c in SoundService:GetChildren() do
+		if string.sub(c.Name, 1, 8) == "CooLoop_" then
+			inService += 1
+		end
+	end
+	expect(made >= 4 and inService == made, "loops made once: " .. made .. " / " .. inService)
+	-- spam: 40 flaps and coins at once -> one each; copies capped; one-shots clean up
+	local n = 0
+	for _ = 1, 40 do
+		if AudioView.play("FlapLight") then
+			n += 1
+		end
+		if AudioView.play("Coins") then
+			n += 1
+		end
+	end
+	expect(n == 2, "repeats capped: " .. n)
+	for _ = 1, 10 do
+		AudioView.play("Bell")
+		run(0.05)
+	end
+	local live = 0
+	for _, c in SoundService:GetChildren() do
+		if c.Name == "Coo_Bell" then
+			live += 1
+		end
+	end
+	expect(live <= 4, "<= 4 copies of one sound: " .. live)
+	AudioView.play("CrateTumble", { at = Vector3.new(0, 100, 0) })
+	AudioView.voice("GrannyPip", nil, true)
+	AudioView.react("Deadpan", nil, true)
+	-- mutes
+	AudioView.setMute("music", true)
+	run(1)
+	expect(SoundService.CooMusic.Volume < 0.1 and AudioView.muted("music"), "music muted")
+	AudioView.setMute("music", false)
+	AudioView.setMute("sfx", true)
+	run(1)
+	expect(SoundService.CooMusic.Volume > 0.5 and SoundService.CooSfx.Volume < 0.1, "effects muted, music back")
+	AudioView.setMute("sfx", false)
+	local hud = lp:FindFirstChildOfClass("PlayerGui"):FindFirstChild("CooHud")
+	expect(hud and hud:FindFirstChild("Mute") and hud.Mute:FindFirstChild("Music") and hud.Mute:FindFirstChild("Effects"), "mute toggles in the HUD")
+	-- one-shots are gone after their 8 s cap
+	run(8.5)
+	local left = 0
+	for _, c in SoundService:GetChildren() do
+		if string.sub(c.Name, 1, 4) == "Coo_" then
+			left += 1
+		end
+	end
+	expect(left == 0, "one-shots cleaned up: " .. left)
 	local errs, warns = Ctx.Test.report()
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)

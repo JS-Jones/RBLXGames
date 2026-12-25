@@ -13,6 +13,7 @@
 	    perch panel never covers the flight buttons or the thumbstick on any phone.
 	BC  Order (the Big Order pill: progress, countdown, your place; tablet / desktop add the top 3). Only while an
 	    order runs; it sits between the thumbstick zone and the flight buttons on every phone.
+	    Mute (music / effects toggles) sits just above it.
 	R   Altimeter (thin bar: ground, the Cloud Line tick, the ribbon band, your bird dot)
 	BR  Stamina (bar over the flight buttons), then one button row: HomeBtn, DashBtn (SnatchBtn overlays it: the
 	    same spot, never shown together), FlapBtn at the far right under the thumb.
@@ -38,6 +39,8 @@ HudSlots.slots = {
 	-- bottom centre: the Big Order pill (only while an order runs; between the thumbstick zone and the flight
 	-- buttons on every phone, so it never covers a control). Phone: progress + timer + your place; bigger: + top 3
 	{ name = "Order", anchor = "BC", w = 300, h = 112, phone = { w = 130, h = 56 } },
+	-- just above it: the two small sound toggles (music, effects); 46 / 44 px squares, so they stay tappable
+	{ name = "Mute", anchor = "BC", w = 100, h = 46, phone = { w = 94, h = 44 } },
 	-- right edge (middle band between the top-right corner and the flight buttons)
 	{ name = "Altimeter", anchor = "R", w = 34, h = 300, phone = { w = 28, h = 84 } },
 	-- bottom right: stamina on top, then HOME, DASH (SNATCH overlays it), FLAP
@@ -50,7 +53,7 @@ HudSlots.slots = {
 
 HudSlots.opts = { exclusive = { { "dash", "snatch" }, { "status", "perch" } } }
 
-HudSlots.ui = { "Coins", "Tubes", "Load", "Compass", "Status", "Perch", "Order", "Altimeter", "Stamina" }
+HudSlots.ui = { "Coins", "Tubes", "Load", "Compass", "Status", "Perch", "Order", "Mute", "Altimeter", "Stamina" }
 HudSlots.control = { "HomeBtn", "DashBtn", "SnatchBtn", "FlapBtn" }
 
 HudSlots.names = {}

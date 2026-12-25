@@ -89,8 +89,8 @@ local function flash(color: Color3, s: number)
 	end
 end
 
-local function sfx(name: string, parent: Instance?)
-	AudioView.play(name, parent)
+local function sfx(name: string, at: Vector3?, rollMax: number?)
+	AudioView.play(name, { at = at, rollMax = rollMax })
 end
 
 function TelegraphView.result(r: any): string
@@ -473,7 +473,17 @@ local function startDive(d: any)
 			return ActorView.pos(key)
 		end)
 		sfx("HawkScreech")
+	else
+		-- someone else's dive: 3D at the hawk, heard from far (rollMax 400)
+		sfx("HawkScreech", ActorView.pos(key) or start, 400)
 	end
+	-- the whistling stoop builds for the last second before the strike
+	local mine = dv.mine
+	task.delay(math.max(0, impactAt - 1 - now), function()
+		if dives[key] == dv and not dv.result then
+			sfx("HawkDive", if mine then nil else ActorView.pos(key), 250)
+		end
+	end)
 end
 
 local function hawkPuff(key: string)
@@ -662,6 +672,7 @@ local function onSnatchEnd(d: any)
 			toast(Content.Toasts.SnatchMissed, "info")
 		elseif res == "counter" or res == "dodge" then
 			toast(Content.Toasts.YouDizzy, "info")
+			sfx("Dizzy")
 			shake(0.35, 0.3)
 		end
 	elseif Who.isMe(b) then
@@ -674,11 +685,14 @@ local function onSnatchEnd(d: any)
 		if res == "hit" then
 			flash(C.White, 0.2)
 			shake(0.45, 0.3)
+			sfx("Bonk")
 			toast(Ctx.fmt(Content.Toasts.Snatched, { name = Who.name(a) }), "info")
 		elseif res == "counter" or res == "dodge" then
 			local S = Theme.Fx.Stamps.Dodge
 			Fx.screenStamp(Content.Toasts.Dodged:match("^(%S+)") or S.Text, S.Color, S.Stroke)
 			toast(Ctx.fmt(Content.Toasts.Dodged, { name = Who.name(a) }), "good")
+			sfx("Dodge")
+			sfx("Dizzy", Who.pos(a), 150)
 		end
 	elseif res == "hit" and type(b) == "string" and string.sub(b, 1, 1) == "n" then
 		local p = Who.pos(b)

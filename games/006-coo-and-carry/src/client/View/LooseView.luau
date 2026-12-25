@@ -292,6 +292,7 @@ function LooseView.add(item: any)
 		pos = p,
 	}
 	items[item.id] = it
+	AudioView.play("CrateTumble", { at = p })
 	if victimMe and item.kind ~= "letter" then
 		table.insert(lost, { t = os.clock(), g = tostring(item.g), n = tonumber(item.n) or 1 })
 		while #lost > 8 do
@@ -377,10 +378,10 @@ function LooseView.finish(d: any)
 	it.ending = true
 	if how == "sea" or how == "splash" then
 		Fx.splash(Vector3.new(p.X, math.max(p.Y, -2), p.Z))
-		AudioView.play("Splash", it.parts[1])
+		AudioView.play("Splash", { at = p, volume = 0.4 / 0.7 })
 	elseif how == "shatter" or (good == "Teacups" and (how == "ground" or how == "land")) then
 		Fx.shatter(p)
-		AudioView.play("Crash", it.parts[1])
+		AudioView.play("Crash", { at = p, rollMax = 200 })
 		local cam = workspace.CurrentCamera
 		if cam and (cam.CFrame.Position - p).Magnitude < 120 then
 			Fx.stamp(p, string.match(Content.Toasts.Shattered, "^(%S+)") or "CRASH!", C.White, C.Ink)

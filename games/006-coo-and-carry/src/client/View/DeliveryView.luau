@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
+local AudioView = require(script.Parent.AudioView)
 local MailMath = require(script.Parent.Parent.UI.MailMath)
 local Fx = require(script.Parent.Fx)
 local Mood = require(script.Parent.Mood)
@@ -411,7 +412,12 @@ local function run(d: any, mine: boolean)
 		end
 	end
 	swing(spot, true)
+	AudioView.play("Shutters", { at = cf.Position, pitch = 1 })
 	local head = anchorPart(cf * CFrame.new(0, 7, -1.5))
+	-- the reaction stinger, timed to the pose (Deadpan: one lonely tick INSIDE its long pause)
+	task.delay(math.max(0, t0 + AudioView.stingerAt(react, sc) - os.clock()), function()
+		AudioView.react(react, head, mine)
+	end)
 	at(sc.lean)
 	if fig and fig:IsA("Model") and not call("lean", fig, true) then
 		local m = fig :: Model
@@ -430,6 +436,7 @@ local function run(d: any, mine: boolean)
 	local per = (sc.readEnd - sc.bubble) / math.max(1, #pages)
 	for pi, page in pages do
 		local pStart = os.clock()
+		AudioView.voice(to, head, mine) -- one gibberish clip per bubble page
 		for ci = 1, #page do
 			label.Text = string.sub(page, 1, ci)
 			if ci % 2 == 0 then
@@ -454,6 +461,10 @@ local function run(d: any, mine: boolean)
 	if mine and (tonumber(d.coins) or 0) > 0 then
 		at(sc.coins)
 		coinArc(head.Position, tonumber(d.coins) or 0)
+		AudioView.play("Delivered")
+		task.delay((Theme.Fx.Coins and Theme.Fx.Coins.ArcTime) or 0.6, function()
+			AudioView.play("Coins")
+		end)
 		local S = Theme.Fx.Stamps.Delivered
 		Fx.stamp(head.Position + Vector3.new(0, 3, 0), S.Text, S.Color, S.Stroke)
 		Mood.push("Delivery", (Theme.Lighting.Delivery and Theme.Lighting.Delivery.Hold) or 1)
@@ -472,6 +483,7 @@ local function run(d: any, mine: boolean)
 	end
 	at(sc.close)
 	swing(spot, false)
+	AudioView.play("Shutters", { at = cf.Position, pitch = 0.85 })
 	bb:Destroy()
 	Debris:AddItem(head, 0.5)
 end

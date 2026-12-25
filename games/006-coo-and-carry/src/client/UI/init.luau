@@ -26,6 +26,7 @@ local Mail = require(script.Mail)
 local Guide = require(script.Guide)
 local Order = require(script.Order)
 local Home = require(script.Home)
+local Mute = require(script.Mute)
 
 local UI = {}
 UI.Hud = Hud
@@ -104,6 +105,28 @@ function UI.Start()
 	end)
 	try("Home", function()
 		Home.Start()
+	end)
+	try("Mute", function()
+		Mute.Start(gui, bind)
+	end)
+	-- every button in the HUD clicks (View/AudioView "Click"; spam-capped there)
+	try("Clicks", function()
+		local function hookClick(d: Instance)
+			if d:IsA("GuiButton") then
+				d.Activated:Connect(function()
+					local okA, A = pcall(function()
+						return require(script.Parent.View.AudioView) :: any
+					end)
+					if okA and A then
+						A.play("Click")
+					end
+				end)
+			end
+		end
+		for _, d in gui:GetDescendants() do
+			hookClick(d)
+		end
+		gui.DescendantAdded:Connect(hookClick)
 	end)
 end
 
