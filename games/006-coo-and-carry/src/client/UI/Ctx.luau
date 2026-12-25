@@ -15,11 +15,231 @@
 	Ctx.emit(kind, data)                a local event for other client modules (same hub as Ctx.on)
 	Ctx.warnOnce(key, err)              one warn per key per session
 	Ctx.fmt(template, params)           Kit Content.format ({key} templates)
+
+	Engine seams (so the headless smoke test, tests/120, can really run every module; no change on a real client):
+	Ctx.Players      drop-in for game:GetService("Players"): LocalPlayer, GetPlayers, GetPlayerByUserId,
+	                 PlayerAdded, PlayerRemoving (+ every other member forwarded to the real service)
+	Ctx.RunService   drop-in for game:GetService("RunService"): RenderStepped (+ everything else forwarded)
+	Ctx.Test         test mode only: enable(opts) installs a stand-in local player (attributes, PlayerGui, Character,
+	                 CharacterAdded), step(dt) fires the stand-in RenderStepped, addPlayer(name, id) / removePlayer(p),
+	                 character(p) builds a pigeon character, errors / warnings = everything reported. Never used live.
 ]]
-local Players = game:GetService("Players")
+local RealPlayers = game:GetService("Players")
+local RealRun = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ctx = {}
+
+---------------------------------------------------------------- engine seams (test mode only changes anything)
+type Sig = { Connect: (any, (...any) -> ()) -> any, Fire: (any, ...any) -> (), list: { (...any) -> () } }
+local fake: any = nil
+
+local function signal(): Sig
+	local sig: any = { list = {} }
+	function sig.Connect(self: any, fn: (...any) -> ())
+		table.insert(self.list, fn)
+		local c = { Connected = true }
+		function c.Disconnect()
+			c.Connected = false
+			local i = table.find(self.list, fn)
+			if i then
+				table.remove(self.list, i)
+			end
+		end
+		return c
+	end
+	function sig.Once(self: any, fn: (...any) -> ())
+		local c: any = nil
+		c = self:Connect(function(...)
+			c.Disconnect()
+			fn(...)
+		end)
+		return c
+	end
+	function sig.Fire(self: any, ...: any)
+		for _, fn in table.clone(self.list) do
+			local ok, err = pcall(fn, ...)
+			if not ok and fake then
+				table.insert(fake.errors, tostring(err))
+			end
+		end
+	end
+	return sig
+end
+
+local function forward(real: Instance, k: string): any
+	local v = (real :: any)[k]
+	if type(v) == "function" then
+		return function(_: any, ...: any)
+			return v(real, ...)
+		end
+	end
+	return v
+end
+
+Ctx.Players = setmetatable({}, {
+	__index = function(_, k: string): any
+		local f = fake
+		if f then
+			if k == "LocalPlayer" then
+				return f.lp
+			elseif k == "PlayerAdded" then
+				return f.added
+			elseif k == "PlayerRemoving" then
+				return f.removing
+			elseif k == "GetPlayers" then
+				return function()
+					return table.clone(f.list)
+				end
+			elseif k == "GetPlayerByUserId" then
+				return function(_: any, id: number)
+					for _, p in f.list do
+						if p.UserId == id then
+							return p
+						end
+					end
+					return nil
+				end
+			end
+		end
+		return forward(RealPlayers, k)
+	end,
+}) :: any
+
+Ctx.RunService = setmetatable({}, {
+	__index = function(_, k: string): any
+		if fake and k == "RenderStepped" then
+			return fake.render
+		end
+		return forward(RealRun, k)
+	end,
+}) :: any
+
+Ctx.Test = {}
+function Ctx.Test.active(): boolean
+	return fake ~= nil
+end
+
+local function fakePlayer(name: string, id: number): any
+	local root = fake.root :: Folder
+	local store = Instance.new("Folder")
+	store.Name = "P" .. id
+	store.Parent = root
+	local pg = Instance.new("Folder")
+	pg.Name = "PlayerGui"
+	pg.Parent = store
+	local p: any = { UserId = id, Name = name, DisplayName = name, Character = nil, Parent = RealPlayers, store = store, gui = pg }
+	p.CharacterAdded = signal()
+	p.CharacterRemoving = signal()
+	function p.GetAttribute(_: any, k: string): any
+		return store:GetAttribute(k)
+	end
+	function p.SetAttribute(_: any, k: string, v: any)
+		store:SetAttribute(k, v)
+	end
+	function p.GetAttributes(_: any): any
+		return store:GetAttributes()
+	end
+	function p.GetAttributeChangedSignal(_: any, k: string): any
+		return store:GetAttributeChangedSignal(k)
+	end
+	function p.FindFirstChildOfClass(_: any, c: string): any
+		return if c == "PlayerGui" then pg else nil
+	end
+	function p.FindFirstChild(_: any, n: string): any
+		return if n == "PlayerGui" then pg else nil
+	end
+	function p.WaitForChild(_: any, n: string): any
+		return if n == "PlayerGui" then pg else nil
+	end
+	function p.IsA(_: any, c: string): boolean
+		return c == "Player" or c == "Instance"
+	end
+	return p
+end
+
+-- a pigeon character like Game/Character's: Model with HumanoidRootPart + the Look rig (Models.Pigeon)
+function Ctx.Test.character(p: any, pos: Vector3?): Model
+	local old = p.Character
+	if old then
+		p.CharacterRemoving:Fire(old)
+		old:Destroy()
+	end
+	local m = Instance.new("Model")
+	m.Name = p.Name
+	local r = Instance.new("Part")
+	r.Name = "HumanoidRootPart"
+	r.Size = Vector3.new(2, 2, 2)
+	r.Transparency = 1
+	r.Anchored = true
+	r.CFrame = CFrame.new(pos or Vector3.new(0, 120, 600))
+	r.Parent = m
+	m.PrimaryPart = r
+	local ok, Models = pcall(require, Ctx.Shared:WaitForChild("Models") :: any)
+	if ok and type(Models) == "table" and Models.Pigeon then
+		local look = (Models :: any).Pigeon.build({ anchored = false })
+		look.Name = "Look"
+		local body = look:FindFirstChild("Body")
+		if body and body:IsA("BasePart") then
+			look:PivotTo(r.CFrame * CFrame.new(0, -1, 0))
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = r
+			w.Part1 = body
+			w.Parent = r
+		end
+		look.Parent = m
+	end
+	m.Parent = fake.root
+	p.Character = m
+	p.CharacterAdded:Fire(m)
+	return m
+end
+
+function Ctx.Test.enable(opts: { [string]: any }?): any
+	if fake then
+		return fake.lp
+	end
+	local o = opts or {}
+	local root = Instance.new("Folder")
+	root.Name = "CooClientSmoke"
+	root.Parent = workspace
+	fake = { root = root, list = {}, added = signal(), removing = signal(), render = signal(), errors = {}, warnings = {} }
+	local lp = fakePlayer(o.name or "Smoke", o.userId or 1)
+	fake.lp = lp
+	table.insert(fake.list, lp)
+	Ctx.Test.character(lp, o.pos)
+	return lp
+end
+
+function Ctx.Test.addPlayer(name: string, id: number, pos: Vector3?): any
+	local p = fakePlayer(name, id)
+	table.insert(fake.list, p)
+	Ctx.Test.character(p, pos)
+	fake.added:Fire(p)
+	return p
+end
+
+function Ctx.Test.removePlayer(p: any)
+	fake.removing:Fire(p)
+	local i = table.find(fake.list, p)
+	if i then
+		table.remove(fake.list, i)
+	end
+	p.Parent = nil
+	if p.Character then
+		p.Character:Destroy()
+		p.Character = nil
+	end
+	p.store:Destroy()
+end
+
+function Ctx.Test.step(dt: number)
+	fake.render:Fire(dt)
+end
+
+function Ctx.Test.report(): ({ string }, { string })
+	return fake.errors, fake.warnings
+end
 
 Ctx.Shared = ReplicatedStorage:WaitForChild("Shared")
 Ctx.Lib = ReplicatedStorage:WaitForChild("Lib")
@@ -69,7 +289,7 @@ function Ctx.now(): number
 end
 
 function Ctx.attr(key: string, p: Player?): any
-	local pl = p or Players.LocalPlayer
+	local pl = p or Ctx.Players.LocalPlayer
 	return pl and pl:GetAttribute(key)
 end
 
@@ -88,12 +308,24 @@ function Ctx.wattr(key: string): any
 end
 
 local warned: { [string]: boolean } = {}
+local BeaconMod: any = false
 function Ctx.warnOnce(key: string, err: any)
+	if fake then
+		table.insert(fake.warnings, key .. ": " .. tostring(err))
+	end
 	if warned[key] then
 		return
 	end
 	warned[key] = true
 	warn("[CooCarry] " .. key .. ": " .. tostring(err))
+	-- the client error beacon: every caught client error reaches the server's error store (UI/Beacon)
+	if BeaconMod == false then
+		local ok, m = pcall(require, script.Parent:WaitForChild("Beacon", 1) :: any)
+		BeaconMod = if ok and type(m) == "table" then m else nil
+	end
+	if BeaconMod then
+		pcall(BeaconMod.report, key, err)
+	end
 end
 
 -- the event hub: server GameEvents + local events share one listener table
@@ -114,8 +346,8 @@ function Ctx.emit(kind: string, data: any)
 end
 
 local function hook()
-	if hooked then
-		return
+	if hooked or fake or not RealRun:IsClient() then
+		return -- test mode feeds events with Ctx.emit; the server can't listen to OnClientEvent
 	end
 	hooked = true
 	task.spawn(function()

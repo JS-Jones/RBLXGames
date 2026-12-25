@@ -2,11 +2,15 @@
 --[[
 	Models/Goods: crates and goods icons (owner: world-builder; style.md "Goods").
 
-	Goods.crate(good, opts?): Model     ONE WoodPlanks Block 1.6 x 1.2 x 1.6 (Theme.Tower.CrateSize) tinted
-		Theme.Goods[good].Crate, with the goods glyph drawn (Frames, no images) on the Front and Right faces; teacup crates
-		add a white crack glyph. Pivot = base centre (y 0). PrimaryPart "Crate". CanCollide/CanQuery/CanTouch false.
-		Unanchored by default (opts.anchored = true for pools moved with BulkMoveTo). Attribute "Good".
-		opts { anchored: boolean?, scale: number?, cframe: CFrame?, glyph: boolean? (false = no SurfaceGuis) }
+	Goods.crate(good, opts?): Model     ONE part, 1.6 x 1.2 x 1.6 (Theme.Tower.CrateSize). When the Gear pack is loaded
+		(Scenery.crate) it is the textured crate MeshPart (bevelled planks, corner irons, glyph painted on all 4 sides,
+		299 tris, no SurfaceGuis: cheap enough for 225 crates). Otherwise the fallback: a WoodPlanks Block tinted
+		Theme.Goods[good].Crate with the glyph drawn (Frames) on the Front and Right faces; teacup crates add a white
+		crack glyph. Pivot = base centre (y 0). PrimaryPart "Crate". CanCollide/CanQuery/CanTouch false.
+		Unanchored by default (opts.anchored = true for pools moved with BulkMoveTo). Attributes "Good",
+		"Source" ("mesh" | "fallback").
+		opts { anchored: boolean?, scale: number?, cframe: CFrame?, glyph: boolean? (false = no SurfaceGuis),
+		       mesh: boolean? (false = always the fallback) }
 	Goods.icon(good, scale?, opts?): Model   the 3D goods icon (<= 5 parts; 2-4 studs at scale 1), pivot = base centre
 	Goods.glyph(parent: GuiObject, good)     draws the glyph into parent (scale units, fills it); for UI too
 	Goods.Order: { GoodId }                  Theme.GoodsOrder
@@ -14,6 +18,7 @@
 
 local Theme = require(script.Parent.Parent.Theme)
 local Util = require(script.Parent.Util)
+local Scenery = require(script.Parent.Scenery)
 
 local Goods = {}
 Goods.Order = Theme.GoodsOrder
@@ -86,12 +91,26 @@ function Goods.crate(good: string, opts: { [string]: any }?): Model
 	local size = Theme.Tower.CrateSize
 	local m = Instance.new("Model")
 	m.Name = "Crate"
+	local mp = if o.mesh ~= false then Scenery.crate(good) else nil
+	if mp then
+		mp.Size = size
+		mp.CFrame = CFrame.new(0, size.Y / 2, 0)
+		mp.CanCollide = false
+		mp.CanQuery = false
+		mp.CanTouch = false
+		mp.Massless = true
+		mp.Parent = m
+		m:SetAttribute("Good", good)
+		m:SetAttribute("Source", "mesh")
+		return Util.finish(m, mp, { anchored = o.anchored, scale = o.scale, cframe = o.cframe })
+	end
 	local p = Util.add(m, "Crate", "Block", size, CFrame.new(0, size.Y / 2, 0), g.Crate, Theme.Tower.Material)
 	if o.glyph ~= false then
 		face(p, Enum.NormalId.Front, good, g.Fragile == true)
 		face(p, Enum.NormalId.Right, good, g.Fragile == true)
 	end
 	m:SetAttribute("Good", good)
+	m:SetAttribute("Source", "fallback")
 	return Util.finish(m, p, { anchored = o.anchored, scale = o.scale, cframe = o.cframe })
 end
 

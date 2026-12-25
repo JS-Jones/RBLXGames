@@ -17,6 +17,9 @@
 	Townsfolk  Models.Townsfolk.spot(kind, town)   (figures Townsfolk.build(id): W3)
 	Intro      Models.Intro.build() (basket + lid, Gus's cart, sign) / .ring()
 	Ground     Models.Ground.build() (terrain from Layout.Terrain + quilt, roads, river) / .sea() / .scenery()
+	Kit        Models.Kit.load(set) (server, YIELDS) / .place(set, node, parent, cf, opts?) / .info / .tris: the mesh-first
+	           world kits (assets/crumbsby: houses, market, props, plaza; the clock tower), ids in MeshIds.World
+	KitInfo    generated node table (bbox centre / size / tris per kit node)
 	Looks, Util   data and helpers
 	Animation (client): Pigeon.pose per frame; lids, shutters, bubbles: View code.
 ]]
@@ -34,6 +37,8 @@ return {
 	Scenery = require(script.Scenery),
 	Intro = require(script.Intro),
 	Ground = require(script.Ground),
+	Kit = require(script.Kit),
+	KitInfo = require(script.KitInfo),
 	Looks = require(script.Looks),
 	Util = require(script.Util),
 }

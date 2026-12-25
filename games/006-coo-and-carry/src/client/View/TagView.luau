@@ -11,7 +11,7 @@
 	TagView.Start()
 	TagView.chips(s): { string }     PURE: which chips for { fledgling, ruffled, dizzy, npc } (tests)
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local ActorView = require(script.Parent.ActorView)

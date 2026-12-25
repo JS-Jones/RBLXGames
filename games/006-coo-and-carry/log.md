@@ -36,3 +36,4 @@
 - 2026-12-25 00:32Z W3/W4 meshes on v72; Producer review: accepted, polish list (mouths on dark skin, trees, wheat, crag, shutters)
 - 2026-12-25 00:33Z U4/U5 done; Theme.Colors.White was missing (would have errored on real clients), fixed; client smoke test ordered
 - 2026-12-25 00:40Z G4: 117/117 on v78; dives 0.30-0.40/trip vs 0.8-1.0 -> Gap 18; G5 started
+- 2026-12-25 04:50Z usage limit; WIP committed; 4 agents resumed 04:51Z

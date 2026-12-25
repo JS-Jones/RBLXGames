@@ -21,7 +21,7 @@
 	ActorView.ingest(buf: buffer)          feed one stream packet (tests / the remote)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local DangerMath = require(script.Parent.DangerMath)
@@ -394,6 +394,9 @@ function ActorView.Start()
 	end)
 	RulesMod = if okR and type(R) == "table" and type(R.unpackActors) == "function" then R else nil
 	task.spawn(function()
+		if not RunService:IsClient() then
+			return -- headless smoke test: packets come through ActorView.ingest
+		end
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 60)
 		local ev = remotes and remotes:WaitForChild("Actors", 120)
 		if ev and (ev:IsA("UnreliableRemoteEvent") or ev:IsA("RemoteEvent")) then

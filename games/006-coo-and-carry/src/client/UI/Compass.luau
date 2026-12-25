@@ -13,8 +13,8 @@
 	Compass.set(kind: "letter" | "buyer", target: { pos: Vector3, label: string? }?)   nil clears it (U2 / U3 feed it)
 	Also listens to the local Ctx event "target" { kind, pos?, label? } (same thing, for modules that can't require UI)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Ctx) :: any).Players
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)

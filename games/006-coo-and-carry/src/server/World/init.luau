@@ -27,9 +27,11 @@ local Layout = require(Shared:WaitForChild("Layout") :: ModuleScript)
 local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Sky = require(script.Sky)
 local Towns = require(script.Towns)
+local Dress = require(script.Dress)
 
 local World = {}
 World.Sky = Sky
+World.Dress = Dress
 
 local C = Theme.Colors
 local V = Vector3.new
@@ -154,6 +156,7 @@ function World.Build(_opts: { [string]: any }?): Model
 	local hs = Theme.World.HeroShot
 	world:SetAttribute("HeroCamera", CFrame.lookAt(hs.Eye, hs.Target))
 	world.Parent = workspace
+	Dress.async(world) -- loads the mesh kits in a task and swaps Crumbsby's part visuals for meshes
 	return world
 end
 

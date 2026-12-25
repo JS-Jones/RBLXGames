@@ -15,6 +15,7 @@ local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Content = require(Shared:WaitForChild("Content") :: ModuleScript)
 local Layout = require(Shared:WaitForChild("Layout") :: ModuleScript)
 local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
+local Plan = require(script.Parent.CrumbsbyPlan)
 
 local Towns = {}
 
@@ -208,13 +209,21 @@ function Towns.crumbsby(parent: Instance): Model
 	bs:PivotTo(Layout.Recipients.BakerCrumble.spot)
 	bs.Name = "Spot_BakerCrumble"
 	atomic(bs, town)
-	-- houses (Toast roofs)
-	Towns.houses(id, town, 34, {
-		{ p = t.landmark.Position, r = 26 },
-		{ p = bkInfo.cframe.Position, r = 20 },
-		{ p = t.center, r = T.PlazaRadius + 6 },
-		{ p = (t.frame * CFrame.new(44, 0, -70)).Position, r = 14 },
-	})
+	-- houses at the plan's spots (assets/crumbsby/plan.py): part houses = the fallback look and the colliders the
+	-- mesh dress (World/Dress) keeps; attributes KitNode / KitScale tell Dress which mesh goes in
+	for i, it in Plan do
+		if it.k == "house" then
+			local info = Models.Kit.info("crumbsby", it.n)
+			local sz = if info then info.s * it.s else V(18, 16, 16)
+			local h = Models.Town.house(id, i * 31, { anchored = true, size = V(sz.X * 0.84, sz.Y * 0.45, sz.Z * 0.84) })
+			h:PivotTo(CFrame.new(it.x, it.y, it.z) * CFrame.Angles(0, math.rad(it.r), 0))
+			h:SetAttribute("KitNode", it.n)
+			h:SetAttribute("KitScale", it.s)
+			h.Name = "House"
+			Util.solidAll(h)
+			h.Parent = town
+		end
+	end
 	town.Parent = parent
 	return town
 end

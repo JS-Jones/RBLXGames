@@ -18,7 +18,7 @@
 	Order.buyer(cargo): (town?, pay)   the order town and what your order units pay there (0 = no order / no units)
 ]]
 local HttpService = game:GetService("HttpService")
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Ctx) :: any).Players
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)

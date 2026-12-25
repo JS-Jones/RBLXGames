@@ -8,7 +8,7 @@
 	RoostView.Start()
 	RoostView.label(name, tier): string     PURE: the label text (tests)
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 

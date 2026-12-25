@@ -13,7 +13,7 @@
 	U5: Order (Big Order banner, the bottom-centre pill, podium toast) and Home (HOME button states).
 	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades    UI.Mail    UI.Guide    UI.Order    UI.Home
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Ctx) :: any).Players
 
 local Ctx = require(script.Ctx)
 local HudSlots = require(script.HudSlots)
@@ -43,7 +43,7 @@ local started = false
 local function try(name: string, fn: () -> ())
 	local ok, err = pcall(fn)
 	if not ok then
-		warn("[CooCarry] UI." .. name .. ": " .. tostring(err))
+		Ctx.warnOnce("UI." .. name, err) -- warns once and reaches the error beacon
 	end
 end
 
@@ -52,6 +52,9 @@ function UI.Start()
 		return
 	end
 	started = true
+	try("Beacon", function()
+		(require(script.Beacon) :: any).Start()
+	end)
 	local HudLayout = require(Ctx.Lib.Kit.UI.HudLayout) :: any
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CooHud"
@@ -78,9 +81,12 @@ function UI.Start()
 	try("Altimeter", function()
 		Altimeter.Start(gui, bind)
 	end)
-	try("KitClient", function()
-		(require(Ctx.Lib.Kit.UI.Client) :: any).Start()
-	end)
+	if not Ctx.Test.active() then
+		-- the Kit's own client panels need a real LocalPlayer (headless smoke test: not covered)
+		try("KitClient", function()
+			(require(Ctx.Lib.Kit.UI.Client) :: any).Start()
+		end)
+	end
 	try("Upgrades", function()
 		Upgrades.Start(gui)
 	end)

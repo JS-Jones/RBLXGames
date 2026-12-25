@@ -22,10 +22,11 @@
 	POSTIE GEAR AND CRATES (for Models.Pigeon / Models.Goods / TowerView; part versions stay the fallback):
 	Scenery.crate(good): BasePart?          a 1.6 x 1.2 x 1.6 crate MeshPart (unanchored, Massless, no collision), nil if
 	                                        the Gear pack isn't loaded. Name "Crate", attribute Good.
-	Scenery.dressPigeon(model): boolean     swaps a built pigeon's part gear (CapCrown/CapBrim/CapBadge, Satchel/
+	Scenery.dressPigeon(model, keepCap?): boolean   swaps a built pigeon's part gear (CapCrown/CapBrim/CapBadge, Satchel/
 	                                        SatchelStrap, Tube1..3, TubeCap1..3) for the Gear meshes, keeping names,
 	                                        welds, "Gear"/"Tube" attributes and visibility, so setTubes/setLetters still
-	                                        work. false (nothing changed) if the pack isn't loaded.
+	                                        work. keepCap = true leaves the part cap (NPC Postbirds' Cream
+	                                        cap). false (nothing changed) if the pack isn't loaded.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -245,7 +246,7 @@ local function swapFor(old: BasePart, new: BasePart, keepName: boolean)
 	new.Parent = old.Parent
 end
 
-function Scenery.dressPigeon(model: Model): boolean
+function Scenery.dressPigeon(model: Model, keepCap: boolean?): boolean
 	if not Scenery.ready("Gear") or model:GetAttribute("GearMesh") then
 		return false
 	end
@@ -258,16 +259,24 @@ function Scenery.dressPigeon(model: Model): boolean
 	local s = sat.Size.X / 1.9
 	local frame = sat.CFrame * CFrame.new(-Vector3.new(0, 3.45, 0.55) * s)
 	local hat = HAT.Rotation + HAT.Position * s
-	local cap = Scenery.place("Gear", "Cap", frame * hat, { scale = s })
+	local cap = if keepCap then nil else Scenery.place("Gear", "Cap", frame * hat, { scale = s })
 	local bag = Scenery.place("Gear", "Satchel", frame, { scale = s })
-	if not (cap and bag) then
+	if not bag or not (cap or keepCap) then
+		if cap then
+			cap:Destroy()
+		end
+		if bag then
+			bag:Destroy()
+		end
 		return false
 	end
-	swapFor(crown, cap, true)
+	if cap then
+		swapFor(crown, cap, true)
+		crown:Destroy()
+	end
 	swapFor(sat, bag, true)
-	crown:Destroy()
 	sat:Destroy()
-	for _, n in { "CapBrim", "CapBadge", "SatchelStrap" } do
+	for _, n in if keepCap then { "SatchelStrap" } else { "CapBrim", "CapBadge", "SatchelStrap" } do
 		local p = model:FindFirstChild(n)
 		if p and p:IsA("BasePart") then
 			p:Destroy()

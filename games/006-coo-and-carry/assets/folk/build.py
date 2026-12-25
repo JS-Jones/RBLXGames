@@ -723,7 +723,8 @@ def brows(dv=0.0, tilt=0.0, w=0.17, h=0.042):
 
 FACES = {
     "Neutral": brows() + [["arcD", 0.5, 0.665, 0.26, 0.12, 0, "Ink", 0.034]],
-    "BigSmile": brows(-0.035, -12) + [["halfD", 0.5, 0.66, 0.38, 0.3, 0, "Ink", 0], ["ell", 0.5, 0.755, 0.16, 0.07, 0, "Tongue", 0],
+    "BigSmile": brows(-0.035, -12) + [["halfD", 0.5, 0.66, 0.38, 0.3, 0, "Ink", 0], ["rect", 0.5, 0.688, 0.29, 0.052, 0, "White", 0],
+                                       ["ell", 0.5, 0.77, 0.16, 0.07, 0, "Tongue", 0],
                                        ["ell", 0.2, 0.64, 0.13, 0.075, 0, "Pink", 0], ["ell", 0.8, 0.64, 0.13, 0.075, 0, "Pink", 0]],
     "O": both(lambda u, i: ["arcU", u, EV - 0.215, 0.19, 0.08, 0, "Ink", 0.036]) + [["ell", 0.5, 0.735, 0.15, 0.2, 0, "Ink", 0]],
     "Frown": brows(0.02, 22, 0.19, 0.05) + [["arcU", 0.5, 0.745, 0.26, 0.12, 0, "Ink", 0.038],
@@ -731,7 +732,8 @@ FACES = {
     "XEyes": both(lambda u, i: ["rect", u, EV, 0.2, 0.045, 45, "Ink", 0]) + both(lambda u, i: ["rect", u, EV, 0.2, 0.045, -45, "Ink", 0])
     + [["arcU", 0.42, 0.7, 0.09, 0.06, 0, "Ink", 0.03], ["arcD", 0.5, 0.7, 0.09, 0.06, 0, "Ink", 0.03], ["arcU", 0.58, 0.7, 0.09, 0.06, 0, "Ink", 0.03]],
     "Squint": both(lambda u, i: ["arcU", u, EV + 0.03, 0.2, 0.12, 0, "Ink", 0.045])
-    + [["halfD", 0.5, 0.65, 0.4, 0.32, 0, "Ink", 0], ["ell", 0.5, 0.75, 0.17, 0.075, 0, "Tongue", 0]],
+    + [["halfD", 0.5, 0.65, 0.4, 0.32, 0, "Ink", 0], ["rect", 0.5, 0.679, 0.31, 0.054, 0, "White", 0],
+       ["ell", 0.5, 0.77, 0.17, 0.075, 0, "Tongue", 0]],
     "Wobbly": brows(-0.02, -18) + [["arcD", 0.44, 0.67, 0.13, 0.08, 0, "Ink", 0.032], ["arcD", 0.56, 0.67, 0.13, 0.08, 0, "Ink", 0.032]]
     + both(lambda u, i: ["rect", u + (0.035 if i == 0 else -0.035), EV + 0.17, 0.05, 0.2, 0, "Tear", 0]),
     "Flat": both(lambda u, i: ["rect", u, EV + 0.012, EW * 1.0, 0.032, 0, "Ink", 0])
@@ -746,13 +748,37 @@ FACE_FLAGS = {"Neutral": (True, (0, 0)), "BigSmile": (True, (0, 0.02)), "O": (Tr
               "Suspicious": (True, (0.13, -0.02))}
 # eyelid meshes per face: (right eye +X, left eye -X): None | "LidHalf" | "LidClosed"   (skin-tinted, curved over the eye)
 FACE_LIDS = {"Squint": ("LidClosed", "LidClosed"), "Flat": ("LidHalf", "LidHalf"), "Suspicious": (None, "LidHalf")}
-TOKENS = {"Ink": C["Ink"], "Pink": C["Pink"], "Tongue": rgb(236, 110, 120), "Tear": rgb(120, 190, 255), "White": C["White"]}
+TOKENS = {"Ink": C["Ink"], "Pink": C["Pink"], "Tongue": rgb(236, 110, 120), "Tear": rgb(120, 190, 255), "White": C["White"],
+          "Outline": rgb(255, 238, 214)}
+# dark skin (luminance below OUTLINE_LUMA): every Ink mark gets a warm light rim OUTLINE wide (card fraction), so brows,
+# mouths and lid lines read from a bird's distance. Mirrored in Townsfolk.luau drawFace (attribute "Outline" on the card).
+OUTLINE_LUMA, OUTLINE = 0.5, 0.017
+
+
+def luma(c):
+    return float(0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])
+
+
+def outlined(els, t=OUTLINE):
+    """Elements with a light underlay (same shape, grown by t) under every Ink mark."""
+    out = []
+    for kind, u, v, w, h, rot, tok, th in els:
+        if tok == "Ink":
+            if kind in ("arcU", "arcD"):
+                out.append([kind, u, v, w, h, rot, "Outline", th + 2 * t])
+            elif kind == "halfD":
+                out.append([kind, u, v - t, w + 2 * t, h + 2 * t, rot, "Outline", 0])
+            else:
+                out.append([kind, u, v, w + 2 * t, h + 2 * t, rot, "Outline", 0])
+        out.append([kind, u, v, w, h, rot, tok, th])
+    return out
 
 
 def face_img(name, skin, size=520):
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for kind, u, v, w, h, rot, tok, th in FACES[name]:
+    els = outlined(FACES[name]) if luma(skin) < OUTLINE_LUMA else FACES[name]
+    for kind, u, v, w, h, rot, tok, th in els:
         col = tuple(int(x * 255) for x in (skin * 0.93 if tok == "Skin" else TOKENS[tok])) + (255,)
         cx, cy, W, Hh = u * size, v * size, w * size, h * size
         box = [cx - W / 2, cy - Hh / 2, cx + W / 2, cy + Hh / 2]
@@ -768,7 +794,8 @@ def face_img(name, skin, size=520):
             d.chord([box[0], cy - Hh / 2, box[2], cy + Hh / 2], 180, 360, fill=col)
         elif kind in ("arcU", "arcD"):
             t = max(2, int(th * size))
-            bb = [cx - W / 2, cy - Hh, cx + W / 2, cy + Hh]
+            g = OUTLINE * size if tok == "Outline" else 0.0     # the rim straddles the ink line
+            bb = [cx - W / 2 - g, cy - Hh - g, cx + W / 2 + g, cy + Hh + g]
             d.arc(bb, 180 if kind == "arcU" else 0, 360 if kind == "arcU" else 180, fill=col, width=t)
     return im
 
@@ -802,6 +829,7 @@ def luau_block(people_info):
     L.append("}")
     L.append(f"local EYE = Vector3.new({EYE[0]}, {EYE[1]}, {EYE[2]})")
     L.append(f"local CARD = {{ z = {CARD_Z}, w = {CARD_W} }}")
+    L.append(f"local OUTLINE = {{ luma = {OUTLINE_LUMA}, w = {OUTLINE} }}")
     L.append("-- END FOLKDATA")
     return "\n".join(L)
 

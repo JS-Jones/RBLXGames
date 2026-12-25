@@ -16,7 +16,7 @@
 	Trade.toast(text, kind?)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 local ContextActionService = game:GetService("ContextActionService")
 
 local Ctx = require(script.Parent.Ctx)
@@ -220,8 +220,9 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 	local soldTotal, soldShown, soldUnits, soldGood = 0, 0, 0, ""
 	local lastPad = ""
 
-	local remotes = ReplicatedStorage:WaitForChild("Remotes", 30)
+	-- looked up at press time (waiting here would stall UI.Start for 30 s when the remotes are late)
 	local function buy(n: number)
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 		local r = remotes and remotes:FindFirstChild("Buy")
 		if not (r and r:IsA("RemoteEvent")) then
 			return

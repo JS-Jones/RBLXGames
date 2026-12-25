@@ -21,8 +21,8 @@
 	TowerView.claimPop(key): boolean                       LooseView draws the popped crate: hide the pop animation
 	TowerView.count(): number                              live crates (budget check: <= 225)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local TowerMath = require(script.Parent.TowerMath)

@@ -20,6 +20,10 @@ function View.Start()
 		return
 	end
 	started = true
+	local Ctx = require(script.Parent.UI.Ctx) :: any
+	pcall(function()
+		(require(script.Parent.UI.Beacon) :: any).Start()
+	end)
 	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView" } do
 		local m = script:FindFirstChild(name)
 		if m and m:IsA("ModuleScript") then
@@ -27,7 +31,7 @@ function View.Start()
 				(require(m) :: any).Start()
 			end)
 			if not ok then
-				warn("[CooCarry] View." .. name .. ": " .. tostring(err))
+				Ctx.warnOnce("View." .. name, err)
 			end
 		end
 	end

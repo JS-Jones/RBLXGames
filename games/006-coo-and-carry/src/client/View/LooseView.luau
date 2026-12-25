@@ -18,8 +18,8 @@
 	LooseView.count(): number                       live loose items
 	LooseView.add(item) / LooseView.finish(d)       the event handlers (tests)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local DangerMath = require(script.Parent.DangerMath)

@@ -22,8 +22,8 @@
 	TelegraphView.result(r): string       "hit" | "dodge" | "miss" | "counter" | "refused" | "" (server wording)
 ]]
 local GuiService = game:GetService("GuiService")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)

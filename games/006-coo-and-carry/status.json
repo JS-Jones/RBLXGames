@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T00:40Z",
+  "updated": "2026-12-25T04:50Z",
   "slot": 5,
   "lastGoodVersion": 78,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "G4 hawks, snatch, Postbirds, error beacon done: 117/117 on v78 (hawk rate too low, Gap -> 18). Running: G5 (fresh engineer), client smoke test, Crumbsby meshes, polish + Roost Row",
+  "now": "Usage limit ~00:45Z-04:50Z; resumed 04:51Z. In progress: G5 Big Order/HOME/roosts/session sim (just started), client smoke test, Crumbsby meshes being placed in the world, mesh polish + Roost Row. Last good v78",
   "next": "check the finished Crumbsby, then 4 towns; QA session sim (test 100); advisor core gate; core playable -> 4B. All gates waived"
 }

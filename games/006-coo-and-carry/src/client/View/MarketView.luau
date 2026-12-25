@@ -12,8 +12,8 @@
 	skipped; positions for effects come from Shared/Layout. Base scales are read once per streamed instance.
 	MarketView.Start()
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local Fx = require(script.Parent.Fx)

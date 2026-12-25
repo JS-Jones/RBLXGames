@@ -9,7 +9,7 @@
 	your own speed sweeps them past). Nothing here reads world instances (streaming-safe).
 	AirFx.Start()
 ]]
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local Fx = require(script.Parent.Fx)

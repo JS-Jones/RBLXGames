@@ -17,7 +17,7 @@
 	SnatchView.set(kind, ids)        "snatchable" | "eyes" (tests)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local DangerMath = require(script.Parent.DangerMath)
@@ -295,6 +295,9 @@ function SnatchView.Start()
 		end
 	end)
 	task.spawn(function()
+		if not RunService:IsClient() then
+			return
+		end
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 60)
 		local ev = remotes and remotes:WaitForChild("Snatch", 120)
 		if ev and ev:IsA("RemoteEvent") then

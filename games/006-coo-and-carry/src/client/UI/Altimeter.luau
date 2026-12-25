@@ -9,8 +9,8 @@
 	  bird       your PostBlue dot; it gets a white ring while you're above the line
 	Altimeter.Start(gui, bind)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Ctx) :: any).Players
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)

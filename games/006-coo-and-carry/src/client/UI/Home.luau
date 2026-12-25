@@ -15,7 +15,7 @@
 	Home.state(): (string, number)     the current HudMath.home state
 	Home.press()
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Ctx) :: any).Players
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ctx = require(script.Parent.Ctx)

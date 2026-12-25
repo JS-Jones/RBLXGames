@@ -14,8 +14,8 @@
 	PigeonView.Start()
 ]]
 
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 

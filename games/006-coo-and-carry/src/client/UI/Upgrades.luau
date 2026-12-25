@@ -9,7 +9,7 @@
 
 	Upgrades.Start(gui)   Upgrades.open()   Upgrades.close()   Upgrades.isOpen(): boolean
 ]]
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)

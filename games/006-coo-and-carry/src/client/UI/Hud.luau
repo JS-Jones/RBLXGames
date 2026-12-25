@@ -15,8 +15,8 @@
 	Hud.setLineProvider(fn)             UI/Mail adds the par timer to the objective line
 	Hud.envelopes: { Frame }            the tube envelopes (UI/Mail decorates them)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Ctx) :: any).Players
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Ctx)

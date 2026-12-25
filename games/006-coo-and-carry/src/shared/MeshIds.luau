@@ -11,4 +11,9 @@ return {
 	PackFolk = 112839330510687, -- 12 recipients (Body/Head/ArmL/ArmR/Legs) + Pupils + LidHalf/LidClosed; 61k tris, 53 nodes
 	PackNature = 97204173086135, -- 19k tris: trees, bushes, crops, hay, rocks, reeds, washing poles + laundry
 	PackSky = 129083895718266, -- Crag, CragNest, Cloud1..3; 15k tris
+	-- World kits (Models/Kit; one GLB each, assets/crumbsby/build.py --export): 0 = the part build stays
+	World = {
+		crumbsby = 120168478823170, -- 5 houses, market set, clutter, plaza, lane
+		clocktower = 112614911960892, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
+	},
 }

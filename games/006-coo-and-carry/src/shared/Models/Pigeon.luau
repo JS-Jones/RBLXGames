@@ -20,6 +20,8 @@
 	Pigeon.setSprout(model, on)        shows or hides the sprout
 	Pigeon.pose(model, Pose) / Pigeon.Poses { Glide, Flap(t), Dash, Dive, Idle(t), Perch(t) }   (004 rig rule)
 
+	Gear: when the Gear mesh pack is loaded (Scenery.ready("Gear")), build/fallback swap the part cap, satchel and tubes
+	for the textured meshes (Scenery.dressPigeon; NPC Postbirds keep their Cream part cap). Attribute "GearMesh" = true.
 	Model layout: PrimaryPart "Body"; Motor6Ds in Body named Head, WingL, WingR, Tail; pivot = the ground under the
 	body (feet at y 0), facing -Z. Gear parts are welded (Cap*, Sprout* to Head; Satchel*, Tube* to Body) and carry
 	attribute "Gear". Body has Attachment "TowerAttach" on top of the satchel (the crate tower's base, TowerView).
@@ -31,6 +33,7 @@ local Theme = require(script.Parent.Parent.Theme)
 local Util = require(script.Parent.Util)
 local Mesh = require(script.Parent.Mesh)
 local Looks = require(script.Parent.Looks)
+local Scenery = require(script.Parent.Scenery)
 
 local Pigeon = {}
 
@@ -213,6 +216,10 @@ local function rig(m: Model, o: Opts): Model
 		end
 	end
 	m:SetAttribute("Bird", o.bird or "CityPigeon")
+	if o.postie ~= false then
+		-- the textured postie gear (Gear pack) replaces the part cap/satchel/tubes; parts stay when it isn't loaded
+		Scenery.dressPigeon(m, o.npc == true)
+	end
 	m.PrimaryPart = body
 	body.PivotOffset = body.CFrame:Inverse()
 	Pigeon.setTubes(m, o.tubes or 1)

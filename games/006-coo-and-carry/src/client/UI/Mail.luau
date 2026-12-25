@@ -13,9 +13,9 @@
 	TakeLetter(slot), ReturnLetter(tube).
 	Mail.Start(gui, hud, compass, trade, upgrades)   Mail.state(): table   Mail.open(letter, opts)
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Ctx) :: any).Players
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Ctx) :: any).RunService
 
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)
@@ -310,6 +310,9 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 	buildCard(gui)
 	Ctx.on("mail", apply)
 	task.spawn(function()
+		if not Ctx.RunService:IsClient() then
+			return -- headless smoke test: no InvokeServer from the server
+		end
 		local r = ReplicatedStorage:WaitForChild("Remotes", 30)
 		local f = r and r:WaitForChild("GameSync", 30)
 		if f and f:IsA("RemoteFunction") then

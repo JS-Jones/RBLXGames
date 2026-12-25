@@ -61,11 +61,11 @@ local RIG = {
 }
 local FACES = {
 	Neutral = { { "rect", 0.3269, 0.2688, 0.1700, 0.0420, 0.0, "Ink", 0.0000 }, { "rect", 0.6731, 0.2688, 0.1700, 0.0420, -0.0, "Ink", 0.0000 }, { "arcD", 0.5000, 0.6650, 0.2600, 0.1200, 0, "Ink", 0.0340 } },
-	BigSmile = { { "rect", 0.3269, 0.2338, 0.1700, 0.0420, -12, "Ink", 0.0000 }, { "rect", 0.6731, 0.2338, 0.1700, 0.0420, 12, "Ink", 0.0000 }, { "halfD", 0.5000, 0.6600, 0.3800, 0.3000, 0, "Ink", 0.0000 }, { "ell", 0.5000, 0.7550, 0.1600, 0.0700, 0, "Tongue", 0.0000 }, { "ell", 0.2000, 0.6400, 0.1300, 0.0750, 0, "Pink", 0.0000 }, { "ell", 0.8000, 0.6400, 0.1300, 0.0750, 0, "Pink", 0.0000 } },
+	BigSmile = { { "rect", 0.3269, 0.2338, 0.1700, 0.0420, -12, "Ink", 0.0000 }, { "rect", 0.6731, 0.2338, 0.1700, 0.0420, 12, "Ink", 0.0000 }, { "halfD", 0.5000, 0.6600, 0.3800, 0.3000, 0, "Ink", 0.0000 }, { "rect", 0.5000, 0.6880, 0.2900, 0.0520, 0, "White", 0.0000 }, { "ell", 0.5000, 0.7700, 0.1600, 0.0700, 0, "Tongue", 0.0000 }, { "ell", 0.2000, 0.6400, 0.1300, 0.0750, 0, "Pink", 0.0000 }, { "ell", 0.8000, 0.6400, 0.1300, 0.0750, 0, "Pink", 0.0000 } },
 	O = { { "arcU", 0.3269, 0.2388, 0.1900, 0.0800, 0, "Ink", 0.0360 }, { "arcU", 0.6731, 0.2388, 0.1900, 0.0800, 0, "Ink", 0.0360 }, { "ell", 0.5000, 0.7350, 0.1500, 0.2000, 0, "Ink", 0.0000 } },
 	Frown = { { "rect", 0.3269, 0.2888, 0.1900, 0.0500, 22, "Ink", 0.0000 }, { "rect", 0.6731, 0.2888, 0.1900, 0.0500, -22, "Ink", 0.0000 }, { "arcU", 0.5000, 0.7450, 0.2600, 0.1200, 0, "Ink", 0.0380 }, { "ell", 0.2000, 0.6400, 0.1400, 0.0800, 0, "Pink", 0.0000 }, { "ell", 0.8000, 0.6400, 0.1400, 0.0800, 0, "Pink", 0.0000 } },
 	XEyes = { { "rect", 0.3269, 0.4538, 0.2000, 0.0450, 45, "Ink", 0.0000 }, { "rect", 0.6731, 0.4538, 0.2000, 0.0450, 45, "Ink", 0.0000 }, { "rect", 0.3269, 0.4538, 0.2000, 0.0450, -45, "Ink", 0.0000 }, { "rect", 0.6731, 0.4538, 0.2000, 0.0450, -45, "Ink", 0.0000 }, { "arcU", 0.4200, 0.7000, 0.0900, 0.0600, 0, "Ink", 0.0300 }, { "arcD", 0.5000, 0.7000, 0.0900, 0.0600, 0, "Ink", 0.0300 }, { "arcU", 0.5800, 0.7000, 0.0900, 0.0600, 0, "Ink", 0.0300 } },
-	Squint = { { "arcU", 0.3269, 0.4838, 0.2000, 0.1200, 0, "Ink", 0.0450 }, { "arcU", 0.6731, 0.4838, 0.2000, 0.1200, 0, "Ink", 0.0450 }, { "halfD", 0.5000, 0.6500, 0.4000, 0.3200, 0, "Ink", 0.0000 }, { "ell", 0.5000, 0.7500, 0.1700, 0.0750, 0, "Tongue", 0.0000 } },
+	Squint = { { "arcU", 0.3269, 0.4838, 0.2000, 0.1200, 0, "Ink", 0.0450 }, { "arcU", 0.6731, 0.4838, 0.2000, 0.1200, 0, "Ink", 0.0450 }, { "halfD", 0.5000, 0.6500, 0.4000, 0.3200, 0, "Ink", 0.0000 }, { "rect", 0.5000, 0.6790, 0.3100, 0.0540, 0, "White", 0.0000 }, { "ell", 0.5000, 0.7700, 0.1700, 0.0750, 0, "Tongue", 0.0000 } },
 	Wobbly = { { "rect", 0.3269, 0.2488, 0.1700, 0.0420, -18, "Ink", 0.0000 }, { "rect", 0.6731, 0.2488, 0.1700, 0.0420, 18, "Ink", 0.0000 }, { "arcD", 0.4400, 0.6700, 0.1300, 0.0800, 0, "Ink", 0.0320 }, { "arcD", 0.5600, 0.6700, 0.1300, 0.0800, 0, "Ink", 0.0320 }, { "rect", 0.3619, 0.6238, 0.0500, 0.2000, 0, "Tear", 0.0000 }, { "rect", 0.6381, 0.6238, 0.0500, 0.2000, 0, "Tear", 0.0000 } },
 	Flat = { { "rect", 0.3269, 0.4658, 0.2746, 0.0320, 0, "Ink", 0.0000 }, { "rect", 0.6731, 0.4658, 0.2746, 0.0320, 0, "Ink", 0.0000 }, { "rect", 0.3269, 0.3038, 0.1800, 0.0450, 0, "Ink", 0.0000 }, { "rect", 0.6731, 0.3038, 0.1800, 0.0450, 0, "Ink", 0.0000 }, { "rect", 0.5000, 0.6900, 0.2200, 0.0340, 0, "Ink", 0.0000 } },
 	Suspicious = { { "rect", 0.3269, 0.2038, 0.1700, 0.0420, -10, "Ink", 0.0000 }, { "rect", 0.6731, 0.2938, 0.1700, 0.0420, 8, "Ink", 0.0000 }, { "rect", 0.6731, 0.4658, 0.2746, 0.0300, 0, "Ink", 0.0000 }, { "rect", 0.5300, 0.6900, 0.1600, 0.0320, -8, "Ink", 0.0000 } },
@@ -88,6 +88,7 @@ local FACE_LIDS = {
 }
 local EYE = Vector3.new(0.45, 0.12, -1.06)
 local CARD = { z = -1.39, w = 2.6 }
+local OUTLINE = { luma = 0.5, w = 0.017 }
 -- END FOLKDATA
 
 type Rig = {
@@ -168,8 +169,29 @@ local TOKENS: { [string]: Color3 } = {
 	Tongue = Color3.fromRGB(236, 110, 120),
 	Tear = Color3.fromRGB(120, 190, 255),
 	White = TC.Cloud,
+	Outline = Color3.fromRGB(255, 238, 214),
 }
 local PPU = 100
+
+-- dark skin: every Ink mark gets a warm light rim (same shape grown by OUTLINE.w), mirrored from assets/folk/build.py
+local function withOutline(els: { any }): { any }
+	local out = {}
+	local t = OUTLINE.w
+	for _, e in els do
+		local kind, u, v, w, h, rot, tok, th = e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]
+		if tok == "Ink" then
+			if kind == "arcU" or kind == "arcD" then
+				table.insert(out, { kind, u, v, w, h, rot, "Outline", th + 2 * t })
+			elseif kind == "halfD" then
+				table.insert(out, { kind, u, v - t, w + 2 * t, h + 2 * t, rot, "Outline", 0 })
+			else
+				table.insert(out, { kind, u, v, w + 2 * t, h + 2 * t, rot, "Outline", 0 })
+			end
+		end
+		table.insert(out, e)
+	end
+	return out
+end
 
 local function drawFace(card: BasePart, name: string)
 	local gui = card:FindFirstChild("Face")
@@ -191,6 +213,9 @@ local function drawFace(card: BasePart, name: string)
 	g:SetAttribute("Showing", name)
 	g:ClearAllChildren()
 	local els = (FACES :: any)[name] or (FACES :: any).Neutral or {}
+	if card:GetAttribute("Outline") == true then
+		els = withOutline(els)
+	end
 	local size = card.Size.X * PPU
 	for _, e in els do
 		local kind, u, v, w, h, rot, tok, th = e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]
@@ -231,7 +256,9 @@ local function drawFace(card: BasePart, name: string)
 			box.Position = UDim2.fromScale(u, v)
 			box.Size = UDim2.fromScale(w + th * 2, fullH / 2 + th)
 			box.Parent = g
-			local inner = frame(box, UDim2.new(0.5, 0, if lower then 0 else 1, 0), UDim2.fromScale(w / (w + th * 2), fullH / (fullH / 2 + th)), true, kind == "halfD" or kind == "halfU")
+			-- an outline arc straddles the ink line: its ellipse shrinks by the rim width (strokes grow outwards)
+			local rim = if tok == "Outline" and (kind == "arcU" or kind == "arcD") then OUTLINE.w else 0
+			local inner = frame(box, UDim2.new(0.5, 0, if lower then 0 else 1, 0), UDim2.fromScale((w - 2 * rim) / (w + th * 2), (fullH - 2 * rim) / (fullH / 2 + th)), true, kind == "halfD" or kind == "halfU")
 			if kind == "arcU" or kind == "arcD" then
 				local st = Instance.new("UIStroke")
 				st.Color = col
@@ -244,13 +271,15 @@ local function drawFace(card: BasePart, name: string)
 end
 
 ---------------------------------------------------------------- figures
-local function addCard(m: Model, r: Rig): BasePart
+local function addCard(m: Model, r: Rig, id: string): BasePart
 	local card = Instance.new("Part")
 	card.Name = "Card"
 	card.Size = V(CARD.w, CARD.w, 0.05)
 	card.CFrame = CFrame.new(r.head + V(0, 0, CARD.z))
 	card.Transparency = 1
 	card.CastShadow = false
+	local sk = skinOf(id)
+	card:SetAttribute("Outline", 0.299 * sk.R + 0.587 * sk.G + 0.114 * sk.B < OUTLINE.luma)
 	card.Parent = m
 	mark(card, "Head")
 	drawFace(card, "Neutral")
@@ -348,7 +377,7 @@ function Townsfolk.build(id: string, opts: { [string]: any }?): Model
 		fallbackFigure(id, r, m)
 	end
 	m:SetAttribute("Source", if ok then "mesh" else "fallback")
-	addCard(m, r)
+	addCard(m, r, id)
 	local root = m:FindFirstChild("Body") :: BasePart
 	m.PrimaryPart = root
 	m.WorldPivot = CFrame.new()

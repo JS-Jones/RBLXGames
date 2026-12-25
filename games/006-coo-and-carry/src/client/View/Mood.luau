@@ -15,8 +15,8 @@
 	Ctx.emit("sky", { high = boolean })     fires on every Cloud Line crossing (AirFx bursts wisps on it)
 ]]
 local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)

@@ -38,22 +38,42 @@ def V(*a):
     return np.array(a, np.float64)
 
 
-def foliage(base, dark, light, cell=1.6):
-    """Painted leaf dabs: lighter tops, darker undersides, soft cellular clumps."""
+SUN = np.array([-0.45, 0.78, 0.43]) / np.linalg.norm([-0.45, 0.78, 0.43])
+
+
+def _sm(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def foliage(base, dark, light, cell=0.5, seed=7, blossom=None):
+    """Painterly leaf texture: brush dabs (elongated cells) in 3 greens chosen by how much sky and sun the clump
+    faces, darker dab rims (reads as leaf clusters), a cooler deep green in the creases, optional blossom dots."""
     def pat(p, n, cc):
-        cel = sdf.cellular(p.astype(np.float32), cell, 7)
+        q = (p * np.array([1.0, 1.7, 1.0])).astype(np.float32)
+        cel = sdf.cellular(q, cell, seed).astype(np.float64)
+        tone_n = sdf.vnoise(q, cell * 0.9, seed + 1).astype(np.float64)
+        big = sdf.fbm(p.astype(np.float32), 2.6, 2, seed + 2).astype(np.float64)
         up = np.clip(n[:, 1] * 0.5 + 0.5, 0, 1)
-        col = dark[None] * (1 - up[:, None]) + base[None] * up[:, None]
-        col = col * (1 - 0.18 * np.clip(cel, 0, 1))[:, None]
-        hi = (up > 0.75) & (cel < 0.35)
-        col[hi] = col[hi] * 0.6 + light * 0.4
+        sun = np.clip(n @ SUN, 0, 1)
+        tone = np.clip(0.18 + up * 0.5 + sun * 0.22 + tone_n * 0.28 + big * 0.12, 0, 1)
+        lo = dark[None] * (1 - _sm(0.0, 0.5, tone)[:, None]) + base[None] * _sm(0.0, 0.5, tone)[:, None]
+        col = lo * (1 - _sm(0.5, 1.0, tone)[:, None]) + light[None] * _sm(0.5, 1.0, tone)[:, None]
+        col = col * (cc / np.maximum(base, 1e-3)[None]) ** 0.5          # per-clump tint (prim colour)
+        col *= (1 - 0.2 * _sm(0.45, 0.85, cel))[:, None]                 # dab rims
+        if blossom is not None:
+            b = sdf.cellular((p * 1.0).astype(np.float32), 0.38, seed + 5).astype(np.float64)
+            m = (b < 0.26) & (up > 0.35)
+            pick = sdf.vnoise(p.astype(np.float32), 0.9, seed + 6) > 0
+            col[m] = np.where(pick[m][:, None], blossom[0][None], blossom[1][None])
         return col
     return pat
 
 
 def bark(p, n, cc):
     g = sdf.fbm(np.stack([p[:, 0] * 3, p[:, 1] * 0.4, p[:, 2] * 3], 1).astype(np.float32), 0.5, 3, 31)
-    return cc * (1 + 0.16 * g)[:, None]
+    ridges = np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7 + g * 3)) ** 3
+    return cc * (1 + 0.16 * g - 0.18 * ridges)[:, None]
 
 
 def trunk(s, top, r0, r1, roots=4, seed=0):
@@ -64,70 +84,93 @@ def trunk(s, top, r0, r1, roots=4, seed=0):
         s.add(lambda p, a=a: sdf.cap(p, (0, 1.6, 0), (np.sin(a) * r0 * 2.4, -0.2, np.cos(a) * r0 * 2.4), r0 * 0.55, r0 * 0.2), BARK, k=0.6, pat=bark)
 
 
+def crown(s, c, rad, n, rr, pat, seed, base, k=0.22, squash=0.85, tint=0.08, bump=0.22):
+    """Leaf clumps spread over a crown ellipsoid (centre c, radii rad): n clumps of radius rr (lo, hi)."""
+    rng = np.random.default_rng(seed)
+    pts = []
+    gold = np.pi * (3 - np.sqrt(5))
+    for i in range(n):
+        y = 1 - (i + 0.5) / n * 1.45            # mostly the upper dome, a few underneath
+        r = np.sqrt(max(0.0, 1 - y * y))
+        a = gold * i + rng.uniform(-0.3, 0.3)
+        d = V(np.cos(a) * r, y, np.sin(a) * r)
+        pts.append(V(*c) + d * V(*rad) * rng.uniform(0.74, 0.9))
+    pts.append(V(*c))
+    for i, q in enumerate(pts):
+        r = rng.uniform(*rr)
+        col = base * (1 + rng.uniform(-tint, tint))
+        # leaf-cluster bumps on every clump's outline (survive decimation as a scalloped silhouette)
+        s.add(lambda p, q=q, r=r, i=i: sdf.ell(p, q, (r, r * squash, r)) + bump * sdf.vnoise(p, r * 0.32, seed + i), col, k=k, pat=pat)
+
+
 def oak(seed, h=14.0, w=1.0):
     s = Shape()
     trunk(s, h * 0.55, 1.1, 0.7, 4, seed)
-    rng = np.random.default_rng(seed)
-    clumps = [V(0, h * 0.78, 0)]
-    for i in range(7):
-        a = 2 * np.pi * i / 7 + rng.uniform(-0.4, 0.4)
-        clumps.append(V(np.sin(a) * 4.2 * w, h * (0.62 + rng.uniform(0, 0.25)), np.cos(a) * 4.2 * w))
-    pat = foliage(LEAF, LEAF_D, LEAF_L)
-    for c in clumps:
-        r = rng.uniform(3.4, 4.4) * w
-        s.add(lambda p, c=c, r=r: sdf.ell(p, c, (r, r * 0.82, r)), LEAF, k=1.2, pat=pat)
-    for i in range(3):   # branches into the crown
-        a = 2 * np.pi * i / 3
-        s.add(lambda p, a=a: sdf.cap(p, (0, h * 0.42, 0), (np.sin(a) * 3, h * 0.66, np.cos(a) * 3), 0.45, 0.25), BARK, k=0.3, pat=bark)
+    for i in range(4):   # branches into the crown
+        a = 2 * np.pi * i / 4 + 0.4
+        s.add(lambda p, a=a: sdf.cap(p, (0, h * 0.4, 0), (np.sin(a) * 3.4 * w, h * 0.68, np.cos(a) * 3.4 * w), 0.5, 0.25), BARK, k=0.3, pat=bark)
+    pat = foliage(LEAF, LEAF_D, LEAF_L, 0.5, seed)
+    crown(s, (0, h * 0.76, 0), (5.6 * w, 3.9 * w, 5.6 * w), 20, (2.0 * w, 2.7 * w), pat, seed, LEAF)
     return s
 
 
 def poplar():
     s = Shape()
     trunk(s, 6, 0.75, 0.5, 3, 3)
-    pat = foliage(LEAF * 0.95, LEAF_D, LEAF_L, 1.2)
-    s.add(lambda p: sdf.ell(p, (0, 13.5, 0), (2.9, 10.0, 2.9)), LEAF, k=0.5, pat=pat)
-    for y, dx in ((9, 1.2), (14, -1.1), (18, 0.8)):
-        s.add(lambda p, y=y, dx=dx: sdf.ell(p, (dx, y, dx * 0.5), (2.2, 3.0, 2.2)), LEAF, k=1.4, pat=pat)
+    pat = foliage(LEAF * 0.95, LEAF_D, LEAF_L, 0.42, 3)
+    rng = np.random.default_rng(5)
+    for i in range(13):
+        t = i / 12
+        y = 6.5 + t * 16.5
+        rw = 2.9 * np.sin(np.pi * (0.12 + 0.82 * t)) + 0.4
+        a = i * 2.4
+        q = V(np.cos(a) * rw * 0.45, y, np.sin(a) * rw * 0.45)
+        r = rw * rng.uniform(0.75, 0.95)
+        s.add(lambda p, q=q, r=r: sdf.ell(p, q, (r, r * 1.25, r)), LEAF * (1 + rng.uniform(-0.06, 0.06)), k=0.45, pat=pat)
     return s
 
 
 def blossom():
-    s = oak(11, 11.0, 0.85)
-    base = foliage(LEAF_L * 0.9, LEAF, LEAF_L)
-
-    def dots(p, n, cc):
-        col = base(p, n, cc)
-        cel = sdf.cellular(p.astype(np.float32), 0.55, 13)
-        m = cel < 0.28
-        col[m] = np.where((np.floor(p[m, 0] * 3) % 2 == 0)[:, None], ROSE[None] * 1.05, WHITE[None])
-        return col
-    s.prims = [(fn, c, k, dots if (pat is not None and pat is not bark) else pat, m, cut) for fn, c, k, pat, m, cut in s.prims]
+    s = Shape()
+    trunk(s, 6.0, 1.0, 0.65, 4, 11)
+    for i in range(4):
+        a = 2 * np.pi * i / 4 + 0.2
+        s.add(lambda p, a=a: sdf.cap(p, (0, 4.2, 0), (np.sin(a) * 3.0, 7.6, np.cos(a) * 3.0), 0.45, 0.22), BARK, k=0.3, pat=bark)
+    pat = foliage(LEAF_L * 0.92, LEAF, LEAF_L * 1.08, 0.45, 11, blossom=(ROSE * 1.05, WHITE))
+    crown(s, (0, 8.6, 0), (4.8, 3.2, 4.8), 17, (1.8, 2.4), pat, 11, LEAF_L * 0.92)
     return s
 
 
 def pine():
     s = Shape()
     trunk(s, 5, 0.8, 0.55, 3, 5)
-    pat = foliage(PINE, PINE_D, rgb(80, 160, 96), 1.0)
-    for i, (y, r) in enumerate(((5, 5.2), (9, 4.3), (13, 3.3), (16.5, 2.3), (19.5, 1.2))):
-        s.add(lambda p, y=y, r=r: np.maximum(sdf.cap(p, (0, y, 0), (0, y + r * 1.25, 0), r, 0.15), (y - 0.5) - p[:, 1]), PINE, k=0.4, pat=pat)
+    pat = foliage(PINE, PINE_D, rgb(84, 164, 100), 0.32, 5)
+
+    def tier(p, y, r, ph):
+        q = p - np.array([0, y, 0], np.float32)
+        ang = np.arctan2(q[:, 2], q[:, 0])
+        rr = r * (1 + 0.13 * np.sin(ang * 9 + ph))                       # scalloped, drooping skirt
+        h = r * 1.25
+        rad = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2)
+        t = np.clip(q[:, 1] / h, 0, 1)
+        cone = rad - rr * (1 - t) - 0.15
+        droop = -q[:, 1] - 0.55 + 0.35 * (rad / np.maximum(rr, 1e-3)) ** 2
+        return np.maximum(np.maximum(cone, droop), q[:, 1] - h)
+    for i, (y, r) in enumerate(((4.6, 5.4), (8.6, 4.4), (12.4, 3.4), (15.8, 2.4), (18.8, 1.4))):
+        s.add(lambda p, y=y, r=r, i=i: tier(p, y, r, i * 1.3), PINE * (1 + 0.05 * ((i % 2) - 0.5)), k=0.3, pat=pat)
     return s
 
 
 def bush(seed=4):
     s = Shape()
-    rng = np.random.default_rng(seed)
-    pat = foliage(LEAF, LEAF_D, LEAF_L, 0.9)
-    for i in range(5):
-        c = V(rng.uniform(-1.6, 1.6), rng.uniform(1.3, 2.1), rng.uniform(-1.4, 1.4))
-        s.add(lambda p, c=c: sdf.sph(p, c, rng.uniform(1.4, 1.9)), LEAF, k=0.8, pat=pat)
+    pat = foliage(LEAF, LEAF_D, LEAF_L, 0.4, seed)
+    crown(s, (0, 1.7, 0), (2.2, 1.2, 2.0), 9, (1.1, 1.5), pat, seed, LEAF, k=0.3)
     return s
 
 
 def hedge():
     s = Shape()
-    pat0 = foliage(rgb(46, 128, 64), LEAF_D, LEAF, 0.9)
+    pat0 = foliage(rgb(46, 128, 64), LEAF_D, LEAF, 0.4, 9)
 
     def pat(p, n, cc):
         col = pat0(p, n, cc)
@@ -135,10 +178,12 @@ def hedge():
         col[(cel < 0.12) & (n[:, 1] > -0.2)] = WHITE   # little flower dots
         return col
     rng = np.random.default_rng(9)
-    for i in range(9):
-        x = -9 + i * 2.25
-        c = V(x, 2.2 + rng.uniform(-0.3, 0.4), rng.uniform(-0.3, 0.3))
-        s.add(lambda p, c=c: sdf.ell(p, c, (2.0, 2.3, 1.9)), LEAF, k=1.0, pat=pat)
+    for i in range(16):
+        x = -9.4 + i * 1.25
+        for y, z in ((1.4, -0.9), (1.6, 0.9), (2.9, 0.0)):
+            c = V(x + rng.uniform(-0.3, 0.3), y + rng.uniform(-0.3, 0.5), z + rng.uniform(-0.3, 0.3))
+            r = rng.uniform(1.1, 1.5)
+            s.add(lambda p, c=c, r=r: sdf.sph(p, c, r), rgb(46, 128, 64) * (1 + rng.uniform(-0.06, 0.06)), k=0.4, pat=pat)
     return s
 
 

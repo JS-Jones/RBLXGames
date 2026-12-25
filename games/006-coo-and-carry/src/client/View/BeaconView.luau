@@ -7,7 +7,7 @@
 	BeaconView.Start()
 	BeaconView.town(): string?    the town the beacon stands in now (tests)
 ]]
-local RunService = game:GetService("RunService")
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)

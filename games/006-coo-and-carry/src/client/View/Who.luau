@@ -13,7 +13,7 @@
 	Who.name(key): string                DisplayName, the Postbird's Name attr, or ""
 	Who.root(): BasePart?                your own bird's root (Control's Pilot.root, else the character's)
 ]]
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)
 local ActorView = require(script.Parent.ActorView)

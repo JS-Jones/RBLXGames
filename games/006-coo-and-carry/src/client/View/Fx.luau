@@ -18,7 +18,7 @@
 ]]
 
 local Debris = game:GetService("Debris")
-local Players = game:GetService("Players")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
 local TweenService = game:GetService("TweenService")
 
 local Ctx = require(script.Parent.Parent.UI.Ctx)

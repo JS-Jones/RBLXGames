@@ -14,8 +14,8 @@
 	DeliveryView.Start()
 	DeliveryView.play(d, mine)   d = { to, town?, text, say, react, coins? }   (tests / the intro can call it)
 ]]
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = (require(script.Parent.Parent.UI.Ctx) :: any).Players
+local RunService = (require(script.Parent.Parent.UI.Ctx) :: any).RunService
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
