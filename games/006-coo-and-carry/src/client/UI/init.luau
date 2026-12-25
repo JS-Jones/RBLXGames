@@ -3,12 +3,13 @@
 	UI: the HUD and screens (ui-engineer; contract §2). U1: one ScreenGui "CooHud" (ResetOnSpawn false) with the
 	always-on HUD, every element placed by Lib.Kit.UI.HudLayout.bind from UI/HudSlots:
 	  Hud (Coins, Tubes, Load, Stamina, Chips, Objective), Compass (towns + red letter / gold buyer targets),
-	  Altimeter (Cloud Line, ribbon band, your bird). Kit Feedback (toasts, floats, flashes) starts here if nobody
+	  Altimeter (Cloud Line, ribbon band, your bird); U2: Trade (the Perch panel: stall FILL / +1, chute total,
+	  upgrade tiles; the gold compass target; Flash banner) and Upgrades (Gus's card, Kit Shop Buy). Kit Feedback (toasts, floats, flashes) starts here if nobody
 	  started it. Later packages add the trade panel, board cards, letter card, banners, hints and the shop.
 	Main.client.luau calls UI.Start() after Control and View; each part starts under its own pcall.
 
 	UI.Start()
-	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots
+	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades
 ]]
 local Players = game:GetService("Players")
 
@@ -17,11 +18,15 @@ local HudSlots = require(script.HudSlots)
 local Hud = require(script.Hud)
 local Compass = require(script.Compass)
 local Altimeter = require(script.Altimeter)
+local Trade = require(script.Trade)
+local Upgrades = require(script.Upgrades)
 
 local UI = {}
 UI.Hud = Hud
 UI.Compass = Compass
 UI.HudSlots = HudSlots
+UI.Trade = Trade
+UI.Upgrades = Upgrades
 
 local started = false
 
@@ -62,6 +67,15 @@ function UI.Start()
 	end)
 	try("Altimeter", function()
 		Altimeter.Start(gui, bind)
+	end)
+	try("KitClient", function()
+		(require(Ctx.Lib.Kit.UI.Client) :: any).Start()
+	end)
+	try("Upgrades", function()
+		Upgrades.Start(gui)
+	end)
+	try("Trade", function()
+		Trade.Start(gui, bind, Hud, Compass, Upgrades)
 	end)
 end
 

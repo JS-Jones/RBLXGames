@@ -17,6 +17,7 @@
 	TowerView.untrack(key)
 	TowerView.kick(key, lean: Vector2?, squash: number?)   key "p<UserId>" or a tracked key (lean x = right, y = forward)
 	TowerView.top(key): CFrame?                            the top crate's world CFrame (pops, snatch fx)
+	TowerView.popTo(key, pos?, seconds?)                   for `seconds`, popped crates arc into pos (the chute)
 	TowerView.count(): number                              live crates (budget check: <= 225)
 ]]
 local Players = game:GetService("Players")
@@ -31,7 +32,7 @@ type Source = { tower: () -> string, anchor: () -> CFrame?, zone: (() -> string)
 -- a crate is whatever Models.Goods.crate builds (one part or a textured mesh with several): every part moves with
 -- the crate pivot (base centre) using its offset captured at build time
 type Crate = { good: string, model: Model, parts: { BasePart }, rel: { CFrame }, colors: { Color3 }, cf: CFrame }
-type Pop = { c: Crate, cf0: CFrame, t: number, dir: Vector3, spin: Vector3 }
+type Pop = { c: Crate, cf0: CFrame, t: number, dir: Vector3, spin: Vector3, target: Vector3? }
 type Tower = {
 	key: string,
 	src: Source,
@@ -45,6 +46,8 @@ type Tower = {
 	glintAt: number,
 	glintUntil: number,
 	glinting: boolean?,
+	popTarget: Vector3?,
+	popUntil: number?,
 }
 
 local Theme = Ctx.Theme
@@ -202,7 +205,10 @@ local function startPop(t: Tower, c: Crate)
 		side = cfAnchor.RightVector * lean.X + cfAnchor.LookVector * lean.Y
 	end
 	side = if side.Magnitude > 1e-3 then Vector3.new(side.X, 0, side.Z).Unit else Vector3.xAxis
+	-- selling at a chute: the crate hops up and arcs INTO the hopper instead of flying off
+	local target = if t.popTarget and os.clock() < (t.popUntil or 0) then t.popTarget else nil
 	table.insert(pops, {
+		target = target,
 		c = c,
 		cf0 = c.cf,
 		t = 0,
@@ -353,6 +359,14 @@ function TowerView.top(key: string): CFrame?
 	return if c and c.cf ~= PARK then c.cf * CFrame.new(0, TT.CrateSize.Y / 2, 0) else nil
 end
 
+function TowerView.popTo(key: string, pos: Vector3?, seconds: number?)
+	local t = towers[key]
+	if t then
+		t.popTarget = pos
+		t.popUntil = if pos then os.clock() + (seconds or 1) else nil
+	end
+end
+
 function TowerView.count(): number
 	return live
 end
@@ -472,10 +486,18 @@ local function frame(dt: number)
 			release(p.c)
 			table.remove(pops, i)
 		else
-			local up = popUp * math.sin(math.min(1, k * 1.6) * math.pi * 0.5) - math.max(0, k - 0.6) * 6
-			local pos = p.cf0.Position + Vector3.new(0, up, 0) + p.dir * (k * 7)
+			local pos: Vector3
+			local tgt = p.target
+			if tgt then
+				-- a parabola from the tower top into the chute, PopUp + 4 studs high at the middle
+				local e = k * k * (3 - 2 * k)
+				pos = p.cf0.Position:Lerp(tgt, e) + Vector3.new(0, (popUp + 4) * 4 * k * (1 - k), 0)
+			else
+				local up = popUp * math.sin(math.min(1, k * 1.6) * math.pi * 0.5) - math.max(0, k - 0.6) * 6
+				pos = p.cf0.Position + Vector3.new(0, up, 0) + p.dir * (k * 7)
+			end
 			local rot = p.cf0.Rotation * CFrame.Angles(p.spin.X * p.t, p.spin.Y * p.t, p.spin.Z * p.t)
-			fade(p.c, math.clamp((k - 0.55) / 0.45, 0, 1))
+			fade(p.c, if tgt then math.clamp((k - 0.85) / 0.15, 0, 1) else math.clamp((k - 0.55) / 0.45, 0, 1))
 			queue(p.c, CFrame.new(pos) * rot)
 		end
 	end

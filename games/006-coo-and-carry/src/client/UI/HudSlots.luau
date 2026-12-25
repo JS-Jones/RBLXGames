@@ -6,8 +6,11 @@
 
 	TL  Coins (coin glyph + number), Tubes (leg-tube letter slots), Load (mini tower + "12/22" + fill bar).
 	    The load chip sits under the coins (not top-right) so the right edge keeps room for the altimeter on phones.
-	TC  Compass (heading strip: towns, the red letter diamond, the gold buyer coin), Chips (SAFE / HIGH SKY / LOW SKY,
-	    FLEDGLING, RUFFLED, DIZZY, PUFFED!, ON THE WAY +), Objective (one line: what to do next)
+	TC  Compass (heading strip: towns, the red letter diamond, the gold buyer coin), then ONE spot shared by two modes:
+	    Status while flying (the chips row: SAFE / HIGH SKY / LOW SKY, FLEDGLING, RUFFLED, DIZZY, PUFFED!, ON THE WAY +;
+	    under it one line: the objective, or the Market Flash countdown) and Perch while perched (the stall's FILL / +1,
+	    the chute's running SOLD total, Gus's counter). Status and Perch never show together (opts.exclusive), so the
+	    perch panel never covers the flight buttons or the thumbstick on any phone.
 	R   Altimeter (thin bar: ground, the Cloud Line tick, the ribbon band, your bird dot)
 	BR  Stamina (bar over the flight buttons), then one button row: HomeBtn, DashBtn (SnatchBtn overlays it: the
 	    same spot, never shown together), FlapBtn at the far right under the thumb.
@@ -28,8 +31,8 @@ HudSlots.slots = {
 	{ name = "Load", anchor = "TL", w = 200, h = 56, phone = { w = 150, h = 44 } },
 	-- top centre
 	{ name = "Compass", anchor = "TC", w = 360, h = 56, phone = { w = 300, h = 52 } },
-	{ name = "Chips", anchor = "TC", w = 360, h = 34, phone = { w = 260, h = 28 } },
-	{ name = "Objective", anchor = "TC", w = 420, h = 32, phone = { w = 270, h = 26 } },
+	{ name = "Status", anchor = "TC", w = 420, h = 72, group = "status", phone = { w = 276, h = 60 } },
+	{ name = "Perch", anchor = "TC", w = 440, h = 180, group = "perch", phone = { w = 276, h = 94 } },
 	-- right edge (middle band between the top-right corner and the flight buttons)
 	{ name = "Altimeter", anchor = "R", w = 34, h = 300, phone = { w = 28, h = 84 } },
 	-- bottom right: stamina on top, then HOME, DASH (SNATCH overlays it), FLAP
@@ -40,9 +43,9 @@ HudSlots.slots = {
 	{ name = "FlapBtn", anchor = "BR", w = 120, h = 120, row = true, phone = { w = 100, h = 100 } },
 }
 
-HudSlots.opts = { exclusive = { { "dash", "snatch" } } }
+HudSlots.opts = { exclusive = { { "dash", "snatch" }, { "status", "perch" } } }
 
-HudSlots.ui = { "Coins", "Tubes", "Load", "Compass", "Chips", "Objective", "Altimeter", "Stamina" }
+HudSlots.ui = { "Coins", "Tubes", "Load", "Compass", "Status", "Perch", "Altimeter", "Stamina" }
 HudSlots.control = { "HomeBtn", "DashBtn", "SnatchBtn", "FlapBtn" }
 
 HudSlots.names = {}

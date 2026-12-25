@@ -110,3 +110,91 @@ test("every UI / View module loads", function()
 		end
 	end
 end)
+
+-- U2 trading ---------------------------------------------------------------------------------------------------------
+local TradeMath = require(SP.UI.TradeMath)
+local Market = require(game:GetService("ReplicatedStorage").Shared.Market)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+test("U2 slots: Status and Perch share one spot, the Perch panel never touches the flight buttons or thumbstick", function()
+	for _, n in { "Status", "Perch" } do
+		expect(table.find(HudSlots.names, n) ~= nil, "slot " .. n)
+	end
+	for _, d in HudLayout.Devices do
+		local o = { touch = d.touch, small = d.small, exclusive = HudSlots.opts.exclusive }
+		local L = HudLayout.compute(HudSlots.slots, d.w, d.h, o)
+		local p = L.rects.Perch
+		expect(p ~= nil, d.name .. " Perch placed")
+		expect(p.x == L.rects.Status.x and p.y == L.rects.Status.y, d.name .. " Perch overlays Status")
+		for _, b in { "FlapBtn", "DashBtn", "HomeBtn", "SnatchBtn", "Stamina", "Altimeter", "Compass" } do
+			expect(not HudLayout.hits(p, L.rects[b]), d.name .. ": Perch x " .. b)
+		end
+		for z, r in L.zones do
+			expect(not HudLayout.hits(p, r), d.name .. ": Perch x " .. z)
+		end
+		expect(p.h >= 90, d.name .. " Perch tall enough for a 44 px button row: " .. p.h)
+	end
+end)
+
+local function attrs(t: { [string]: any }): (string) -> any
+	return function(k: string): any
+		return t[k]
+	end
+end
+
+test("TradeMath.cargo rebuilds the satchel from Tower + Load", function()
+	local c = TradeMath.cargo("CCF", 7) -- 2 Crusts crates (6) + 1 Fish crate (1..3); load 7 -> 6 Crusts + 1 Fish
+	expect(#c == 2 and c[1].g == "Crusts" and c[1].n == 6 and c[2].g == "Fish" and c[2].n == 1, "CCF/7")
+	local h = TradeMath.cargo("Hh", 4) -- Cheese weight 2: one own crate + one NPC crate
+	expect(#h == 2 and h[1].npc == false and h[2].npc == true and h[1].n + h[2].n == 2, "cheese npc split")
+	expect(#TradeMath.cargo("", 0) == 0 and #TradeMath.cargo(nil, 3) == 0, "empty")
+	local full = TradeMath.cargo(string.rep("S", Config.Tower.MaxCrates), 50) -- crates above MaxCrates hide at the bottom
+	expect(full[1].n == 50, "hidden bottom crates counted: " .. full[1].n)
+end)
+
+test("TradeMath.stall quotes exactly what Shared/Market charges", function()
+	local get = attrs({ Pile_Crusts = 100 })
+	local q = TradeMath.stall("Crumbsby", get, 1000, 0, 6)
+	local k, cost = Market.quoteBuy("Crusts", 100, 6, Config.Goods.ImpactCap, 1000)
+	expect(q.good == "Crusts" and q.fillN == k and q.fillCost == cost and q.reason == nil, "fill quote")
+	expect(q.each == Market.buyPrice("Crusts", 100), "each")
+	expect(TradeMath.stall("Crumbsby", get, 1000, 6, 6).reason == "full", "full")
+	expect(TradeMath.stall("Crumbsby", attrs({ Pile_Crusts = 0 }), 1000, 0, 6).reason == "soldout", "sold out")
+	expect(TradeMath.stall("Crumbsby", get, 0, 0, 6).reason == "funds", "funds")
+	local q2 = TradeMath.stall("Rindleford", attrs({ Pile_Cheese = 60 }), 1000, 0, 6)
+	expect(q2.good == "Cheese" and q2.fillN == 3, "cheese weighs 2: " .. tostring(q2.fillN))
+end)
+
+test("TradeMath best buyer and chute match Shared/Market; flash; clock; upgrades; pads", function()
+	local get = attrs({})
+	local cargo = { { g = "Crusts", n = 6, npc = false } }
+	local lv = TradeMath.levels(get)
+	local t1, p1 = TradeMath.best(get, cargo, 0)
+	local t2, p2 = Market.bestBuyer(cargo, lv.bubbles, nil)
+	expect(t1 == t2 and p1 == p2 and t1 ~= nil, "best buyer " .. tostring(t1))
+	local units, pay = TradeMath.chute(t1 :: string, get, cargo, 0)
+	expect(units == 6 and pay == p1, "chute quote")
+	local u0 = TradeMath.chute("Crumbsby", get, cargo, 0)
+	expect(u0 == 0, "Crumbsby doesn't buy Crusts")
+	local fget = attrs({ FlashTown = "Millwhistle", FlashGood = "Crusts", FlashUntil = 100, FlashId = 3 })
+	local f = TradeMath.flash(fget, 58)
+	expect(f and f.town == "Millwhistle" and math.abs(f.left - 42) < 1e-6 and f.id == 3, "flash")
+	expect(TradeMath.flash(fget, 101) == nil and TradeMath.flash(attrs({ FlashTown = "" }), 0) == nil, "no flash")
+	local tf, pf = TradeMath.best(fget, cargo, 58)
+	expect(tf == "Millwhistle" and pf > (select(2, TradeMath.chute("Millwhistle", get, cargo, 0))), "flash pays more")
+	expect(TradeMath.clock(42) == "0:42" and TradeMath.clock(125) == "2:05" and TradeMath.clock(-3) == "0:00", "clock")
+	local ups = TradeMath.upgrades({ satchel = 1, wings = 5, roost = 2 }, 500)
+	expect(ups[1].id == "satchel2" and ups[1].price == Config.Satchel[2].cost and ups[1].afford, "satchel next")
+	expect(ups[2].maxed and ups[2].id == "", "wings maxed")
+	expect(ups[3].id == "roost3" and not ups[3].afford, "roost next")
+	local a, b = TradeMath.town("Crumbsby.Stall")
+	local c2, d2 = TradeMath.town("Roost.Counter")
+	expect(a == "Crumbsby" and b == "Stall" and c2 == "Roost" and d2 == "Counter" and TradeMath.town("") == nil, "pads")
+	local Content = require(game:GetService("ReplicatedStorage").Shared.Content)
+	for _, k in { "BagFull", "SoldOut", "Funds", "Bought", "Sold", "NotHere", "FlashStart", "FlashEnd", "Upgraded" } do
+		expect(type(Content.Toasts[k]) == "string", "Content.Toasts." .. k)
+	end
+	for _, k in { "Fill", "BuyOne", "Buy", "Close", "Max" } do
+		expect(type(Content.Buttons[k]) == "string", "Content.Buttons." .. k)
+	end
+end)

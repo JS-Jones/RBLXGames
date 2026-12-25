@@ -5,11 +5,13 @@
 	  Tubes      the leg-tube slots (attr Tubes "10"): a Cream envelope with a SealRed seal when a letter is inside
 	  Load       mini tower glyph + "12/22" + a fill bar (attrs Load, Cap); FULL when full; pops on change
 	  Stamina    the climb bar over the flight buttons (Control's Pilot.stamina); PUFFED! when empty; fades when full
-	  Chips      SAFE / HIGH SKY / LOW SKY (from your real position via Shared/Sky, instant), PUFFED!, DIZZY,
-	             RUFFLED, FLEDGLING, ON THE WAY + (from the Compass)
-	  Objective  one line: what to do next (Content.Hints, from your tube and load)
+	  Status     the chips row: SAFE / HIGH SKY / LOW SKY (from your real position via Shared/Sky, instant), PUFFED!,
+	             DIZZY, RUFFLED, FLEDGLING, ON THE WAY + (from the Compass); under it one line: the Market Flash
+	             countdown while one runs (CoinGold), else what to do next (Content.Hints, from your tube and load).
+	             Hidden while perched: the Perch panel (UI/Trade) takes the same spot.
 	Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	Hud.setOnTheWay(on: boolean)        the Compass lights the ON THE WAY + chip
+	Hud.setPerched(on: boolean)         UI/Trade hides Status while its panel shows
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -18,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)
 local HudMath = require(script.Parent.HudMath)
+local TradeMath = require(script.Parent.TradeMath)
 
 local Hud = {}
 
@@ -30,6 +33,11 @@ local H = UI.Hud
 local onTheWay = false
 function Hud.setOnTheWay(on: boolean)
 	onTheWay = on
+end
+
+local perched = false
+function Hud.setPerched(on: boolean)
+	perched = on
 end
 
 local SkyMod: any = false
@@ -255,11 +263,16 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	local stAlpha = 0
 
 	------------------------------------------------------------------ Chips
+	local status = Instance.new("Frame")
+	status.Name = "Status"
+	status.BackgroundTransparency = 1
+	status.Parent = gui
+	bind(status, "Status")
 	local chips = Instance.new("Frame")
 	chips.Name = "Chips"
 	chips.BackgroundTransparency = 1
-	chips.Parent = gui
-	bind(chips, "Chips")
+	chips.Size = UDim2.fromScale(1, 0.48)
+	chips.Parent = status
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -302,8 +315,9 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 	local obj = Instance.new("Frame")
 	obj.Name = "Objective"
 	obj.BackgroundTransparency = 1
-	obj.Parent = gui
-	bind(obj, "Objective")
+	obj.Position = UDim2.fromScale(0, 0.56)
+	obj.Size = UDim2.fromScale(1, 0.44)
+	obj.Parent = status
 	local objText = Style.text(obj, "Text", "", { max = 22 })
 	Style.worldText(objText)
 	local lastObj = ""
@@ -377,10 +391,26 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 					end
 				end
 			end
-			local key = HudMath.objective({ tubes = Ctx.str("Tubes"), load = Ctx.num("Load", 0), perch = Ctx.str("PerchAt") })
+			status.Visible = not perched
+			-- the Market Flash countdown wins the line while it runs
+			local fl = TradeMath.flash(function(k: string): any
+				return workspace:GetAttribute(k)
+			end, now)
+			local key: string
+			local text: string
+			if fl then
+				key = "flash:" .. fl.id
+				local tn = (Content.Towns[fl.town] and Content.Towns[fl.town].Name) or fl.town
+				local gn = (Content.Goods[fl.good] and Content.Goods[fl.good].Name) or fl.good
+				text = Ctx.fmt(Content.Toasts.FlashStart, { town = tn, good = gn }) .. "  " .. TradeMath.clock(fl.left)
+			else
+				key = HudMath.objective({ tubes = Ctx.str("Tubes"), load = Ctx.num("Load", 0), perch = Ctx.str("PerchAt") })
+				text = Content.Hints[key] or ""
+			end
+			objText.Text = text
+			objText.TextColor3 = if fl then H.Coins else UI.TextOnWorld
 			if key ~= lastObj then
 				lastObj = key
-				objText.Text = Content.Hints[key] or ""
 				Style.pop(obj, 1.1)
 			end
 		end)

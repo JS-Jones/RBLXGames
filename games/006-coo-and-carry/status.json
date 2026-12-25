@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-24T23:56Z",
+  "updated": "2026-12-25T00:04Z",
   "slot": 5,
-  "lastGoodVersion": 62,
+  "lastGoodVersion": 67,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "U1 bird/tower/HUD done (6/6 headless on v62; never seen on a real client). Running: G3 mail, U2 trade UI, Crumbsby meshes, people/hawk/nature meshes",
+  "now": "U2 trade UI done (110 10/10 on v67; not seen on a real client). Running: G3 mail, U3 mail UI, Crumbsby meshes, people/hawk/nature meshes",
   "next": "Producer checks the Crumbsby sample, then 4 towns; U3 mail UI; G4 hawks+snatch; G5 Big Order; core playable -> 4B. All gates waived"
 }
