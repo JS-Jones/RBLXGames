@@ -46,3 +46,4 @@
 - 2026-12-25 05:21Z Dive visuals + AudioView ready (v98)
 - 2026-12-25 05:21Z audio: 64 original sounds uploaded; wiring to AudioView
 - 2026-12-25 05:31Z Dive + 5-seed sims (v106); decisions 39-41: Big Order bots 2 units, letter pay up
+- 2026-12-25 05:36Z audio wired; first complete core build v107, owner told it's playable in Studio
