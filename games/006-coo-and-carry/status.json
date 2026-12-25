@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:00Z",
+  "updated": "2026-12-25T15:04Z",
   "slot": 5,
   "lastGoodVersion": 130,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v129 on slot 5. Feature freeze. Gullhaven finished (Saved v130). Finishing: gate fixes (engineer), Rindleford + northern ground, simple world edge. The wave 2 ui-engineer stays stopped",
-  "next": "full suite -> live but Private upload on slot 5 -> tell the owner how to play; then northern ground + simple edge, QA, review, store page, ship. Wave 2 and route set pieces wait"
+  "now": "LIVE but PRIVATE v129 on slot 5; Saved v130 passes 183/183. Feature freeze. Finishing: drawing crumbs, thermals, lane, unstuck toast (ui-engineer), Rindleford + northern ground, simple world edge",
+  "next": "all three in -> full suite -> new live PRIVATE version; QA pass, review, store page (name, icon, thumbnails), ship. Wave 2 and route set pieces wait"
 }

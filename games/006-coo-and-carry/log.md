@@ -63,3 +63,4 @@
 - 2026-12-25 14:51Z owner: finish up and make a playable version -> feature freeze (55), live but Private (56)
 - 2026-12-25 14:56Z live PRIVATE upload v129 so the owner can play (publish.py --no-store); visibility checked: PRIVATE
 - 2026-12-25 15:00Z Gullhaven finished (v130, 137k tris in view)
+- 2026-12-25 15:04Z gate fixes complete: 183/183 on v130 (the 2 fails were test bugs); game.json created

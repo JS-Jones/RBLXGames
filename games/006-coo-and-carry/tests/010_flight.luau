@@ -347,12 +347,21 @@ test("thermals: a column lifts a gliding bird at ~25 studs/s for free, up to its
 	T.place(h, base + Vector3.new(0, 40, 0), Vector3.zero, FWD)
 	local s0 = T.stamina(h).value
 	local y0 = T.pos(h).Y
-	T.fly(h, { move = Vector3.zero, flap = false, flapPressed = false }, 3)
+	-- circle in the column: the glide drifts forward, so hold the bird over the patch every 0.1 s
+	local function ride(input: any, secs: number)
+		for _ = 1, math.floor(secs * 10 + 0.5) do
+			T.fly(h, input, 0.1)
+			local p = T.pos(h)
+			local vy = (require(SSS.Server.Game.Actors) :: any).vel(h).Y
+			T.move(h, Vector3.new(base.X, p.Y, base.Z), Vector3.new(0, vy, 0))
+		end
+	end
+	ride({ move = Vector3.zero, flap = false, flapPressed = false }, 3)
 	local rise = T.pos(h).Y - y0
 	expect(rise > 55 and rise < 80, "rose about 25/s for 3 s: " .. rise)
 	expect(T.stamina(h).value >= s0, "no stamina used")
 	-- flapping inside one costs nothing either
-	T.fly(h, { move = Vector3.zero, flap = true, flapPressed = true }, 1)
+	ride({ move = Vector3.zero, flap = true, flapPressed = true }, 1)
 	expect(T.stamina(h).value >= s0, "flapping in a thermal is free")
 	expect(Sky.thermalAt(Vector3.new(base.X, Config.Sky.ThermalTop + 1, base.Z)) == 0, "no lift above its top")
 	expect(Sky.thermalAt(base + Vector3.new(Config.Sky.ThermalRadius + 2, 50, 0)) == 0, "no lift outside it")

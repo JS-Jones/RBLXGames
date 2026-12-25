@@ -1,0 +1,39 @@
+{
+ "name": "Coo & Carry",
+ "tagline": "Fly the mail. Trade the goods. Guard your tower.",
+ "features": [
+  "Fly a carrier pigeon between five towns, delivering letters person to person and trading goods for coins",
+  "Stack crates into a wobbling tower, ride the wind ribbons above the clouds and dodge the hawks",
+  "Snatch crates and letters from other pigeons, race them in Big Orders and upgrade your satchel, wings and roost"
+ ],
+ "description": "🐦 Be a carrier pigeon! ✉️ Deliver the mail. 📦 Trade the goods.\n\nFly a real homing pigeon between five cosy towns.\n✉️ Take letters from the Post Board and fly them to the right window: every sender and every reader has a story, and some letters need goods too\n📦 Buy cheap at big piles, sell where the price bubbles are high, and watch your crate tower wobble\n🌬️ Ride the blue wind ribbons above the clouds, rise on sunflower thermals and grab crumb trails down low\n🦅 Hawks hunt the high sky: DASH when the ring closes!\n😈 Snatch crates and letters from other birds, but a stolen letter smells of a DIFFERENT pigeon...\n🔔 Big Orders: race everyone to fill the bell town's order and win the podium\n🏠 Upgrade your satchel, wings and roost on Roost Row\n\nCan you become a Post Legend?",
+ "accent": "#DC2638",
+ "created": "2026-12-24",
+ "serverSize": 12,
+ "roll": {
+  "goal": "Make it home",
+  "setting": "A giant's pocket",
+  "genre": "Murder mystery",
+  "art_style": "Pure black and white",
+  "twist": "Players vote on a new rule every round",
+  "bonus": "A collectible card for every enemy",
+  "mode": "Tournament bracket"
+ },
+ "queued": "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know",
+ "used": [
+  "Make it home (homing pigeons fly home; HOME and Roost Row)",
+  "A giant's pocket (the Giant Scarecrow landmark)",
+  "Murder mystery (the 'Who Nicked the Big Wheel?' letter arc)"
+ ],
+ "dropped": [
+  "Pure black and white (M2 storm cells)",
+  "Players vote on a new rule every round (no rounds in an open world)",
+  "A collectible card for every enemy (scope)",
+  "Tournament bracket (open world; Big Orders and podiums instead)"
+ ],
+ "scores": {
+  "idea": null,
+  "build": null,
+  "rubric": null
+ }
+}

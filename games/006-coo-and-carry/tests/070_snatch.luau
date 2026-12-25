@@ -481,7 +481,7 @@ test("approach lane: low birds 220-450 from the Big Order town can snatch; not w
 	T.place(b, laneAt - dir * 18, Vector3.zero, -dir)
 	T.run(0.1)
 	refused(a, T.key(b), "zone", "low sky without a Big Order")
-	expect(T.forceOrder(town, nil, 120), "a Big Order in " .. town)
+	expect(T.forceOrder(town, "Crusts", 120), "a Big Order in " .. town) -- Millwhistle wants Crusts
 	T.run(0.6)
 	local _, r = T.snatch(a, T.key(b))
 	expect(r == "ok", "lane snatch during the order: " .. tostring(r))
