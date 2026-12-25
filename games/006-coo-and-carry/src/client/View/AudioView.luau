@@ -51,6 +51,7 @@ AudioView.MAP = {
 	Home = "HomeWhoosh",
 	DiveWind = "",
 	Swoop = "Dash",
+	Crumb = "TubeClick", -- a crumb pick-up (View/SkyView): pitch rises with the streak
 }
 
 -- every AudioIds name this client plays directly (voices, stingers and town tracks come through AudioIds' own

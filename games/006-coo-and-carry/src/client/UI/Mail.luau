@@ -427,6 +427,9 @@ function Mail.Start(gui: ScreenGui, hud: any, compass: any, trade: any, upgrades
 					if type(res.cargo) == "table" then
 						Ctx.emit("cargo", { cargo = res.cargo })
 					end
+					if type(res.crumbs) == "table" then
+						Ctx.emit("crumbs", res.crumbs) -- View/SkyView: the crumbs you already took
+					end
 					return
 				end
 				task.wait(2)

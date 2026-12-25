@@ -594,3 +594,24 @@ test("core gate: world targets (look), no ON THE WAY + chip, FPS beacon line, pr
 	expect(#Preload.collect({ f }, Vector3.new(10, 0, 0), 5) == 1, "radius filter")
 	f:Destroy()
 end)
+test("110 SkyView pure: thermal helix, the approach lane band; Home's Unstuck lines", function()
+	local SkyView = require(SP.View.SkyView) :: any
+	local Home = require(SP.UI.Home) :: any
+	local Config = require(game:GetService("ReplicatedStorage").Shared.Config) :: any
+	local pts = SkyView.helix(Vector3.new(0, 20, 0), 280, 16, 3, 30, 0)
+	expect(#pts == 31, "31 points: " .. #pts)
+	expect(math.abs(pts[#pts].Y - 260) < 1e-6 and pts[1].Y == 0, "base to the thermal top")
+	local r1 = Vector3.new(pts[1].X, 0, pts[1].Z).Magnitude
+	local rN = Vector3.new(pts[#pts].X, 0, pts[#pts].Z).Magnitude
+	expect(r1 < rN and rN <= 16 + 1e-6, "narrow at the bottom, radius at the top: " .. r1 .. " " .. rN)
+	local c = Vector3.new(100, 0, 100)
+	expect(not SkyView.inLane(c + Vector3.new(150, 300, 0), c), "inside the Safe Roof: not the lane")
+	expect(SkyView.inLane(c + Vector3.new(0, 50, 300), c), "300 studs out: the lane, any height")
+	expect(not SkyView.inLane(c + Vector3.new(500, 0, 0), c), "beyond the outer edge")
+	expect(Config.Snatch.LaneInner == 220 and Config.Snatch.LaneOuter == 450, "lane numbers from Config")
+	for _, r in { "ok", "hawk", "glint", "cooldown", "intro" } do
+		local t = Home.unstuckText(r, 12)
+		expect(type(t) == "string" and #t > 4 and #t <= 40 and not string.find(t, "{", 1, true), r .. ": " .. t)
+	end
+	expect(string.find(Home.unstuckText("cooldown", 12), "12", 1, true) ~= nil, "cooldown says the seconds")
+end)

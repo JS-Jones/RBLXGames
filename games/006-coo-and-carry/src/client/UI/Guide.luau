@@ -35,6 +35,9 @@ local C = Theme.Colors
 local HINT_SECS = 6
 -- hints the intro already says (Gus: "Fly through the rings to Crumbsby."): acknowledged, not shown twice
 local INTRO_SAYS = { Rings = true }
+-- hints the server still sends but nothing on screen explains any more (decision 49: the ON THE WAY + chip is
+-- gone): acknowledged silently, never shown
+local SILENT = { OnTheWay = true }
 
 local function remote(name: string): RemoteEvent?
 	local r = ReplicatedStorage:FindFirstChild("Remotes")
@@ -279,6 +282,10 @@ end
 
 function Guide.hint(id: string)
 	if type(id) ~= "string" or Content.Hints[id] == nil then
+		return
+	end
+	if SILENT[id] then
+		ack(id)
 		return
 	end
 	if id == "Flap" then

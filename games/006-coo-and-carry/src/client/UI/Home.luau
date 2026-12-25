@@ -14,6 +14,7 @@
 	Home.Start()
 	Home.state(): (string, number)     the current HudMath.home state
 	Home.press()
+	Home.unstuckText(reason, secs?): string   the toast for GameEvent unstuck { ok, reason?, nextAt? }
 ]]
 local Players = (require(script.Parent.Ctx) :: any).Players
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -191,6 +192,21 @@ local function step()
 end
 
 local started = false
+-- the Unstuck toast for a server answer ("ok" or a refusal reason). Words: Content.Unstuck when the game-designer
+-- adds it (REQUEST), else these lines
+local UNSTUCK = {
+	ok = "Unstuck! Back on a perch",
+	hawk = "Not now: a hawk is diving!",
+	glint = "Not now: dash away first!",
+	cooldown = "Unstuck again in {secs}s",
+	intro = "Finish Gus's first letter first!",
+}
+function Home.unstuckText(reason: string, secs: number?): string
+	local W = (Content :: any).Unstuck
+	local t = (type(W) == "table" and W[reason]) or UNSTUCK[reason] or UNSTUCK.cooldown
+	return Ctx.fmt(t, { secs = secs or 0 })
+end
+
 function Home.Start()
 	if started then
 		return
@@ -201,6 +217,15 @@ function Home.Start()
 	end)
 	Ctx.on("introEnd", function()
 		introOn = false
+	end)
+	-- Roblox's Reset button = Unstuck (Game/Home.unstuck): one toast says what happened
+	Ctx.on("unstuck", function(d: any)
+		if d.ok == true then
+			toast(Home.unstuckText("ok"), "good")
+		else
+			local secs = math.max(1, math.ceil((tonumber(d.nextAt) or 0) - Ctx.now()))
+			toast(Home.unstuckText(tostring(d.reason or ""), secs), "bad")
+		end
 	end)
 	-- the Home mood under the channel, and the arrival line
 	local function onHoming()

@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:04Z",
+  "updated": "2026-12-25T15:13Z",
   "slot": 5,
-  "lastGoodVersion": 130,
+  "lastGoodVersion": 133,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v129 on slot 5; Saved v130 passes 183/183. Feature freeze. Finishing: drawing crumbs, thermals, lane, unstuck toast (ui-engineer), Rindleford + northern ground, simple world edge",
+  "now": "LIVE but PRIVATE v129; Saved v133 good (110+120 41/41). Feature freeze. Finishing: Rindleford + northern ground, simple world edge, store art (art-director)",
   "next": "all three in -> full suite -> new live PRIVATE version; QA pass, review, store page (name, icon, thumbnails), ship. Wave 2 and route set pieces wait"
 }

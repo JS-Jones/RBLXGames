@@ -936,6 +936,139 @@ test("120 world targets: beams, pills, near ring + glow, the gold chute inside i
 	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
 end)
 
+test("120 sky: crumbs drawn near you and picked up with a streak, thermals, the Big Order lane, unstuck, silent hint", function()
+	local SkyView = require(SP.View.SkyView) :: any
+	local Sky = require(RS.Shared.Sky) :: any
+	local root = lp.Character.HumanoidRootPart
+	lp:SetAttribute("PerchAt", "")
+	local trails = Sky.crumbs()
+	expect(#trails >= 10, "10 crumb trails: " .. #trails)
+	local p5 = trails[1].pts[5]
+	root.CFrame = CFrame.new(p5 + Vector3.new(0, 4, 0))
+	run(0.6)
+	local st = SkyView.state()
+	expect(st.crumbs >= 10, "crumbs drawn near you: " .. st.crumbs)
+	local sky = workspace:FindFirstChild("CooSky")
+	expect(sky ~= nil, "the CooSky folder")
+	local visible = 0
+	for _, c in sky:GetChildren() do
+		if string.sub(c.Name, 1, 5) == "Crumb" and c:IsA("BasePart") and c.Transparency < 1 then
+			visible += 1
+			expect(c.Material == Enum.Material.Neon and c.Size.X >= 1.8, "a bright crumb, big enough")
+		end
+	end
+	expect(visible == st.crumbs, "pool shows exactly the drawn ones: " .. visible .. " vs " .. st.crumbs)
+	-- three pick-ups in a row: hidden, a streak that counts up, a pop each
+	local t = now()
+	for i = 5, 7 do
+		Ctx.emit("crumb", { id = 100 + i, n = i - 4, back = t + 90 })
+		run(0.1)
+	end
+	st = SkyView.state()
+	expect(st.streak == 3 and st.taken >= 3, "streak 3, 3 taken: " .. st.streak .. " " .. st.taken)
+	local gui = sky:FindFirstChild("CooCrumbStreak")
+	expect(gui and gui.Text.Text == "+3", "the +3 over your bird: " .. tostring(gui and gui.Text.Text))
+	run(0.4)
+	expect(SkyView.state().crumbs <= visible - 3 + 1, "taken crumbs stay hidden")
+	-- GameSync's taken list (string keys after the remote)
+	SkyView.setTaken({ ["108"] = t + 90, ["109"] = t + 90 })
+	run(0.4)
+	expect(SkyView.state().taken >= 5, "synced taken: " .. SkyView.state().taken)
+	-- a crumb comes back after its time
+	SkyView.setTaken({ ["110"] = t - 1 })
+	-- thermals: on near one, off far away
+	local th = Sky.thermals()
+	expect(#th >= 1, "thermals from Layout: " .. #th)
+	root.CFrame = CFrame.new(th[1] + Vector3.new(60, 80, 0))
+	run(0.6)
+	expect(SkyView.state().thermals >= 1, "a thermal spiral near you")
+	local beam: any = nil
+	for _, d in sky:GetDescendants() do
+		if d:IsA("Beam") and d.Enabled and d.Parent.Name == "Thermal" then
+			beam = d
+			break
+		end
+	end
+	expect(beam ~= nil and beam.Transparency.Keypoints[1].Value >= 0.5, "the spiral is see-through (never hides a hawk)")
+	root.CFrame = CFrame.new(0, 3000, 0)
+	run(0.5)
+	-- the Big Order lane: haze + one toast on entering it
+	local town = "Crumbsby"
+	local c = Sky.center(town)
+	workspace:SetAttribute("OrderTown", town)
+	workspace:SetAttribute("OrderUntil", now() + 120)
+	root.CFrame = CFrame.new(c + Vector3.new(0, 150, 600))
+	run(0.5)
+	st = SkyView.state()
+	expect(st.lane and not st.laneToasted, "lane haze, no toast outside it")
+	root.CFrame = CFrame.new(c + Vector3.new(0, 150, 330))
+	run(0.5)
+	expect(SkyView.state().laneToasted and fbHas("toast", "Snatching allowed"), "the lane line once inside it")
+	local n = 0
+	for _, cl in fbCalls do
+		if cl[1] == "toast" and type(cl[2]) == "string" and string.find(cl[2], "Snatching allowed", 1, true) then
+			n += 1
+		end
+	end
+	root.CFrame = CFrame.new(c + Vector3.new(0, 150, 600))
+	run(0.4)
+	root.CFrame = CFrame.new(c + Vector3.new(0, 150, 330))
+	run(0.4)
+	local n2 = 0
+	for _, cl in fbCalls do
+		if cl[1] == "toast" and type(cl[2]) == "string" and string.find(cl[2], "Snatching allowed", 1, true) then
+			n2 += 1
+		end
+	end
+	expect(n == 1 and n2 == 1, "one lane toast per order: " .. n .. " " .. n2)
+	workspace:SetAttribute("OrderUntil", now() - 1)
+	run(0.4)
+	expect(not SkyView.state().lane, "the lane goes with the order")
+	workspace:SetAttribute("OrderTown", nil)
+	workspace:SetAttribute("OrderUntil", nil)
+	-- unstuck: the success toast and every refusal
+	local Home = require(SP.UI.Home) :: any
+	Ctx.emit("unstuck", { ok = true, pos = c, nextAt = now() + 60 })
+	expect(fbHas("toast", Home.unstuckText("ok")), "unstuck ok toast")
+	for _, r in { "hawk", "glint", "intro" } do
+		Ctx.emit("unstuck", { ok = false, reason = r, nextAt = 0 })
+		expect(fbHas("toast", Home.unstuckText(r)), "unstuck refusal toast: " .. r)
+	end
+	Ctx.emit("unstuck", { ok = false, reason = "cooldown", nextAt = now() + 41.5 })
+	expect(fbHas("toast", "42"), "cooldown toast says the seconds")
+	-- the server's OnTheWay hint: acknowledged, never shown
+	local Guide = require(SP.UI.Guide) :: any
+	local before = Guide.queued()
+	Ctx.emit("hint", { id = "OnTheWay" })
+	run(0.3)
+	expect(Guide.seen("OnTheWay") and Guide.queued() == before, "OnTheWay acknowledged silently")
+	expect(not fbHas("toast", Content.Hints.OnTheWay) and not fbHas("banner", Content.Hints.OnTheWay), "OnTheWay never on screen")
+	local hudGui = lp:FindFirstChildOfClass("PlayerGui").CooHud
+	for _, d in hudGui:GetDescendants() do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			expect(d.Text ~= Content.Hints.OnTheWay, "OnTheWay text in " .. d:GetFullName())
+		end
+	end
+	root.CFrame = CFrame.new(0, 120, 600)
+	local errs, warns = Ctx.Test.report()
+	expect(#errs == 0 and #warns == 0 and #logBad == 0, table.concat(errs, " | ") .. table.concat(warns, " | ") .. table.concat(logBad, " | "))
+end)
+
+test("120 nothing half-finished on screen: no SOON, TODO or coming-soon labels in the HUD", function()
+	local hudGui = lp:FindFirstChildOfClass("PlayerGui").CooHud
+	local bad = {}
+	for _, d in hudGui:GetDescendants() do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			local u = string.upper(d.Text)
+			-- the board's empty slot ("New letters soon!") is real game text: the board refills
+			if d.Text ~= Content.Board.Empty and string.find(u, "SOON", 1, true) or string.find(u, "TODO", 1, true) or string.find(u, "COMING", 1, true) then
+				table.insert(bad, d:GetFullName() .. " = " .. d.Text)
+			end
+		end
+	end
+	expect(#bad == 0, table.concat(bad, "; "))
+end)
+
 test("120 Control: what runs headless (reported, never edited by the UI side)", function()
 	local Control = require(SP.Control) :: any
 	local notes = {}

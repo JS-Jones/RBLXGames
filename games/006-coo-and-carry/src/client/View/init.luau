@@ -9,6 +9,7 @@
 	U5: BeaconView (the Big Order's gold beacon), RoostView (Roost Row name labels). Main.client.luau calls View.Start() after Control; every module loads and
 	starts under its own pcall.
 	TargetView (the letter / buyer beams, pills, rings and window glow in the world), Preload (meshes during the intro).
+	SkyView (crumb trails, thermal spirals, the Big Order approach lane).
 	View.Start()
 ]]
 
@@ -25,7 +26,7 @@ function View.Start()
 	pcall(function()
 		(require(script.Parent.UI.Beacon) :: any).Start()
 	end)
-	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView", "DiveView", "TargetView", "Preload", "AudioView" } do
+	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView", "DiveView", "TargetView", "SkyView", "Preload", "AudioView" } do
 		local m = script:FindFirstChild(name)
 		if m and m:IsA("ModuleScript") then
 			local ok, err = pcall(function()
