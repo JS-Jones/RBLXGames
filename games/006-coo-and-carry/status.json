@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T05:36Z",
+  "updated": "2026-12-25T05:39Z",
   "slot": 5,
-  "lastGoodVersion": 107,
+  "lastGoodVersion": 110,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "First complete core build: v107 with audio (146/149; the 3 fails are test 100, being edited right now for the letter-pay tune). Playable in Studio. Running: letter pay (engineer), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
+  "now": "v110: Big Order bots 2 units (solo fill ~78 %), better mixed bot. Playable core. Running: Full Delivery (engineer), towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

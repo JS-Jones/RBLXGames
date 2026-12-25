@@ -261,6 +261,33 @@ local function maybeUpgrade(T: any, b: Bot, dt: number)
 end
 
 -- the best (buy town, sell town) for this bot now: (profit per second, from, to, good)
+-- what one letter for town `to` adds to a trade trip that sells there: (coins, extra seconds for the sill detour)
+local function letterValue(T: any, l: any, to: string, v: number): (number, number)
+	if not l or l.town ~= to then
+		return 0, 0
+	end
+	local pay = l.postage * (1 + Config.Letters.TipShare)
+	if l.parcel then
+		-- the parcel's goods would otherwise sell at the chute for about the bubble price
+		pay += l.parcel.qty * math.max(0, l.parcel.price - (M.sellBase(to, l.parcel.good) or 0) * 0.6)
+	end
+	local sill = T.sill(l.to)
+	local chute = Sky.pads()[to .. ".Chute"]
+	local detour = if sill and chute then 2 * (flat(sill) - flat(chute)).Magnitude / v + 3 else 10
+	return pay, detour
+end
+
+-- board offers at `from` a mixed bot would take for a trip to `to` with good g: { slot }
+local function routeOffers(T: any, b: Bot, from: string, to: string, g: string): { number }
+	local out = {}
+	for slot, l in T.offers(b.h, from .. ".Board") do
+		if l and l.town == to and (l.parcel == nil or l.parcel.good == g) then
+			table.insert(out, slot)
+		end
+	end
+	return out
+end
+
 local function bestTrade(T: any, b: Bot): (string, string, string)
 	local st = T.state(b.h)
 	local mk = T.market()
@@ -293,6 +320,34 @@ local function bestTrade(T: any, b: Bot): (string, string, string)
 			local _, pp = M.quoteSell(to, { { g = g, n = k, npc = false } }, mk.bubbles[to] or {}, { [g] = math.huge }, fw)
 			pay = pp
 		end
+		if b.policy == "mixed" then
+			-- letters on this route: the tube's (replies too) and the ones waiting on from's board
+			local free = 0
+			for _, l in T.tube(b.h) do
+				if l then
+					local lp, ls = letterValue(T, l, to, v)
+					pay += lp
+					secs += ls
+				else
+					free += 1
+				end
+			end
+			if free > 0 then
+				local offers = T.offers(b.h, from .. ".Board")
+				local took = 0
+				for _, slot in routeOffers(T, b, from, to, g) do
+					if took < free then
+						local lp, ls = letterValue(T, offers[slot], to, v)
+						pay += lp
+						secs += ls
+						took += 1
+					end
+				end
+				if took > 0 then
+					secs += 4 -- the board stop
+				end
+			end
+		end
 		local val = (pay - c) / secs
 		if val > best then
 			best, bf, bt, bg = val, from, to, g
@@ -322,8 +377,10 @@ local function deliverHere(T: any, b: Bot, town: string, dt: number)
 		if l and l.town == town then
 			local sill = T.sill(l.to)
 			if sill then
+				local c0 = T.state(b.h).coins
 				steer(T, b, sill, nil, 40, dt, 3)
 				T.run(0.3, dt)
+				b.stats.letterCoins += T.state(b.h).coins - c0
 				local still = T.tube(b.h)[i]
 				if not (still and still.uid == l.uid) then
 					b.stats.letters += 1
@@ -380,7 +437,7 @@ local function tradeTrip(T: any, b: Bot, dt: number)
 	end
 	local st0 = T.state(b.h)
 	tlog(T, "trade", from, to, g, "coins", st0.coins, "satchel", st0.satchel, "load", st0.load)
-	if b.policy == "mixed" then
+	if b.policy == "mixed" and freeTubes(T, b) > 0 and #routeOffers(T, b, from, to, g) > 0 then
 		takeLetters(T, b, from, dt, function(l: any): boolean
 			return l.town == to and (l.parcel == nil or l.parcel.good == g)
 		end)
@@ -489,7 +546,7 @@ function Bots.session(T: any, names: { string }, seed: number, opts: { [string]:
 			tierRate = {},
 			planned = {},
 			pending = {},
-			stats = { timeouts = 0, dives2 = 0, dives = 0, trips = 0, highTrips = 0, cratesLost = 0, unitsCarried = 0, lossTrips = 0, letters = 0 },
+			stats = { letterCoins = 0, timeouts = 0, dives2 = 0, dives = 0, trips = 0, highTrips = 0, cratesLost = 0, unitsCarried = 0, lossTrips = 0, letters = 0 },
 			lastPos = nil,
 			upgrades = o.upgrades ~= false,
 			dodgeAcc = 0.5,
@@ -576,6 +633,7 @@ function Bots.session(T: any, names: { string }, seed: number, opts: { [string]:
 			dives = b.stats.dives,
 			diveSeconds = b.stats.dives2 * 0.2,
 			timeouts = b.stats.timeouts,
+			letterCoins = b.stats.letterCoins,
 			hits = hits,
 			dodges = dodges,
 			cratesLost = b.stats.cratesLost,

@@ -47,3 +47,4 @@
 - 2026-12-25 05:21Z audio: 64 original sounds uploaded; wiring to AudioView
 - 2026-12-25 05:31Z Dive + 5-seed sims (v106); decisions 39-41: Big Order bots 2 units, letter pay up
 - 2026-12-25 05:36Z audio wired; first complete core build v107, owner told it's playable in Studio
+- 2026-12-25 05:39Z no single pay raise fits decision 41's targets; Full Delivery x2 decided (42)

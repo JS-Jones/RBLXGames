@@ -36,7 +36,7 @@ end
 for _, policy in { "trader", "letters", "mixed" } do
 	test("A. " .. policy .. " progression x5 seeds, " .. MINUTES .. " min solo, auto sky, 50 % dodge", function()
 		local cpm, tiers, per = {}, {}, {}
-		local sum = { dives = 0, high = 0, lost = 0, carried = 0, lossTrips = 0, joined = 0, filled = 0, run = 0, guard = 0, letters = 0, diveS = 0 }
+		local sum = { letterCoins = 0, net = 0, dives = 0, high = 0, lost = 0, carried = 0, lossTrips = 0, joined = 0, filled = 0, run = 0, guard = 0, letters = 0, diveS = 0 }
 		for _, seed in SEEDS do
 			local r = T.simulateSession({ "Bot" }, seed * 7 + #policy, { minutes = MINUTES, policy = policy, sky = "auto", dodge = 0.5 })
 			local p = r.players.Bot
@@ -55,6 +55,8 @@ for _, policy in { "trader", "letters", "mixed" } do
 			sum.carried += p.unitsCarried
 			sum.lossTrips += p.lossTrips
 			sum.letters += p.letters
+			sum.letterCoins += p.letterCoins
+			sum.net += p.net
 			sum.diveS += p.diveSeconds
 			sum.run += r.orders.started
 			sum.joined += r.orders.joined
@@ -76,6 +78,7 @@ for _, policy in { "trader", "letters", "mixed" } do
 		end
 		print(string.format("[100] %s: %.0f coins/min median (%s); per Satchel tier %s", policy, median(cpm), range(cpm), table.concat(pparts, " / ")))
 		print(string.format("[100] %s: upgrades at median min: %s", policy, table.concat(tparts, ", ")))
+		print(string.format("[100] %s: letters paid %.0f%% of net coins (%.0f per letter)", policy, sum.letterCoins / math.max(1, sum.net) * 100, sum.letterCoins / math.max(1, sum.letters)))
 		print(string.format("[100] %s: %.2f dives per loaded high trip (%d trips), crates lost %.1f%% of carried, letters %d, dive time %.0f s; Big Orders %d run, %d joined, %d filled (%d%%); guard flags %d",
 			policy, sum.dives / math.max(1, sum.high), sum.high, sum.lost / math.max(1, sum.carried) * 100, sum.letters, sum.diveS, sum.run, sum.joined, sum.filled,
 			math.round(sum.filled / math.max(1, sum.joined) * 100), sum.guard))

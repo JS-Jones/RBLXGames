@@ -59,3 +59,6 @@
 40. **Npc.BigOrderUnits 2** (was 4): solo Big Orders fill about 75 % instead of 96 %, without raising the need in multiplayer.
 41. **Mail must pay for itself.** Measured on the server, mixed play earns the same as pure trading (277 against 281 coins/min; the plan was about 120 %). Raise letter pay (postage, tip or parcels, the smallest change) until
     mixed earns 110-125 % of a trader and letters-first 85-100 %, without changing the first ten minutes' pacing much.
+42. **Full Delivery (replaces the targets in decision 41).** Deliver a letter in a town and sell goods that town wants on the same visit (either order, within 60 s, no leaving the Safe Roof in between), and that letter's postage and tip pay double, with a "FULL DELIVERY! x2" stamp.
+    It's the one thing only a pigeon doing both jobs can earn, it's easy to explain, and the ON THE WAY + chip already points to it.
+    New targets, 5 seeds: mixed at least 105 % of a trader, letters-first 100-125 %. Mail may beat pure trading: mail is the heart of the game. Trader pacing stays as measured.
