@@ -9,11 +9,14 @@ return {
 	Hawk = 108249303104249, -- comic-villain hawk: Body, Head, WingL, WingR, Tail; 9,698 tris
 	PackGear = 85267790499692, -- Cap, Satchel, Tube, TubeCap, Crate<Good> x5; 4.7k tris
 	PackFolk = 112839330510687, -- 12 recipients (Body/Head/ArmL/ArmR/Legs) + Pupils + LidHalf/LidClosed; 61k tris, 53 nodes
-	PackNature = 97204173086135, -- 19k tris: trees, bushes, crops, hay, rocks, reeds, washing poles + laundry
-	PackSky = 129083895718266, -- Crag, CragNest, Cloud1..3; 15k tris
+	PackNature = 111230525292376, -- 20.3k tris: leaf-clump trees (painterly leaves), bushes, crops (stalk wheat), hay, rocks, reeds, washing poles + laundry
+	PackSky = 126714670695401, -- Crag (jagged slate shards, 2.6k), CragNest, Cloud1..3; 7.7k tris
+	PackRoost = 122322927743711, -- Roost Row: PostOffice, Plot, NamePost, Twig/Nest/Loft/Dovecote, Lane, Lantern, SpotSill, ShutterL/R; 14.2k tris
 	-- World kits (Models/Kit; one GLB each, assets/crumbsby/build.py --export): 0 = the part build stays
 	World = {
 		crumbsby = 120168478823170, -- 5 houses, market set, clutter, plaza, lane
 		clocktower = 112614911960892, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
+		ground = 125661437061848, -- 16 rolling ground tiles round Crumbsby (assets/ground)
+		scarecrow = 76885534122744, -- Post, Body, Head, Hat, Pocket (assets/scarecrow)
 	},
 }

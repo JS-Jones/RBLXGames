@@ -39,3 +39,4 @@
 - 2026-12-25 04:50Z usage limit; WIP committed; 4 agents resumed 04:51Z
 - 2026-12-25 04:55Z client smoke test (4 bugs fixed), beacon client half; check.sh deletes the old build first
 - 2026-12-25 04:58Z owner: 'Make it better' -> audio forward, quality pass (decisions 32-34)
+- 2026-12-25 05:07Z Crumbsby v2 on v88 (015 9/9): accepted; decisions 35-37; two fresh world-builders on the other four towns

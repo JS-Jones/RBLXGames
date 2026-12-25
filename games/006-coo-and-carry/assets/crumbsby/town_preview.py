@@ -72,15 +72,71 @@ def town_nodes(with_ground=True):
             a = math.radians(ang)
             Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             insts.append(preview.inst(nd, R @ Rz, fc + R @ np.array([0, 0, -0.1 if hn.endswith("Hour") else -0.5]), name=f"{hn}#{k}"))
+    sdir = os.path.join(HERE, "..", "scarecrow", "out", "nodes")
+    if os.path.isdir(sdir):
+        for fn in sorted(os.listdir(sdir)):
+            with open(os.path.join(sdir, fn), "rb") as fh:
+                k += 1
+                insts.append(preview.inst(pickle.load(fh), rotY(180.0), (0, 0, 0), name=f"Scarecrow{k}"))
     if with_ground:
-        insts.append(preview.ground_disc(700, color=(0.49, 0.77, 0.33), y=-0.02, center=C, n=70))
+        gdir = os.path.join(HERE, "..", "ground", "out")
+        tiles = sorted(f[:-4] for f in os.listdir(os.path.join(gdir, "nodes")) if f.startswith("Tile_"))
+        for tn in tiles:
+            with open(os.path.join(gdir, "nodes", tn + ".pkl"), "rb") as fh:
+                insts.append(preview.inst(pickle.load(fh), name=tn))
+        insts.append(preview.ground_disc(1400, color=(0.49, 0.77, 0.33), y=-0.05, center=C, n=60))
+        with open(os.path.join(gdir, "plan.json")) as fh:
+            gp = json.load(fh)
+        nat = nature_nodes()
+        for it in gp["items"] + town_trees():
+            if it["n"] in nat:
+                k += 1
+                insts.append(preview.inst(nat[it["n"]], rotY(it["r"]), (it["x"], it["y"], it["z"]), it["s"], name=f"{it['n']}#{k}"))
     return insts
 
 
+def town_trees():
+    return []
+
+
+_nat = None
+
+
+def nature_nodes():
+    """The second builder's Nature pack (assets/nature/out/nature.glb, exported rot180) as preview nodes."""
+    global _nat
+    if _nat is not None:
+        return _nat
+    import trimesh
+    _nat = {}
+    path = os.path.join(HERE, "..", "nature", "out", "nature.glb")
+    if not os.path.exists(path):
+        return _nat
+    sc = trimesh.load(path, force="scene")
+    for name, geom in sc.geometry.items():
+        node_name = name
+        for nn in sc.graph.nodes_geometry:
+            if sc.graph[nn][1] == name:
+                node_name = nn
+        v = np.asarray(geom.vertices, float).copy()
+        v[:, [0, 2]] *= -1
+        f = np.asarray(geom.faces)
+        try:
+            img = np.asarray(geom.visual.material.baseColorTexture.convert("RGBA"))
+            uv = np.asarray(geom.visual.uv, float).copy()
+            uv[:, 1] = 1 - uv[:, 1]
+        except Exception:
+            img = np.full((2, 2, 4), 200, np.uint8)
+            uv = np.zeros((len(v), 2))
+        n = preview.M.K.vertex_normals(v, f)
+        _nat[node_name] = dict(name=node_name, v=v, f=f, n=n, uv=uv, rgba=img)
+    return _nat
+
+
 SHOTS = {
-    "fly": ((-170, 210, 1130), (-10, 10, 830), 1600, 900, 55),
-    "street": ((30, 7, 958), (-20, 9, 880), 1600, 900, 62),
-    "market": ((-6, 26, 806), (-22, 4, 852), 1600, 900, 60),
+    "fly": ((-150, 175, 1090), (-10, 20, 820), 1600, 900, 55),
+    "street": ((50, 6, 952), (8, 11, 862), 1600, 900, 62),
+    "market": ((-4, 24, 800), (-24, 6, 846), 1600, 900, 58),
     "top": ((0, 700, 851), (0, 0, 850), 1200, 1200, 40),
     "far": ((420, 330, 1450), (0, 30, 850), 1600, 900, 50),
 }

@@ -1,3 +1,10 @@
+"""HOW TO USE (new towns): every function adds convex pieces to a kit.Node in the house's own frame (origin = base
+centre, front -Z). Wall elements take O = a point on the wall surface (bottom centre of the element) and n = the
+wall's outward normal. Typical house: plinth/stone storey boxes -> plaster storey boxes -> beams_rect on each face ->
+window()/door() -> gable_roof() (ridge along local x; pass R=rotY(90) for a ridge along z) -> gable triangles ->
+chimney(). Change the look per town with colours (roof/trim/shutter/doors), roof pitch and shape (gable_roof pitch,
+hip_cone for domes/turrets), materials (painter kinds in kit.PAINTERS) and new pieces, not by editing these.
+"""
 """Architecture pieces for the town kits (windows, doors, tiled roofs, chimneys, beams, stone storeys, props bits).
 Every function adds pieces to a kit.Node. Wall elements take O (point on the wall surface, element bottom centre)
 and n (outward normal); their local frame is kit.wall(n): x along the wall, y up, z out of the wall.

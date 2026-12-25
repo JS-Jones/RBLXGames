@@ -6,7 +6,9 @@
 		"Gear"    Cap, Satchel, Tube, TubeCap, Crate<Good> (assets/gear)
 		"Folk"    <Id>_Body/_Head/_ArmL/_ArmR(/_Legs) for the 12 recipients, Pupils, LidHalf, LidClosed (assets/folk)
 		"Nature"  trees, bushes, crops, haystacks, rocks, reeds, washing poles + laundry (assets/nature)
-		"Sky"     Crag (rock + nest), Cloud1..3 (assets/sky)
+		"Sky"     Crag (rock + nest), Cloud1..3 (assets/nature, --only Sky)
+		"Roost"   Roost Row: PostOffice, Plot, NamePost, Twig, Nest, Loft, Dovecote, Lane, Lantern, SpotSill, ShutterL/R
+		          (assets/roost; Models/Roost + Townsfolk.dressSpot)
 	Every node arrives at its AUTHORED position (the GLB is exported "rot180", which Roblox's import undoes), so a
 	template's CFrame is its offset from the authoring origin.
 
@@ -37,7 +39,7 @@ local MeshIds = require(script.Parent.Parent.MeshIds)
 
 local Scenery = {}
 
-Scenery.PackNames = { "Gear", "Folk", "Nature", "Sky" }
+Scenery.PackNames = { "Gear", "Folk", "Nature", "Sky", "Roost" }
 Scenery.changed = Instance.new("BindableEvent")
 
 local loaded: { [string]: Folder } = {}

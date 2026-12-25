@@ -12,3 +12,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - (006) Export GLBs rotated 180 degrees about Y (negate X and Z): Roblox then imports nodes exactly as authored (measured on the server).
 - (006) Load mesh packs in parallel in a background task and swap them in for part fallbacks, so World.Build never waits (4 packs in 0.42 s).
 - (006) Check faces on every skin tone: dark ink mouths vanish on dark skin. And look at small props as a parent would (a white whistle with an orange tip read as a cigarette).
+- (006) Count triangles for the whole scene in view (houses x copies + ground + countryside), not per asset: 62 houses of 4k each blew a 300k phone budget on their own.

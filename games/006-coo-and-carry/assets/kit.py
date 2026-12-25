@@ -1,3 +1,17 @@
+"""HOW TO MAKE A NEW TOWN (read first; Crumbsby is the worked example in assets/crumbsby/):
+  1. Copy assets/crumbsby/ to assets/<town>/ and set TOWN in build.py (roof, ridge, trim, shutter, doors, flowers from
+     style.md's town table). Keep the shared pieces in arch.py (window, door, gable_roof, hip_cone, chimney, beams_rect,
+     quoins) and the painters here; write the town's own house shapes (houses.py) and signature clutter (props.py).
+  2. Budgets: house 2-4k tris (check node.tris()), props 0.2-1.5k, landmark 8-18k over nodes. Look at every
+     previews/<Node>.png and at a town_preview.py shot before uploading; preview.py draws what a TextureID MeshPart shows.
+  3. Market pieces must keep Layout.Template heights (stall rail top (0, 14, -5), chute rim (0, 14, 0), board ridge
+     (0, 13, 0), bell (0, 11, 0)); recipient windows stay open 6 x 7 at their Layout spot (a dark recess).
+  4. plan.py writes src/server/World/<Town>Plan.luau; build.py --export writes out/<set>.glb + KitInfo.luau. Upload with
+     scripts/upload_asset.py, put the id in MeshIds.World, and add a Dress.<town>(world) like Dress.crumbsby.
+  5. Export ONLY with kit.export (it negates X and Z: Roblox's glTF import turns the scene 180 degrees about +Y,
+     measured with a probe; meshlib.export mirrors instead). Needs embreex for AO (pip install embreex; without it the
+     bake still works, minus AO).
+"""
 """Coo & Carry world kit: shared geometry + hand-painted texture baking for the mesh-first world (style.md v2).
 
 A Node collects convex pieces (hull boxes with chamfered edges, lathes, custom hulls). Every piece carries its own

@@ -15,6 +15,7 @@
 	           / .gable / .pyramid (helpers)
 	Landmark   Models.Landmark.clockTower() / .scarecrow() / .cheeseMountain()  (windmill, lighthouse, teapot, crag: W2/W4)
 	Townsfolk  Models.Townsfolk.spot(kind, town)   (figures Townsfolk.build(id): W3)
+	Roost      Models.Roost.row() / .tier(n) / .setTier(plot, n) / .plot(i) / .postOffice() / .upgrade(root)  (W5 meshes)
 	Intro      Models.Intro.build() (basket + lid, Gus's cart, sign) / .ring()
 	Ground     Models.Ground.build() (terrain from Layout.Terrain + quilt, roads, river) / .sea() / .scenery()
 	Kit        Models.Kit.load(set) (server, YIELDS) / .place(set, node, parent, cf, opts?) / .info / .tris: the mesh-first
@@ -35,6 +36,7 @@ return {
 	Townsfolk = require(script.Townsfolk),
 	Hawk = require(script.Hawk),
 	Scenery = require(script.Scenery),
+	Roost = require(script.Roost),
 	Intro = require(script.Intro),
 	Ground = require(script.Ground),
 	Kit = require(script.Kit),

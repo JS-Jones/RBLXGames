@@ -464,8 +464,25 @@ local function folkUpgrade(world: Model)
 	end
 end
 
+-- W5: Roost Row meshes + recipient window sills/shutters (Roost pack)
+local function roostUpgrade(world: Model)
+	local Models = lazy("Models")
+	if not Models.Scenery.ready("Roost") then
+		return
+	end
+	local r = world:FindFirstChild("Roost")
+	if r then
+		Models.Roost.upgrade(r)
+	end
+	for _, d in world:GetDescendants() do
+		if d:IsA("Model") and d:GetAttribute("Kind") == "window" and string.sub(d.Name, 1, 5) == "Spot_" then
+			Models.Townsfolk.dressSpot(d)
+		end
+	end
+end
+
 function Sky.upgrade(world: Model)
-	for _, fn in { cragUpgrade, cloudUpgrade, washingUpgrade, folkUpgrade } do
+	for _, fn in { cragUpgrade, cloudUpgrade, washingUpgrade, folkUpgrade, roostUpgrade } do
 		pcall(fn, world)
 	end
 end

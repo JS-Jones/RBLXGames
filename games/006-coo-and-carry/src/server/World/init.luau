@@ -54,20 +54,9 @@ local function model(name: string, parent: Instance, mode: Enum.ModelStreamingMo
 end
 
 local function roost(world: Model)
-	local r = model("Roost", world)
-	for i, plot in Layout.Roost.plots do
-		local m = Instance.new("Model")
-		m.Name = "Plot" .. i
-		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		local tile = Util.add(m, "Tile", "Block", V(24, 0.4, 24), plot.cframe * CFrame.new(0, 0.2, 0), C.Straw, Theme.Materials.Wood)
-		Util.solid(tile)
-		local post = Util.add(m, "NamePost", "Block", V(1, 5, 1), plot.cframe * CFrame.new(10, 2.5, -11), C.Bark, Theme.Materials.Wood)
-		Util.solid(post)
-		Util.add(m, "NamePlate", "Block", V(5, 1.6, 0.4), plot.cframe * CFrame.new(10, 5.2, -11.3), C.PostBlue)
-		m.PrimaryPart = tile
-		m:SetAttribute("Plot", i)
-		m.Parent = r
-	end
+	-- W5: Gus's Post Office, the lane and Plot1..12 (Models.Roost; meshes swap in via Sky.upgrade -> Roost.upgrade)
+	local r = Models.Roost.row()
+	r.Parent = world
 	return r
 end
 

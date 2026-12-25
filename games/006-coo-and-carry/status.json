@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T04:58Z",
+  "updated": "2026-12-25T05:07Z",
   "slot": 5,
-  "lastGoodVersion": 84,
+  "lastGoodVersion": 88,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Client smoke test + beacon done (110+120: 32/32 on v84; 4 UI bugs fixed). Running: G5 Big Order/HOME/roosts/session sim, Crumbsby in the world, mesh polish + Roost Row",
+  "now": "Crumbsby v2 meshes in the world (v88), accepted as the look standard; over the phone triangle budget (decision 36). Running: G5 server, audio, mesh polish + Roost Row, towns A (Crumbsby fixes, Millwhistle, Gullhaven), towns B (Saucerton, Rindleford)",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

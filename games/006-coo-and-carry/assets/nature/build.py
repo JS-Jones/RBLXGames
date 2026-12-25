@@ -22,6 +22,20 @@ import kit  # noqa: E402
 from kit import sdf, rgb, Shape  # noqa: E402
 
 OUT = os.path.join(HERE, "out")
+
+
+def _akit():
+    """assets/kit.py (the architecture kit: convex pieces + ray-baked AO), loaded under its own name so it doesn't
+    clash with assets/wb/kit.py. Read-only reuse; it belongs to the town builder."""
+    import importlib.util
+    if "akit" in sys.modules:
+        return sys.modules["akit"]
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    spec = importlib.util.spec_from_file_location("akit", os.path.join(HERE, "..", "kit.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["akit"] = mod
+    spec.loader.exec_module(mod)
+    return mod
 REN = os.path.abspath(os.path.join(HERE, "..", "..", "reviews", "renders"))
 
 LEAF, LEAF_D, LEAF_L = rgb(60, 156, 72), rgb(40, 112, 56), rgb(132, 200, 84)
@@ -195,14 +209,7 @@ def crop(kind):
                                np.min(np.stack([sdf.cap(p, (-9.6, -0.15, z), (9.6, -0.15, z), 0.45) for z in (-1.8, 0.0, 1.8)], 1), 1)),
           soil, pat=lambda p, n, cc: cc * (1 + 0.12 * sdf.fbm(p.astype(np.float32), 0.4, 2, 3))[:, None])
     if kind == "Wheat":
-        def wheat(p, n, cc):
-            g = np.clip((p[:, 1] - 0.5) / 2.5, 0, 1)
-            return (STRAW * 0.8)[None] * (1 - g[:, None]) + WHEAT[None] * g[:, None]
-        for row in (-1.5, 0.0, 1.5):
-            s.add(lambda p, row=row: sdf.rbox(p, (0, 1.4, row), (9.7, 1.4, 0.55), 0.5) + sdf.vnoise(p, 0.5, 2) * 0.15, WHEAT, k=0.3, pat=wheat)
-            for x in np.arange(-9.2, 9.4, 1.15):
-                c = V(x + rng.uniform(-0.2, 0.2), 3.0 + rng.uniform(-0.2, 0.3), row + rng.uniform(-0.2, 0.2))
-                s.add(lambda p, c=c: sdf.ell(p, c, (0.3, 0.55, 0.3)), WHEAT, k=0.2, pat=wheat)
+        raise ValueError("Wheat is built by wheat_node()")
     elif kind == "Lavender":
         def lav(p, n, cc):
             g = np.clip((p[:, 1] - 0.6) / 1.4, 0, 1)
@@ -230,6 +237,154 @@ def crop(kind):
                 s.add(lambda p, fc=fc: sdf.cyl(p, fc - V(0, 0, 0.12), fc + V(0, 0, 0.12), 1.0) - 0.05, CHEESE, k=0.05)
                 s.add(lambda p, fc=fc: sdf.ell(p, fc + V(0, 0, -0.15), (0.55, 0.55, 0.2)), BARK, k=0.05)
     return s
+
+
+def _rot_to(d):
+    """R whose local +Y points along d."""
+    d = np.asarray(d, float)
+    d = d / np.linalg.norm(d)
+    x = np.cross([0, 0, 1.0], d)
+    if np.linalg.norm(x) < 1e-6:
+        x = np.array([1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    z = np.cross(x, d)
+    return np.stack([x, d, z], 1)
+
+
+def wheat_node():
+    """A 20 x 6 wheat strip that reads as wheat: 3 rows of separate leaning stalk tufts (gaps show the soil) with
+    drooping golden ears (kernel rows painted), not a solid hedge. Architecture-kit convex pieces + ray AO."""
+    A = _akit()
+    soil = rgb(150, 104, 70)
+
+    def p_stalk(sp, P, N, L, Ln):
+        g = np.clip(L[:, 1] / sp["h"], 0, 1)
+        low = rgb(140, 160, 70)                                          # green-gold at the foot
+        base = low[None] * (1 - _sm(0, 0.45, g)[:, None]) + WHEAT[None] * (0.86 + 0.14 * g)[:, None] * _sm(0, 0.45, g)[:, None]
+        return base * (1 + 0.05 * A.fbm(P, 0.5, 2, 3))[:, None]
+
+    def p_ear(sp, P, N, L, Ln):
+        t = L[:, 1] / sp["h"]
+        k = np.abs(np.sin(t * np.pi * 7)) ** 0.6
+        col = WHEAT[None] * (0.8 + 0.28 * k)[:, None] * (0.9 + 0.12 * np.clip(N[:, 1], 0, 1))[:, None]
+        tip = t > 0.92
+        col[tip] = col[tip] * 0.85 + rgb(200, 150, 70) * 0.15
+        return col
+    A.PAINTERS["stalk"] = p_stalk
+    A.PAINTERS["ear"] = p_ear
+    nd = A.Node("Wheat")
+    nd.box((0, -0.3, 0), (10.0, 0.3, 3.0), "earth", None, 0.25, color=rgb(184, 146, 84))   # dry stubble, reads gold
+    rng = np.random.default_rng(1)
+    for row in (-1.95, 0.0, 1.95):
+        for x in np.linspace(-8.6, 8.6, 8) + (1.1 if row == 0.0 else 0.0):
+            if abs(x) > 9.4:
+                continue
+            c = np.array([x + rng.uniform(-0.3, 0.3), 0.0, row + rng.uniform(-0.2, 0.2)])
+            sway = np.array([rng.uniform(-0.1, 0.1), 0, rng.uniform(0.05, 0.25)])     # the field leans with the wind
+            for k in range(3):
+                a0 = 2 * np.pi * k / 3 + rng.uniform(-0.4, 0.4)
+                foot = c + [np.cos(a0) * 0.18, 0, np.sin(a0) * 0.18]
+                h = rng.uniform(2.6, 3.4)
+                d = np.array([np.cos(a0) * 0.22, 1.0, np.sin(a0) * 0.22]) + sway
+                d /= np.linalg.norm(d)
+                R = _rot_to(d)
+                blade = []
+                for yy, rr in ((0.0, 0.22), (h, 0.16)):        # >= 0.35 studs wide: no shimmer on phones
+                    for q in range(3):
+                        aa = 2 * np.pi / 3 * q + 0.4
+                        blade.append([np.cos(aa) * rr, yy, np.sin(aa) * rr])
+                nd.hullp(np.array(blade), "stalk", R, foot, angle=60.0, h=h, half=np.array([0.1, h / 2, 0.1]), edges=False)
+                top = foot + R @ np.array([0, h, 0])
+                dd = d + np.array([rng.uniform(-0.25, 0.25), -0.15, rng.uniform(0.1, 0.5)])     # ears nod over
+                Re = _rot_to(dd)
+                eh = rng.uniform(1.1, 1.45)
+                ring = []
+                for yy, rr in ((0.0, 0.16), (eh * 0.4, 0.38), (eh * 0.8, 0.28)):
+                    for q in range(3):
+                        aa = 2 * np.pi / 3 * q + yy * 1.3
+                        ring.append([np.cos(aa) * rr, yy, np.sin(aa) * rr])
+                ring.append([0, eh, 0])
+                nd.hullp(np.array(ring), "ear", Re, top, angle=70.0, h=eh, edges=False)
+                # two awn-like whiskers would shimmer on phones: painted kernel rows instead
+    out = A.bake(nd, 512, ground=0.0, ao_strength=0.4, rays=8, maxd=2.0)
+    print(f"  Wheat: {len(out['f'])} tris", flush=True)
+    return out
+
+
+def jag_node():
+    """Hawk Crag: a jagged, dramatic cluster of leaning slate shards with sharp tips (224 tall, inside the
+    collider tiers r 34 / 26 / 17 / 10), ledges at the hawk perches, dark strata, white streaks up high."""
+    A = _akit()
+
+    def p_crag(sp, P, N, L, Ln):
+        y = P[:, 1]
+        up = np.clip(N[:, 1], 0, 1)
+        warp = A.fbm(P, 9.0, 2, 4) * 6.0
+        band = 0.5 + 0.5 * np.sin((y + warp) * 0.42)
+        col = ROCK_D[None] * (1 - up[:, None] * 0.55) + ROCK_L[None] * (up[:, None] * 0.55)
+        col = col * np.array([0.9, 0.93, 1.0])[None]
+        col *= (0.8 + 0.22 * band)[:, None]
+        strata = np.abs(np.sin((y + warp) * 0.11)) < 0.08
+        col[strata] *= 0.7
+        cl = A.fbm(P, 2.2, 2, 6)
+        col *= (1 + 0.1 * cl)[:, None]
+        moss = (up > 0.55) & (y < 60) & (cl > -0.1)
+        col[moss] = col[moss] * 0.45 + LEAF_D * 0.55
+        drip = A.noise(np.stack([P[:, 0] * 1.5, P[:, 1] * 0.06, P[:, 2] * 1.5], 1), 1.0, 8)
+        streak = (y > 110) & (drip > 0.62) & (up < 0.6)
+        col[streak] = col[streak] * 0.45 + WHITE * 0.55       # bird-lime drips under the high ledges: hawk country
+        return col
+    A.PAINTERS["crag"] = p_crag
+    nd = A.Node("Crag")
+    rng = np.random.default_rng(66)
+
+    def shard(base, h, rb, lean, twist=0.0, sides=7, flat=False):
+        lean = np.asarray(lean, float)
+        top = np.asarray(base, float) + np.array([lean[0] * h, h, lean[1] * h])
+        pts = []
+        rings = ((0.0, 1.0), (0.3, 0.9), (0.6, 0.72), (1.0, 0.62)) if flat else ((0.0, 1.0), (0.3, 0.9), (0.6, 0.66), (0.85, 0.34))
+        for k, (t, rf) in enumerate(rings):
+            c = np.asarray(base, float) * (1 - t) + top * t
+            for i in range(sides):
+                a = 2 * np.pi * i / sides + twist + k * 0.35 + rng.uniform(-0.25, 0.25)
+                r = rb * rf * rng.uniform(0.75, 1.15)
+                dy = 0.0 if (flat and t == 1.0) else rng.uniform(-0.04, 0.04) * h
+                pts.append(c + [np.cos(a) * r, dy, np.sin(a) * r])
+        if not flat:
+            pts.append(top + [rng.uniform(-1, 1), 0, rng.uniform(-1, 1)])
+        nd.hullp(np.array(pts), "crag", angle=25.0)
+    # the main spire: stacked, offset shards climbing to the nest (tip 224)
+    shard((0, 0, 0), 130, 22, (0.02, 0.0), sides=9)
+    shard((4, 100, -2), 90, 14, (-0.04, 0.03), 0.4, 8)
+    shard((-2, 165, 2), 56, 9.5, (0.02, -0.01), 1.1, 7, flat=True)     # the nest's seat (top y 221)
+    # leaning side shards round the tiers (inside the colliders), splaying outwards
+    for tier_y, ring, n, hh, rb in ((0, 24, 16, (30, 105), (7, 12)), (50, 17, 13, (35, 85), (4.5, 8)),
+                                    (110, 11, 10, (28, 62), (3.2, 5.5)), (165, 6, 6, (20, 44), (2.0, 3.2))):
+        for i in range(n):
+            a = 2 * np.pi * i / n + rng.uniform(-0.3, 0.3) + tier_y * 0.01
+            r = ring * rng.uniform(0.75, 1.05)
+            b = (np.cos(a) * r, tier_y, np.sin(a) * r)
+            out = rng.uniform(0.05, 0.16)
+            shard(b, rng.uniform(*hh), rng.uniform(*rb), (np.cos(a) * out, np.sin(a) * out), rng.uniform(0, 3))
+    # scree boulders round the foot
+    for i in range(14):
+        a = rng.uniform(0, 2 * np.pi)
+        r = rng.uniform(26, 36)
+        c = np.array([np.cos(a) * r, 0.0, np.sin(a) * r])
+        nd.hullp(A.lumpy(c, (rng.uniform(4, 7), rng.uniform(3, 5), rng.uniform(4, 7)), 14, seed=i), "crag", angle=25.0)
+    # perch ledges (Layout.Crag perches are in Sky.luau / Layout; flat-topped slabs jutting out)
+    for per in (V(-18, 150, 0), V(18, 120, 12), V(0, 185, -18), V(-10, 205, 10)):
+        d = V(per[0], 0, per[2])
+        d = d / max(np.linalg.norm(d), 1e-6)
+        sd = np.cross([0, 1.0, 0], d)
+        root = per - d * 9.0
+        lip = per + d * 2.5
+        pts = [root + sd * 6 + [0, 0, 0], root - sd * 6, lip + sd * 4.5, lip - sd * 4.5,
+               root + sd * 4 + [0, -9, 0], root - sd * 4 + [0, -9, 0], lip + [0, -2.2, 0]]
+        nd.hullp(np.array(pts) + [0, -0.2, 0], "crag", angle=25.0)        # a wedge ledge growing out of the rock
+    out = A.bake(nd, 1024, ground=0.0, ao_strength=0.5, rays=10, maxd=30.0)
+    print(f"  Crag: {len(out['f'])} tris", flush=True)
+    return out
 
 
 def haystack():
@@ -432,14 +587,13 @@ def cloud(seed):
 def build_nature():
     nodes = []
     for nm, sh, lo, hi, res, tris in (
-        ("OakA", oak(1), (-10, -1, -10), (10, 20, 10), 0.18, 1800),
-        ("OakB", oak(7, 12.0, 0.85), (-9, -1, -9), (9, 17, 9), 0.16, 1500),
-        ("Poplar", poplar(), (-5, -1, -5), (5, 25, 5), 0.16, 1300),
-        ("Blossom", blossom(), (-9, -1, -9), (9, 16, 9), 0.16, 1500),
-        ("Pine", pine(), (-7, -1, -7), (7, 23, 7), 0.16, 1200),
-        ("Bush", bush(), (-4, -0.5, -4), (4, 4.5, 4), 0.1, 500),
-        ("Hedge", hedge(), (-11.5, -0.5, -3), (11.5, 5.2, 3), 0.12, 1000),
-        ("Wheat", crop("Wheat"), (-10.5, -1, -3.5), (10.5, 4.2, 3.5), 0.08, 1500),
+        ("OakA", oak(1), (-10, -1, -10), (10, 20, 10), 0.16, 2000),
+        ("OakB", oak(7, 12.0, 0.85), (-9, -1, -9), (9, 17, 9), 0.15, 1600),
+        ("Poplar", poplar(), (-5, -1, -5), (5, 25, 5), 0.14, 1400),
+        ("Blossom", blossom(), (-9, -1, -9), (9, 16, 9), 0.15, 1600),
+        ("Pine", pine(), (-7, -1, -7), (7, 23, 7), 0.14, 1400),
+        ("Bush", bush(), (-4, -0.5, -4), (4, 4.5, 4), 0.09, 500),
+        ("Hedge", hedge(), (-11.5, -0.5, -3), (11.5, 5.2, 3), 0.11, 1000),
         ("Lavender", crop("Lavender"), (-10.5, -1, -3.5), (10.5, 2.8, 3.5), 0.08, 1200),
         ("Turnips", crop("Turnips"), (-10.5, -1, -3.5), (10.5, 2.4, 3.5), 0.07, 1500),
         ("Sunflowers", crop("Sunflowers"), (-10.5, -1, -3.5), (10.5, 6.8, 3.5), 0.07, 1500),
@@ -450,14 +604,17 @@ def build_nature():
         ("Reeds", reeds(), (-2.2, -0.4, -2.2), (2.2, 5, 2.2), 0.04, 400),
         ("WashPole", washpole(), (-2, -40.5, -1), (2, 1.6, 1), 0.08, 300),
     ):
-        nodes.append(kit.node(nm, sh, lo, hi, res, tris, 512 if tris > 1000 else 256, smooth=4))
+        leafy = nm in ("OakA", "OakB", "Poplar", "Blossom", "Pine", "Bush", "Hedge")
+        nodes.append(kit.node(nm, sh, lo, hi, res, tris, 512 if tris > 900 else 256, smooth=2 if leafy else 4,
+                              ao_strength=0.7 if leafy else 0.55))
+    nodes.insert(7, wheat_node())
     for nm in ("Shirt", "Sock", "Towel"):
         nodes.append(kit.plain(nm, laundry(nm), (-3.4, -5.5, -0.5), (3.4, 0.5, 0.5), 0.05, 200))
     return nodes
 
 
 def build_sky():
-    nodes = [kit.node("Crag", crag(), (-58, -2, -58), (58, 228, 58), 0.8, 10000, 1024, smooth=1, ao_strength=0.6),
+    nodes = [jag_node(),
              kit.node("CragNest", nest(), (-9, 0, -9), (9, 5, 9), 0.1, 1500, 512, smooth=3)]
     for i in (1, 2, 3):
         nodes.append(kit.node(f"Cloud{i}", cloud(i * 5), (-75, -1, -55), (75, 60, 55), 0.9, 1200, 256, smooth=3, ao_strength=0.3, noise=0.0))
@@ -476,8 +633,8 @@ def previews(nature, sky):
         sc = 0.35
         im = kit.shot(scene, (-10, 34, -52), (0, 3, 2), 1600, 900, 50, "nature: oak x2, poplar, blossom, pine; crops; hedge, bush, hay, rocks, reeds", scale=sc)
         im2 = kit.shot(scene, (-34, 7, -20), (-12, 5, 6), 1600, 900, 50, "nature: close", scale=sc)
-        kit.sheet([im, im2], 1, os.path.join(REN, "nature_v2.png"))
-        print("preview -> reviews/renders/nature_v2.png")
+        kit.sheet([im, im2], 1, os.path.join(REN, "nature_v3.png"))
+        print("preview -> reviews/renders/nature_v3.png")
     if sky:
         by = {n["name"]: n for n in sky}
         crag_scene = [by["Crag"], kit.moved(by["CragNest"], (0, 222, 0))]
@@ -486,8 +643,8 @@ def previews(nature, sky):
         clouds = [kit.moved(by[f"Cloud{i}"], ((i - 2) * 170, 0, 0), name=f"C{i}") for i in (1, 2, 3)]
         c = kit.shot(clouds, (-60, 140, -380), (0, 20, 0), 900, 900, 45, "clouds from above", scale=0.06)
         d = kit.shot(clouds, (-60, -90, -330), (0, 15, 0), 900, 900, 45, "clouds from below (flat soft bottoms)", scale=0.06)
-        kit.sheet([a, b, c, d], 2, os.path.join(REN, "sky_v2.png"))
-        print("preview -> reviews/renders/sky_v2.png")
+        kit.sheet([a, b, c, d], 2, os.path.join(REN, "sky_v3.png"))
+        print("preview -> reviews/renders/sky_v3.png")
 
 
 def main():

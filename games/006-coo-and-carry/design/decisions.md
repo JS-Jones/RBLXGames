@@ -48,3 +48,6 @@
 32. **Audio comes forward** from 4B to now: music, ambience and every key sound. A silent flight game can't feel good.
 33. **A quality pass before any new 4B feature.** Once Crumbsby, G5 and the audio are in, the game-rater and the creative-director judge the real build and name the few changes that lift it most. Look, flight feel, the delivery moment and the sale payoff come first.
 34. **The first ten minutes get the most polish.** Letter stealing (the "different pigeon" joke) is the first 4B feature after that, because it joins the game's two best parts, mail and stealing.
+35. **Crumbsby v2 is the look standard** (reviews/renders/crumbsby_v2_*.png). Fix: beams crossing windows and doors, over-white cobbles, plain grass inside the town, regular house rings, stalls and boards showing their backs to arriving birds.
+36. **Triangle budget per town scene: at most 300k in view from the plaza, countryside included** (Crumbsby v2 previews at 637k). Fewer, better-placed houses (about 35-40 per town), cheaper far-side variants, crops and hedges thinned. No loss of detail where players perch and deliver.
+37. **Every town gets its own ground tiles** in the same system; the old quilt is replaced everywhere, so there's no hard edge between new and old ground.

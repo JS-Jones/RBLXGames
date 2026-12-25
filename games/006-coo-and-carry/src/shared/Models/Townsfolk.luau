@@ -15,6 +15,10 @@
 		Pivot = the sill top centre in the wall plane, LookVector out (Layout.Recipients[id].spot).
 		Window spots hide their figure inside the wall (attribute HideZ) until it leans out.
 	Townsfolk.place(spot, id): Model           builds the figure into the spot (child "Figure"), at rest (hidden).
+	Townsfolk.dressSpot(spot): boolean         window spots: swaps the part sill, flower box and shutters for the Roost
+		pack meshes (SpotSill: stone sill + planted flower box; ShutterL/R: plank shutters with iron straps and a heart,
+		tinted the town colour), keeping names, Hinge/Rest attributes and the invisible "Sill" anchor. spot() calls it;
+		World/Sky.upgrade calls it again once the pack loads. false if the pack isn't ready or already dressed.
 
 	ANIMATE (client; DeliveryView's call pattern; every call returns at once and animates on its own):
 	Townsfolk.open(spot, k?)                   shutters swing open (0.3 s); k (0..1) sets them instantly instead
@@ -412,7 +416,58 @@ function Townsfolk.spot(kind: string, town: string, opts: { [string]: any }?): M
 			d:SetAttribute("Rest", d.CFrame)
 		end
 	end
-	return Util.finish(m, sill, { anchored = true, scale = o.scale, cframe = o.cframe })
+	local fin = Util.finish(m, sill, { anchored = true, scale = o.scale, cframe = o.cframe })
+	Townsfolk.dressSpot(fin)
+	return fin
+end
+
+local function spotFrameOf(spot: Instance): CFrame?
+	local sill = spot:FindFirstChild("Sill")
+	local rest = sill and sill:GetAttribute("Rest")
+	if sill and sill:IsA("BasePart") and typeof(rest) == "CFrame" then
+		return sill.CFrame * (rest :: CFrame):Inverse()
+	end
+	return nil
+end
+
+function Townsfolk.dressSpot(spot: Model): boolean
+	if spot:GetAttribute("Kind") ~= "window" or spot:GetAttribute("Mesh") or not Scenery.ready("Roost") then
+		return false
+	end
+	local sf = spotFrameOf(spot)
+	local sill = spot:FindFirstChild("Sill")
+	if not (sf and sill and sill:IsA("BasePart")) then
+		return false
+	end
+	local mesh = Scenery.place("Roost", "SpotSill", sf, { parent = spot, name = "SillMesh", shadow = true })
+	if not mesh then
+		return false
+	end
+	mesh:SetAttribute("Rest", sf:ToObjectSpace(mesh.CFrame))
+	sill.Transparency = 1
+	local box = spot:FindFirstChild("FlowerBox")
+	if box then
+		box:Destroy()
+	end
+	for _, n in { "ShutterL", "ShutterR" } do
+		local old = spot:FindFirstChild(n)
+		local t = Scenery.template("Roost", n)
+		if old and old:IsA("BasePart") and t then
+			local m = t:Clone()
+			m.Name = n
+			m.Size = old.Size + Vector3.new(0, 0, 0.15)
+			m.CFrame = old.CFrame
+			m.Color = old.Color
+			m.CastShadow = true
+			for _, a in { "Hinge", "Rest" } do
+				m:SetAttribute(a, old:GetAttribute(a))
+			end
+			m.Parent = spot
+			old:Destroy()
+		end
+	end
+	spot:SetAttribute("Mesh", true)
+	return true
 end
 
 local function spotFrame(spot: Instance): CFrame?
