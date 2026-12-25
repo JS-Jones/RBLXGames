@@ -34,3 +34,4 @@
 - 2026-12-25 00:10Z U3 mail UI: delivery scene, board cards, tube, intro, hints (110 12/12)
 - 2026-12-25 00:11Z U3 on real events (v70); U4/U5 started with a fresh ui-engineer
 - 2026-12-25 00:32Z W3/W4 meshes on v72; Producer review: accepted, polish list (mouths on dark skin, trees, wheat, crag, shutters)
+- 2026-12-25 00:33Z U4/U5 done; Theme.Colors.White was missing (would have errored on real clients), fixed; client smoke test ordered

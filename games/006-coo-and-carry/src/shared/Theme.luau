@@ -93,6 +93,7 @@ local P = {
 }
 
 Theme.Colors = {
+	White = P.White,
 	SealRed = P.SealRed,
 	CoinGold = P.CoinGold,
 	DashCyan = P.DashCyan,

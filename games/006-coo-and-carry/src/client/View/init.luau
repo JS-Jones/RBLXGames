@@ -2,8 +2,11 @@
 --[[
 	View: the client world visuals (ui-engineer; contract §2). U1: Fx (feathers, puffs, rings, stamps, DASH streaks +
 	speed lines), Mood (HighSky / LowSky lighting), AirFx (Cloud Line wisps, high-sky streaks, ribbon rush),
-	PigeonView (poses for every bird), TowerView (every bird's crate tower). U2: MarketView (piles, bubbles, chute). U3: DeliveryView (window, bubble, reaction, coins). Later: ActorView, LooseView, MarkerView,
-	DeliveryView, MarketView, TelegraphView. Main.client.luau calls View.Start() after Control; every module loads and
+	PigeonView (poses for every bird), TowerView (every bird's crate tower). U2: MarketView (piles, bubbles, chute). U3: DeliveryView (window, bubble, reaction, coins).
+	U4 (danger): ActorView (hawks + NPC Postbirds from the Actors stream), LooseView (loose crates), TelegraphView
+	(hawk ring / shadow / edge arrow, snatch glint, DODGE! / DODGED!), SnatchView (SNATCH button + lock-on, shifty
+	eye), TagView (names + FLEDGLING / RUFFLED / DIZZY / Postbird tags); pure helpers DangerMath and Who.
+	U5: BeaconView (the Big Order's gold beacon), RoostView (Roost Row name labels). Main.client.luau calls View.Start() after Control; every module loads and
 	starts under its own pcall.
 	View.Start()
 ]]
@@ -17,7 +20,7 @@ function View.Start()
 		return
 	end
 	started = true
-	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView" } do
+	for _, name in { "Fx", "Mood", "AirFx", "PigeonView", "TowerView", "MarketView", "DeliveryView", "ActorView", "LooseView", "TelegraphView", "SnatchView", "TagView", "BeaconView", "RoostView" } do
 		local m = script:FindFirstChild(name)
 		if m and m:IsA("ModuleScript") then
 			local ok, err = pcall(function()

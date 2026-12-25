@@ -8,6 +8,8 @@
 	Fx.puff(pos, color, size, time?)          a ball that swells and fades
 	Fx.ring(pos, color, radius, axis?)        a flat neon ring that grows and fades (axis = its normal, default up)
 	Fx.stamp(pos, text, color, stroke)        a world stamp that rises and fades (DODGE!, CAUGHT! ... later packages)
+	Fx.screenStamp(text, color, stroke, y?)   a big screen stamp (DODGE!, DODGED!, CAUGHT!, SNATCH!), one at a time
+	Fx.shatter(pos, colors?)                  teacup shards     Fx.splash(pos)   a sea splash
 	Fx.speedLines(color?, count?)             screen speed lines sweeping in from the edges (your own DASH)
 	Fx.dash(character, isLocal)               wing-tip DashCyan -> white streaks for the dash, feathers shed
 	                                          backwards, a cyan wind ring; isLocal adds the speed lines and a soft
@@ -156,6 +158,107 @@ function Fx.stamp(pos: Vector3, text: string, color: Color3, stroke: Color3)
 		tween(l, 0.3, { TextTransparency = 1, TextStrokeTransparency = 1 })
 	end)
 	Debris:AddItem(a, Theme.UI.Stamp.Hold + 0.5)
+end
+
+-- a big screen stamp (style.md "Stamps": FredokaOne, -6 degrees, pop 0.6 -> 1.15 -> 1, hold 0.8 s), above the bird
+local stampGui: ScreenGui? = nil
+function Fx.screenStamp(text: string, color: Color3, stroke: Color3, y: number?)
+	local gui = stampGui
+	if not gui or not gui.Parent then
+		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not pg then
+			return
+		end
+		local g = Instance.new("ScreenGui")
+		g.Name = "CooStamps"
+		g.IgnoreGuiInset = true
+		g.ResetOnSpawn = false
+		g.DisplayOrder = 8
+		g.Parent = pg
+		stampGui = g
+		gui = g
+	end
+	local g = gui :: ScreenGui
+	for _, ch in g:GetChildren() do
+		if ch.Name == "Stamp" then
+			ch:Destroy() -- one stamp at a time: the newest wins
+		end
+	end
+	local S = Theme.UI.Stamp
+	local l = Instance.new("TextLabel")
+	l.Name = "Stamp"
+	l.BackgroundTransparency = 1
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, y or 0.3)
+	l.Size = UDim2.fromScale(0.6, 0.16)
+	l.Font = Theme.UI.Font
+	l.Text = text
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Rotation = S.Rotation
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = Theme.UI.TextSizes.Stamp
+	cap.MinTextSize = 28
+	cap.Parent = l
+	local st = Instance.new("UIStroke")
+	st.Color = stroke
+	st.Thickness = 4
+	st.Parent = l
+	local sc = Instance.new("UIScale")
+	sc.Scale = S.PopFrom
+	sc.Parent = l
+	l.Parent = g
+	tween(sc, S.PopTime * 0.6, { Scale = S.PopPeak }, Enum.EasingStyle.Quad)
+	task.delay(S.PopTime * 0.6, function()
+		if sc.Parent then
+			tween(sc, S.PopTime * 0.4, { Scale = 1 }, Enum.EasingStyle.Quad)
+		end
+	end)
+	task.delay(S.PopTime + S.Hold, function()
+		if l.Parent then
+			tween(l, 0.25, { TextTransparency = 1 })
+			tween(st, 0.25, { Transparency = 1 })
+		end
+	end)
+	Debris:AddItem(l, S.PopTime + S.Hold + 0.4)
+end
+
+-- teacups shatter: white and pink shards that bounce out and fall (style.md "Loose crate")
+function Fx.shatter(pos: Vector3, colors: { Color3 }?)
+	local cols = colors or { C.White, (Theme.Goods and Theme.Goods.Teacups and Theme.Goods.Teacups.Crate) or C.White }
+	for i = 1, 14 do
+		local s = part(Enum.PartType.Block, Vector3.new(0.35, 0.08, 0.25) * (0.7 + math.random() * 0.8), cols[(i % #cols) + 1], Enum.Material.SmoothPlastic)
+		s.CFrame = CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		s.Parent = Fx.folder()
+		local d = randUnit()
+		local goal = pos + Vector3.new(d.X * 4, math.abs(d.Y) * 2.5 + 0.5, d.Z * 4)
+		tween(s, 0.25, { CFrame = CFrame.new(goal) * CFrame.Angles(math.random() * 6, math.random() * 6, 0) }, Enum.EasingStyle.Quad)
+		task.delay(0.25, function()
+			if s.Parent then
+				tween(s, 0.45, { CFrame = CFrame.new(goal - Vector3.new(0, 3, 0)), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end)
+		Debris:AddItem(s, 0.8)
+	end
+	Fx.puff(pos, C.White, 2.5, 0.4)
+end
+
+-- into the sea: a white splash ring and a column of droplets
+function Fx.splash(pos: Vector3)
+	Fx.ring(pos, C.White, 4)
+	for _ = 1, 8 do
+		local s = part(Enum.PartType.Ball, Vector3.one * (0.4 + math.random() * 0.4), C.White, Enum.Material.SmoothPlastic)
+		s.CFrame = CFrame.new(pos)
+		s.Parent = Fx.folder()
+		local d = randUnit()
+		tween(s, 0.35, { CFrame = CFrame.new(pos + Vector3.new(d.X * 2, 3 + math.random() * 3, d.Z * 2)) }, Enum.EasingStyle.Quad)
+		task.delay(0.35, function()
+			if s.Parent then
+				tween(s, 0.35, { CFrame = CFrame.new(pos), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end)
+		Debris:AddItem(s, 0.8)
+	end
 end
 
 -- screen speed lines ------------------------------------------------------------------------------------------------

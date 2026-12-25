@@ -10,7 +10,8 @@
 	Main.client.luau calls UI.Start() after Control and View; each part starts under its own pcall.
 
 	UI.Start()
-	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades    UI.Mail    UI.Guide
+	U5: Order (Big Order banner, the bottom-centre pill, podium toast) and Home (HOME button states).
+	UI.Compass.set(kind, target?)   UI.Hud    UI.HudSlots    UI.Trade    UI.Upgrades    UI.Mail    UI.Guide    UI.Order    UI.Home
 ]]
 local Players = game:GetService("Players")
 
@@ -23,6 +24,8 @@ local Trade = require(script.Trade)
 local Upgrades = require(script.Upgrades)
 local Mail = require(script.Mail)
 local Guide = require(script.Guide)
+local Order = require(script.Order)
+local Home = require(script.Home)
 
 local UI = {}
 UI.Hud = Hud
@@ -32,6 +35,8 @@ UI.Trade = Trade
 UI.Upgrades = Upgrades
 UI.Mail = Mail
 UI.Guide = Guide
+UI.Order = Order
+UI.Home = Home
 
 local started = false
 
@@ -87,6 +92,12 @@ function UI.Start()
 	end)
 	try("Guide", function()
 		Guide.Start(gui, bind)
+	end)
+	try("Order", function()
+		Order.Start(gui, bind)
+	end)
+	try("Home", function()
+		Home.Start()
 	end)
 end
 

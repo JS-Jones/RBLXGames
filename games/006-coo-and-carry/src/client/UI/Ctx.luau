@@ -26,6 +26,11 @@ Ctx.Lib = ReplicatedStorage:WaitForChild("Lib")
 Ctx.Theme = require(Ctx.Shared:WaitForChild("Theme") :: any) :: any
 Ctx.Content = require(Ctx.Shared:WaitForChild("Content") :: any) :: any
 Ctx.Config = require(Ctx.Shared:WaitForChild("Config") :: any) :: any
+-- Theme.Colors has no White token (the palette has P.White): every client module uses Colors.White, so fill it in
+-- here until the art-director adds it (REQUEST sent). Without it, any white UI or effect errors on assignment.
+if Ctx.Theme.Colors and Ctx.Theme.Colors.White == nil then
+	Ctx.Theme.Colors.White = Color3.fromRGB(255, 255, 255)
+end
 
 type Map = { [string]: any }
 

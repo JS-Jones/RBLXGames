@@ -6,7 +6,7 @@
 	  Load       mini tower glyph + "12/22" + a fill bar (attrs Load, Cap); FULL when full; pops on change
 	  Stamina    the climb bar over the flight buttons (Control's Pilot.stamina); PUFFED! when empty; fades when full
 	  Status     the chips row: SAFE / HIGH SKY / LOW SKY (from your real position via Shared/Sky, instant), PUFFED!,
-	             DIZZY, RUFFLED, FLEDGLING, ON THE WAY + (from the Compass); under it one line: the Market Flash
+	             DIZZY, RUFFLED, FLEDGLING, ON THE WAY + (from the Compass), Homing... (HomingUntil); under it one line: the Market Flash
 	             countdown while one runs (CoinGold), else what to do next (Content.Hints, from your tube and load).
 	             Hidden while perched: the Perch panel (UI/Trade) takes the same spot.
 	Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
@@ -83,6 +83,7 @@ local CHIP: { [string]: { bg: Color3, text: Color3 } } = {
 	Ruffled = { bg = H.Chips.Ruffled, text = H.Chips.Text },
 	Fledgling = { bg = H.Chips.Fledgling, text = H.Chips.Text },
 	OnTheWay = { bg = Theme.Markers.OnTheWay.Color, text = Theme.Markers.OnTheWay.Text },
+	Homing = { bg = Theme.UI.HomeButton.Stroke, text = C.Ink },
 }
 
 local function envelope(parent: Instance, i: number): Frame
@@ -384,6 +385,7 @@ function Hud.Start(gui: ScreenGui, bind: (GuiObject, string) -> ())
 				ruffled = Ctx.num("RuffledUntil", 0) > now,
 				fledgling = Ctx.attr("Fledgling") == true,
 				onTheWay = onTheWay,
+				homing = Ctx.num("HomingUntil", 0) > now,
 			})
 			local want: { [string]: number } = {}
 			for i, k in keys do

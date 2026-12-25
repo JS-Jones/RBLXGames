@@ -18,6 +18,7 @@
 	TowerView.kick(key, lean: Vector2?, squash: number?)   key "p<UserId>" or a tracked key (lean x = right, y = forward)
 	TowerView.top(key): CFrame?                            the top crate's world CFrame (pops, snatch fx)
 	TowerView.popTo(key, pos?, seconds?)                   for `seconds`, popped crates arc into pos (the chute)
+	TowerView.claimPop(key): boolean                       LooseView draws the popped crate: hide the pop animation
 	TowerView.count(): number                              live crates (budget check: <= 225)
 ]]
 local Players = game:GetService("Players")
@@ -32,7 +33,7 @@ type Source = { tower: () -> string, anchor: () -> CFrame?, zone: (() -> string)
 -- a crate is whatever Models.Goods.crate builds (one part or a textured mesh with several): every part moves with
 -- the crate pivot (base centre) using its offset captured at build time
 type Crate = { good: string, model: Model, parts: { BasePart }, rel: { CFrame }, colors: { Color3 }, cf: CFrame }
-type Pop = { c: Crate, cf0: CFrame, t: number, dir: Vector3, spin: Vector3, target: Vector3? }
+type Pop = { c: Crate, cf0: CFrame, t: number, dir: Vector3, spin: Vector3, target: Vector3?, key: string? }
 type Tower = {
 	key: string,
 	src: Source,
@@ -63,6 +64,7 @@ local GLINT_TIME = 0.18
 local towers: { [string]: Tower } = {}
 local external: { [string]: Source } = {}
 local pops: { Pop } = {}
+local claims: { [string]: { n: number, untilAt: number } } = {}
 local pool: { [string]: { Crate } } = {}
 local folder: Folder? = nil
 local crateBuilder: any = false
@@ -207,9 +209,17 @@ local function startPop(t: Tower, c: Crate)
 	side = if side.Magnitude > 1e-3 then Vector3.new(side.X, 0, side.Z).Unit else Vector3.xAxis
 	-- selling at a chute: the crate hops up and arcs INTO the hopper instead of flying off
 	local target = if t.popTarget and os.clock() < (t.popUntil or 0) then t.popTarget else nil
+	-- a loose item (LooseView) already draws this crate: no second copy
+	local cl = claims[t.key]
+	if not target and cl and os.clock() < cl.untilAt and cl.n > 0 then
+		cl.n -= 1
+		release(c)
+		return
+	end
 	table.insert(pops, {
 		target = target,
 		c = c,
+		key = t.key,
 		cf0 = c.cf,
 		t = 0,
 		dir = side,
@@ -365,6 +375,26 @@ function TowerView.popTo(key: string, pos: Vector3?, seconds: number?)
 		t.popTarget = pos
 		t.popUntil = if pos then os.clock() + (seconds or 1) else nil
 	end
+end
+
+-- LooseView: a loose crate from this tower is now drawn by LooseView, so the pop animation hides at once (a pop
+-- already flying is released; one that hasn't happened yet is skipped when the Tower attr catches up)
+function TowerView.claimPop(key: string): boolean
+	for i = #pops, 1, -1 do
+		local p = pops[i]
+		if p.key == key and not p.target and p.t < 0.5 then
+			release(p.c)
+			table.remove(pops, i)
+			return true
+		end
+	end
+	local cl = claims[key]
+	if cl and os.clock() < cl.untilAt then
+		cl.n += 1
+	else
+		claims[key] = { n = 1, untilAt = os.clock() + 0.8 }
+	end
+	return false
 end
 
 function TowerView.count(): number

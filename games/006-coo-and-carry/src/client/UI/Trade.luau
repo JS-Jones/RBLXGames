@@ -22,6 +22,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Ctx = require(script.Parent.Ctx)
 local Style = require(script.Parent.Style)
 local TradeMath = require(script.Parent.TradeMath)
+local Order = require(script.Parent.Order)
 local HudMath = require(script.Parent.HudMath)
 
 local Trade = {}
@@ -270,7 +271,12 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 			Style.pop(fill, 0.9)
 		end
 	end)
-	Ctx.on("full", function()
+	Ctx.on("full", function(d: any)
+		if type(d) == "table" and d.id ~= nil then
+			-- a loose crate you couldn't catch (Game/Loose)
+			Trade.toast(Content.Toasts.CatchFull, "info")
+			return
+		end
 		Trade.toast(Content.Toasts.BagFull, "bad")
 	end)
 	Ctx.on("sold", function(d: any)
@@ -436,6 +442,11 @@ function Trade.Start(gui: ScreenGui, bind: (GuiObject, string) -> (), hud: any, 
 			local ok, err = pcall(function()
 				local cargo = myCargo
 				local t, pay = TradeMath.best(wget, cargo, Ctx.now())
+				-- a Big Order: its town wins while your order units pay more there (U5)
+				local okO, ot, opay = pcall(Order.buyer, cargo)
+				if okO and ot and (opay :: number) > pay then
+					t, pay = ot, opay :: number
+				end
 				local L = Ctx.layout()
 				local tt = t and L and L.Towns and L.Towns[t]
 				if t and tt and pay > 0 then

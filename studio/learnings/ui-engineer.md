@@ -8,3 +8,4 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - Results screens must render negative lines (e.g. a "Round limit" cap line) and every server rejection reason from Content.
 - Ship the wiring module (Start) and a thin demo client first, then the panels: a set of panels nobody calls can't be playtested.
 - (002, 2026-12-13) A string attribute cleared to "" is still truthy in Luau: test `type(v) == "string" and v ~= ""`, never `if GetAttribute(...)`. This bug hid the tutorial's train arrows for two rounds.
+- (006) Pure-logic tests miss runtime UI errors (a missing Theme colour would have broken every white element on real clients). Build a client smoke test that really constructs every screen with fake data, from the first UI package on.

@@ -311,3 +311,252 @@ test("U2 contract: real cargo and buyFail events fit the client", function()
 	local c = TradeMath.cargo(cg[#cg][2].cargo)
 	expect(#c == 1 and c[1].g == "Fish" and c[1].n == 2 and c[1].npc, "exact cargo reaches the client")
 end)
+
+-- U4 danger + U5 Big Order / HOME / roost ---------------------------------------------------------------------------
+local DM = require(SP.View.DangerMath)
+local OrderMath = require(SP.UI.OrderMath)
+
+test("U5 Order slot: bottom centre, clear of the thumbstick, the jump button and every button, on all 5 devices", function()
+	expect(table.find(HudSlots.names, "Order") ~= nil and table.find(HudSlots.ui, "Order") ~= nil, "Order slot")
+	for _, d in HudLayout.Devices do
+		local L = HudLayout.compute(HudSlots.slots, d.w, d.h, { touch = d.touch, small = d.small, exclusive = HudSlots.opts.exclusive })
+		local o = L.rects.Order
+		expect(o ~= nil, d.name .. " Order placed")
+		for n, r in L.rects do
+			if n ~= "Order" then
+				expect(not HudLayout.hits(o, r), d.name .. ": Order x " .. n)
+			end
+		end
+		for z, r in L.zones do
+			expect(not HudLayout.hits(o, r), d.name .. ": Order x " .. z)
+		end
+		expect(o.w >= 130 and o.h >= 56, d.name .. " Order big enough " .. o.w .. "x" .. o.h)
+	end
+end)
+
+test("U4 DangerMath: 10 Hz stream interpolates 100 ms behind, extrapolates briefly, wraps yaw", function()
+	local tr = DM.track()
+	DM.push(tr, 0, Vector3.new(0, 200, 0), 170, 0)
+	DM.push(tr, 0.1, Vector3.new(10, 200, 0), -170, 1)
+	local p, yaw, st, vel = DM.sample(tr, 0.15)
+	expect(p and (p - Vector3.new(5, 200, 0)).Magnitude < 1e-3, "mid lerp " .. tostring(p))
+	expect(math.abs(math.abs(yaw) - 180) < 1e-3, "yaw goes the short way through 180: " .. yaw)
+	expect(vel.X > 99 and vel.X < 101, "velocity " .. tostring(vel))
+	expect(st == 1 or st == 0, "state")
+	local p2 = DM.sample(tr, 0.2 + 0.1)
+	expect(p2 and math.abs(p2.X - 20) < 1e-3, "extrapolated 0.1 s " .. tostring(p2))
+	local p3 = DM.sample(tr, 5)
+	expect(p3 and math.abs(p3.X - 35) < 1e-3, "extrapolation capped at 0.25 s " .. tostring(p3))
+	for i = 1, 20 do
+		DM.push(tr, 0.1 + i * 0.1, Vector3.new(i, 0, 0), 0, 0)
+	end
+	expect(#tr.snaps <= 8, "buffer bounded")
+	expect(DM.key(1, 3) == "h3" and DM.key(2, 2) == "n2", "keys")
+	local lv = DM.yawLook(90)
+	expect(math.abs(lv.X + 1) < 1e-6, "yaw 90 looks -X like CFrame.Angles(0, rad 90, 0)")
+end)
+
+test("U4 Rules.packActors round trip reaches the client decoder", function()
+	local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules) :: any
+	if type(Rules.packActors) ~= "function" then
+		return
+	end
+	local b = Rules.packActors({ { id = 2, kind = 2, state = 1, pos = Vector3.new(10, 240, -5), yaw = 45, vy = -3 }, { id = 1, kind = 1, state = 1, pos = Vector3.new(0, 300, 0), yaw = -90, vy = 0 } })
+	local list = Rules.unpackActors(b)
+	expect(#list == 2 and list[1].kind == 2 and list[1].state == 1 and math.abs(list[1].yaw - 45) < 0.01, "unpack")
+	expect(DM.key(list[1].kind, list[1].id) == "n2" and DM.key(list[2].kind, list[2].id) == "h1", "stream keys match Postbird n<k> / hawk h<k>")
+end)
+
+test("U4 hawk dive curve, shrinking ring, DASH cue", function()
+	local p0, tgt = Vector3.new(0, 260, 140), Vector3.new(0, 200, 0)
+	local a = DM.dive(p0, tgt, 0, 1.5, 0)
+	local b = DM.dive(p0, tgt, 0, 1.5, 1.5)
+	expect((a - p0).Magnitude < 1e-3 and (b - tgt).Magnitude < 1e-3, "curve ends on the live target")
+	local last = math.huge
+	for i = 1, 15 do
+		local p = DM.dive(p0, tgt, 0, 1.5, i * 0.1)
+		local d = (p - tgt).Magnitude
+		expect(d <= last + 1e-3, "always closing in at " .. i)
+		last = d
+	end
+	local TG = require(game:GetService("ReplicatedStorage").Shared.Theme).Hawk.Telegraph
+	local d0 = DM.ring(0, 1.5, 1.5, TG)
+	local d1 = DM.ring(1.5, 1.5, 1.5, TG)
+	expect(math.abs(d0 - 14) < 1e-6 and math.abs(d1 - 5) < 1e-6, "ring 14 -> 5: " .. d0 .. " " .. d1)
+	local function toggles(t0: number, t1: number): number
+		local n, prev = 0, nil
+		for t = t0, t1, 0.005 do
+			local _, on = DM.ring(t, 1.5, 1.5, TG)
+			if prev ~= nil and on ~= prev then
+				n += 1
+			end
+			prev = on
+		end
+		return n
+	end
+	expect(toggles(1.0, 1.5) > toggles(0, 0.5) * 1.6, "blinks faster as it closes")
+	expect(not DM.cue(0.8, 1.5) and DM.cue(0.95, 1.5) and DM.cue(1.59, 1.5) and not DM.cue(1.65, 1.5), "DASH cue = the last 0.6 s + 0.1")
+	-- 1.5 s telegraph: a phone player gets >= 0.9 s of HAWK!/ring before the cue and 0.7 s of cue
+	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+	expect(Config.Hawks.Telegraph >= 1.5, "telegraph long enough for a phone")
+end)
+
+test("U4 edge arrow: on screen, clamped to the edge, behind the camera flips", function()
+	local on = DM.edge(400, 300, true, 800, 600, 40)
+	expect(on, "centre is on screen")
+	local on2, ex, ey, ang = DM.edge(2000, 300, true, 800, 600, 40)
+	expect(not on2 and math.abs(ex - 760) < 1e-6 and math.abs(ey - 300) < 1e-6 and math.abs(ang) < 1e-6, "right edge " .. ex .. "," .. ey)
+	local on3, ex3 = DM.edge(500, 300, false, 800, 600, 40)
+	expect(not on3 and ex3 < 400, "behind: mirrored to the left " .. ex3)
+	local _, _, ey4 = DM.edge(400, -900, true, 800, 600, 40)
+	expect(math.abs(ey4 - 40) < 1e-6, "top edge " .. ey4)
+end)
+
+test("U4 SNATCH lock from rendered positions: range, cone, best angle", function()
+	local me, look = Vector3.new(0, 250, 0), Vector3.new(0, 0, -1)
+	local cands = {
+		{ id = "p1", pos = Vector3.new(0, 250, -20) }, -- dead ahead, 20
+		{ id = "p2", pos = Vector3.new(14, 250, -16) }, -- 41 deg off: outside the cone
+		{ id = "n1", pos = Vector3.new(0, 250, -45) }, -- too far
+		{ id = "p3", pos = Vector3.new(0, 250, 20) }, -- behind
+	}
+	expect(DM.pick(me, look, cands, 30, 35) == "p1", "ahead wins")
+	expect(DM.pick(me, look, { cands[2], cands[3], cands[4] }, 30, 35) == nil, "nothing eligible")
+	expect(DM.pick(me, look, { { id = "a", pos = Vector3.new(8, 250, -12) }, { id = "b", pos = Vector3.new(0, 250, -24) } }, 30, 35) == "b", "straighter beats slightly nearer")
+	expect(DM.pick(me, look, { { id = "up", pos = Vector3.new(0, 270, -10) } }, 30, 35) == "up", "the cone is flat (towers differ in height)")
+	expect(DM.within(me, Vector3.new(0, 250, -40), 40) and not DM.within(me, Vector3.new(0, 250, -41), 40), "eye range")
+end)
+
+test("U4 loose item state + victim id forms", function()
+	local it = { t0 = 10, expireAt = 14, headUntil = 11 }
+	local a = DM.loose(it, 10.5)
+	expect(a.head and not a.gone and math.abs(a.frac - 0.875) < 1e-6, "head start")
+	local b = DM.loose(it, 12)
+	expect(not b.head and math.abs(b.frac - 0.5) < 1e-6, "half window")
+	expect(DM.loose(it, 14).gone, "gone at expireAt")
+	expect(DM.isMine(123, 123) and DM.isMine("p123", 123) and DM.isMine("123", 123) and not DM.isMine("n1", 123) and not DM.isMine(nil, 123), "isMine")
+	local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules) :: any
+	if type(Rules.loosePos) == "function" then
+		local item = { kind = "crate", p0 = Vector3.new(0, 200, 0), v0 = Vector3.new(25, 3, 0), t0 = 0 }
+		local p = Rules.loosePos(item, 1)
+		expect(p.X > 0 and p.Y < 200, "the shared path falls and drifts " .. tostring(p))
+	end
+end)
+
+test("U4 danger is white + Ink, never red; every danger string exists", function()
+	local Theme = require(game:GetService("ReplicatedStorage").Shared.Theme)
+	local Content = require(game:GetService("ReplicatedStorage").Shared.Content)
+	local red = Theme.Colors.SealRed
+	for _, c in { Theme.Hawk.Telegraph.Ring, Theme.Hawk.Telegraph.RingStroke, Theme.Hawk.Telegraph.EdgeArrow, Theme.Hawk.Telegraph.Shadow, Theme.Snatch.Glint.Color, Theme.Snatch.Glint.Stroke, Theme.Loose.Outline, Theme.Loose.TimerRing } do
+		expect(c ~= red, "danger token is not SealRed")
+	end
+	expect(Theme.Hawk.Telegraph.Ring == Color3.fromRGB(255, 255, 255) and Theme.Hawk.Telegraph.RingStroke == Theme.Colors.Ink, "ring white with Ink")
+	require(SP.UI.Ctx)
+	expect(typeof(Theme.Colors.White) == "Color3", "Colors.White exists for the client (Ctx shim until Theme has it)")
+	for _, k in { "Dodge", "HawkHit", "Snatch", "Snatched", "Dodged", "SnatchMissed", "YouDizzy", "Caught", "Missed", "Shattered", "Rest" } do
+		expect(type(Content.Toasts[k]) == "string", "Content.Toasts." .. k)
+	end
+	expect(type(Content.Hawk.Warn) == "string" and type(Content.Snatch.Glint) == "string" and type(Content.Snatch.Ready) == "string", "Hawk / Snatch strings")
+	expect(#Content.Npc.Hit > 0 and #Content.Npc.Snatched > 0 and type(Content.Npc.Tag) == "string", "Postbird lines")
+	for _, k in { "Title", "Announce", "Timer", "Tally", "TallyYou", "Progress", "First", "Delivered", "Filled", "Fizzled", "FillBonus", "Winner" } do
+		expect(Content.BigOrder[k] ~= nil, "Content.BigOrder." .. k)
+	end
+	for _, t in Theme.TownOrder do
+		expect(type(Content.BigOrder.Events[t]) == "string", "event name " .. t)
+	end
+	expect(type(Content.Hud.Homing) == "string" and type(Content.Misc.HomeArrive) == "string" and type(Content.Misc.RoostPlot) == "string", "home strings")
+	for _, k in HudMath.chips({ zone = "high", homing = true }) do
+		expect(Content.Hud[k] ~= nil, "chip " .. k)
+	end
+end)
+
+test("U5 OrderMath: state, tally, place, pay", function()
+	local ow = { OrderTown = "Saucerton", OrderGood = "Fish", OrderNeed = 30, OrderGot = 12, OrderUntil = 1000 }
+	local s = OrderMath.state(attrs(ow), 900)
+	expect(s and s.town == "Saucerton" and s.need == 30 and math.abs(s.frac - 0.4) < 1e-6 and not s.filled and not s.last and s.left == 100, "state")
+	expect(OrderMath.state(attrs(ow), 980).last, "last 30 s")
+	expect(OrderMath.state(attrs(ow), 1000) == nil, "ended")
+	expect(OrderMath.state(attrs({ OrderTown = "", OrderUntil = 2000 }), 900) == nil, "no town = no order")
+	ow.OrderGot = 30
+	expect(OrderMath.state(attrs(ow), 900).filled, "filled")
+	local raw = { { id = "p1", name = "Ana", n = 7 }, { id = 5, name = "Me", n = 2 }, { id = "n1", name = "Pidge", n = 4 }, { id = "p9", name = "Bo", n = 3 }, { id = "p8", name = "Zed", n = 0 }, "junk" }
+	local t = OrderMath.tally(raw, "p5")
+	expect(#t.top == 3 and t.top[1].name == "Ana" and t.top[2].name == "Pidge", "sorted top 3")
+	expect(t.mine and t.mine.rank == 4 and t.mine.n == 2, "my place outside the top 3")
+	expect(OrderMath.tally(raw, 1).top[1].me, "id 1 = p1")
+	expect(#OrderMath.tally(nil, "p1").top == 0, "nil tally")
+	local Market = require(game:GetService("ReplicatedStorage").Shared.Market) :: any
+	local pay = OrderMath.pay("Saucerton", "Fish", 4, Market.sellBase, 2)
+	expect(pay == math.floor(4 * Market.sellBase("Saucerton", "Fish") * 2 + 0.5), "order pay " .. pay)
+	expect(OrderMath.rank(2) == "#2", "rank")
+end)
+
+test("U5 HOME states", function()
+	local function st(s: { [string]: any }): string
+		return (HudMath.home(s))
+	end
+	expect(st({ load = 0, tubes = "000", now = 10, nextAt = 0, homingUntil = 0 }) == "ready", "ready")
+	expect(st({ load = 3, tubes = "000", now = 10 }) == "locked", "bag not empty")
+	expect(st({ load = 0, tubes = "010", now = 10 }) == "locked", "letter in the tube")
+	local s, secs = HudMath.home({ load = 0, tubes = "0", now = 10, nextAt = 22 })
+	expect(s == "cooldown" and math.abs(secs - 12) < 1e-6, "cooldown 12")
+	expect(st({ load = 5, tubes = "1", now = 10, homingUntil = 12 }) == "homing", "homing wins")
+	expect(st({ load = 0, tubes = "", now = 10, intro = true }) == "intro", "no HOME in the intro")
+end)
+
+test("U4/U5 pure helpers in views: tag chips, roost labels", function()
+	local TagView = require(SP.View.TagView) :: any
+	local c = TagView.chips({ npc = true, dizzy = true, ruffled = true, fledgling = false })
+	expect(c[1] == "Postbird" and table.find(c, "Dizzy") and table.find(c, "Ruffled") and not table.find(c, "Fledgling"), "chips")
+	local RoostView = require(SP.View.RoostView) :: any
+	expect(RoostView.label("Ana", 3) == "Ana's Loft", RoostView.label("Ana", 3))
+	expect(RoostView.label("Bo", nil) == "Bo's Twig" and RoostView.label("Bo", 99) == "Bo's Dovecote", "tier clamp")
+	local TV = require(SP.View.TelegraphView) :: any
+	expect(TV.result("Dodged") == "dodge" and TV.result("hit") == "hit" and TV.result("countered") == "counter" and TV.result("refused") == "refused" and TV.result(nil) == "", "server result words")
+end)
+
+test("U4 contract: real dive, diveEnd, loose and looseEnd events fit the client views", function()
+	local SSS = game:GetService("ServerScriptService")
+	local Game = require(SSS.Server.Game) :: any
+	local T = Game.Test
+	if type(T.forceDive) ~= "function" then
+		return -- G4 not in this build
+	end
+	T.boot(12)
+	local h = T.add("U4Bird", { pos = Vector3.new(0, 250, 0), satchel = 3, fledged = true, cargo = { { g = "Fish", n = 9, npc = false } } })
+	T.run(0.3, 0.05)
+	local key = T.key(h)
+	expect(string.match(key, "^p") ~= nil, "player keys are p<id>: " .. key)
+	local impactAt = T.forceDive(key, { hit = true })
+	expect(type(impactAt) == "number", "forceDive")
+	T.run(2.2, 0.05)
+	local dv = T.events(h, "dive")
+	expect(#dv > 0, "dive event")
+	local d = dv[#dv][2]
+	expect(type(d.key) == "string" and string.match(d.key, "^h%d+$") ~= nil, "hawk key h<n>: " .. tostring(d.key))
+	expect(d.target == key and type(d.impactAt) == "number", "dive target + impactAt")
+	expect(d.from == nil or typeof(d.from) == "Vector3", "dive from")
+	local de = T.events(h, "diveEnd")
+	expect(#de > 0, "diveEnd event")
+	local TV = require(SP.View.TelegraphView) :: any
+	expect(TV.result(de[#de][2].result) == "hit", "forced hit reads as hit: " .. tostring(de[#de][2].result))
+	local lo = T.events(h, "loose")
+	expect(#lo > 0, "loose event after a hit")
+	local item = lo[#lo][2].item
+	expect(typeof(item.p0) == "Vector3" and typeof(item.v0) == "Vector3" and type(item.t0) == "number", "item path fields")
+	expect(item.victim == key and type(item.g) == "string" and type(item.n) == "number", "item victim/good")
+	local st = DM.loose(item, item.t0 + 0.5)
+	expect(st.frac > 0 and st.frac < 1 and st.head == (item.head ~= nil), "loose state from a real item")
+	-- the stream carries the same hawk under the same key
+	local snap = T.stream()
+	local found = false
+	for _, a in snap or {} do
+		if a.kind == 1 and DM.key(a.kind, a.id) == d.key then
+			found = true
+		end
+	end
+	expect(found, "the diving hawk is in the Actors stream as " .. d.key)
+	T.run(5, 0.1)
+	local le = T.events(h, "looseEnd")
+	expect(#le > 0 and le[#le][2].id ~= nil and type(le[#le][2].how) == "string", "looseEnd id + how")
+end)

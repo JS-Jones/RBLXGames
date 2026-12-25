@@ -18,6 +18,9 @@
 	                                          s = { tubes: string, load, perch: string }
 	HudMath.tubes(s): { boolean }             the public Tubes attr ("10") -> { true, false }
 	HudMath.fill(load, cap): number           0..1
+	HudMath.home(s): (state, secs)            the HOME button (gdd §13): s = { load, tubes: string, now, nextAt,
+	                                          homingUntil, intro }; state "ready" | "homing" | "cooldown" | "locked" |
+	                                          "intro"; secs = seconds left (homing / cooldown), else 0
 ]]
 
 local HudMath = {}
@@ -104,6 +107,9 @@ function HudMath.chips(s: { [string]: any }): { string }
 	if s.onTheWay then
 		table.insert(out, "OnTheWay")
 	end
+	if s.homing then
+		table.insert(out, "Homing")
+	end
 	return out
 end
 
@@ -129,6 +135,26 @@ function HudMath.objective(s: { [string]: any }): string
 		return "Chute"
 	end
 	return "Buy"
+end
+
+function HudMath.home(s: { [string]: any }): (string, number)
+	local now = tonumber(s.now) or 0
+	local hu = tonumber(s.homingUntil) or 0
+	if hu > now then
+		return "homing", hu - now
+	end
+	if s.intro then
+		return "intro", 0
+	end
+	local tubes = tostring(s.tubes or "")
+	if (tonumber(s.load) or 0) > 0 or string.find(tubes, "1", 1, true) ~= nil then
+		return "locked", 0
+	end
+	local na = tonumber(s.nextAt) or 0
+	if na > now then
+		return "cooldown", na - now
+	end
+	return "ready", 0
 end
 
 function HudMath.fill(load: number, cap: number): number
