@@ -2,8 +2,9 @@
 --[[
 	Game: Coo & Carry, server wiring (contract §3, §11). Builds the World (world-builder; a flat stub when the World
 	module isn't in yet), the StarterCharacter, starts the Kit, wires the remotes and runs one fixed-order tick
-	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds -> Market -> Orders, each pcall-wrapped.
-	Built so far: G1a (the flyable bird), G2 (market, Flash, Pay, Profile, BUY, the chute, upgrades via Kit Shop K8).
+	(live: Heartbeat; tests: Game.Test.run): Actors -> Guard -> Birds -> Market -> Mail -> Intro -> Orders, each
+	pcall-wrapped. Built so far: G1a (the flyable bird), G2 (market, Flash, Pay, Profile, BUY, the chute, upgrades via
+	Kit Shop K8), G3 (mail: boards, tubes, parcels, replies, arcs; the intro; hints; GameSync).
 
 	Game.Start(opts?: { manual: boolean?, seed: number? })   idempotent
 	Game.tick(dt)
@@ -14,6 +15,10 @@
 		state(h)  stats()  world()
 		perch(h, padId)  buy(h, n)  upgrade(h, itemId)  market()  setPile(g, n)  setBubble(town, g, n)
 		forceFlash(town, good, secs?)  flash()  died(h)  credit(h, n)  setCoins(h, n)  trip(h, from, to, opts?)
+		G3: take(h, slot)  returnLetter(h, tube)  introDone(h)  hintSeen(h, id)  sync(h)  (exact remote paths)
+		    offer(h, boardId, spec, slot?)  offers(h, boardId)  tube(h)  arcs(h)  mail(h)  deliver(h, tube)
+		    give(h, spec)  intro(h) (begin)  sill(rid)
+		add(name, opts): opts.introDone == false starts the intro (fakes skip it by default: introDone = true)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -36,6 +41,9 @@ local Pay = require(script.Pay)
 local Orders = require(script.Orders)
 local Market = require(script.Market)
 local Profile = require(script.Profile)
+local Mail = require(script.Mail)
+local Intro = require(script.Intro)
+local MailRules = require(ReplicatedStorage.Shared.MailRules)
 
 local Game = {}
 
@@ -102,8 +110,8 @@ local function resolveWorld(world: Instance)
 	end
 end
 
-local function spawnCF(_h: any): CFrame
-	local cf = Sky.spawn()
+local function spawnCF(h: any): CFrame
+	local cf = if Kit.Store.isLoaded(h) then Intro.spawnFor(h) else Sky.spawn()
 	return cf + Vector3.new(0, Config.Birds.SpawnUp, 0)
 end
 
@@ -115,11 +123,16 @@ end
 -- kit hooks ----------------------------------------------------------------------------------------------------
 local function onJoin(h: any)
 	Profile.onJoin(h)
+	if Kit.Handles.character(h) then
+		Intro.onReady(h)
+	end
 end
 
 local function onLeave(h: any)
 	-- leaving never drops cargo (advice 1): it stays in the saved blob
 	Profile.onLeave(h)
+	Mail.forget(h)
+	Intro.forget(h)
 	Market.forget(h)
 	Actors.remove(h)
 	Guard.forget(h)
@@ -131,6 +144,9 @@ local function onCharacter(h: any, char: Model)
 	local cf = spawnCF(h)
 	Character.onCharacter(h, char, cf, lookOpts(h))
 	Guard.teleported(h, cf.Position)
+	if Profile.ready(h) then
+		Intro.onReady(h)
+	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.Died:Connect(function()
@@ -166,6 +182,12 @@ function Game.tick(dt: number)
 	end)
 	guarded("Market", function()
 		Market.step(now, dt)
+	end)
+	guarded("Mail", function()
+		Mail.step(now, dt)
+	end)
+	guarded("Intro", function()
+		Intro.step(now, dt)
 	end)
 	guarded("Orders", function()
 		Orders.step(now)
@@ -233,10 +255,54 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 			return result(false, "loading")
 		end
 		local ok, res = Market.buy(h, n)
+		if not ok then
+			-- the panel says why: "perch" | "full" (no room) | "funds" (coins) | "soldout" | "bad"
+			Ctx.emit(h, "buyFail", { reason = res })
+		end
 		return result(ok, if ok then nil else res)
+	end)
+	Kit.Net.on("TakeLetter", function(h: any, slot: number): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Mail.take(h, slot))
+	end)
+	Kit.Net.on("ReturnLetter", function(h: any, tube: number): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Mail.returnLetter(h, tube))
+	end)
+	Kit.Net.on("IntroDone", function(h: any): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Intro.skip(h))
+	end)
+	Kit.Net.on("HintSeen", function(h: any, id: string): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Intro.hintSeen(h, id))
+	end)
+	Kit.Net.on("GameSync", function(h: any): any
+		if not Profile.ready(h) then
+			return { loading = true }
+		end
+		local snap = Mail.sync(h)
+		local d = Kit.Store.get(h)
+		local g = d and d.game or {}
+		snap.hintsSeen = table.clone(g.hintsSeen or {})
+		snap.introDone = g.introDone == true
+		snap.intro = Intro.running(h)
+		snap.stats = table.clone(g.stats or {})
+		snap.cargo = Birds.cargo(h)
+		return snap
 	end)
 	Orders.Start()
 	Market.Start()
+	Mail.Start()
+	Intro.Start()
 	if Ctx.manual then
 		Kit.Test.start(cfg)
 		Assets.folder()
@@ -276,6 +342,8 @@ function T.boot(seed: number?)
 	Sky.reset()
 	Orders.reset()
 	Market.reset()
+	Mail.reset()
+	Intro.reset()
 end
 
 function T.world(): Instance?
@@ -317,6 +385,13 @@ function T.add(name: string, opts: { pos: Vector3?, satchel: number?, wings: num
 	if o.cargo then
 		T.seedCargo(h, o.cargo)
 	end
+	if (o :: any).introDone == false then
+		Intro.onReady(h)
+	elseif Intro.pending(h) then
+		Kit.Store.update(h, function(d: any)
+			d.game.introDone = true
+		end)
+	end
 	if o.pos then
 		Actors.setPos(h, o.pos)
 	end
@@ -334,6 +409,7 @@ function T.rejoin(id: number, name: string?): any
 	if not Profile.ready(h) then
 		Profile.onJoin(h)
 	end
+	Intro.onReady(h)
 	return h
 end
 
@@ -472,6 +548,9 @@ function T.state(h: any): { [string]: any }
 		fledgling = h.attrs.Fledgling == true,
 		dizzyUntil = tonumber(h.attrs.DizzyUntil) or 0,
 		dashNextAt = tonumber(h.attrs.DashNextAt) or 0,
+		tube = Mail.tube(h),
+		arcs = Mail.arcs(h),
+		stats = (Kit.Store.get(h) or { game = {} }).game.stats,
 	}
 end
 
@@ -558,6 +637,77 @@ function T.trip(h: any, from: string, to: string, opts: { maxSeconds: number? }?
 	end
 	local c2 = Pay.balance(h)
 	return { cost = c0 - c1, pay = c2 - c1, bought = bought, sold = bought - Cargo.units(Birds.cargo(h)) }
+end
+
+-- G3 hooks (mail, intro) -------------------------------------------------------------------------------------
+function T.take(h: any, slot: number): (boolean, any)
+	return Kit.Test.remote(h, "TakeLetter", slot)
+end
+
+function T.returnLetter(h: any, tube: number): (boolean, any)
+	return Kit.Test.remote(h, "ReturnLetter", tube)
+end
+
+function T.introDone(h: any): (boolean, any)
+	return Kit.Test.remote(h, "IntroDone")
+end
+
+function T.hintSeen(h: any, id: string): (boolean, any)
+	return Kit.Test.remote(h, "HintSeen", id)
+end
+
+function T.sync(h: any): (boolean, any)
+	return Kit.Test.remote(h, "GameSync")
+end
+
+function T.offer(h: any, boardId: string, spec: { [string]: any }, slot: number?): any
+	return Mail.offer(h, boardId, spec, slot)
+end
+
+function T.offers(h: any, boardId: string): { any }
+	return Mail.view(h, boardId)
+end
+
+function T.tube(h: any): { any }
+	return Mail.tube(h)
+end
+
+function T.arcs(h: any): { [string]: any }
+	return Mail.arcs(h)
+end
+
+function T.mail(h: any): { [string]: any }
+	return Mail.sync(h)
+end
+
+function T.give(h: any, spec: { [string]: any }): any
+	return Mail.give(h, spec)
+end
+
+function T.intro(h: any)
+	Intro.begin(h)
+end
+
+function T.sill(rid: string): Vector3?
+	return MailRules.sill(rid)
+end
+
+-- flies (teleports) the bird onto the tube letter's sill and steps until it's delivered; returns the
+-- "delivered" event data (nil if it didn't deliver)
+function T.deliver(h: any, tube: number): any
+	local l = Mail.tube(h)[tube]
+	if not l then
+		return nil
+	end
+	local sill = MailRules.sill(l.to) :: Vector3
+	local before = #T.events(h, "delivered")
+	T.place(h, sill, Vector3.zero)
+	T.run(0.1, 0.05)
+	local ev = T.events(h, "delivered")
+	if #ev > before then
+		return ev[#ev][2]
+	end
+	return nil
 end
 
 return Game

@@ -17,6 +17,11 @@ function KitConfig.remotes(): { [string]: any }
 	return {
 		Dash = { kind = "event", args = { "vec3" }, perSec = 4, burst = 4 },
 		Buy = { kind = "event", args = { { t = "int", min = 0, max = Config.Goods.MaxBuy } }, perSec = 4, burst = 6 },
+		TakeLetter = { kind = "event", args = { { t = "int", min = 1, max = 3 } }, perSec = 3, burst = 3 },
+		ReturnLetter = { kind = "event", args = { { t = "int", min = 1, max = 3 } }, perSec = 2, burst = 2 },
+		IntroDone = { kind = "event", args = {}, perSec = 1, burst = 1 },
+		HintSeen = { kind = "event", args = { "id" }, perSec = 2, burst = 6 },
+		GameSync = { kind = "function", args = {}, perSec = 1, burst = 3 },
 		GameEvent = { kind = "event", dir = "out" },
 	}
 end

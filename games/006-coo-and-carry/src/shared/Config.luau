@@ -177,6 +177,7 @@ Config.Letters = {
 	ReadSeconds = 4,
 	ReadingRange = 200, -- eng
 	OnWayAngle = 25,
+	ArcSlots = 2, -- eng: story letters take board slots 1..2 at most (slot 3 is always a one-off)
 }
 
 ---------------------------------------------------------------- loose items (gdd 8, advice 8)
@@ -274,7 +275,14 @@ Config.BigOrder = {
 Config.Home = { Channel = 3, Cooldown = 30 }
 Config.Sea = { Bounce = 40, Cooldown = 1.5 }
 Config.Respawn = 3
-Config.Intro = { HawkAt = 60, ScriptedGap = 60 }
+Config.Intro = {
+	HawkAt = 60,
+	ScriptedGap = 60,
+	RingRadius = 12, -- the ring's opening (Theme.World.IntroRing.Diameter 24)
+	LeaveRadius = 12, -- eng: the intro letter's par clock starts when the bird leaves the basket
+	Length = 150, -- eng: the intro's hint script stops after this (the scripted dive has happened by then)
+	WatchHz = 2, -- eng: how often the just-in-time hint triggers are checked
+}
 
 ---------------------------------------------------------------- engineering
 Config.Guard = {

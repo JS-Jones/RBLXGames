@@ -7,7 +7,8 @@
 	Birds.forget(h)
 	Birds.tier(h, kind): number          "satchel" | "wings" | "roost": the highest owned Kit Shop item <kind><n> (1 if none)
 	Birds.cap(h): number                 the satchel capacity (weight)
-	Birds.cargo(h): Cargo                Birds.setCargo(h, cargo)   (clamped to capacity, saved, attrs republished)
+	Birds.cargo(h): Cargo                Birds.setCargo(h, cargo)   (clamped to capacity, saved, attrs republished,
+	                                     the owner gets GameEvent "cargo" { cargo } with the exact stacks)
 	Birds.publish(h)                     Tower, Load, Cap, Fill, SpeedMult, StaminaMax, DashCd, Satchel, Wings, Roost,
 	                                     Tubes, Fledgling (contract §10)
 	Birds.dash(h, dir): (boolean, string?)   the Dash remote: not dizzy; Rules.dashUse with Dash.Tolerance
@@ -108,7 +109,8 @@ function Birds.publish(h: any)
 	local relook = false
 	if type(cur) ~= "string" or #cur ~= tubes then
 		relook = type(cur) == "string"
-		Ctx.attr(h, "Tubes", string.rep("0", tubes))
+		local mail = Ctx.S.Mail
+		Ctx.attr(h, "Tubes", if mail then mail.tubes(h) else string.rep("0", tubes))
 	end
 	if wasF ~= nil and wasF ~= f then
 		relook = true
@@ -124,6 +126,7 @@ function Birds.setCargo(h: any, c: Cargo.Cargo)
 		d.game.cargo = clamped
 	end)
 	Birds.publish(h)
+	Ctx.emit(h, "cargo", { cargo = clamped })
 end
 
 function Birds.setup(h: any)
@@ -140,6 +143,7 @@ function Birds.setup(h: any)
 	Ctx.attr(h, "DashAt", 0)
 	Ctx.attr(h, "DashNextAt", 0)
 	Birds.publish(h)
+	Ctx.emit(h, "cargo", { cargo = Birds.cargo(h) })
 end
 
 function Birds.forget(h: any)

@@ -30,3 +30,4 @@
 - 2026-12-24 23:56Z U1 done: tower, HUD, compass, altimeter (110 6/6 on v62); red removed from the load chip and price trend (decision 13)
 - 2026-12-25 00:04Z U2 trading UI, chute payoff, MarketView, upgrade card (v67)
 - 2026-12-25 00:05Z Producer review of previews: postie and cottage approved; people sent back (whistle reads as a cigarette, brows mirrored, eyelids, crate edges)
+- 2026-12-25 00:10Z G3 mail: 71/71 on v68 (040 11/11); G4 started

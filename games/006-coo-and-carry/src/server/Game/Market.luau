@@ -16,6 +16,7 @@
 	Market.levels(): { piles = { [g]: n }, bubbles = { [town]: { [g]: n } } }   (floats)
 	Market.setPile(g, n)  Market.setBubble(town, g, n)   Market.room(h, key): number   Market.forget(h)
 	Market.flashLeft(h): number   weight left at x2 in the running flash
+	Market.note(h, town, g, n)     parcel units delivered count toward the shared cap there (gdd 7.2: no pump)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -132,6 +133,13 @@ local function record(h: any, key: string, n: number)
 	end
 	per[key] = per[key] or {}
 	table.insert(per[key], { t = Ctx.now(), n = n })
+end
+
+function Market.note(h: any, town: string, g: string, n: number)
+	local b = bubble[town]
+	if b and b[g] ~= nil then
+		record(h, "b:" .. town .. ":" .. g, math.floor(n))
+	end
 end
 
 local function padTown(pad: any, kind: string): string?

@@ -283,7 +283,7 @@ height` (Control/Cam reads `Tower` length).
 GameEvent kinds: `snap {pos}`, `knock {dir, dist}`, `impact {..}`, `mail {..}`, `delivered {..}`, `reading {..}`,
 `pay {reason, lines, total}`, `loose {item}`, `looseEnd {id, how, by}`, `dive {key, target, impactAt}`,
 `diveEnd {key, result}`, `glint {from, t0}`, `snatchEnd {a, b, result}`, `snatchable {ids}`, `eyes {ids}`, `sold {good,
-coins, total, left}`, `soldDone {units, total}`, `bought {good, n, cost, prices}`, `upgraded {id, kind}`, `flashEnd {town, good}`, `full {}`, `hint {id}`, `intro {}`, `homing {until}`, `sploosh {}`, `flash {..}`, `order {..}`, `finale {arc}`.
+coins, total, left}`, `soldDone {units, total}`, `bought {good, n, cost, prices}`, `upgraded {id, kind}`, `flashEnd {town, good}`, `full {}`, `hint {id}`, `intro {lines, letter, rings}`, `introRing {i, of}`, `introEnd {}`, `cargo {cargo}` (own exact stacks), `buyFail {reason}`, `homing {until}`, `sploosh {}`, `flash {..}`, `order {..}`, `finale {arc}`.
 
 ## 10. Replicated state
 **workspace attrs:** `Pile_<Good>`, `Bubble_<Town>_<Good>`, `FlashTown/FlashGood/FlashUntil/FlashNextAt/FlashId`,

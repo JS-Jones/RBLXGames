@@ -3,9 +3,13 @@
 	Control/Buttons: the touch flight buttons (contract §2, §4): FLAP (hold) and DASH (cooldown wipe, a flash when it
 	is back). Touch-only devices. Each is placed with Lib.Kit.UI.HudLayout.bind(button, "FlapBtn" | "DashBtn",
 	UI.HudSlots.slots, UI.HudSlots.opts) so the HUD overlap check sees them (ui-engineer's slot list; a local copy
-	until it exists). SNATCH (G4) and HOME (G5) join here.
+	until it exists). HomeBtn and SnatchBtn (SNATCH overlays DASH's spot, never shown together) are built and bound to
+	their HudSlots now and stay hidden; G4 (Snatch) and G5 (HOME) wire their actions and visibility.
 
 	Buttons.Start()
+	Buttons.home, Buttons.snatch: Frame?      the hidden buttons (set by Start)
+	Buttons.setSnatch(on)  Buttons.setHome(on)   show / hide (SNATCH hides DASH while shown)
+	Buttons.onSnatch, Buttons.onHome: (() -> ())?   the press actions (G4 / G5)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,11 +27,37 @@ local Pilot = require(script.Parent.Pilot)
 
 local Buttons = {}
 
+Buttons.home = nil :: Frame?
+Buttons.snatch = nil :: Frame?
+Buttons.onSnatch = nil :: (() -> ())?
+Buttons.onHome = nil :: (() -> ())?
+
+local dashFrame: Frame? = nil
+local snatchOn = false
+
+function Buttons.setSnatch(on: boolean)
+	snatchOn = on
+	if Buttons.snatch then
+		(Buttons.snatch :: Frame).Visible = on
+	end
+	if dashFrame then
+		(dashFrame :: Frame).Visible = not on
+	end
+end
+
+function Buttons.setHome(on: boolean)
+	if Buttons.home then
+		(Buttons.home :: Frame).Visible = on
+	end
+end
+
 local player = Players.LocalPlayer
 local UI = Theme.UI
 
 local FALLBACK_SLOTS = {
-	{ name = "DashBtn", anchor = "BR", w = Config.Buttons.Dash, h = Config.Buttons.Dash, phone = { w = 80, h = 80 } },
+	{ name = "HomeBtn", anchor = "BR", w = Config.Buttons.Home, h = Config.Buttons.Home, phone = { w = 52, h = 52 } },
+	{ name = "DashBtn", anchor = "BR", w = Config.Buttons.Dash, h = Config.Buttons.Dash, row = true, group = "dash", phone = { w = 80, h = 80 } },
+	{ name = "SnatchBtn", anchor = "BR", w = Config.Buttons.Dash, h = Config.Buttons.Dash, row = true, group = "snatch", phone = { w = 80, h = 80 } },
 	{ name = "FlapBtn", anchor = "BR", w = Config.Buttons.Flap, h = Config.Buttons.Flap, phone = { w = 100, h = 100 } },
 }
 
@@ -109,8 +139,32 @@ function Buttons.Start()
 	wc.CornerRadius = UDim.new(0.5, 0)
 	wc.Parent = wipe
 	wipe.Parent = dash
+	local HB = UI.HomeButton
+	local home = round(gui, "HomeBtn", HB.Color, HB.Stroke, HB.StrokeThickness)
+	label(home, Content.Buttons.Home, HB.Glyph)
+	home.Visible = false
+	local snatch = round(gui, "SnatchBtn", DB.Color, DB.Stroke, DB.StrokeThickness)
+	label(snatch, Content.Buttons.Snatch, DB.Glyph)
+	snatch.Visible = false
+	Buttons.home = home
+	Buttons.snatch = snatch
+	dashFrame = dash
 	HudLayout.bind(flap, "FlapBtn", sl, opts)
 	HudLayout.bind(dash, "DashBtn", sl, opts)
+	HudLayout.bind(home, "HomeBtn", sl, opts)
+	HudLayout.bind(snatch, "SnatchBtn", sl, opts)
+	pressed(home, function()
+		local fn = Buttons.onHome
+		if fn then
+			fn()
+		end
+	end)
+	pressed(snatch, function()
+		local fn = Buttons.onSnatch
+		if fn then
+			fn()
+		end
+	end)
 
 	pressed(flap, function(io)
 		Input.flapBegin(io)
@@ -130,6 +184,7 @@ function Buttons.Start()
 	local wasReady = true
 	RunService.RenderStepped:Connect(function()
 		gui.Enabled = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		dash.Visible = not snatchOn
 		if not gui.Enabled then
 			return
 		end
