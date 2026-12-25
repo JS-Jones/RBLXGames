@@ -6,7 +6,12 @@
 	Tower) so the whole stack stays in view, widens the FOV with speed above cruise (ribbons, dash) and kicks on DASH. In the Dive it tips down
 	(Dive.CamPitch) and widens (Dive.Fov), easing back through the swoop.
 
+	Wall hits: the camera ray uses CollisionGroup "Birds" (other birds never push it in; advice core gate must-fix 1),
+	snaps in at once when something is in the way and eases back out over about Cam.OutEase s.
+
 	Cam.Start()      Cam.kick()
+	Cam.solve(target, desired, dt): Vector3   the camera position after the wall check + easing (tests: headless)
+	Cam.reset()      forget the eased distance (tests)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +38,34 @@ local diveK = 0
 local dragTouch: InputObject? = nil
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.CollisionGroup = "Birds"
+local dist: number? = nil -- the eased camera distance (nil = at the desired distance)
+
+function Cam.reset()
+	dist = nil
+end
+
+function Cam.solve(target: Vector3, desired: Vector3, dt: number): Vector3
+	local off = desired - target
+	local full = off.Magnitude
+	if full < 1e-3 then
+		return desired
+	end
+	local hit = workspace:Raycast(target, off, rayParams)
+	local want = if hit then math.max(0.5, (hit.Position - target).Magnitude - 0.8) else full
+	local cur = dist or full
+	if want < cur then
+		cur = want -- fast in: never through a wall
+	else
+		cur += (want - cur) * (1 - math.exp(-dt / ((C.OutEase or 0.3) / 3))) -- about OutEase s out
+	end
+	if cur >= full - 0.05 then
+		dist = nil
+		return desired
+	end
+	dist = cur
+	return target + off.Unit * cur
+end
 
 local function yawOf(v: Vector3): number
 	return math.atan2(-v.X, -v.Z)
@@ -90,8 +123,7 @@ local function update(dt: number)
 	local desired = target + Vector3.new(0, C.Up + pull * 0.3, 0) - rot.LookVector * back
 	local char = player.Character
 	rayParams.FilterDescendantsInstances = if char then { char } else {}
-	local hit = workspace:Raycast(target, desired - target, rayParams)
-	local camPos = if hit then hit.Position + (target - desired).Unit * 0.8 else desired
+	local camPos = Cam.solve(target, desired, dt)
 	cam.CFrame = CFrame.new(camPos) * rot
 	kickT = math.max(0, kickT - dt)
 	local base = Config.Flight.MaxH

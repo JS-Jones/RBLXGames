@@ -325,8 +325,11 @@ local function watchHints(h: any)
 				end
 			end
 		end
+		if Sky.thermalAt(pos) > 0 then
+			Intro.hint(h, "Thermal")
+		end
 		local vy = Actors.vel(h).Y
-		w.climb = if vy >= I.StaminaClimb then (w.climb or 0) + 1 / I.WatchHz else 0
+		w.climb = if vy >= I.StaminaClimb and Sky.thermalAt(pos) <= 0 then (w.climb or 0) + 1 / I.WatchHz else 0
 		if w.climb >= I.StaminaFor then
 			Intro.hint(h, "Stamina")
 		end

@@ -23,8 +23,9 @@
 	MailRules.arc(id): Arc?      MailRules.arcLetter(id, step): ArcLetter?      MailRules.arcBoard(id, step): string?
 	MailRules.children(arcId): { arcId }           arcs unlocked by this arc's 2nd delivery
 	MailRules.pickOne(fromPlace, origin, rng, opts): Spec?   a one-off offer (gdd 7.1 pick rules); opts = { cap,
-	                                               wings, rank, bubbles, avoid: { [rid]: true }?, from: rid? }
-	MailRules.arcSpec(id, step, origin, opts): Spec?         a story letter (opts = { wings, rank, kind? })
+	                                               wings, rank, bubbles, satchel, avoid: { [rid]: true }?, from: rid? }
+	MailRules.arcSpec(id, step, origin, opts): Spec?         a story letter (opts = { wings, rank, satchel, kind? })
+	  Parcels (one-off or story) only from Satchel Letters.ParcelSatchel (decision 49)
 	MailRules.text(letter): (text, say, react)     the filled letter body, the recipient's line and Theme.Reactions key
 	MailRules.fill(template, params): string       {key} substitution
 	MailRules.transition(letter, event): (state?, { string })   the gdd 7.3 table as data (nil state = an exit)
@@ -308,7 +309,8 @@ function MailRules.pickOne(fromPlace: string, origin: Vector3, rng: Random, opts
 	local dist = (sill - origin).Magnitude
 	local rank = opts.rank or 1
 	local parcel: Parcel? = nil
-	if rng:NextNumber() < L.ParcelChance then
+	-- decision 49: parcel letters only from Satchel II (the roll still happens, so the rng stream is unchanged)
+	if rng:NextNumber() < L.ParcelChance and (opts.satchel or 1) >= L.ParcelSatchel then
 		local g = made
 		if not g or rng:NextNumber() >= L.ParcelLocal then
 			g = G.Order[rng:NextInteger(1, #G.Order)]
@@ -357,7 +359,7 @@ function MailRules.arcSpec(id: string, step: number, origin: Vector3, opts: { [s
 	end
 	local dist = (sill - origin).Magnitude
 	local parcel: Parcel? = nil
-	if type(row.Parcel) == "string" and G[row.Parcel] then
+	if type(row.Parcel) == "string" and G[row.Parcel] and (opts.satchel or 1) >= L.ParcelSatchel then
 		parcel = {
 			good = row.Parcel,
 			qty = MailRules.parcelQty(opts.cap or Config.Satchel[1].cap, G[row.Parcel].weight),

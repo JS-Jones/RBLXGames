@@ -13,8 +13,8 @@
 		harbour pieces, clutter, lanes, plaza, Safe Roof poles and bunting go in "Dressing", trees (Nature pack) in
 		"Trees"; the lighthouse (Persistent model "LighthouseMesh": its lens glows Neon and turns, 2 faint light beams)
 		with the cliff, its grassy top and stairs; Captain Flounder's boat mesh rocks gently; the ground tiles and
-		shallow water (World.GullGround, Persistent) replace the quilt decals in x 750..1250, z 0..500 and the
-		coast strip x 1000..1250, z 500..1500.
+		shallow water (Dress.groundSet with World/GullGroundPlan: World.GroundTiles_gullground, Persistent)
+		replace the quilt decals in x 750..1250, z 0..500 and the coast strip x 1000..1250, z 500..1500.
 		Returns false (parts stay) when a kit fails to load.
 	Gullhaven.async(world)            server + running only: task -> dress; World attributes GullKitSeconds,
 	                                  GullDressed (true when the meshes went in)
@@ -32,6 +32,7 @@ local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Towns = require(script.Parent.Towns)
 local Dress = require(script.Parent.Dress)
 local Plan = require(script.Parent.GullhavenPlan)
+local GroundPlan = require(script.Parent.GullGroundPlan)
 
 local Gullhaven = {}
 
@@ -43,8 +44,6 @@ local Kit = Models.Kit
 local C = Theme.Colors
 
 local KEEP = { Flag = true, Envelope1 = true, Envelope2 = true, Envelope3 = true }
--- the ground tile rects (assets/gullhaven/ground.py): the town and the coast strip south of it
-local REGIONS = { { x0 = 750, x1 = 1250, z0 = 0, z1 = 500 }, { x0 = 1000, x1 = 1250, z0 = 500, z1 = 1500 } }
 local CLIFF = CFrame.new(1262, 24, 175)
 local LAMP_PERIOD = 12 -- seconds per turn of the lens
 
@@ -171,54 +170,6 @@ local function animate(world: Model, lamp: { BasePart }, lampCF: CFrame, boatMes
 	end)
 end
 
-local function inRegion(p: Vector3, pad: number): boolean
-	for _, r in REGIONS do
-		if p.X > r.x0 - pad and p.X < r.x1 + pad and p.Z > r.z0 - pad and p.Z < r.z1 + pad then
-			return true
-		end
-	end
-	return false
-end
-
--- the ground tiles + shallow water (World.GullGround, Persistent; visual only: the slabs stay the collision)
-local function ground(world: Model): boolean
-	if world:FindFirstChild("GullGround") then
-		return true
-	end
-	if not Kit.load("gullground") then
-		return false
-	end
-	local tiles = Instance.new("Model")
-	tiles.Name = "GullGround"
-	tiles.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	local info = (Models.KitInfo :: any).gullground
-	for name, _ in info do
-		Kit.place("gullground", name, tiles, CFrame.new(), { shadow = false })
-	end
-	tiles.Parent = world
-	local solid = world:FindFirstChild("Solid")
-	local g = solid and solid:FindFirstChild("Ground")
-	local quilt = g and g:FindFirstChild("Quilt")
-	if quilt then
-		for _, p in quilt:GetChildren() do
-			if p:IsA("BasePart") and p.Name ~= "Bridge" and p.Name ~= "Rail" and inRegion(p.Position, -10) then
-				p.Transparency = 1
-			end
-		end
-	end
-	local scen = world:FindFirstChild("Scenery")
-	if scen then
-		for _, p in scen:GetDescendants() do
-			if p:IsA("BasePart") and inRegion(p.Position, 20) then
-				p.Transparency = 1
-				p.CanCollide = false
-				p.CanQuery = false
-			end
-		end
-	end
-	return true
-end
-
 local function lightBeam(lens: BasePart, info: any, dir: number)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "BeamFrom"
@@ -252,7 +203,8 @@ function Gullhaven.dress(world: Model): boolean
 	if not (Kit.load("gullhaven") and Kit.load("lighthouse")) then
 		return false
 	end
-	pcall(ground, world)
+	-- the ground tiles + shallow water (World.GroundTiles_gullground) and the coast strip's trees (World.CountrysideGull)
+	pcall(Dress.groundSet, world, GroundPlan :: any, "CountrysideGull")
 	local t = Layout.Towns[ID]
 	local T = Layout.Template
 	for _, h in town:GetChildren() do

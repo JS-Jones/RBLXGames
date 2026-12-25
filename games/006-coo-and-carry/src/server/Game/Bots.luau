@@ -99,7 +99,7 @@ local function onTick(T: any, b: Bot)
 	local h = b.h
 	local p = T.pos(h)
 	if b.lastPos then
-		T.guard(h, (p - (b.lastPos :: Vector3)).Magnitude, 0.2)
+		T.guard(h, p - (b.lastPos :: Vector3), 0.2)
 	end
 	b.lastPos = p
 	for _, d in T.diveLog() do

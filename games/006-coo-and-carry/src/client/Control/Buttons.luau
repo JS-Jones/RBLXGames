@@ -162,11 +162,12 @@ function Buttons.Start()
 			fn()
 		end
 	end)
-	pressed(snatch, function()
+	pressed(snatch, function(io)
 		local fn = Buttons.onSnatch
 		if fn then
 			fn()
 		end
+		Input.dashBegin(io) -- keep holding SNATCH = the Dive after the lunge (core gate)
 	end)
 
 	pressed(flap, function(io)

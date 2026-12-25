@@ -336,3 +336,24 @@ test("flight mods are pure and the Guard cap includes the ribbon", function()
 	local m = Flight.mods({ speedMult = 1.32, fill = 0 })
 	near(Flight.guardSpeed(m), math.sqrt((55 * 1.32 * 2) ^ 2 + 30 ^ 2), 0.01, "guard speed")
 end)
+
+-- decision 47: thermals (sunflower patches) lift at ThermalLift to ThermalTop, no stamina
+test("thermals: a column lifts a gliding bird at ~25 studs/s for free, up to its top", function()
+	T.boot(1050)
+	local th = Sky.thermals()
+	expect(#th == 8, "8 thermals: " .. #th)
+	local base = th[1]
+	local h = T.add("Rider", { satchel = 1 })
+	T.place(h, base + Vector3.new(0, 40, 0), Vector3.zero, FWD)
+	local s0 = T.stamina(h).value
+	local y0 = T.pos(h).Y
+	T.fly(h, { move = Vector3.zero, flap = false, flapPressed = false }, 3)
+	local rise = T.pos(h).Y - y0
+	expect(rise > 55 and rise < 80, "rose about 25/s for 3 s: " .. rise)
+	expect(T.stamina(h).value >= s0, "no stamina used")
+	-- flapping inside one costs nothing either
+	T.fly(h, { move = Vector3.zero, flap = true, flapPressed = true }, 1)
+	expect(T.stamina(h).value >= s0, "flapping in a thermal is free")
+	expect(Sky.thermalAt(Vector3.new(base.X, Config.Sky.ThermalTop + 1, base.Z)) == 0, "no lift above its top")
+	expect(Sky.thermalAt(base + Vector3.new(Config.Sky.ThermalRadius + 2, 50, 0)) == 0, "no lift outside it")
+end)

@@ -77,3 +77,7 @@
 52. The owner is asked for an optional 5-minute phone test. Nothing waits for it.
 53. **wave2.md is approved** (Pigeongrams, looks, jobs, daily, boards, tier tricks). Two phrases softened by the Producer. Pigeongrams fail closed: any error in `TextChatService:CanUsersChatAsync` means "can't send". No free text, ever.
 54. **Build order for wave 2:** looks and tier visuals, then Pigeongrams, then jobs, boards and daily. The gate fixes come before all of it.
+
+## 2026-12-25, Producer, after the owner's note "I want you to finish up and make a playable version"
+55. **Feature freeze.** In: everything built up to now, the gate must-fixes, all five towns, the northern ground and a simple world edge. Out until the owner has played: wave 2 (Pigeongrams, looks, jobs, daily, boards, tier tricks) and the ten route set pieces.
+56. **A live version on slot 5 that stays Private** (`publish.py --no-store`): the owner can play it in the Roblox app and on a phone, and nobody else can. Going Public waits for the review, the store page and the questionnaire.

@@ -466,3 +466,33 @@ test("letters: a stolen letter knocked out again stays stolen, even for its owne
 	end
 	expect(mine and mine.state == "STOLEN", "a stolen letter stays stolen")
 end)
+
+-- decision 47: during a Big Order the Snatch also works in the bell town's approach lane, any height
+test("approach lane: low birds 220-450 from the Big Order town can snatch; not without an order, not outside it", function()
+	local Sky = require(RS.Shared.Sky) :: any
+	T.boot(740)
+	local town = "Millwhistle"
+	local c = Sky.center(town) :: Vector3
+	local dir = Vector3.new(1, 0, 0)
+	local laneAt = c + dir * 330 + Vector3.new(0, 90, 0) -- low sky, mid-lane
+	local a = bird("A", laneAt, { heading = -dir })
+	local b = bird("B", laneAt - dir * 18, nil)
+	T.place(a, laneAt, Vector3.zero, -dir)
+	T.place(b, laneAt - dir * 18, Vector3.zero, -dir)
+	T.run(0.1)
+	refused(a, T.key(b), "zone", "low sky without a Big Order")
+	expect(T.forceOrder(town, nil, 120), "a Big Order in " .. town)
+	T.run(0.6)
+	local _, r = T.snatch(a, T.key(b))
+	expect(r == "ok", "lane snatch during the order: " .. tostring(r))
+	chase(a, b, T.now() + S.CounterWindow + 0.05)
+	expect(lastEnd(a) and lastEnd(a).result == "hit", "hit in the lane")
+	-- outside the lane (too far out), still low: refused
+	local far = c + dir * 600 + Vector3.new(0, 90, 0)
+	local a2 = bird("A2", far, { heading = -dir })
+	local b2 = bird("B2", far - dir * 18, nil)
+	T.place(a2, far, Vector3.zero, -dir)
+	T.place(b2, far - dir * 18, Vector3.zero, -dir)
+	T.run(0.1)
+	refused(a2, T.key(b2), "zone", "outside the approach lane")
+end)

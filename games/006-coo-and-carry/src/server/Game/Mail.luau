@@ -112,6 +112,7 @@ local function opts(h: any): { [string]: any }
 		cap = Birds.cap(h),
 		wings = Config.Wings[Birds.tier(h, "wings")].speed,
 		rank = MailRules.rank(Birds.tier(h, "satchel")),
+		satchel = Birds.tier(h, "satchel"),
 		bubbles = Market.levels().bubbles,
 	}
 end
@@ -658,7 +659,7 @@ local function deliver(h: any, p: P, i: number, now: number)
 		parcelInfo = { good = pc.good, n = n, need = pc.qty }
 	end
 	-- FULL DELIVERY (decision 42): goods sold here in the window (or the parcel's) double postage + tip
-	local full = Full.onLetter(h, l, postage + tip, parcelW)
+	local full = Full.onLetter(h, l, postage + tip, parcelW, parcelInfo ~= nil and parcelInfo.n >= parcelInfo.need)
 	if full > 0 then
 		table.insert(lines, { key = "Full", amount = full })
 	end

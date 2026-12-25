@@ -579,6 +579,7 @@ end
 
 local hooked = false
 function Orders.Start()
+	Ctx.S.Orders = Orders
 	Orders.reset()
 	if not hooked then
 		hooked = true

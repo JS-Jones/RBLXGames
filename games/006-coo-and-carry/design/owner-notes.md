@@ -7,6 +7,7 @@
 - The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
 - Stealing between players is allowed, and goes into M1 in a light form (the Snatch). Bandit careers and bounty hunting stay in the second milestone. (2026-12-24)
 - The game must be HIGHER POLY and MORE DETAILED than the first part-built world (v58). Applies to the whole look: towns, landmarks, countryside, people, props. (2026-12-24)
+- FINISH UP: the priority is a playable version now. No new features until the owner has a finished, playable build. (2026-12-25)
 - "Make it better": keep raising the quality of the whole game (look, feel, sound, fun), not just finishing the feature list. (2026-12-25)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
 - "Pigeon Post Panic!" (round-based, paint the town) is REJECTED; it's in design/rejected/. Don't bring it back under another name. (2026-12-24)
@@ -77,3 +78,8 @@ What it means: no waiting for approval on the look or at Gate C. The build conti
 > Make it better
 
 What it means (the Producer's reading): no specific complaint was given, so raise the bar across the board. Sound comes forward, and the core gets a "make it better" pass before 4B features.
+
+### 2026-12-25, finish (direct, in chat)
+> I want you to finish up and make a playable version
+
+What it means: stop growing the game. Freeze features, finish what's started, test it, and put a version up that the owner can open and play in Roblox, phone included.

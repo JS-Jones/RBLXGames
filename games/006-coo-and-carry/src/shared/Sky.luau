@@ -13,7 +13,11 @@
 		         y0, y1, width }
 	Sky.lane(pos, heading): (Lane?, number)   the lane the bird is riding (inside AND heading along it) + lateral offset
 	Sky.at(pos, heading): Air             Air = { ribbon (1 or RibbonMult), pull: Vector3 (lateral, studs/s),
-	                                              lane: Lane?, high, safe: string? }
+	                                              lane: Lane?, high, safe: string?, lift (thermal, studs/s) }
+	Sky.thermals(): { Vector3 }           the sunflower-patch bases (Layout.Thermals; decision 47)
+	Sky.thermalAt(pos): number            Sky.ThermalLift inside a column (Thermal radius, below ThermalTop), else 0
+	Sky.crumbs(): { Trail }               one crumb trail per town pair on its LOW waypoint line (decision 47), cached:
+		Trail = { id ("A-B"), pts: { Vector3 } (Crumbs.PerTrail), min, max (AABB) }; crumb id = trail index x 100 + i
 	Sky.bounds(): { min: Vector3, max: Vector3 }   the soft world box (Flight.Bounds, ceiling)
 	Sky.groundY(x, z): number             Layout.groundY, else 0 (Rindleford's plateau 230 inside its roof)
 	Sky.isSea(pos): boolean               Layout.isSea, else x > Config.World.SeaX and y <= SeaLevel + 1.5
@@ -36,7 +40,7 @@ export type Lane = {
 	y1: number,
 	width: number,
 }
-export type Air = { ribbon: number, pull: Vector3, lane: Lane?, high: boolean, safe: string? }
+export type Air = { ribbon: number, pull: Vector3, lane: Lane?, high: boolean, safe: string?, lift: number }
 
 local S = Config.Sky
 local W = Config.World
@@ -46,6 +50,7 @@ local Sky = {}
 local layoutCache: any = false
 local lanes: { Lane }? = nil
 local pads: { [string]: Vector3 }? = nil
+local trails: { any }? = nil
 
 function Sky.layout(): any
 	if layoutCache == false then
@@ -65,6 +70,7 @@ function Sky.reset()
 	layoutCache = false
 	lanes = nil
 	pads = nil
+	trails = nil
 end
 
 local function vec(v: any): Vector3?
@@ -211,7 +217,88 @@ function Sky.at(pos: Vector3, heading: Vector3): Air
 	if l then
 		pull = -l.right * math.clamp(lat / math.max(1, l.width / 2), -1, 1) * S.RibbonPull
 	end
-	return { ribbon = if l then S.RibbonMult else 1, pull = pull, lane = l, high = Sky.isHigh(pos), safe = Sky.safeAt(pos) }
+	return {
+		ribbon = if l then S.RibbonMult else 1,
+		pull = pull,
+		lane = l,
+		high = Sky.isHigh(pos),
+		safe = Sky.safeAt(pos),
+		lift = Sky.thermalAt(pos),
+	}
+end
+
+function Sky.thermals(): { Vector3 }
+	local L = Sky.layout()
+	local th = L and L.Thermals
+	return if type(th) == "table" then th else {}
+end
+
+function Sky.thermalAt(pos: Vector3): number
+	if pos.Y >= S.ThermalTop then
+		return 0
+	end
+	local r2 = S.ThermalRadius * S.ThermalRadius
+	for _, p in Sky.thermals() do
+		local dx, dz = pos.X - p.X, pos.Z - p.Z
+		if dx * dx + dz * dz <= r2 and pos.Y >= p.Y - 5 then
+			return S.ThermalLift
+		end
+	end
+	return 0
+end
+
+-- a point at fraction f along a polyline
+local function along(pts: { Vector3 }, f: number): Vector3
+	local total = 0
+	for i = 2, #pts do
+		total += (pts[i] - pts[i - 1]).Magnitude
+	end
+	local want = total * f
+	for i = 2, #pts do
+		local seg = (pts[i] - pts[i - 1]).Magnitude
+		if want <= seg or i == #pts then
+			return pts[i - 1]:Lerp(pts[i], if seg > 0 then math.clamp(want / seg, 0, 1) else 0)
+		end
+		want -= seg
+	end
+	return pts[1]
+end
+
+function Sky.crumbs(): { any }
+	local cached = trails
+	if cached then
+		return cached
+	end
+	local C = Config.Crumbs
+	local out = {}
+	local L = Sky.layout()
+	local wp = L and L.Waypoints
+	local order = W.TownOrder
+	for i = 1, #order do
+		for j = i + 1, #order do
+			local a, b = order[i], order[j]
+			local line = wp and wp[a] and wp[a][b]
+			if type(line) ~= "table" or #line < 2 then
+				local ca, cb = Sky.center(a), Sky.center(b)
+				line = if ca and cb then { ca + Vector3.new(0, C.FallbackY, 0), cb + Vector3.new(0, C.FallbackY, 0) } else nil
+			end
+			if line then
+				local pts = {}
+				local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
+				for k = 1, C.PerTrail do
+					local f = C.From + (C.To - C.From) * (k - 1) / math.max(1, C.PerTrail - 1)
+					local p = along(line, f)
+					local y = math.min(math.max(p.Y, Sky.groundY(p.X, p.Z) + C.MinClear), S.CloudLineY - 20)
+					p = Vector3.new(p.X, y, p.Z)
+					table.insert(pts, p)
+					mn, mx = mn:Min(p), mx:Max(p)
+				end
+				table.insert(out, { id = a .. "-" .. b, pts = pts, min = mn, max = mx })
+			end
+		end
+	end
+	trails = out
+	return out
 end
 
 function Sky.bounds(): { min: Vector3, max: Vector3 }

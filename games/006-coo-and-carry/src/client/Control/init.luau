@@ -10,6 +10,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -45,6 +46,26 @@ function Control.Start()
 	try("Cam", Cam.Start)
 	try("Buttons", Buttons.Start)
 	try("Snatcher", Snatcher.Start)
+	-- Roblox's Reset button = Unstuck (the server teleports to the nearest plaza pad, cargo kept; never a death)
+	task.spawn(function()
+		if not Players.LocalPlayer then
+			return
+		end
+		local reset = Instance.new("BindableEvent")
+		reset.Event:Connect(function()
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local e = remotes and remotes:FindFirstChild("Unstuck")
+			if e and e:IsA("RemoteEvent") then
+				e:FireServer()
+			end
+		end)
+		for _ = 1, 20 do
+			if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", reset) then
+				return
+			end
+			task.wait(1)
+		end
+	end)
 	-- H / gamepad Y = the HOME button (UI/Home sets Buttons.onHome to its press: toasts for locked / cooldown)
 	Input.home.Event:Connect(function()
 		local fn = Buttons.onHome

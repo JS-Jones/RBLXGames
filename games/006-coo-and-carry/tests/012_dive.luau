@@ -166,6 +166,9 @@ test("Guard: an honest dive never flags (Wings I-V, empty and full, through a ri
 			leg({ move = lane.dir, flap = false, flapPressed = false }, 1.5) -- swoop
 			leg({ move = lane.dir, flap = true, flapPressed = true }, 3)
 			leg({ move = lane.dir, flap = false, flapPressed = false, dive = true }, 3)
+			if T.stats().guard > g0 then
+				print("[012] flagged: wings " .. wings .. " load " .. load)
+			end
 			flags += T.stats().guard - g0
 		end
 	end
@@ -206,4 +209,51 @@ test("a DASH press during a hawk telegraph always dashes (even on cooldown) and 
 		end
 	end
 	expect(res == "dodge", "dodged: " .. tostring(res))
+end)
+
+-- core gate must-fix 1: the client's flight probes and the camera ray ignore other birds (CollisionGroup "Birds")
+test("Pilot's ground probe and the camera ignore another bird 3 studs below / in the way; the camera eases out", function()
+	T.boot(1201)
+	local SP = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+	local Pilot = require(SP.Control.Pilot) :: any
+	local Cam = require(SP.Control.Cam) :: any
+	local pos = Vector3.new(-300, 250, 400)
+	local bird = Instance.new("Part")
+	bird.Anchored = true
+	bird.Size = Vector3.new(2, 2, 2)
+	bird.CollisionGroup = "Birds"
+	bird.CFrame = CFrame.new(pos - Vector3.new(0, 3, 0))
+	bird.Parent = workspace
+	expect(Pilot.rayParams.CollisionGroup == "Birds", "probe group")
+	local grounded = Pilot.ground(pos)
+	expect(not grounded, "another bird under you is not ground")
+	local roof = Instance.new("Part")
+	roof.Anchored = true
+	roof.Size = Vector3.new(8, 1, 8)
+	roof.CFrame = CFrame.new(pos - Vector3.new(0, 2.5, 0))
+	roof.Parent = workspace
+	expect(Pilot.ground(pos) == true, "a roof is ground")
+	roof:Destroy()
+	-- the camera: a bird between the target and the camera doesn't pull it in
+	Cam.reset()
+	local desired = pos + Vector3.new(0, 5, 15)
+	bird.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 7.5))
+	expect((Cam.solve(pos, desired, 1 / 60) - desired).Magnitude < 0.01, "camera free past a bird")
+	-- a wall snaps it in at once, then it eases back out over about 0.3 s
+	local wall = Instance.new("Part")
+	wall.Anchored = true
+	wall.Size = Vector3.new(10, 10, 1)
+	wall.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 7.5))
+	wall.Parent = workspace
+	local inPos = Cam.solve(pos, desired, 1 / 60)
+	expect((inPos - pos).Magnitude < 9, "snapped in front of the wall: " .. (inPos - pos).Magnitude)
+	wall:Destroy()
+	local p1 = Cam.solve(pos, desired, 1 / 60)
+	expect((p1 - desired).Magnitude > 2, "not straight back out")
+	local p = p1
+	for _ = 1, 40 do
+		p = Cam.solve(pos, desired, 1 / 60)
+	end
+	expect((p - desired).Magnitude < 0.5, "back out after about 0.6 s: " .. (p - desired).Magnitude)
+	bird:Destroy()
 end)

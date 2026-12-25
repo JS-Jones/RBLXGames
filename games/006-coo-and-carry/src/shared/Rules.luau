@@ -10,7 +10,7 @@
 	Rules.loosePos(item, t): Vector3           a loose item's deterministic path (contract §5.5): the horizontal v0
 	                                           decays (Loose.PopDecay), v0.Y decays too, the fall is CrateFall/LetterFall
 	Rules.canSnatch(a, b, ctx): (ok, reason?)  contract §5.7; a, b = { key, fledgling, zone, load, ruffledUntil,
-	                                           dizzyUntil, npc, letters? } ; (b eligible with 3+ load OR a letter); ctx = { now, pairUntil, npcUntil }
+	                                           dizzyUntil, npc, letters? } ; (b eligible with 3+ load OR a letter; lane = both in the Big Order approach lane); ctx = { now, pairUntil, npcUntil }
 	                                           reasons: self fledgling zone target carry empty ruffled pair npc dizzy
 	Rules.packActors(list): buffer             Stream (contract §5.9): per entity u8 id, u8 kind*16+state,
 	Rules.unpackActors(buf): { Actor }         3 x f32 pos, i16 yaw (deg x 100), i16 vy (x 10)
@@ -124,11 +124,13 @@ function Rules.canSnatch(a: any, b: any, ctx: any): (boolean, string?)
 	if a.fledgling or b.fledgling then
 		return false, "fledgling"
 	end
-	if a.zone ~= "high" then
+	-- the high sky, or (decision 47) both birds in a running Big Order's approach lane (any height, never a Safe Roof)
+	local lane = a.lane == true and b.lane == true
+	if a.zone ~= "high" and not (lane or a.lane == true) then
 		return false, "zone"
 	end
-	if b.zone ~= "high" then
-		return false, "target"
+	if not lane and (a.zone ~= "high" or b.zone ~= "high") then
+		return false, if a.zone == "high" or a.lane == true then "target" else "zone"
 	end
 	if (a.dizzyUntil or 0) > now then
 		return false, "dizzy"

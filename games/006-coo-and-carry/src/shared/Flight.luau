@@ -65,6 +65,7 @@ export type Mods = {
 	dashTime: number,
 	ribbon: number,
 	pull: Vector3,
+	lift: number?, -- a thermal's free lift (studs/s), 0 outside one
 	hover: boolean,
 	noFlap: boolean,
 	noDash: boolean,
@@ -134,6 +135,7 @@ function Flight.mods(d: { speedMult: number?, fill: number?, dizzy: boolean?, pu
 		dashTime = D.Time,
 		ribbon = ribbon,
 		pull = if air and typeof(air.pull) == "Vector3" then air.pull else Vector3.zero,
+		lift = if air and type(air.lift) == "number" then air.lift else 0,
 		hover = x.hover == true,
 		noFlap = x.puffed == true or x.dizzy == true,
 		noDash = x.dizzy == true,
@@ -283,7 +285,10 @@ function Flight.velocity(b: Body, i: Input, m: Mods, dt: number, bounds: Bounds?
 		elseif i.flapPressed and not m.noFlap then
 			vy = math.max(vy, m.flap)
 		end
-		if flapping then
+		if (m.lift or 0) > 0 and not b.grounded then
+			-- a thermal (decision 47): rises at lift for free; flapping still climbs at least that fast
+			vy = approach(vy, if flapping then math.max(m.climb, m.lift) else m.lift, F.ClimbAccel, dt)
+		elseif flapping then
 			vy = approach(vy, m.climb, F.ClimbAccel, dt)
 		elseif b.grounded then
 			vy = approach(vy, -F.GroundSink, F.SinkAccel * 2, dt)

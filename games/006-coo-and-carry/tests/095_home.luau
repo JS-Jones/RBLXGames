@@ -157,3 +157,45 @@ test("roost tiers build on the plot (Models.Roost.tier) and the Loft/Dovecote pe
 	expect(T.state(b).roost == 2, "bought the Nest at the counter: " .. tostring(res))
 	expect(b.attrs.Roost == 2, "Roost attr")
 end)
+
+-- core gate: Roblox's Reset button = Unstuck (cargo kept, nearest plaza pad, 60 s cooldown, refused under danger)
+test("Unstuck: nearest plaza pad, cargo and letters kept, 60 s cooldown, refused under a dive or a glint", function()
+	local Sky = require(RS.Shared.Sky) :: any
+	T.boot(951)
+	local h = T.add("Stuck", { satchel = 3, fledged = true, cargo = { { g = "Fish", n = 6 } } })
+	T.give(h, MR.arcSpec("Whistle", 2, FAR, { rank = 1, wings = 1 }))
+	local here = Vector3.new(-300, 250, 400)
+	T.place(h, here, Vector3.zero)
+	T.run(0.1)
+	-- under a hawk dive: refused
+	local at = T.forceDive(T.key(h), { hit = false })
+	local _, r = T.unstuck(h)
+	expect(r == "hawk", "refused under a dive: " .. tostring(r))
+	T.run((at or T.now()) - T.now() + 1.5)
+	T.place(h, here, Vector3.zero)
+	T.run(0.1)
+	local _, r2 = T.unstuck(h)
+	expect(r2 == "ok", "unstuck: " .. tostring(r2))
+	local best, bd = nil, math.huge
+	for _, p in Sky.pads() do
+		if (p - here).Magnitude < bd then
+			best, bd = p, (p - here).Magnitude
+		end
+	end
+	expect(best and (T.pos(h) - best).Magnitude < Config.Birds.SpawnUp + 1, "at the nearest pad")
+	expect(T.state(h).load > 0 and (T.tube(h)[1] or T.tube(h)[2]), "cargo and letter kept")
+	expect((T.stats().dropped or 0) == 0, "no crate dropped")
+	T.run(1.2)
+	local _, r3 = T.unstuck(h)
+	expect(r3 == "cooldown", "60 s cooldown: " .. tostring(r3))
+	-- a snatch glint on you: refused
+	T.run(Config.Home.UnstuckCooldown + 1)
+	local a = T.add("Snatcher", { satchel = 3, fledged = true, cargo = { { g = "Fish", n = 9 } } })
+	T.place(a, here, Vector3.zero, Vector3.new(0, 0, -1))
+	T.place(h, here + Vector3.new(0, 0, -20), Vector3.zero)
+	T.run(0.6)
+	local _, rs = T.snatch(a, T.key(h))
+	expect(rs == "ok", "lunge: " .. tostring(rs))
+	local _, r4 = T.unstuck(h)
+	expect(r4 == "glint", "refused under a glint: " .. tostring(r4))
+end)

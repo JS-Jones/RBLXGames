@@ -135,3 +135,39 @@ test("parcel goods handed over with the letter count as the goods", function()
 	expect(line(d.lines, "Parcel") == 56, "the parcel paid")
 	expect(line(d.lines, "Full") == math.floor(base * (FC.Mult - 1)), "the parcel made it a Full Delivery")
 end)
+
+-- decision 49: one rule for letters plus goods
+test("a parcel delivered with ALL its goods is a Full Delivery by itself, even below MinWeight; a partial one isn't", function()
+	T.boot(4210)
+	local h = T.add("Pia", { satchel = 3, cargo = { { g = "Crusts", n = 2 } } })
+	T.give(h, spec(20, { good = "Crusts", qty = 2, price = 14 })) -- 2 weight < MinWeight 3
+	local d = T.deliver(h, 1)
+	local base = (line(d.lines, "Postage") or 0) + (line(d.lines, "Tip") or 0)
+	expect(line(d.lines, "Full") == math.floor(base * (FC.Mult - 1)), "the whole parcel = Full Delivery")
+	T.boot(4211)
+	local h2 = T.add("Pat", { satchel = 3, cargo = { { g = "Crusts", n = 2 } } })
+	T.give(h2, spec(20, { good = "Crusts", qty = 5, price = 14 }))
+	local d2 = T.deliver(h2, 1)
+	expect(line(d2.lines, "Full") == nil, "a partial parcel under MinWeight isn't")
+end)
+
+test("parcel letters only from Satchel II (one-offs and story letters)", function()
+	local MR = require(RS.Shared.MailRules) :: any
+	local origin = Sky.center("Crumbsby") :: Vector3
+	local p1, p2 = 0, 0
+	for seed = 1, 300 do
+		local a = MR.pickOne("Crumbsby", origin, Random.new(seed), { rank = 1, wings = 1, cap = 6, satchel = 1 })
+		local b = MR.pickOne("Crumbsby", origin, Random.new(seed), { rank = 1, wings = 1, cap = 10, satchel = 2 })
+		if a and a.parcel then
+			p1 += 1
+		end
+		if b and b.parcel then
+			p2 += 1
+		end
+	end
+	expect(p1 == 0, "Satchel I never gets a parcel: " .. p1)
+	expect(p2 > 60, "Satchel II does (about a third): " .. p2)
+	local s1 = MR.arcSpec("CrustFeud", 2, origin, { rank = 1, wings = 1, satchel = 1 })
+	local s2 = MR.arcSpec("CrustFeud", 2, origin, { rank = 1, wings = 1, satchel = 2 })
+	expect(s1 and s1.parcel == nil and s2 and s2.parcel ~= nil, "the story parcel waits for Satchel II too")
+end)

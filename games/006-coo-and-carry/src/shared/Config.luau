@@ -92,8 +92,9 @@ Config.Sky = {
 	RibbonWidth = 10,
 	RibbonAlign = 0.6, -- eng: heading . lane dir >= this = "in its direction"
 	RibbonPull = 6, -- eng: studs/s lateral pull toward the lane's centre line (the wind holds you in)
-	ThermalLift = 25, -- [4B]
-	ThermalTop = 280, -- [4B]
+	ThermalLift = 25, -- decision 47: studs/s up inside a column, no stamina
+	ThermalTop = 280,
+	ThermalRadius = 20, -- columns 40 across
 }
 
 ---------------------------------------------------------------- world (gdd 3; Layout wins for built positions)
@@ -180,6 +181,7 @@ Config.RankStep = 0.25
 
 ---------------------------------------------------------------- mail (gdd 7)
 Config.Letters = {
+	ParcelSatchel = 2, -- decision 49: parcel letters only from Satchel II
 	PostageBase = 2,
 	PostagePer = 1 / 80,
 	TipShare = 0.6,
@@ -269,8 +271,8 @@ Config.Snatch = {
 	RangeSlack = 6, -- eng
 	SlackPerSpeed = 0.04, -- eng
 	SlackCap = 6, -- eng
-	LaneInner = 220, -- [4B]
-	LaneOuter = 450, -- [4B]
+	LaneInner = 220, -- decision 47: during a Big Order the Snatch also works 220-450 studs from the bell town, any height
+	LaneOuter = 450,
 }
 
 ---------------------------------------------------------------- NPC Postbirds (gdd 11)
@@ -305,7 +307,19 @@ Config.BigOrder = {
 }
 
 ---------------------------------------------------------------- home, sea, respawn, intro (gdd 13, 15, 16)
-Config.Home = { Channel = 3, Cooldown = 30 }
+-- crumb trails (gdd 3 low-sky course; decision 47): one per town pair on the low waypoint line, per player
+Config.Crumbs = {
+	PerTrail = 20,
+	PerCoin = 5, -- +1 coin per 5 crumbs
+	Radius = 6, -- eng: catch radius (swept)
+	Respawn = 90, -- eng: s until a crumb you took comes back (for you)
+	From = 0.3, -- eng: the trail runs over the middle 30-70 % of the route
+	To = 0.7,
+	MinClear = 25, -- eng: at least this above the ground
+	FallbackY = 90, -- eng: no Layout waypoints: this high on the straight line
+	Hz = 10, -- eng
+}
+Config.Home = { Channel = 3, Cooldown = 30, UnstuckCooldown = 60 } -- Unstuck: Roblox's Reset button (core gate)
 Config.Sea = { Bounce = 40, Cooldown = 1.5 }
 Config.Respawn = 3
 Config.Intro = {
@@ -331,6 +345,9 @@ Config.Guard = {
 	Strikes = 2,
 	TeleportNear = 10,
 	TeleportGrace = 1.5,
+	LaneGrace = 1, -- eng: ribbon headroom this long after leaving a lane (core gate)
+	CarryFade = 3.5, -- eng: then the lane's speed headroom fades at this (Flight.OverDecel x 0.1, the swoop's fade)
+	BurstSeconds = 1.5, -- eng: one check may carry at most this much stalled travel on top of its own dt
 }
 Config.Actors = { RingSeconds = 1, PingIsRTT = true }
 Config.Net = { PriceHz = 2, StreamHz = 10, ActorDrawRange = 900, PrefetchRange = 1100, PrefetchEvery = 20 }
@@ -343,6 +360,7 @@ Config.Cam = {
 	FovFast = 8, -- eng: + FOV at ribbon speed (speed feel)
 	Lag = 0.22,
 	Recenter = 1.5,
+	OutEase = 0.3, -- eng: after a wall hit the camera eases back out over about this (in is instant)
 	OrbitSens = 0.3,
 	PadOrbit = 180,
 }

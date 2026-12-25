@@ -24,9 +24,13 @@
 	                                 on cooldown, never a SNATCH): the dodge
 	Pilot.diving(): boolean          Pilot.diveT(): number (s in the tuck)   Pilot.swooping(): boolean
 	The Dive (decision 38): DASH held past Dive.Hold s (after the dash itself, or on cooldown) = the tuck; the server
-	gets Dive(on) on each change (public attr Diving). A press that became a SNATCH never dives.
+	gets Dive(on) on each change (public attr Diving). A press that became a SNATCH dives once the lunge is over,
+	if it's still held (core gate: hold SNATCH to dive).
 	Pilot.snatchHook: (() -> boolean)?   asked first when DASH is pressed; true = it became a SNATCH (Control/Snatcher)
 	Pilot.snatch(id, pos?)           fire Snatch(id) + start the local lunge (set by Control/Snatcher; View/SnatchView calls it)
+	Pilot.rayParams: RaycastParams   every flight probe: CollisionGroup "Birds" (other birds' roots and every Look part
+	                                 are ignored; advice core gate must-fix 1) + your own character excluded
+	Pilot.ground(pos): (grounded, hit?, floor)   the down-probe + the Layout floor (tests call it headless)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,7 +69,6 @@ local DV = Config.Dive
 local diveT = 0
 local swoopT = 0
 local pressAt: number? = nil
-local pressUsed = false -- this hold became a SNATCH: no dive
 local warnUntil = 0
 local sentDive = false
 local warned = false
@@ -76,6 +79,15 @@ Pilot.snatchHook = nil :: (() -> boolean)?
 Pilot.snatch = nil :: ((string, Vector3?) -> ())?
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.CollisionGroup = "Birds" -- birds don't collide with birds: another bird under you is never ground
+Pilot.rayParams = rayParams
+
+function Pilot.ground(pos: Vector3): (boolean, RaycastResult?, number)
+	local half = F.RootSize / 2
+	local hit = workspace:Raycast(pos, Vector3.new(0, -F.GroundProbe, 0), rayParams)
+	local floor = Sky.groundY(pos.X, pos.Z)
+	return hit ~= nil or pos.Y - half <= floor + 0.3, hit, floor
+end
 
 local function attrNum(key: string, default: number): number
 	if not player then
@@ -324,9 +336,7 @@ local function update(dt: number)
 	end, workspace:GetServerTimeNow(), pos, heading, { puffed = stam.puffed, hover = hover })
 	-- grounded: the down-ray, or the Layout floor when the ground hasn't streamed in
 	local half = F.RootSize / 2
-	local hit = workspace:Raycast(pos, Vector3.new(0, -F.GroundProbe, 0), rayParams)
-	local floor = Sky.groundY(pos.X, pos.Z)
-	local grounded = hit ~= nil or pos.Y - half <= floor + 0.3
+	local grounded, hit, floor = Pilot.ground(pos)
 	if not hit and pos.Y - half < floor then
 		r.CFrame = r.CFrame + Vector3.new(0, floor - (pos.Y - half), 0)
 		pos = r.Position
@@ -338,13 +348,13 @@ local function update(dt: number)
 	local now = workspace:GetServerTimeNow()
 	local pressed = Input.takeDash()
 	if pressed then
-		pressAt, pressUsed = now, false
+		pressAt = now
 	end
 	if not Input.dashHeld() and not pressed then
-		pressAt, pressUsed = nil, false
+		pressAt = nil
 	end
 	-- the Dive: DASH held past Dive.Hold, after the dash itself, airborne, not lunging or dizzy
-	local wantDive = pressAt ~= nil and not pressUsed and now - (pressAt :: number) >= DV.Hold and dashT <= 0 and lungeT <= 0
+	local wantDive = pressAt ~= nil and now - (pressAt :: number) >= DV.Hold and dashT <= 0 and lungeT <= 0
 		and not grounded and not m.noDash
 	if wantDive then
 		input.dive = true
@@ -361,7 +371,7 @@ local function update(dt: number)
 	end
 	sendDive(wantDive)
 	-- stamina (client-simulated, contract §4.2; the dive costs none)
-	local climbing = (input.flap or input.flapPressed) and not stam.puffed and not wantDive
+	local climbing = (input.flap or input.flapPressed) and not stam.puffed and not wantDive and (m.lift or 0) <= 0 -- thermals are free
 	local was = stam.puffed
 	stam = Flight.stamina(stam, climbing, attrNum("Fill", 0), attrNum("StaminaMax", Config.Stamina.Max[1]), dt)
 	if stam.puffed ~= was then
@@ -376,11 +386,9 @@ local function update(dt: number)
 			local okH, res = pcall(hook)
 			snatched = okH and res == true
 		end
-		if snatched then
-			pressUsed = true
-		else
+		if not snatched then
 			tryDash(input, m, pos, vel)
-		end
+		end -- a SNATCH press still held dives once the lunge is over
 	end
 	local before = heading
 	local b: Flight.Body = {

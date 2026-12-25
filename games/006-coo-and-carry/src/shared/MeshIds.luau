@@ -24,5 +24,7 @@ return {
 		windmill = 116773943881926, -- the Windmill: MillTower, MillStage, MillCap, MillSails (assets/millwhistle/mw_mill.py)
 		groundsw = 136991581810746, -- southern countryside tiles, x < 0 (assets/ground/build.py --south)
 		groundse = 72546659114024, -- southern countryside tiles, x >= 0 (assets/ground/build.py --south)
+		gullhaven = 98411751276988, -- Gullhaven: 5 houses (net shed, clapboard cottage, harbour house, boat shed, lookout), fish market set, harbour clutter, quay, sea walls, jetties, plaza (assets/gullhaven)
+		lighthouse = 127017923759619, -- the banded lighthouse (Base, Tower, Room, Lamp, Lens, Roof), cliff, cap, stairs + Captain Flounder's boat (assets/gullhaven/lighthouse.py)
 	},
 }

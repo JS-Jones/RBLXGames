@@ -23,6 +23,7 @@
 	Snatch.Start()  Snatch.reset()  Snatch.step(now, dt)  Snatch.forget(h)
 	Snatch.request(h, targetKey): (ok, reason?)   the Snatch remote
 	Snatch.lunges(): { Lunge }    Snatch.pairUntil(aKey, bKey): number
+	Snatch.targeted(key, now): boolean   a lunge at this bird is still open (the glint): Unstuck is refused
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -61,6 +62,15 @@ end
 
 local function check(a: any, b: any, now: number): (boolean, string?)
 	return Rules.canSnatch(Who.snap(a, now), Who.snap(b, now), ctxFor(a, b, now))
+end
+
+function Snatch.targeted(key: string, now: number): boolean
+	for _, l in lunges do
+		if l.b == key and now <= l.until_ then
+			return true
+		end
+	end
+	return false
 end
 
 local function inLunge(key: string): boolean

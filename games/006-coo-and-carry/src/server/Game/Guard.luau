@@ -2,13 +2,20 @@
 --[[
 	Game/Guard: the movement check for client-owned birds (contract §4.3; copied from game 004 and retuned). A
 	burst-tolerant distance budget, checked at Config.Guard.Hz: budget += guardSpeed(mods) x Slack x dt (capped at
-	CapSeconds of travel), minus the displacement seen. guardSpeed always includes the x RibbonMult headroom, so a
-	Wings V bird riding a ribbon (~145 studs/s) never trips it. Budget < 0 on Strikes consecutive checks = a flag:
-	stats.guard += 1, plus a snap back only when Config.Guard.Enforce. Outside the world box + BoundsSlack, above the
+	CapSeconds of travel), minus the displacement seen. Headroom (advice core gate): the x RibbonMult horizontal headroom
+	only while Sky.lane(pos, vel) says the bird is in a ribbon (plus Guard.LaneGrace s after; after that the ribbon
+	speed seen in the lane fades at Guard.CarryFade studs/s^2, the slowest Flight fade, a dive's), the Dive's horizontal
+	gain while diving (and Dive.GuardGrace after), the Dive's sink only for DOWNWARD movement. One check may never
+	move more than speed x Slack x (dt + BurstSeconds) + bonus (a burst cap, so a banked budget can't hide a
+	teleport). Budget < 0 on Strikes consecutive checks, or one check over the burst cap = a flag: stats.guard += 1, a line in
+	the error log (Beacon: speed, distance, dt, lane, dive, ping), plus a snap back only when Config.Guard.Enforce. Outside the world box + BoundsSlack, above the
 	ceiling + CeilingSlack, or below FallY: always snaps (to `Guard.home(h)`).
 
 	Guard.step(dt)                     live: every tick (real players only; tests feed fakes with Guard.feed)
-	Guard.feed(h, dist, dt): number    one check with a known displacement; returns the budget after it
+	Guard.feed(h, disp, dt, opts?): number   one check with a known displacement (Vector3, or a distance: direction
+	                                   unknown = up and down both allowed); opts = { lane: boolean?, dive: boolean? }
+	                                   override what the Guard would see (tests); returns the budget after it
+	Guard.allowance(h, inLane, diving, down): number   the speed one check allows
 	Guard.setDiving(h, on)             the Diving attr changed: dive headroom while on and Dive.GuardGrace s after
 	Guard.dashed(h)                    a valid Dash adds maxH0 x RibbonMult x Dash.Mult x Dash.GuardTime
 	Guard.allow(h, dist)               a server-caused shove (knock, sea bounce)
@@ -23,6 +30,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Flight = require(ReplicatedStorage.Shared.Flight)
+
+local Sky = require(ReplicatedStorage.Shared.Sky)
 
 local Ctx = require(script.Parent.Ctx)
 local Actors = require(script.Parent.Actors)
@@ -42,6 +51,10 @@ type Rec = {
 	target: Vector3?,
 	flagAt: number?,
 	diveUntil: number?,
+	laneUntil: number?,
+	disp: Vector3,
+	carry: number, -- the ribbon speed last seen in a lane (studs/s), fading at CarryFade (the Dive keeps it)
+	carryT: number,
 }
 
 local Guard = {}
@@ -67,7 +80,7 @@ local function rec(h: any): Rec
 	local r = recs[h.id]
 	if not r then
 		local cap = Flight.guardSpeed(mods(h)) * G.CapSeconds
-		r = { budget = cap, strikes = 0, last = nil, good = nil, bonus = 0, acc = 0, accDt = 0, skipUntil = 0, target = nil }
+		r = { budget = cap, strikes = 0, last = nil, good = nil, bonus = 0, acc = 0, accDt = 0, skipUntil = 0, target = nil, disp = Vector3.zero, carry = 0, carryT = 0 }
 		recs[h.id] = r
 	end
 	return r
@@ -98,6 +111,7 @@ function Guard.teleported(h: any, pos: Vector3)
 	r.last = nil
 	r.acc = 0
 	r.accDt = 0
+	r.disp = Vector3.zero
 	r.strikes = 0
 	r.budget = Flight.guardSpeed(mods(h)) * G.CapSeconds
 end
@@ -123,20 +137,85 @@ function Guard.dashed(h: any)
 	local r = rec(h)
 	local m = mods(h)
 	r.bonus += m.maxH0 * Config.Sky.RibbonMult * Config.Dash.Mult * Config.Dash.GuardTime
+	-- a dash's extra speed can be carried into a dive (it fades as slowly as a ribbon's)
+	local now = Ctx.now()
+	local inLane = now < (r.laneUntil or -math.huge)
+	local was = math.max(0, r.carry - G.CarryFade * (now - r.carryT))
+	r.carry = math.max(was, m.maxH0 * (if inLane then Config.Sky.RibbonMult else 1) * Config.Dash.Mult)
+	r.carryT = now
 end
 
-function Guard.feed(h: any, dist: number, dt: number): number
+function Guard.allowance(h: any, inLane: boolean, dive: boolean, down: boolean, carried: number?): number
+	local m = mods(h)
+	local DV = Config.Dive
+	local hm = if inLane then Config.Sky.RibbonMult else 1
+	if dive then
+		hm = math.max(hm, DV.Speed)
+	end
+	local hs = math.max(m.maxH0 * hm, carried or 0)
+	local v = if dive and down then math.max(m.climb, DV.Sink * (1 + DV.FillSink)) else m.climb
+	return math.sqrt(hs * hs + v * v)
+end
+
+local function logFlag(h: any, what: string)
+	local beacon = Ctx.S.Beacon
+	if beacon and type(beacon.report) == "function" then
+		pcall(beacon.report, h, "[guard] " .. what)
+	end
+end
+
+function Guard.feed(h: any, disp: any, dt: number, opts: { lane: boolean?, dive: boolean? }?): number
 	local r = rec(h)
-	local speed = Flight.guardSpeed(mods(h), diving(h))
+	local now = Ctx.now()
+	local o = opts or {}
+	local dist: number, dy: number?
+	if typeof(disp) == "Vector3" then
+		dist, dy = disp.Magnitude, disp.Y
+	else
+		dist, dy = tonumber(disp) or 0, nil
+	end
+	local inLane = o.lane
+	if inLane == nil then
+		local p = Actors.pos(h)
+		if p and Sky.lane(p, Actors.vel(h)) then
+			r.laneUntil = now + G.LaneGrace
+		end
+		inLane = now < (r.laneUntil or -math.huge)
+	end
+	local dive = if o.dive ~= nil then o.dive else diving(h)
+	local down = dy == nil or dy < 0
+	-- a ribbon's extra speed fades slowly after the lane (slowest in a dive / swoop): carry it, bounded
+	if inLane and o.lane ~= false and (o.lane == true or r.laneUntil and r.laneUntil - now >= G.LaneGrace - 1e-6) then
+		local was = math.max(0, r.carry - G.CarryFade * (now - r.carryT))
+		r.carry = math.max(was, mods(h).maxH0 * Config.Sky.RibbonMult) -- never below a dash carried in the lane
+		r.carryT = now
+	end
+	local carried = math.max(0, r.carry - G.CarryFade * (now - r.carryT))
+	local speed = Guard.allowance(h, inLane == true, dive, down, carried)
 	local cap = speed * G.CapSeconds
+	local burst = speed * G.Slack * (dt + G.BurstSeconds) + r.bonus
 	r.budget = math.min(cap, r.budget + speed * G.Slack * dt) + r.bonus - dist
 	r.bonus = 0
-	if r.budget < 0 then
-		r.strikes += 1
+	if r.budget < 0 or dist > burst then
+		-- over the burst cap = a teleport-sized jump: flags at once; an empty budget needs Strikes checks in a row
+		r.strikes = if dist > burst then G.Strikes else r.strikes + 1
 		if r.strikes >= G.Strikes then
 			Ctx.stats.guard += 1
-			r.flagAt = Ctx.now()
+			r.flagAt = now
 			r.strikes = 0
+			logFlag(
+				h,
+				string.format(
+					"flag d=%.1f dt=%.2f allow=%.1f budget=%.1f lane=%s dive=%s ping=%.0fms",
+					dist,
+					dt,
+					speed,
+					r.budget,
+					tostring(inLane),
+					tostring(dive),
+					Actors.lag(h) * 2000
+				)
+			)
 			r.budget = 0
 			if G.Enforce and r.good then
 				Guard.snap(h, r.good :: Vector3, "guard")
@@ -181,15 +260,23 @@ function Guard.step(dt: number)
 			r.last = pos
 			continue
 		end
+		if Sky.lane(pos, root.AssemblyLinearVelocity) then
+			r.laneUntil = now + G.LaneGrace
+		end
 		r.acc += (pos - (r.last :: Vector3)).Magnitude
+		r.disp += pos - (r.last :: Vector3)
 		r.accDt += dt
 		r.last = pos
 		if r.accDt >= 1 / G.Hz then
-			if Guard.feed(h, r.acc, r.accDt) >= 0 then
+			-- the path length, signed by the net vertical direction (the Dive's sink only counts going down)
+			local dy = r.disp.Y
+			local probe = Vector3.new(0, if dy < 0 then -1 else 1, 0) * r.acc
+			if Guard.feed(h, probe, r.accDt, { lane = now < (r.laneUntil or -math.huge) }) >= 0 then
 				r.good = pos
 			end
 			r.acc = 0
 			r.accDt = 0
+			r.disp = Vector3.zero
 		end
 	end
 end

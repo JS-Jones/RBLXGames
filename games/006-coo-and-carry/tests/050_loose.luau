@@ -172,3 +172,47 @@ test("ground, sea and expiry end an item; teacups shatter; NPC tags survive a ca
 	local st = T.state(h)
 	expect(st.cargo[1] and st.cargo[1].npc == true and h.attrs.Tower == "f", "NPC-tagged crate kept its tag")
 end)
+
+-- decision 47: crumb trails on the low routes (+1 coin per 5 crumbs, per player, back after Crumbs.Respawn)
+test("crumb trails: 10 low trails of 20; flying one pays 1 coin per 5 crumbs; your own crumbs, back later", function()
+	local Sky = require(RS.Shared.Sky) :: any
+	local CC = Config.Crumbs
+	T.boot(5100)
+	local trails = Sky.crumbs()
+	expect(#trails == 10, "one trail per town pair: " .. #trails)
+	for _, tr in trails do
+		expect(#tr.pts == CC.PerTrail, "20 crumbs")
+		for _, p in tr.pts do
+			expect(p.Y < Config.Sky.CloudLineY and p.Y >= Sky.groundY(p.X, p.Z) + CC.MinClear - 0.01, "low sky, above ground: " .. tostring(p))
+		end
+	end
+	local h = T.add("Crumby", { satchel = 2 })
+	local other = T.add("Other", { satchel = 2 })
+	local tr = trails[1]
+	local c0 = T.state(h).coins
+	T.place(h, tr.pts[1] - Vector3.new(0, 0, 0.5), Vector3.zero)
+	T.run(0.12, 0.04)
+	for i = 2, #tr.pts do
+		local a, b = tr.pts[i - 1], tr.pts[i]
+		for k = 1, 4 do
+			T.move(h, a:Lerp(b, k / 4), (b - a).Unit * 50)
+			T.run(0.1, 0.05)
+		end
+	end
+	local got = #T.events(h, "crumb")
+	expect(got == CC.PerTrail, "all 20 crumbs: " .. got)
+	expect(T.state(h).coins - c0 == CC.PerTrail // CC.PerCoin, "+1 coin per 5: " .. (T.state(h).coins - c0))
+	-- again at once: nothing (taken); another bird still sees the full trail
+	T.place(h, tr.pts[3], Vector3.zero)
+	T.run(0.3, 0.05)
+	expect(#T.events(h, "crumb") == got, "taken crumbs are gone for you")
+	T.place(other, tr.pts[3], Vector3.zero)
+	T.run(0.3, 0.05)
+	expect(#T.events(other, "crumb") >= 1, "the other bird has its own")
+	T.place(h, Vector3.new(-300, 250, 400), Vector3.zero)
+	T.run(CC.Respawn + 1, 0.5)
+	T.place(h, tr.pts[3], Vector3.zero)
+	T.run(0.3, 0.05)
+	expect(#T.events(h, "crumb") > got, "back after the respawn")
+	expect(T.crumbs(h).n ~= nil, "GameSync carries the crumbs")
+end)

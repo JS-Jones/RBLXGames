@@ -58,6 +58,7 @@ local Beacon = require(script.Beacon)
 local Home = require(script.Home)
 local Bots = require(script.Bots)
 local Full = require(script.Full)
+local Crumbs = require(script.Crumbs)
 
 local Game = {}
 
@@ -149,6 +150,7 @@ local function onLeave(h: any)
 	Full.forget(h)
 	Orders.forget(h)
 	Mail.forget(h)
+	Crumbs.forget(h)
 	Intro.forget(h)
 	Snatch.forget(h)
 	Beacon.onLeave(h)
@@ -217,6 +219,9 @@ function Game.tick(dt: number)
 	guarded("Loose", function()
 		Loose.step(now, dt)
 	end)
+	guarded("Crumbs", function()
+		Crumbs.step(now, dt)
+	end)
 	guarded("Snatch", function()
 		Snatch.step(now, dt)
 	end)
@@ -279,8 +284,9 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Ctx.manual = o.manual == true
 	Ctx.setSeed(o.seed or os.time())
 	Character.registerGroups()
+	Ctx.S.Beacon = Beacon -- the Guard writes its flags into the error log
+	Character.buildStarter() -- before the world: the first player must never spawn as a default avatar
 	resolveWorld(buildWorld(not Ctx.manual))
-	Character.buildStarter()
 	Guard.home = function(h: any): Vector3
 		return spawnCF(h).Position
 	end
@@ -343,6 +349,7 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 		snap.intro = Intro.running(h)
 		snap.stats = table.clone(g.stats or {})
 		snap.cargo = Birds.cargo(h)
+		snap.crumbs = Crumbs.sync(h) -- decision 47: your taken crumbs { taken = { [id]: backAt }, n }
 		return snap
 	end)
 	-- the client error beacon (no Profile.ready gate: a client may fail before it loads)
@@ -354,6 +361,12 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 			return result(false, "loading")
 		end
 		return result(Birds.setDiving(h, on))
+	end)
+	Kit.Net.on("Unstuck", function(h: any): any
+		if not Profile.ready(h) then
+			return result(false, "loading")
+		end
+		return result(Home.unstuck(h))
 	end)
 	Kit.Net.on("Home", function(h: any): any
 		if not Profile.ready(h) then
@@ -373,6 +386,7 @@ function Game.Start(opts: { manual: boolean?, seed: number? }?)
 	Mail.Start()
 	Intro.Start()
 	Loose.Start()
+	Crumbs.Start()
 	Hawks.Start()
 	Snatch.Start()
 	Npcs.Start()
@@ -425,6 +439,7 @@ function T.boot(seed: number?)
 	Mail.reset()
 	Intro.reset()
 	Loose.reset()
+	Crumbs.reset()
 	Hawks.reset()
 	Snatch.reset()
 	Npcs.reset()
@@ -578,7 +593,7 @@ local function stepFake(h: any, input: Flight.Input, dt: number, first: boolean)
 		Birds.setDiving(h, diving) -- what the client's Dive remote does
 	end
 	local inp = { move = input.move, flap = input.flap, flapPressed = input.flapPressed and first, dive = diving }
-	local climbing = (inp.flap or inp.flapPressed) and not m.noFlap and not diving
+	local climbing = (inp.flap or inp.flapPressed) and not m.noFlap and not diving and (m.lift or 0) <= 0 -- thermals are free
 	stam[h.id] = Flight.stamina(s, climbing, tonumber(h.attrs.Fill) or 0, tonumber(h.attrs.StaminaMax) or Flight.staminaMax(1), dt)
 	a.body = Flight.step(b, inp, m, dt, nil, Sky.groundY(b.pos.X, b.pos.Z) + Config.Flight.RootSize / 2)
 end
@@ -629,8 +644,8 @@ function T.dash(h: any, dir: Vector3?): (boolean, any)
 	return Kit.Test.remote(h, "Dash", dir or Vector3.zero)
 end
 
-function T.guard(h: any, dist: number, dt: number): number
-	return Guard.feed(h, dist, dt)
+function T.guard(h: any, dist: any, dt: number, opts: { lane: boolean?, dive: boolean? }?): number
+	return Guard.feed(h, dist, dt, opts)
 end
 
 function T.state(h: any): { [string]: any }
@@ -704,6 +719,11 @@ end
 -- G5: HOME and plots
 function T.home(h: any): (boolean, any)
 	return Kit.Test.remote(h, "Home")
+end
+
+-- Roblox's Reset button = Unstuck (the exact remote path)
+function T.unstuck(h: any): (boolean, any)
+	return Kit.Test.remote(h, "Unstuck")
 end
 
 function T.plot(h: any): number
@@ -882,6 +902,11 @@ end
 
 function T.loose(): { any }
 	return Loose.items()
+end
+
+-- crumb trails (decision 47)
+function T.crumbs(h: any): { [string]: any }
+	return Crumbs.sync(h)
 end
 
 function T.spawnLoose(spec: { [string]: any }): any

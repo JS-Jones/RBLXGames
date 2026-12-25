@@ -11,8 +11,10 @@
 		PostBlue patchwork coat (one patch per town colour), Straw tufts, a Sand sack head with Ink button eyes and a
 		stitched smile, a floppy Bark hat, a pocket with a brass button. Parts "ArmL"/"ArmR" are the perch spots.
 	Landmark.cheeseMountain(): Model    WORLD SPACE (pivot = Rindleford's centre on the ground): the Layout.Terrain tiers
-		Foothill / RockTier / Plateau (parts named so, CanCollide), hole discs, the cheese peak wedges on the back rim
-		(Layout.Towns.Rindleford.landmark), the Big Wheel's empty plinth with a chalk ring. Anchored. <= 70 parts.
+		Foothill / RockTier / Plateau (parts named so, CanCollide), the giant cut wheel on the back rim
+		(Layout.Towns.Rindleford.landmark; "Wheel" slabs with its notch and three fly-through holes left open) and the
+		lying slice cut from it ("Wedge" slabs, one hole), the Big Wheel's empty plinth with a chalk ring. These parts
+		are the collision and the fallback look; World/Rindleford.dress adds the meshes. Anchored. <= 90 parts.
 ]]
 
 local Theme = require(script.Parent.Parent.Theme)
@@ -162,32 +164,84 @@ function Landmark.cheeseMountain(): Model
 			root = root or p
 		end
 	end
-	-- holes in the cheese wheel's side
-	local rng = Random.new(230)
-	for i = 0, 11 do
-		local a = rad(i * 30 + rng:NextNumber() * 14)
-		local d = 14 + rng:NextNumber() * 16
-		local y = 140 + rng:NextNumber() * 70
-		local p = Vector3.new(c.X + math.sin(a) * 175, y, c.Z + math.cos(a) * 175)
-		local out = Vector3.new(math.sin(a), 0, math.cos(a))
-		add(m, "Hole", "Cylinder", Vector3.new(2, d, d), CFrame.lookAt(p, p + out) * CFrame.Angles(0, rad(90), 0), L.Holes)
-	end
-	-- the peak: a giant cheese wedge on the back rim (slope faces the town), a second leaning chunk beside it
+	-- the giant CUT WHEEL on the back rim and the slice cut from it (assets/rindleford/mountain.py WHEEL / WEDGE):
+	-- collision slabs that stay inside the meshes, open where the notch and the fly-through holes are
 	local lm = town.landmark
-	local peak = add(m, "Peak", "Wedge", Vector3.new(190, 130, 140), lm * CFrame.new(0, 65, -10), L.Cheese)
-	Util.solid(peak)
-	local chunk = add(m, "Chunk", "Wedge", Vector3.new(80, 64, 70), lm * CFrame.new(-92, 32, -10) * CFrame.Angles(0, rad(150), 0), L.Cheese)
-	Util.solid(chunk)
-	-- holes on the peak's slope (slope normal in wedge space: (0, depth, -height))
-	for k, uv in { Vector2.new(-40, 0.3), Vector2.new(30, 0.45), Vector2.new(-8, 0.68), Vector2.new(45, 0.2), Vector2.new(-50, 0.62) } do
-		local wcf = peak.CFrame
-		local zl = -70 + uv.Y * 140
-		local yl = -65 + uv.Y * 130
-		local p = wcf:PointToWorldSpace(Vector3.new(uv.X, yl, zl))
-		local n = wcf:VectorToWorldSpace(Vector3.new(0, 140, -130).Unit)
-		local d = 10 + k * 2.5
-		add(m, "Hole", "Cylinder", Vector3.new(1.6, d, d), CFrame.lookAt(p, p + n) * CFrame.Angles(0, rad(90), 0), L.Holes)
+	local function cut(iv: { { number } }, a: number, b: number): { { number } }
+		local out = {}
+		for _, s in iv do
+			if b <= s[1] or a >= s[2] then
+				table.insert(out, s)
+			else
+				if a > s[1] then
+					table.insert(out, { s[1], a })
+				end
+				if b < s[2] then
+					table.insert(out, { b, s[2] })
+				end
+			end
+		end
+		return out
 	end
+	local function slabs(name: string, base: CFrame, depth: number, y0: number, y1: number, dy: number, at: (number) -> { { number } })
+		local y = y0
+		while y < y1 - 0.5 do
+			local yb = math.min(y + dy, y1)
+			local acc: { { number } }? = nil
+			for _, yy in { y, (y + yb) / 2, yb } do
+				local iv = at(yy)
+				if acc == nil then
+					acc = iv
+				else
+					local both = {}
+					for _, p in acc :: { { number } } do
+						for _, q in iv do
+							local lo, hi = math.max(p[1], q[1]), math.min(p[2], q[2])
+							if hi - lo > 0 then
+								table.insert(both, { lo, hi })
+							end
+						end
+					end
+					acc = both
+				end
+			end
+			for _, s in acc :: { { number } } do
+				if s[2] - s[1] > 2 then
+					local p = add(m, name, "Block", Vector3.new(s[2] - s[1], yb - y, depth), base * CFrame.new((s[1] + s[2]) / 2, (y + yb) / 2, 0), L.Cheese)
+					Util.solid(p)
+				end
+			end
+			y = yb
+		end
+	end
+	local W = { R = 73.5, y0 = 79.3, t1 = math.rad(25), t2 = math.rad(80), holes = { { -36, 100.3, 16 }, { 20, 44.3, 17 }, { -30, 45.3, 15 } } }
+	slabs("Wheel", lm, 46, W.y0 - W.R + 1, W.y0 + W.R - 1, 7, function(y: number)
+		local dyc = y - W.y0
+		local hw = math.sqrt(math.max(0, W.R * W.R - dyc * dyc))
+		local iv = { { -hw, hw } }
+		if dyc > 0 then
+			iv = cut(iv, dyc * math.tan(W.t1) - 1.5, dyc * math.tan(W.t2) + 1.5)
+		end
+		for _, h in W.holes do
+			local d = y - h[2]
+			if math.abs(d) < h[3] then
+				local w = math.sqrt(h[3] * h[3] - d * d)
+				iv = cut(iv, h[1] - w, h[1] + w)
+			end
+		end
+		return iv
+	end)
+	local wcf = lm * CFrame.new(52, 0.3, -60) * CFrame.Angles(0, rad(-18), 0)
+	local wa = math.rad(52)
+	slabs("Wedge", wcf, 40, 0, 70 * math.sin(wa) - 2, 6, function(y: number)
+		local iv = { { y / math.tan(wa) + 1, math.sqrt(math.max(0, 70 * 70 - y * y)) } }
+		local d = y - 17.5
+		if math.abs(d) < 12.5 then
+			local w = math.sqrt(12.5 * 12.5 - d * d)
+			iv = cut(iv, 40 - w, 40 + w)
+		end
+		return iv
+	end)
 	-- the Big Wheel's empty plinth (the whodunnit) with its chalk outline
 	local pl = town.frame * CFrame.new(-62, 0, 60)
 	local plinth = add(m, "Plinth", "Cylinder", Vector3.new(4, 22, 22), pl * CFrame.new(0, 2, 0) * CFrame.Angles(0, 0, rad(90)), C.Rock, M.Rock)

@@ -14,6 +14,10 @@
 
 	Home.Start()  Home.reset()  Home.step(now)  Home.onJoin(h)  Home.onLeave(h)  Home.refresh(h)
 	Home.request(h): (boolean, reason?)   reasons "intro", "load", "tube", "cooldown", "homing"
+	Home.unstuck(h): (boolean, reason?)   Roblox's Reset button (core gate): teleports to the nearest plaza pad
+	    (stall / chute / board), cargo and letters kept, Home.UnstuckCooldown s (attr UnstuckNextAt); refused in the
+	    intro ("intro"), under a hawk dive ("hawk") or a snatch glint ("glint"), on cooldown ("cooldown"). Own
+	    GameEvent unstuck { ok, reason?, pos? } plus snap { pos }.
 	Home.cancel(h)   Home.plot(h): number   Home.perch(h): Vector3   Home.spawnCF(h): CFrame   Home.owners(): { [i]: id }
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -242,6 +246,45 @@ function Home.request(h: any): (boolean, string?)
 			end)
 		end)
 	end
+	return true, nil
+end
+
+function Home.unstuck(h: any): (boolean, string?)
+	local now = Ctx.now()
+	local key = "p" .. tostring(h.id)
+	local function no(reason: string): (boolean, string?)
+		Ctx.emit(h, "unstuck", { ok = false, reason = reason, nextAt = tonumber(h.attrs.UnstuckNextAt) or 0 })
+		return false, reason
+	end
+	local intro = Ctx.S.Intro
+	if intro and intro.running(h) then
+		return no("intro")
+	end
+	if now < (tonumber(h.attrs.UnstuckNextAt) or 0) then
+		return no("cooldown")
+	end
+	local hawks = Ctx.S.Hawks
+	if hawks and hawks.impactIn(key, now) < math.huge then
+		return no("hawk")
+	end
+	local snatch = Ctx.S.Snatch
+	if snatch and snatch.targeted(key, now) then
+		return no("glint")
+	end
+	local here = Actors.pos(h) or Vector3.zero
+	local best: Vector3? = nil
+	for _, p in Sky.pads() do
+		if not best or (p - here).Magnitude < (best - here).Magnitude then
+			best = p
+		end
+	end
+	local pos = (best or Home.spawnCF(h).Position) + Vector3.new(0, Config.Birds.SpawnUp, 0)
+	Home.cancel(h)
+	Actors.setPos(h, pos, Vector3.zero)
+	Ctx.emit(h, "snap", { pos = pos })
+	Guard.teleported(h, pos)
+	Ctx.attr(h, "UnstuckNextAt", now + HC.UnstuckCooldown)
+	Ctx.emit(h, "unstuck", { ok = true, pos = pos, nextAt = now + HC.UnstuckCooldown })
 	return true, nil
 end
 

@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T10:35Z",
+  "updated": "2026-12-25T14:51Z",
   "slot": 5,
   "lastGoodVersion": 125,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "wave2.md approved (Pigeongrams, looks, jobs, daily, boards, tier tricks). Running: gate fixes (engineer), wave 2 UI (fresh ui-engineer), world edge + route set pieces, Rindleford + north, Gullhaven",
-  "next": "gate fixes, lane Snatch, crumbs + thermals, Pigeongrams, world edge + route set pieces; CD + rater on the build; skins, boards, jobs, daily, store page; review; ship. All gates waived"
+  "now": "OWNER: finish up, make a playable version. Feature freeze (decision 55). Testing the current tree; Gullhaven, Rindleford, gate fixes nearly done",
+  "next": "full suite -> live but Private upload on slot 5 -> tell the owner how to play; then northern ground + simple edge, QA, review, store page, ship. Wave 2 and route set pieces wait"
 }
