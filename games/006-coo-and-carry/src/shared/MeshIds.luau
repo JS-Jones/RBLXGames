@@ -18,5 +18,7 @@ return {
 		clocktower = 90474773369275, -- Base, Shaft, Belfry, Faces, Spire, HandHour, HandMinute
 		ground = 100390125664394, -- 16 rolling ground tiles round Crumbsby, town paths and gardens painted (assets/ground)
 		scarecrow = 76885534122744, -- Post, Body, Head, Hat, Pocket (assets/scarecrow)
+		saucerton = 109222951845810, -- Saucerton: 6 houses, market set, clutter, saucer plaza, lanes, streets (assets/saucerton)
+		teapot = 97549524471233, -- the Grand Teapot: Body, Lid, Spout, Handle, Balcony (assets/saucerton/teapot.py)
 	},
 }

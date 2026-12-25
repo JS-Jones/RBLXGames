@@ -2,13 +2,13 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 2,
-  "updated": "2026-12-25T09:50Z",
+  "updated": "2026-12-25T09:55Z",
   "slot": 5,
-  "lastGoodVersion": 112,
+  "lastGoodVersion": 113,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "Crumbsby final (v112, 188k tris in view, 015 9/9). Running: Millwhistle + southern ground, Gullhaven (fresh builder), Saucerton + Rindleford, save session lock, Full Delivery UI + first-ten-minutes audit",
+  "now": "Crumbsby and Saucerton finished (v113). Running: Rindleford + northern countryside (fresh builder), Millwhistle + southern ground, Gullhaven, save session lock, Full Delivery UI + first-ten-minutes audit",
   "next": "finished Crumbsby -> 4 towns; audio in; quality pass (rater + creative-director on the real build, decision 33); advisor core gate; then 4B, letter stealing first. All gates waived"
 }

@@ -10,6 +10,7 @@
 		World.Sea (Model, Persistent; PrimaryPart "Water", top at Layout.SeaY; gameplay uses Layout.isSea)
 		World.Impostors (Persistent): 5 town discs + landmark silhouettes
 		World.Towns.<TownId> (ModelStreamingMode Default; stall/chute/board/bell/pile/spots/houses Atomic)
+			(Saucerton: World/Saucerton, dressed with its mesh kits by World/North.async)
 		World.Roost.Plot<i> (Atomic, 12; Game calls Models.Roost.tier(n) into them: W5)
 		World.Intro (Windy Hill props + 3 DashCyan rings "Ring1..3")
 		World.Scenery (trees), World.Ribbons + World.Thermals (Persistent, filled in W4), World.PodiumAnchor

@@ -85,6 +85,7 @@ return {
 		Lamp = { c = Vector3.new(0.032, 4.905, -0.867), s = Vector3.new(1.85, 9.884, 3.634), t = 340 },
 		TeaTable = { c = Vector3.new(0.028, 4.106, 0.016), s = Vector3.new(7.201, 8.286, 7.17), t = 1308 },
 		Topiary = { c = Vector3.new(1.33, 3.974, 0.12), s = Vector3.new(5.92, 8.022, 3.53), t = 514 },
+		TeapotPlanter = { c = Vector3.new(0.369, 1.547, 0.001), s = Vector3.new(4.364, 3.168, 3.189), t = 282 },
 		CupStack = { c = Vector3.new(-0.039, 3.623, 0.138), s = Vector3.new(3.829, 7.451, 3.84), t = 1224 },
 		Kiln = { c = Vector3.new(0.019, 8.618, -1.25), s = Vector3.new(11.017, 17.31, 13.446), t = 896 },
 		Washing = { c = Vector3.new(0.016, 4.49, 0.044), s = Vector3.new(14.663, 9.027, 1.852), t = 488 },
@@ -108,6 +109,5 @@ return {
 		TeapotSpout = { c = Vector3.new(-36.181, 26.481, -15.302), s = Vector3.new(34.238, 44.715, 24.014), t = 756 },
 		TeapotHandle = { c = Vector3.new(31.899, 27.996, 14.636), s = Vector3.new(16.041, 34.577, 10.832), t = 676 },
 		TeapotBalcony = { c = Vector3.new(-29.041, 40.3, 16.79), s = Vector3.new(13.126, 17.6, 15.359), t = 872 },
-		TeapotPlanter = { c = Vector3.new(0.369, 1.547, 0.001), s = Vector3.new(4.364, 3.168, 3.189), t = 282 },
 	},
 }

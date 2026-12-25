@@ -50,9 +50,10 @@ if hasattr(MK, "stall"):
     })
 if hasattr(P, "builders"):
     BUILDERS.update(P.builders(TOWN, PROP, SMALL))
+TEAPOT = ["Teapot" + n for n in TP.NODES]
 SETS = {
-    "saucerton": lambda: [n for n in BUILDERS if not n.startswith("Teapot")],
-    "teapot": lambda: [n for n in BUILDERS if n.startswith("Teapot")],
+    "saucerton": lambda: [n for n in BUILDERS if n not in TEAPOT],
+    "teapot": lambda: TEAPOT,
 }
 
 

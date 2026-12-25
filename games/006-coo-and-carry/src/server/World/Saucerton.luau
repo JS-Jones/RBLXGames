@@ -20,6 +20,7 @@ local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Layout = require(Shared:WaitForChild("Layout") :: ModuleScript)
 local Models = require(Shared:WaitForChild("Models") :: ModuleScript)
 local Towns = require(script.Parent.Towns)
+local Dress = require(script.Parent.Dress)
 local Plan = require(script.Parent.SaucertonPlan)
 
 local Saucerton = {}
@@ -184,6 +185,7 @@ function Saucerton.dress(world: Model): boolean
 		local base = f * CFrame.new(T.BellBase)
 		Kit.place("saucerton", "BellFrame", bell, base)
 		Kit.place("saucerton", "BellSwing", bell, base * CFrame.new(T.BellAt), { name = "BellMesh" })
+		Dress.bells[ID] = bell
 	end
 	local sign = town:FindFirstChild("TownSign")
 	local sb = sign and sign:FindFirstChild("Board")
