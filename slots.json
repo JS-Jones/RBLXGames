@@ -23,12 +23,8 @@
     {
       "universeId": 10782016553,
       "placeId": 89042303107060,
-      "game": "005-rock-tycoon",
-      "name": "Rock Tycoon",
-      "status": "published",
-      "testVersion": 50,
-      "version": 50,
-      "publishedAt": "2026-12-18T23:18:52+00:00"
+      "game": null,
+      "_history": "003-vacuum-champ (cancelled, Saved v1-v21), then 005-rock-tycoon (shelved 2026-12-29, live v50; save branch save/005-rock-tycoon-v50). Both remain in this place's Roblox version history."
     },
     {
       "universeId": 10782016673,
@@ -49,5 +45,5 @@
       "publishedAt": "2026-12-25T15:55:26+00:00"
     }
   ],
-  "_testSlot": "Spare tests use slot 3 (Rock Tycoon): --saved --slot 3 only, NEVER a live publish. Its latest Saved version may be a test build; Rock Tycoon's code is games/005-rock-tycoon (live v50). Don't touch slot 1 (owner)."
+  "_testSlot": "No shared spare test slot right now (slot 3 is free for a new game; never touch slot 1). Test on the game's own slot with --saved. Kitdemo: ask the lead/owner which slot to use."
 }

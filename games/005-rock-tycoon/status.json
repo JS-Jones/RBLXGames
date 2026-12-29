@@ -1,14 +1,14 @@
 {
-  "phase": "done",
+  "phase": "shelved",
   "round": 1,
   "conceptTries": 0,
-  "updated": "2026-12-18T23:20Z",
+  "updated": "2026-12-29T14:38Z",
   "slot": 3,
   "lastGoodVersion": 50,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "SHIPPED: live v50 on slot 3 with full store page; 95/95 tests; Rebirth 122.5 min. PRIVATE until the owner completes the Maturity questionnaire. Products designed, not created (owner go-ahead).",
-  "next": "Owner: questionnaire -> rerun publish.py (Public); say go for products. Post-launch polish list in reports/005-rock-tycoon.md."
+  "now": "SHELVED by the owner 2026-12-29: saved, slot 3 freed for a new game. Shipped build = live v50 (95/95 tests), kept in slot 3's Roblox version history and in git branch save/005-rock-tycoon-v50. Robux products were never created.",
+  "next": "None unless the owner asks. To revive: claim a slot, publish games/005-rock-tycoon (store page via store_page.py), owner questionnaire, products on go-ahead."
 }

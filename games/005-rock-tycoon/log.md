@@ -22,3 +22,4 @@
 - 2026-12-18 19:07Z Review round 1: 3.75, fixes routed
 - 2026-12-18 23:18Z QA round 4: 95/95 on v50; lastGood=50; ship
 - 2026-12-18 23:20Z Shipped live v50; report written
+- 2026-12-29 14:38Z Shelved by the owner; slot 3 freed for a new game; save branch save/005-rock-tycoon-v50
