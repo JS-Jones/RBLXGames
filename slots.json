@@ -23,8 +23,10 @@
     {
       "universeId": 10782016553,
       "placeId": 89042303107060,
-      "game": null,
-      "_history": "003-vacuum-champ (cancelled, Saved v1-v21), then 005-rock-tycoon (shelved 2026-12-29, live v50; save branch save/005-rock-tycoon-v50). Both remain in this place's Roblox version history."
+      "game": "007-pending",
+      "_history": "003-vacuum-champ (cancelled, Saved v1-v21), then 005-rock-tycoon (shelved 2026-12-29, live v50; save branch save/005-rock-tycoon-v50). Both remain in this place's Roblox version history.",
+      "name": "007-pending",
+      "status": "testing"
     },
     {
       "universeId": 10782016673,
@@ -45,5 +47,5 @@
       "publishedAt": "2026-12-25T15:55:26+00:00"
     }
   ],
-  "_testSlot": "No shared spare test slot right now (slot 3 is free for a new game; never touch slot 1). Test on the game's own slot with --saved. Kitdemo: ask the lead/owner which slot to use."
+  "_testSlot": "No shared spare test slot right now (slot 3 belongs to game 007; never touch slot 1). Test on the game's own slot with --saved. Kitdemo: ask the lead/owner which slot to use."
 }

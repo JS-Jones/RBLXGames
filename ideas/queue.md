@@ -19,6 +19,14 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ---
 
 <!-- Queue starts below. Newest or most urgent at the top. -->
+### Lazy reach-it comedy with tools (owner, 2026-12-29): GAME 007
+- **Idea:** "I want to build a game similar to La Madriguera" (the itch.io cake game). The owner's description: "Premise. You play as a stubborn, lazy brown bear sitting in an armchair who refuses to stand up, trying to reach a slice of chocolate cake across the room. Gameplay. Using mouse controls, you move the bear's arm and manipulate nearby objects—like an extra-long fork—to push, pull, and drag the table or cake closer without dropping it on the floor."
+- **Direction (owner, 2026-12-29):** "Let's run it through the idea generator and see what comes up, I like multiplayer and different tools I guess"
+- **Must keep:** a seated character who won't get up; one awkward arm; physics push, pull and drag of a treat without dropping it; multiplayer; many different tools; comedy.
+- **Hard rule:** original only. Never use the reference game's name, bear, room, art or levels.
+- **Gates:** A, B and C active.
+- **Status:** in progress (game 007, slot 3), concept
+
 ### Carrier pigeon life (owner, 2026-12-24): GAME 006
 - **Idea:** "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know"
 - **Must keep:** you ARE a carrier pigeon; the struggles of the job are the game; comedy.
