@@ -25,7 +25,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Must keep:** a seated character who won't get up; one awkward arm; physics push, pull and drag of a treat without dropping it; multiplayer; many different tools; comedy.
 - **Hard rule:** original only. Never use the reference game's name, bear, room, art or levels.
 - **Gates:** A, B and C active.
-- **Status:** in progress (game 007, slot 3), concept
+- **Status:** concept plan (Lazy Arm Ramen) waiting for the owner's approval (Gate A); slot 3
 
 ### Carrier pigeon life (owner, 2026-12-24): GAME 006
 - **Idea:** "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know"
