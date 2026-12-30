@@ -25,7 +25,8 @@
 	Moves.noisy(data, startCp, moves, goal, n, seed): { rate, ok, n, results }   the human version: 0.2 s (12 blocks)
 	    before each move, dig point and stroke end off by Gaussian 0.3 studs, release +-6 blocks (0.1 s), re-aimed at
 	    the same world point from wherever the chair really is
-	Moves.startAt(data, rest, x?): (sim, cp)        a sim with the chair resting on a rest (x defaults to the middle)
+	Moves.startAt(data, rest, x?): (sim, cp)        a sim with the chair standing still on a rest, at the nearest
+	    clear spot to x (default the middle)
 ]]
 
 local Sim = require(script.Parent.Sim)
@@ -191,14 +192,29 @@ function Moves.candidates(data: any, sim: any, opts: { [string]: any }?): { Move
 end
 
 function Moves.startAt(data: any, rest: any, x: number?): (any, { number })
+	-- the nearest spot to x (default the middle) where the chair really stands still on this rest
+	local want = x or (rest.x0 + rest.x1) / 2
 	local start = table.clone(data)
-	local cx = x or (rest.x0 + rest.x1) / 2
-	start.chair, start.aim = { x = cx, y = rest.y + Tuning.RestHeight }, { x = 0, y = 3 }
-	local sim = Sim.new(start, { eaten = { 1, 2, 3, 4, 5, 6 } })
-	for _ = 1, 30 do
-		block(sim, 0, 3, false)
+	local firstSim, firstCp = nil, nil
+	for k = 0, 24 do
+		local off = (if k % 2 == 1 then 1 else -1) * math.ceil(k / 2) * 0.5
+		local cx = want + off
+		if cx < rest.x0 - 0.5 or cx > rest.x1 + 0.5 then
+			continue
+		end
+		start.chair, start.aim = { x = cx, y = rest.y + Tuning.RestHeight }, { x = 0, y = 3 }
+		local sim = Sim.new(start, { eaten = { 1, 2, 3, 4, 5, 6 } })
+		for _ = 1, 30 do
+			block(sim, 0, 3, false)
+		end
+		if not firstSim then
+			firstSim, firstCp = sim, Sim.checkpoint(sim)
+		end
+		if math.abs(sim.cx - cx) < 0.2 and math.abs(sim.cy - (rest.y + Tuning.RestHeight)) < 0.3 and Moves.resting(sim) then
+			return sim, Sim.checkpoint(sim)
+		end
 	end
-	return sim, Sim.checkpoint(sim)
+	return firstSim, firstCp :: { number }
 end
 
 local function inGoal(sim: any, goal: any): boolean
