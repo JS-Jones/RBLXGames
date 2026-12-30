@@ -26,7 +26,11 @@
 	    before each move, dig point and stroke end off by Gaussian 0.3 studs, release +-6 blocks (0.1 s), re-aimed at
 	    the same world point from wherever the chair really is
 	Moves.noisyCorrect(data, startCp, moves, goal, n, seed, opts?)   the same, but it re-plans from where it really is
-	    whenever its plan runs out short of the goal (0.2 s delay, at most 3 times): the fair human number
+	    whenever its plan runs out short of the goal (0.2 s delay, at most 3 times): the fair human number. Back on its
+	    start spot after a miss that didn't fall, it repeats the plan it knows; anywhere else it searches (4 s)
+	A move with fly = true lets go at `release` and returns in the air (no settling); the next move is a catch
+	(catch = true: HOLD is held while the tines sweep onto D, so it digs the moment it touches). The noisy players
+	make a catch with no 0.2 s pause: the fly and the catch are one planned gesture
 	Moves.startAt(data, rest, x?): (sim, cp)        a sim with the chair standing still on a rest, at the nearest
 	    clear spot to x (default the middle)
 ]]
@@ -37,7 +41,7 @@ local Tuning = require(script.Parent.Tuning)
 
 local Moves = {}
 
-export type Move = { kind: string, dx: number, dy: number, nx: number, ny: number, ex: number, ey: number, n: number, release: number }
+export type Move = { kind: string, dx: number, dy: number, nx: number, ny: number, ex: number, ey: number, n: number, release: number, fly: boolean?, catch: boolean? }
 
 local function block(sim: any, ax: number, ay: number, hold: boolean, rec: any?)
 	Sim.setInput(sim, ax, ay, hold)
@@ -76,14 +80,24 @@ function Moves.run(sim: any, mv: Move, rec: any?, err: { [string]: number }?): b
 	end
 	-- aim the tines at the world point (re-aimed from where the chair is now, every block)
 	local tx, ty = mv.dx + (e.ax or 0), mv.dy + (e.ay or 0)
+	-- a catch (in the air, after a fly) holds HOLD while it sweeps onto the surface: it digs the moment it touches
+	local catch = mv.catch == true
 	for b = 1, 10 do
 		local f = b / 10
 		local gx, gy = clampReach(tx - sim.cx, ty - sim.cy)
-		block(sim, ax0 + (gx - ax0) * f, ay0 + (gy - ay0) * f, false, rec)
+		block(sim, ax0 + (gx - ax0) * f, ay0 + (gy - ay0) * f, catch and b >= 2, rec)
+		if catch and sim.dug == 1 then
+			break
+		end
 	end
-	for _ = 1, 4 do
-		local gx, gy = clampReach(tx - mv.nx * 0.3 - sim.cx, ty - mv.ny * 0.3 - sim.cy)
-		block(sim, gx, gy, hold, rec)
+	if not (catch and sim.dug == 1) then
+		for _ = 1, if catch then 8 else 4 do
+			local gx, gy = clampReach(tx - mv.nx * 0.3 - sim.cx, ty - mv.ny * 0.3 - sim.cy)
+			block(sim, gx, gy, hold, rec)
+			if catch and sim.dug == 1 then
+				break
+			end
+		end
 	end
 	if hold and sim.dug ~= 1 then
 		return false
@@ -110,6 +124,10 @@ function Moves.run(sim: any, mv: Move, rec: any?, err: { [string]: number }?): b
 		local a, l = a0 + da * f, l0 + (l1 - l0) * f
 		lx, ly = l * math.cos(a), l * math.sin(a)
 		block(sim, lx, ly, hold and (release < 0 or b < release), rec)
+	end
+	if mv.fly and release >= 0 then
+		-- release and fly: no settling, the next move is a catch in the air
+		return true
 	end
 	if hold and release == -2 then
 		-- stay dug in (hanging): the next move lets go and digs somewhere new
@@ -179,7 +197,22 @@ function Moves.candidates(data: any, sim: any, opts: { [string]: any }?): { Move
 	for a = -180, 179, op.angleStep or 45 do
 		table.insert(angs, math.rad(a))
 	end
+	local flying = sim.dug == 0 and sim.chairTouch == 0
+	local fly = op.fly ~= false
 	for _, p in points(data, sim, op.spacing or 1.5) do
+		if flying then
+			-- in the air (after a fly): catch a grip point and haul, hang or vault from it
+			if p.grip then
+				for _, a in angs do
+					for _, l in { 2.5, 5.5, 9 } do
+						for _, tm in { { 10, 10 }, { 12, -1 }, { 12, -2 } } do
+							table.insert(out, { kind = "haul", dx = p.x, dy = p.y, nx = p.nx, ny = p.ny, ex = l * math.cos(a), ey = l * math.sin(a), n = tm[1], release = tm[2], catch = true })
+						end
+					end
+				end
+			end
+			continue
+		end
 		for _, kind in { "haul", "pogo" } do
 			if kind == "pogo" and p.ny < 0.5 then
 				continue -- pogo off floors and tops only
@@ -194,6 +227,9 @@ function Moves.candidates(data: any, sim: any, opts: { [string]: any }?): { Move
 							continue
 						end
 						table.insert(out, { kind = kind, dx = p.x, dy = p.y, nx = p.nx, ny = p.ny, ex = l * math.cos(a), ey = l * math.sin(a), n = tm[1], release = tm[2] })
+						if fly and tm[2] > 0 then
+							table.insert(out, { kind = kind, dx = p.x, dy = p.y, nx = p.nx, ny = p.ny, ex = l * math.cos(a), ey = l * math.sin(a), n = tm[1], release = tm[2], fly = true })
+						end
 					end
 				end
 			end
@@ -283,9 +319,15 @@ function Moves.hop(data: any, startCp: { number }, goal: any, opts: { [string]: 
 					end
 					continue
 				end
-				-- keep only states a person could act from: resting, or dug in and still
-				if Moves.resting(sim) or (sim.dug == 1 and sim.cvx * sim.cvx + sim.cvy * sim.cvy < 9) then
-					local key = string.format("%d,%d,%d", math.floor(sim.cx * 2), math.floor(sim.cy * 2), sim.dug)
+				-- keep only states a person could act from: resting, dug in and still, or just let go of a fly (a catch next)
+				local flying = mv.fly == true and sim.dug == 0 and sim.chairTouch == 0
+				if flying and mv.catch then
+					flying = false -- no fly straight after a catch that didn't hold
+				end
+				if Moves.resting(sim) or (sim.dug == 1 and sim.cvx * sim.cvx + sim.cvy * sim.cvy < 9) or flying then
+					local key = if flying
+						then string.format("f%d,%d,%d,%d", math.floor(sim.cx), math.floor(sim.cy), math.floor(sim.cvx / 4), math.floor(sim.cvy / 4))
+						else string.format("%d,%d,%d", math.floor(sim.cx * 2), math.floor(sim.cy * 2), sim.dug)
 					local score = -d + sim.cy * 0.05
 					if not seen[key] or seen[key].score < score then
 						local n = { cp = Sim.checkpoint(sim), moves = moves, score = score }
@@ -360,7 +402,7 @@ function Moves.noisy(data: any, startCp: { number }, moves: { Move }, goal: any,
 				ex = g() * 0.3,
 				ey = g() * 0.3,
 				dr = math.floor(u() * 13) - 6,
-				delay = if i > 1 then 12 else 0,
+				delay = if i > 1 and not moves[i - 1].fly then 12 else 0,
 			}
 			if not Moves.run(sim, mv, nil, err) then
 				ok = false
@@ -392,10 +434,10 @@ function Moves.noisyCorrect(data: any, startCp: { number }, moves: { Move }, goa
 	local u, g = rng(seed)
 	local res = { n = n, ok = 0, results = {}, replans = 0 }
 	Sim.restore(sim, startCp)
-	local startY = sim.cy
+	local startX, startY = sim.cx, sim.cy
 	for _ = 1, n do
 		Sim.restore(sim, startCp)
-		local plan, i, replans, ok, first = moves, 1, 0, false, true
+		local plan, i, replans, ok, first, prevFly = moves, 1, 0, false, true, false
 		while true do
 			local mv = plan[i]
 			if not mv then
@@ -403,20 +445,26 @@ function Moves.noisyCorrect(data: any, startCp: { number }, moves: { Move }, goa
 					break
 				end
 				replans += 1
-				local cp = Sim.checkpoint(sim)
-				local h = Moves.hop(data, cp, goal, { budget = op.replanBudget or 4, depth = 2, beam = 4, want = 1 })
-				Sim.restore(sim, cp)
-				if not h.ok then
-					break
+				if Moves.resting(sim) and math.abs(sim.cx - startX) < 2 and math.abs(sim.cy - startY) < 1 then
+					-- back where it started (a miss that didn't fall): a person tries the move they know again
+					plan, i = moves, 1
+				else
+					local cp = Sim.checkpoint(sim)
+					local h = Moves.hop(data, cp, goal, { budget = op.replanBudget or 4, depth = 2, beam = 4, want = 1 })
+					Sim.restore(sim, cp)
+					if not h.ok then
+						break
+					end
+					plan, i = h.moves, 1
 				end
-				plan, i = h.moves, 1
 				mv = plan[1]
 			end
-			local err = { ax = g() * 0.3, ay = g() * 0.3, ex = g() * 0.3, ey = g() * 0.3, dr = math.floor(u() * 13) - 6, delay = if first then 0 else 12 }
+			local err = { ax = g() * 0.3, ay = g() * 0.3, ex = g() * 0.3, ey = g() * 0.3, dr = math.floor(u() * 13) - 6, delay = if first or prevFly then 0 else 12 }
 			first = false
 			i += 1
 			Moves.run(sim, mv, nil, err)
-			for _ = 1, 60 do
+			prevFly = mv.fly == true and sim.dug == 0 and sim.chairTouch == 0
+			for _ = 1, if prevFly then 0 else 60 do
 				if Moves.resting(sim) or sim.dug == 1 then
 					break
 				end

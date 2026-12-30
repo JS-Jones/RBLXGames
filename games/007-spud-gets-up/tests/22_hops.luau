@@ -44,12 +44,13 @@ if FILE then
 						-- widen the search while the budget lasts: coarse first, then finer grids and deeper chains
 						local h: any = nil
 						local tEnd = os.clock() + budget / #spots
-						for _, cfg in { { depth = 3, beam = 6 }, { depth = 4, beam = 10, angleStep = 30, spacing = 1 }, { depth = 5, beam = 16, angleStep = 30, spacing = 1 } } do
+						-- the measured-table settings first (B0: many wins, so the most forgiving one is found), then deeper
+						for _, cfg in { { depth = 4, beam = 14, angleStep = 30, spacing = 1, want = 16 }, { depth = 5, beam = 16, angleStep = 30, spacing = 1, want = 4 } } do
 							local left = tEnd - os.clock()
 							if left < 2 then
 								break
 							end
-							local hh = Moves.hop(c, cp, to, { budget = left, want = 6, depth = cfg.depth, beam = cfg.beam, angleStep = cfg.angleStep, spacing = cfg.spacing })
+							local hh = Moves.hop(c, cp, to, { budget = left, want = cfg.want, depth = cfg.depth, beam = cfg.beam, angleStep = cfg.angleStep, spacing = cfg.spacing })
 							if not h or hh.ok or hh.closest.dist < h.closest.dist then
 								h = hh
 							end
