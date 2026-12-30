@@ -16,3 +16,20 @@ Reviewed on paper only; nothing was run.
 **Producer's additions**
 - The pitch's HOLD (dig in) is the planted state made deliberate: hold = tines plant in grip surfaces with a strong but breakable hold; not held = plain contact friction. A follow-up question on how to model it was sent to the advisor.
 - Chair unpin beat (the advisor's DESIGN ISSUE): the pitch has cakes 2-4 teach haul, step-hook and fling, which need a movable chair. The game-designer settles it in the GDD; the simulation supports pinned and free.
+
+## 2026-12-30: addendum, the HOLD dig-in. Verdict: GO WITH CHANGES (binding for M0)
+Reviewed on paper only. A grab makes this genre much easier, so it stays hard only if digs fail in these visible ways.
+1. **One anchor, two modes.** Not holding: planted by friction. Holding: a rigid pin that **pivots freely** (never a weld). The anchor is stored in the surface's own frame.
+2. **A dig forms only if:** HOLD is down (press buffered 0.1 s), a tine is within 0.15 studs of a grip material, and the tine approaches under 30 studs/s (faster hits skid). Glass 0.15, metal 0.25 and wet 0.08 friction never dig.
+3. **A dig breaks by:**
+   - releasing (no bonus impulse)
+   - force: (normal pull / 1.6 m*g)^2 + (shear / 3.2 m*g)^2 > 1, averaged over 4 steps, with a creak cue at 70% load
+   - **catch jerk:** the fork going taut at over 20 studs/s rips out
+   - rot: 1.5 s of grip, crumbling from 1.0 s, reset after 0.5 s off
+4. **Moving surfaces run on step count, never the clock.** Roots are a kinematic pendulum, wind pushes only the chair, fabric is one spring per patch returning at most 0.6. All state goes in the checkpoint.
+5. **Course validator "ladder check":** flag grip patches under 9 studs apart that climb over 15 studs with no slip section, overhang or dynamic feature. A bot proves each route, and that a fall past it rips out.
+6. **Reach 2.5-9 studs;** hinge torque 2.2 m*g*9. Chair friction 0.8: the wheels don't roll.
+7. **Save a resting pose only when** verified, touching terrain, under 0.5 studs/s for 0.5 s, and not digging.
+- Most likely to go wrong: catching falls. If rule 3's catch jerk is soft, falls stop mattering.
+
+**Producer:** the wheels don't roll (story: roots have grown through them). To check in M0: pulling up from a ceiling may exceed the 1.6 limit, since the slider can pull with 2.5 m*g.
