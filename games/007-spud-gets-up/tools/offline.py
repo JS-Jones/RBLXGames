@@ -3,8 +3,8 @@
 
     python3 games/007-spud-gets-up/tools/offline.py TEST.luau [TEST2.luau ...] [--set KEY=VALUE ...] [--keep out.luau]
 
-Bundles every src/shared/Fork/*.luau module, every src/shared/Course/*.json (as Shared.Course.<name>) and every
-tools/probes/*.json (as Shared.Course.probe_<name>) with a tiny test shim (test, expect, game:GetService, task.wait)
+Bundles every src/shared/Fork/*.luau module, every src/shared/Course/*.json (as Shared.Course.<name>) every
+tools/probes/*.json (as Shared.Course.probe_<name>) and src/server/Routes/*.json (as Server.Routes.<name>) with a tiny test shim (test, expect, game:GetService, task.wait)
 and runs the test files in order. --set puts values into the bundle's _G (e.g. --set FLING_SEARCH=true, --set
 ZONE=zone1), which the same test files read as (_G :: any).KEY on a real server too (nil there).
 The CLI: $LUAU, else ~/.cache/luau/build/luau (tools/build_luau.sh makes it). About 3 us per sim step (--codegen).
@@ -44,13 +44,15 @@ end
 local Fork = mkobj("Fork", {})
 local CourseF = mkobj("Course", {})
 local Shared = mkobj("Shared", { Fork = Fork, Course = CourseF })
+local RoutesF = mkobj("Routes", {})
+local Server = mkobj("Server", { Routes = RoutesF })
 local function __require(o)
   local n = rawget(o, "__name")
   if __cache[n] == nil then __cache[n] = __src[n]() end
   return __cache[n]
 end
 task = { wait = function() end }
-game = { GetService = function(_, s) return { Shared = Shared } end }
+game = { GetService = function(_, s) return { Shared = Shared, Server = Server } end }
 local results = { pass = 0, fail = 0 }
 function expect(c, m) if not c then error(m or "expectation failed", 2) end end
 function test(name, fn)
@@ -75,6 +77,9 @@ def bundle(tests, sets):
     for name, f in courses:
         key = "course:" + name
         parts.append(f'CourseF.__children["{name}"] = mkobj("{key}")\n__src["{key}"] = function() return {lua(json.loads(f.read_text()))} end\n')
+    for f in sorted((GAME / "src/server/Routes").glob("*.json")):
+        key = "routes:" + f.stem
+        parts.append(f'RoutesF.__children["{f.stem}"] = mkobj("{key}")\n__src["{key}"] = function() return {lua(json.loads(f.read_text()))} end\n')
     parts.append('setmetatable(Fork, { __index = function(t, k) if k == "Parent" then return Shared end; '
                  'if k == "FindFirstChild" then return function(self, n) return rawget(self, "__children")[n] end end; '
                  'return rawget(t, "__children")[k] end })\n')
