@@ -38,44 +38,44 @@ if FILE then
 					if w > 5 then
 						table.insert(spots, 1, if toward > 0 then r.x1 - 2 else r.x0 + 2)
 					end
-					local best, bestCp = nil, nil
+					-- every spot, single fine moves first (the most robust kind), then chains; every win is scored by the
+					-- blind noisy player and the most forgiving one is the move a person would learn
+					local best: any, bestCp: any, nz: any = nil, nil, nil
+					local closest = { dist = math.huge, x = 0, y = 0 }
+					local tried = 0
 					for _, x in spots do
 						local _, cp = Moves.startAt(c, r, x)
-						-- widen the search while the budget lasts: coarse first, then finer grids and deeper chains
-						local h: any = nil
 						local tEnd = os.clock() + budget / #spots
-						-- the measured-table settings first (B0: many wins, so the most forgiving one is found), then deeper
-						for _, cfg in { { depth = 4, beam = 14, angleStep = 30, spacing = 1, want = 16 }, { depth = 5, beam = 16, angleStep = 30, spacing = 1, want = 4 } } do
-							local left = tEnd - os.clock()
-							if left < 2 then
-								break
+						local wins = {}
+						for _, cfg in { { depth = 1, beam = 1, angleStep = 15, spacing = 0.75, want = 24, share = 0.25 }, { depth = 4, beam = 14, angleStep = 30, spacing = 1, want = 16, share = 1 }, { depth = 5, beam = 16, angleStep = 30, spacing = 1, want = 4, share = 1 } } do
+							local left = (tEnd - os.clock()) * cfg.share
+							if left < 2 or (cfg.depth == 5 and #wins > 0) then
+								continue
 							end
 							local hh = Moves.hop(c, cp, to, { budget = left, want = cfg.want, depth = cfg.depth, beam = cfg.beam, angleStep = cfg.angleStep, spacing = cfg.spacing })
-							if not h or hh.ok or hh.closest.dist < h.closest.dist then
-								h = hh
+							tried += hh.tried
+							if hh.closest.dist < closest.dist then
+								closest = hh.closest
 							end
-							if hh.ok then
-								break
+							for _, w in hh.wins do
+								table.insert(wins, w)
 							end
 						end
-						if h.ok then
-							best, bestCp = h, cp
+						for _, w in wins do
+							local z = Moves.noisy(c, cp, w, to, nNoisy, 1)
+							if not nz or z.rate > nz.rate then
+								nz, best, bestCp = z, { ok = true, moves = w }, cp
+							end
+						end
+						if nz and nz.rate >= 0.9 then
 							break
 						end
-						if not best or h.closest.dist < best.closest.dist then
-							best, bestCp = h, cp
-						end
+					end
+					if not best then
+						best = { ok = false, closest = closest, tried = tried }
 					end
 					local line
 					if best.ok then
-						-- the most forgiving of the winning sequences is the one a person would learn
-						local nz = nil
-						for _, w in best.wins do
-							local z = Moves.noisy(c, bestCp, w, to, nNoisy, 1)
-							if not nz or z.rate > nz.rate then
-								nz, best.moves = z, w
-							end
-						end
 						assert(nz)
 						if G.CORRECT then
 							local nc = Moves.noisyCorrect(c, bestCp, best.moves, to, tonumber(G.NCORRECT) or 10, 7)

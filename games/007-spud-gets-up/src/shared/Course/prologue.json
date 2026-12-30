@@ -12,8 +12,8 @@
     {"id": "coffeeTable", "class": "grip", "surface": "wood", "points": [[-43.4, 0], [-36, 0], [-36, 2.6], [-43.4, 2.6]], "route": true, "tag": "c1", "look": "table"},
     {"id": "table", "class": "grip", "surface": "wood", "points": [[-20, 5.5], [-8, 5.5], [-8, 7], [-20, 7]], "route": true, "tag": "c2", "look": "table"},
     {"id": "step1", "class": "grip", "surface": "wood", "points": [[-4, 0], [0, 0], [0, 4], [-4, 4]], "route": true, "tag": "c3", "look": "stool"},
-    {"id": "step2", "class": "grip", "surface": "wood", "points": [[0, 0], [4, 0], [4, 8], [0, 8]], "route": true, "tag": "c3", "look": "stool"},
-    {"id": "pit", "class": "slip", "surface": "metal", "points": [[4, 0], [16, 0], [16, 1.5], [4, 1.5]], "tag": "c4", "look": "dishrack"},
+    {"id": "step2", "class": "grip", "surface": "wood", "points": [[0, 0], [6, 0], [6, 8], [0, 8]], "route": true, "tag": "c3", "look": "stool"},
+    {"id": "pit", "class": "slip", "surface": "metal", "points": [[6, 0], [16, 0], [16, 1.5], [6, 1.5]], "tag": "c4", "look": "dishrack"},
     {"id": "counterBody", "class": "slip", "surface": "metal", "points": [[16, 0], [56, 0], [56, 4.5], [16, 4.5]], "look": "paint"},
     {"id": "counterTrim", "class": "slip", "surface": "metal", "points": [[16, 4.5], [26, 4.5], [26, 6], [16, 6]], "tag": "c4", "look": "trim"},
     {"id": "counterTop", "class": "grip", "surface": "wood", "points": [[26, 4.5], [56, 4.5], [56, 6], [26, 6]], "route": true, "look": "butcherblock"},
@@ -28,8 +28,8 @@
     {"id": "coffee", "x0": -43.4, "x1": -36, "y": 2.6, "next": ["floor"]},
     {"id": "floor", "x0": -36, "x1": -4, "y": 0, "next": ["step1", "coffee"], "catcher": true, "obstacle": "c2"},
     {"id": "step1", "x0": -4, "x1": 0, "y": 4, "next": ["step2"], "obstacle": "c3"},
-    {"id": "step2", "x0": 0, "x1": 4, "y": 8, "next": ["counter"], "obstacle": "c4"},
-    {"id": "pit", "x0": 4, "x1": 16, "y": 1.5, "next": ["step2"], "catcher": true},
+    {"id": "step2", "x0": 0, "x1": 6, "y": 8, "next": ["counter"], "obstacle": "c4"},
+    {"id": "pit", "x0": 6, "x1": 16, "y": 1.5, "next": ["step2"], "catcher": true},
     {"id": "counter", "x0": 16, "x1": 56, "y": 6, "next": ["zone1.S1"], "catcher": true}
   ],
   "shortcuts": [
@@ -38,7 +38,7 @@
     {"from": "pit", "to": "counter", "how": "pogo off the metal rack onto the trim (4.5 up): intended alternative to the cake 4 fling"}
   ],
   "falls": [
-    {"obstacle": "c4", "from": {"x": 8, "y": 11, "ax": 0, "ay": -3}, "lands": "pit", "max": 8},
+    {"obstacle": "c4", "from": {"x": 10, "y": 11, "ax": 0, "ay": -3}, "lands": "pit", "max": 8},
     {"obstacle": "1-9", "from": {"x": 63, "y": 18, "ax": 0, "ay": -3}, "lands": "counter", "max": 12}
   ],
   "notes": [
@@ -53,7 +53,7 @@
   "obstacles": [
     {"id": "c1", "start": "hearth", "goal": [-42.0, 5.0, -37.4, 6.5], "chair": [-45, 2.9], "aim": [3, 1.5], "path": [[-45, 2.9], [-39, 3.1]], "mode": "pinned"},
     {"id": "c2", "start": "coffee", "goal": [-34.6, 2.4, -5.4, 3.9], "chair": [-39.7, 5.5], "aim": [3, 1.5], "path": [[-39, 5.5], [-30, 2.9], [-6, 2.9]], "eaten": [1]},
-    {"id": "c3", "start": "floor", "goal": [1.4, 10.4, 2.6, 11.9], "chair": [-6, 2.9], "aim": [3, 1.5], "path": [[-6, 2.9], [-2, 6.9], [2, 10.9]], "eaten": [1, 2]},
+    {"id": "c3", "start": "floor", "goal": [1.4, 10.4, 4.6, 11.9], "chair": [-6, 2.9], "aim": [3, 1.5], "path": [[-6, 2.9], [-2, 6.9], [2, 10.9]], "eaten": [1, 2]},
     {"id": "c4", "start": "step2", "goal": [17.4, 8.4, 54.6, 9.9], "chair": [2, 10.9], "aim": [3, 1.5], "path": [[2, 10.9], [10, 13], [20, 8.9]], "eaten": [1, 2, 3]},
     {"id": "c5", "start": "counter", "goal": [17.4, 8.4, 54.6, 9.9], "chair": [20, 8.9], "aim": [3, 1.5], "path": [[20, 8.9], [52, 8.9]], "eaten": [1, 2, 3, 4]}
   ],

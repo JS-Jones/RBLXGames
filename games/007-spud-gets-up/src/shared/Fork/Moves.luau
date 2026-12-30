@@ -20,7 +20,8 @@
 	    shift in blocks), delay (blocks of waiting before the move) } for the noisy player
 	Moves.resting(sim): boolean                     touching, slower than 0.5 studs/s
 	Moves.hop(data, startCp, goal: Rest, opts?): Hop  beam search over move sequences (depth opts.depth = 3, beam
-	    opts.beam = 6, time budget opts.budget = 60 s, opts.want = successes to collect, 1). Hop = { ok, moves (the
+	    opts.beam = 6, time budget opts.budget = 60 s, opts.want = successes to collect, 1; opts.goalFn(sim) and
+	    opts.distFn(sim) replace the rest goal, e.g. "dug in on the next knob"). Hop = { ok, moves (the
 	    first win), wins = { moves }, closest = { x, y, dist }, tried, seconds }
 	Moves.noisy(data, startCp, moves, goal, n, seed): { rate, ok, n, results }   the human version: 0.2 s (12 blocks)
 	    before each move, dig point and stroke end off by Gaussian 0.3 studs, release +-6 blocks (0.1 s), re-aimed at
@@ -306,13 +307,13 @@ function Moves.hop(data: any, startCp: { number }, goal: any, opts: { [string]: 
 				if not Moves.run(sim, mv) then
 					continue
 				end
-				local d = distTo(sim, goal)
+				local d = if op.distFn then op.distFn(sim) else distTo(sim, goal)
 				if d < closest.dist then
 					closest = { dist = d, x = sim.cx, y = sim.cy }
 				end
 				local moves = table.clone(node.moves)
 				table.insert(moves, mv)
-				if inGoal(sim, goal) then
+				if (if op.goalFn then op.goalFn(sim) else inGoal(sim, goal)) then
 					table.insert(wins, moves)
 					if #wins >= want then
 						return { ok = true, moves = wins[1], wins = wins, closest = closest, tried = tried, seconds = os.clock() - t0 }

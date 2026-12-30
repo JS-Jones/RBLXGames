@@ -140,8 +140,27 @@ Measured from the surface the chair stands on (pivot 2.9 up): **hook without a p
 perfect pogo up to 18.2 (wood), 19.1 (metal), 19.3 (glass, glaze)**; a perfect dug-in vault gains 7.3; a ledge haul
 clears ledges of 4-14; a dig catches falls of up to about 3 studs (longer ones rip or skid); ceiling pull-ups hold,
 swings of +-5 studs a second rip.
-- **R1 Plain move:** a hold meant to be hooked from standing is at most **11** above the stand surface (92 %).
-- **R2 Pogo move:** a hold meant to need a pogo is 13-17 above the stand surface (under 90 % of a perfect pogo).
+- **Hop table (B0, decision 16; replaces the old R1-R2).** Success of the correcting noisy player (0.3-stud aim error,
+  +-0.1 s timing, 0.2 s reaction, re-plans or repeats its move after a miss), 20 tries a cell (+-10-15 %), from an
+  8-wide floating wood ledge with a drop behind. Rise = top to top. "Side" = a solid block beside you; "gap" = air between
+  the ledges; "lip" = the next ledge overhangs where you stand.
+  | Rise | side | gap 1.5 (alternating shelves) | gap 2 | gap 5 | gap 9 | lip |
+  |---|---|---|---|---|---|---|
+  | 4-4.5 | **95-100** (a pogo) | **75-95** (40-90 on glossy tops with 1.5 caps) | 70-95 | 65-70 | 25 | - |
+  | 6 | 55-75 | - | 15-70 | 75-95 | 0 | - |
+  | 8 | 25-30 | - | 30-65 | 40-75 | 0 | 65 |
+  | 10 | 25 | - | 10 | 5 | 0 | 55 |
+  | 12 | 0 | - | 0 | 0 | 0 | 15 |
+  Metal block beside you, by pogo: 4 up 95, 6 up 100, 8 up 0. Flings from an 8-wide ledge: level gap 9 50, 12 5, 14 0;
+  3 down 25-35; with a wall behind the landing (the drawer) gap 8.5, 1.5 up: 50. Landing width 3-8 made no clear
+  difference. **Why:** the fork's shaft collides, so the tines can't reach the top of a ledge higher than Spud's
+  hands (2.9) from beside it: every higher hop is hook a face or lip, vault, then catch the top (2-3 moves, each with
+  error). Gaps of 2-5 wedge the chair between the ledges (rule F6). Grip around the landing (a cork face, a wood
+  cap) helps; a glossy top with a 1.5 cap and a ceiling under 7.5 above the stand hurt.
+- **R1 Ordinary hop (route, 70 %+):** rise 4-4.5, the next ledge 1.5 across or a block beside you; at least 7.5 of
+  headroom over the stand (so same-side ledges are 9 apart). The first three hops of a zone are side steps or rise 4.
+- **R2 Hard hop (30-50 %):** rise 6-8, a gap of 5, a fling of 9-14 or a lip at 8-10. Only signature obstacles use
+  them on the route; anything rarer (rise 10+ without a lip, a gap of 9+ with a rise) is out of reach in practice.
 - **R3 Out of reach:** a grip point that must not be hooked from a stand surface is at least **20.5** above it, or
   more than 9 from every pivot position the chair can reach there (pogo included). Holds behind a solid surface
   count as out of reach only if the tip can't get round its edge within 9.
@@ -337,7 +356,7 @@ music, sfx, notePopups, cameraWide} | `hintsSeen` (set).
 |---|---|---|
 | Fork reach | 2.5-9 studs | advice 6 |
 | Chair | 4.5 W x 6 H, pivot 2.9 up, friction 0.8, wheels never roll | style + Tuning.luau |
-| Reach (measured) | hook 11.9; pogo 18.2 wood / 19.1 metal / 19.3 glass; vault 7.3; ledge haul 4-14; catch 3 | Tuning.luau; rules R1-R4 |
+| Reach (measured) | hook 11.9; pogo 18.2 wood / 19.1 metal / 19.3 glass; vault 7.3; catch 3; reliable hops: the hop table (section 7) | Tuning.luau; rules R1-R4 |
 | Dig: catch radius, max approach speed, buffer | 0.15 studs, 30 studs/s, 0.1 s | advice addendum 2 |
 | Dig break: pull, shear, rip-out jerk, creak | 1.6 m*g, 3.2 m*g, 20 studs/s, 70 % | advice addendum 3 |
 | Rot: let go, crumble, reset | 1.5 s, 1.0 s, 0.5 s | pitch + advice |

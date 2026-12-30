@@ -75,8 +75,8 @@ P.box("floorR", -24, 70, -2, 0, "wood", route=True, look="boards")
 P.box("coffeeTable", -43.4, -36, 0, 2.6, "wood", route=True, tag="c1", look="table")
 P.box("table", -20, -8, 5.5, 7, "wood", route=True, tag="c2", look="table")
 P.box("step1", -4, 0, 0, 4, "wood", route=True, tag="c3", look="stool")
-P.box("step2", 0, 4, 0, 8, "wood", route=True, tag="c3", look="stool")
-P.box("pit", 4, 16, 0, 1.5, "metal", tag="c4", look="dishrack")
+P.box("step2", 0, 6, 0, 8, "wood", route=True, tag="c3", look="stool")
+P.box("pit", 6, 16, 0, 1.5, "metal", tag="c4", look="dishrack")
 P.box("counterBody", 16, 56, 0, 4.5, "metal", look="paint")
 P.box("counterTrim", 16, 26, 4.5, 6, "metal", tag="c4", look="trim")
 P.box("counterTop", 26, 56, 4.5, 6, "wood", route=True, look="butcherblock")
@@ -89,8 +89,8 @@ P.rest("hearth", -62, -43.4, 0, ["coffee"], catcher=True, obstacle="c1")
 P.rest("coffee", -43.4, -36, 2.6, ["floor"])
 P.rest("floor", -36, -4, 0, ["step1", "coffee"], catcher=True, obstacle="c2")
 P.rest("step1", -4, 0, 4, ["step2"], obstacle="c3")
-P.rest("step2", 0, 4, 8, ["counter"], obstacle="c4")
-P.rest("pit", 4, 16, 1.5, ["step2"], catcher=True)
+P.rest("step2", 0, 6, 8, ["counter"], obstacle="c4")
+P.rest("pit", 6, 16, 1.5, ["step2"], catcher=True)
 P.rest("counter", 16, 56, 6, ["zone1.S1"], catcher=True)
 P.d["shortcuts"] = [
     {"from": "floor", "to": "step2", "how": "hook the top step from the floor (cake 3 is then eaten on the way back)"},
@@ -98,7 +98,7 @@ P.d["shortcuts"] = [
     {"from": "pit", "to": "counter", "how": "pogo off the metal rack onto the trim (4.5 up): intended alternative to the cake 4 fling"},
 ]
 P.d["falls"] = [
-    {"obstacle": "c4", "from": {"x": 8, "y": 11, "ax": 0, "ay": -3}, "lands": "pit", "max": 8},
+    {"obstacle": "c4", "from": {"x": 10, "y": 11, "ax": 0, "ay": -3}, "lands": "pit", "max": 8},
     {"obstacle": "1-9", "from": {"x": 63, "y": 18, "ax": 0, "ay": -3}, "lands": "counter", "max": 12},
 ]
 P.d["notes"] = [
@@ -111,114 +111,123 @@ P.d["notes"] = [
 ]
 
 # ---------------------------------------------------------------- zone 1 (gdd 7)
+# Re-laid in B0 (decision 16) from the measured hop table (gdd 7, "Hop table"): ordinary hops rise 4-5.5 across a
+# gap of 0-6, so the same objects come as more, smaller ledges. Order, looks, signature falls and story spots kept.
 A = Z("zone1", "Kitchen Heights")
 A.box("wallL1", 8, 10, 20, 173, "metal", look="paint")
 A.box("wallR1", 70, 72, 15, 173, "metal", look="paint")
-# 1-1 spice shelves: glossy oilcloth slabs, wood end caps, glass jars
-def shelf(z, n, x0, x1, top, jar=None, tag=None):
-    z.box(n + "capL", x0, x0 + 1.5, top - 1.5, top, "wood", True, tag, "shelfcap")
-    z.box(n + "slab", x0 + 1.5, x1 - 1.5, top - 1.5, top, "glass", False, tag, "oilcloth")
-    z.box(n + "capR", x1 - 1.5, x1, top - 1.5, top, "wood", True, tag, "shelfcap")
+# 1-1 spice shelves: glossy oilcloth slabs, wood end caps, glass jars; alternating sides, 4 up, gap 2
+def shelf(z, n, x0, x1, top, jar=None, tag=None, wl=1.5, wr=1.5):
+    z.box(n + "capL", x0, x0 + wl, top - 1.5, top, "wood", True, tag, "shelfcap")
+    z.box(n + "slab", x0 + wl, x1 - wr, top - 1.5, top, "glass", False, tag, "oilcloth")
+    z.box(n + "capR", x1 - wr, x1, top - 1.5, top, "wood", True, tag, "shelfcap")
     if jar: z.box(n + "jar", jar[0], jar[1], top, top + 2, "glass", False, tag, "spicejar")
-shelf(A, "S1", 30, 40, 14.5, (34, 36), "1-1")
-shelf(A, "S2", 16, 26, 22.5, (20, 22), "1-1")
-shelf(A, "S3", 30, 40, 30.5, None, "1-1")
-# 1-2 mug tree
-A.box("mugPost", 35, 36.5, 30.5, 38.5, "wood", True, "1-2", "mugtree")
-A.box("mugA", 33.5, 35, 35, 36.5, "glass", False, "1-2", "mug")
-A.box("mugB", 36.5, 38, 33, 34.5, "glass", False, "1-2", "mug")
-# 1-3 cupboard C1 (glossy, wood only at the trim, knob, top)
-A.box("C1body", 10, 30, 45.5, 54.5, "metal", False, "1-3", "cupboard")
-A.box("C1bottom", 10, 28.5, 44, 45.5, "metal", False, "1-3", "cupboard")
-A.box("C1trim", 28.5, 30, 44, 45.5, "wood", True, "1-3", "trim")
-A.box("C1knob", 30, 31.5, 49.25, 50.75, "wood", True, "1-3", "knob")
-A.box("C1top", 10, 30, 54.5, 56, "wood", True, "1-3", "cupboardtop")
-# 1-4 utensil rails under the cooker hood: metal rails, wooden utensil ends
-A.box("U1rail", 10, 15, 63.5, 65, "metal", False, "1-4", "rail")
-A.box("U1spoon", 15, 16.5, 63.5, 65, "wood", True, "1-4", "spoon")
-A.box("U2spatula", 22.5, 24, 69.5, 71, "wood", True, "1-4", "spatula")
-A.box("U2rail", 24, 30, 69.5, 71, "metal", False, "1-4", "rail")
-A.box("U3rail", 10, 15, 78, 79.5, "metal", False, "1-4", "rail")
-A.box("U3ladle", 15, 16.5, 78, 79.5, "wood", True, "1-4", "ladle")
-A.box("U4tongs", 22.5, 24, 85, 86.5, "wood", True, "1-4", "tongs")
-A.box("U4rail", 24, 30, 85, 86.5, "metal", False, "1-4", "rail")
-A.box("U5pin", 10, 22.5, 92, 93.5, "wood", True, "1-4", "rollingpin")
-A.box("hoodShelf", 24, 32, 94.5, 96, "wood", True, "1-4", "hoodshelf")
-A.box("plateRack", 31, 44, 70.5, 72, "metal", False, "1-5", "platerack")
-# 1-5 pan rail and clock shelf
-A.box("panRail", 30, 37.5, 104, 105.5, "wood", True, "1-5", "rail")
-A.box("panA", 32.5, 34, 102.5, 104, "metal", False, "1-5", "pan")
-A.box("panB", 35.5, 37, 102.5, 104, "metal", False, "1-5", "pan")
-A.box("clockShelf", 40, 48, 98.5, 100, "wood", True, "1-5", "clockshelf")
-# 1-6 calendar board (cork face, glass frames)
-A.box("cork", 44, 48, 100, 130, "wood", True, "1-6", "cork")
-A.box("frame1", 42.5, 44, 110, 113, "glass", False, "1-6", "frame")
-A.box("frame2", 42.5, 44, 119, 122, "glass", False, "1-6", "frame")
-A.box("highShelf", 29.5, 38.5, 128.5, 130, "wood", True, "1-7", "shelf")
-# 1-7 drawer (gap 14 from the high shelf, floor 3 and lip 4 above it)
-A.box("drawerFloor", 10, 15.5, 131, 132.5, "wood", True, "1-7", "drawer")
-A.box("drawerLip", 14, 15.5, 132.5, 134, "wood", True, "1-7", "drawerlip")
-# 1-8 cookbooks
-A.box("B1", 15.5, 20.5, 140.5, 142, "fabric", True, "1-8", "book")
-A.box("B2jacket", 24, 25.5, 148.5, 150, "glass", False, "1-8", "dustjacket")
-A.box("B2", 25.5, 31, 148.5, 150, "fabric", True, "1-8", "book")
-A.box("B3", 17, 22.5, 158.5, 160, "fabric", True, "1-8", "book")
-A.box("B3jacket", 22.5, 24, 158.5, 160, "glass", False, "1-8", "dustjacket")
+# alternating sides, 4.5 up, 1.5 apart (gaps of 2-5 wedge the chair: gdd F6 and the hop table)
+SPICE = [("S1", 30, 40, 12.5, (36, 38)), ("S2", 18.5, 28.5, 17, (20.5, 22.5)), ("S3", 30, 40, 21.5, (36, 38)), ("S4", 18.5, 28.5, 26, None), ("S5", 30, 40, 30.5, None)]
+for n, x0, x1, top, jr in SPICE:
+    shelf(A, n, x0, x1, top, jr, "1-1" if n != "S5" else "1-2")
+# 1-2 mug tree on S5: a stout wooden trunk with a crown you can stand on, a glazed mug hanging off it
+A.box("mugPost", 36.5, 39.5, 30.5, 33.5, "wood", True, "1-2", "mugtree")
+A.box("mugTop", 36, 40.5, 33.5, 35, "wood", True, "1-2", "mugtree")
+A.box("mugB", 39.5, 40.5, 31, 32.5, "glass", False, "1-2", "mug")
+# 1-3 cupboard C1 (glossy, wood trim and top) with a corner rack of little wood shelves on its right side
+C1 = 53
+A.box("C1body", 10, 28.5, C1 - 10, C1 - 1.5, "metal", False, "1-3", "cupboard")
+A.box("C1bottom", 10, 27, C1 - 11.5, C1 - 10, "metal", False, "1-3", "cupboard")
+A.box("C1trim", 27, 28.5, C1 - 11.5, C1 - 10, "wood", True, "1-3", "trim")
+A.box("C1top", 10, 28.5, C1 - 1.5, C1, "wood", True, "1-3", "cupboardtop")
+CR = [("CR1", 30, 34.5, 39.5), ("CR2", 36, 40.5, 44), ("CR3", 30, 34.5, 48.5)]
+for n, x0, x1, top in CR:
+    A.box(n, x0, x1, top - 1.5, top, "wood", True, "1-3", "cornershelf")
+# 1-4 utensil rails: metal rails from the walls with wide wooden utensil heads, alternating 4.5 up, 1.5 apart; rolling pin; hood shelf
+RAILS = [("U1", "L", C1 + 4.5, "spoon"), ("U2", "R", C1 + 9, "spatula"), ("U3", "L", C1 + 13.5, "ladle"), ("U4", "R", C1 + 18, "tongs"), ("U5", "L", C1 + 22.5, "ladle"), ("U6", "R", C1 + 27, "spatula")]
+for n, side, top, look in RAILS:
+    if side == "L":
+        A.box(n + "rail", 10, 15, top - 1.5, top, "metal", False, "1-4", "rail")
+        A.box(n + look, 15, 18, top - 1.5, top, "wood", True, "1-4", look)
+    else:
+        A.box(n + look, 19.5, 22.5, top - 1.5, top, "wood", True, "1-4", look)
+        A.box(n + "rail", 22.5, 30, top - 1.5, top, "metal", False, "1-4", "rail")
+PIN, HOOD, CLOCK = C1 + 31.5, C1 + 36, C1 + 39
+A.box("U7pin", 10, 18, PIN - 1.5, PIN, "wood", True, "1-4", "rollingpin")
+A.box("hoodShelf", 19.5, 36.5, HOOD - 1.5, HOOD, "wood", True, "1-4", "hoodshelf")
+A.box("plateRack", 31, 44, 66.5, 68, "metal", False, "1-5", "platerack")
+# 1-5 pan rail (an optional hang over the hood shelf) and clock shelf
+A.box("panRail", 26, 33, HOOD + 10, HOOD + 11.5, "wood", True, "1-5", "rail")
+A.box("panA", 28, 29.5, HOOD + 8.5, HOOD + 10, "metal", False, "1-5", "pan")
+A.box("panB", 31, 32.5, HOOD + 8.5, HOOD + 10, "metal", False, "1-5", "pan")
+A.box("clockShelf", 38, 48, CLOCK - 1.5, CLOCK, "wood", True, "1-5", "clockshelf")
+# 1-6 calendar board: the cork block, wooden clips on its face and recipe-card ledges to its left (zig-zag, 4.5 up)
+A.box("cork", 44, 48, CLOCK, 130, "wood", True, "1-6", "cork")
+CAL = [("Cal%d" % (i + 1), (34, 38.5) if i % 2 == 0 else (40, 44), CLOCK + 4.5 * (i + 1)) for i in range(7)]
+CAL = [(n, x[0], x[1], t) for n, x, t in CAL]
+for n, x0, x1, top in CAL:
+    A.box(n, x0, x1, top - 1.5, top, "wood", True, "1-6", "calendarclip" if x0 >= 40 else "recipeledge")
+A.box("frame1", 48, 49.5, CLOCK + 13, CLOCK + 16, "glass", False, "1-6", "frame")
+A.box("frame2", 48, 49.5, CLOCK + 22, CLOCK + 25, "glass", False, "1-6", "frame")
+HIGH = CAL[-1][3] + 4.5
+A.box("highShelf", 24, 32.5, HIGH - 1.5, HIGH, "wood", True, "1-7", "shelf")
+# 1-7 drawer (fling left from the high shelf; the shaft wall stops an overshoot)
+A.box("drawerFloor", 10, 18, HIGH, HIGH + 1.5, "wood", True, "1-7", "drawer")
+# 1-8 cookbooks stacked up from the drawer, alternating 4.5 up, 1.5 apart; glossy jackets by the wall
+D = HIGH + 1.5
+BOOKS = [("B%d" % (i + 1), 10, 14, D + 4.5 * (i + 1)) if i % 2 == 0 else ("B%d" % (i + 1), 15.5, 21, D + 4.5 * (i + 1)) for i in range(6)]
+BOOKS.append(("B7", 22.5, 28, D + 31.5))
+for n, x0, x1, top in BOOKS:
+    if x0 == 10 and n != "B1":
+        A.box(n + "jacket", 10, 11.5, top - 1.5, top, "glass", False, "1-8", "dustjacket")
+        A.box(n, 11.5, x1, top - 1.5, top, "fabric", True, "1-8", "book")
+    else:
+        A.box(n, x0, x1, top - 1.5, top, "fabric", True, "1-8", "book")
 # 1-9 over-fridge knobs under the pantry floor slab (metal underside; the pantry floor is zone 2's top layer)
 for i, kx in enumerate([30, 39, 48, 57]):
     A.box(f"K{i+1}", kx, kx + 1.5, 167, 170, "wood", True, "1-9", "pegknob")
 A.box("slabUnder", 20, 60.5, 170, 171.5, "metal", False, "1-9", "ceiling")
 A.box("hatchLip", 60.5, 62, 170, 173, "wood", True, "1-9", "hatchlip")
-# rests (top surfaces); catchers = designed landings
-A.rest("S1", 30, 40, 14.5, ["S2"], obstacle="1-1")
-A.rest("S2", 16, 26, 22.5, ["S3"], obstacle="1-1")
-A.rest("S3", 30, 33.5, 30.5, ["C1top"], obstacle="1-2")
-A.rest("C1top", 10, 30, 56, ["U1"], catcher=True, obstacle="1-4")
-A.rest("U1", 10, 16.5, 65, ["U2"], obstacle="1-4")
-A.rest("U2", 22.5, 30, 71, ["U3"], obstacle="1-4")
-A.rest("plateRack", 31, 44, 72, [], catcher=True)
-A.rest("U3", 10, 16.5, 79.5, ["U4"], obstacle="1-4")
-A.rest("U4", 22.5, 30, 86.5, ["U5", "hoodShelf"], obstacle="1-4")
-A.rest("U5", 10, 22.5, 93.5, ["hoodShelf"], catcher=True, obstacle="1-4")
-A.rest("hoodShelf", 24, 32, 96, ["clockShelf"], catcher=True, obstacle="1-5")
-A.rest("clockShelf", 40, 44, 100, ["corkTop"], catcher=True, obstacle="1-6")
-A.rest("corkTop", 44, 48, 130, ["highShelf"], obstacle="1-6")
-A.rest("highShelf", 29.5, 38.5, 130, ["drawer"], catcher=True, obstacle="1-7")
-A.rest("drawer", 10, 14, 132.5, ["B1"], catcher=True, obstacle="1-8")
-A.rest("B1", 15.5, 20.5, 142, ["B2"], obstacle="1-8")
-A.rest("B2", 24, 31, 150, ["B3"], obstacle="1-8")
-A.rest("B3", 17, 24, 160, ["zone2.pantryFloor"], obstacle="1-9")
+# rests (top surfaces); catchers = designed landings. The route is each rest's next[1].
+chain = [(n, x0, x1, top) for n, x0, x1, top, _ in SPICE] + [("mugTop", 36, 40.5, 35)] + CR + [("C1top", 10, 28.5, C1)]
+chain += [(n, 10, 18, t) if sd == "L" else (n, 19.5, 30, t) for n, sd, t, _ in RAILS] + [("U7", 10, 18, PIN), ("hoodShelf", 19.5, 36.5, HOOD), ("clockShelf", 38, 44, CLOCK)]
+chain += CAL + [("highShelf", 24, 32.5, HIGH), ("drawer", 10, 18, D)] + BOOKS
+OBST = {"S1": "1-1", "S2": "1-1", "S3": "1-1", "S4": "1-1", "S5": "1-2", "mugTop": "1-2", "CR1": "1-3", "CR2": "1-3", "CR3": "1-3", "C1top": "1-4",
+        "hoodShelf": "1-5", "clockShelf": "1-6", "highShelf": "1-7", "drawer": "1-8", "B7": "1-9"}
+CATCH = {"C1top", "U7", "hoodShelf", "clockShelf", "highShelf", "drawer", "S5"}
+for i, (n, x0, x1, top) in enumerate(chain):
+    nxt = [chain[i + 1][0]] if i + 1 < len(chain) else ["zone2.pantryFloor"]
+    ob = OBST.get(n) or ("1-4" if n.startswith("U") else "1-6" if n.startswith("Cal") else "1-8" if n.startswith("B") else None)
+    A.rest(n, x0, x1, top, nxt, catcher=n in CATCH, obstacle=ob)
+A.rest("corkTop", 44, 48, 130, ["highShelf"])
+A.rest("plateRack", 31, 44, 68, [], catcher=True)
 A.d["shortcuts"] = [
-    {"from": "prologue.counter", "to": "S2", "how": "pogo past S1 (16 up, 65 % of a wood pogo)"},
-    {"from": "S1", "to": "S3", "how": "pogo off the glossy top (16 up)"},
-    {"from": "C1top", "to": "U2", "how": "pogo past the spoon"},
-    {"from": "U1", "to": "U3", "how": "pogo off the metal rail to the ladle"},
-    {"from": "U2", "to": "U4", "how": "pogo off the metal rail to the tongs"},
+    {"from": "prologue.counter", "to": "S2", "how": "pogo past S1"},
+    {"from": "S1", "to": "S3", "how": "pogo off the glossy top"},
+    {"from": "S2", "to": "S4", "how": "pogo off the glossy top"},
+    {"from": "S3", "to": "S5", "how": "pogo off the glossy top"},
     {"from": "plateRack", "to": "U4", "how": "recovery: pogo from the metal rack to the tongs"},
+    {"from": "plateRack", "to": "U6", "how": "recovery: a big pogo from the metal rack"},
     {"from": "hoodShelf", "to": "clockShelf", "how": "a short fling across the pans instead of the Pan Rail"},
-    {"from": "B1", "to": "B3", "how": "pogo past the middle book"},
-    {"from": "U3", "to": "U5", "how": "pogo off the metal rail to the rolling pin"},
-]
+] + [{"from": a, "to": b, "how": "pogo off the metal rail, past a rung"} for a, b in (("U1", "U3"), ("U2", "U4"), ("U3", "U5"), ("U4", "U6"), ("U5", "U7"), ("U6", "hoodShelf"))] + [
+    {"from": a, "to": b, "how": "skip a clip"} for a, b in (("clockShelf", "Cal2"), ("Cal1", "Cal3"), ("Cal2", "Cal4"), ("Cal3", "Cal5"), ("Cal4", "corkTop"))] + [
+    {"from": a, "to": b, "how": "pogo past a book"} for a, b in (("drawer", "B2"), ("B1", "B3"), ("B2", "B4"), ("B3", "B5"))]
 A.d["falls"] = [
-    {"obstacle": "1-1", "from": {"x": 22, "y": 26, "ax": 0, "ay": -3}, "lands": "prologue.counter", "max": 24},
-    {"obstacle": "1-3", "from": {"x": 33, "y": 46, "ax": -3, "ay": 0}, "lands": "S3", "max": 50},
-    {"obstacle": "1-4", "from": {"x": 26, "y": 82, "ax": 0, "ay": 3}, "lands": "U2", "max": 40},
+    {"obstacle": "1-1", "from": {"x": 22, "y": 21, "ax": 0, "ay": -3}, "lands": "prologue.counter", "max": 24},
+    {"obstacle": "1-3", "from": {"x": 31, "y": 55, "ax": 3, "ay": 0}, "lands": "S5", "max": 30},
+    {"obstacle": "1-4", "from": {"x": 26, "y": 79, "ax": 0, "ay": 3}, "lands": "U2", "max": 40},
     {"obstacle": "1-5", "from": {"x": 34, "y": 98, "ax": 0, "ay": 4}, "lands": "plateRack", "max": 28},
-    {"obstacle": "1-6", "from": {"x": 42, "y": 124, "ax": 2, "ay": 0}, "lands": "clockShelf", "max": 58},
-    {"obstacle": "1-7", "from": {"x": 22, "y": 132, "ax": -3, "ay": 0}, "lands": "U5", "max": 42},
-    {"obstacle": "1-8", "from": {"x": 28, "y": 152, "ax": 0, "ay": 3}, "lands": "hoodShelf", "max": 60},
+    {"obstacle": "1-6", "from": {"x": 38, "y": 129, "ax": 2, "ay": 0}, "lands": "clockShelf", "max": 58},
+    {"obstacle": "1-7", "from": {"x": 22, "y": 132, "ax": -3, "ay": 0}, "lands": "U7", "max": 42},
+    {"obstacle": "1-8", "from": {"x": 30, "y": 158, "ax": 0, "ay": 3}, "lands": "B4", "max": 60},
     {"obstacle": "1-9", "from": {"x": 58, "y": 160, "ax": 0, "ay": 6}, "lands": "prologue.counter", "max": 160},
 ]
 A.d["notes"] = [
-    {"id": "N1_1", "x": 35, "y": 11, "kind": "pinned"},
-    {"id": "N1_2", "x": 39, "y": 36, "kind": "pinned"},
+    {"id": "N1_1", "x": 35, "y": 9, "kind": "pinned"},
+    {"id": "N1_2", "x": 40, "y": 37, "kind": "pinned"},
     {"id": "N1_3", "x": 52, "y": 116, "kind": "pinned"},
-    {"id": "N1_4", "x": 34, "y": 134, "kind": "pinned"},
+    {"id": "N1_4", "x": 30, "y": 135, "kind": "pinned"},
     {"id": "N1_5", "x": 64, "y": 166, "kind": "pinned"},
     {"id": "R_Calendar", "x": 52, "y": 108, "kind": "rebirth"},
 ]
 A.d["crumbs"] = [
-    {"id": "G1a", "x": 12, "y": 67},
+    {"id": "G1a", "x": 12, "y": 63.5},
     {"id": "G1b", "x": 47, "y": 102.5},
     {"id": "G1c", "x": 66, "y": 175},
 ]
@@ -338,14 +347,17 @@ P.obstacle("c2", "coffee", "floor", [[-39, 5.5], [-30, 2.9], [-6, 2.9]], eaten=[
 P.obstacle("c3", "floor", "step2", [[-6, 2.9], [-2, 6.9], [2, 10.9]], chairx=-6, eaten=[1, 2])
 P.obstacle("c4", "step2", "counter", [[2, 10.9], [10, 13], [20, 8.9]], chairx=2, eaten=[1, 2, 3])
 P.obstacle("c5", "counter", "counter", [[20, 8.9], [52, 8.9]], chairx=20, eaten=[1, 2, 3, 4])
-A.obstacle("1-1", "prologue.counter", "S3", [[33, 10.4], [32, 17.4], [24, 25.4], [32, 33.4]], chairx=33, chairy=10.4)
-A.obstacle("1-2", "S3", "C1top", [[32, 33.4], [31, 41], [31, 52], [26, 58.9]], chairx=31.5)
-A.obstacle("1-4", "C1top", "hoodShelf", [[16, 58.9], [15, 67.9], [26, 73.9], [15, 82.4], [26, 89.4], [17, 96.4], [28, 98.9]], chairx=16)
-A.obstacle("1-5", "hoodShelf", "clockShelf", [[28, 98.9], [34, 97], [42, 102.9]], chairx=28)
-A.obstacle("1-6", "clockShelf", "highShelf", [[42, 102.9], [42, 120], [46, 132.9], [36, 132.9]], chairx=42, aim=(-3, 1.5))
-A.obstacle("1-7", "highShelf", "drawer", [[31, 132.9], [22, 138], [12, 135.9]], chairx=31)
-A.obstacle("1-8", "drawer", "B3", [[12, 135.9], [21, 144.9], [28, 152.9], [20, 162.9]], chairx=12)
-A.obstacle("1-9", "B3", "zone2.pantryFloor", [[20, 162.9], [31, 163], [40, 163], [49, 163], [58, 163], [64, 172], [58, 175.9]], chairx=20)
+def chainpath(z, start, goal):
+    R = z.allrests; r = R[start]; pts = []
+    for _ in range(60):
+        pts.append([(r["x0"] + r["x1"]) / 2, r["y"] + RH])
+        if r["id"] == goal.split(".")[-1] or not r["next"]: break
+        r = R[r["next"][0]]
+    return pts
+for oid, st, gl in (("1-1", "prologue.counter", "S5"), ("1-2", "S5", "CR1"), ("1-3", "CR1", "C1top"), ("1-4", "C1top", "hoodShelf"), ("1-5", "hoodShelf", "clockShelf"),
+                    ("1-6", "clockShelf", "highShelf"), ("1-7", "highShelf", "drawer"), ("1-8", "drawer", "B7")):
+    A.obstacle(oid, st, gl, chainpath(A, st, gl), chairx=33 if oid == "1-1" else None)
+A.obstacle("1-9", "B7", "zone2.pantryFloor", [[26, 163.9], [31, 163], [40, 163], [49, 163], [58, 163], [64, 172], [58, 175.9]], chairx=26)
 B.obstacle("2-2", "pantryFloor", "T4", [[59, 175.9], [52, 179.9], [44, 183.9], [36, 187.9], [28, 191.9]], chairx=59)
 B.obstacle("2-3", "T4", "J3", [[28, 191.9], [38, 199.9], [46, 204.9], [55.5, 209.9], [66.5, 214.9]], chairx=28)
 B.obstacle("2-4", "J3", "longShelf", [[66.5, 214.9], [58, 222], [45, 219.9]], chairx=66.5)
