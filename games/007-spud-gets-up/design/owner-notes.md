@@ -43,3 +43,8 @@ What it means: `design/plan.md` covers the game and the production plan together
 > lets do it, you can take control and make all best decisions. I want this to be a fun cartoony game when you first look at it, but have a deep dark lore in it somehow. You can probably start with the cake, but then move into a "getting over it" sorta gamestyle. figure out what works and what makes sense. I want teh game to be very challenging.
 
 What it means: all gates waived. A cute cake game that turns into a punishing fork-climb, with dark lore as the reward for progress. Fork physics is the biggest risk, so it gets built first.
+
+### 2026-12-30, REJECTED and redirected (in chat)
+> I dont like the character design, or the game. Lets make it a 1v1, keep the player character, but give them a better designed fork, and each competes for the cake in the middle. If there are no extra players, then add bots to do it.
+
+What it means: Spud and the climb are out. The new game is `games/008-fork-duel`.

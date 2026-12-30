@@ -19,6 +19,11 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ---
 
 <!-- Queue starts below. Newest or most urgent at the top. -->
+### 1v1 fork duel over a cake (owner, 2026-12-30): GAME 008
+- **Idea:** "I dont like the character design, or the game. Lets make it a 1v1, keep the player character, but give them a better designed fork, and each competes for the cake in the middle. If there are no extra players, then add bots to do it."
+- **Must keep:** 1v1; the player's own Roblox character; a well-designed fork; one cake in the middle; bots when nobody else is there.
+- **Status:** in progress (game 008, slot 3), first playable being built
+
 ### Lazy reach-it comedy with tools (owner, 2026-12-29): GAME 007
 - **Idea:** "I want to build a game similar to La Madriguera" (the itch.io cake game). The owner's description: "Premise. You play as a stubborn, lazy brown bear sitting in an armchair who refuses to stand up, trying to reach a slice of chocolate cake across the room. Gameplay. Using mouse controls, you move the bear's arm and manipulate nearby objects—like an extra-long fork—to push, pull, and drag the table or cake closer without dropping it on the floor."
 - **Direction (owner, 2026-12-29):** "Let's run it through the idea generator and see what comes up, I like multiplayer and different tools I guess"
@@ -27,7 +32,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Must keep:** single player; the chair and one giant fork; cake first, then a very challenging climb; cartoony look, deep dark lore; rebirth.
 - **Hard rule:** original only. Never use the reference game's name, bear, room, art or levels.
 - **Gates:** all waived (2026-12-30).
-- **Status:** first concept (Lazy Arm Ramen) rejected; "Spud Gets Up" in pre-production; slot 3
+- **Status:** first concept (Lazy Arm Ramen) rejected; "Spud Gets Up" rejected 2026-12-30 and shelved; replaced by game 008
 
 ### Carrier pigeon life (owner, 2026-12-24): GAME 006
 - **Idea:** "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know"

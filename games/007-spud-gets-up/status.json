@@ -1,8 +1,8 @@
 {
-  "phase": "4A",
+  "phase": "shelved",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T16:08Z",
+  "updated": "2026-12-30T17:31Z",
   "slot": 3,
   "lastGoodVersion": 81,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Owner's build is now v81 = first full M1 build (commit 14d3e74, 119/119 on a real server, branch preview/007-current). Hop proofs: prologue mostly proved, zone 1 has many hops a bot can't do yet.",
-  "next": "Finish hop proofs, fix zone 1 layout or fork moves, then W1 kitchen art, advisor core review, Q1, owner's feel notes."
+  "now": "SHELVED by the owner 2026-12-30: 'I dont like the character design, or the game.' Saved on branch save/007-spud-gets-up-v81 (last good build v81, 119/119). Slot 3 moved to game 008.",
+  "next": "None unless the owner asks. Reusable: the 2D fork simulation, Verify/Loop sync, move bot, mesh fork and cakes."
 }
