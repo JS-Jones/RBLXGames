@@ -2,8 +2,8 @@
 
 Owner: gameplay-engineer. Sources: `gdd.md` (f653d0f: reach rules R1-R4, shortcuts, zone lines 0/172/308),
 `sheet.md`, `plan.md`, `advice.md` (both blocks binding), `style.md` (models, budgets), the binding rules in
-`owner-notes.md`. M0 (the fork sim, Verify, the feel-test client) is built: Saved v66, 68/68. This plan is for the
-advisor's review; nothing of M1 is built yet.
+`owner-notes.md`, and `decisions.md` 7-15 (the advisor's M1 review, binding). M0 (the fork sim, Verify, the feel-test
+client) is built: Saved v66, 68/68.
 
 ## 0. Measured: how far a fling carries (`tests/14_fling.luau`, offline search 2026-12-30, Tuning.Id 2)
 A fling = dig into the launch ledge, drive the chair off it, let go of HOLD; **cleared** = the chair comes to rest on
@@ -74,15 +74,15 @@ the leave-mid-fall catcher rule, the offline bot loop, the zone streamer.
 | `src/server/Game/init.luau` | gameplay-engineer | `Game.Start`, the per-player Session, test hooks | 1 |
 | `src/server/Game/KitConfig.luau` | gameplay-engineer | Kit.Start config, remotes, save defaults | 1 |
 | `src/server/Game/Profile.luau` | gameplay-engineer | load / clamp / ready gate / save of section 4 | 1 |
-| `src/server/Game/Verify.luau` | gameplay-engineer | M0 verifier + course "house", start cp, `onBlock` hook | 1 |
+| `src/server/Game/Verify.luau` | gameplay-engineer | the authority: replay, corrections with epochs, casual, fixture, landing | 1 |
 | `src/server/Game/Flow.luau` | gameplay-engineer | phases and their transitions (section 3) | 1 |
 | `src/server/Game/Observe.luau` | gameplay-engineer | per-block: height, cakes, start line, zones, rest, falls, summit, claims | 1 |
 | `src/server/Game/Rebirth.luau` | gameplay-engineer | Prestige reset, generation content, test summit | 1 |
 | `src/server/Game/Beacon.luau` | gameplay-engineer | 006 copy | 1 |
 | `src/server/Game/Lore.luau` | gameplay-engineer | notes found, fall notes, crumbs (claims through Observe) | 2 |
-| `src/server/Routes/*.json` | gameplay-engineer | recorded bot logs per zone and obstacle (generated) | 1 |
-| `src/shared/Config.luau` | gameplay-engineer | non-physics numbers (gdd 15): save every 5 s, fall note 40/60 s, WIGGLE 1.5/90 s ... | 1 |
-| `src/shared/Fork/Sim, Collide, Bot, Tuning` | gameplay-engineer | M0 + `Sim.place`, dynamic-only poly state | 1 |
+| `src/server/Routes/*.json` | game-designer (decision 15) | recorded bot logs per zone and obstacle (`offline.py --search`) | 1 |
+| `src/shared/Config.luau` | gameplay-engineer | non-physics numbers (gdd 15): save every 5 s, fall note 40/60 s, WIGGLE 1.5/90 s, casual 3 per 1,200 blocks ... | 1 |
+| `src/shared/Fork/Sim, Collide, Bot, Tuning` | gameplay-engineer | M0 + Id 3: fixed dynamic records, frame-local digs, `pinned`/`frozen` rules, `Sim.place`, `fixtureDigest` | 1 |
 | `src/shared/Fork/Course.luau` | gameplay-engineer | schema, `merge`, `zoneLines`, `hash`, validator R1-R3, F3-F7 | 1 |
 | `src/shared/Fork/Checks.luau` | gameplay-engineer | the bot checks as pure functions (section 7) | 1 |
 | `src/shared/Course/house.json` | gameplay-engineer | zone list + lines, start line, summit (the ONE source) | 1 |
@@ -92,9 +92,9 @@ the leave-mid-fall catcher rule, the offline bot loop, the zone streamer.
 | `src/shared/Content.luau` | game-designer | all words: notes, hints, turn, summit, toasts | 1 |
 | `src/shared/Theme.luau` | art-director | looks; **drops `Theme.ZoneLines`** (reads `Course.zoneLines()`) | 1 |
 | `src/shared/AudioIds.luau` | audio-composer | ids, 0 = silent (Sfx) | 3 |
-| `src/shared/Models/*` (+ `Course.luau`, `Kitchen.luau`, `Pantry.luau`, `Note.luau`, `Mum.luau`) | world-builder | builders, mesh skins from the polygons | 1 |
+| `src/shared/Models/*` (+ `Course.luau` (decision 15: takes over CourseView's code), `Kitchen.luau`, `Pantry.luau`, `Note.luau`, `Mum.luau`) | world-builder | builders, mesh skins from the polygons | 1 |
 | `assets/course/build.py` | world-builder | zone skin GLBs from the same JSON | 1 |
-| `src/client/*` (App, Loop, Input, Cam, Hud, Fx, Avatar, CourseView, ...) | ui-engineer | the client | 1 |
+| `src/client/*` (App, Loop, Input, Cam, Hud, Fx, Avatar, ...) | ui-engineer | the client (Loop's sync rules: section 5) | 1 |
 | `src/client/Flow.luau, Turn.luau, Summit.luau, Zones.luau, Notes.luau` | ui-engineer | new client modules (section 3, 6) | 1 |
 | `tools/offline.py`, `tools/build_luau.sh`, `tools/plot.py` | gameplay-engineer | the offline loop (section 7) | 1 |
 | `tests/01-14, 20-29` | gameplay-engineer | sim, course, bots, flow, save | 1 |
@@ -103,82 +103,128 @@ the leave-mid-fall catcher rule, the offline bot loop, the zone streamer.
 | `lib/Kit/Server/Boards.luau`, `scripts/kitdemo/tests/180_boards_min.luau` | gameplay-engineer (kit, via REQUEST) | min mode | 2 |
 
 ## 3. Game state (solo server: one Session)
-**Server Session** (`Game.sessions[h]`): `{ h, run (Verify.Run), phase, gen, free, turnSeen, cakesEaten,
-startedRun, runSteps, lastRest = { x, y, c, s, step }, lastRestHeight, airSteps, bestHeight, verifiedBest,
-summitThisGen, idleMoved, dirty }`.
-**Phases** (player attribute `Phase`; the server decides, the client follows):
-| Phase | Enter when | Sim | Leave when |
-|---|---|---|---|
-| `Loading` | join | none | Profile ready |
-| `Prologue` | not `free` (gen 0: 5 cakes; gen 1+: the grey cake only) | course house, `pinned` until a cake is eaten | the last cake eaten (Observe sees cake state 1) |
-| `Turn` | the last cake eaten, or rejoin with `free` and not `turnSeen` | paused: no segments accepted | `TurnDone` (first view: at least 10 s after the start, by Clock; later 0.5 s) |
-| `Climb` | after the turn; rejoin with `turnSeen` | free | summit box reached |
-| `Summit` | Observe: verified-or-plausible chair in the summit box, touching | paused | `KitAction Prestige` (PLANT ME). STAY A WHILE is client-only (phase stays) |
-| `Planting` | Prestige reset ran | none | 3 s by Clock, then `Prologue` of gen + 1 |
-- First cake eaten in a generation: `free = true` (saved at once), `Sim.setMode(free)` on both sides at the **same
-  block**: the server applies it in Observe and sends `GameEvent RootsOut { block }`; the client sim switches at that
-  block (Loop keeps a mode-change list by block, so replay stays bit-identical).
-- **Start line:** first block in `Climb` with the chair base (cy - RestHeight) above `house.startLine.y` (6.5) and
-  x in `startLine.x0..x1`: `startedRun = true`, `runSteps` counts from there (stepN deltas, summed across sessions).
+**Server Session** (`Game.sessions[h]`): `{ h, run (Verify.Run), phase, gen, cakesEaten, lastRest = { restId, dx, x,
+y, c, s }, trusted, trustY, climb = { startN, clean }?, bestHeight, verifiedBest, verifiedRebirths, idleMoved, dirty }`.
+**The simulation decides; phases follow it (decision 9).** These flags live in `Fork/Sim` and its checkpoint (Tuning.Id 3):
+- `pinned`: set by `Sim.new(c, { mode = "pinned" })` at a generation start. **Cleared inside `Sim.step` on the step the
+  first cake is eaten** (event `RootsOut`), so the client and the server switch on the same step with no message.
+- `frozen` (0, 1 turn, 2 summit), `frozenAt`, `turnSeen`, `rules`: rules bit 1 (the prologue sim) freezes the sim on the
+  step that eats the last live cake; rules bit 2 freezes it on the step the touching chair's centre enters the summit
+  box (house.json, stored in the sim's `summit` fields). While frozen nothing moves; only `stepN` and the input latch run.
+  The freeze ends inside the sim: the turn on a HOLD press (rising edge) after `TurnMinFirst` 10 s (`turnSeen` 0) or
+  `TurnMinSeen` 0.5 s, or by itself at `TurnLength` 11 s, then `turnSeen = 1`; the summit on a HOLD press after
+  `SummitMin` 12 s (STAY A WHILE). The client's SKIP and STAY buttons hold for one block. Events `Freeze`/`Thaw {why}`.
+- `worldN`: steps simulated while not frozen. Moving surfaces (`Sim.polyFrame(sim, poly)`) and wind (`Sim.wind(sim)`)
+  are pure functions of `worldN` and course data. M1 returns the rest frame and no wind; M2 adds the behaviour without
+  touching the checkpoint layout (section 5). The Fastest Climb timer counts `worldN`.
+**Phases** (player attribute `Phase`, set by Observe from the server sim after each block; GameEvent `Phase` for the UI):
+| Phase | Enter when | Leave when |
+|---|---|---|
+| `Loading` | join | Profile ready and the fixture digest answered (`GameSync`), or 10 s (then casual) |
+| `Prologue` | the sim has live cakes left this generation (gen 0: 5, gen 1+: the grey cake) | sim `frozen == 1` |
+| `Turn` | sim `frozen == 1` | sim thaws |
+| `Climb` | the thaw; a rejoin with every cake eaten | sim `frozen == 2` |
+| `Summit` | sim `frozen == 2` | `KitAction Prestige` (PLANT ME). STAY thaws the sim, the phase stays (garden roam) |
+| `Planting` | the Prestige reset ran | 3 s by Clock, then a new pinned sim, `Prologue` of gen + 1 |
+- **Start line:** first step in `Climb` with the chair base (cy - RestHeight) above `house.startLine.y` (6.5) and x in
+  `startLine.x0..x1`: `climb = { startN = worldN, clean = true }`. **Fastest Climb (decision 12): one session.** The
+  time is `worldN(summit) - startN`, counted only if `clean` is still true: it turns false on casual, `ResetClimb`,
+  `Wiggle`, and a rejoin starts with `climb = nil` (no time for that climb; a reset or a rebirth starts a new one).
+  Nothing about the timer is saved. Best Height and rebirths are unaffected.
 - **Summit (M1 test summit):** `house.summit` = a soil bed at the laundry floor (x 44..58, top 308) with a closed bud
   (Mum's M1 stand-in). M2 moves it to 900 by editing house.json only.
-**Client** (`Client/Flow`, ui-engineer) mirrors `Phase`: Prologue = the M0 loop + cake HUD + hints; Turn = the 11 s
-sequence (`Client/Turn`, local only, its end fires `TurnDone`); Climb = loop + height HUD + zone banners; Summit =
-the 12 s scene + PLANT ME / STAY (`Client/Summit`); Planting = the seed camera; then a `Restart` cp.
+**Client** (`Client/Flow`, ui-engineer) mirrors `Phase` and its own sim's flags: Prologue = the loop + cake HUD +
+hints; Turn = the 11 s sequence over the frozen sim; Climb = loop + height HUD + zone banners; Summit = the 12 s scene
++ PLANT ME / STAY; Planting = the seed camera; then the `Restart` checkpoint.
+**Casual mode (decision 8).** A session goes casual when the loading fixture digest differs from the server's (or never
+arrives), or when 3 **mismatch** corrections fall within 1,200 blocks (20 s of sim). Resyncs for missing segments never
+count. GameEvent `Casual` once; toast "Casual climb: no boards this time" (Content). Nobody is stuck or punished:
+- The server stops correcting the physics. Each segment's claim is **adopted if plausible** against the last adopted
+  state: Tuning.Id and untuned, `stepN` = last + 4 n, chair moved at most ChairSpeedCap * dt + 1, no chair circle
+  inside terrain, inside the shaft, a pinned chair hasn't moved, a cake newly eaten only within MouthRadius + 2 of the
+  claimed mouth, `frozen` only as the rules allow. A failed claim isn't adopted and the client gets one correction to
+  the last adopted state (the glitch rule of gdd 12).
+- Progress saves: rest poses, cakes, roots out, turn seen, notes and crumbs (M2), the summit and rebirth (`gen`).
+- **Never a board:** `verifiedBest`, `verifiedRebirths` and `bestSteps` don't move; `climb.clean = false`.
+- **Trust carries across sessions.** A pose saved in casual is `trusted = false` with `trustY` = the base height of the
+  last trusted rest. A later verified session from an untrusted pose adds nothing to `verifiedBest` until its server
+  sim rests at or below `trustY + 1` (back where trust ended); from then it is trusted again. A summit reached from an
+  untrusted pose bumps `gen` (content) but not `verifiedRebirths`. `ResetClimb` and rebirth start at the hearth: trusted.
+- It ends with the session; the next session runs the fixture again and starts verified.
+- **Why it can't cheat a board:** every board number comes from the server's own simulation of the player's inputs, in
+  a session that stayed verified, from a trusted pose. Casual raises only the player's own HUD best and `gen`.
+  Forcing casual on purpose (a wrong digest) gains nothing; a tampered claim in verified play is just corrected.
 **What is saved and when** (Profile, kit blob `data.game`; durable on 60 s autosave, leave, BindToClose):
 | Key | Written | Rule |
 |---|---|---|
-| `pose = { x, y, c, s }` | into the cache at most every 5 s when `lastRest` changed, and on leave | only a **verified-or-adopted rest pose** (advice 7: touching, under 0.5 studs/s for 0.5 s, not dug). A full checkpoint is never saved (Tuning.Id changes would orphan it) |
-| `free`, `turnSeen`, `cakesEaten` | at once (cache) and `Store.saveNow` for `free` | |
-| `runSteps`, `startedRun` | with the pose | |
-| `bestHeight` (any run), `verifiedBest`, `bestSteps` | on change | boards read `verifiedBest` and `bestSteps` only |
+| `pose = { restId, dx, x, y, c, s, trusted, trustY }` | into the cache at most every 5 s and on entering a zone, when `lastRest` changed; on leave | **decision 11:** `restId` + `dx` (chair x - the rest's x0) are the truth. Load: `Sim.place` on that rest's current top (x clamped to x0+2.5..x1-2.5, top + RestHeight, upright). Unknown id (map edit): `Course.restBelow(x, y)`, else the hearth. A rest = Verify's rule on the server sim (touching, under 0.5 studs/s for 0.5 s, not dug) mapped by `Course.restAt`, else `restBelow`. A checkpoint is never saved |
+| `free`, `turnSeen`, `cakesEaten` | at once (cache), `Store.saveNow` for `free` | from the server sim's flags and events |
+| `bestHeight` (any run), `verifiedBest`, `verifiedRebirths`, `bestSteps` | on change | boards read the verified three only |
 | `summitThisGen`, `gardenPlants`, `notesFound`, `fallNoteIx`, `crumbsThisGen`, `settings`, `hintsSeen` | on change | M2 except settings, hints |
-**Leaving (`Profile.onLeave`, also the idle kick and shutdown):**
-1. Dug in, or on the ground and not more than 6 studs below `lastRest`: save `lastRest` (already in the cache).
-2. **Airborne** (`airSteps` >= 72 = 0.3 s, or cvy < -8), or more than 6 below `lastRest` (slid): save the **highest
-   catcher directly below the chair**: `Course.catcherBelow(data, x, y)` = the highest `rests[]` entry with
-   `catcher = true`, x inside `x0+2.5 .. x1-2.5` (clamped) and top below the chair's base; pose = (clamped x, top +
-   RestHeight, upright). Quitting never undoes a fall and never lifts you (`catcherBelow` only looks down; a test
-   samples 500 fall states per zone and asserts every one has a catcher below inside the shaft).
-3. Mid-Turn: `turnSeen` stays false; mid-Summit: `summitThisGen` true, the summit replays; mid-Prologue: pose + cakes.
-**Rejoin:** Profile ready -> `Verify.new("house", { mode, place = pose, gen, cakesEaten })` builds the server sim
-with `Sim.place(sim, x, y, c, s)` (chair at rest, fork at its rest offset, every velocity, dig and rot timer zero).
-The client's `GameSync` answer carries that sim's **checkpoint and block**, so the client restores the exact same
-state (bit-identical start). Then a 1 s settle (input ignored by the client, aim held) and the toast "Back where you
-left off: %d m". Unknown or out-of-shaft pose (data from an older course): `catcherBelow` of it, else the hearth.
+**Leaving (`Profile.onLeave`, also the idle kick and shutdown), decision 10:**
+1. Dug in, or at rest: save `lastRest`.
+2. Otherwise (airborne, sliding, swinging): `Verify.landing(run)` simulates forward from the server's newest state with
+   HOLD up and the aim held, up to 30 s (7,200 steps, about 50 ms), and the rest it comes to is saved. If it never
+   rests, `Course.catcherBelow` of where it ended. So quitting never undoes a fall and never banks a jump in mid-air.
+3. **Withheld input:** if the last segment arrived more than `Verify.LeaveLagMax` (2.5 s) before the leave, the unseen
+   time counts as a fall: save `Course.catcherBelow` of `lastRest` (an honest client sends every 1 s).
+4. Mid-Turn: `turnSeen` is still 0 in the sim, so the turn plays again; mid-Summit: the summit replays.
+**Rejoin:** Profile ready -> `Verify.new(house, { mode, place = pose, gen, cakesEaten, turnSeen, rules, summit })`
+builds the server sim with `Sim.place(sim, x, y, c, s)` (chair at rest, fork at its rest offset, every velocity, dig
+and dynamic record zero). The `GameSync` answer carries that sim's **checkpoint, block and epoch**, and the client
+restores exactly that (bit-identical start). Then a 1 s settle (input ignored by the client, aim held) and the toast
+"Back where you left off: %d m".
 
 ## 4. Remotes (`ReplicatedStorage.Remotes`, created at startup; Net validation + rate limits)
 | Name | Dir | Args | Server validation |
 |---|---|---|---|
-| `ForkSegment` | in (raw) | startBlock int, xs/ys {int}, hs {0/1}, endCp {num} | M0 rules (Verify header): types, lengths 1..120, aims within +-288, cp length, 4/s burst 6, in order; refused in Loading/Turn/Summit/Planting |
-| `ForkState` | out (raw) | verdict { ok, verified, reason, block, correction? } | |
-| `GameSync` | function | none | 1/s burst 3; waits for ready (10 s timeout, then `{ loading = true }`); returns `{ phase, gen, free, turnSeen, cakesEaten, cp, block, mode, modeChanges, bestHeight, verifiedBest, runSteps, settings, hintsSeen, notesFound }` |
-| `GameEvent` | out | `{ kind, ... }` | kinds: `Phase {phase}`, `RootsOut {block}`, `Cake {n}`, `Zone {n}`, `NewBest {m}`, `StartLine`, `Summit {steps, verified}`, `Restart {cp, block, mode}`, `Back {m}`, `Unverified`, M2: `Note {id}`, `FallNote {id, x, y}`, `Crumb {id}` |
-| `TurnDone` | in | none | phase Turn, the Clock rule of section 3, 1/s |
-| `ResetClimb` | in | `{ t = "enum", values = { "confirm" } }` | phase Climb or Summit; 1 per 5 s; new sim at the hearth floor, free, runSteps 0, `Restart` |
-| `Wiggle` | in | none | the server's own record: chair moved < 1.5 studs during the last 90 s of blocks with input changes; moves to `Course.restBelow` (never higher), `Restart`, Beacon QA line |
+| `ForkSegment` | in (raw) | startBlock int, xs/ys {int}, hs {0/1}, claim {num} = `Sim.checkpoint` followed by the epoch | types; lengths 1..120; aims within +-288; claim length checkpointSize + 1, finite; epoch int; 4/s burst 6; **elapsed-time budget**: blocks accepted <= 60 x seconds since the run began + 300 (a 5 s resend after a correction), over budget dropped (it becomes a resync); refused in Loading and Planting |
+| `ForkState` | out (raw) | `{ ok, reason, block, epoch, verified, casual, correction? }` | reason: match, mismatch, resync, stale, duplicate, held, casual, implausible, budget, bad |
+| `GameSync` | function | `digest` (int 0..2^32-1: the fixture) | 1/s burst 3; waits for ready (10 s, then `{ loading = true }`); returns `{ phase, gen, cakesEaten, turnSeen, cp, block, epoch, casual, rules, summit, bestHeight, verifiedBest, settings, hintsSeen, notesFound }` |
+| `GameEvent` | out | `{ kind, ... }` | `Phase {phase}`, `Zone {n}`, `NewBest {m}`, `StartLine`, `Summit {steps?, counted}`, `Restart {cp, block, epoch}`, `Back {m}`, `Casual`; M2: `Note {id}`, `FallNote {id, x, y}`, `Crumb {id}` |
+| `ResetClimb` | in | `{ t = "enum", values = { "confirm" } }` | phase Climb or Summit; 1 per 5 s; `Sim.place` at the hearth floor (free, trusted), `climb.clean = false`, `Restart` |
+| `Wiggle` | in | none | the server's record: chair moved < 1.5 studs in the last 90 s of blocks with input changes; `Sim.place` on `Course.restBelow` (never higher), `climb.clean = false`, `Restart`, Beacon QA line |
 | `SetSetting` | in | `id` (enum of gdd 12 keys), `scalar` | per-key range from Config.Settings (step-rounded), 4/s |
 | `HintSeen` | in | `id` (enum Content.Hints keys) | 2/s, set only |
 | `ClientError` | in | str <= 300 | 006 Beacon, 1/s burst 5, `needsLoaded = false` |
 | `KitAction` | function | kit | Prestige (PLANT ME: `busy` unless Summit), M2: Shop buy/equip, Milestones claim |
-**Nothing is claimed by the client.** Cakes, roots out, start line, zone lines, height, rests, falls, summit, notes
-and crumbs are all derived on the server from its own replayed sim (section 5); no remote can say "I got it".
+**Nothing is claimed by the client.** Cakes, roots out, the turn, the start line, zone lines, height, rests, falls,
+the summit, notes and crumbs come from the server's own sim (section 5). There is no `TurnDone`: the turn is a sim rule.
+`Restart` (place, reset, wiggle, rebirth) bumps the epoch like a correction.
 
-## 5. How Verify feeds the game
-- `Verify.new(name, opts)` gains `opts.place`, `opts.cakesEaten`, `opts.onBlock: (run) -> ()`. `Verify.submit` calls
-  `onBlock` after every replayed block (4 steps) and once after an adopted mismatch (with `run.adopted = true`).
-- `Observe.block(session)` per block, all O(1) or grid lookups: height (`bestHeight`; `verifiedBest` only while
-  `run.verified`); cake states 0 -> 1 (Prologue); start line; zone index from `Course.zoneAt(y)` (banner on first
-  entry per session); rest detection (Verify's rest rule) -> `lastRest`; falls: on a new rest,
-  `drop = lastRestHeight - restHeight` (>= 40: fall note, M2); summit box; M2 claims: crumb within 6 / note within 8
-  of the **chair centre of the server sim** (marker grid in `Course`).
-- **Adopted (plausible) mismatches** jump the server sim: Observe then checks the jump's end state only (no
-  per-block history), height counts for the HUD but never for `verifiedBest`; the run's Fastest Climb is void.
-- Verified until summit: `Summit { steps, verified }`; `bestSteps = min` only if verified and untuned.
-- Refused claims send the correction (M0). Inside terrain or outside the shaft (x < 8 or x > 72 above y 6) on the
-  server sim: correction to `lastRest`.
-- **Sim change for scale (P0):** the checkpoint carries per-poly state only for dynamic polys (rot, spring, root),
-  in course order, so 1,500 polys don't make 3,000-number checkpoints (now 2 per poly). Tuning.Id 3.
+## 5. How Verify feeds the game (decision 7: the server's simulation is the authority)
+- `Verify.new(course, opts)`: opts `{ mode, place, cakesEaten, turnSeen, rules, summit, onBlock: (run) -> () }`.
+  `Verify.submit(run, startBlock, xs, ys, hs, claim, now)`, `Verify.fixture(run, digest)`, `Verify.landing(run)`,
+  `Verify.place(run, x, y, c, s)` (a Restart), `Verify.tick(run, now)` (expires held segments).
+- **Per segment, in order:** epoch older than `run.epoch`: dropped (`stale`), no penalty. Fully before `run.block`:
+  dropped (`duplicate`); partly before: trimmed. After `run.block`: held (up to 4 segments, 1 s); when the hole fills
+  they run in order; when it expires, a **resync**. In line: the server replays the inputs on its own sim, calls
+  `onBlock` after every block, and compares its checkpoint with the claim (every field within 1e-3). Match: nothing
+  sent back but the ack. Mismatch: a **correction** = `{ epoch = run.epoch + 1, block = run.block, cp = its own }`.
+  The client's state is never adopted, so the run stays verified: the board numbers are the server's own.
+- **Resync** (a missing segment): a correction with the server's state at `run.block`; no penalty, never counts toward casual.
+- **The client** (`Client/Loop`) keeps 4 s (240 blocks) of its own input. A correction with a newer epoch: restore the
+  checkpoint, replay its input from that block to now, and re-send it in the new epoch. An honest client therefore
+  moves by exactly the correction's difference at that block (0 for a resync). A correction older than its buffer
+  snaps the client to the server's state (its sim time rewinds to that block). Older epochs' verdicts are ignored.
+- **Loading fixture (advice 9):** `Sim.fixtureDigest(Course.get("test"), 600)` runs 10 s of scripted input (an
+  integer LCG: pushes, digs, a cake, a fall) and returns a 32-bit FNV-1a digest of the exact bytes of the checkpoint.
+  The server computes it once at start; the client computes it while loading and sends it in `GameSync`. Different
+  = casual at once.
+- **Casual** (section 3): no replay; plausibility on the claim; `onBlock` once per adopted claim (Observe checks end
+  states only). Refusals send a correction to the last adopted state.
+- **Observe.block(session)** per block, O(1) or grid lookups: height (`bestHeight`; `verifiedBest` only if verified
+  and trusted); the sim's events (`RootsOut`, `CakeEaten`, `Freeze`, `Thaw`) -> cakes, `free`, phases; start line;
+  `Course.zoneAt(y)` (banner on first entry per session, save on entry); rest detection -> `lastRest`; falls: on a new
+  rest `drop = lastRestHeight - restHeight` (>= 40: fall note, M2); M2 claims: crumb within 6 / note within 8 of the
+  server sim's chair centre (marker grid in `Course`).
+- Inside terrain or outside the shaft (x < 8 or x > 72 above y 6) on the server sim: `Verify.place` at `lastRest`.
+- **Checkpoint layout (Tuning.Id 3, decision 14, final):** header `[1] Id, [2] tuned, [3] nCakes, [4] nDyn`, then the
+  scalar fields (`stepN` at [5], `worldN`, `pinned`, `frozen`, `frozenAt`, `turnSeen`, `rules`, the chair, the tip,
+  the drive, the input latch, the dig: `digPoly` and the anchor and normal **in the polygon's own frame**, the load
+  window, contacts), then 8 per cake, then **4 per dynamic polygon** (class rot, spring or root, in course order):
+  `rotT, rotOff, sag, sagV`. Static polygons carry nothing, so 1,500 polygons don't make a 3,000-number checkpoint.
+  Wind and root swings have no state (functions of `worldN`); springs use `sag`/`sagV`.
 
 ## 6. Course data (one source, three readers: Sim/Verify, the client view, `assets/course/build.py`)
 `house.json` (gameplay-engineer): `{ "zones": [ { "n": 0, "file": "prologue", "y0": -10, "y1": 0, "title": "Kitchen" },
@@ -223,6 +269,9 @@ it shows parts until the world-builder re-runs the build.
 | `Checks.catchers(zone, n)` | n sampled airborne states (from route checkpoints with random releases, seeded) all have `catcherBelow` inside the shaft, and the sim lands within 60 of it (320 signature) | offline 500, server 50 |
 | `Checks.softlock(zone, n)` | F6: from n sampled rest poses the bot climbs 3 studs or reaches a route rest within 20 s | offline 200, server 20 |
 | `Checks.noisy(zone, obstacle, n)` | aim noise 0.3, timing 0.1 s; fail rate bands (signature 30-70 %, ordinary 5-30 %) | offline only; QA reports |
+**Noisy-bot gate (decision 13):** `Checks.noisy` is a gate, not a report: ordinary obstacles at least 70 % success,
+signature ones at least 30 %; a move only the scripted bot makes needs 50 % or is redesigned. The skip search also
+starts from checkpoints along every route, and the reach rule counts flings and pogo.
 **Designer-first checks (the designer asked):** the 2-1 hole (no grip within 9 of any pivot over the Cookbook top,
 pogo included; the skip search from the top book must not reach the pantry floor), the T2 pogo (T1 -> T2 and T2 ->
 T3 pogo-only clear; T2 -> jar lip is listed as an expert shortcut and must stay above 90 % of a metal pogo), and the
@@ -231,7 +280,7 @@ T3 pogo-only clear; T2 -> jar lip is listed as an expert shortcut and must stay 
 `~/.cache/luau` (cmake; 2 min). `python3 games/007-spud-gets-up/tools/offline.py <test files | --check zone1 [obstacle]
 | --search zone1 1-4 | --skips zone1>` bundles the pure Fork modules + course JSON with a test shim (the M0 scratch
 bundler, made permanent) and runs them locally at about **3 us per step** (a whole zone's static + route checks in
-seconds, a skip search in about a minute). `--search` writes the found route into `src/server/Routes/zone1.json`.
+seconds, a skip search in about a minute). `--search` writes the found route into `src/server/Routes/zone1.json` (the designer runs it and owns the file).
 `tools/plot.py zone1 [--trace log]` draws the polygons by class, rests, catchers, reach circles and a bot trace to a
 PNG (PIL) for the designer. The designer's loop: edit `zone1.json` -> `offline.py --check zone1` (seconds) -> fix ->
 `--search` the touched obstacle -> commit; the server suite then proves the same numbers on Roblox.
@@ -241,19 +290,21 @@ PNG (PIL) for the designer. The designer's loop: edit `zone1.json` -> `offline.p
 - `Game.Test.feed(h, log, opts?)`: cuts a recorded input log into `ForkSegment` calls through `Net.handle` (or straight
   into `Verify.submit` with `opts.direct`); `opts.tamper = fn(cp)` makes mismatches.
 - `Game.Test.session(h)`: the Session table; `Game.Test.events(h)`: the outbox of GameEvents.
-- `Game.Test.place(h, x, y)`: a Sim.place on the server sim (marks the run unverified, like a jump).
-- `Game.Test.clock(dt)`: steps Kit Clock (turn timers, save cadence, WIGGLE window).
+- `Game.Test.place(h, x, y)`: `Verify.place` on the server sim (a Restart; `climb.clean = false`).
+- `Game.Test.clock(dt)`: steps Kit Clock (save cadence, WIGGLE window, held-segment expiry).
 - `Game.SimulateClimb(names, log): { reached, steps, verified, events, lastRest }` pure (no players).
 - `Flow.force(h, phase)` for UI tests only (flagged unverified).
-Server tests (M1): `20_course_static`, `21_routes_z0_z1_z2`, `22_falls`, `23_catchers`, `24_flow_prologue_turn`
-(recorded cake route: pinned -> roots out at the same block on both sides -> Turn -> TurnDone timing), `25_save_leave`
-(rest pose cadence; leave dug, grounded, airborne, slid, mid-turn, mid-summit; rejoin restores the cp bit-identically),
-`26_summit_rebirth` (recorded summit route -> Summit -> Prestige -> gen 1, pinned at the hearth, one grey cake,
-resets and keeps per gdd 8), `27_remotes` (every remote: bad types, ranges, wrong phase, rate limits, no claims),
+S1 and Verify tests (built): `06_determinism` (+ layout, place, pinned and frozen rules), `08_verify` (authority,
+epochs, budget, casual, tamper, landing, fixture), `10_sync` (Loop + Verify over a faulty network; pinned-to-free and
+the freeze on both sides). Server tests (M1): `20_course_static`, `21_routes_z0_z1_z2`, `22_falls`, `23_catchers`, `24_flow_prologue_turn`
+(recorded cake route: roots out and the freeze on the same step on both sides -> Turn -> the thaw), `25_save_leave`
+(rest pose cadence; leave dug, grounded, airborne, slid, withheld input, mid-turn, mid-summit; a moved rest; rejoin bit-identical; casual trust),
+`26_summit_rebirth` (recorded summit route -> Summit -> Prestige -> gen 1, Fastest Climb only in one clean session, pinned at the hearth, one grey cake,
+resets and keeps per gdd 8), `27_remotes` (every remote: bad types, ranges, wrong phase, rate limits, the elapsed-time budget, no claims),
 `28_verify_scale` (checkpoint size, 2 s segments on the merged house under 2 ms server time).
 **Client smoke growth (`tests/13_client_smoke.luau`, ui-engineer):** after the M0 part, a fake `GameSync` answer and a
-recorded `GameEvent` script drive `App` through Prologue (recorded cake route, `RootsOut` at its block), the Turn
-(skip and full), Climb (a recorded zone-1 route segment, a `Zone` banner, `NewBest`), Summit (PLANT ME fires the
+recorded `GameEvent` script drive `App` through Prologue (recorded cake route; the sim's own `RootsOut`), the Turn
+(skip and full, by a one-block HOLD), Climb (a recorded zone-1 route segment, a `Zone` banner, `NewBest`), Summit (PLANT ME fires the
 Prestige action stub), `Restart`; zero errors or warnings; `HudLayout.check` on the 5 devices in every phase;
 `Client/Zones` swaps at the hysteresis edges and stays under the part budget.
 
@@ -267,17 +318,18 @@ crumbs + Currency + Shop + skins, Milestones, the three Boards (K1), the full su
 ## 10. M1 work packages (file-disjoint; order and dependencies)
 | # | Package | Owner | Files | Depends on | Done when |
 |---|---|---|---|---|---|
-| **B0** | **Course pipeline + bot proofs (FIRST, before any art on the new geometry)** | gameplay-engineer | `Fork/Course` (schema, merge, zoneLines, hash, catcherBelow, validator R1-R3), `Fork/Checks`, `tools/*`, `house.json`, `Routes/*`, tests 04, 20-23 | the designer's JSON | offline + server: static, routes (every obstacle + chained), falls, catchers pass for prologue, zone 1, zone 2; the skip search finds only listed shortcuts; the 3 designer-first checks reported |
-| D1 | Zone data | game-designer | `Course/prologue.json`, `zone1.json`, `zone2.json`, `Content.luau` (M1 words) | B0's schema (day 1, header only) | the JSON matches gdd 5/7; fixes from B0 failures go into the JSON and the gdd together |
-| S1 | Sim for scale | gameplay-engineer | `Fork/Sim`, `Fork/Tuning` (Id 3), tests 06, 08, 28 | none | dynamic-only poly state, `Sim.place`, mode change by block; 68 M0 tests still pass; routes regenerated |
-| S2 | Server game | gameplay-engineer | `Game/*`, `Config`, `KitConfig`, `Main.server`, `default.project.json`, tests 24-27 | S1, B0 (house) | the flow, save, leave and rejoin tests pass headless |
+| **B0** | **Course pipeline + bot proofs (FIRST, before any art on the new geometry)** | gameplay-engineer | `Fork/Course` (schema, merge, zoneLines, hash, catcherBelow, validator R1-R3), `Fork/Checks`, `tools/*`, `house.json`, tests 04, 20-23 | the designer's JSON | offline + server: static, routes (every obstacle + chained), falls, catchers pass for prologue, zone 1, zone 2; the skip search finds only listed shortcuts; the 3 designer-first checks reported |
+| D1 | Zone data + routes | game-designer | `Course/prologue.json`, `zone1.json`, `zone2.json`, `Routes/*.json`, `Content.luau` (M1 words) | B0's schema (day 1, header only) | the JSON matches gdd 5/7; fixes from B0 failures go into the JSON and the gdd together |
+| S1 | Sim layout (Id 3) | gameplay-engineer | `Fork/Sim`, `Fork/Tuning`, test 06 | none | section 5's layout, `Sim.place`, pinned/frozen rules, fixture digest; M0 tests pass. **Before any route is recorded** |
+| V1 | Authority sync | gameplay-engineer | `Game/Verify`, `client/Loop` (lent by ui-engineer), tests 08, 10 | S1 | section 5; an honest player on a faulty network is never moved |
+| S2 | Server game | gameplay-engineer | `Game/*` but Verify, `Config`, `KitConfig`, `Main.server`, `default.project.json`, tests 24-27 | V1, B0 (house) | the flow, save, leave and rejoin tests pass headless |
 | C1 | Client game | ui-engineer | `src/client/*`, `tests/13`, `tests/3x` | section 4 (stub events at once), S2 for live play | the grown smoke test passes; plays on a Saved version end to end |
 | W1 | Zone skins + scenery | world-builder | `Models/Course, Kitchen, Pantry, Note, Mum(bud)`, `Scenery/*`, `assets/course/*`, `MeshIds` | B0 green for that zone (part fallback may start on the prologue now) | Kitchen + Zone 1 quality sample passes style.md's checklist; zone 2 after |
 | A1 | Zone looks | art-director | `Theme.luau` (ZoneLines removed, lighting presets Kitchen, Turn, Pantry) | B0 (`Course.zoneLines`) | grep test passes; renders reviewed |
 | Q1 | Edge cases + noisy bands | qa-playtester | `tests/4x_*` | S2, C1 | leave/rejoin matrix, every phase on phone and desktop, noisy bot bands for zones 1-2 |
 | K1 | Boards min | gameplay-engineer (kit REQUEST) | kit Boards + kitdemo 180 | none (M2 user) | kitdemo suite green |
 Order: **B0 + D1 + S1 in parallel on day 1** (D1 writes, B0 checks, both iterate offline); A1 and C1 (on stubs) start
-at once; S2 after S1; W1's zone skins only after B0 is green for that zone; Q1 last; K1 any time before M2.
+at once; V1 and S2 after S1; W1's zone skins only after B0 is green for that zone; Q1 last; K1 any time before M2.
 Merge rule: one package, one commit, only its files; `check.sh` 0 errors; `luau_test.py --affected`.
 
 ## 11. Risks
@@ -285,8 +337,8 @@ Merge rule: one package, one commit, only its files; `check.sh` 0 errors; `luau_
    bands, the fling "ordinary" numbers, and the owner's feel notes; gaps sized at 70-80 % of perfect.
 2. Geometry churn invalidates recorded routes: routes are regenerated by `--search` in the offline loop; the chained
    test catches drift.
-3. Verify cost on the merged house (Collide grid): test 28 measures it; segments cap at 2 s.
+3. Verify cost on the merged house (Collide grid): test 28 measures it; segments cap at 2 s; forward landing 30 s max.
 4. Rejoin bit-identity: the client restores the server's cp, never its own guess.
-5. **Board trust (DESIGN ISSUE for game-designer, proposed):** gdd 4 lets unverified runs feed Best Height. An adopted
-   "plausible" claim may move at the 70 studs/s cap through open air, so the Best Height board reads `verifiedBest`;
-   the player's own HUD best and Goals keep `bestHeight`. Until the designer agrees, Boards stay M2 and nothing breaks.
+5. A modified client can try a move locally and send a different input inside the ~2.5 s it may lag (a "branch").
+   That is a practice aid, not a height gain: every board number is still the server's own simulation.
+6. Devices whose floating point differs (FMA, codegen) go casual on the fixture: they play fully but stay off boards.
