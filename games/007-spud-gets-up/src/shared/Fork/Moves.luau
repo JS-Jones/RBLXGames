@@ -4,7 +4,7 @@
 	tests only). A move is what a person decides to do, with a few parameters:
 	    { kind, dx, dy (the WORLD point the tines go to), nx, ny (its surface normal), ex, ey (the stroke's end aim,
 	      an offset from the pivot), n (stroke blocks), release (blocks after the stroke starts; -1 = hold until the
-	      chair rests, then let go) }
+	      chair rests, then let go; -2 = stay dug in, hanging, for the next move to re-dig from) }
 	    kind "haul"  dig at D, pull/push the aim to E while holding, let go at `release` (covers ledge hauls,
 	                 step-hooks, ceiling pull-ups, standing vaults and swings: the stroke decides which)
 	         "pogo"  the same with HOLD up: the tines push on D (any surface), so the chair bounces
@@ -25,6 +25,8 @@
 	Moves.noisy(data, startCp, moves, goal, n, seed): { rate, ok, n, results }   the human version: 0.2 s (12 blocks)
 	    before each move, dig point and stroke end off by Gaussian 0.3 studs, release +-6 blocks (0.1 s), re-aimed at
 	    the same world point from wherever the chair really is
+	Moves.noisyCorrect(data, startCp, moves, goal, n, seed, opts?)   the same, but it re-plans from where it really is
+	    whenever its plan runs out short of the goal (0.2 s delay, at most 3 times): the fair human number
 	Moves.startAt(data, rest, x?): (sim, cp)        a sim with the chair standing still on a rest, at the nearest
 	    clear spot to x (default the middle)
 ]]
@@ -109,7 +111,14 @@ function Moves.run(sim: any, mv: Move, rec: any?, err: { [string]: number }?): b
 		lx, ly = l * math.cos(a), l * math.sin(a)
 		block(sim, lx, ly, hold and (release < 0 or b < release), rec)
 	end
-	if hold and release < 0 then
+	if hold and release == -2 then
+		-- stay dug in (hanging): the next move lets go and digs somewhere new
+		for _ = 1, 12 do
+			block(sim, lx, ly, true, rec)
+		end
+		return sim.dug == 1
+	end
+	if hold and release == -1 then
 		-- keep holding until the chair is still, then let go
 		for _ = 1, 90 do
 			block(sim, lx, ly, true, rec)
@@ -178,7 +187,7 @@ function Moves.candidates(data: any, sim: any, opts: { [string]: any }?): { Move
 			end
 			for _, a in angs do
 				for _, l in { 2.5, 5.5, 9 } do
-					for _, tm in { { 10, 10 }, { 20, 20 }, { 12, -1 } } do
+					for _, tm in { { 10, 10 }, { 20, 20 }, { 12, -1 }, { 12, -2 } } do
 						if kind == "pogo" and tm[2] < 0 then
 							continue
 						end
@@ -273,7 +282,7 @@ function Moves.hop(data: any, startCp: { number }, goal: any, opts: { [string]: 
 					continue
 				end
 				-- keep only states a person could act from: resting, or dug in and still
-				if Moves.resting(sim) or (sim.dug == 1 and sim.cvx * sim.cvx + sim.cvy * sim.cvy < 0.25) then
+				if Moves.resting(sim) or (sim.dug == 1 and sim.cvx * sim.cvx + sim.cvy * sim.cvy < 9) then
 					local key = string.format("%d,%d,%d", math.floor(sim.cx * 2), math.floor(sim.cy * 2), sim.dug)
 					local score = -d + sim.cy * 0.05
 					if not seen[key] or seen[key].score < score then
@@ -363,6 +372,63 @@ function Moves.noisy(data: any, startCp: { number }, moves: { Move }, goal: any,
 			block(sim, sim.aimX / Tuning.AimQuant, sim.aimY / Tuning.AimQuant, false)
 		end
 		ok = ok and inGoal(sim, goal)
+		if ok then
+			res.ok += 1
+		end
+		local r = Course.restAt(data, sim.cx, sim.cy)
+		table.insert(res.results, if ok then "ok" elseif r then r.id else string.format("(%.0f,%.0f)", sim.cx, sim.cy))
+	end
+	res.rate = res.ok / n
+	return res
+end
+
+-- the correcting player: the same human error, but when its plan runs out short of the goal it looks at where it
+-- really is and plans again from there (after the same 0.2 s), at most opts.replans = 3 times
+function Moves.noisyCorrect(data: any, startCp: { number }, moves: { Move }, goal: any, n: number, seed: number, opts: { [string]: any }?): any
+	local op = opts or {}
+	local sim = newSim(data)
+	local u, g = rng(seed)
+	local res = { n = n, ok = 0, results = {}, replans = 0 }
+	Sim.restore(sim, startCp)
+	local startY = sim.cy
+	for _ = 1, n do
+		Sim.restore(sim, startCp)
+		local plan, i, replans, ok, first = moves, 1, 0, false, true
+		while true do
+			local mv = plan[i]
+			if not mv then
+				if replans >= (op.replans or 3) then
+					break
+				end
+				replans += 1
+				local cp = Sim.checkpoint(sim)
+				local h = Moves.hop(data, cp, goal, { budget = op.replanBudget or 4, depth = 2, beam = 4, want = 1 })
+				Sim.restore(sim, cp)
+				if not h.ok then
+					break
+				end
+				plan, i = h.moves, 1
+				mv = plan[1]
+			end
+			local err = { ax = g() * 0.3, ay = g() * 0.3, ex = g() * 0.3, ey = g() * 0.3, dr = math.floor(u() * 13) - 6, delay = if first then 0 else 12 }
+			first = false
+			i += 1
+			Moves.run(sim, mv, nil, err)
+			for _ = 1, 60 do
+				if Moves.resting(sim) or sim.dug == 1 then
+					break
+				end
+				block(sim, sim.aimX / Tuning.AimQuant, sim.aimY / Tuning.AimQuant, false)
+			end
+			if inGoal(sim, goal) then
+				ok = true
+				break
+			end
+			if sim.cy < startY - 3 and Moves.resting(sim) then
+				break -- fell below where it started: that's a fall, not a hop
+			end
+		end
+		res.replans += replans / n
 		if ok then
 			res.ok += 1
 		end

@@ -76,6 +76,10 @@ if FILE then
 							end
 						end
 						assert(nz)
+						if G.CORRECT then
+							local nc = Moves.noisyCorrect(c, bestCp, best.moves, to, tonumber(G.NCORRECT) or 10, 7)
+							print(string.format("CORRECT | %s > %s | blind %.0f %% | correcting %.0f %% (replans %.1f)", r.id, nid, nz.rate * 100, nc.rate * 100, nc.replans))
+						end
 						local moves = {}
 						for _, m in best.moves do
 							table.insert(moves, fmtMove(m))
