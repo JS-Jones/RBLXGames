@@ -34,7 +34,7 @@ end
 local Avatar = {}
 
 Avatar.ForkDepth = 0.6
-local CAKE_KINDS = { "Sponge", "Choc", "Roll", "Cupcake" }
+local CAKE_KINDS = { "Sponge", "Choc", "Roll", "Cupcake", "Mouldy" }
 
 export type Avatar = { [string]: any }
 

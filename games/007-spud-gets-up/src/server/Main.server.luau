@@ -8,4 +8,6 @@ task.spawn(function()
 end)
 
 local Game = script.Parent:WaitForChild("Game")
-require(Game:WaitForChild("Verify")).Start()
+local Verify = require(Game:WaitForChild("Verify"))
+Verify.CourseName = "preview"
+Verify.Start()

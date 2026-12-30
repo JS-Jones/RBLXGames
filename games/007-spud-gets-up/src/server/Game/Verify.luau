@@ -52,6 +52,7 @@ Verify.SummitY = nil :: number? -- M1: the summit height of the real course
 export type Run = { [string]: any }
 export type Verdict = { ok: boolean, verified: boolean, reason: string, block: number, correction: { number }? }
 
+Verify.CourseName = "test" -- PREVIEW: Main.server sets "preview"
 Verify.runs = {} :: { [Player]: Run }
 
 function Verify.new(courseName: string, opts: { mode: string? }?): Run
@@ -223,7 +224,7 @@ function Verify.Start()
 	local state = remote("ForkState")
 	local function add(player: Player)
 		if not Verify.runs[player] then
-			Verify.runs[player] = Verify.new("test")
+			Verify.runs[player] = Verify.new(Verify.CourseName)
 		end
 	end
 	Players.PlayerAdded:Connect(add)

@@ -43,7 +43,9 @@ local App = {}
 export type App = { [string]: any }
 
 -- what to try near each obstacle of the test course (Content.Hints keys)
-App.TryFor = { cake = "Drag", table = "Hold", flat = "Hold", ledge = "Hook", glass = "Materials", chimney = "Pogo", overhang = "Fling" }
+App.TryFor = { cake = "Drag", table = "Hold", flat = "Hold", ledge = "Hook", glass = "Materials", chimney = "Pogo", overhang = "Fling",
+	c1 = "Drag", c2 = "Hold", c3 = "Hook", c4 = "Fling", c5 = "Hook", ["1-1"] = "Materials", ["1-2"] = "Pogo", ["1-7"] = "Fling", ["2-2"] = "Pogo", ["2-4"] = "Fling" }
+App.CourseName = "test" -- PREVIEW: Main.client sets "preview"
 
 local C = Theme.Colors
 local rnd = Random.new()
@@ -446,7 +448,7 @@ function App.frame(app: App, dt: number)
 end
 
 function App.jump(app: App, id: string?)
-	local base = Course.get("test")
+	local base = Course.get(App.CourseName)
 	local course, mode = base, nil
 	if id then
 		local c, o = Course.start(base, id)
@@ -512,7 +514,7 @@ function App.Start(opts: { parent: Instance?, gui: Instance?, camera: Camera?, s
 			Sfx.PlayMusic("Main", { volume = 0.35, fade = 2 })
 		end
 	end)
-	local course = Course.get("test")
+	local course = Course.get(App.CourseName)
 	local parent = o.parent or workspace
 	local old = parent:FindFirstChild("SpudView")
 	if old then
