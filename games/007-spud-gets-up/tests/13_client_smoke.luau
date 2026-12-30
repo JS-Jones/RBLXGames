@@ -417,7 +417,8 @@ test("13 Studio TunePanel on the house course: tuning, Start and obstacle jumps"
 	App.jump(app, zoneOb.id)
 	frames(3)
 	local s = app.loop.sim
-	expect(math.abs(s.cx - zoneOb.chair[1]) < 3 and s.pinned == 0, "jumped to " .. zoneOb.id .. ", free")
+	local cx0 = zoneOb.chair.x or zoneOb.chair[1] -- Course.load keeps { x, y }
+	expect(math.abs(s.cx - cx0) < 3 and s.pinned == 0, "jumped to " .. zoneOb.id .. ", free")
 	expect(app.phase == "Climb" and not Turn.active, "a zone jump is the climb: " .. tostring(app.phase))
 	expect(s.t.DigNormalLimit == def + 0.3, "the tuning survives a jump")
 	App.jump(app, proOb.id)
