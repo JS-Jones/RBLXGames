@@ -9,7 +9,8 @@
 	                                              replaces that side's snapshot fork)
 	TableView.toWorld(view, x, y, z): Vector3     table space -> world
 	TableView.tip(view, side): Vector3            the drawn fork tip (world)
-	TableView.grips(view, side): (right: Vector3, left: Vector3)   where that side's hands hold the handle (world)
+	TableView.grips(view, side): (right: Vector3, left: Vector3)   where that side's hands hold the fork (world)
+	TableView.pivotCF(view, side): CFrame          where the avatar holds the drawn fork (DuelMath.holdPivot)
 	TableView.munch(view, side)                   the cake is eaten at that side's plate (shrinks, crumbs)
 	TableView.splat(view)                         the cake is gone until a new one is served
 	TableView.destroy(view)
@@ -66,7 +67,7 @@ end
 local function standInFork(): Model
 	local m = Instance.new("Model")
 	m.Name = "Fork"
-	local handle = bare("Handle", Vector3.new(0.55, 0.55, 3), Style.You, Enum.Material.SmoothPlastic)
+	local handle = bare("Handle", Vector3.new(0.55, 0.55, 3), Style.Ink, Enum.Material.SmoothPlastic)
 	handle.Parent = m
 	local shaft = bare("Shaft", Vector3.new(0.3, 0.3, 1), Color3.fromRGB(205, 210, 220), Enum.Material.Metal)
 	shaft.Parent = m
@@ -224,10 +225,11 @@ function TableView.toWorld(view: View, x: number, y: number, z: number): Vector3
 end
 
 local function pivotCF(view: View, side: number): CFrame
-	-- at the pivot, looking down the table towards the other side
-	local p = DuelMath.pivot(view.cfg, side)
+	-- where the avatar holds the drawn fork, looking down the table towards the other side
+	local p = DuelMath.holdPivot(view.cfg, side)
 	return origin(view) * CFrame.lookAt(p, p + Vector3.new(0, 0, -DuelMath.sgn(side)))
 end
+TableView.pivotCF = pivotCF
 
 function TableView.tip(view: View, side: number): Vector3
 	return view.state.tips[side] or TableView.toWorld(view, 0, TableView.Lift, 0)
@@ -238,11 +240,9 @@ function TableView.grips(view: View, side: number): (Vector3, Vector3)
 	local tip = TableView.tip(view, side)
 	local d = tip - pv
 	local dir = if d.Magnitude > 1e-3 then d.Unit else origin(view).LookVector
-	-- Models/Fork: the grip runs from the pivot BACK towards the seat; the front hand at the collar, the back
-	-- hand further down the grip
-	local right = dir:Cross(Vector3.yAxis)
-	right = if right.Magnitude > 1e-3 then right.Unit else Vector3.xAxis
-	return pv - dir * 1.4 + right * 0.15, pv - dir * 0.2 - right * 0.15
+	-- Models/Fork: the handle runs from the pivot BACK past the shoulder. The right hand holds it just behind the
+	-- collar; the left hand reaches for the shaft ahead (Avatar leaves it to the animation when that's out of reach)
+	return pv - dir * 0.4, pv + dir * 0.9
 end
 
 local function setRing(view: View, side: number, f: any, tipFlat: Vector3, t: number)
@@ -280,7 +280,8 @@ function TableView.render(view: View, sample: any, dt: number, own: any?)
 			local lift = TableView.Lift * (1 - math.clamp(f.down or 0, 0, 1))
 			local tipW = TableView.toWorld(view, f.x, DuelMath.TipY + lift, f.z)
 			st.tips[side] = tipW
-			local ok = pcall(view.poses[side], view.forks[side], pivotCF(view, side), tipW, f.down or 0)
+			local pcf = pivotCF(view, side)
+			local ok = pcall(view.poses[side], view.forks[side], pcf, DuelMath.drawnTip(pcf.Position, tipW), f.down or 0)
 			if not ok and view.poses[side] ~= standInPose then
 				-- a pose error must never stop the duel: fall back to the stand-in for this fork
 				view.forks[side]:Destroy()

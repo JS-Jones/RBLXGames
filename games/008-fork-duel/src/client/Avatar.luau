@@ -12,6 +12,8 @@
 	Avatar.reset(rig)                    clears our Transforms (the animation takes over again)
 	Avatar.aim(J, restDir, target): CFrame   PURE: the joint rotation that points restDir (joint space) at target
 	Avatar.handWorld(rig, which): Vector3?   where the hand is now (tests)
+	Avatar.palm(rig, which): Vector3?        where our Transforms put the palm (forward kinematics, tests)
+	Avatar.elbowAt(S, t, a, b, pole): Vector3   PURE two-bone solve (R15 arms bend at the elbow; R6 arms are straight)
 	Avatar.LeanAngle, Avatar.NodAngle    radians at lean 1 / nod 1
 ]]
 
@@ -19,11 +21,24 @@ local Avatar = {}
 
 Avatar.LeanAngle = math.rad(16)
 Avatar.NodAngle = math.rad(22)
+Avatar.Overreach = 1.3 -- an arm only reaches for targets within 1.3x its length
 
 -- a joint: a Motor6D, or an AnimationConstraint (Roblox's newer avatar joints). Both have Transform, applied
 -- between the joint frames: Part1's frame = Part0.CFrame * C0 * Transform * C1:Inverse()
 export type Joint = { inst: any, Part0: BasePart, Part1: BasePart, C0: CFrame, C1: CFrame }
-type Arm = { motor: Joint, rest: Vector3, straight: { Joint }, hand: BasePart }
+type Arm = {
+	motor: Joint,
+	rest: Vector3,
+	straight: { Joint },
+	hand: BasePart,
+	-- R15 two-bone chain (nil on R6: one straight arm)
+	elbow: Joint?,
+	a: number?,
+	b: number?,
+	restUpper: Vector3?,
+	restLower: Vector3?,
+	handLocal: Vector3?,
+}
 export type Rig = { kind: string, model: Model, arms: { [string]: Arm }, lean: Joint?, neck: Joint?, root: BasePart?, ik: { [string]: { ik: IKControl, target: BasePart } }? }
 
 local function joint(inst: Instance?): Joint?
@@ -83,11 +98,22 @@ function Avatar.rig(character: Model?): Rig?
 			if sh and el and hand and hand:IsA("BasePart") then
 				local lower = el.Part1 :: BasePart
 				local handLocal = el.C0.Position + Vector3.new(0, -(lower.Size.Y + hand.Size.Y * 0.5), 0)
-				local straight = { el }
-				if wr then
-					table.insert(straight, wr)
-				end
-				arms[s] = { motor = sh, rest = restDir(sh, handLocal), straight = straight, hand = hand }
+				-- the two-bone chain: shoulder -> elbow (upper arm), elbow -> the palm (lower arm + hand)
+				local palm = if wr then wr.C0.Position + Vector3.new(0, -hand.Size.Y * 0.5, 0) else Vector3.new(0, -lower.Size.Y * 0.5 - 0.3, 0)
+				local up = el.C0.Position - sh.C1.Position
+				local lo = palm - el.C1.Position
+				arms[s] = {
+					motor = sh,
+					rest = restDir(sh, handLocal),
+					straight = if wr then { wr } else {},
+					hand = hand,
+					elbow = el,
+					a = up.Magnitude,
+					b = lo.Magnitude,
+					restUpper = sh.C1:VectorToObjectSpace(up).Unit,
+					restLower = el.C1:VectorToObjectSpace(lo).Unit,
+					handLocal = palm,
+				}
 			end
 		end
 	else
@@ -186,6 +212,13 @@ function Avatar.pose(rig: Rig, right: Vector3?, left: Vector3?, lean: number, no
 	for s, target in { Right = right, Left = left } do
 		local arm = rig.arms[s]
 		local ik = rig.ik and rig.ik[s]
+		if ik and target and arm then
+			local m = arm.motor
+			local J = m.Part0.CFrame * m.C0
+			if (target - J.Position).Magnitude > 2.2 * Avatar.Overreach then
+				target = nil
+			end
+		end
 		if ik then
 			ik.ik.Enabled = target ~= nil
 			if target then
@@ -194,12 +227,73 @@ function Avatar.pose(rig: Rig, right: Vector3?, left: Vector3?, lean: number, no
 		elseif arm and target then
 			local m = arm.motor
 			local J = m.Part0.CFrame * m.C0
-			m.inst.Transform = Avatar.aim(J, arm.rest, target)
+			local reach = (arm.a and arm.b) and (arm.a :: number) + (arm.b :: number) or 2.1
+			if (target - J.Position).Magnitude > reach * Avatar.Overreach then
+				-- out of reach (the left hand, mostly): leave this arm to the animation
+				continue
+			end
+			local el = arm.elbow
+			if el and arm.a and arm.b and arm.restUpper and arm.restLower then
+				-- two bones: the elbow bends down and out so the palm lands on the target
+				local out = if s == "Right" then rightAxis else -rightAxis
+				local pole = -frame.UpVector + out * 0.7 - frame.LookVector * 0.2
+				local E = Avatar.elbowAt(J.Position, target, arm.a, arm.b, pole)
+				local Ts = Avatar.aim(J, arm.restUpper, E)
+				m.inst.Transform = Ts
+				local upperCF = J * Ts * m.C1:Inverse()
+				local Je = upperCF * el.C0
+				el.inst.Transform = Avatar.aim(Je, arm.restLower, target)
+			else
+				m.inst.Transform = Avatar.aim(J, arm.rest, target)
+			end
 			for _, j in arm.straight do
 				j.inst.Transform = CFrame.identity
 			end
 		end
 	end
+end
+
+-- PURE: where the elbow goes for a shoulder S, a target t, bone lengths a (upper) and b (lower) and a pole direction
+-- (the side the elbow bends towards). Out of reach: the arm points straight at the target.
+function Avatar.elbowAt(S: Vector3, t: Vector3, a: number, b: number, pole: Vector3): Vector3
+	local d = t - S
+	local L = d.Magnitude
+	if L < 1e-4 then
+		return S + pole.Unit * a
+	end
+	local n = d / L
+	local dist = math.clamp(L, math.abs(a - b) + 1e-3, a + b - 1e-3)
+	local cosA = math.clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1)
+	local sinA = math.sqrt(1 - cosA * cosA)
+	local perp = pole - n * pole:Dot(n)
+	if perp.Magnitude < 1e-4 then
+		perp = n:Cross(Vector3.xAxis)
+		if perp.Magnitude < 1e-4 then
+			perp = n:Cross(Vector3.zAxis)
+		end
+	end
+	perp = perp.Unit
+	return S + (n * cosA + perp * sinA) * a
+end
+
+-- the palm's world position from the Transforms we wrote (forward kinematics; tests: the pose without waiting
+-- for the engine to move the parts)
+function Avatar.palm(rig: Rig, which: string): Vector3?
+	local arm = rig.arms[which]
+	if not arm then
+		return nil
+	end
+	local m = arm.motor
+	local J = m.Part0.CFrame * m.C0
+	local upperCF = J * m.inst.Transform * m.C1:Inverse()
+	local el = arm.elbow
+	if el and arm.handLocal then
+		local Je = upperCF * el.C0
+		local lowerCF = Je * el.inst.Transform * el.C1:Inverse()
+		return lowerCF * arm.handLocal
+	end
+	local part1 = m.Part1
+	return upperCF * Vector3.new(0, -part1.Size.Y * 0.5, 0)
 end
 
 function Avatar.reset(rig: Rig)
@@ -223,6 +317,9 @@ function Avatar.reset(rig: Rig)
 	for _, arm in rig.arms do
 		if arm.motor.inst.Parent then
 			arm.motor.inst.Transform = CFrame.identity
+		end
+		if arm.elbow and arm.elbow.inst.Parent then
+			arm.elbow.inst.Transform = CFrame.identity
 		end
 		for _, j in arm.straight do
 			if j.inst.Parent then

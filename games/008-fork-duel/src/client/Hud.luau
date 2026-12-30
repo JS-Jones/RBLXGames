@@ -150,7 +150,7 @@ function Hud.new(parent: Instance, opts: { [string]: any }?): Hud
 			Size = UDim2.fromScale(1, 0.5),
 			Position = UDim2.fromScale(0, 0.06),
 			TextXAlignment = if i == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-			TextColor3 = if i == 1 then Style.You else Style.Them,
+			TextColor3 = Style.Ink, -- recoloured to that player's side by Hud.score
 		})
 		local dots = {}
 		for d = 1, 3 do
@@ -233,7 +233,7 @@ function Hud.new(parent: Instance, opts: { [string]: any }?): Hud
 	stab.Name = "Stab"
 	stab.AutoButtonColor = false
 	stab.AnchorPoint = Vector2.new(1, 1)
-	stab.BackgroundColor3 = Style.You
+	stab.BackgroundColor3 = Style.Ink
 	stab.Font = Style.Font
 	stab.Text = Content.Hud.Stab
 	stab.TextScaled = true
@@ -414,7 +414,7 @@ end
 function Hud.stab(hud: Hud, visible: boolean, pressed: boolean?)
 	local b = hud.stabButton
 	b.Visible = visible and hud.touch
-	b.BackgroundColor3 = if pressed then Style.Gold else Style.You
+	b.BackgroundColor3 = if pressed then Style.Gold else Style.Ink
 	local sc = b:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	sc.Parent = b
 	sc.Scale = if pressed then 0.92 else 1
@@ -447,7 +447,7 @@ end
 function Hud.results(hud: Hud, win: boolean, mine: number, theirs: number, wins: number)
 	local R = Content.Results
 	hud.resultTitle.Text = if win then R.Win else R.Lose
-	hud.resultTitle.TextColor3 = if win then Style.Gold else Style.Them
+	hud.resultTitle.TextColor3 = if win then Style.Gold else Style.White
 	hud.resultSub.Text = if win then R.WinSub else R.LoseSub
 	hud.resultScore.Text = string.format(R.Score, mine, theirs)
 	hud.resultWins.Text = string.format(R.Wins, wins)
@@ -516,7 +516,7 @@ function Hud.intro(hud: Hud, seconds: number?)
 	local cs = Instance.new("UISizeConstraint")
 	cs.MaxSize = Vector2.new(620, 420)
 	cs.Parent = box
-	label(box, "Title", I.Title, { Size = UDim2.new(1, -24, 0.22, 0), Position = UDim2.new(0, 12, 0.04, 0), TextColor3 = Style.You, TextStrokeColor3 = Style.Ink, TextStrokeTransparency = 0, ZIndex = 22 })
+	label(box, "Title", I.Title, { Size = UDim2.new(1, -24, 0.22, 0), Position = UDim2.new(0, 12, 0.04, 0), TextColor3 = Style.Gold, TextStrokeColor3 = Style.Ink, TextStrokeTransparency = 0, ZIndex = 22 })
 	for i, step in I.Steps do
 		local row = Instance.new("Frame")
 		row.Name = "Step" .. i
@@ -527,7 +527,7 @@ function Hud.intro(hud: Hud, seconds: number?)
 		row.Parent = box
 		local n = Instance.new("TextLabel")
 		n.Name = "Num"
-		n.BackgroundColor3 = if i == 2 then Style.Them else Style.You
+		n.BackgroundColor3 = Style.Ink
 		n.Size = UDim2.fromScale(1, 1)
 		n.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		n.Font = Style.Font

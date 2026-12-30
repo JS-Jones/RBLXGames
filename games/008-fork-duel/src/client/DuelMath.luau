@@ -7,7 +7,9 @@
 	DuelMath.Defaults                      Config.Table's contract values (used when Shared.Config is missing)
 	DuelMath.table(cfg?): TableCfg         cfg merged over the defaults
 	DuelMath.sgn(side): number             -1 for side 1 (its seat is at -z), +1 for side 2
-	DuelMath.pivot(T, side): Vector3       the fork pivot, table space
+	DuelMath.pivot(T, side): Vector3       the fork pivot, table space (the rules')
+	DuelMath.holdPivot(T, side): Vector3   where the avatar holds the DRAWN fork (visual only)
+	DuelMath.drawnTip(pivot, tip): Vector3 the drawn tip (the drawn fork is never shorter than MinDrawn)
 	DuelMath.clampAim(T, side, x, z): (x, z)   the tip kept inside the reach ring and a little past the table edge
 	Camera:
 	DuelMath.frame(T, side, w, h, headY?): (eye: Vector3, look: Vector3, fov: number)
@@ -48,6 +50,28 @@ end
 
 function DuelMath.sgn(side: number): number
 	return if side == 2 then 1 else -1
+end
+
+-- where the seated avatar HOLDS the drawn fork (visual only; the rules use DuelMath.pivot): beside and above the
+-- right shoulder, a harpoon grip, so the handle (about 3 studs behind the hands) clears the body, the head and the
+-- chair back over the whole aim range (tests/26_hold measures it on R15, R6 and the bots' rig)
+DuelMath.Hold = { Right = 1.3, Up = 3.0, Z = 11.5 }
+DuelMath.MinDrawn = 4.5 -- the drawn fork never telescopes shorter than this (the neck would slide into the collar)
+
+function DuelMath.holdPivot(_T: TableCfg, side: number): Vector3
+	local s = DuelMath.sgn(side)
+	-- side 1 faces +z, so its right hand is at -x (s = -1); side 2 mirrored
+	return Vector3.new(s * DuelMath.Hold.Right, DuelMath.Hold.Up, s * DuelMath.Hold.Z)
+end
+
+-- the drawn tip: the real tip, pushed out along the same line if the fork would be shorter than MinDrawn
+function DuelMath.drawnTip(pivot: Vector3, tip: Vector3): Vector3
+	local d = tip - pivot
+	local L = d.Magnitude
+	if L < DuelMath.MinDrawn and L > 1e-4 then
+		return pivot + d / L * DuelMath.MinDrawn
+	end
+	return tip
 end
 
 function DuelMath.pivot(T: TableCfg, side: number): Vector3
@@ -101,7 +125,7 @@ function DuelMath.keyPoints(T: TableCfg, side: number, headY: number?): { Vector
 		Vector3.new(-2.5, 0, -s * T.PlateZ), -- their plate
 		Vector3.new(2.5, 0, -s * T.PlateZ),
 		Vector3.new(0, hy + 1.1, -s * T.SeatZ), -- the top of their head
-		Vector3.new(0, T.PivotY, s * (T.PivotZ + 0.5)), -- your hands on the grip (bottom edge)
+		Vector3.new(s * DuelMath.Hold.Right, DuelMath.Hold.Up, s * DuelMath.Hold.Z), -- your hands on the grip
 	}
 	return pts
 end

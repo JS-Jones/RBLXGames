@@ -2,7 +2,7 @@
 --[[
 	Style: the client's UI look (ui-engineer). Shared.Theme.UI (world-builder) wins key by key when it exists;
 	these are the fallbacks so the HUD never breaks while Theme is still landing. Colours are a warm cake-cafe set:
-	cream panels, cocoa ink, strawberry for YOU, blueberry for THEM.
+	cream panels, cocoa ink; a player is always their side's colour (1 blue, 2 red), never a you/them colour.
 	Style.side(side): Color3   that side's accent (Theme.Side[n].Accent), matching its fork
 ]]
 
@@ -16,8 +16,6 @@ local Style: { [string]: any } = {
 	Ink = Color3.fromRGB(74, 44, 34),
 	TextDim = Color3.fromRGB(140, 110, 96),
 	White = Color3.fromRGB(255, 255, 255),
-	You = Color3.fromRGB(240, 84, 110),
-	Them = Color3.fromRGB(70, 132, 235),
 	Gold = Color3.fromRGB(255, 196, 64),
 	Good = Color3.fromRGB(96, 206, 110),
 	Warn = Color3.fromRGB(255, 170, 60),
@@ -29,7 +27,7 @@ local Style: { [string]: any } = {
 	Radius = 14,
 	Stroke = 3,
 	MinTouch = 44,
-	SideColor = { Color3.fromRGB(70, 132, 235), Color3.fromRGB(255, 140, 50) },
+	SideColor = { Color3.fromRGB(48, 96, 232), Color3.fromRGB(228, 36, 64) }, -- side 1 blue, side 2 red (Theme.Side)
 }
 
 pcall(function()
@@ -65,7 +63,7 @@ end)
 
 -- a side's colour (its fork's accent), the same for everyone at the table
 function Style.side(side: number): Color3
-	return Style.SideColor[side] or Style.You
+	return Style.SideColor[side] or Style.Ink
 end
 
 return Style
