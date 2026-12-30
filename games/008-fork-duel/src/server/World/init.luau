@@ -83,12 +83,12 @@ function World.Build(): Model
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(10, 0.4, 6)
 	spawn.CFrame = CFrame.lookAt(Vector3.new(0, 0.2, Cafe.Room.MinZ + 8), Vector3.new(0, 0.2, 0))
-	spawn.Color = Theme.Colors.CakePink
+	spawn.Color = Theme.Colors.Butter
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = world
 	local hero = Cafe.TableSpots[2].Position
-	world:SetAttribute("HeroCamera", CFrame.lookAt(hero + Vector3.new(-16, 13, -26), hero + Vector3.new(0, 0, 2)))
+	world:SetAttribute("HeroCamera", CFrame.lookAt(hero + Vector3.new(-13, 10, -19), hero + Vector3.new(1, 0, 4)))
 	world:SetAttribute("PartCount", count(world))
 	World.ApplyLighting()
 	world.Parent = workspace

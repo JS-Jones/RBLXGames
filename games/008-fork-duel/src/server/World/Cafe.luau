@@ -22,7 +22,7 @@ local Cafe = {}
 
 local C = Theme.Colors
 
-Cafe.Room = { MinX = -52, MaxX = 52, MinZ = -58, MaxZ = 58, Height = 28 }
+Cafe.Room = { MinX = -48, MaxX = 48, MinZ = -58, MaxZ = 58, Height = 22 }
 local R = Cafe.Room
 
 Cafe.TableSpots = {}
@@ -65,7 +65,22 @@ local function walls(m: Model)
 	local d = R.MaxZ - R.MinZ
 	local H = R.Height
 	local cx, cz = (R.MinX + R.MaxX) / 2, (R.MinZ + R.MaxZ) / 2
-	part(m, "Floor", Vector3.new(w, 1, d), CFrame.new(cx, -0.5, cz), C.Floor, Enum.Material.WoodPlanks)
+	part(m, "Floor", Vector3.new(w, 1, d), CFrame.new(cx, -0.5, cz), C.Floor, Enum.Material.SmoothPlastic)
+	-- a big cream and caramel checker (8-stud tiles, paper-thin over the floor)
+	local tiles = Instance.new("Model")
+	tiles.Name = "Tiles"
+	tiles.Parent = m
+	local ts = 8
+	for i = 0, math.floor(w / ts) - 1 do
+		for j = 0, math.floor(d / ts) - 1 do
+			if (i + j) % 2 == 0 then
+				local tx = R.MinX + (i + 0.5) * ts
+				local tz = R.MinZ + (j + 0.5) * ts
+				local t = deco(part(tiles, "Tile", Vector3.new(ts, 0.04, ts), CFrame.new(tx, 0.02, tz), C.Cream))
+				t.CastShadow = false
+			end
+		end
+	end
 	part(m, "Ceiling", Vector3.new(w, 1, d), CFrame.new(cx, H + 0.5, cz), C.Cream)
 	local wainscot = 5
 	local function wall(name: string, size: Vector3, pos: Vector3)
@@ -81,8 +96,38 @@ local function walls(m: Model)
 	low("TrimFront", Vector3.new(w, wainscot, 0.4), Vector3.new(cx, wainscot / 2, R.MinZ + 0.2))
 	low("TrimBack", Vector3.new(w, wainscot, 0.4), Vector3.new(cx, wainscot / 2, R.MaxZ - 0.2))
 	low("TrimEast", Vector3.new(0.4, wainscot, d), Vector3.new(R.MaxX - 0.2, wainscot / 2, cz))
+	-- striped wallpaper above a white chair rail, on the three solid walls
+	local stripes = Instance.new("Model")
+	stripes.Name = "Wallpaper"
+	stripes.Parent = m
+	local sh = H - wainscot
+	for xw = R.MinX + 3, R.MaxX - 3, 6 do
+		for _, zz in { R.MinZ + 0.05, R.MaxZ - 0.05 } do
+			deco(part(stripes, "Stripe", Vector3.new(2, sh, 0.1), CFrame.new(xw, wainscot + sh / 2, zz), C.Peach)).CastShadow = false
+		end
+	end
+	for zw = R.MinZ + 3, R.MaxZ - 3, 6 do
+		deco(part(stripes, "Stripe", Vector3.new(0.1, sh, 2), CFrame.new(R.MaxX - 0.05, wainscot + sh / 2, zw), C.Peach)).CastShadow = false
+	end
+	deco(part(m, "RailFront", Vector3.new(w, 0.5, 0.6), CFrame.new(cx, wainscot, R.MinZ + 0.3), C.White))
+	deco(part(m, "RailBack", Vector3.new(w, 0.5, 0.6), CFrame.new(cx, wainscot, R.MaxZ - 0.3), C.White))
+	deco(part(m, "RailEast", Vector3.new(0.6, 0.5, d), CFrame.new(R.MaxX - 0.3, wainscot, cz), C.White))
+	-- ceiling beams
+	for zb = R.MinZ + 10, R.MaxZ - 10, 16 do
+		deco(part(m, "Beam", Vector3.new(w, 1.2, 1.4), CFrame.new(cx, H - 0.6, zb), C.WoodDark, Enum.Material.Wood))
+	end
+	-- framed cake pictures on the east wall
+	local pics = { C.CakePink, C.Mint, C.Butter, C.Side1Light, C.Peach }
+	for i, zp in { -36, -18, 0, 18, 36 } do
+		local cf = CFrame.new(R.MaxX - 0.4, 11, zp)
+		deco(part(m, "Frame", Vector3.new(0.4, 7, 6), cf, C.WoodDark, Enum.Material.Wood))
+		deco(part(m, "Canvas", Vector3.new(0.2, 6, 5), cf * CFrame.new(-0.15, 0, 0), pics[i]))
+		deco(part(m, "CakeArt", Vector3.new(0.4, 2.4, 2.4), cf * CFrame.new(-0.2, -0.8, 0) * CFrame.Angles(0, 0, 0), C.Cream, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+		deco(part(m, "CakeArtTop", Vector3.new(0.45, 0.8, 0.8), cf * CFrame.new(-0.22, 0.9, 0), C.Cherry, Enum.Material.SmoothPlastic, Enum.PartType.Ball))
+	end
+
 	-- west: the big window (sill to lintel), with mullions and a sunny garden outside
-	local sill, lintel = 4, 22
+	local sill, lintel = 4, 18
 	local x = R.MinX - 0.5
 	wall("WallWestLow", Vector3.new(1, sill, d), Vector3.new(x, sill / 2, cz))
 	wall("WallWestHigh", Vector3.new(1, H - lintel, d), Vector3.new(x, (lintel + H) / 2, cz))
@@ -96,7 +141,7 @@ local function walls(m: Model)
 		local z = wz0 + i * (wz1 - wz0) / 6
 		deco(part(m, "Mullion", Vector3.new(1.2, lintel - sill, 0.7), CFrame.new(x + 0.3, (sill + lintel) / 2, z), frame))
 	end
-	deco(part(m, "Transom", Vector3.new(1.2, 0.5, wz1 - wz0), CFrame.new(x + 0.3, 16, 0), frame))
+	deco(part(m, "Transom", Vector3.new(1.2, 0.5, wz1 - wz0), CFrame.new(x + 0.3, 13.5, 0), frame))
 	local glass = part(m, "Glass", Vector3.new(0.2, lintel - sill, wz1 - wz0), CFrame.new(x, (sill + lintel) / 2, 0), C.Sky)
 	glass.Transparency = 0.82
 	glass.CastShadow = false
@@ -118,6 +163,31 @@ local function walls(m: Model)
 		deco(part(out, "Trunk", Vector3.new(1.6, 12, 1.6), CFrame.new(tx, 6, z), C.WoodDark, Enum.Material.Wood))
 		deco(part(out, "Crown", Vector3.one * rng:NextNumber(11, 15), CFrame.new(tx, 15, z), Theme.Colors.Good, Enum.Material.Grass, Enum.PartType.Ball))
 	end
+end
+
+local function titleSign(m: Model)
+	local okC, Content = pcall(require, ReplicatedStorage.Shared.Content)
+	local title = if okC and type(Content) == "table" and type((Content :: any).GameName) == "string" then (Content :: any).GameName else "Fork It Over!"
+	local board = part(m, "TitleBoard", Vector3.new(34, 5, 0.6), CFrame.new(4, 18.6, R.MaxZ - 0.5), C.WoodDark, Enum.Material.Wood)
+	board.CanCollide = false
+	deco(part(m, "TitleFace", Vector3.new(32.6, 3.8, 0.2), CFrame.new(4, 18.6, R.MaxZ - 0.85), C.Cream))
+	local face = m:FindFirstChild("TitleFace") :: BasePart
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(1300, 150)
+	gui.LightInfluence = 0.2
+	gui.Parent = face
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Theme.UI.Font
+	t.TextScaled = true
+	t.Text = string.upper(title)
+	t.TextColor3 = C.CakePink
+	t.TextStrokeColor3 = C.Ink
+	t.TextStrokeTransparency = 0.3
+	t.Parent = gui
+	-- the face looks toward -Z (into the room): Front is -Z on an unrotated part
 end
 
 local function counter(m: Model)
@@ -152,9 +222,9 @@ local function lamps(m: Model)
 	f.Parent = m
 	for _, o in Cafe.TableSpots do
 		local p = o.Position
-		deco(part(f, "Cord", Vector3.new(0.15, R.Height - 20, 0.15), CFrame.new(p.X, (R.Height + 20) / 2, p.Z), C.Ink))
-		local shade = deco(part(f, "Shade", Vector3.new(1.6, 4.4, 4.4), CFrame.new(p.X, 20, p.Z) * CFrame.Angles(0, 0, math.rad(90)), C.Butter, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
-		local bulb = deco(part(f, "Bulb", Vector3.one * 1.2, CFrame.new(p.X, 19, p.Z), C.Cream, Enum.Material.Neon, Enum.PartType.Ball))
+		deco(part(f, "Cord", Vector3.new(0.15, R.Height - 17, 0.15), CFrame.new(p.X, (R.Height + 17) / 2, p.Z), C.Ink))
+		local shade = deco(part(f, "Shade", Vector3.new(1.6, 4.4, 4.4), CFrame.new(p.X, 17, p.Z) * CFrame.Angles(0, 0, math.rad(90)), C.Butter, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+		local bulb = deco(part(f, "Bulb", Vector3.one * 1.2, CFrame.new(p.X, 16, p.Z), C.Cream, Enum.Material.Neon, Enum.PartType.Ball))
 		bulb.CastShadow = false
 		shade.CastShadow = false
 		local l = Instance.new("SpotLight")
@@ -249,6 +319,7 @@ function Cafe.build(parent: Instance): Model
 	m.Name = "Cafe"
 	walls(m)
 	counter(m)
+	titleSign(m)
 	lamps(m)
 	m.Parent = parent
 	return m
