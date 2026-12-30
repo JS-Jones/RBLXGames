@@ -26,13 +26,15 @@
   "rests": [
     {"id": "hearth", "x0": -62, "x1": -43.4, "y": 0, "next": ["coffee"], "catcher": true, "obstacle": "c1"},
     {"id": "coffee", "x0": -43.4, "x1": -36, "y": 2.6, "next": ["floor"]},
-    {"id": "floor", "x0": -36, "x1": -4, "y": 0, "next": ["step1"], "catcher": true, "obstacle": "c2"},
+    {"id": "floor", "x0": -36, "x1": -4, "y": 0, "next": ["step1", "coffee"], "catcher": true, "obstacle": "c2"},
     {"id": "step1", "x0": -4, "x1": 0, "y": 4, "next": ["step2"], "obstacle": "c3"},
     {"id": "step2", "x0": 0, "x1": 4, "y": 8, "next": ["counter"], "obstacle": "c4"},
     {"id": "pit", "x0": 4, "x1": 16, "y": 1.5, "next": ["step2"], "catcher": true},
     {"id": "counter", "x0": 16, "x1": 56, "y": 6, "next": ["zone1.S1"], "catcher": true}
   ],
   "shortcuts": [
+    {"from": "floor", "to": "step2", "how": "hook the top step from the floor (cake 3 is then eaten on the way back)"},
+    {"from": "pit", "to": "step1", "how": "climb out of the pit over the top step"},
     {"from": "pit", "to": "counter", "how": "pogo off the metal rack onto the trim (4.5 up): intended alternative to the cake 4 fling"}
   ],
   "falls": [

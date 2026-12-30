@@ -44,9 +44,9 @@
     {"id": "frame1", "class": "slip", "surface": "glass", "points": [[42.5, 110], [44, 110], [44, 113], [42.5, 113]], "tag": "1-6", "look": "frame"},
     {"id": "frame2", "class": "slip", "surface": "glass", "points": [[42.5, 119], [44, 119], [44, 122], [42.5, 122]], "tag": "1-6", "look": "frame"},
     {"id": "highShelf", "class": "grip", "surface": "wood", "points": [[29.5, 128.5], [38.5, 128.5], [38.5, 130], [29.5, 130]], "route": true, "tag": "1-7", "look": "shelf"},
-    {"id": "drawerFloor", "class": "grip", "surface": "wood", "points": [[10, 131.5], [15.5, 131.5], [15.5, 133], [10, 133]], "route": true, "tag": "1-7", "look": "drawer"},
-    {"id": "drawerLip", "class": "grip", "surface": "wood", "points": [[14, 133], [15.5, 133], [15.5, 134], [14, 134]], "route": true, "tag": "1-7", "look": "drawerlip"},
-    {"id": "B1", "class": "grip", "surface": "fabric", "points": [[17, 140.5], [24, 140.5], [24, 142], [17, 142]], "route": true, "tag": "1-8", "look": "book"},
+    {"id": "drawerFloor", "class": "grip", "surface": "wood", "points": [[10, 131], [15.5, 131], [15.5, 132.5], [10, 132.5]], "route": true, "tag": "1-7", "look": "drawer"},
+    {"id": "drawerLip", "class": "grip", "surface": "wood", "points": [[14, 132.5], [15.5, 132.5], [15.5, 134], [14, 134]], "route": true, "tag": "1-7", "look": "drawerlip"},
+    {"id": "B1", "class": "grip", "surface": "fabric", "points": [[15.5, 140.5], [20.5, 140.5], [20.5, 142], [15.5, 142]], "route": true, "tag": "1-8", "look": "book"},
     {"id": "B2jacket", "class": "slip", "surface": "glass", "points": [[24, 148.5], [25.5, 148.5], [25.5, 150], [24, 150]], "tag": "1-8", "look": "dustjacket"},
     {"id": "B2", "class": "grip", "surface": "fabric", "points": [[25.5, 148.5], [31, 148.5], [31, 150], [25.5, 150]], "route": true, "tag": "1-8", "look": "book"},
     {"id": "B3", "class": "grip", "surface": "fabric", "points": [[17, 158.5], [22.5, 158.5], [22.5, 160], [17, 160]], "route": true, "tag": "1-8", "look": "book"},
@@ -67,14 +67,14 @@
     {"id": "U2", "x0": 22.5, "x1": 30, "y": 71, "next": ["U3"], "obstacle": "1-4"},
     {"id": "plateRack", "x0": 31, "x1": 44, "y": 72, "next": [], "catcher": true},
     {"id": "U3", "x0": 10, "x1": 16.5, "y": 79.5, "next": ["U4"], "obstacle": "1-4"},
-    {"id": "U4", "x0": 22.5, "x1": 30, "y": 86.5, "next": ["U5"], "obstacle": "1-4"},
+    {"id": "U4", "x0": 22.5, "x1": 30, "y": 86.5, "next": ["U5", "hoodShelf"], "obstacle": "1-4"},
     {"id": "U5", "x0": 10, "x1": 22.5, "y": 93.5, "next": ["hoodShelf"], "catcher": true, "obstacle": "1-4"},
     {"id": "hoodShelf", "x0": 24, "x1": 32, "y": 96, "next": ["clockShelf"], "catcher": true, "obstacle": "1-5"},
     {"id": "clockShelf", "x0": 40, "x1": 44, "y": 100, "next": ["corkTop"], "catcher": true, "obstacle": "1-6"},
     {"id": "corkTop", "x0": 44, "x1": 48, "y": 130, "next": ["highShelf"], "obstacle": "1-6"},
     {"id": "highShelf", "x0": 29.5, "x1": 38.5, "y": 130, "next": ["drawer"], "catcher": true, "obstacle": "1-7"},
-    {"id": "drawer", "x0": 10, "x1": 14, "y": 133, "next": ["B1"], "catcher": true, "obstacle": "1-8"},
-    {"id": "B1", "x0": 17, "x1": 24, "y": 142, "next": ["B2"], "obstacle": "1-8"},
+    {"id": "drawer", "x0": 10, "x1": 14, "y": 132.5, "next": ["B1"], "catcher": true, "obstacle": "1-8"},
+    {"id": "B1", "x0": 15.5, "x1": 20.5, "y": 142, "next": ["B2"], "obstacle": "1-8"},
     {"id": "B2", "x0": 24, "x1": 31, "y": 150, "next": ["B3"], "obstacle": "1-8"},
     {"id": "B3", "x0": 17, "x1": 24, "y": 160, "next": ["zone2.pantryFloor"], "obstacle": "1-9"}
   ],
@@ -86,7 +86,8 @@
     {"from": "U2", "to": "U4", "how": "pogo off the metal rail to the tongs"},
     {"from": "plateRack", "to": "U4", "how": "recovery: pogo from the metal rack to the tongs"},
     {"from": "hoodShelf", "to": "clockShelf", "how": "a short fling across the pans instead of the Pan Rail"},
-    {"from": "B1", "to": "B3", "how": "pogo past the middle book"}
+    {"from": "B1", "to": "B3", "how": "pogo past the middle book"},
+    {"from": "U3", "to": "U5", "how": "pogo off the metal rail to the rolling pin"}
   ],
   "falls": [
     {"obstacle": "1-1", "from": {"x": 22, "y": 26, "ax": 0, "ay": -3}, "lands": "prologue.counter", "max": 24},
@@ -117,7 +118,8 @@
     {"id": "1-4", "start": "C1top", "goal": [25.4, 98.4, 30.6, 99.9], "chair": [16, 58.9], "aim": [3, 1.5], "path": [[16, 58.9], [15, 67.9], [26, 73.9], [15, 82.4], [26, 89.4], [17, 96.4], [28, 98.9]]},
     {"id": "1-5", "start": "hoodShelf", "goal": [41.4, 102.4, 42.6, 103.9], "chair": [28, 98.9], "aim": [3, 1.5], "path": [[28, 98.9], [34, 97], [42, 102.9]]},
     {"id": "1-6", "start": "clockShelf", "goal": [30.9, 132.4, 37.1, 133.9], "chair": [42, 102.9], "aim": [3, 1.5], "path": [[42, 102.9], [42, 120], [46, 132.9], [36, 132.9]]},
-    {"id": "1-7", "start": "highShelf", "goal": [11.4, 135.4, 12.6, 136.9], "chair": [31, 132.9], "aim": [3, 1.5], "path": [[31, 132.9], [22, 138], [12, 135.9]]},
-    {"id": "1-8", "start": "drawer", "goal": [18.4, 162.4, 22.6, 163.9], "chair": [12, 135.9], "aim": [3, 1.5], "path": [[12, 135.9], [21, 144.9], [28, 152.9], [20, 162.9]]}
+    {"id": "1-7", "start": "highShelf", "goal": [11.4, 134.9, 12.6, 136.4], "chair": [31, 132.9], "aim": [3, 1.5], "path": [[31, 132.9], [22, 138], [12, 135.9]]},
+    {"id": "1-8", "start": "drawer", "goal": [18.4, 162.4, 22.6, 163.9], "chair": [12, 135.4], "aim": [3, 1.5], "path": [[12, 135.9], [21, 144.9], [28, 152.9], [20, 162.9]]},
+    {"id": "1-9", "start": "B3", "goal": [33.4, 175.4, 60.6, 176.9], "chair": [20, 162.9], "aim": [3, 1.5], "path": [[20, 162.9], [31, 163], [40, 163], [49, 163], [58, 163], [64, 172], [58, 175.9]]}
   ]
 }
