@@ -83,6 +83,7 @@ the leave-mid-fall catcher rule, the offline bot loop, the zone streamer.
 | `src/server/Routes/*.json` | game-designer (decision 15) | recorded bot logs per zone and obstacle (`offline.py --search`) | 1 |
 | `src/shared/Config.luau` | gameplay-engineer | non-physics numbers (gdd 15): save every 5 s, fall note 40/60 s, WIGGLE 1.5/90 s, casual 3 per 1,200 blocks ... | 1 |
 | `src/shared/Fork/Sim, Collide, Bot, Tuning` | gameplay-engineer | M0 + Id 3: fixed dynamic records, frame-local digs, `pinned`/`frozen` rules, `Sim.place`, `fixtureDigest` | 1 |
+| `src/shared/Fork/House.luau` | gameplay-engineer | the house course per generation, sim options and pose placement (server and client) | 1 |
 | `src/shared/Fork/Course.luau` | gameplay-engineer | schema, `merge`, `zoneLines`, `hash`, validator R1-R3, F3-F7 | 1 |
 | `src/shared/Fork/Checks.luau` | gameplay-engineer | the bot checks as pure functions (section 7) | 1 |
 | `src/shared/Course/house.json` | gameplay-engineer | zone list + lines, start line, summit (the ONE source) | 1 |
@@ -180,8 +181,8 @@ restores exactly that (bit-identical start). Then a 1 s settle (input ignored by
 |---|---|---|---|
 | `ForkSegment` | in (raw) | startBlock int, xs/ys {int}, hs {0/1}, claim {num} = `Sim.checkpoint` followed by the epoch | types; lengths 1..120; aims within +-288; claim length checkpointSize + 1, finite; epoch int; 4/s burst 6; **elapsed-time budget**: blocks accepted <= 60 x seconds since the run began + 300 (a 5 s resend after a correction), over budget dropped (it becomes a resync); refused in Loading and Planting |
 | `ForkState` | out (raw) | `{ ok, reason, block, epoch, verified, casual, correction? }` | reason: match, mismatch, resync, stale, duplicate, held, casual, implausible, budget, bad |
-| `GameSync` | function | `digest` (int 0..2^32-1: the fixture) | 1/s burst 3; waits for ready (10 s, then `{ loading = true }`); returns `{ phase, gen, cakesEaten, turnSeen, cp, block, epoch, casual, rules, summit, bestHeight, verifiedBest, settings, hintsSeen, notesFound }` |
-| `GameEvent` | out | `{ kind, ... }` | `Phase {phase}`, `Zone {n}`, `NewBest {m}`, `StartLine`, `Summit {steps?, counted}`, `Restart {cp, block, epoch}`, `Back {m}`, `Casual`; M2: `Note {id}`, `FallNote {id, x, y}`, `Crumb {id}` |
+| `GameSync` | function | `digest` (int 0..2^32-1: the fixture) | 1/s burst 3; waits for ready (10 s, then `{ loading = true }`); returns **Sync** (below) |
+| `GameEvent` | out | `{ kind, ... }` | **Events** (below) |
 | `ResetClimb` | in | `{ t = "enum", values = { "confirm" } }` | phase Climb or Summit; 1 per 5 s; `Sim.place` at the hearth floor (free, trusted), `climb.clean = false`, `Restart` |
 | `Wiggle` | in | none | the server's record: chair moved < 1.5 studs in the last 90 s of blocks with input changes; `Sim.place` on `Course.restBelow` (never higher), `climb.clean = false`, `Restart`, Beacon QA line |
 | `SetSetting` | in | `id` (enum of gdd 12 keys), `scalar` | per-key range from Config.Settings (step-rounded), 4/s |
@@ -191,6 +192,17 @@ restores exactly that (bit-identical start). Then a 1 s settle (input ignored by
 **Nothing is claimed by the client.** Cakes, roots out, the turn, the start line, zone lines, height, rests, falls,
 the summit, notes and crumbs come from the server's own sim (section 5). There is no `TurnDone`: the turn is a sim rule.
 `Restart` (place, reset, wiggle, rebirth) bumps the epoch like a correction.
+**Final shapes (S2; the client builds against these).** All heights in studs (1 stud = 1 m on the HUD).
+- **Sync** = `{ phase, gen, cp, block, epoch, casual, cakesEaten = { int }, turnSeen, turnDone, free, bestHeight,
+  verifiedBest, verifiedRebirths, bestSteps?, settings = { [key]: scalar }, hintsSeen = { [id]: true }, back? }`.
+  The client builds its sim with `House.course(gen)` and `House.simOpts(sync)` (`src/shared/Fork/House.luau`), then
+  `Loop.resync(L, cp, block, epoch, true)`. `back` = metres when a saved pose was restored (the toast).
+- **Events** (`GameEvent` payloads): `{ kind = "Phase", phase }` | `{ kind = "Restart", cp, block, epoch, gen,
+  why = "reset" | "wiggle" | "rebirth" | "glitch" }` (snap: `Loop.resync(L, cp, block, epoch, true)`, after a rebirth
+  build the sim for `gen` first) | `{ kind = "Zone", n, first }` | `{ kind = "NewBest", m }` | `{ kind = "StartLine" }`
+  | `{ kind = "Summit", steps?, counted }` | `{ kind = "Casual" }` | `{ kind = "Cake", n, of }` | M2: `Note {id}`,
+  `FallNote {id, x, y}`, `Crumb {id}`.
+- Phases: `Loading`, `Prologue`, `Turn`, `Climb`, `Summit`, `Planting` (player attribute `Phase` too).
 
 ## 5. How Verify feeds the game (decision 7: the server's simulation is the authority)
 - `Verify.new(course, opts)`: opts `{ mode, place, cakesEaten, turnSeen, rules, summit, onBlock: (run) -> () }`.

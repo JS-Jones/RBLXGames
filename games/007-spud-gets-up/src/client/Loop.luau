@@ -20,7 +20,8 @@
 	Loop.advance(L, dt): number         steps taken this frame
 	Loop.drain(L, now, send): number    sends due segments through send(startBlock, xs, ys, hs, claim); returns count
 	Loop.verdict(L, v): boolean         a ForkState verdict; true when it moved the sim (a correction applied)
-	Loop.resync(L, cp, block, epoch): boolean   the same for a Restart (GameEvent) or a GameSync answer
+	Loop.resync(L, cp, block, epoch, snap?): boolean   a correction; snap = true for a GameEvent Restart or a
+	                                    GameSync answer (no replay: the server placed the chair or built a new sim)
 	Loop.tune(L, patch)                 live tuning (Sim.setTuning; a Materials change recompiles the course)
 	Loop.restart(L, course, opts?)      a fresh local sim (the TunePanel's obstacle jumps)
 	Loop.status(L): "verified" | "unverified" | "casual"
@@ -146,7 +147,7 @@ function Loop.drain(L: Loop, now: number, send: (number, { number }, { number },
 	return n
 end
 
-function Loop.resync(L: Loop, corr: any, block: any, epoch: any): boolean
+function Loop.resync(L: Loop, corr: any, block: any, epoch: any, snap: boolean?): boolean
 	if not L.canVerify or type(corr) ~= "table" or type(epoch) ~= "number" or epoch <= L.epoch then
 		return false
 	end
@@ -159,7 +160,7 @@ function Loop.resync(L: Loop, corr: any, block: any, epoch: any): boolean
 	local bx, by = sim.cx, sim.cy
 	local px, py, ph, acc = sim.pAimX, sim.pAimY, sim.pHold, sim.acc
 	-- can we replay from that block? (every block start from there to now is in the history)
-	local canReplay = block * every <= now
+	local canReplay = not snap and block * every <= now
 	if canReplay then
 		for b = block, (now - 1) // every do
 			if L.hist[b] == nil then
