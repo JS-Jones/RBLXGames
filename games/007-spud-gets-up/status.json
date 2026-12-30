@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T15:26Z",
+  "updated": "2026-12-30T15:37Z",
   "slot": 3,
   "lastGoodVersion": 70,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Saved v70 (slot 3) = PREVIEW for the owner, uploads HELD. S1 + Verify/Loop rework done: green offline, real-server run of tests 08/10/13 pending. B0 recording routes, S2 and C1 running.",
-  "next": "Owner's feel notes, lift the hold, queued server runs, B0 results, W1 kitchen art, Q1, M1 Saved build."
+  "now": "Saved v70 (slot 3) = PREVIEW for the owner, uploads HELD. S1, S2 done: 68/68 offline, NOT yet run on a real server. C1 (client) and B0 (routes) running. check.sh red on C1's unfinished files.",
+  "next": "C1 switches App to the house; owner's feel notes; lift the hold; full real-server suite; W1 kitchen art; Q1; M1 Saved build."
 }
