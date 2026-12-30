@@ -14,3 +14,4 @@
 - 2026-12-30 05:28Z M0 done on v66: floor haul holds, perfect vault 7.3 studs (was 10.7), creak at 85%, client with mouse/touch/gamepad, 68/68 tests.
 - 2026-12-30 05:49Z contract.md written; fling measured (standing level 16.5 perfect / 15 ordinary; running 26 / 25.5). decisions.md 1-6.
 - 2026-12-30 05:55Z Advisor contract review: FAIL, 10 must-fixes, all accepted; casual mode added for devices that compute differently.
+- 2026-12-30 15:13Z Usage limit stopped 3 agents mid-package; the Producer failed to resume at the 08:40Z reset (about 6.5 h lost). Resumed 15:15Z.

@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T05:55Z",
+  "updated": "2026-12-30T15:13Z",
   "slot": 3,
   "lastGoodVersion": 66,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "M0 done (v66). Advisor failed the M1 contract on trust/sync rules (simulation is sound); all fixes accepted, decisions.md 7-15. B0 and D1 running.",
-  "next": "Contract edits + S1 (Id 3), then record routes, S2, C1, W1, Q1."
+  "now": "M0 done (v66, 68/68; nobody has played it). M1 in progress: B0 route proofs and zone 0-2 data drafted (unproved, WIP commit), S1 + contract edits restarted. A usage limit stopped work; it reset 08:40Z, resumed 15:15Z.",
+  "next": "S1 (Id 3) green, routes proved, S2 server, C1 client, W1 kitchen art, Q1 QA, Saved M1 build."
 }

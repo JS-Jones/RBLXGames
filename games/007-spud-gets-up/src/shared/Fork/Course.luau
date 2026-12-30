@@ -23,19 +23,43 @@
 	    { "id": "ledge", "mode": "pinned"?, "chair": [x, y], "aim": [ax, ay],
 	      "goal": [minX, minY, maxX, maxY] | "cake",     -- the chair's centre inside the box, or every cake eaten
 	      "path": [[x, y], ...] }           -- waypoints the bot's search scores progress along
-	  ]
+	      -- M1: "start": restId and "goal": restId instead (chair = the rest's middle, aim [3, 1.5], goal = the
+	      -- rest's box, path = start -> goal unless given)
+	  ],
+	  M1 ADDITIONS (design/contract.md 6; all optional)
+	  polys[].route: bool                   -- a route hold;  polys[].tag: string  -- the obstacle id it belongs to
+	  "rests": [ { "id", "x0", "x1", "y" (top surface), "catcher"?: bool, "obstacle"?: id,
+	               "next"?: { restId } } ],                 -- flat stand surfaces; next = where the route goes from here
+	  "shortcuts": [ { "from": restId, "to": restId, "how": "pogo" | "fling" | ... } ]   -- the gdd R4 list
+	  "falls": [ { "obstacle", "from": [x, y, ax, ay], "lands": restId, "max": studs } ]
+	  "notes": [ { "id", "x", "y", "kind": "pinned" | "rebirth" | "prologue", "gen"? } ]
+	  "crumbs": [ { "id", "x", "y" } ]
+	  "cakes": [x, y] or { "x", "y", "kind", "gens": "first" | "later" | "all" }
 	}
+	src/shared/Course/house.json: { "zones": [ { "n", "file", "y0", "y1", "title" } ], "startLine": { x0, x1, y },
+	  "summit": { x0, x1, y }, "shaft": [x0, x1] }. THE ONLY SOURCE OF THE ZONE LINES.
 
 	Course.load(json): Data               -- Data = { name, polys = { Collide.Poly }, chair, aim, cakes, obstacles,
 	                                         world (compiled on first Sim.new) }
 	Course.get(name): Data                -- require(Shared.Course[name]) then load (cached)
 	Course.validate(data): { errors: { string }, warnings: { string } }
-	    errors: not convex, degenerate, thinner than MinThickness, unknown surface or class, duplicate id
+	    errors: not convex, degenerate, thinner than MinThickness, unknown surface or class, duplicate id, a rest on a
+	            moving polygon (root, spring) or inside a root's sweep
 	    warnings: cracks narrower than the tine (a tine could wedge), and the advisor's "ladder check": grip surface
 	              points under ReachMax apart that climb more than LadderRise studs with no slip, overhang or dynamic
 	              feature within reach
 	Course.start(data, obstacleId): (Data, obstacle)  -- a copy of the course whose chair/aim start at that obstacle
 	Course.inGoal(obstacle, sim): boolean
+	Course.merge(list: { Data | string }, name?): Data  -- one course from several files (the house); ids must be unique
+	Course.house(): any                   -- the decoded house.json (cached)
+	Course.zoneLines(): { number }        -- y0 of every zone, then the last y1 (from house.json only)
+	Course.zoneAt(y): number              -- the zone index n for a height (0 = prologue)
+	Course.rest(data, id): Rest?          Course.restBox(rest): { x0, y0, x1, y1 } (where a resting chair's centre is)
+	Course.restAt(data, x, y): Rest?      -- the rest whose box holds a chair centre at (x, y)
+	Course.catcherBelow(data, x, y): Rest?   -- the highest catcher under a chair centre at (x, y), never above it
+	Course.restBelow(data, x, y): Rest?      -- the highest rest of any kind under it
+	Course.hash(data): number             -- FNV-1a 32 of the polygons, coordinates as round(v * 1000) integers
+	                                         ("id|class|surface|" then "%d," per coordinate; assets/course/build.py matches)
 ]]
 
 local Tuning = require(script.Parent.Tuning)
@@ -76,11 +100,21 @@ function Course.load(json: any): Data
 				table.insert(verts, pts[k][2])
 			end
 		end
-		table.insert(polys, { verts = verts, mat = p.surface, class = p.class, id = p.id })
+		table.insert(polys, { verts = verts, mat = p.surface, class = p.class, id = p.id, route = p.route == true, tag = p.tag })
 	end
 	local cakes = {}
 	for _, c in json.cakes or {} do
-		table.insert(cakes, xy(c))
+		if c[1] then
+			table.insert(cakes, xy(c))
+		else
+			table.insert(cakes, { x = c.x, y = c.y, kind = c.kind, gens = c.gens or "all" })
+		end
+	end
+	local rests, restById = {}, {}
+	for _, r in json.rests or {} do
+		local rest = { id = r.id, x0 = r.x0, x1 = r.x1, y = r.y, catcher = r.catcher == true, obstacle = r.obstacle, next = r.next or {} }
+		table.insert(rests, rest)
+		restById[r.id] = rest
 	end
 	local obstacles = {}
 	for _, o in json.obstacles or {} do
@@ -88,24 +122,152 @@ function Course.load(json: any): Data
 		for _, w in o.path or {} do
 			table.insert(path, xy(w))
 		end
+		local chair, goal = o.chair and xy(o.chair), o.goal
+		local sr = type(o.start) == "string" and restById[o.start] or nil
+		local gr = type(o.goal) == "string" and o.goal ~= "cake" and restById[o.goal] or nil
+		if sr and not chair then
+			chair = { x = (sr.x0 + sr.x1) / 2, y = sr.y + Tuning.RestHeight }
+		end
+		if gr then
+			local b = Course.restBox(gr)
+			goal = { b.x0, b.y0, b.x1, b.y1 }
+			if #path == 0 and chair then
+				path = { { x = chair.x, y = chair.y }, { x = (gr.x0 + gr.x1) / 2, y = gr.y + Tuning.RestHeight } }
+			end
+		end
 		table.insert(obstacles, {
 			id = o.id,
 			mode = o.mode or "free",
-			chair = xy(o.chair),
-			aim = xy(o.aim),
-			goal = o.goal,
+			chair = chair,
+			aim = if o.aim then xy(o.aim) else { x = 3, y = 1.5 },
+			goal = goal,
 			path = path,
+			start = o.start,
+			goalRest = gr and gr.id,
 		})
 	end
 	return {
 		name = json.name,
 		title = json.title,
 		polys = polys,
-		chair = xy(json.chair),
-		aim = xy(json.aim),
+		chair = if json.chair then xy(json.chair) else { x = 0, y = Tuning.RestHeight },
+		aim = if json.aim then xy(json.aim) else { x = 3, y = 1.5 },
 		cakes = cakes,
 		obstacles = obstacles,
+		rests = rests,
+		restById = restById,
+		shortcuts = json.shortcuts or {},
+		falls = json.falls or {},
+		notes = json.notes or {},
+		crumbs = json.crumbs or {},
 	}
+end
+
+function Course.restBox(r: any): { x0: number, y0: number, x1: number, y1: number }
+	-- a chair at rest has its centre RestHeight above the top (+-0.6 for tilt and contact slop)
+	return { x0 = r.x0, y0 = r.y + Tuning.RestHeight - 0.6, x1 = r.x1, y1 = r.y + Tuning.RestHeight + 0.6 }
+end
+
+function Course.rest(data: Data, id: string): any
+	return data.restById and data.restById[id]
+end
+
+function Course.restAt(data: Data, x: number, y: number): any
+	for _, r in data.rests or {} do
+		local b = Course.restBox(r)
+		if x >= b.x0 and x <= b.x1 and y >= b.y0 and y <= b.y1 then
+			return r
+		end
+	end
+	return nil
+end
+
+local function below(data: Data, x: number, y: number, catcherOnly: boolean): any
+	local best = nil
+	for _, r in data.rests or {} do
+		if (r.catcher or not catcherOnly) and x >= r.x0 - 0.5 and x <= r.x1 + 0.5 and r.y + Tuning.RestHeight <= y + 0.6 then
+			if not best or r.y > best.y then
+				best = r
+			end
+		end
+	end
+	return best
+end
+
+function Course.catcherBelow(data: Data, x: number, y: number): any
+	return below(data, x, y, true)
+end
+
+function Course.restBelow(data: Data, x: number, y: number): any
+	return below(data, x, y, false)
+end
+
+function Course.merge(list: { any }, name: string?): Data
+	local out = { name = name or "merged", polys = {}, cakes = {}, obstacles = {}, rests = {}, restById = {}, shortcuts = {}, falls = {}, notes = {}, crumbs = {} }
+	for i, item in list do
+		local d = if type(item) == "string" then Course.get(item) else item
+		if i == 1 then
+			out.chair, out.aim, out.title = d.chair, d.aim, d.title
+		end
+		for _, key in { "polys", "cakes", "obstacles", "rests", "shortcuts", "falls", "notes", "crumbs" } do
+			for _, v in d[key] or {} do
+				table.insert(out[key], v)
+			end
+		end
+	end
+	for _, r in out.rests do
+		out.restById[r.id] = r
+	end
+	return out
+end
+
+local houseCache: any = nil
+function Course.house(): any
+	if not houseCache then
+		local folder = (script.Parent.Parent :: any):FindFirstChild("Course")
+		local mod = folder and folder:FindFirstChild("house")
+		assert(mod, "Shared.Course.house missing")
+		houseCache = require(mod) :: any
+	end
+	return houseCache
+end
+
+function Course.zoneLines(): { number }
+	local lines = {}
+	local zones = Course.house().zones
+	for _, z in zones do
+		if z.n >= 1 then
+			table.insert(lines, z.y0)
+		end
+	end
+	table.insert(lines, zones[#zones].y1)
+	return lines
+end
+
+function Course.zoneAt(y: number): number
+	local n = 0
+	for _, z in Course.house().zones do
+		if z.n >= 1 and y >= z.y0 then
+			n = z.n
+		end
+	end
+	return n
+end
+
+function Course.hash(data: Data): number
+	local h = 2166136261
+	for _, p in data.polys do
+		local str = string.format("%s|%s|%s|", tostring(p.id), tostring(p.class), tostring(p.mat))
+		for k = 1, #p.verts do
+			str ..= string.format("%d,", math.floor(p.verts[k] * 1000 + 0.5))
+		end
+		for i = 1, #str do
+			h = bit32.bxor(h, string.byte(str, i))
+			-- h * 16777619 mod 2^32, split so it stays exact in doubles
+			h = (bit32.band(h, 0xFFFF) * 16777619 + ((bit32.rshift(h, 16) * 16777619) % 65536) * 65536) % 4294967296
+		end
+	end
+	return h
 end
 
 function Course.get(name: string): Data
@@ -296,6 +458,32 @@ function Course.validate(data: Data): { errors: { string }, warnings: { string }
 		if freeSorted[i] and p.y - low[i] > Course.LadderRise and not flagged[p.poly] then
 			flagged[p.poly] = true
 			table.insert(warnings, string.format("ladder: free grip climb of %.1f studs up to %s (%.1f, %.1f)", p.y - low[i], tostring(p.poly), p.x, p.y))
+		end
+	end
+	-- rests never sit on something that moves, or inside a root's sweep (advisor, M1 review)
+	for _, r in data.rests or {} do
+		local mx = (r.x0 + r.x1) / 2
+		for _, p in polys do
+			local v = p.verts
+			local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+			for k = 1, #v // 2 do
+				minX, maxX = math.min(minX, v[2 * k - 1]), math.max(maxX, v[2 * k - 1])
+				minY, maxY = math.min(minY, v[2 * k]), math.max(maxY, v[2 * k])
+			end
+			local moving = p.class == "root" or p.class == "spring"
+			if moving and mx >= minX and mx <= maxX and math.abs(maxY - r.y) < 0.3 then
+				table.insert(errors, string.format("rest %s sits on the moving polygon %s", tostring(r.id), tostring(p.id)))
+			end
+			if p.class == "root" then
+				-- the sweep: everything within the root's length of its top (its pivot hangs from the top)
+				local len = math.max(maxY - minY, maxX - minX)
+				local px, py = (minX + maxX) / 2, maxY
+				local b = Course.restBox(r)
+				local cx, cy = math.clamp(px, b.x0, b.x1), math.clamp(py, b.y0 - Tuning.RestHeight, b.y1)
+				if (cx - px) ^ 2 + (cy - py) ^ 2 < (len + 2.5) ^ 2 then
+					table.insert(errors, string.format("rest %s is inside the sweep of root %s", tostring(r.id), tostring(p.id)))
+				end
+			end
 		end
 	end
 	return { errors = errors, warnings = warnings }

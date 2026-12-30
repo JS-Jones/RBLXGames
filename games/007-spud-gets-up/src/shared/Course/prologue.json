@@ -1,0 +1,66 @@
+{
+  "name": "prologue",
+  "title": "Kitchen (the cake prologue)",
+  "chair": [-45, 2.9],
+  "aim": [3, 1.5],
+  "polys": [
+    {"id": "wallL", "class": "slip", "surface": "metal", "points": [[-64, -2], [-62, -2], [-62, 22], [-64, 22]], "look": "paint"},
+    {"id": "ceilKitchen", "class": "slip", "surface": "metal", "points": [[-64, 20], [8, 20], [8, 22], [-64, 22]], "look": "paint"},
+    {"id": "floorL", "class": "grip", "surface": "wood", "points": [[-62, -2], [-30, -2], [-30, 0], [-62, 0]], "route": true, "look": "boards"},
+    {"id": "tiles", "class": "slip", "surface": "glass", "points": [[-30, -2], [-24, -2], [-24, 0], [-30, 0]], "look": "glaze"},
+    {"id": "floorR", "class": "grip", "surface": "wood", "points": [[-24, -2], [70, -2], [70, 0], [-24, 0]], "route": true, "look": "boards"},
+    {"id": "coffeeTable", "class": "grip", "surface": "wood", "points": [[-43.4, 0], [-36, 0], [-36, 2.6], [-43.4, 2.6]], "route": true, "tag": "c1", "look": "table"},
+    {"id": "table", "class": "grip", "surface": "wood", "points": [[-20, 5.5], [-8, 5.5], [-8, 7], [-20, 7]], "route": true, "tag": "c2", "look": "table"},
+    {"id": "step1", "class": "grip", "surface": "wood", "points": [[-4, 0], [0, 0], [0, 4], [-4, 4]], "route": true, "tag": "c3", "look": "stool"},
+    {"id": "step2", "class": "grip", "surface": "wood", "points": [[0, 0], [4, 0], [4, 8], [0, 8]], "route": true, "tag": "c3", "look": "stool"},
+    {"id": "pit", "class": "slip", "surface": "metal", "points": [[4, 0], [16, 0], [16, 1.5], [4, 1.5]], "tag": "c4", "look": "dishrack"},
+    {"id": "counterBody", "class": "slip", "surface": "metal", "points": [[16, 0], [56, 0], [56, 4.5], [16, 4.5]], "look": "paint"},
+    {"id": "counterTrim", "class": "slip", "surface": "metal", "points": [[16, 4.5], [26, 4.5], [26, 6], [16, 6]], "tag": "c4", "look": "trim"},
+    {"id": "counterTop", "class": "grip", "surface": "wood", "points": [[26, 4.5], [56, 4.5], [56, 6], [26, 6]], "route": true, "look": "butcherblock"},
+    {"id": "breadBoard", "class": "grip", "surface": "wood", "points": [[30, 6], [36, 6], [36, 7.5], [30, 7.5]], "tag": "c4", "look": "breadboard"},
+    {"id": "fridge", "class": "slip", "surface": "metal", "points": [[56, 0], [70, 0], [70, 8], [56, 8]], "look": "fridge"},
+    {"id": "fridgeTop", "class": "slip", "surface": "metal", "points": [[56, 8], [70, 8], [70, 15], [56, 9.5]], "tag": "1-9", "look": "fridgedome"},
+    {"id": "butterShelf", "class": "grip", "surface": "wood", "points": [[54, 7.5], [56, 7.5], [56, 9], [54, 9]], "tag": "c5", "look": "buttershelf"},
+    {"id": "wallRk", "class": "slip", "surface": "metal", "points": [[70, -2], [72, -2], [72, 15], [70, 15]], "look": "paint"}
+  ],
+  "rests": [
+    {"id": "hearth", "x0": -62, "x1": -43.4, "y": 0, "next": ["coffee"], "catcher": true, "obstacle": "c1"},
+    {"id": "coffee", "x0": -43.4, "x1": -36, "y": 2.6, "next": ["floor"]},
+    {"id": "floor", "x0": -36, "x1": -4, "y": 0, "next": ["step1"], "catcher": true, "obstacle": "c2"},
+    {"id": "step1", "x0": -4, "x1": 0, "y": 4, "next": ["step2"], "obstacle": "c3"},
+    {"id": "step2", "x0": 0, "x1": 4, "y": 8, "next": ["counter"], "obstacle": "c4"},
+    {"id": "pit", "x0": 4, "x1": 16, "y": 1.5, "next": ["step2"], "catcher": true},
+    {"id": "counter", "x0": 16, "x1": 56, "y": 6, "next": ["zone1.S1"], "catcher": true}
+  ],
+  "shortcuts": [
+    {"from": "pit", "to": "counter", "how": "pogo off the metal rack onto the trim (4.5 up): intended alternative to the cake 4 fling"}
+  ],
+  "falls": [
+    {"obstacle": "c4", "from": {"x": 8, "y": 11, "ax": 0, "ay": -3}, "lands": "pit", "max": 8},
+    {"obstacle": "1-9", "from": {"x": 63, "y": 18, "ax": 0, "ay": -3}, "lands": "counter", "max": 12}
+  ],
+  "notes": [
+    {"id": "P1", "x": -40, "y": 6, "kind": "prologue"},
+    {"id": "P2", "x": -14, "y": 10, "kind": "prologue"},
+    {"id": "P3", "x": -1, "y": 12, "kind": "prologue"},
+    {"id": "P4", "x": 31, "y": 11, "kind": "prologue"},
+    {"id": "P5", "x": 62, "y": 7, "kind": "prologue"},
+    {"id": "R_Hearth", "x": -48, "y": 6, "kind": "rebirth"}
+  ],
+  "crumbs": [],
+  "obstacles": [
+    {"id": "c1", "start": "hearth", "goal": [-42.0, 5.0, -37.4, 6.5], "chair": [-45, 2.9], "aim": [3, 1.5], "path": [[-45, 2.9], [-39, 3.1]], "mode": "pinned"},
+    {"id": "c2", "start": "coffee", "goal": [-34.6, 2.4, -5.4, 3.9], "chair": [-39.7, 5.5], "aim": [3, 1.5], "path": [[-39, 5.5], [-30, 2.9], [-6, 2.9]]},
+    {"id": "c3", "start": "floor", "goal": [1.4, 10.4, 2.6, 11.9], "chair": [-6, 2.9], "aim": [3, 1.5], "path": [[-6, 2.9], [-2, 6.9], [2, 10.9]]},
+    {"id": "c4", "start": "step2", "goal": [17.4, 8.4, 54.6, 9.9], "chair": [2, 10.9], "aim": [3, 1.5], "path": [[2, 10.9], [10, 13], [20, 8.9]]},
+    {"id": "c5", "start": "counter", "goal": [17.4, 8.4, 54.6, 9.9], "chair": [20, 8.9], "aim": [3, 1.5], "path": [[20, 8.9], [52, 8.9]]}
+  ],
+  "cakes": [
+    {"x": -39, "y": 3.1, "kind": "sponge", "gens": "first"},
+    {"x": -39, "y": 3.1, "kind": "grey", "gens": "later"},
+    {"x": -2.7, "y": 4.55, "kind": "choc", "gens": "first"},
+    {"x": 1.3, "y": 8.55, "kind": "roll", "gens": "first"},
+    {"x": 30.8, "y": 8.05, "kind": "cupcake", "gens": "first"},
+    {"x": 55.0, "y": 9.55, "kind": "mouldy", "gens": "first"}
+  ]
+}

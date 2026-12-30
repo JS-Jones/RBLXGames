@@ -8,7 +8,11 @@
 	    where it is to one of Bot.Targets over segBlocks input blocks, with HOLD up, down, or re-grabbed (up, then down). Nodes are
 	    sim checkpoints; the score is progress along obstacle.path; duplicates (same cell, dig and aim) are merged.
 	    opts = { beam = 14, maxSegs = 240, segBlocks = 12, settleBlocks = 30, lookBlocks = 0 (safety look-ahead),
-	           yield = (() -> ())? (called once per segment), holdModes = { 0, 1, 2 } (0 up, 1 down, 2 re-grab) }
+	           yield = (() -> ())? (called once per segment), holdModes = { 0, 1, 2 } (0 up, 1 down, 2 re-grab),
+	           startCp = checkpoint? (continue from a state), targets = { {x, y} }? (gesture end points),
+	           score = ((sim) -> number)? (replaces the path score), visit = ((sim) -> ())? (every child state),
+	           goal = ((sim) -> boolean)? (replaces Course.inGoal), course = Data? (the sim's course if startCp
+	           comes from a merged course) }
 	    Result = { ok, segs, steps, seconds (sim time), log = Sim.InputLog from the obstacle's start, score }
 	    The log is exactly what a player's client would send: replay it with Sim.replay from a fresh Sim.new.
 	Bot.replay(course, obstacle, log): (boolean, sim)   -- runs a recorded log, true if the goal was reached and held
@@ -52,7 +56,11 @@ function Bot.progress(o: any, x: number, y: number): number
 	return bestScore
 end
 
+local goalOverride: ((any) -> boolean)? = nil
 local function inGoal(o: any, sim: any): boolean
+	if goalOverride then
+		return goalOverride(sim)
+	end
 	return Course.inGoal(o, sim)
 end
 
@@ -66,6 +74,9 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 	local settle = op.settleBlocks or 30
 	local lookBlocks = op.lookBlocks or 0
 	local holdModes = op.holdModes or { 0, 1, 2 }
+	local targets = op.targets or Bot.Targets
+	local scoreFn, visit = op.score, op.visit
+	goalOverride = op.goal
 	local start = table.clone(course)
 	start.chair, start.aim = o.chair, o.aim
 	local sim = Sim.new(start, { mode = o.mode })
@@ -83,7 +94,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 		local cand: { Node } = {}
 		local seen: { [string]: Node } = {}
 		for _, node in beam do
-			for _, tg in Bot.Targets do
+			for _, tg in targets do
 				for _, hv in holdModes do
 					-- 0 = HOLD up, 1 = HOLD down, 2 = re-grab (up for the first third of the gesture, then down)
 					local hold = hv >= 1
@@ -99,7 +110,10 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 							Sim.step(sim)
 						end
 					end
-					local score = Bot.progress(o, sim.cx, sim.cy)
+					if visit then
+						visit(sim)
+					end
+					local score = if scoreFn then scoreFn(sim) else Bot.progress(o, sim.cx, sim.cy)
 					local endCp = nil
 					if lookBlocks > 0 and o.goal ~= "cake" then
 						-- safety: keep the gesture's end pose for a moment; a pose that can't be held scores its fall
@@ -110,7 +124,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 								Sim.step(sim)
 							end
 						end
-						score = math.min(score, Bot.progress(o, sim.cx, sim.cy))
+						score = math.min(score, if scoreFn then scoreFn(sim) else Bot.progress(o, sim.cx, sim.cy))
 						Sim.restore(sim, endCp)
 					end
 					if o.goal == "cake" then
@@ -201,6 +215,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 			print(string.format("[bot] %s seg %d best %.2f", o.id, seg, beam[1] and beam[1].score or 0))
 		end
 	end
+	goalOverride = nil
 	local best = found or beam[1]
 	-- rebuild the log
 	local chain = {}
