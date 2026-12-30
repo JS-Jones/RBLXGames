@@ -2,14 +2,14 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T15:47Z",
+  "updated": "2026-12-30T15:57Z",
   "slot": 3,
-  "lastGoodVersion": 72,
+  "lastGoodVersion": 74,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "M1 build ran on a real server (v71): 111/115, all server tests green, 4 client failures being fixed. Owner's preview is on top again as v72 (same content as v70). B0 routes still running.",
-  "next": "Fix the 4 client failures, B0 results, W1 kitchen art, advisor core review, Q1, M1 build replaces the preview."
+  "now": "M1 build v73: 113/114 on a real server (the 1 failure is a stale test position). Owner's preview on top as v74 (same content as v70). Zones 0-2 data v2 in; hop proofs running.",
+  "next": "Gamepad buttons + test 25 fix, then the M1 build replaces the preview; hop proofs; W1 kitchen art; advisor core review; Q1."
 }
