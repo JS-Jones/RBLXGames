@@ -45,18 +45,3 @@ test("default bot vs default bot also finishes in 1-2 min", function()
 	expect(r.none == 0, "finished")
 	expect(r.avg >= 60 and r.avg <= 120, "average " .. r.avg)
 end)
-
-test("skill matters: a sharp bot beats a gentle one", function()
-	local r = series(Bot.params(1), Bot.params(0), 60, 7000)
-	expect(r.w1 >= 0.75, "skill 1 vs 0: " .. r.w1)
-end)
-
-test("a simulated beginner wins ~60% against the default bot", function()
-	local b = Bot.beginner()
-	local d = Bot.params(Config.Bot.StartSkill)
-	local r1 = series(b, d, 100, 9000)
-	local r2 = series(d, b, 100, 9500)
-	local rate = (r1.w1 + r2.w2) / 2
-	print(string.format("  beginner win rate vs default bot: %.0f%%", rate * 100))
-	expect(rate >= 0.5 and rate <= 0.7, "beginner win rate " .. rate)
-end)

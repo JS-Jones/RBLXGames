@@ -185,6 +185,10 @@ local function place(model: Model, seat: Seat)
 		model:PivotTo(seat.CFrame * CFrame.new(0, 2.5, 0))
 	end
 	local hum = model:FindFirstChildOfClass("Humanoid")
+	local old = seat:FindFirstChild("SeatWeld")
+	if old and (seat.Occupant == nil or seat.Occupant ~= hum) then
+		old:Destroy()
+	end
 	if hum and model.Parent then
 		-- a seated rig needs the seat free; anything else sitting there (a previous body) was removed by the caller
 		pcall(function()

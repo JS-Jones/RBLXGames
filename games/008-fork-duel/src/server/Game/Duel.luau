@@ -115,6 +115,12 @@ function Duel:_maybeStart()
 			local s = self.sides[side] :: Side
 			s.rematch = false
 			if s.bot then
+				-- every match vs a bot uses the person's current skill (it moved after the last result)
+				local o = self.sides[3 - side]
+				if o and o.who then
+					s.skill = self.hooks.skillOf(o.who)
+					s.bot.p = Bot.params(s.skill)
+				end
 				Bot.reset(s.bot)
 			end
 		end

@@ -54,7 +54,7 @@ Config.Grip = {
 
 Config.Cake = {
 	DragSpeed = 5, -- a solo hooked drag at full effort, studs/s: centre to your plate in ~1.5 s
-	PullRange = 4, -- target this far from the cake (or more) = full effort; closer = gentler, saves grip
+	PullRange = 2.5, -- target this far from the cake (or more) = full effort; closer = gentler, saves grip
 	Accel = 18, -- how fast the cake follows the pull: weighty but not sluggish
 	Friction = 6, -- loose cake slows by 6 studs/s per s: a 9 studs/s flick slides ~6.75 studs
 	FlickBoost = 1.8, -- release while pulling: the cake shoots on at 1.8x its speed (too fast = SPLAT)
@@ -65,10 +65,10 @@ Config.Cake = {
 }
 
 Config.Knock = {
-	Speed = 15, -- your tip must move at least this fast (a real swing, not a nudge)
+	Speed = 18, -- your tip must move at least this fast (a real wind-up swing, not a nudge)
 	Radius = 1.4, -- swept tip passing within this of their hooked tip = KNOCK
 	Stun = 0.6, -- the knocked fork can't stab for 0.6 s
-	Cooldown = 1.0, -- you can knock once a second
+	Cooldown = 2.5, -- one knock per 2.5 s: a weapon you time, not spam
 	Bump = 2.5, -- the cake gets nudged this fast in the swing direction
 }
 
@@ -90,16 +90,16 @@ Config.Match = {
 
 -- Bots: same inputs and limits as a player. Skill 0..1 interpolates every number below (Lo at 0, Hi at 1).
 Config.Bot = {
-	StartSkill = 0.3, -- a new player's bot: tuned so a simulated beginner wins ~60% (tests/14)
-	StepUp = 0.06, -- you beat the bot: next bot is this much better
-	StepDown = 0.09, -- the bot beat you: next is this much easier (1.5x StepUp -> settles at a 60% player win rate)
+	StartSkill = 0.38, -- a new player's bot: tuned so a simulated beginner wins ~60% (tests/03_beginner)
+	StepUp = 0.04, -- you beat the bot: next bot is this much better
+	StepDown = 0.06, -- the bot beat you: next is this much easier (1.5x StepUp -> settles at a 60% player win rate)
 	Reaction = { Lo = 0.55, Hi = 0.14 }, -- seconds behind what's happening (it sees an old snapshot)
 	AimError = { Lo = 1.1, Hi = 0.25 }, -- studs of aim wobble, re-rolled every decision
 	StabDelay = { Lo = 0.35, Hi = 0.04 }, -- hesitation over the cake before stabbing
 	Decide = { Lo = 0.3, Hi = 0.1 }, -- seconds between decisions
 	ReleaseAt = { Lo = 0.0, Hi = 0.3 }, -- lets go of a losing tug at this grip (0 = never, pops instead)
-	KnockChance = { Lo = 0.1, Hi = 0.7 }, -- per decision while the rival is hooked and it isn't
-	FlickChance = { Lo = 0.1, Hi = 0.8 }, -- per solo drag, tries a flick instead of dragging all the way
+	KnockChance = { Lo = 0, Hi = 0.3 }, -- per decision while the rival is hooked and it isn't
+	FlickChance = { Lo = 0, Hi = 0.6 }, -- per solo drag, tries a flick instead of dragging all the way
 	FlickError = { Lo = 2.5, Hi = 0.6 }, -- studs of error in where it thinks a flick will stop
 	Names = { "Crumbs", "Sprinkles", "Muffin", "Biscotti", "Truffle", "Macaron", "Pudding", "Scone" },
 	NameSuffix = " [BOT]", -- every bot's name says it's a bot
@@ -119,7 +119,7 @@ Config.Beginner = {
 
 Config.Data = {
 	StoreName = "ForkDuel_v1",
-	Defaults = { wins = 0, played = 0, botSkill = 0.3 },
+	Defaults = { wins = 0, played = 0, botSkill = 0.38 },
 }
 
 return Config
