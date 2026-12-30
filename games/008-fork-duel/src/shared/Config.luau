@@ -116,7 +116,7 @@ Config.Bot = {
 		KnockChance = 0,
 		FlickChance = 0.5,
 		FlickError = 2.6,
-		FlickAim = 0.5,
+		FlickAim = 0.65,
 	},
 	Names = { "Crumbs", "Sprinkles", "Muffin", "Biscotti", "Truffle", "Macaron", "Pudding", "Scone" },
 	NameSuffix = " [BOT]", -- every bot's name says it's a bot
