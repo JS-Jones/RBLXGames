@@ -21,7 +21,7 @@
 	App.event(app, kind, data)   one GameEvent (tests drive stubs through Net.emit, the same path)
 	App.jump(app, id?)        the TunePanel's obstacle jump (nil = the house start)
 	app fields: loop, course, house, gen, phase, serverPhase, height, best, eaten, avatar, fx, cam, settings,
-	            hintsSeen, events (counts by kind), frames, pulse(), faceFor(name, s), started
+	            hintsSeen, events (counts by kind), frames, pulse(), faceFor(name, s), newGen(gen, cp?, epoch?), started
 ]]
 
 local Players = game:GetService("Players")
@@ -570,7 +570,15 @@ function App.begin(app: App, sync: any?)
 	app.rs = rs
 	local live, eaten = countCakes(rs)
 	app.phase = FlowMath.phase(app.serverPhase, L.sim.frozen or 0, live)
-	if app.phase == "Prologue" and eaten == 0 and gen == 0 and L.sim.pinned == 1 then
+	-- a rejoin inside a frozen sim (no Freeze event comes): play the scene from the sim's own clock
+	if (L.sim.frozen or 0) == 1 then
+		Turn.begin(app)
+	elseif (L.sim.frozen or 0) == 2 then
+		Summit.begin(app)
+	end
+	if app.phase == "Turn" or app.phase == "Summit" then
+		app.introDone = true
+	elseif app.phase == "Prologue" and eaten == 0 and gen == 0 and L.sim.pinned == 1 then
 		Flow.intro(app)
 	elseif app.phase == "Prologue" then
 		app.introDone = true
@@ -748,6 +756,9 @@ function App.Start(opts: { [string]: any }?): App
 	end
 	app.pulse = function()
 		app.pulseLeft = 1
+	end
+	app.newGen = function(gen: number, cp: any?, epoch: any?) -- for Summit's local planting (it can't require App)
+		App.newGen(app, gen, cp, epoch)
 	end
 	app.resetClimb = function()
 		if not Net.stub and Net.has("ResetClimb") then

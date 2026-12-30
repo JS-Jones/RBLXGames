@@ -42,6 +42,8 @@ Turn.beats = {} :: { string }
 local skipBtn: TextButton? = nil
 local fuzz: Folder? = nil
 local seenAtStart = false
+local fadeOv: any = nil -- the pull-up's camera override, fading out after the thaw (frame-driven, not a task)
+local FadeTime = 0.6
 
 local function tweenLighting(preset: any, time: number)
 	pcall(function()
@@ -133,8 +135,21 @@ local function creep(app: any)
 	end)
 end
 
-function Turn.update(app: any, _dt: number)
+function Turn.update(app: any, dt: number)
 	if not Turn.active then
+		-- after the thaw: blend the pull-up back into the follow camera over FadeTime, then hand it back
+		local ov = fadeOv
+		if ov then
+			if app.cam.ov ~= ov then
+				fadeOv = nil -- someone else (the summit, a Restart) took the camera
+			else
+				ov.w -= dt / FadeTime
+				if ov.w <= 0 then
+					fadeOv = nil
+					Cam.setOverride(app.cam, nil)
+				end
+			end
+		end
 		return
 	end
 	local sim = app.loop.sim
@@ -203,19 +218,10 @@ function Turn.finish(app: any, skipped: boolean)
 	app.lift = 0
 	-- back to the kitchen look, and the follow camera, softly
 	tweenLighting(Theme.Lighting.Base, Theme.Lighting.Tween)
-	local ov = app.cam.ov
-	if ov then
-		task.spawn(function()
-			local w0 = ov.w
-			for i = 1, 20 do
-				if app.cam.ov ~= ov then
-					return
-				end
-				ov.w = w0 * (1 - i / 20)
-				task.wait(0.03)
-			end
-			Cam.setOverride(app.cam, nil)
-		end)
+	fadeOv = app.cam.ov -- Turn.update fades it out frame by frame
+	if fadeOv and fadeOv.w <= 0 then
+		fadeOv = nil
+		Cam.setOverride(app.cam, nil)
 	end
 	Sound.musicSpeed(1, 0.5)
 	Sound.music("Climb", { fade = 2 })

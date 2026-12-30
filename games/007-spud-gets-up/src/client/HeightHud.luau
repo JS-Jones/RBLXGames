@@ -11,6 +11,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Hud = require(script.Parent.Hud)
 local Sound = require(script.Parent.Sound)
@@ -45,26 +46,34 @@ function HeightHud.Start(app: any)
 	holder.Parent = Hud.gui
 	Hud.bind(holder, "Map")
 	mapHolder = holder
-	local okMap, err = pcall(function()
+	-- the kit map refreshes on RenderStepped, which exists only for local scripts: a real client always has it; the
+	-- headless smoke test (modules required by a server Script) gets the holder, BEST and goal markers without it
+	-- (REQUEST for kit: a ProgressMap option for a caller-driven refresh, so tests can build it too)
+	local okMap, err = true, nil
+	if RunService:IsClient() then
+		okMap, err = pcall(function()
+			ProgressMap = require(Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("ProgressMap") :: any)
+			local ticks = {}
+			for i, y in lines do
+				local z = Content.Zones[i]
+				table.insert(ticks, { value = y, label = if i < #lines and z then z.Name else "", color = Theme.Colors.Ink })
+			end
+			local m = ProgressMap.new(holder, {
+				ticks = ticks,
+				min = lines[1],
+				max = lines[#lines],
+				width = 18,
+				labelWidth = 0,
+				others = false,
+				value = function(plr: Player)
+					return if plr == game:GetService("Players").LocalPlayer then app.height else nil
+				end,
+			})
+			m.frame.Size = UDim2.fromScale(1, 1)
+		end)
+	else
 		ProgressMap = require(Lib:WaitForChild("Kit"):WaitForChild("UI"):WaitForChild("ProgressMap") :: any)
-		local ticks = {}
-		for i, y in lines do
-			local z = Content.Zones[i]
-			table.insert(ticks, { value = y, label = if i < #lines and z then z.Name else "", color = Theme.Colors.Ink })
-		end
-		local m = ProgressMap.new(holder, {
-			ticks = ticks,
-			min = lines[1],
-			max = lines[#lines],
-			width = 18,
-			labelWidth = 0,
-			others = false,
-			value = function(plr: Player)
-				return if plr == game:GetService("Players").LocalPlayer then app.height else nil
-			end,
-		})
-		m.frame.Size = UDim2.fromScale(1, 1)
-	end)
+	end
 	if not okMap then
 		warn("[HeightHud] ProgressMap: " .. tostring(err))
 	end

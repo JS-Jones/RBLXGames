@@ -30,6 +30,7 @@ local Notes = require(script.Parent.Notes)
 local Sound = require(script.Parent.Sound)
 local Net = require(script.Parent.Net)
 local FlowMath = require(script.Parent.FlowMath)
+local Input = require(script.Parent.Input)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme: any = require(Shared:WaitForChild("Theme"))
@@ -128,6 +129,9 @@ end
 
 local function setButtons(on: boolean, plantOnly: boolean)
 	if buttons then
+		-- on touch the row sits above the HOLD button (bottom-left), so a tap on PLANT ME is never a HOLD
+		local lift = if Input.device == "Touch" then 28 + Theme.UI.HoldButton.Size + 16 else 30
+		buttons.Position = UDim2.new(0.5, 0, 1, -lift)
 		buttons.Visible = on
 		local stay = buttons:FindFirstChild("Stay") :: GuiObject?
 		if stay then
@@ -230,6 +234,7 @@ function Summit.update(app: any, dt: number)
 		end
 		if t >= (sim.t.SummitMin or 12) and once("buttons") then
 			setButtons(true, false)
+			Input.setCursorFree(true) -- a locked mouse can't click PLANT ME; clicking the world locks it again
 		end
 	elseif Summit.state == "planting" then
 		plantT += dt
@@ -256,6 +261,7 @@ function Summit.thawed(_app: any)
 	-- STAY A WHILE: roam; PLANT ME stays on screen
 	Summit.state = "roam"
 	setButtons(true, true)
+	Input.setCursorFree(false) -- back to aiming (M frees the cursor for PLANT ME again)
 	Notes.hide()
 	Sound.music("Climb", { fade = 2 })
 end
@@ -274,8 +280,13 @@ function Summit.plant(app: any)
 	setButtons(false, false)
 	Sound.play("Plant")
 	if not Net.stub and Net.has("KitAction") then
-		Net.action("Prestige")
-		-- the server answers with Phase Planting, then Restart
+		-- the kit's Prestige only acts with confirm = true (without it, it only previews). The server answers with
+		-- Phase Planting, then Restart. A refusal (or no answer) puts the buttons back, so the summit never sticks.
+		local res = Net.action("Prestige", true)
+		local ok = type(res) == "table" and res.ok == true
+		if not ok and Summit.state ~= "planting" and Summit.state ~= "off" then
+			setButtons(true, Summit.state == "roam")
+		end
 	else
 		Summit.planting(app)
 	end
@@ -307,6 +318,7 @@ end
 function Summit.reset(app: any)
 	Summit.state = "off"
 	setButtons(false, false)
+	Input.setCursorFree(false)
 	if seed then
 		seed:Destroy()
 		seed = nil

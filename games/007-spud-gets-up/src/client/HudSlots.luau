@@ -4,10 +4,11 @@
 	The bottom-left is the touch HOLD button (it replaces Roblox's thumbstick, which is hidden, so it lives in the
 	kit's reserved thumb zone on purpose and is not a slot); the bottom-right is where the aiming thumb rests. So
 	everything else sits at the top and on the left edge (style.md "UI look": height bar left, menu top-right).
-	  Cakes     prologue cake counter (group "prologue"; the height HUD is group "climb": never both)
-	  Height    the height number, top-left in the cake counter's place           group climb
-	  Map       the height bar on the left edge (Kit ProgressMap, zone ticks, YOU and BEST; short on phones,
-	            where the left is mostly the HOLD thumb)                          group climb
+	  Cakes     prologue cake counter (group "counter": never on screen with Height, so Height overlays it)
+	  Height    the height number, top-left in the cake counter's place           group counter
+	  Map       the height bar on the left edge (Kit ProgressMap, zone ticks, YOU and BEST), centred in the band
+	            between the top-left chip and the touch HOLD button's thumb zone (short on phones). It has no
+	            group on purpose: it shows WITH the height number, so every overlap with it is checked.
 	  Try       what to try now (Content.Hints)
 	  Controls  the controls for the device in use (Content.Hints)
 	  Settings  the menu button (opens Settings)
@@ -17,9 +18,9 @@
 ]]
 
 return {
-	{ name = "Cakes", anchor = "TL", w = 150, h = 44, order = 1, group = "prologue", phone = { w = 120, h = 44 } },
-	{ name = "Height", anchor = "TL", w = 150, h = 44, order = 2, group = "climb", phone = { w = 120, h = 44 } },
-	{ name = "Map", anchor = "L", w = 110, h = 300, order = 1, group = "climb", phone = { w = 80, h = 88 } },
+	{ name = "Cakes", anchor = "TL", w = 150, h = 44, order = 1, group = "counter", phone = { w = 120, h = 44 } },
+	{ name = "Height", anchor = "TL", w = 150, h = 44, order = 2, group = "counter", phone = { w = 120, h = 44 } },
+	{ name = "Map", anchor = "L", w = 110, h = 300, order = 1, phone = { w = 80, h = 88 } },
 	{ name = "Try", anchor = "TC", w = 420, h = 40, order = 1, phone = { w = 280, h = 34 } },
 	{ name = "Controls", anchor = "TC", w = 420, h = 44, order = 2, phone = { w = 280, h = 44 } },
 	{ name = "Settings", anchor = "TR", w = 56, h = 56, order = 1, phone = { w = 48, h = 48 } },

@@ -151,6 +151,7 @@ function Flow.wiggle(app: any)
 	if wiggleBtn then
 		wiggleBtn.Visible = false
 	end
+	Input.setCursorFree(false)
 	Sound.play("Wiggle")
 	if not Net.stub and Net.has("Wiggle") then
 		Net.fire("Wiggle") -- the server checks its own record, then sends Restart
@@ -210,6 +211,9 @@ function Flow.update(app: any, dt: number)
 	local show = app.phase == "Climb" and FlowMath.stuck(stuck)
 	if wiggleBtn and wiggleBtn.Visible ~= show then
 		wiggleBtn.Visible = show
+		if show and Input.device == "Keyboard" then
+			Input.setCursorFree(true) -- a locked mouse can't click WIGGLE; clicking the world locks it again
+		end
 		if show and not wiggleTipShown then
 			wiggleTipShown = true
 			Hud.toast(Content.Controls.WiggleTip, 4)
