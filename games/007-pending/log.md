@@ -8,3 +8,4 @@
 - 2026-12-30 03:52Z Owner: 'lets plan out the game and production first'. plan.md will hold both; nothing is built before approval.
 - 2026-12-30 03:53Z Lazy Spud try 1 rated 6/10 (pop 5, add 6, orig 6); sent back for try 2.
 - 2026-12-30 03:56Z Owner: 'lets do it, you can take control and make all best decisions...' (full text in owner-notes.md). Gates A, B, C waived.
+- 2026-12-30 03:56Z Lazy Spud try 2 (cake rooms only) rated 6.5/10, superseded by the owner's cake-then-climb direction before the rating arrived; pitch, plan and rating archived in design/rejected/.
