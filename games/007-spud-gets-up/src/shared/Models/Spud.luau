@@ -9,7 +9,7 @@
 	model's WorldPivot is (0, -0.65, 0): PivotTo(cf) puts his base on cf. Models.Rig seats him in the chair.
 
 	Spud.build(opts?): Model
-		opts { skin: string? (Theme.Spud.Skins key, default "Russet") | Color3, face: string? (default "Bored"),
+		opts { skin: string? (Theme.Spud.Skins key, default "Classic") | Color3, face: string? (default "Bored"),
 		       anchored: boolean? (default false), mesh: boolean? (false = force the part fallback),
 		       forkAngle: number? (radians, the arms' grip angle in the model frame, default 0) }
 		Attributes: Source = "mesh" | "fallback", Skin, Face.
@@ -87,8 +87,8 @@ local function skinColor(skin: any): Color3
 	if typeof(skin) == "Color3" then
 		return skin
 	end
-	local s = (TS.Skins :: any)[skin or "Russet"]
-	return if s then s.Color else TS.Skins.Russet.Color
+	local s = (TS.Skins :: any)[skin or "Classic"]
+	return if s then s.Color else TS.Skins.Classic.Color
 end
 
 -- ------------------------------------------------------------------ fallback
@@ -387,7 +387,7 @@ function Spud.build(opts: { skin: any?, face: string?, anchored: boolean?, mesh:
 		buildFallback(m, skin)
 	end
 	m:SetAttribute("Source", if ok then "mesh" else "fallback")
-	m:SetAttribute("Skin", if typeof(o.skin) == "string" then o.skin else (if o.skin then "Custom" else "Russet"))
+	m:SetAttribute("Skin", if typeof(o.skin) == "string" then o.skin else (if o.skin then "Custom" else "Classic"))
 	Spud.setArms(m, o.forkAngle or 0)
 	Spud.setFace(m, o.face or "Bored")
 	Util.finish(m, root, o.anchored, CFrame.new(0, P.Bottom :: number, 0))
