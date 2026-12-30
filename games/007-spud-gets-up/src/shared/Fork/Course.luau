@@ -24,7 +24,7 @@
 	      "goal": [minX, minY, maxX, maxY] | "cake",     -- the chair's centre inside the box, or every cake eaten
 	      "path": [[x, y], ...] }           -- waypoints the bot's search scores progress along
 	      -- M1: "start": restId and "goal": restId instead (chair = the rest's middle, aim [3, 1.5], goal = the
-	      -- rest's box, path = start -> goal unless given)
+	      -- rest's box, path = start -> goal unless given); "eaten": [cake indices] already eaten at the start
 	  ],
 	  M1 ADDITIONS (design/contract.md 6; all optional)
 	  polys[].route: bool                   -- a route hold;  polys[].tag: string  -- the obstacle id it belongs to
@@ -146,6 +146,7 @@ function Course.load(json: any): Data
 			path = path,
 			start = o.start,
 			goalRest = gr and gr.id,
+			eaten = o.eaten, -- cake indices (this generation's list) already eaten at the start
 		})
 	end
 	return {

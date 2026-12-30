@@ -247,7 +247,7 @@ Checks.noisyLog = noisyLog
 local function newSim(data: any, o: any): any
 	local start = table.clone(data)
 	start.chair, start.aim = o.chair, o.aim
-	return Sim.new(start, { mode = o.mode })
+	return Sim.new(start, { mode = o.mode, eaten = o.eaten })
 end
 Checks.newSim = newSim
 

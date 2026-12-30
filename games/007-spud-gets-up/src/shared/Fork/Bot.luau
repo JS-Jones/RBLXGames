@@ -79,7 +79,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 	goalOverride = op.goal
 	local start = table.clone(course)
 	start.chair, start.aim = o.chair, o.aim
-	local sim = Sim.new(start, { mode = o.mode })
+	local sim = Sim.new(start, { mode = o.mode, eaten = o.eaten })
 	local per = sim.t.InputEvery
 	local ax0, ay0 = o.aim.x, o.aim.y
 	if op.startCp then
@@ -246,7 +246,7 @@ end
 function Bot.replay(course: any, o: any, log: any): (boolean, any)
 	local start = table.clone(course)
 	start.chair, start.aim = o.chair, o.aim
-	local sim = Sim.new(start, { mode = o.mode })
+	local sim = Sim.new(start, { mode = o.mode, eaten = o.eaten })
 	Sim.replay(sim, log, #log.x)
 	if not inGoal(o, sim) then
 		return false, sim
