@@ -2,14 +2,14 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T15:57Z",
+  "updated": "2026-12-30T16:08Z",
   "slot": 3,
-  "lastGoodVersion": 74,
+  "lastGoodVersion": 81,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "M1 build v73: 113/114 on a real server (the 1 failure is a stale test position). Owner's preview on top as v74 (same content as v70). Zones 0-2 data v2 in; hop proofs running.",
-  "next": "Gamepad buttons + test 25 fix, then the M1 build replaces the preview; hop proofs; W1 kitchen art; advisor core review; Q1."
+  "now": "Owner's build is now v81 = first full M1 build (commit 14d3e74, 119/119 on a real server, branch preview/007-current). Hop proofs: prologue mostly proved, zone 1 has many hops a bot can't do yet.",
+  "next": "Finish hop proofs, fix zone 1 layout or fork moves, then W1 kitchen art, advisor core review, Q1, owner's feel notes."
 }

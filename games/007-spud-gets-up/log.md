@@ -20,3 +20,4 @@
 - 2026-12-30 15:37Z S2 server game done offline (tests 24-26); full real-server run queued behind the upload hold.
 - 2026-12-30 15:47Z First full M1 run on v71: 111/115. Test uploads now restore the owner's preview (v72).
 - 2026-12-30 15:57Z 4 client failures fixed; also a summit softlock (PLANT ME never confirmed). 113/114 on v73.
+- 2026-12-30 16:08Z M1 build 119/119; v81 replaces the owner's old preview.
