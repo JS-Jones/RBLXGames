@@ -216,6 +216,24 @@ function Loop.resync(L: Loop, corr: any, block: any, epoch: any, snap: boolean?)
 	return true
 end
 
+-- the server's state as the new start, unconditionally (a GameSync answer at load, a new generation's Restart):
+-- no replay, the history and the outbox are dropped
+function Loop.adopt(L: Loop, cp: any, epoch: any): boolean
+	local sim = L.sim
+	if type(cp) ~= "table" or #cp ~= Sim.checkpointSize(sim) then
+		return false
+	end
+	if not pcall(Sim.restore, sim, cp) then
+		return false
+	end
+	if type(epoch) == "number" then
+		L.epoch = epoch
+	end
+	L.hist = {}
+	table.clear(L.outbox)
+	return true
+end
+
 function Loop.verdict(L: Loop, v: any): boolean
 	if type(v) ~= "table" then
 		return false

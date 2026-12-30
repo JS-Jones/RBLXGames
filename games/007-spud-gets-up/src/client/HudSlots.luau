@@ -1,20 +1,29 @@
 --!strict
 --[[
-	HudSlots: every always-on HUD element of the M0 build, as Kit.UI.HudLayout slots (ui-engineer). PURE DATA.
-	Everything sits at the top: the bottom-left is the touch HOLD button (it replaces Roblox's thumbstick, which is
-	hidden, so it lives in the kit's reserved thumb zone on purpose and is not a slot), and the bottom-right is
-	where the aiming thumb rests.
-	  Try       what to try at the nearest obstacle (Content.Hints)
+	HudSlots: every always-on HUD element, as Kit.UI.HudLayout slots (ui-engineer). PURE DATA.
+	The bottom-left is the touch HOLD button (it replaces Roblox's thumbstick, which is hidden, so it lives in the
+	kit's reserved thumb zone on purpose and is not a slot); the bottom-right is where the aiming thumb rests. So
+	everything else sits at the top and on the left edge (style.md "UI look": height bar left, menu top-right).
+	  Cakes     prologue cake counter (group "prologue"; the height HUD is group "climb": never both)
+	  Height    the height number, top-left in the cake counter's place           group climb
+	  Map       the height bar on the left edge (Kit ProgressMap, zone ticks, YOU and BEST; short on phones,
+	            where the left is mostly the HOLD thumb)                          group climb
+	  Try       what to try now (Content.Hints)
 	  Controls  the controls for the device in use (Content.Hints)
-	  Status    "Run not verified" when the run is local only (Content.Hud.Unverified); hidden otherwise
-	  Settings  the sensitivity button (Content.Settings)
-	  Tune      Studio only: opens the TunePanel
+	  Settings  the menu button (opens Settings)
+	  Status    "not verified" / casual tag (hidden otherwise)
+	  Wiggle    WIGGLE, only when stuck
+	  Tune      Studio only: the TunePanel
 ]]
 
 return {
-	{ name = "Settings", anchor = "TL", w = 56, h = 56, order = 1, phone = { w = 48, h = 48 } },
-	{ name = "Tune", anchor = "TL", w = 96, h = 56, order = 2, row = true, phone = { w = 80, h = 48 } },
-	{ name = "Try", anchor = "TC", w = 480, h = 40, order = 1, phone = { w = 300, h = 34 } },
-	{ name = "Controls", anchor = "TC", w = 480, h = 44, order = 2, phone = { w = 300, h = 44 } },
-	{ name = "Status", anchor = "TR", w = 220, h = 32, order = 1, phone = { w = 150, h = 44 } },
+	{ name = "Cakes", anchor = "TL", w = 150, h = 44, order = 1, group = "prologue", phone = { w = 120, h = 44 } },
+	{ name = "Height", anchor = "TL", w = 150, h = 44, order = 2, group = "climb", phone = { w = 120, h = 44 } },
+	{ name = "Map", anchor = "L", w = 110, h = 300, order = 1, group = "climb", phone = { w = 80, h = 88 } },
+	{ name = "Try", anchor = "TC", w = 420, h = 40, order = 1, phone = { w = 280, h = 34 } },
+	{ name = "Controls", anchor = "TC", w = 420, h = 44, order = 2, phone = { w = 280, h = 44 } },
+	{ name = "Settings", anchor = "TR", w = 56, h = 56, order = 1, phone = { w = 48, h = 48 } },
+	{ name = "Tune", anchor = "TR", w = 96, h = 56, order = 2, row = true, phone = { w = 80, h = 48 } },
+	{ name = "Status", anchor = "TR", w = 220, h = 32, order = 3, phone = { w = 150, h = 44 } },
+	{ name = "Wiggle", anchor = "TR", w = 140, h = 56, order = 4, phone = { w = 120, h = 48 } },
 }

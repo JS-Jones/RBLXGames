@@ -7,6 +7,7 @@
 	Cam.update(cam, dt, mode, chairX, chairY, tipX, tipY, camera?)   camera defaults to workspace.CurrentCamera
 	Cam.shake(cam, amplitude, time)
 	Cam.cframe(cam, vw, vh): CFrame     where the camera goes for the current state (no shake), for tests
+	Cam.setOverride(cam, x, y, h, w)    a story shot at sim (x, y) showing h studs, blended by w (0..1); nil clears
 ]]
 
 local CamMath = require(script.Parent.CamMath)
@@ -23,6 +24,14 @@ end
 function Cam.shake(cam: Cam, amplitude: number, time: number)
 	if amplitude > cam.shakeAmp * (cam.shakeT / math.max(cam.shakeLen, 1e-3)) then
 		cam.shakeAmp, cam.shakeT, cam.shakeLen = amplitude, time, time
+	end
+end
+
+function Cam.setOverride(cam: Cam, x: number?, y: number?, h: number?, w: number?)
+	if x == nil then
+		cam.ov = nil
+	else
+		cam.ov = { x = x, y = y, h = h, w = w or 1 }
 	end
 end
 
@@ -48,11 +57,18 @@ function Cam.update(cam: Cam, dt: number, mode: string, chairX: number, chairY: 
 		oy = math.cos(cam.t * 53) * a
 	end
 	local st = cam.st
+	local x, y, h = st.x, st.y, st.h
+	local ov = cam.ov
+	if ov and ov.w > 0 then
+		-- a story shot (the turn's pull-up, the summit, the seed): blended over the follow camera, never a cut
+		local w = math.clamp(ov.w, 0, 1)
+		x, y, h = x + (ov.x - x) * w, y + (ov.y - y) * w, h + (ov.h - h) * w
+	end
 	if c.CameraType ~= Enum.CameraType.Scriptable then
 		c.CameraType = Enum.CameraType.Scriptable
 	end
 	c.FieldOfView = cam.cfg.fov
-	c.CFrame = Plane.cameraCFrame(st.x + ox, st.y + oy, CamMath.dist(cam.cfg, st.h))
+	c.CFrame = Plane.cameraCFrame(x + ox, y + oy, CamMath.dist(cam.cfg, h))
 	c.Focus = CFrame.new(Plane.point(chairX, chairY, 0))
 end
 

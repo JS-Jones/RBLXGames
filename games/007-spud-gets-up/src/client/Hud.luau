@@ -1,14 +1,16 @@
 --!strict
 --[[
 	Hud: the M0 screen (ui-engineer). Small text only: what to try and the controls for the device in use, the
-	"not verified" tag, a sensitivity button, the touch HOLD button, a screen flash, and (Studio) the Tune button.
+	"not verified" tag, the menu button (Settings), the touch HOLD button, a screen flash, toasts, a banner, and
+	(Studio) the Tune button.
 	Every always-on element is a HudLayout slot (HudSlots). All words come from Content.
 
-	Hud.Start(opts): ScreenGui   opts { parent: Instance, input: Input module, studio: boolean, onTune: () -> ()? }
+	Hud.Start(opts): ScreenGui   opts { parent, input: Input module, studio: boolean, onTune: () -> ()?, onMenu: () -> ()? }
 	Hud.setTry(text) / Hud.setControls(text) / Hud.setStatus(text?)   (nil or "" hides the status tag)
 	Hud.setHoldVisible(on) / Hud.setHoldPressed(on)
 	Hud.flash(color, transparency, time)
-	Hud.settingsOpen(): boolean
+	Hud.toast(text, time?) / Hud.banner(text, time?, color?)   transient (not slots)
+	Hud.bind(gui, name) / Hud.chip(name, size): (Frame, TextLabel)   more HudLayout slots for the other modules
 	Hud.gui: ScreenGui?
 ]]
 
@@ -17,7 +19,6 @@ local TweenService = game:GetService("TweenService")
 
 local UiKit = require(script.Parent.UiKit)
 local HudSlots = require(script.Parent.HudSlots)
-local InputMap = require(script.Parent.InputMap)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lib = ReplicatedStorage:WaitForChild("Lib")
@@ -36,8 +37,10 @@ local statusLabel: TextLabel? = nil
 local holdBtn: Frame? = nil
 local holdScale: UIScale? = nil
 local flashFrame: Frame? = nil
-local settingsPanel: Frame? = nil
 local inputRef: any = nil
+local toastHolder: Frame? = nil
+local bannerLabel: TextLabel? = nil
+local toastN = 0
 
 local function bind(gui: GuiObject, name: string)
 	local ok, err = pcall(HudLayout.bind, gui, name, HudSlots)
@@ -112,79 +115,7 @@ local function buildHold(gui: ScreenGui)
 	holdScale = sc
 end
 
-local function deviceSensKey(device: string): (string, string)
-	if device == "Touch" then
-		return "touch", Content.Settings.TouchSens
-	elseif device == "Gamepad" then
-		return "stick", Content.Settings.StickSens
-	end
-	return "mouse", Content.Settings.MouseSens
-end
-
-local function buildSettings(gui: ScreenGui)
-	local p = UiKit.panel(gui, { Name = "SettingsPanel", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(380, 210), ZIndex = 5 })
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 6)
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = p
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 10)
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
-	pad.Parent = p
-	UiKit.label(p, Content.Settings.Title, U.TextSizes.Body, { Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1 })
-	local holder = Instance.new("Frame")
-	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.new(1, 0, 0, 96)
-	holder.LayoutOrder = 2
-	holder.Parent = p
-	local hl = Instance.new("UIListLayout")
-	hl.SortOrder = Enum.SortOrder.LayoutOrder
-	hl.Parent = holder
-	local function fill()
-		for _, ch in holder:GetChildren() do
-			if ch:IsA("Frame") then
-				ch:Destroy()
-			end
-		end
-		local key, label = deviceSensKey(inputRef and inputRef.device or "Keyboard")
-		local s = inputRef and inputRef.settings or InputMap.Defaults
-		UiKit.slider(holder, label, InputMap.Range[1], InputMap.Range[2], s[key] or 1, 0.05, function(v)
-			if inputRef then
-				inputRef.settings[key] = v
-			end
-		end).row.LayoutOrder = 1
-		local inv = Instance.new("Frame")
-		inv.BackgroundTransparency = 1
-		inv.Size = UDim2.new(1, 0, 0, U.MinTouch)
-		inv.LayoutOrder = 2
-		inv.Parent = holder
-		UiKit.label(inv, Content.Settings.InvertY, 15, { Font = U.FontBody, Size = UDim2.new(0.6, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Left })
-		local tb: TextButton? = nil
-		tb = UiKit.button(inv, if s.invert then Content.Settings.On else Content.Settings.Off, function()
-			if inputRef then
-				inputRef.settings.invert = not inputRef.settings.invert
-				local b = tb :: TextButton
-				b.Text = if inputRef.settings.invert then Content.Settings.On else Content.Settings.Off
-			end
-		end, { Size = UDim2.fromOffset(90, U.MinTouch - 4), Position = UDim2.new(1, -90, 0, 2) })
-	end
-	p:GetPropertyChangedSignal("Visible"):Connect(function()
-		if p.Visible then
-			fill()
-		end
-		if inputRef then
-			inputRef.uiOpen = p.Visible or (inputRef.tuneOpen == true)
-		end
-	end)
-	UiKit.button(p, Content.Settings.Close, function()
-		p.Visible = false
-	end, { LayoutOrder = 3, Size = UDim2.fromOffset(140, U.MinTouch) })
-	settingsPanel = p
-end
-
-function Hud.Start(opts: { parent: Instance, input: any, studio: boolean?, onTune: (() -> ())? }): ScreenGui
+function Hud.Start(opts: { parent: Instance, input: any, studio: boolean?, onTune: (() -> ())?, onMenu: (() -> ())? }): ScreenGui
 	inputRef = opts.input
 	local gui = UiKit.screen(opts.parent, "SpudHud", 10)
 	Hud.gui = gui
@@ -201,11 +132,10 @@ function Hud.Start(opts: { parent: Instance, input: any, studio: boolean?, onTun
 	stF.Visible = false
 	statusFrame, statusLabel = stF, stL
 	bind(stF, "Status")
-	-- the settings button: three lines glyph
+	-- the menu button (top-right): three lines glyph; it opens Settings
 	local sb = UiKit.button(gui, "", function()
-		local p = settingsPanel
-		if p then
-			p.Visible = not p.Visible
+		if opts.onMenu then
+			opts.onMenu()
 		end
 	end, { Name = "Settings" })
 	for i = 0, 2 do
@@ -226,7 +156,27 @@ function Hud.Start(opts: { parent: Instance, input: any, studio: boolean?, onTun
 	if inputRef then
 		inputRef.setHoldButton(holdBtn)
 	end
-	buildSettings(gui)
+	-- the toast column and the banner
+	local toasts = Instance.new("Frame")
+	toasts.Name = "Toasts"
+	toasts.BackgroundTransparency = 1
+	toasts.AnchorPoint = Vector2.new(0.5, 0)
+	toasts.Position = UDim2.new(0.5, 0, 0.2, 0)
+	toasts.Size = UDim2.new(0.6, 0, 0.3, 0)
+	toasts.Parent = gui
+	local tl = Instance.new("UIListLayout")
+	tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	tl.Padding = UDim.new(0, 6)
+	tl.SortOrder = Enum.SortOrder.LayoutOrder
+	tl.Parent = toasts
+	toastHolder = toasts
+	local banner = UiKit.label(gui, "", U.TextSizes.Big, { Name = "Banner", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.34), Size = UDim2.new(0.9, 0, 0, 70), TextColor3 = Theme.Colors.White, TextStrokeColor3 = U.TextStroke, TextStrokeTransparency = 0, TextScaled = true })
+	local bl = Instance.new("UITextSizeConstraint")
+	bl.MaxTextSize = U.TextSizes.Big
+	bl.Parent = banner
+	local bs = Instance.new("UIScale")
+	bs.Parent = banner
+	bannerLabel = banner
 	local fl = Instance.new("Frame")
 	fl.Name = "Flash"
 	fl.BackgroundColor3 = Theme.Colors.White
@@ -298,8 +248,84 @@ function Hud.flash(color: Color3, transparency: number, time: number)
 	TweenService:Create(f, TweenInfo.new(time), { BackgroundTransparency = 1 }):Play()
 end
 
-function Hud.settingsOpen(): boolean
-	return settingsPanel ~= nil and (settingsPanel :: Frame).Visible
+-- a short paper toast in the upper middle (Content strings); fades after `time` (default 3 s)
+function Hud.toast(text: string, time: number?)
+	local holder = toastHolder
+	if not holder or text == "" then
+		return
+	end
+	toastN += 1
+	local f, l = textChip(holder, "Toast", U.TextSizes.Body)
+	f.Size = UDim2.fromOffset(math.clamp(#text * 12 + 40, 160, 520), 40)
+	f.LayoutOrder = toastN
+	l.Text = text
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0.6
+	sc.Parent = f
+	TweenService:Create(sc, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(time or 3, function()
+		if f.Parent then
+			TweenService:Create(sc, TweenInfo.new(0.25), { Scale = 0 }):Play()
+			task.delay(0.26, function()
+				f:Destroy()
+			end)
+		end
+	end)
+	local n = 0
+	for _, c in holder:GetChildren() do
+		if c:IsA("Frame") then
+			n += 1
+		end
+	end
+	if n > 3 then
+		for _, c in holder:GetChildren() do
+			if c:IsA("Frame") and c ~= f then
+				c:Destroy()
+				break
+			end
+		end
+	end
+end
+
+-- a big world-text banner (zone names, ROOTS OUT!, the turn's title stamp)
+function Hud.banner(text: string, time: number?, color: Color3?)
+	local b = bannerLabel
+	if not b then
+		return
+	end
+	b.Text = text
+	b.TextColor3 = color or Theme.Colors.White
+	b.Visible = true
+	b.TextTransparency = 0
+	b.TextStrokeTransparency = 0
+	local sc = b:FindFirstChildOfClass("UIScale")
+	if sc then
+		sc.Scale = 1.6
+		TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	local token = (b:GetAttribute("Token") or 0) + 1
+	b:SetAttribute("Token", token)
+	task.delay(time or 2.5, function()
+		if b:GetAttribute("Token") == token then
+			TweenService:Create(b, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			task.delay(0.42, function()
+				if b:GetAttribute("Token") == token then
+					b.Visible = false
+				end
+			end)
+		end
+	end)
+end
+
+function Hud.bind(gui: GuiObject, name: string)
+	bind(gui, name)
+end
+
+function Hud.chip(name: string, size: number): (Frame, TextLabel)
+	local g = Hud.gui :: ScreenGui
+	local f, l = textChip(g, name, size)
+	bind(f, name)
+	return f, l
 end
 
 return Hud

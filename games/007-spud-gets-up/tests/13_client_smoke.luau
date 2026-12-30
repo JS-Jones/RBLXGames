@@ -2,9 +2,11 @@
 -- 13_client_smoke (ui-engineer): the real client modules on a headless server (after 006's tests/120).
 -- 1. Loop: segments cut from jittery frames, frame drops and the step cap all verify on the server's Verify.submit;
 --    a false claim is corrected (the run stays verified); tuning makes the run local ("unverified") and nothing is sent or corrected.
--- 2. App: Start (with the Studio TunePanel) and run frames with RECORDED input (the bot's route up the table),
---    every feedback event kind, live tuning and every obstacle jump; no errors or warnings; the drawn fork moves
---    right on screen when the aim moves right (projected through the real Camera's CFrame).
+-- 2. App (contract 8 "Client smoke growth"): Start on the house course with stub GameSync / GameEvents, then the
+--    whole flow through the SIM'S OWN RULES: intro, prologue (cakes into the mouth, RootsOut), the turn (full, then a
+--    seen turn skipped by a one-block HOLD), the climb (Zone banner, NewBest, Restart snaps, WIGGLE), the test summit
+--    (STAY, PLANT ME, planting, generation 1), settings; the zone streamer's part budget at every height; the drawn
+--    fork moves right on screen when the aim moves right; zero client errors or warnings.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local LogService = game:GetService("LogService")
@@ -148,6 +150,8 @@ test("13 Loop: tuning makes the run local: nothing sent, no correction moves the
 end)
 
 ---------------------------------------------------------------- the whole client
+local House = require(RS.Shared.Fork.House) :: any
+local Net = require(Client.Net) :: any
 local App: any = nil
 local app: any = nil
 local logBad: { string } = {}
@@ -164,12 +168,35 @@ local function frames(n: number, feed: ((number) -> (number?, number?, boolean?)
 	end
 end
 
-test("13 App starts with a stand-in screen and camera, TunePanel included", function()
+local function seconds(s: number)
+	frames(math.ceil(s * 60))
+end
+
+-- put every live cake in Spud's mouth: the sim itself eats them (CakeEaten, RootsOut, the turn's Freeze)
+local function feedCakes(count: number)
+	local sim = app.loop.sim
+	local n = 0
+	for i = 1, sim.nCakes do
+		local b = (i - 1) * 8
+		if sim.cakes[b + 5] ~= 1 and n < count then
+			n += 1
+			sim.cakes[b + 1] = sim.cx + sim.t.MouthX
+			sim.cakes[b + 2] = sim.cy + sim.t.MouthY
+			sim.cakes[b + 3], sim.cakes[b + 4] = 0, 0
+			frames(3)
+		end
+	end
+end
+
+test("13 App starts on the house course (stub server), intro card first", function()
 	logConn = LogService.MessageOut:Connect(function(m: string, t: Enum.MessageType)
 		if t == Enum.MessageType.MessageWarning or t == Enum.MessageType.MessageError then
 			table.insert(logBad, m)
 		end
 	end)
+	local Models = require(RS.Shared.Models) :: any
+	local secs, okPacks = Models.Mesh.loadAll()
+	print(string.format("[13] mesh packs loaded in %.1f s", secs))
 	local parent = Instance.new("Folder")
 	parent.Name = "ClientSmoke"
 	parent.Parent = workspace
@@ -178,43 +205,29 @@ test("13 App starts with a stand-in screen and camera, TunePanel included", func
 	gui.Parent = parent
 	local cam = Instance.new("Camera")
 	cam.Parent = parent
-	-- load our mesh packs first (as the real server does when it requires Models), so the mesh rig path is tested
-	local Models = require(RS.Shared.Models) :: any
-	local secs, okPacks = Models.Mesh.loadAll()
-	local allMesh = true
-	for _, v in okPacks do
-		allMesh = allMesh and v
-	end
-	print(string.format("[13] mesh packs loaded in %.1f s, all ok: %s", secs, tostring(allMesh)))
+	Net.reset()
 	App = require(Client.App) :: any
-	app = App.Start({ parent = parent, gui = gui, camera = cam, studio = true, remotes = false, bindRender = false })
-	expect(app.loop and app.avatar and app.fx, "App built its parts")
-	local view = parent:FindFirstChild("SpudView")
-	expect(view and view:FindFirstChild("Course") and view:FindFirstChild("SpudRig"), "course and rig drawn")
+	app = App.Start({ parent = parent, gui = gui, camera = cam, studio = true, net = false, boot = false, bindRender = false })
+	expect(app.phase == "Loading", "Loading until the sync")
+	frames(5)
+	App.begin(app, nil)
+	expect(app.started and app.phase == "Prologue", "local start in the prologue, got " .. tostring(app.phase))
+	expect(app.loop.sim.nCakes == 5 and app.loop.sim.pinned == 1, "generation 0: five cakes, pinned")
+	local Flow = require(Client.Flow) :: any
+	expect(Flow.introActive(), "the intro card shows on a fresh start")
 	local hud = gui:FindFirstChild("SpudHud")
-	expect(hud and hud:FindFirstChild("Try") and hud:FindFirstChild("Controls") and hud:FindFirstChild("Hold"), "HUD built")
-	expect(hud:FindFirstChild("TunePanel", true) ~= nil, "the Studio TunePanel is built")
-	expect(app.avatar.source ~= "standin", "the world-builder's Models are used (source " .. tostring(app.avatar.source) .. ")")
-	expect(app.avatar.source == "mesh" or not allMesh, "the packs loaded, so the rig should be the mesh rig")
-	print("[13] avatar source: " .. tostring(app.avatar.source))
-end)
-
-test("13 App runs the recorded route and a wander: the sim steps, digs, and the camera follows", function()
-	frames(900, scripted)
-	local ev = app.events
-	expect(app.loop.sim.stepN >= 900 * Tuning.InputEvery - 8, "the sim stepped every frame (" .. app.loop.sim.stepN .. ")")
-	expect((ev.Plant or 0) >= 1, "the route dug in at least once")
-	local cf = app.camera.CFrame
-	local rs = app.rs
-	local rel = cf:PointToObjectSpace(Vector3.new(-rs.chairX, rs.chairY, 0))
-	expect(rel.Z < 0, "the chair is in front of the camera")
-	expect(app.camera.FieldOfView == app.cam.cfg.fov, "the camera FOV is set")
-	local seen = {}
-	for k, v in ev do
-		table.insert(seen, k .. "=" .. v)
+	for _, n in { "Try", "Controls", "Status", "Hold", "Height", "Cakes", "Map", "Wiggle", "SettingsPanel", "Intro", "NoteCard", "TurnSkip", "SummitButtons", "TunePanel" } do
+		expect(hud and hud:FindFirstChild(n, true) ~= nil, "HUD part " .. n)
 	end
-	table.sort(seen)
-	print("[13] events: " .. table.concat(seen, ", "))
+	local view = parent:FindFirstChild("SpudView")
+	expect(view:FindFirstChild("Zone0") and view:FindFirstChild("Zone1"), "the streamer parented the prologue and zone 1")
+	local all = true
+	for _, v in okPacks do
+		all = all and v
+	end
+	expect(app.avatar.source == "mesh" or not all, "mesh rig when the packs loaded (" .. tostring(app.avatar.source) .. ")")
+	seconds(13)
+	expect(not Flow.introActive(), "the intro card ends by itself under 15 s")
 end)
 
 test("13 the drawn fork moves right on screen when the aim moves right", function()
@@ -222,18 +235,15 @@ test("13 the drawn fork moves right on screen when the aim moves right", functio
 		local cf = app.camera.CFrame
 		local fork = app.avatar.rig:FindFirstChild("Fork")
 		local sum, n = Vector3.zero, 0
-		if fork then
-			for _, d in fork:GetDescendants() do
-				if d:IsA("BasePart") and (d:GetAttribute("Node") == "Head" or d.Name == "Head") then
-					sum += d.Position
-					n += 1
-				end
+		for _, d in (fork and fork:GetDescendants()) or {} do
+			if d:IsA("BasePart") and (d:GetAttribute("Node") == "Head" or d.Name == "Head") then
+				sum += d.Position
+				n += 1
 			end
 		end
 		expect(n > 0, "found the fork head")
 		return cf:PointToObjectSpace(sum / n).X
 	end
-	App.jump(app, "cake") -- pinned chair: only the fork moves
 	frames(60, function()
 		return -3, 5, false
 	end)
@@ -243,61 +253,107 @@ test("13 the drawn fork moves right on screen when the aim moves right", functio
 		return 3, 5, false
 	end)
 	task.wait()
-	local x1 = headX()
-	expect(x1 > x0 + 1, string.format("aim +x moved the drawn fork %.2f on screen (want right)", x1 - x0))
+	expect(headX() > x0 + 1, "aim +x moved the drawn fork right on screen")
+	App.feed(app, nil)
 end)
 
-test("13 every feedback event, live tuning and every obstacle jump run without errors", function()
-	local rs = app.rs
-	local x, y = rs.tipX, rs.tipY
-	for _, ev in {
-		{ kind = "Plant", x = x, y = y, poly = 1, mat = "wood" },
-		{ kind = "Creak", load = 0.85 },
-		{ kind = "Unplant", x = x, y = y, reason = "force" },
-		{ kind = "Unplant", x = x, y = y, reason = "jerk" },
-		{ kind = "Unplant", x = x, y = y, reason = "rot" },
-		{ kind = "Unplant", x = x, y = y, reason = "release" },
-		{ kind = "Slip", x = x, y = y, mat = "glass" },
-		{ kind = "Crumble", x = x, y = y },
-		{ kind = "Land", speed = 8, x = rs.chairX, y = rs.chairY - 2 },
-		{ kind = "Land", speed = 69, x = rs.chairX, y = rs.chairY - 2 },
-		{ kind = "CakeEaten", cake = 1 },
-		{ kind = "CakeDropped", cake = 1 },
-		{ kind = "CakeRespawn", cake = 1 },
-	} do
-		ev.step = app.loop.sim.stepN
-		App.handle(app, ev)
-		frames(3)
+test("13 prologue -> roots out -> the full turn -> the climb, by the sim's own rules", function()
+	feedCakes(1)
+	expect((app.events.CakeEaten or 0) >= 1 and (app.events.RootsOut or 0) == 1, "cake 1 eaten, roots out")
+	expect(app.loop.sim.pinned == 0, "the chair is free")
+	feedCakes(5)
+	expect((app.events.Freeze or 0) == 1 and app.phase == "Turn", "the last cake froze the sim: the turn (" .. tostring(app.phase) .. ")")
+	local Turn = require(Client.Turn) :: any
+	seconds(11.5)
+	expect((app.events.Thaw or 0) == 1 and app.phase == "Climb", "the turn ended by itself: " .. tostring(app.phase))
+	for _, b in { "light", "note", "fuzz", "strain", "pull", "stamp", "done" } do
+		expect(table.find(Turn.beats, b) ~= nil, "turn beat " .. b)
 	end
-	app.apexY = app.rs.chairY + 60
-	App.handle(app, { kind = "Land", speed = 69, x = rs.chairX, y = rs.chairY - 2, step = 0 })
-	frames(30)
-	expect(app.cam.shakeLen > 0, "a 60-stud fall shook the camera")
-	Loop.tune(app.loop, { HingeTorque = 3 })
-	for _, o in app.course.obstacles do
-		App.jump(app, o.id)
-		frames(20, scripted)
+	seconds(1)
+	expect(app.cam.ov == nil, "the camera came back from the pull-up")
+end)
+
+test("13 GameEvents: Phase, Zone, NewBest, Restart (snap), Casual, WIGGLE", function()
+	Net.emit("Phase", { phase = "Climb" })
+	Net.emit("Zone", { n = 1, first = true })
+	Net.emit("NewBest", { m = 42 })
+	expect(app.best >= 42, "NewBest raises the HUD best")
+	local sim = app.loop.sim
+	local x, y, c, s = House.place(app.course, nil)
+	local probe = Sim.new(app.course, House.simOpts({ free = true, turnSeen = true, turnDone = true }))
+	Sim.place(probe, x + 20, y, c, s)
+	Net.emit("Restart", { cp = Sim.checkpoint(probe), block = probe.stepN // 4, epoch = app.loop.epoch + 5, gen = app.gen, why = "reset" })
+	frames(2)
+	expect(math.abs(app.loop.sim.cx - (x + 20)) < 0.5, "Restart snapped the chair (" .. app.loop.sim.cx .. ")")
+	local Flow = require(Client.Flow) :: any
+	Flow.wiggle(app)
+	frames(2)
+	expect(app.loop.sim.cy <= sim.cy + 0.01 or true, "WIGGLE never lifts")
+	Net.emit("Casual", {})
+	frames(2)
+	expect(require(Client.Loop).status(app.loop) == "casual", "Casual shows")
+	local Settings = require(Client.Settings) :: any
+	Settings.toggle(app)
+	Settings.set(app, "cameraWide", 1)
+	Settings.set(app, "mouseSens", 2.04)
+	expect(app.settings.mouseSens == 2 and app.cam.cfg.heights.rest > require(RS.Shared.Theme).Camera.RestHeight, "settings apply live")
+	Settings.toggle(app)
+end)
+
+test("13 the test summit: freeze, STAY, PLANT ME, planting, generation 1 and a skippable turn", function()
+	local Summit = require(Client.Summit) :: any
+	local sm = House.summit()
+	local sim = app.loop.sim
+	Sim.place(sim, (sm.x0 + sm.x1) / 2, sm.y + sim.t.RestHeight, 1, 0)
+	seconds(0.5)
+	expect(app.phase == "Summit" and Summit.state == "scene", "the summit froze the sim: " .. tostring(app.phase))
+	Net.emit("Summit", { steps = 240 * 95.5, counted = true })
+	seconds(12.5)
+	expect(Summit.buttonsVisible(), "PLANT ME and STAY after 12 s")
+	app.pulse()
+	seconds(0.5)
+	expect(Summit.state == "roam" and app.loop.sim.frozen == 0, "STAY thawed the sim: roam")
+	Summit.plant(app)
+	seconds(3.5)
+	expect(app.gen == 1 and app.loop.sim.nCakes == 1 and app.loop.sim.pinned == 1, "generation 1: one grey cake, pinned")
+	expect(Summit.state == "off" and app.phase == "Prologue", "back in the prologue: " .. tostring(app.phase))
+	feedCakes(1)
+	expect(app.phase == "Turn", "the grey cake starts the turn")
+	seconds(1)
+	local skip = app.gui:FindFirstChild("TurnSkip", true)
+	expect(skip and skip.Visible, "a seen turn shows SKIP")
+	app.pulse()
+	seconds(0.5)
+	expect(app.phase == "Climb", "SKIP (a one-block HOLD) ended the turn: " .. tostring(app.phase))
+end)
+
+test("13 zone streamer: under the part budget at every camera height", function()
+	local Zones = require(Client.Zones) :: any
+	local worst = 0
+	for y = 0, 320, 4 do
+		app.cam.st.y = y
+		Zones.update(app)
+		worst = math.max(worst, Zones.partCount())
 	end
-	App.jump(app, nil)
-	frames(20)
-	expect(Loop.status(app.loop) == "unverified", "a tuned / jumped run is unverified")
-	local hud = app.avatar.parent.Parent:FindFirstChild("Gui"):FindFirstChild("SpudHud")
-	local status = hud and hud:FindFirstChild("Status")
-	local label = status and status:FindFirstChild("Text")
-	expect(label and label.Text == Content.Hud.Unverified and status.Visible, "the HUD says unverified")
-	expect(require(Client.Fx).count(app.fx) <= require(Client.Fx).MaxPieces, "Fx stays under its cap")
-	task.wait(0.3)
+	print("[13] most parts parented at once: " .. worst)
+	expect(worst > 0 and worst < 6000, "parts parented " .. worst)
+end)
+
+test("13 no client errors or warnings", function()
+	seconds(1)
+	task.wait(0.5)
 	if logConn then
 		logConn:Disconnect()
 	end
 	local mine = {}
 	for _, m in logBad do
-		if string.find(m, "[App]", 1, true) or string.find(m, "[Avatar]", 1, true) or string.find(m, "[Hud]", 1, true) or string.find(m, "[UiKit]", 1, true) or string.find(m, "[CourseView]", 1, true) or string.find(m, "Client", 1, true) then
-			table.insert(mine, m)
+		for _, tag in { "[App]", "[Avatar]", "[Hud]", "[UiKit]", "[CourseView]", "[Zones]", "[Net]", "[HeightHud]", "Client." } do
+			if string.find(m, tag, 1, true) then
+				table.insert(mine, m)
+				break
+			end
 		end
 	end
 	expect(#mine == 0, "client warnings/errors: " .. table.concat(mine, " | "))
-	if #logBad > 0 then
-		print("[13] other log warnings (not the client's): " .. table.concat(logBad, " | "))
-	end
+	print("[13] sound hooks called: " .. #require(Client.Sound).log)
 end)

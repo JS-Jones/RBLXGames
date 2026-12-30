@@ -9,7 +9,8 @@
 	plus one backdrop wall (zone 1 BlushPink pushed toward the zone shadow) far behind the play plane.
 	Rectangles are one Part; other convex polygons are triangle fans of WedgePart pairs (CourseView.triangle).
 
-	CourseView.build(course, parent): Folder       idempotent per parent (replaces its old "Course" folder)
+	CourseView.build(course, parent, opts?): Folder   idempotent per parent (replaces its old "Course" folder)
+	    opts { backdropZ, wall, shadow }: the backdrop's depth and zone colours (the streamer builds one per zone)
 	CourseView.triangle(a, b, c, depth, props): (WedgePart, WedgePart)   a triangle in the world XY plane
 	CourseView.partCount(folder): number
 ]]
@@ -237,7 +238,7 @@ local function drawPoly(folder: Instance, poly: any)
 	end
 end
 
-function CourseView.build(course: any, parent: Instance): Folder
+function CourseView.build(course: any, parent: Instance, opts: { backdropZ: number?, wall: Color3?, shadow: Color3? }?): Folder
 	local old = parent:FindFirstChild("Course")
 	if old then
 		old:Destroy()
@@ -258,11 +259,16 @@ function CourseView.build(course: any, parent: Instance): Folder
 	end
 	-- the backdrop: the kitchen wall far behind the play plane, plus a darker skirting band near the floor
 	if minX < maxX then
+		local o = opts or {}
 		local z = Theme.Zones[1]
-		local wall = z.Wall:Lerp(z.Shadow, 0.18)
-		local w, h = maxX - minX + 140, maxY - minY + 140
-		part(folder, "Backdrop", Vector3.new(w, h, 1), CFrame.new(Plane.point((minX + maxX) / 2, (minY + maxY) / 2, Theme.PlayPlane.Backdrop[1] + 8)), wall, Enum.Material.SmoothPlastic)
-		part(folder, "Skirting", Vector3.new(w, 3, 1), CFrame.new(Plane.point((minX + maxX) / 2, 1.5, Theme.PlayPlane.Backdrop[1] + 7.4)), z.Shadow:Lerp(wall, 0.4), Enum.Material.SmoothPlastic)
+		local shadow = o.shadow or z.Shadow
+		local wall = (o.wall or z.Wall):Lerp(shadow, 0.18)
+		local bz = o.backdropZ or (Theme.PlayPlane.Backdrop[1] + 8)
+		local w, h = maxX - minX + 140, maxY - minY + 40
+		part(folder, "Backdrop", Vector3.new(w, h, 1), CFrame.new(Plane.point((minX + maxX) / 2, (minY + maxY) / 2, bz)), wall, Enum.Material.SmoothPlastic)
+		if minY <= 1 then
+			part(folder, "Skirting", Vector3.new(w, 3, 1), CFrame.new(Plane.point((minX + maxX) / 2, 1.5, bz - 0.6)), shadow:Lerp(wall, 0.4), Enum.Material.SmoothPlastic)
+		end
 	end
 	folder.Parent = parent
 	return folder
