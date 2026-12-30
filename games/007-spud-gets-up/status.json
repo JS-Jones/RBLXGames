@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T05:49Z",
+  "updated": "2026-12-30T05:55Z",
   "slot": 3,
   "lastGoodVersion": 66,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "M0 done (v66, 68/68; nobody has played it yet; v67 is the same game plus the fling test). contract.md written; advisor reviewing it. B0 (route proofs) and D1 (zone 1-2 data) running.",
-  "next": "Advisor's contract fixes, S1 sim changes, S2 server, C1 client, W1 kitchen art (after B0), Q1 QA."
+  "now": "M0 done (v66). Advisor failed the M1 contract on trust/sync rules (simulation is sound); all fixes accepted, decisions.md 7-15. B0 and D1 running.",
+  "next": "Contract edits + S1 (Id 3), then record routes, S2, C1, W1, Q1."
 }

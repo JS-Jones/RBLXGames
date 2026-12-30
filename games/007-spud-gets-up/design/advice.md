@@ -33,3 +33,17 @@ Reviewed on paper only. A grab makes this genre much easier, so it stays hard on
 - Most likely to go wrong: catching falls. If rule 3's catch jerk is soft, falls stop mattering.
 
 **Producer:** the wheels don't roll (story: roots have grown through them). To check in M0: pulling up from a ceiling may exceed the 1.6 limit, since the slider can pull with 2.5 m*g.
+
+## 2026-12-30: M1 contract review. Verdict: FAIL, fix the trust and sync rules before M1
+The simulation is sound. Must-fixes, all accepted by the Producer (decisions.md 7-15):
+1. Never adopt a mismatched client state; send a correction. (A client could fly to a height and have it accepted, because only the end point was checked.)
+2. Corrections carry an epoch; the client keeps 4 s of input and replays it after a correction, so an honest player isn't snapped back. Old-epoch segments are dropped without penalty.
+3. Roots-out and pauses are rules inside the simulation (`pinned` clears when the first cake is eaten; a `frozen` flag for the turn and the summit), not messages tagged with a block.
+4. Leaving mid-fall: the server simulates forward (up to 30 s) and saves where the player lands.
+5. The save is `{restId, dx, x, y}`, placed on that rest's current top, so it survives map edits.
+6. Fastest Climb counts one session only: no rejoin, reset or WIGGLE.
+7. Skip search also starts from checkpoints along the routes; reach rule includes flings and pogo; noisy-bot success is a gate.
+8. Fix the checkpoint layout for moving surfaces now (Tuning.Id 3).
+9. While loading, the client replays a fixture and reports its hash, to detect devices that compute differently.
+10. Package changes: routes belong to the designer, Models/Course takes over CourseView's code, S1 lands before any routes are recorded.
+- Nice to have: input rate limit by elapsed time, at most 3 zones built at once, integer hash, save on entering a zone, analytics for falls and quits.
