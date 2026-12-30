@@ -1,0 +1,39 @@
+{
+ "zones": [
+  {
+   "n": 0,
+   "file": "prologue",
+   "y0": 0,
+   "y1": 0,
+   "title": "Kitchen"
+  },
+  {
+   "n": 1,
+   "file": "zone1",
+   "y0": 0,
+   "y1": 172,
+   "title": "Kitchen Heights"
+  },
+  {
+   "n": 2,
+   "file": "zone2",
+   "y0": 172,
+   "y1": 308,
+   "title": "Pantry"
+  }
+ ],
+ "startLine": {
+  "x0": 16,
+  "x1": 56,
+  "y": 6.5
+ },
+ "summit": {
+  "x0": 40,
+  "x1": 70,
+  "y": 308
+ },
+ "shaft": [
+  8,
+  72
+ ]
+}

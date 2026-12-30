@@ -28,8 +28,12 @@ local function static(c: any, name: string)
 	return v
 end
 
+local function house(): any
+	return Course.forGen(Course.merge({ "prologue", "zone1", "zone2" }, "house"), 0)
+end
+
 if ZONE then
-	local c = Course.get(ZONE)
+	local c = if ZONE == "house" then house() else Course.get(ZONE)
 	test("static " .. ZONE, function()
 		local v = static(c, ZONE)
 		expect(#v.errors == 0, #v.errors .. " validation errors")
@@ -97,6 +101,7 @@ else
 				bad += #static(Course.get(name), name).errors
 			end
 		end
+		bad += #static(house(), "house").errors
 		expect(bad == 0, bad .. " validation errors")
 	end)
 end

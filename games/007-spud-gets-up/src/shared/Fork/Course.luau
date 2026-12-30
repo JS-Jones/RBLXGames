@@ -50,7 +50,9 @@
 	              feature within reach
 	Course.start(data, obstacleId): (Data, obstacle)  -- a copy of the course whose chair/aim start at that obstacle
 	Course.inGoal(obstacle, sim): boolean
-	Course.merge(list: { Data | string }, name?): Data  -- one course from several files (the house); ids must be unique
+	Course.merge(list: { Data | string }, name?): Data  -- one course from several files (the house): rest and poly ids
+	                                      of named files become "<file>.<id>"; "zone1.B3" refers across files
+	Course.forGen(data, gen): Data        -- a copy with only that generation's cakes (gens first | later | all)
 	Course.house(): any                   -- the decoded house.json (cached)
 	Course.zoneLines(): { number }        -- y0 of every zone, then the last y1 (from house.json only)
 	Course.zoneAt(y): number              -- the zone index n for a height (0 = prologue)
@@ -203,13 +205,51 @@ function Course.restBelow(data: Data, x: number, y: number): any
 end
 
 function Course.merge(list: { any }, name: string?): Data
+	-- files given by name get their rest ids prefixed "<file>.<id>" (bare references inside a file mean its own rests;
+	-- "zone1.B3" style references cross files); polygon ids get the same prefix so they stay unique
 	local out = { name = name or "merged", polys = {}, cakes = {}, obstacles = {}, rests = {}, restById = {}, shortcuts = {}, falls = {}, notes = {}, crumbs = {} }
 	for i, item in list do
-		local d = if type(item) == "string" then Course.get(item) else item
+		local file = if type(item) == "string" then item else nil
+		local d = if file then Course.get(file) else item
+		local function ref(id: any): any
+			if file and type(id) == "string" and not string.find(id, ".", 1, true) then
+				return file .. "." .. id
+			end
+			return id
+		end
 		if i == 1 then
 			out.chair, out.aim, out.title = d.chair, d.aim, d.title
 		end
-		for _, key in { "polys", "cakes", "obstacles", "rests", "shortcuts", "falls", "notes", "crumbs" } do
+		for _, p in d.polys do
+			local q = table.clone(p)
+			q.id = if file then file .. "." .. tostring(p.id) else p.id
+			table.insert(out.polys, q)
+		end
+		for _, r in d.rests or {} do
+			local q = table.clone(r)
+			q.id = ref(r.id)
+			q.next = {}
+			for _, n in r.next or {} do
+				table.insert(q.next, ref(n))
+			end
+			table.insert(out.rests, q)
+		end
+		for _, sc in d.shortcuts or {} do
+			table.insert(out.shortcuts, { from = ref(sc.from), to = ref(sc.to), how = sc.how })
+		end
+		for _, f in d.falls or {} do
+			local q = table.clone(f)
+			q.lands = ref(f.lands)
+			table.insert(out.falls, q)
+		end
+		for _, o in d.obstacles or {} do
+			local q = table.clone(o)
+			q.start = ref(o.start)
+			q.goalRest = ref(o.goalRest)
+			q.file = file
+			table.insert(out.obstacles, q)
+		end
+		for _, key in { "cakes", "notes", "crumbs" } do
 			for _, v in d[key] or {} do
 				table.insert(out[key], v)
 			end
@@ -219,6 +259,19 @@ function Course.merge(list: { any }, name: string?): Data
 		out.restById[r.id] = r
 	end
 	return out
+end
+
+function Course.forGen(data: Data, gen: number): Data
+	-- the cakes of one generation: "first" only in generation 0, "later" only after, "all" always
+	local copy = table.clone(data)
+	copy.cakes = {}
+	for _, c in data.cakes do
+		local g = c.gens or "all"
+		if g == "all" or (g == "first" and gen == 0) or (g == "later" and gen > 0) then
+			table.insert(copy.cakes, c)
+		end
+	end
+	return copy
 end
 
 local houseCache: any = nil
