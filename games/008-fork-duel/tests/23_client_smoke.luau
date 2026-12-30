@@ -67,9 +67,15 @@ local function rig(kind: Enum.HumanoidRigType, name: string): Model?
 	local ok, m = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), kind)
 	end)
-	if ok and m then
+	if ok and m and (m:FindFirstChild("RightShoulder", true) or m:FindFirstChild("Right Shoulder", true)) then
 		m.Name = name
 		return m
+	end
+	if kind == Enum.HumanoidRigType.R15 then
+		-- a headless server can't load R15 body parts: the bots' part-built R15 rig has the same joints
+		local BotBody = require(game.ServerScriptService.Server.Game.BotBody) :: any
+		local b = BotBody.build(name, 3)
+		return b
 	end
 	return nil
 end

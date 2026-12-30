@@ -60,6 +60,7 @@ Content.Pops = {
 	Replay = "Again!",
 	MatchPoint = "MATCH POINT",
 	TheirCake = "They got it!",
+	Joined = "%s sits down!", -- opponent name
 }
 
 Content.Results = {
@@ -72,6 +73,9 @@ Content.Results = {
 	Rematch = "Rematch",
 	Leave = "Leave",
 	WaitingRematch = "Waiting for them...",
+	RematchIn = "Rematch (%d)", -- seconds left to press it
+	TheyWant = "They want a rematch!",
+	TheyLeft = "They left the table",
 }
 
 return Content

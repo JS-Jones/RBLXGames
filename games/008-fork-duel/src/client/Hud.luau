@@ -467,6 +467,26 @@ function Hud.resultsWaiting(hud: Hud)
 	hud.rematch.BackgroundColor3 = Style.TextDim
 end
 
+-- the results card's live line: the rematch countdown and what the other side did
+function Hud.resultsInfo(hud: Hud, secondsLeft: number?, theyWant: boolean, theyLeft: boolean)
+	local R = Content.Results
+	if hud.rematch.Active then
+		hud.rematch.Text = if secondsLeft and secondsLeft > 0 then string.format(R.RematchIn, secondsLeft) else R.Rematch
+	end
+	if theyLeft then
+		hud.rematch.Visible = false
+		hud.resultSub.Text = R.TheyLeft
+	elseif theyWant then
+		hud.rematch.Visible = true
+		if hud.resultSub.Text ~= R.TheyWant then
+			hud.resultSub.Text = R.TheyWant
+			pop(hud.rematch, 1.2)
+		end
+	else
+		hud.rematch.Visible = true
+	end
+end
+
 function Hud.hideResults(hud: Hud)
 	hud.resultsFrame.Visible = false
 	hud.stabButton.Visible = hud.modeName == "duel" and hud.touch

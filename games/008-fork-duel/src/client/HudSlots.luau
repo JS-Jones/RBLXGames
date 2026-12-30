@@ -14,7 +14,7 @@
 
 local HudSlots = {
 	{ name = "Objective", anchor = "TC", w = 520, h = 48, order = 1, group = "lobby", phone = { w = 330, h = 44 } },
-	{ name = "Score", anchor = "TC", w = 620, h = 76, order = 2, group = "duel", phone = { w = 360, h = 58 } },
+	{ name = "Score", anchor = "TC", w = 620, h = 76, order = 2, group = "duel", phone = { w = 350, h = 58 } },
 	{ name = "Status", anchor = "TC", w = 520, h = 44, order = 3, group = "duelline", phone = { w = 340, h = 38 } },
 	{ name = "Wins", anchor = "TC", w = 200, h = 40, order = 4, group = "lobby", phone = { w = 150, h = 34 } },
 	{ name = "Leave", anchor = "L", w = 120, h = 52, order = 1, group = "duel", phone = { w = 92, h = 44 } },

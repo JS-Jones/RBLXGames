@@ -46,6 +46,7 @@ local function newApp(): (any, any, Camera)
 		standUp = function()
 			log.stood += 1
 		end,
+		standUpDelay = 0.05,
 	})
 	return app, log, cam
 end
@@ -106,7 +107,8 @@ for i, phase in { "waiting", "countdown", "play", "point", "over" } do
 			expect(app.hud.resultsFrame.Visible, "the results card is up before leaving")
 		end
 		app.hud.onLeave()
-		expect(log.actions[#log.actions] == "leave" and log.stood >= 1, "leave sent and the seat let go locally")
+		task.wait(0.15)
+		expect(log.actions[#log.actions] == "leave" and log.stood >= 1, "leave sent, and the local stand-up fallback ran")
 		expect(log.controls[#log.controls] == true, "the controls are back on")
 		restored(app, cam, phase)
 		-- frames after leaving keep working (the table is still drawn for a watcher)

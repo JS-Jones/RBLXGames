@@ -166,7 +166,7 @@ function App.seat(app: App, model: Model, side: number)
 	local predict = if Sim and type(Sim.predictFork) == "function" then function(fk: any, inp: any, dt: number)
 		return Sim.predictFork(fk, inp, dt)
 	end else nil
-	app.own = Interp.own(predict)
+	app.own = Interp.own(predict, side)
 	for k, v in f do
 		app.own.fork[k] = v
 	end
@@ -181,6 +181,7 @@ function App.seat(app: App, model: Model, side: number)
 	Hud.mode(app.hud, "duel")
 	Hud.hideResults(app.hud)
 	app.results = false
+	app.theyWant, app.theyLeft = false, false
 	app.lastPhase, app.lastCount = nil, nil
 	Sound.play("Sit")
 	Sound.music("Duel")
@@ -213,18 +214,24 @@ end
 
 function App.leave(app: App)
 	Sound.play("Click")
+	local s = app.seated
 	if app.opts.action then
 		app.opts.action("leave")
 	end
-	-- never wait on the server to get out: the seat lets go locally too, and the server's DuelTable attribute
-	-- (still set for a moment) must not pull us straight back in
-	if app.seated then
-		app.suppress = { id = app.seated.id, untilClock = app.clock + 3 }
-	end
-	if app.opts.standUp then
-		app.opts.standUp()
+	-- the server stands us up (and forfeits a running match). The DuelTable attribute, still set for a moment, must
+	-- not pull us straight back in; if the server hasn't let go after a while, the seat lets go locally.
+	if s then
+		app.suppress = { id = s.id, untilClock = app.clock + 3 }
 	end
 	App.unseat(app)
+	if app.opts.standUp then
+		local standUp = app.opts.standUp
+		task.delay(if app.opts.standUpDelay ~= nil then app.opts.standUpDelay else 1.5, function()
+			if app.seated == nil then
+				standUp()
+			end
+		end)
+	end
 end
 
 -- network ---------------------------------------------------------------------------------------------------------
@@ -396,6 +403,22 @@ function App.handle(app: App, model: Model, ev: any)
 			Hud.banner(app.hud, Content.Hud.Countdown[4], Style.Gold, 1.8, 0.8)
 			Sound.play("Go")
 		end
+	elseif kind == "Seat" then
+		if mine and side ~= me then
+			local n = pick(ev, "name")
+			if type(n) == "string" and n ~= "" then
+				Hud.banner(app.hud, string.format(P.Joined, n), Style.side(side), 1.2, 1.4)
+			end
+			Sound.play("Sit")
+		end
+	elseif kind == "Empty" then
+		if mine and side ~= me then
+			app.theyLeft = true
+		end
+	elseif kind == "Rematch" then
+		if mine and side ~= me then
+			app.theyWant = true
+		end
 	elseif kind == "Result" then
 		local wins = pick(ev, "wins")
 		if mine and type(wins) == "table" and type(wins[me]) == "number" then
@@ -513,8 +536,15 @@ local function updateHud(app: App, sample: any)
 		app.results = true
 		Hud.results(hud, my > their, my, their, wins(app))
 	end
-	if app.results and (phase == "countdown" or phase == "play") then
+	if app.results then
+		local m = s.model
+		local left = m:GetAttribute("RematchLeft")
+		local theyWant = app.theyWant == true or m:GetAttribute("Rematch" .. other) == true
+		Hud.resultsInfo(hud, if type(left) == "number" then left else nil, theyWant, app.theyLeft == true and nm[other] == "")
+	end
+	if app.results and (phase == "countdown" or phase == "play" or phase == "waiting") then
 		app.results = false
+		app.theyWant, app.theyLeft = false, false
 		Hud.hideResults(hud)
 	end
 	Hud.stab(hud, not app.results, app.input.hold)
@@ -559,7 +589,9 @@ function App.frame(app: App, dt: number)
 				app.opts.send(app.seq, inp.x, inp.z, inp.hold)
 			end
 		end
-		Interp.ownStep(app.own, inp, dt, app.seq)
+		local b = app.buffers[s.model]
+		local newest = b and b.snaps[#b.snaps]
+		Interp.ownStep(app.own, inp, dt, app.seq, if newest then newest.phase else nil)
 	end
 	-- views
 	local mySample = nil
@@ -798,6 +830,7 @@ function App.Start(): App
 
 	-- seated or not: the server's attributes say
 	local lostSeat = 0
+	local jumpOff = false
 	local function checkSeat(dt: number)
 		local id = player:GetAttribute("DuelTable")
 		local side = player:GetAttribute("DuelSide")
@@ -814,6 +847,15 @@ function App.Start(): App
 			app.suppress = nil
 			if app.seated then
 				App.unseat(app)
+			end
+		end
+		-- no jumping out while at a table (the Leave button stands you up)
+		local atTable = type(id) == "number" and id > 0
+		if atTable ~= jumpOff then
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, not atTable)
+				jumpOff = atTable
 			end
 		end
 		-- fail-safe: seated in duel mode but the character isn't in a seat for 1.5 s = out
@@ -848,6 +890,7 @@ function App.Start(): App
 	end)
 	player.CharacterAdded:Connect(function()
 		app.rigs = {}
+		jumpOff = false
 		if app.seated then
 			App.unseat(app)
 		end

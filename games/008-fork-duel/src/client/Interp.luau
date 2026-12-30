@@ -9,11 +9,12 @@
 	                                              latest = the newest snapshot } (nil before the first)
 	    Interp.timeScale(b, scale)              slow motion: render time advances at `scale` (1 = normal), then catches up
 	Own fork (Sim.predictFork when the gameplay package has it, a simple follow otherwise):
-	    Interp.own(predict?): Own
-	    Interp.ownStep(o, input, dt, seq)       predict one step and remember it under the input seq
-	    Interp.ownReconcile(o, serverFork, ackSeq)   soft: the error at the acknowledged seq is blended in
-	                                              (Blend per snapshot; a jump bigger than SnapDist snaps)
-	    o.fork = { x, z, down, hooked, grip, stun } (what is drawn)
+	    Interp.own(predict?, side?): Own
+	    Interp.ownStep(o, input, dt, seq, phase?)   predict one step (no stab outside "play") and remember it
+	    Interp.ownReconcile(o, serverFork, ackSeq)   soft: the error (position and velocity) at the acknowledged
+	                                              seq is blended in (Blend per snapshot; > SnapDist snaps). Hooked,
+	                                              or just unhooked: the server's tip is taken as is
+	    o.fork = { side, x, z, vx, vz, down, hooked, grip, stun } (what is drawn)
 ]]
 
 local Interp = {}
@@ -149,72 +150,93 @@ end
 
 -- own fork -------------------------------------------------------------------------------------------------------
 
-export type Own = { fork: any, predict: any, hist: { [number]: { x: number, z: number } }, minSeq: number }
+export type Own = { fork: any, predict: any, hist: { [number]: { x: number, z: number, vx: number, vz: number } } }
 
-function Interp.own(predict: any?): Own
-	return { fork = fork(nil), predict = predict, hist = {}, minSeq = 0 }
+local function full(f: any, side: number?): any
+	local b = fork(f)
+	f = if type(f) == "table" then f else {}
+	b.side = if type(f.side) == "number" then f.side else (side or 1)
+	b.vx, b.vz = num(f.vx, 0), num(f.vz, 0)
+	return b
+end
+
+function Interp.own(predict: any?, side: number?): Own
+	return { fork = full(nil, side), predict = predict, hist = {} }
 end
 
 local function follow(f: any, input: any, dt: number)
-	local dx, dz = input.x - f.x, input.z - f.z
-	local l = math.sqrt(dx * dx + dz * dz)
-	local step = Interp.FollowSpeed * dt
-	if l <= step or l < 1e-6 then
-		f.x, f.z = input.x, input.z
-	else
-		f.x += dx / l * step
-		f.z += dz / l * step
-	end
-	local goal = if input.hold then 1 else 0
-	f.down += math.clamp(goal - f.down, -dt * 8, dt * 8)
-end
-
-function Interp.ownStep(o: Own, input: any, dt: number, seq: number)
-	local f = o.fork
-	local done = false
-	if type(o.predict) == "function" then
-		local ok, r = pcall(o.predict, f, input, dt)
-		if ok then
-			done = true
-			if type(r) == "table" then
-				o.fork = fork(r)
-				-- keep server-only flags that the predictor doesn't know
-				o.fork.hooked, o.fork.grip, o.fork.stun = f.hooked, f.grip, f.stun
-			end
+	if not f.hooked then
+		local dx, dz = input.x - f.x, input.z - f.z
+		local l = math.sqrt(dx * dx + dz * dz)
+		local step = Interp.FollowSpeed * dt
+		if l <= step or l < 1e-6 then
+			f.x, f.z = input.x, input.z
+		else
+			f.x += dx / l * step
+			f.z += dz / l * step
 		end
 	end
-	if not done then
-		follow(f, input, dt)
+	local goal = if input.hold then 1 else 0
+	f.down += math.clamp(goal - f.down, -dt * 9, dt * 9)
+end
+
+-- one predicted step. phase: outside "play" the server never stabs (hold is forced off, as in Sim.step)
+function Interp.ownStep(o: Own, input: any, dt: number, seq: number, phase: string?)
+	local f = o.fork
+	local inp = input
+	if phase ~= nil and phase ~= "play" then
+		inp = { x = input.x, z = input.z, hold = false }
 	end
-	o.hist[seq] = { x = o.fork.x, z = o.fork.z }
+	local done = false
+	if type(o.predict) == "function" then
+		done = pcall(o.predict, f, inp, dt)
+	end
+	if not done then
+		follow(f, inp, dt)
+	end
+	o.hist[seq] = { x = f.x, z = f.z, vx = f.vx, vz = f.vz }
 	o.hist[seq - 90] = nil
 end
 
 function Interp.ownReconcile(o: Own, server: any, ack: number?)
-	local s = fork(server)
-	local f = o.fork
-	f.hooked, f.grip, f.stun = s.hooked, s.grip, s.stun
-	local h = if type(ack) == "number" then o.hist[ack] else nil
-	local ex, ez
-	if h then
-		ex, ez = s.x - h.x, s.z - h.z
-	else
-		ex, ez = s.x - f.x, s.z - f.z
-	end
-	if ex ~= ex or ez ~= ez then
+	if type(server) ~= "table" then
 		return
 	end
-	local blend = if s.hooked then Interp.Blend * 2 else Interp.Blend
+	local s = full(server, o.fork.side)
+	local f = o.fork
+	local wasHooked = f.hooked
+	f.hooked, f.grip, f.stun = s.hooked, s.grip, s.stun
+	if s.hooked or wasHooked then
+		-- a hooked tip rides the cake (the server's), and the moment it lets go we start from the server's state
+		f.x, f.z, f.vx, f.vz = s.x, s.z, s.vx, s.vz
+		o.hist = {}
+		return
+	end
+	local h = if type(ack) == "number" then o.hist[ack] else nil
+	local ex, ez, evx, evz
+	if h then
+		ex, ez, evx, evz = s.x - h.x, s.z - h.z, s.vx - h.vx, s.vz - h.vz
+	else
+		ex, ez, evx, evz = s.x - f.x, s.z - f.z, s.vx - f.vx, s.vz - f.vz
+	end
+	if ex ~= ex or ez ~= ez or evx ~= evx or evz ~= evz then
+		return
+	end
+	local blend = Interp.Blend
 	if math.sqrt(ex * ex + ez * ez) > Interp.SnapDist then
 		blend = 1
 	end
 	f.x += ex * blend
 	f.z += ez * blend
+	f.vx += evx * blend
+	f.vz += evz * blend
 	-- the remembered seqs move too, so the same error is not counted twice
 	for k, v in o.hist do
 		if type(ack) ~= "number" or k >= ack then
 			v.x += ex * blend
 			v.z += ez * blend
+			v.vx += evx * blend
+			v.vz += evz * blend
 		end
 	end
 end
