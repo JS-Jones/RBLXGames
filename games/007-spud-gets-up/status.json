@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T15:20Z",
+  "updated": "2026-12-30T15:26Z",
   "slot": 3,
   "lastGoodVersion": 70,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "Saved v70 on slot 3 = PREVIEW for the owner (branch preview/007-house): draft kitchen + zones 1-2 on the M0 fork, routes not proved. Agents hold slot 3 uploads. S1/contract and B0 running; D1 v1 done.",
-  "next": "Owner's feel notes; then release the upload hold, S1 real-server run, routes proved, S2, C1, W1, Q1."
+  "now": "Saved v70 (slot 3) = PREVIEW for the owner, uploads HELD. S1 + Verify/Loop rework done: green offline, real-server run of tests 08/10/13 pending. B0 recording routes, S2 and C1 running.",
+  "next": "Owner's feel notes, lift the hold, queued server runs, B0 results, W1 kitchen art, Q1, M1 Saved build."
 }
