@@ -93,7 +93,7 @@ test("22 Cam enters, steps, shakes and restores the player's camera", function()
 	expect((c.CFrame.Position - want.Position).Magnitude < 1e-3, "eased onto the duel view in a second")
 	Cam.shake(cam, 0.5, 0.3)
 	Cam.step(cam, 1 / 60, 844, 390)
-	expect((c.CFrame.Position - want.Position).Magnitude < 0.6, "a shake stays small")
+	expect((c.CFrame.Position - want.Position).Magnitude < 0.5 * math.sqrt(2) + 0.01, "a shake stays small") -- x and y each move up to the amplitude
 	Cam.exit(cam)
 	expect(c.CameraType == Enum.CameraType.Custom and c.FieldOfView == 70, "leaving restores the type and FOV")
 	Cam.exit(cam)

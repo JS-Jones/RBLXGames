@@ -1,10 +1,10 @@
 {
   "phase": "awaiting-playtest",
   "round": 0,
-  "updated": "2026-12-30T21:48Z",
+  "updated": "2026-12-30T22:20Z",
   "slot": 3,
-  "lastGoodVersion": 101,
+  "lastGoodVersion": 132,
   "waivers": [],
-  "now": "Owner build v101 has a known visual bug: the fork handle passes through the avatar's chest (pivot x 0). Fix in progress (client). Mesh cafe done on main; bot difficulty smoothing in progress.",
-  "next": "Merge the three, full suite, replace the owner's build. Owner's playtest notes."
+  "now": "Owner's build is now v132 (commit 4c769d7): cafe, fork held over the shoulder, fair bots, anchored-fork bug fixed. All 12 test files pass on v128 (same commit; one flaky camera test had a wrong limit, fixed). Nobody has played it yet.",
+  "next": "Owner plays. Landscape camera to show your own avatar (in progress), then owner notes, sound, skins, boards."
 }
