@@ -1,5 +1,5 @@
 --!strict
--- Main (server): thin bootstrap. M0 runs only the fork-sim verifier; the game modules join it in M1.
+-- Main (server): thin bootstrap (contract 2). The game is data-driven (the fork sim); the world is built on the client.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- Requiring Models on the server loads the mesh packs in the background (the client shows the part fallback until then).
@@ -7,5 +7,4 @@ task.spawn(function()
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models"))
 end)
 
-local Game = script.Parent:WaitForChild("Game")
-require(Game:WaitForChild("Verify")).Start()
+require(script.Parent:WaitForChild("Game")).Start()

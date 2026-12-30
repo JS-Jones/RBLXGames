@@ -21,7 +21,8 @@
 
 	API (pure: no Players needed; `now` is seconds, os.clock() by default)
 	Verify.new(course: string | Course.Data, opts?): Run
-	    opts { mode, place = { x, y, c, s }?, eaten, turnSeen, rules, summit, shaft = { x0, x1, y }?, now,
+	    opts { mode, place = { x, y, c, s }?, eaten, turnSeen, rules, summit, shaft = { x0, x1, y }?, now, epoch
+	           (a rebuilt run continues the old run's epoch + 1),
 	           onBlock: ((run) -> ())? }
 	Verify.submit(run, startBlock, xs, ys, hs, claim, now?): Verdict
 	Verify.tick(run, now?): Verdict?        -- a resync when held segments expired (send it to the client)
@@ -101,7 +102,7 @@ function Verify.new(course: any, opts: { [string]: any }?): Run
 		course = data,
 		shaft = o.shaft,
 		onBlock = o.onBlock,
-		epoch = 1,
+		epoch = o.epoch or 1,
 		block = sim.stepN // Tuning.InputEvery,
 		verified = true,
 		casual = false,
