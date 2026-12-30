@@ -167,8 +167,9 @@ function Course.load(json: any): Data
 end
 
 function Course.restBox(r: any): { x0: number, y0: number, x1: number, y1: number }
-	-- a chair at rest has its centre RestHeight above the top (+-0.6 for tilt and contact slop)
-	return { x0 = r.x0, y0 = r.y + Tuning.RestHeight - 0.6, x1 = r.x1, y1 = r.y + Tuning.RestHeight + 0.6 }
+	-- a chair at rest has its centre RestHeight above the top (+-0.6 for tilt and contact slop); it still stands on
+	-- the rest with its centre up to 1 stud past either end (a wheel on the edge)
+	return { x0 = r.x0 - 1, y0 = r.y + Tuning.RestHeight - 0.6, x1 = r.x1 + 1, y1 = r.y + Tuning.RestHeight + 0.6 }
 end
 
 function Course.rest(data: Data, id: string): any
