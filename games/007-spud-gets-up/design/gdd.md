@@ -35,7 +35,7 @@ the coordinates below are polygon corners or centres and may move up to 1 stud i
   rebirth into the next variety, then the speed board.
 
 ## 4. Mechanics (the fork; the physics are the engineer's, from advice.md)
-**Body:** Spud rooted to an office chair, 4.5 W x 6 H, centre of mass (pivot) 2.5 above the base. **The wheels never
+**Body:** Spud rooted to an office chair, 4.5 W x 6 H, centre of mass (pivot) 2.9 above the base. **The wheels never
 roll: Spud's roots have grown through the casters** (chair friction 0.8). One giant fork, the only tool, reach
 **2.5-9 studs** from the pivot, aimed in the world frame.
 | Action | Desktop | Phone | Gamepad | Rule |
@@ -81,9 +81,11 @@ Kitchen: floor y 0 (wood boards), x -60..70; left wall with the cellar door at x
 |---|---|---|---|---|
 | 1 | hearth, floor | chair pinned at x -45; cake 1 (sponge) on the floor at x -38 | aim; get past the cake, pull it in | 30 s |
 | 2 | under the table | glazed pink tiles x -34..-28 (slip); table top x -26..-14 at y 7 (wood, underside 6.5, legs are backdrop); cake 2 on the floor at x -18 | **HOLD to dig, pull to haul**; tiles skid; dig up into the table underside to pull along | 45 s |
-| 3 | step stool | step 1 x -4..0 top y 3; step 2 x 0..4 top y 6 (wood); cake 3 on step 2 | **step-hook**: hook a lip, haul up and over | 45 s |
-| 4 | the open dishwasher | a pit x 4..16 (racks pulled out, metal, floor y 1.5); counter x 16..56, top y 6 (wood), glossy doors below; cake 4 at x 24 | **fling**: dig on the step, swing, let go; a miss drops you in the pit (climb out left onto step 1 in 15 s) | 60 s |
+| 3 | step stool | step 1 x -4..0 top y 4; step 2 x 0..4 top y 8 (wood; 4-stud ledges, the low end of a ledge haul); cake 3 on step 2 | **step-hook**: hook a lip, haul up and over | 45 s |
+| 4 | the open dishwasher | a pit x 4..16 (racks pulled out, metal, floor y 1.5); counter x 16..56, top y 6: a glossy metal trim x 16..26 (slip), then wood; glossy doors below; cake 4 at x 28. The fling gap is **sized from the engineer's measurement** (12 placeholder) | **fling**: dig on step 2, swing, let go, land on the trim; a miss drops you in the pit (climb out left onto step 1, 2.5 up, in 15 s). From the pit the first wood is 12.4 from the pivot (R3) | 60 s |
 | 5 | the fridge | fridge x 56..66, 14 tall, glossy with a domed top; cake 5 on top at x 57.5; a 3-stud gap to the wall at x 70 (too narrow for the chair) | hook the cake off the edge from the counter: it drops into your lap | 20 s |
+Intended alternative: a pogo out of the pit onto the trim (4.5 up) also works; the hint teaches the fling.
+Cake 5: the fridge top is 8 above the counter, beyond a wood pogo (6.3) and domed glossy, so it can't be climbed.
 Hints (once each, Tooltip, device-worded): cake 1 aim; cake 2 HOLD and "shiny slips, matte grips" on the first skid;
 cake 3 "hook the lip"; cake 4 "let go to fling" after 10 s on the stool; cake 5 none. Mum's note beside each cake.
 
@@ -128,49 +130,73 @@ counter. Same line for every generation.
 - **Safety net:** if the chair moves less than 1.5 studs in 90 s of active input, a **WIGGLE** button appears. It
   moves the chair to the nearest rest spot at or below its height (never higher) and logs a QA event (a geometry bug).
 
-### Zone 1: Kitchen Heights (y 0-170). Pink, glossy. New idea: wood grips (and pogo). Expert 60 s.
+### Reach rules (measured in M0, `src/shared/Fork/Tuning.luau`; the course validator enforces them)
+Measured from the surface the chair stands on (pivot 2.9 up): **hook without a pogo up to 11.9** above it; **with a
+perfect pogo up to 18.2 (wood), 19.1 (metal), 19.3 (glass, glaze)**; a perfect dug-in vault gains 7.3; a ledge haul
+clears ledges of 4-14; a dig catches falls of up to about 3 studs (longer ones rip or skid); ceiling pull-ups hold,
+swings of +-5 studs a second rip.
+- **R1 Plain move:** a hold meant to be hooked from standing is at most **11** above the stand surface (92 %).
+- **R2 Pogo move:** a hold meant to need a pogo is 13-17 above the stand surface (under 90 % of a perfect pogo).
+- **R3 Out of reach:** a grip point that must not be hooked from a stand surface is at least **20.5** above it, or
+  more than 9 from every pivot position the chair can reach there (pogo included). Holds behind a solid surface
+  count as out of reach only if the tip can't get round its edge within 9.
+- **R4 Shortcuts:** only the ones listed per zone are intended (expert tech, worth a few seconds). Any other skip the
+  bot finds is a course bug and gets fixed in the geometry, not in the fork.
+- **Flings:** the 12-stud flings (prologue cake 4, 1-7, 2-4) are **sized from the engineer's fling measurement** (target
+  70-80 % of the bot's best fling); until then, 12 is a placeholder.
+
+### Zone 1: Kitchen Heights (y 0-172). Pink, glossy. New idea: wood grips (and pogo). Expert 60 s.
 Layout: the left and middle (x 10..48) hold the route; **x 48..70 above the fridge is an open drop** (only the
 kitchen window behind it) down to the fridge's domed glossy top, which slides you off its lip to the counter or floor.
 | # | Obstacle (y) | Polygons | Skill | D | Breaker | A failure lands |
 |---|---|---|---|---|---|---|
-| 1-1 | Spice Shelves (6-30) | shelves 10 wide, 0.8 thick: S1 x 30..40 y 14, S2 x 16..26 y 22, S3 x 30..40 y 30; wood front lip 1 tall; tops glossy oilcloth (slip) lined with glass jars | step-hook chain, sideways each time | 2 | slip tops, alternating sides | counter y 6 (max 24) |
-| 1-2 | Mug Tree Pogo (30-40) | wooden mug tree on S3 at x 36, post to y 38, 4 glazed mugs; cupboard C1 x 14..30, y 40..50, its bottom-right wood trim at (30, 40) is 9.0 from S3's pivot | **pogo** off S3 to get in reach, then hook | 2 | overhang + pogo | S3 |
-| 1-3 | Cupboard Corner (40-50) | C1: glossy doors, wood trim only on its two right corners; top lip (30, 50); top wood x 14..30 | swing out round the overhang, hook the top lip | 3 | overhang | S3 or counter (max 44) |
-| 1-4 | Cooker Hood (50-90) | metal hood duct x 18..24, y 50..110 (slip); utensils hang either side on fixed hooks: wooden spoon (13, 58), spatula (28, 63), whisk (28, 69, metal decoy), ladle (13, 75), wooden tongs (28, 81), rolling pin bar x 12..18 at y 86; hood shelf x 24..40 top y 90 (wood) | step-hook around a slip duct, sideways each move | 3 | slip duct, decoy | C1 top y 50 (max 40) |
-| 1-5 | Pan Rail (90-96) | wooden rail underside x 30..38 at y 98 (grip), two metal pans hanging at x 32 and 36 (slip, static); clock shelf x 38..48 top y 94 | hang and traverse right under a ceiling: swing hard and it rips | 3 | overhang | plate rack catcher x 30..48 y 72 (max 24) |
-| 1-6 | Calendar Board (94-124) | cork board x 40..48, y 98..124; two glass picture frames across it at y 104..107 and 113..116; high shelf x 30..48 top y 124 | haul up a face, reach over the glass | 2 | slip frames | clock shelf / plate rack (max 52) |
-| 1-7 | Drawer Fling (124-132) | from the high shelf's left end (x 30) fling left over a 12-stud gap (x 18..30, open above y 110) to an open drawer x 10..18, front lip (18, 132) | **fling** and land | 3 | gap | hood shelf y 90 (max 42) |
-| 1-8 | Cookbook Stack (132-150) | books on the drawer x 10..24 in 3 steps (y 138, 144, 150, cloth = grip), the middle one in a glossy dust jacket (slip) | step-hook | 2 | slip book | drawer / hood shelf |
-| 1-9 | **Over-Fridge Knobs** (150-170) | ceiling x 24..70 at y 164 (paint, slip); wooden peg knobs 1.2 across under it at (31, 157), (40, 159), (49, 160), (57, 161); pantry hatch x 60..68 in the ceiling, wood lip at (60, 164)-(60, 170) | hook knob to knob (9 apart: swing, re-hook below 20 studs/s), last two and the hatch over the open drop | 4 | overhang, ceiling, open drop | knobs 1-2: high shelf (max 40). **Signature: the Fridge Lip** (from knob 3 on) to the fridge top, slide off the lip to the counter or floor. Re-climb about **2 min** |
-- **Golden Crumbs:** G1a on the whisk's cap (28, 71): drop onto it from the spatula (risk: C1 top). G1b on a 4-stud
+| 1-1 | Spice Shelves (6-30) | shelves 10 wide, 0.8 thick: S1 x 30..40 top 14, S2 x 16..26 top 22, S3 x 30..40 top 30 (each 8 up: R1); wood front lip 1 tall; tops glossy oilcloth (slip) lined with glass jars | step-hook chain, sideways each time | 2 | slip tops, alternating sides | counter y 6 (max 24) |
+| 1-2 | Mug Tree Pogo (30-44) | wooden mug tree on S3 at x 36, post to y 38, 4 glazed mugs; cupboard C1 x 14..30, y 44..56; its bottom-right wood trim (30, 44) is 14 above S3 (R2: pogo on the glossy top) | **pogo** off S3 to get in reach, then hook | 2 | overhang + pogo | S3 |
+| 1-3 | Cupboard Corner (44-56) | C1: glossy doors and sides; wood only at the bottom-right trim (30, 44), a hinge knob (30, 50) and the top lip (30, 56); top wood x 14..30. The top lip is 26 above S3 (R3: no pogo skip) | swing out round the overhang, knob, top lip | 3 | overhang, glossy side | S3 or counter (max 50) |
+| 1-4 | Cooker Hood (56-96) | metal hood duct x 18..24, y 56..110 (slip); utensils hang either side on fixed hooks: wooden spoon (13, 64), spatula (28, 69), whisk (28, 75, metal decoy), ladle (13, 81), wooden tongs (28, 87), rolling pin bar x 12..18 at y 92; hood shelf x 24..32 top 96 (wood) | step-hook around a slip duct, sideways each move | 3 | slip duct, decoy | C1 top y 56 (max 40) |
+| 1-5 | Pan Rail (96-100) | wooden rail underside x 30..40 at y 104 (grip, 8 above the hood shelf), metal pans hanging at x 34 and 38 (slip, static); clock shelf x 40..48 top 100. From the hood shelf the clock shelf lip is 10.3 from the pivot (out of reach) | hang and traverse right under a ceiling: swing hard and it rips | 3 | overhang | plate rack catcher x 30..48 y 72, **metal** (slip; max 28) |
+| 1-6 | Calendar Board (100-130) | cork board x 40..48, y 104..130; two glass picture frames across it at y 110..113 and 119..122; high shelf x 30..48 top 130 (30 above the clock shelf: R3) | haul up a face, reach over the glass | 2 | slip frames | clock shelf / plate rack (max 58) |
+| 1-7 | Drawer Fling (130-138) | from the high shelf's left end (x 30) fling left over a gap (x 18..30, **size from the engineer's measurement**, 12 placeholder; open above y 110) to an open drawer x 10..18, front lip (18, 138); the lip is 15 across from the shelf pivot | **fling** and land | 3 | gap | hood shelf y 96 or duct top 110 (max 42) |
+| 1-8 | Cookbook Stack (138-156) | books on the drawer x 10..24 in 3 steps (tops 144, 150, 156; cloth = grip), the middle one in a glossy dust jacket (slip) | step-hook | 2 | slip book | drawer / hood shelf |
+| 1-9 | **Over-Fridge Knobs** (156-172) | ceiling x 24..70 at y 170 (paint, slip); wooden peg knobs 1.2 across under it at (31, 163), (40, 165), (49, 166), (57, 167); pantry hatch x 60..68 through the 2-thick ceiling, wood lip (60, 170)-(60, 172) | hook knob to knob (9 apart: swing gently, re-hook), last two and the hatch over the open drop | 4 | overhang, ceiling, open drop | knobs 1-2: high shelf (max 40). **Signature: the Fridge Lip** (from knob 3 on) to the fridge top, slide off the lip to the counter or floor. Re-climb about **2 min** |
+- **Intended shortcuts (R4):** pogo from the counter straight to S2 (16 up, 65 % of a wood pogo) and from S1 to S3;
+  pogo from C1's top past the spoon to the spatula; pogo up the calendar past the first frame; pogo from the
+  drawer to the top book; a fling across the pans instead of the Pan Rail. From the metal plate rack (catcher) a
+  pogo back to the tongs is the intended recovery.
+- **Golden Crumbs:** G1a on the whisk's cap (28, 77): drop onto it from the spatula (risk: C1 top). G1b on a 4-stud
   extension of the clock shelf x 48..52 over the drop (risk: Fridge Lip). G1c on a ledge just past the hatch at
-  (68, 168): swing past the hatch to it (risk: Fridge Lip).
+  (68, 170): swing past the hatch to it (risk: Fridge Lip).
 - **Pinned notes:** N1-1 under S1, N1-2 by the mug tree, N1-3 the calendar (landmark, near wall), N1-4 the high
   shelf, N1-5 the hatch lip. **Rebirth note spot:** the calendar.
 
-### Zone 2: Pantry (y 170-310). Warm jars. New idea: glass and metal slip (pull needs grip, pogo doesn't). Expert 75 s.
-Layout: **x 10..26 is the Jam Stack drop column**, open from y 290 down through a broken floorboard hole (x 12..24
-in the pantry floor at y 170) to the Cookbook Stack top (y 150) in Zone 1. The route lives in x 26..70. The hole's edges are paint and its lip is 17.5 above the Cookbook top: out of reach
-even with a pogo, so it is never a shortcut (the bot checks).
+### Zone 2: Pantry (y 172-308). Warm jars. New idea: glass and metal slip (pull needs grip, pogo doesn't). Expert 75 s.
+Layout: **x 10..26 is the Jam Stack drop column**, open from y 292 down through a broken floorboard hole (x 10..24
+in the pantry floor, top y 172) to the Cookbook Stack top (y 156) in Zone 1. The route lives in x 26..70.
+**The hole is not a shortcut (R3):** its lip is only 16 above the top book, so the hole's edges, the pantry floor
+x 24..34 around it (glazed tiles) and the ceiling under it are all slip. The nearest grip, the floor at (34, 172),
+is 14 from the best pivot over the books (x 21.75, y 165.2 after a perfect wood pogo). The bot checks it.
 | # | Obstacle (y) | Polygons | Skill | D | Breaker | A failure lands |
 |---|---|---|---|---|---|---|
-| 2-1 | Hatch Lip (164-170) | pantry floor x 24..60 and x 68..70 at y 170 (wood) | haul up through a hole | 1 | overhang | (part of 1-9) |
-| 2-2 | Tin Steps (170-190) | metal tins (slip): T1 x 52..58 top 176, T2 x 44..52 top 181, T3 x 36..44 top 186, T4 x 38..42 top 190 on T3 | **pogo only**: no grip on any of it | 3 | all slip | pantry floor (max 20) |
-| 2-3 | Cork Jars (190-210) | jar shelf x 44..64 top 194 (wood lip, hooked from T4); glass jars with cork lids 4 wide: J1 x 46..50 top 199, J2 x 52..56 top 204, J3 x 60..64 top 209 | hook a lid, perch on it, next lid | 3 | glass sides | jar shelf / tins (max 20) |
-| 2-4 | Treacle Gap (210-216) | from J3 fling left over a 12-stud gap (x 48..60) to the long shelf x 26..48 top 216; its right end x 42..48 is a glossy biscuit tin (slip top too) | fling past the tin | 3 | gap, slip landing | jar shelf (max 22) |
-| 2-5 | Bottle Row (216-240) | glass bottles stand on the long shelf, cork stoppers 1.5 wide (too narrow to sit on) at (40, 224), (32, 230), (39, 236); a treacle drip (wet) on the shelf x 30..36; upper shelf x 26..46 top 240 | hang from stopper to stopper, never resting | 4 | glass, no rest | long shelf (max 24) |
-| 2-6 | **Jam Jar Stack** (240-286) | 7 jam jars (glass) on a bracket x 22..28 at y 240, leaning left over the drop column; cork lids 3 wide at (25, 246), (20, 252), (24, 258), (18, 264), (22, 270), (16, 276), (20, 282); bread bin ledge x 10..20 top 286 (wood). One jar is the "Cakes for Spud" jar (landmark, lit from behind) | hook, perch on a 3-wide lid, zig-zag up over the drop | 4 | glass jars, open drop | first two lids: upper shelf. **Signature** (from lid 3 on): down the hole to the Cookbook Stack (y 150) in Zone 1, then the Over-Fridge Knobs again. Re-climb about **6 min** |
-| 2-7 | Broom and Vent (286-310) | a broom hangs on 2 pegs, handle (wood) from (22, 288) to (27, 298); pantry ceiling y 300 (paint); vent hole x 30..40 with a wooden frame lip at (30, 300)-(30, 306); laundry floor at y 306 beyond | hook the broom, then the vent frame, haul in | 2 | ceiling | bread bin ledge (max 20) |
-- **Golden Crumbs:** G2a on a small glossy tin x 54..58 top 192 stacked on T1 (risk: slide off right into the hatch: the Fridge Lip).
-  G2b on the upper shelf's right end x 46..50 past a treacle patch (risk: long shelf). G2c on a lip (13, 282) beside
-  the top lid, over the drop (risk: the Jam Stack fall).
+| 2-1 | Hatch Lip (170-172) | pantry floor top 172: wood x 34..60 and x 68..70, glazed tiles x 24..34 | haul up through a hole | 1 | overhang | (part of 1-9) |
+| 2-2 | Tin Steps (172-191) | metal tins (slip): T1 x 50..58 top 176 (4 up: 63 % of a wood pogo, a gentle first pogo-only step), T2 x 42..50 top 181, T3 x 34..42 top 186 (5 up each: 69 % of a metal pogo), T4 x 34..38 top 191 on T3 | **pogo only**: no grip on any of it | 3 | all slip | pantry floor (max 19) |
+| 2-3 | Cork Jars (191-215) | jar shelf x 40..64 top 200, wood lip (40, 200) hooked from T4 (9 up), standing room x 40..44; glass jars with cork lids 4 wide: J1 x 44..48 top 205, J2 x 52..56 top 210, J3 x 60..64 top 215; shelf underside 13 above T3 | hook a lid, perch on it, next lid | 3 | glass sides | jar shelf / tins (max 24) |
+| 2-4 | Treacle Gap (215-218) | from J3 fling left over a gap (x 48..60, **size from the engineer's measurement**, 12 placeholder) to the long shelf x 26..48 top 218; its right end x 42..48 is a glossy biscuit tin (slip top too), its underside is paint | fling past the tin | 3 | gap, slip landing | jar shelf (max 22) |
+| 2-5 | Bottle Row (218-242) | glass bottles stand on the long shelf, cork stoppers 1.5 wide (too narrow to sit on) at (40, 226), (32, 232), (39, 238); a treacle drip (wet) on the shelf x 30..36; upper shelf x 26..46 top 242 (24 above the long shelf: R3) | hang from stopper to stopper, never resting | 4 | glass, no rest | long shelf (max 24) |
+| 2-6 | **Jam Jar Stack** (242-288) | 7 jam jars (glass) on a bracket x 22..28 at y 242, leaning left over the drop column; cork lids 3 wide at (25, 248), (20, 254), (24, 260), (18, 266), (22, 272), (16, 278), (20, 284); bread bin ledge x 10..20 top 288 (wood). One jar is the "Cakes for Spud" jar (landmark, lit from behind) | hook, perch on a 3-wide lid, zig-zag up over the drop | 4 | glass jars, open drop | first two lids: upper shelf. **Signature** (from lid 3 on): down the hole to the Cookbook Stack (y 156) in Zone 1, then the Over-Fridge Knobs again. Re-climb about **6 min** |
+| 2-7 | Broom and Vent (288-308) | a broom hangs on 2 pegs, handle (wood) from (22, 290) to (27, 300); pantry ceiling y 302 (paint); vent hole x 30..40 with a wooden frame lip (30, 302)-(30, 308); laundry floor at y 308 beyond. From the bread bin the frame is 13 from the best pivot (R3: the broom is needed) | hook the broom, then the vent frame, haul in | 2 | ceiling | bread bin ledge (max 20) |
+- **Intended shortcuts (R4):** a near-perfect pogo from T2 to the jar shelf lip (19 up, 99 % of a metal pogo:
+  expert only); pogo from the jar shelf to J3; pogo from the upper shelf to lid 3, and from any lid to the lid two
+  above (12 up). None of them skips a signature move.
+- **Golden Crumbs:** G2a on a small glossy tin x 54..58 top 180 stacked on T1 (risk: slide off right into the hatch:
+  the Fridge Lip). G2b on the upper shelf's right end x 46..50 past a treacle patch (risk: long shelf). G2c on a lip
+  (13, 284) beside the top lid, over the drop (risk: the Jam Stack fall).
 - **Pinned notes:** N2-1 the pantry floor by the hatch, N2-2 on T3, N2-3 beside the "Cakes for Spud" jar (near
   wall), N2-4 the upper shelf, N2-5 the bread bin. **Rebirth note spot:** the Jam Jar Stack bracket.
 
 ### Zones 3-6 (M2; same table format to be filled before M2, shorter for now)
 | Zone (y) | New idea, rules | Route in order (surface, skill, D) | Signature fall | Crumbs / notes |
 |---|---|---|---|---|
-| 3 Laundry Chute (310-470), pastel, groaning pipes. Expert 90 s | **Spring:** puffy fabric sags up to 1.5 and springs back (max 0.6 of the energy): land or pogo on it to gain height; dig into it and it sags under you | 3-1 Towel Rail (wood rail + towels, spring, haul, 2); 3-2 Pillow Bounce (3 pillows, pogo-bounce to gain 6, 3); 3-3 Pipe Gap (metal pipes, wooden clamps, step-hook between slip, 3); 3-4 Tiny Clothes Line (cloth on a sagging line, overhead traverse, 3, lore); 3-5 **Sock Line** (8 pegged socks over the chute mouth, each sags more, 4); 3-6 Lint Trap (cardboard box exit, 2) | **Sock Line:** down the chute to the Pantry's long shelf (y 216), about **12 min** | crumbs: on a pipe elbow, on top of the washer, on the last sock's peg. Notes at 3-1, 3-3, 3-4 (tiny clothes), 3-5, 3-6; rebirth spot 3-5 |
+| 3 Laundry Chute (308-470), pastel, groaning pipes. Expert 90 s | **Spring:** puffy fabric sags up to 1.5 and springs back (max 0.6 of the energy): land or pogo on it to gain height; dig into it and it sags under you | 3-1 Towel Rail (wood rail + towels, spring, haul, 2); 3-2 Pillow Bounce (3 pillows, pogo-bounce to gain 6, 3); 3-3 Pipe Gap (metal pipes, wooden clamps, step-hook between slip, 3); 3-4 Tiny Clothes Line (cloth on a sagging line, overhead traverse, 3, lore); 3-5 **Sock Line** (8 pegged socks over the chute mouth, each sags more, 4); 3-6 Lint Trap (cardboard box exit, 2) | **Sock Line:** down the chute to the Pantry's long shelf (y 218), about **12 min** | crumbs: on a pipe elbow, on top of the washer, on the last sock's peg. Notes at 3-1, 3-3, 3-4 (tiny clothes), 3-5, 3-6; rebirth spot 3-5 |
 | 4 Stairwell of Chairs (470-620), dim, grey Spuds asleep in rooted chairs, warm nightlights. Expert 100 s | **Roots swing** on a fixed cycle (period 3.2-6 s, amplitude 25-40 degrees, creak at each end): dig in, ride, let go at the far end | 4-1 Banister (wood rail, glossy spindles, haul up a slope, 2); 4-2 Uncle Mash's Root (first swing, catcher just below, 3); 4-3 Stair Treads (carpet treads, polished-wood runners on every other one, step-hook, 3); 4-4 Root Curtain (3 roots, offset phases, 4); 4-5 **Grandspud's Swing** (one 24-stud root, period 6 s, over the stairwell well, 5); 4-6 Landing Door (wood frame, 2) | **Grandspud's Swing:** to the stairwell's bottom landing (y 480), about **20 min** | crumbs: on a sleeper's nightlight shelf, at the end of a root's swing arc, above the door. Notes at 4-1, 4-2 (Uncle Mash), 4-3, 4-5, 4-6; rebirth spot 4-5 |
 | 5 Damp Attic (620-770), mould, fog, slow bulbs. Expert 110 s | **Rot lets go** 1.5 s after you dig in (shakes at 0.5, 1.0, 1.4 s; crumbles from 1.0): keep moving; wet boards slip | 5-1 Joists (wood with wet patches, 2); 5-2 Rot Rafters (5 rot holds in a row, swing-hook without stopping, 4); 5-3 Box Mountain (cardboard grip, damp boxes wet, 3); 5-4 Mum's Chair (rest spot under the broken window, lore, 1); 5-5 **Soft Boards** (6 rot boards across a 30-wide hole in the attic floor, 5); 5-6 Window Frame (wood frame, out to the roof, 3) | **Soft Boards:** through the hole and down the stairwell well into the top of Zone 3 (y 440), the worst, about **35 min** (max 320 studs) | crumbs: on a beam over the hole, in a hatbox, on the window latch. Notes at 5-1, 5-2, 5-4 (Mum's chair), 5-5, 5-6 |
 | 6 Moonlit Roof (770-900), blue slates, huge moon. Expert 90 s | **Wind** on a fixed 10 s cycle: 6 s calm, 2 s warning (leaves stream, windsock fills, whoosh rises), 2 s gust pushing the chair 0.5 m*g toward the roof's open side. Matte slates grip, wet slates slip | 6-1 Gutter (metal gutter, wooden brackets, 2); 6-2 Slate Field (35-degree pitch, matte and wet slates mixed, 3); 6-3 Chimney Stack (brick grip, gusts on the open side, 4); 6-4 Aerial (metal, wooden mast cap, 3); 6-5 **Weathervane** (wooden rooster tail and arrow on a metal pole, hook in the calm, 5); 6-6 Ridge to the garden (slates, 2) | **Weathervane:** down the outside wall to the Stairwell's roof ledge (y 590), about **25 min** | crumbs: on the chimney pot rim, on the aerial's tip, on the moon-side ridge tile. Notes at 6-1, 6-2, 6-3, 6-4, 6-6 |
@@ -306,7 +332,8 @@ music, sfx, notePopups, cameraWide} | `hintsSeen` (set).
 | Value | Number | Why |
 |---|---|---|
 | Fork reach | 2.5-9 studs | advice 6 |
-| Chair | 4.5 W x 6 H, pivot 2.5 up, friction 0.8, wheels never roll | style + advice |
+| Chair | 4.5 W x 6 H, pivot 2.9 up, friction 0.8, wheels never roll | style + Tuning.luau |
+| Reach (measured) | hook 11.9; pogo 18.2 wood / 19.1 metal / 19.3 glass; vault 7.3; ledge haul 4-14; catch 3 | Tuning.luau; rules R1-R4 |
 | Dig: catch radius, max approach speed, buffer | 0.15 studs, 30 studs/s, 0.1 s | advice addendum 2 |
 | Dig break: pull, shear, rip-out jerk, creak | 1.6 m*g, 3.2 m*g, 20 studs/s, 70 % | advice addendum 3 |
 | Rot: let go, crumble, reset | 1.5 s, 1.0 s, 0.5 s | pitch + advice |
@@ -324,5 +351,5 @@ music, sfx, notePopups, cameraWide} | `hintsSeen` (set).
 | WIGGLE safety | under 1.5 studs moved in 90 s of input | softlock net |
 | Cake respawn | 2 s, if 20 studs off its spot or in the pit | prologue can't break |
 | Crumbs | 18 per generation + 5 per summit | about 8 generations for the whole shop |
-| Zone lines (y) | 0, 170, 310, 470, 620, 770, 900 (garden to 930) | 900-stud house |
+| Zone lines (y) | 0, 172, 308, 470, 620, 770, 900 (garden to 930) | 900-stud house |
 | Turn length; summit length | 11 s; 12 s | short, skippable turn |
