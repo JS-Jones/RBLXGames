@@ -9,8 +9,8 @@
 	                 step-hooks, ceiling pull-ups, standing vaults and swings: the stroke decides which)
 	         "pogo"  the same with HOLD up: the tines push on D (any surface), so the chair bounces
 	Each move runs as: aim the tines at D (10 blocks, HOLD up), press (4 blocks, aimed 0.3 into the surface), the
-	stroke (n blocks, polar interpolation), the release, then a settle (up to 120 blocks: aim kept, HOLD up) until the
-	chair rests or is dug and still. D is a world point, so a person (and the noisy bot) re-aims at the lip itself,
+	stroke (n blocks, polar interpolation), the release, then a settle (up to 120 blocks, HOLD up, the fork relaxing back up to
+	(0, 3) as a person lets it go slack) until the chair rests or is dug and still. D is a world point, so a person (and the noisy bot) re-aims at the lip itself,
 	not at a remembered offset.
 
 	Moves.candidates(data, sim, opts?): { Move }     every move worth trying from this state (dig points every
@@ -127,11 +127,13 @@ function Moves.run(sim: any, mv: Move, rec: any?, err: { [string]: number }?): b
 			end
 		end
 	end
-	for _ = 1, 120 do
-		block(sim, lx, ly, false, rec)
-		if Moves.resting(sim) then
+	-- relax: the fork drifts back up to rest (0, 3) over 0.25 s, so it stops pushing the chair, then wait for it to settle
+	for b = 1, 120 do
+		local f = math.min(1, b / 15)
+		block(sim, lx + (0 - lx) * f, ly + (3 - ly) * f, false, rec)
+		if b > 15 and Moves.resting(sim) then
 			for _ = 1, 6 do
-				block(sim, lx, ly, false, rec)
+				block(sim, 0, 3, false, rec)
 			end
 			break
 		end
