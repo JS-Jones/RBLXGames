@@ -206,7 +206,7 @@ function Demo.Start(opts: { manual: boolean? }?)
 	World.Build()
 	local cfg = {
 		storeName = Config.StoreName,
-		saveDefaults = { hits = 0 },
+		saveDefaults = { hits = 0, fastest = 0 },
 		remotes = {
 			Click = { kind = "event", args = { "id" }, perSec = 8, burst = 12 },
 			TargetHit = { kind = "event", dir = "out" },
@@ -294,6 +294,11 @@ function Demo.Start(opts: { manual: boolean? }?)
 				end },
 				{ id = "Prestige", store = "KitDemo_Prestige_v1", mode = "max", value = function(h: Handle): number
 					return Kit.Prestige.level(h)
+				end },
+				-- K1 (game 007's Fastest Climb): lower wins, 0 = no entry
+				{ id = "Fastest", store = "KitDemo_Fastest_v1", mode = "min", value = function(h: Handle): number
+					local d = Kit.Store.get(h)
+					return if d and type(d.game.fastest) == "number" then d.game.fastest else 0
 				end },
 			},
 		},

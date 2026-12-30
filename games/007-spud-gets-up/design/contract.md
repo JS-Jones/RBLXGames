@@ -337,7 +337,7 @@ crumbs + Currency + Shop + skins, Milestones, the three Boards (K1), the full su
 | W1 | Zone skins + scenery | world-builder | `Models/Course, Kitchen, Pantry, Note, Mum(bud)`, `Scenery/*`, `assets/course/*`, `MeshIds` | B0 green for that zone (part fallback may start on the prologue now) | Kitchen + Zone 1 quality sample passes style.md's checklist; zone 2 after |
 | A1 | Zone looks | art-director | `Theme.luau` (ZoneLines removed, lighting presets Kitchen, Turn, Pantry) | B0 (`Course.zoneLines`) | grep test passes; renders reviewed |
 | Q1 | Edge cases + noisy bands | qa-playtester | `tests/4x_*` | S2, C1 | leave/rejoin matrix, every phase on phone and desktop, noisy bot bands for zones 1-2 |
-| K1 | Boards min | gameplay-engineer (kit REQUEST) | kit Boards + kitdemo 180 | none (M2 user) | kitdemo suite green |
+| K1 | Boards min | gameplay-engineer (kit REQUEST) | kit Boards + kitdemo 180 | none (M2 user) | BUILT: offline stub run green; kitdemo 180 waits for a kitdemo server run |
 Order: **B0 + D1 + S1 in parallel on day 1** (D1 writes, B0 checks, both iterate offline); A1 and C1 (on stubs) start
 at once; V1 and S2 after S1; W1's zone skins only after B0 is green for that zone; Q1 last; K1 any time before M2.
 Merge rule: one package, one commit, only its files; `check.sh` 0 errors; `luau_test.py --affected`.
