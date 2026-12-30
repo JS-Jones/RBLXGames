@@ -57,7 +57,7 @@ end
 -- and the chair back over the whole aim range (tests/26_hold measures it on R15, R6 and the bots' rig)
 -- Near*: when the tip comes close to you (inside NearRange of the rules' pivot) the hands lift the fork and move
 -- out to the right so its handle swings clear of the head
-DuelMath.Hold = { Right = 1.7, Up = 3.0, Z = 11.5, NearRange = 8, NearRight = 0.6, NearUp = 1.6 }
+DuelMath.Hold = { Right = 2.0, Up = 3.0, Z = 11.5, NearRange = 8, NearRight = 0.6, NearUp = 1.6 }
 DuelMath.MinDrawn = 4.5 -- the drawn fork never telescopes shorter than this (the neck would slide into the collar)
 
 function DuelMath.holdPivot(T: TableCfg, side: number, tipX: number?, tipZ: number?): Vector3
@@ -108,7 +108,8 @@ function DuelMath.clampAim(T: TableCfg, side: number, x: number, z: number): (nu
 end
 
 -- camera rig, for side 1 (mirrored for side 2): eye height and distance behind the seat
-DuelMath.Eye = { Y = 12, Back = 6.5 }
+-- Side: the eye sits this far towards your fork hand, so your own head doesn't cover your plate
+DuelMath.Eye = { Y = 12, Back = 6.5, Side = 1.2 }
 DuelMath.FovMin, DuelMath.FovMax = 40, 84
 DuelMath.Fill = 0.9 -- key points stay inside 90% of the screen's width
 -- and between these screen heights: below the top bar + the score bar (HudSlots "Score"), above the bottom edge
@@ -133,7 +134,10 @@ function DuelMath.keyPoints(T: TableCfg, side: number, headY: number?): { Vector
 		Vector3.new(-2.5, 0, -s * T.PlateZ), -- their plate
 		Vector3.new(2.5, 0, -s * T.PlateZ),
 		Vector3.new(0, hy + 1.1, -s * T.SeatZ), -- the top of their head
-		Vector3.new(s * DuelMath.Hold.Right, DuelMath.Hold.Up, s * DuelMath.Hold.Z), -- your hands on the grip
+		Vector3.new(s * DuelMath.Hold.Right, DuelMath.Hold.Up + 0.4, s * DuelMath.Hold.Z), -- your fork hand
+		Vector3.new(0, 2.2 + 0.9, s * (T.SeatZ + 0.2)), -- the top of your own head
+		Vector3.new(s * 1.2, 1.0, s * T.SeatZ), -- your shoulders
+		Vector3.new(-s * 1.2, 1.0, s * T.SeatZ),
 	}
 	return pts
 end
@@ -202,7 +206,7 @@ function DuelMath.frame(T: TableCfg, side: number, w: number, h: number, headY: 
 	local mid = 1 - (bandTop + DuelMath.BandBottom) -- the band's centre, in normalised screen y
 	local eye, look, fov = Vector3.zero, Vector3.zero, 70
 	for _ = 1, 12 do
-		eye = Vector3.new(0, eyeY, s * (T.SeatZ + back))
+		eye = Vector3.new(s * DuelMath.Eye.Side, eyeY, s * (T.SeatZ + back))
 		-- the pitch that centres the highest and lowest key points, then tilted so they centre in the band
 		local hi, lo = -math.huge, math.huge
 		for _, p in pts do
@@ -215,7 +219,7 @@ function DuelMath.frame(T: TableCfg, side: number, w: number, h: number, headY: 
 		local tv = 0.5
 		for _ = 1, 6 do
 			local pitch = pitch0 + math.atan(-mid * tv)
-			look = eye + Vector3.new(0, math.sin(pitch) * 20, -s * math.cos(pitch) * 20)
+			look = eye + Vector3.new(-s * DuelMath.Eye.Side * 0.5, math.sin(pitch) * 20, -s * math.cos(pitch) * 20)
 			tv = need(DuelMath.camCFrame(eye, look), pts, aspect, bandTop)
 		end
 		fov = math.deg(2 * math.atan(tv))

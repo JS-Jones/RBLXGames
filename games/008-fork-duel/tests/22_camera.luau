@@ -48,6 +48,12 @@ for _, s in SCREENS do
 			local _, fy = DuelMath.project(cf, fov, s.w, s.h, Vector3.new(0, 2.5, -sg * T.SeatZ))
 			local _, ply = DuelMath.project(cf, fov, s.w, s.h, Vector3.new(0, 0, sg * T.PlateZ))
 			expect(fy < cy and cy < ply, string.format("%s side %d: face %.0f above cake %.0f above your plate %.0f", s.name, side, fy, cy, ply))
+			-- your own head is in view at the bottom but doesn't cover your plate
+			local hx, hy, hd = DuelMath.project(cf, fov, s.w, s.h, Vector3.new(0, 2.2, sg * (T.SeatZ + 0.2)))
+			local px, py = DuelMath.project(cf, fov, s.w, s.h, Vector3.new(0, 0.1, sg * 8.75))
+			local headR = 0.75 / hd * (s.h / 2) / math.tan(math.rad(fov) / 2)
+			expect(hy / s.h < 1.0 and hd > 0, string.format("%s side %d: your head is on screen (v %.2f)", s.name, side, hy / s.h))
+			expect(math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2) > headR + 4, string.format("%s side %d: your head covers your plate", s.name, side))
 			expect(cy / s.h > 0.3 and cy / s.h < 0.7, string.format("%s side %d: cake at v %.2f", s.name, side, cy / s.h))
 		end
 		-- mirror: side 2 sees the mirrored table exactly as side 1 sees it
