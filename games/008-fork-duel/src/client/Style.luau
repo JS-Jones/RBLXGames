@@ -3,7 +3,7 @@
 	Style: the client's UI look (ui-engineer). Shared.Theme.UI (world-builder) wins key by key when it exists;
 	these are the fallbacks so the HUD never breaks while Theme is still landing. Colours are a warm cake-cafe set:
 	cream panels, cocoa ink, strawberry for YOU, blueberry for THEM.
-	Style.side(mySide, side): Color3   YOU colour or THEM colour
+	Style.side(side): Color3   that side's accent (Theme.Side[n].Accent), matching its fork
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +29,7 @@ local Style: { [string]: any } = {
 	Radius = 14,
 	Stroke = 3,
 	MinTouch = 44,
+	SideColor = { Color3.fromRGB(70, 132, 235), Color3.fromRGB(255, 140, 50) },
 }
 
 pcall(function()
@@ -50,14 +51,21 @@ pcall(function()
 				Style.Ink = U.Text
 			end
 		end
+		-- the two sides' accents (fork grips, names, score dots)
+		if type(T) == "table" and type(T.Side) == "table" then
+			for i = 1, 2 do
+				local sd = T.Side[i]
+				if type(sd) == "table" and typeof(sd.Accent) == "Color3" then
+					Style.SideColor[i] = sd.Accent
+				end
+			end
+		end
 	end
 end)
 
-function Style.side(mySide: number?, side: number): Color3
-	if mySide == nil then
-		return if side == 1 then Style.You else Style.Them
-	end
-	return if side == mySide then Style.You else Style.Them
+-- a side's colour (its fork's accent), the same for everyone at the table
+function Style.side(side: number): Color3
+	return Style.SideColor[side] or Style.You
 end
 
 return Style

@@ -352,12 +352,14 @@ function Hud.score(hud: Hud, info: { [string]: any })
 	local them = 3 - me
 	hud.names[1].Text = Content.Hud.You
 	hud.names[2].Text = nameOf(info.names, info.bots, them)
+	hud.names[1].TextColor3 = Style.side(me)
+	hud.names[2].TextColor3 = Style.side(them)
 	local sc = info.score or { 0, 0 }
 	for i, side in { me, them } do
 		local n = sc[side] or 0
 		for d, dot in hud.dots[i] do
 			local on = d <= n
-			local col = if on then (if i == 1 then Style.You else Style.Them) else Style.Cream
+			local col = if on then Style.side(side) else Style.Cream
 			if dot.BackgroundColor3 ~= col then
 				dot.BackgroundColor3 = col
 				if on then

@@ -151,7 +151,7 @@ local function buildFork(side: number): (Model, (Model, CFrame, Vector3, number)
 	end
 	local m = standInFork()
 	local h = m:FindFirstChild("Handle") :: BasePart
-	h.Color = if side == 1 then Style.You else Style.Them
+	h.Color = Style.side(side)
 	return m, standInPose
 end
 
