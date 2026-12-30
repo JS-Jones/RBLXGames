@@ -25,15 +25,16 @@ class Z:
         if obstacle: r["obstacle"] = obstacle
         s.d["rests"].append(r)
     def rmap(s): return {r["id"]: r for r in s.d["rests"]}
-    def obstacle(s, id, start, goal, path, mode=None, aim=(3, 1.5), chairx=None):
+    def obstacle(s, id, start, goal, path, mode=None, aim=(3, 1.5), chairx=None, chairy=None, eaten=None):
         R = s.allrests
         a, g = R[start], R[goal]
         cx = chairx if chairx is not None else (a["x0"] + a["x1"]) / 2
-        o = {"id": id, "start": start, "goal": goal, "chair": [cx, a["y"] + RH], "aim": list(aim),
+        o = {"id": id, "start": start, "goal": goal, "chair": [cx, chairy if chairy is not None else a["y"] + RH], "aim": list(aim),
              "goal_box": None, "path": path}
         o["goal"] = [g["x0"] + 1.4, g["y"] + RH - 0.5, g["x1"] - 1.4, g["y"] + RH + 1.0]
         del o["goal_box"]
         if mode: o["mode"] = mode
+        if eaten: o["eaten"] = eaten
         s.d["obstacles"].append(o)
     def write(s):
         with open(os.path.join(OUT, s.d["name"] + ".json"), "w") as f:
@@ -228,70 +229,75 @@ B.box("wallL2", 8, 10, 173, 312, "metal", look="paint")
 B.box("wallR2", 70, 72, 173, 312, "metal", look="paint")
 B.box("floorTiles", 20, 32, 171.5, 173, "glass", False, "2-1", "glaze")
 B.box("floorWood", 32, 60.5, 171.5, 173, "wood", True, "2-1", "boards")
-B.box("T1", 50, 58, 173, 177, "metal", False, "2-2", "tin")
-B.box("T2", 42, 50, 173, 182, "metal", False, "2-2", "tin")
-B.box("T3", 34, 42, 173, 187, "metal", False, "2-2", "tin")
-B.box("T4", 34, 38, 187, 192, "metal", False, "2-2", "tin")
-B.box("jarShelf", 40, 70, 199.5, 201, "wood", True, "2-3", "shelf")
+# 2-2 tin steps: 4 up each, tops 8+ wide, rising left from the hatch (a 4.5-stud landing window by the hatch)
+B.box("T1", 48, 56, 173, 177, "metal", False, "2-2", "tin")
+B.box("T2", 40, 48, 173, 181, "metal", False, "2-2", "tin")
+B.box("T3", 32, 40, 173, 185, "metal", False, "2-2", "tin")
+B.box("T4", 20, 32, 173, 189, "metal", False, "2-2", "tin")
+B.box("jarShelf", 34, 70, 195.5, 197, "wood", True, "2-3", "shelf")
 def jar(z, n, x0, x1, base, top, tag, look):
     z.box(n + "glass", x0, x1, base, top - 1.5, "glass", False, tag, look)
     z.box(n + "lid", x0, x1, top - 1.5, top, "wood", True, tag, "corklid")
-jar(B, "J1", 44, 48, 201, 206, "2-3", "jar")
-jar(B, "J2", 53.5, 57.5, 201, 211, "2-3", "jar")
-jar(B, "J3", 64.5, 68.5, 201, 216, "2-3", "jar")
+jar(B, "J1", 44, 48, 197, 202, "2-3", "jar")
+jar(B, "J2", 53.5, 57.5, 197, 207, "2-3", "jar")
+jar(B, "J3", 64.5, 68.5, 197, 212, "2-3", "jar")
 # 2-4 long shelf: metal underside, wood top with a treacle drip; a glossy biscuit tin on its right end (gap 9 to J3)
-B.box("longUnder", 33.5, 49.5, 218, 219.5, "metal", False, "2-4", "shelfunder")
-B.box("longA", 33.5, 38, 219.5, 221, "wood", True, "2-4", "shelf")
-B.box("treacle", 38, 41, 219.5, 221, "wet", False, "2-5", "treacle")
-B.box("longB", 41, 49.5, 219.5, 221, "wood", True, "2-4", "shelf")
-B.box("biscuitTin", 49.5, 55.5, 218, 223, "metal", False, "2-4", "biscuittin")
+B.box("longUnder", 33.5, 49.5, 214, 215.5, "metal", False, "2-4", "shelfunder")
+B.box("longA", 33.5, 38, 215.5, 217, "wood", True, "2-4", "shelf")
+B.box("treacle", 38, 41, 215.5, 217, "wet", False, "2-5", "treacle")
+B.box("longB", 41, 49.5, 215.5, 217, "wood", True, "2-4", "shelf")
+B.box("biscuitTin", 49.5, 55.5, 214, 219, "metal", False, "2-4", "biscuittin")
 # 2-5 bottles: glass, cork stoppers (too narrow to sit on)
-for n, x0, top in (("Bt1", 48, 229), ("Bt2", 34, 232.5), ("Bt3", 41, 236.5)):
-    B.box(n + "glass", x0, x0 + 1.5, 221, top - 1.5, "glass", False, "2-5", "bottle")
+for n, x0, top in (("Bt1", 48, 225), ("Bt2", 34, 228.5), ("Bt3", 41, 232.5)):
+    B.box(n + "glass", x0, x0 + 1.5, 217, top - 1.5, "glass", False, "2-5", "bottle")
     B.box(n + "cork", x0, x0 + 1.5, top - 1.5, top, "wood", True, "2-5", "stopper")
-B.box("upperShelf", 22, 46, 243.5, 245, "wood", True, "2-6", "shelf")
+B.box("upperShelf", 22, 46, 239.5, 241, "wood", True, "2-6", "shelf")
 # 2-6 the Jam Jar Stack, leaning left over the drop column (x 10..22)
-stack = [(22, 252), (19, 259), (16, 266), (19, 273), (15.5, 280), (11.5, 287)]
-base = 245
+stack = [(22, 248), (19, 255), (16, 262), (19, 269), (15.5, 276), (11.5, 283)]
+base = 241
 for i, (x0, top) in enumerate(stack):
     jar(B, f"Jam{i+1}", x0, x0 + 4, base, top, "2-6", "cakesjar" if i == 2 else "jamjar")
     base = top
-B.box("breadBin", 10, 17, 294, 295.5, "wood", True, "2-7", "breadbin")
-B.rod("broom", (22.5, 297.5), (27, 302.5), "wood", True, "2-7", "broom")
+B.box("breadBin", 10, 17, 290, 291.5, "wood", True, "2-7", "breadbin")
+B.rod("broom", (22.5, 293.5), (27, 298.5), "wood", True, "2-7", "broom")
 # laundry floor slab with the vent hole x 30..40 (M1 test summit on top, x 44..58)
 B.box("ceilA", 10, 28.5, 305, 306.5, "metal", False, "2-7", "ceiling")
 B.box("floorA3", 10, 28.5, 306.5, 308, "metal", False, "2-7", "boards")
 B.box("ventLip", 28.5, 30, 305, 308, "wood", True, "2-7", "ventframe")
 B.box("ceilB", 40, 70, 305, 306.5, "metal", False, "2-7", "ceiling")
 B.box("floorB3", 40, 70, 306.5, 308, "wood", True, "2-7", "boards")
-B.rest("pantryFloor", 32, 62, 173, ["T1"], catcher=True, obstacle="2-2")
-B.rest("tiles", 20, 32, 173, [], catcher=True)
-B.rest("T1", 50, 58, 177, ["T2"], obstacle="2-2")
-B.rest("T2", 42, 50, 182, ["T3"], obstacle="2-2")
-B.rest("T3", 38, 42, 187, ["T4", "jarShelf"], obstacle="2-2")
-B.rest("T4", 34, 38, 192, ["jarShelf"], obstacle="2-3")
-B.rest("jarShelf", 40, 44, 201, ["J1"], catcher=True, obstacle="2-3")
-B.rest("jarShelfMid", 48, 53.5, 201, ["J1", "J2"], catcher=True)
-B.rest("jarShelfEnd", 57.5, 64.5, 201, ["J2", "J3"], catcher=True)
-B.rest("J1", 44, 48, 206, ["J2"], obstacle="2-3")
-B.rest("J2", 53.5, 57.5, 211, ["J3"], obstacle="2-3")
-B.rest("J3", 64.5, 68.5, 216, ["longShelf"], obstacle="2-4")
-B.rest("longShelf", 33.5, 49.5, 221, ["upperShelf"], catcher=True, obstacle="2-5")
-B.rest("upperShelf", 26, 46, 245, ["Jam1", "Jam2"], catcher=True, obstacle="2-6")
+B.rest("pantryFloor", 56, 62, 173, ["T1"], catcher=True, obstacle="2-2")
+B.rest("T1", 48, 56, 177, ["T2"], obstacle="2-2")
+B.rest("T2", 40, 48, 181, ["T3"], obstacle="2-2")
+B.rest("T3", 32, 40, 185, ["T4", "jarShelf"], obstacle="2-2")
+B.rest("T4", 20, 32, 189, ["jarShelf"], catcher=True, obstacle="2-3")
+B.rest("jarShelf", 34, 44, 197, ["J1"], catcher=True, obstacle="2-3")
+B.rest("jarShelfMid", 48, 53.5, 197, ["J1", "J2"], catcher=True)
+B.rest("jarShelfEnd", 57.5, 64.5, 197, ["J2", "J3"], catcher=True)
+B.rest("J1", 44, 48, 202, ["J2"], obstacle="2-3")
+B.rest("J2", 53.5, 57.5, 207, ["J3"], obstacle="2-3")
+B.rest("J3", 64.5, 68.5, 212, ["longShelf"], obstacle="2-4")
+B.rest("longShelf", 33.5, 49.5, 217, ["upperShelf"], catcher=True, obstacle="2-5")
+B.rest("upperShelf", 26, 46, 241, ["Jam1", "Jam2"], catcher=True, obstacle="2-6")
 for i, (x0, top) in enumerate(stack):
     nx = stack[i + 1][0] if i + 1 < len(stack) else None
     lo, hi = x0, x0 + 4
     if nx is not None:  # the part of the lid not covered by the next jar
         lo, hi = (x0, nx) if nx > x0 else (nx + 4, x0 + 4)
     B.rest(f"Jam{i+1}", lo, hi, top, [f"Jam{i+2}"] if i + 1 < len(stack) else ["breadBin"], obstacle="2-6")
-B.rest("breadBin", 10, 17, 295.5, ["laundry"], obstacle="2-7")
+B.rest("breadBin", 10, 17, 291.5, ["laundry"], obstacle="2-7")
 B.rest("laundry", 40, 70, 308, [], catcher=True)
 B.rest("laundryL", 10, 28.5, 308, [], catcher=True)
 B.d["shortcuts"] = [
-    {"from": "T2", "to": "jarShelf", "how": "expert: a near-perfect pogo to the shelf lip (19 up, 99 % of a metal pogo)"},
+    {"from": "T2", "to": "jarShelf", "how": "pogo to the shelf lip (16 up)"},
+    {"from": "T3", "to": "jarShelf", "how": "pogo to the shelf lip (12 up)"},
+    {"from": "T1", "to": "jarShelf", "how": "expert: a near-perfect pogo (20 up)"},
     {"from": "jarShelf", "to": "J3", "how": "pogo past J1 and J2"},
     {"from": "jarShelfMid", "to": "J3", "how": "pogo past J2"},
-    {"from": "T2", "to": "jarShelfMid", "how": "expert: a near-perfect pogo to the shelf (19 up)"},
+    {"from": "T2", "to": "jarShelfMid", "how": "pogo onto the shelf (16 up)"},
+    {"from": "T1", "to": "jarShelfMid", "how": "expert: a near-perfect pogo (20 up)"},
+    {"from": "T1", "to": "jarShelfEnd", "how": "expert: a near-perfect pogo (20 up)"},
+    {"from": "T2", "to": "jarShelfEnd", "how": "pogo onto the shelf (16 up)"},
     {"from": "T3", "to": "J1", "how": "pogo past the shelf onto the first lid"},
     {"from": "T4", "to": "J1", "how": "pogo past the shelf onto the first lid"},
     {"from": "Jam6", "to": "breadBin", "how": "pogo from the top lid"},
@@ -300,25 +306,25 @@ B.d["shortcuts"] = [
     {"from": "upperShelf", "to": "Jam3", "how": "pogo past the first two lids (18 up)"},
 ] + [{"from": f"Jam{i}", "to": f"Jam{i+2}", "how": "pogo to the lid two above (12 up)"} for i in range(1, 5)] + [{"from": f"Jam{i}", "to": f"Jam{i+3}", "how": "a perfect pogo up the stack (18 up)"} for i in range(1, 4)] + [{"from": "Jam4", "to": "breadBin", "how": "a perfect pogo"}]
 B.d["falls"] = [
-    {"obstacle": "2-2", "from": {"x": 40, "y": 190, "ax": 0, "ay": -3}, "lands": "pantryFloor", "max": 19},
-    {"obstacle": "2-3", "from": {"x": 55.5, "y": 214, "ax": 0, "ay": 3}, "lands": "jarShelfMid", "max": 24},
-    {"obstacle": "2-4", "from": {"x": 60, "y": 220, "ax": -3, "ay": 0}, "lands": "jarShelfEnd", "max": 22},
-    {"obstacle": "2-5", "from": {"x": 38, "y": 228, "ax": 0, "ay": 3}, "lands": "longShelf", "max": 24},
-    {"obstacle": "2-6", "from": {"x": 18, "y": 268, "ax": 0, "ay": 3}, "lands": "zone1.B3", "max": 200},
-    {"obstacle": "2-7", "from": {"x": 20, "y": 300, "ax": 3, "ay": 0}, "lands": "breadBin", "max": 20},
+    {"obstacle": "2-2", "from": {"x": 44, "y": 186, "ax": 0, "ay": -3}, "lands": "pantryFloor", "max": 19},
+    {"obstacle": "2-3", "from": {"x": 55.5, "y": 210, "ax": 0, "ay": 3}, "lands": "jarShelfMid", "max": 24},
+    {"obstacle": "2-4", "from": {"x": 60, "y": 216, "ax": -3, "ay": 0}, "lands": "jarShelfEnd", "max": 22},
+    {"obstacle": "2-5", "from": {"x": 38, "y": 224, "ax": 0, "ay": 3}, "lands": "longShelf", "max": 24},
+    {"obstacle": "2-6", "from": {"x": 18, "y": 264, "ax": 0, "ay": 3}, "lands": "zone1.B3", "max": 200},
+    {"obstacle": "2-7", "from": {"x": 20, "y": 296, "ax": 3, "ay": 0}, "lands": "breadBin", "max": 20},
 ]
 B.d["notes"] = [
-    {"id": "N2_1", "x": 56, "y": 180, "kind": "pinned"},
-    {"id": "N2_2", "x": 38, "y": 196, "kind": "pinned"},
-    {"id": "N2_3", "x": 14, "y": 266, "kind": "pinned"},
-    {"id": "N2_4", "x": 40, "y": 249, "kind": "pinned"},
-    {"id": "N2_5", "x": 13, "y": 299, "kind": "pinned"},
-    {"id": "R_JamStack", "x": 30, "y": 250, "kind": "rebirth"},
+    {"id": "N2_1", "x": 59, "y": 178, "kind": "pinned"},
+    {"id": "N2_2", "x": 26, "y": 193, "kind": "pinned"},
+    {"id": "N2_3", "x": 14, "y": 262, "kind": "pinned"},
+    {"id": "N2_4", "x": 40, "y": 245, "kind": "pinned"},
+    {"id": "N2_5", "x": 13, "y": 295, "kind": "pinned"},
+    {"id": "R_JamStack", "x": 30, "y": 246, "kind": "rebirth"},
 ]
 B.d["crumbs"] = [
-    {"id": "G2a", "x": 56.5, "y": 179},
-    {"id": "G2b", "x": 32, "y": 247},
-    {"id": "G2c", "x": 11.5, "y": 284},
+    {"id": "G2a", "x": 21.5, "y": 191},
+    {"id": "G2b", "x": 32, "y": 243},
+    {"id": "G2c", "x": 11.5, "y": 280},
 ]
 
 # obstacles (bot sections): start rest -> goal rest
@@ -328,24 +334,24 @@ for z in (P, A, B):
         allr[r["id"]] = r; allr[z.d["name"] + "." + r["id"]] = r
 for z in (P, A, B): z.allrests = allr
 P.obstacle("c1", "hearth", "coffee", [[-45, 2.9], [-39, 3.1]], mode="pinned", chairx=-45)
-P.obstacle("c2", "coffee", "floor", [[-39, 5.5], [-30, 2.9], [-6, 2.9]])
-P.obstacle("c3", "floor", "step2", [[-6, 2.9], [-2, 6.9], [2, 10.9]], chairx=-6)
-P.obstacle("c4", "step2", "counter", [[2, 10.9], [10, 13], [20, 8.9]], chairx=2)
-P.obstacle("c5", "counter", "counter", [[20, 8.9], [52, 8.9]], chairx=20)
-A.obstacle("1-1", "prologue.counter", "S3", [[36, 8.9], [32, 17.4], [24, 25.4], [32, 33.4]], chairx=36)
+P.obstacle("c2", "coffee", "floor", [[-39, 5.5], [-30, 2.9], [-6, 2.9]], eaten=[1])
+P.obstacle("c3", "floor", "step2", [[-6, 2.9], [-2, 6.9], [2, 10.9]], chairx=-6, eaten=[1, 2])
+P.obstacle("c4", "step2", "counter", [[2, 10.9], [10, 13], [20, 8.9]], chairx=2, eaten=[1, 2, 3])
+P.obstacle("c5", "counter", "counter", [[20, 8.9], [52, 8.9]], chairx=20, eaten=[1, 2, 3, 4])
+A.obstacle("1-1", "prologue.counter", "S3", [[33, 10.4], [32, 17.4], [24, 25.4], [32, 33.4]], chairx=33, chairy=10.4)
 A.obstacle("1-2", "S3", "C1top", [[32, 33.4], [31, 41], [31, 52], [26, 58.9]], chairx=31.5)
 A.obstacle("1-4", "C1top", "hoodShelf", [[16, 58.9], [15, 67.9], [26, 73.9], [15, 82.4], [26, 89.4], [17, 96.4], [28, 98.9]], chairx=16)
 A.obstacle("1-5", "hoodShelf", "clockShelf", [[28, 98.9], [34, 97], [42, 102.9]], chairx=28)
-A.obstacle("1-6", "clockShelf", "highShelf", [[42, 102.9], [42, 120], [46, 132.9], [36, 132.9]], chairx=42)
+A.obstacle("1-6", "clockShelf", "highShelf", [[42, 102.9], [42, 120], [46, 132.9], [36, 132.9]], chairx=42, aim=(-3, 1.5))
 A.obstacle("1-7", "highShelf", "drawer", [[31, 132.9], [22, 138], [12, 135.9]], chairx=31)
 A.obstacle("1-8", "drawer", "B3", [[12, 135.9], [21, 144.9], [28, 152.9], [20, 162.9]], chairx=12)
 A.obstacle("1-9", "B3", "zone2.pantryFloor", [[20, 162.9], [31, 163], [40, 163], [49, 163], [58, 163], [64, 172], [58, 175.9]], chairx=20)
-B.obstacle("2-2", "pantryFloor", "T4", [[59, 175.9], [54, 179.9], [46, 184.9], [40, 189.9], [36, 194.9]], chairx=59)
-B.obstacle("2-3", "T4", "J3", [[36, 194.9], [42, 203.9], [46, 208.9], [55.5, 213.9], [66.5, 218.9]], chairx=36)
-B.obstacle("2-4", "J3", "longShelf", [[66.5, 218.9], [58, 226], [45, 223.9]], chairx=66.5)
-B.obstacle("2-5", "longShelf", "upperShelf", [[45, 223.9], [45, 222], [36, 228], [42, 232], [40, 247.9]], chairx=45)
-B.obstacle("2-6", "upperShelf", "Jam6", [[28, 247.9], [24.5, 254.9], [21.5, 261.9], [17.5, 268.9], [21, 275.9], [17.25, 282.9], [13.5, 289.9]], chairx=28)
-B.obstacle("2-7", "Jam6", "laundry", [[13.5, 289.9], [13, 298.4], [25, 300], [29, 304], [35, 310], [46, 310.9]], chairx=13.5)
+B.obstacle("2-2", "pantryFloor", "T4", [[59, 175.9], [52, 179.9], [44, 183.9], [36, 187.9], [28, 191.9]], chairx=59)
+B.obstacle("2-3", "T4", "J3", [[28, 191.9], [38, 199.9], [46, 204.9], [55.5, 209.9], [66.5, 214.9]], chairx=28)
+B.obstacle("2-4", "J3", "longShelf", [[66.5, 214.9], [58, 222], [45, 219.9]], chairx=66.5)
+B.obstacle("2-5", "longShelf", "upperShelf", [[45, 219.9], [45, 218], [36, 224], [42, 228], [40, 243.9]], chairx=45)
+B.obstacle("2-6", "upperShelf", "Jam6", [[28, 243.9], [24.5, 250.9], [21.5, 257.9], [17.5, 264.9], [21, 271.9], [17.25, 278.9], [13.5, 285.9]], chairx=28)
+B.obstacle("2-7", "Jam6", "laundry", [[13.5, 285.9], [13, 294.4], [25, 296], [29, 303], [35, 310], [46, 310.9]], chairx=13.5)
 for z in (P, A, B):
     if z.d["chair"] is None:
         r = z.d["rests"][0]; z.d["chair"] = [(r["x0"] + r["x1"]) / 2, r["y"] + RH]
