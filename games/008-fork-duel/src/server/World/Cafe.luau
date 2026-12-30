@@ -1,0 +1,182 @@
+--!strict
+--[[
+	World/Cafe: the cosy cake cafe room around the duel tables (owner: world-builder).
+
+	Cafe.build(parent): Model "Cafe"   floor, walls (the room is closed: no edges to fall off), ceiling, the big
+	                                   window wall (west, -X) with a sunny view, the counter with a cake display
+	                                   (east of the back wall, +Z), pendant lamps over every table, rugs.
+	Cafe.Room = { MinX, MaxX, MinZ, MaxZ, Height }   world studs, floor top at y = 0
+	Cafe.TableSpots: { CFrame }                    the six table Origins (top centre), index = TableId
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(ReplicatedStorage.Shared.Theme)
+local Table = require(script.Parent.Table)
+
+local Cafe = {}
+
+local C = Theme.Colors
+
+Cafe.Room = { MinX = -52, MaxX = 52, MinZ = -58, MaxZ = 58, Height = 28 }
+local R = Cafe.Room
+
+Cafe.TableSpots = {}
+do
+	local i = 0
+	for _, z in { -21, 21 } do
+		for _, x in { -28, 0, 28 } do
+			i += 1
+			Cafe.TableSpots[i] = CFrame.new(x, Table.Dims.TopHeight, z)
+		end
+	end
+end
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = mat or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Parent = parent
+	return p
+end
+
+local function deco(p: BasePart): BasePart
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	return p
+end
+
+local function walls(m: Model)
+	local w = R.MaxX - R.MinX
+	local d = R.MaxZ - R.MinZ
+	local H = R.Height
+	local cx, cz = (R.MinX + R.MaxX) / 2, (R.MinZ + R.MaxZ) / 2
+	part(m, "Floor", Vector3.new(w, 1, d), CFrame.new(cx, -0.5, cz), C.Floor, Enum.Material.WoodPlanks)
+	part(m, "Ceiling", Vector3.new(w, 1, d), CFrame.new(cx, H + 0.5, cz), C.Cream)
+	local wainscot = 5
+	local function wall(name: string, size: Vector3, pos: Vector3)
+		part(m, name, size, CFrame.new(pos), C.Wall)
+	end
+	local function low(name: string, size: Vector3, pos: Vector3)
+		deco(part(m, name, size, CFrame.new(pos), C.WallLow, Enum.Material.WoodPlanks))
+	end
+	-- north (front, -Z: the entrance side), south (back, +Z: the counter), east (+X)
+	wall("WallFront", Vector3.new(w, H, 1), Vector3.new(cx, H / 2, R.MinZ - 0.5))
+	wall("WallBack", Vector3.new(w, H, 1), Vector3.new(cx, H / 2, R.MaxZ + 0.5))
+	wall("WallEast", Vector3.new(1, H, d), Vector3.new(R.MaxX + 0.5, H / 2, cz))
+	low("TrimFront", Vector3.new(w, wainscot, 0.4), Vector3.new(cx, wainscot / 2, R.MinZ + 0.2))
+	low("TrimBack", Vector3.new(w, wainscot, 0.4), Vector3.new(cx, wainscot / 2, R.MaxZ - 0.2))
+	low("TrimEast", Vector3.new(0.4, wainscot, d), Vector3.new(R.MaxX - 0.2, wainscot / 2, cz))
+	-- west: the big window (sill to lintel), with mullions and a sunny garden outside
+	local sill, lintel = 4, 22
+	local x = R.MinX - 0.5
+	wall("WallWestLow", Vector3.new(1, sill, d), Vector3.new(x, sill / 2, cz))
+	wall("WallWestHigh", Vector3.new(1, H - lintel, d), Vector3.new(x, (lintel + H) / 2, cz))
+	local wz0, wz1 = -42, 42
+	wall("WallWestA", Vector3.new(1, lintel - sill, wz0 - R.MinZ), Vector3.new(x, (sill + lintel) / 2, (R.MinZ + wz0) / 2))
+	wall("WallWestB", Vector3.new(1, lintel - sill, R.MaxZ - wz1), Vector3.new(x, (sill + lintel) / 2, (R.MaxZ + wz1) / 2))
+	local frame = C.White
+	deco(part(m, "Sill", Vector3.new(2, 0.6, wz1 - wz0 + 1), CFrame.new(x + 0.6, sill + 0.3, 0), frame))
+	deco(part(m, "Lintel", Vector3.new(1.6, 0.8, wz1 - wz0 + 1), CFrame.new(x + 0.4, lintel - 0.4, 0), frame))
+	for i = 0, 6 do
+		local z = wz0 + i * (wz1 - wz0) / 6
+		deco(part(m, "Mullion", Vector3.new(1.2, lintel - sill, 0.7), CFrame.new(x + 0.3, (sill + lintel) / 2, z), frame))
+	end
+	deco(part(m, "Transom", Vector3.new(1.2, 0.5, wz1 - wz0), CFrame.new(x + 0.3, 16, 0), frame))
+	local glass = part(m, "Glass", Vector3.new(0.2, lintel - sill, wz1 - wz0), CFrame.new(x, (sill + lintel) / 2, 0), C.Sky)
+	glass.Transparency = 0.82
+	glass.CastShadow = false
+	-- outside: lawn, hedges and a sky panel (seen through the window)
+	local out = Instance.new("Model")
+	out.Name = "Outside"
+	out.Parent = m
+	deco(part(out, "Lawn", Vector3.new(80, 1, 160), CFrame.new(R.MinX - 41, -0.6, 0), C.Mint, Enum.Material.Grass))
+	deco(part(out, "SkyPanel", Vector3.new(1, 90, 220), CFrame.new(R.MinX - 80, 30, 0), C.Sky))
+	local rng = Random.new(8)
+	for i = 1, 9 do
+		local z = -50 + (i - 1) * 12.5 + rng:NextNumber(-2, 2)
+		local r = rng:NextNumber(4, 6.5)
+		deco(part(out, "Bush", Vector3.one * r * 2, CFrame.new(R.MinX - 14 - rng:NextNumber(0, 6), r * 0.6, z), Theme.Colors.Good:Lerp(C.Mint, 0.3), Enum.Material.Grass, Enum.PartType.Ball))
+	end
+	for i = 1, 5 do
+		local z = -48 + (i - 1) * 24 + rng:NextNumber(-3, 3)
+		local tx = R.MinX - 36 - rng:NextNumber(0, 10)
+		deco(part(out, "Trunk", Vector3.new(1.6, 12, 1.6), CFrame.new(tx, 6, z), C.WoodDark, Enum.Material.Wood))
+		deco(part(out, "Crown", Vector3.one * rng:NextNumber(11, 15), CFrame.new(tx, 15, z), Theme.Colors.Good, Enum.Material.Grass, Enum.PartType.Ball))
+	end
+end
+
+local function counter(m: Model)
+	local c = Instance.new("Model")
+	c.Name = "Counter"
+	c.Parent = m
+	local z = R.MaxZ - 6
+	part(c, "Body", Vector3.new(56, 4.2, 4), CFrame.new(4, 2.1, z), C.Wood, Enum.Material.Wood)
+	part(c, "Front", Vector3.new(56.4, 3.2, 0.3), CFrame.new(4, 1.9, z - 2.1), C.Peach)
+	part(c, "Top", Vector3.new(57, 0.5, 4.8), CFrame.new(4, 4.45, z), C.Cream2, Enum.Material.Marble)
+	-- the cake display case
+	local case = part(c, "CaseGlass", Vector3.new(16, 3.6, 3.4), CFrame.new(-12, 6.5, z), C.Sky)
+	case.Transparency = 0.8
+	deco(part(c, "CaseTop", Vector3.new(16.4, 0.3, 3.8), CFrame.new(-12, 8.45, z), C.White))
+	deco(part(c, "Shelf", Vector3.new(15.6, 0.2, 3.0), CFrame.new(-12, 6.4, z), C.White))
+	-- back shelves with jars
+	part(c, "BackShelf", Vector3.new(50, 0.5, 2.5), CFrame.new(4, 11, R.MaxZ - 1.25), C.Wood, Enum.Material.Wood)
+	part(c, "BackShelf", Vector3.new(50, 0.5, 2.5), CFrame.new(4, 15.5, R.MaxZ - 1.25), C.Wood, Enum.Material.Wood)
+	local rng = Random.new(21)
+	local jars = { C.CakePink, C.Butter, C.Mint, C.Peach, C.Side1Light }
+	for row, y in { 11.25, 15.75 } do
+		for i = 0, 11 do
+			local h = rng:NextNumber(1.4, 2.6)
+			deco(part(c, "Jar", Vector3.new(h, 1.4, 1.4), CFrame.new(-19 + i * 4 + rng:NextNumber(-0.6, 0.6), y + h / 2, R.MaxZ - 1.3) * CFrame.Angles(0, 0, math.rad(90)), jars[(i + row) % #jars + 1], Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+		end
+	end
+end
+
+local function lamps(m: Model)
+	local f = Instance.new("Model")
+	f.Name = "Lamps"
+	f.Parent = m
+	for _, o in Cafe.TableSpots do
+		local p = o.Position
+		deco(part(f, "Cord", Vector3.new(0.15, R.Height - 20, 0.15), CFrame.new(p.X, (R.Height + 20) / 2, p.Z), C.Ink))
+		local shade = deco(part(f, "Shade", Vector3.new(1.6, 4.4, 4.4), CFrame.new(p.X, 20, p.Z) * CFrame.Angles(0, 0, math.rad(90)), C.Butter, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+		local bulb = deco(part(f, "Bulb", Vector3.one * 1.2, CFrame.new(p.X, 19, p.Z), C.Cream, Enum.Material.Neon, Enum.PartType.Ball))
+		bulb.CastShadow = false
+		shade.CastShadow = false
+		local l = Instance.new("SpotLight")
+		l.Face = Enum.NormalId.Bottom
+		l.Angle = 75
+		l.Range = 26
+		l.Brightness = 2.2
+		l.Color = Color3.fromRGB(255, 226, 180)
+		l.Shadows = true
+		l.Parent = bulb
+	end
+	-- rugs under the tables
+	for i, o in Cafe.TableSpots do
+		local p = o.Position
+		deco(part(f, "Rug", Vector3.new(16, 0.06, 32), CFrame.new(p.X, 0.03, p.Z), if i % 2 == 0 then C.Peach else C.Butter, Enum.Material.Fabric))
+	end
+end
+
+function Cafe.build(parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = "Cafe"
+	walls(m)
+	counter(m)
+	lamps(m)
+	m.Parent = parent
+	return m
+end
+
+return Cafe
