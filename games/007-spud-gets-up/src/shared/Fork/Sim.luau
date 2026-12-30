@@ -18,8 +18,9 @@
 	  digs: the tip becomes a world anchor the fork pivots around, so 100% of the drive goes into the chair. It breaks on
 	  release (no bonus impulse), on force ((pull/1.6mg)^2 + (shear/3.2mg)^2 > 1 averaged over 4 steps, from CatchGrace
 	  after the dig forms; Creak at 70%),
-	  on the catch jerk (the fork braking the chair while it moves faster than CatchJerk) and on rot
-	  (RotGrip s). After a rip, HOLD must be pressed again. Slip materials never dig. Not holding = plain friction.
+	  on the catch jerk (the fork taut, i.e. in tension, while the chair moves faster than CatchJerk) and on rot
+	  (RotGrip s). While dug, the drive itself never loads the dig past DigDriveCap of its limit (your own pull never
+	  rips it). After a rip, HOLD must be pressed again. Slip materials never dig. Not holding = plain friction.
 	- Cakes: flat pills (two circles), mass 0.25, no rotation; pushed, dragged or hooked, never speared.
 	- Hooks for M1 (no behaviour yet): Sim.surfaceVelocity (moving anchors), sim.windX/windY (wind on the chair only),
 	  material.restitution (spring patches). Every piece of state lives in the checkpoint.
@@ -639,7 +640,8 @@ function Sim.step(sim: Sim)
 		local rvx, rvy = sim.tvx - sim.cvx, sim.tvy - sim.cvy
 		local vr, vt = rvx * ux + rvy * uy, rvx * px + rvy * py
 		local wantR, wantT = sim.ddvx * ux + sim.ddvy * uy, sim.ddvx * px + sim.ddvy * py
-		local fr = meff * (k * (ld - L) + c * (wantR - vr))
+		-- (- k L angErr^2: the radial half of the hinge spring's gradient, so the drive stays a true spring)
+		local fr = meff * (k * (ld - L - L * angErr * angErr) + c * (wantR - vr))
 		local ft = meff * (k * L * angErr + c * (wantT - vt))
 		local frMax = t.SliderForce * sim.mg
 		local ftMax = t.HingeTorque * sim.mg * t.ReachMax / math.max(L, t.ReachMin)
@@ -648,9 +650,11 @@ function Sim.step(sim: Sim)
 		fx, fy = fr * ux + ft * px, fr * uy + ft * py
 		if dug and t.DigDriveCap > 0 then
 			-- the optional cap: the arm can't pull harder than the tines hold
+			-- the load includes the tip's own weight, as in the break test below
 			local nx, ny = sim.digNx, sim.digNy
-			local pull = math.max(0, fx * nx + fy * ny)
-			local shear = math.abs(-fx * ny + fy * nx)
+			local lx, ly = fx, fy - mt * g
+			local pull = math.max(0, lx * nx + ly * ny)
+			local shear = math.abs(-lx * ny + ly * nx)
 			local a, b = pull / (t.DigNormalLimit * sim.mg), shear / (t.DigShearLimit * sim.mg)
 			local frac = math.sqrt(a * a + b * b)
 			if frac > t.DigDriveCap then
@@ -901,11 +905,11 @@ function Sim.step(sim: Sim)
 		local ratio = a * a + b * b
 		local frac = math.sqrt(ratio)
 		sim.loadFrac = frac
-		-- the catch jerk: the fork going taut (braking the chair, or on its rigid stop) while the chair moves faster
+		-- the catch jerk: the fork going taut (in tension, or on its rigid stop) while the chair moves faster
 		-- than CatchJerk relative to the anchor
 		local svx, svy = Sim.surfaceVelocity(sim, poly)
 		local rvx, rvy = preCvx - svx, preCvy - svy
-		local braking = (-fx * rvx - fy * rvy) < 0 or hardPull
+		local braking = sim.fRadial < 0 or hardPull -- taut: the fork in tension (a vault pushes, so it never rips)
 		local fast = rvx * rvx + rvy * rvy > t.CatchJerk * t.CatchJerk
 		if fast and braking then
 			unplant(sim, "jerk")
@@ -1105,8 +1109,18 @@ function Sim.energy(sim: Sim): number
 			ux, uy = ux / L, uy / L
 			local vx, vy = sim.dx / ld, sim.dy / ld
 			local ang = angleProxy(ux * vx + uy * vy, ux * vy - uy * vx)
+			-- a force-limited spring: quadratic up to its force limit, linear beyond (the clamp)
 			local k = t.DriveOmega * t.DriveOmega / (wc + wt)
-			e += 0.5 * k * ((ld - L) ^ 2 + (L * ang) ^ 2)
+			local function spring(err: number, fmax: number): number
+				local a = math.abs(err)
+				local e0 = fmax / k
+				if a <= e0 then
+					return 0.5 * k * a * a
+				end
+				return 0.5 * k * e0 * e0 + fmax * (a - e0)
+			end
+			e += spring(ld - L, t.SliderForce * sim.mg)
+			e += spring(L * ang, t.HingeTorque * sim.mg * t.ReachMax / math.max(L, t.ReachMin))
 		end
 	end
 	for i = 1, sim.nCakes do

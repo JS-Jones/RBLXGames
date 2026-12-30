@@ -71,8 +71,7 @@ test("plant on wood: the tip is a fixed anchor and the drive moves the chair (a 
 	expect(s.cy - cy0 > 2, "the drive didn't move the chair")
 end)
 
-test("floor haul (measured): pulling a non-rolling chair along a floor by a dig", function()
-	-- the advisor's ellipse (DigDriveCap 0): any haul rips by force; with the optional cap it holds
+test("floor haul: dig ahead and pull holds at slow, normal and fast cursor speeds (DigDriveCap)", function()
 	local rows = {}
 	local function haul(cap: number, v: number): (string, number)
 		local s = Sim.new(floorC, { tuning = { DigDriveCap = cap } })
@@ -92,13 +91,17 @@ test("floor haul (measured): pulling a non-rolling chair along a floor by a dig"
 		table.insert(rows, string.format("cap %.2f, cursor %g studs/s: moved %.2f, %s", cap, v, s.cx - x0, rip or "held"))
 		return rip or "held", s.cx - x0
 	end
-	local r1 = haul(0, 2)
-	haul(0, 6)
-	local r2, moved = haul(0.95, 2)
-	haul(0.95, 6)
+	local ok = true
+	for _, v in { 2, 6, 12 } do
+		local r, moved = haul(Tuning.DigDriveCap, v)
+		if r ~= "held" or moved < 1.5 then
+			ok = false
+		end
+	end
+	local adv = haul(0, 2) -- the advisor's rule without the cap, for the record
 	print("[haul] " .. table.concat(rows, "\n  "))
-	expect(r1 == "force", "expected the advisor's ellipse to rip a floor haul")
-	expect(r2 == "held" and moved > 1.5, "the capped drive didn't haul")
+	expect(ok, "a plain haul ripped or didn't move the chair")
+	expect(adv == "force", "without the cap a floor haul should rip (the reason the cap exists)")
 end)
 
 test("glass never digs: HOLD on a slip surface sends Slip and skids", function()
@@ -116,13 +119,13 @@ test("release: unplant with no bonus impulse, the chair keeps its momentum (flin
 	run(s, 5, -2.6, true, 10, evs)
 	expect(s.dug == 1, "no dig")
 	-- vault: push the fork down and back so the chair is thrown up and forward
-	for i = 1, 14 do
-		run(s, 5 - i * 0.4, -2.6 - i * 0.45, true, 1, evs)
+	for i = 1, 6 do
+		run(s, 5 - i * 0.25, -2.6 - i * 0.3, true, 1, evs)
 	end
 	expect(s.dug == 1, "the vault let go early")
 	-- the release step itself: it may only change the chair's velocity by what gravity and the drive do in one step
 	local vx0, vy0 = s.cvx, s.cvy
-	Sim.setInput(s, -0.6, -8.9, false)
+	Sim.setInput(s, 1.5, -6.8, false)
 	local maxDv = (Tuning.SliderForce + Tuning.HingeTorque * Tuning.ReachMax / Tuning.ReachMin + 1) * Tuning.Gravity * Tuning.Step
 	local dv = 0
 	for _ = 1, Tuning.InputEvery do
@@ -173,29 +176,45 @@ test("rot: lets go after RotGrip, Crumble at RotCrumble, recovers after RotReset
 	expect(s.dug == 1, "rot patch didn't recover")
 end)
 
+-- swing hard under a ceiling dig: x sweeps between -amp and +amp with the given period
+local function swing(s: any, amp: number, period: number, blocks: number, evs: { any })
+	local t = 0
+	for _ = 1, blocks do
+		t += 1 / 60
+		local ph = (t % period) / period
+		local x = if ph < 0.5 then -amp + 4 * amp * ph else 3 * amp - 4 * amp * ph
+		run(s, x, 5.7, true, 1, evs)
+		if count(evs, "Unplant") > 0 then
+			return
+		end
+	end
+end
+
 test("a rip needs a re-press: HOLD kept down doesn't re-dig", function()
 	local s = Sim.new(ceilC)
 	local evs = {}
 	run(s, 0, 5.7, true, 60, evs)
 	expect(s.dug == 1, "no ceiling dig")
-	run(s, 0, 2.5, true, 30, evs) -- a yank
-	expect(count(evs, "Unplant", "force") == 1, "the yank didn't rip by force")
+	swing(s, 7, 1, 360, evs)
+	expect(count(evs, "Unplant") == 1, "the hard swing didn't rip")
 	expect(count(evs, "Creak") >= 1, "no Creak before the rip")
 	local plants = count(evs, "Plant")
 	run(s, 0, 9, true, 30, evs)
 	expect(count(evs, "Plant") == plants, "re-dug without a re-press")
 end)
 
-test("ceiling: hanging holds; a careful pull-up holds; a yank rips (measured)", function()
+test("ceiling: hanging is quiet, a pull-up holds at any speed (the cap), a hard swing rips", function()
 	local rows = {}
-	local okSlow, ripFast = true, true
-	for _, speed in { 1, 2, 3, 4, 6, 8 } do
+	local allHeld = true
+	local hangCreak = false
+	for _, speed in { 1, 2, 4, 8 } do
 		for _, ease in { 0, 0.5 } do
 			local s = Sim.new(ceilC)
-			run(s, 0, 5.7, true, 120)
-			local hang = s.loadFrac
-			local len, v, maxLoad, reason = 5.7, 0, 0, nil
 			local evs = {}
+			run(s, 0, 5.7, true, 120, evs)
+			local hang = s.loadFrac
+			hangCreak = hangCreak or count(evs, "Creak") > 0
+			local len, v, maxLoad = 5.7, 0, 0
 			while len > 3 do
 				v = if ease > 0 then math.min(speed, v + speed / ease / 60) else speed
 				len -= v / 60
@@ -203,23 +222,31 @@ test("ceiling: hanging holds; a careful pull-up holds; a yank rips (measured)", 
 				maxLoad = math.max(maxLoad, s.loadFrac)
 			end
 			run(s, 0, len, true, 60, evs)
-			for _, e in evs do
-				if e.kind == "Unplant" then
-					reason = reason or e.reason
-				end
-			end
-			table.insert(rows, string.format("%g/s ease %.1fs: hang %.2f max %.2f %s", speed, ease, hang, maxLoad, if reason then "RIP " .. reason else "held"))
-			if speed <= 2 and reason then
-				okSlow = false
-			end
-			if speed >= 8 and ease == 0 and not reason then
-				ripFast = false
-			end
+			local rip = count(evs, "Unplant") > 0
+			allHeld = allHeld and not rip
+			table.insert(rows, string.format("%g/s ease %.1fs: hang %.2f max %.2f %s", speed, ease, hang, maxLoad, if rip then "RIP" else "held"))
 		end
 	end
-	print("[ceiling] pull-up from 5.7 to 3 studs (cursor speed, ease-in):\n  " .. table.concat(rows, "\n  "))
-	expect(okSlow, "a careful pull-up (<= 2 studs/s) ripped")
-	expect(ripFast, "a yank (8 studs/s, no ease) held")
+	local swings = {}
+	for _, c in { { 3, 2 }, { 5, 1 }, { 7, 1 }, { 9, 0.6 } } do
+		local s = Sim.new(ceilC)
+		local evs = {}
+		run(s, 0, 5.7, true, 60, evs)
+		swing(s, c[1], c[2], 360, evs)
+		local why = "held"
+		for _, e in evs do
+			if e.kind == "Unplant" then
+				why = e.reason
+			end
+		end
+		swings[#swings + 1] = { c[1], c[2], why }
+		table.insert(rows, string.format("swing +-%g studs every %g s: %s", c[1], c[2], why))
+	end
+	print("[ceiling] pull-up from 5.7 to 3 studs, then swings:\n  " .. table.concat(rows, "\n  "))
+	expect(not hangCreak, "Creak while just hanging")
+	expect(allHeld, "a pull-up ripped")
+	expect(swings[1][3] == "held", "a gentle swing ripped")
+	expect(swings[3][3] ~= "held" and swings[4][3] ~= "held", "a hard swing held")
 end)
 
 -- The catch: the chair falls beside a grip wall with the tine brushing it, then HOLD.

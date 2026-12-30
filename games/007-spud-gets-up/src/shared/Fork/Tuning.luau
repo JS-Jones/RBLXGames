@@ -6,10 +6,21 @@
 	checkpoints are never verified by the server.
 
 	Tuning.Id   -- bump whenever a default changes: checkpoints carry it, Verify rejects a mismatch
+
+	MEASURED (M0 tuning pass 2, 2026-12-30; tests/02, 07 and the offline bot):
+	- Perfect standing vault (dig, wood): 7.3 studs of chair gain (was 10.7 at SliderForce 2.5). Pogo without HOLD:
+	  6.3 on wood, 7.2 on metal, 7.4 on glass. So the highest hookable point from standing is about
+	  2.9 + 7.4 + 9 = 19.3 studs above the floor you stand on; without a pogo, 2.9 + 9 = 11.9.
+	- Ledge haul (dig on the top, pull): 4-14 stud ledges cleared by the bot in 0.6-1.6 s.
+	- Floor haul (dig ahead, pull back): holds at 2, 6 and 12 studs/s of cursor (DigDriveCap 0.95).
+	- Catch: falls up to 3 studs (19 studs/s) are caught; 4-6 rip (catch jerk); 8+ skid (approach > 30).
+	- Ceiling: hanging loads a dig to 70 % (no Creak: Creak starts at 85 %); pull-ups hold at any cursor speed; a
+	  swing of +-5 studs every 1 s or harder rips (jerk); a gentle +-3 every 2 s holds.
+	- Cost: 5-8 us per step on a Roblox server.
 ]]
 
 local Tuning = {
-	Id = 1,
+	Id = 2,
 
 	-- Time
 	Step = 1 / 240, -- one simulation step (s)
@@ -53,7 +64,7 @@ local Tuning = {
 	ShaftFriction = 0.3,
 	DriveOmega = 30, -- rad/s: the drive's stiffness as a natural frequency of the driven mass
 	DriveDamping = 1.0, -- damping ratio
-	SliderForce = 2.5, -- x m*g, along the fork
+	SliderForce = 1.8, -- x m*g, along the fork (2.5 in the advice: cut to bring a perfect vault from 10.7 to 7.3 studs)
 	HingeTorque = 2.2, -- x m*g*ReachMax; the tip force limit is this / current length
 	DriveAngSpeed = 9, -- rad/s the drive target can turn
 	DriveLinSpeed = 35, -- studs/s the drive target can extend or retract
@@ -67,11 +78,11 @@ local Tuning = {
 	DigNormalLimit = 1.6, -- x m*g pull straight out of the surface
 	DigShearLimit = 3.2, -- x m*g along the surface
 	DigLoadAvgSteps = 4,
-	DigDriveCap = 0, -- 0 = off (the advisor's rules). > 0: while dug, the drive never loads the dig past this fraction
-	-- of its limit, so only falls, the rigid stop and rot rip it (a feel option for the TunePanel; see the M0 report)
+	DigDriveCap = 0.95, -- while dug, the drive never loads the dig past this fraction of its limit, so your own pull
+	-- never rips it: only swings, caught falls (the jerk), the rigid stop and rot do. 0 = the advisor's raw ellipse
 	CatchGrace = 0.15, -- s after a dig forms before the force rule applies (the tines bite in); the jerk rule applies at once
-	DigCreakAt = 0.7, -- load fraction that sends the Creak event
-	CatchJerk = 20, -- studs/s: the fork braking the chair (taut) while it moves faster than this rips the dig out
+	DigCreakAt = 0.85, -- load fraction that sends the Creak event (0.7 in the advice: plain hanging is 0.70)
+	CatchJerk = 20, -- studs/s: the fork taut (in tension or on its stop) while the chair moves faster than this rips it
 	RedigNeedsPress = true, -- after a rip, HOLD must be released and pressed again
 	RotGrip = 1.5, -- s of grip before rot lets go
 	RotCrumble = 1.0, -- s: the Crumble cue

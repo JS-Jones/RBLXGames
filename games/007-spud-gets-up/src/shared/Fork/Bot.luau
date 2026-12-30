@@ -8,7 +8,7 @@
 	    where it is to one of Bot.Targets over segBlocks input blocks, with HOLD up, down, or re-grabbed (up, then down). Nodes are
 	    sim checkpoints; the score is progress along obstacle.path; duplicates (same cell, dig and aim) are merged.
 	    opts = { beam = 14, maxSegs = 240, segBlocks = 12, settleBlocks = 30, lookBlocks = 0 (safety look-ahead),
-	           yield = (() -> ())? (called once per segment) }
+	           yield = (() -> ())? (called once per segment), holdModes = { 0, 1, 2 } (0 up, 1 down, 2 re-grab) }
 	    Result = { ok, segs, steps, seconds (sim time), log = Sim.InputLog from the obstacle's start, score }
 	    The log is exactly what a player's client would send: replay it with Sim.replay from a fresh Sim.new.
 	Bot.replay(course, obstacle, log): (boolean, sim)   -- runs a recorded log, true if the goal was reached and held
@@ -65,11 +65,18 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 	local segBlocks = op.segBlocks or 12
 	local settle = op.settleBlocks or 30
 	local lookBlocks = op.lookBlocks or 0
+	local holdModes = op.holdModes or { 0, 1, 2 }
 	local start = table.clone(course)
 	start.chair, start.aim = o.chair, o.aim
 	local sim = Sim.new(start, { mode = o.mode })
 	local per = sim.t.InputEvery
-	local root: Node = { cp = Sim.checkpoint(sim), ax = o.aim.x, ay = o.aim.y, hold = false, score = -math.huge, segs = 0 }
+	local ax0, ay0 = o.aim.x, o.aim.y
+	if op.startCp then
+		-- continue from a checkpoint (chained routes); the aim starts where that sim's input was
+		Sim.restore(sim, op.startCp)
+		ax0, ay0 = sim.aimX / sim.t.AimQuant, sim.aimY / sim.t.AimQuant
+	end
+	local root: Node = { cp = Sim.checkpoint(sim), ax = ax0, ay = ay0, hold = false, score = -math.huge, segs = 0 }
 	local beam = { root }
 	local found: Node? = nil
 	for seg = 1, maxSegs do
@@ -77,7 +84,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 		local seen: { [string]: Node } = {}
 		for _, node in beam do
 			for _, tg in Bot.Targets do
-				for hv = 0, 2 do
+				for _, hv in holdModes do
 					-- 0 = HOLD up, 1 = HOLD down, 2 = re-grab (up for the first third of the gesture, then down)
 					local hold = hv >= 1
 					Sim.restore(sim, node.cp)
@@ -217,6 +224,7 @@ function Bot.search(course: any, o: any, opts: { [string]: any }?): { [string]: 
 		seconds = #log.x * per * sim.t.Step,
 		log = log,
 		score = best.score,
+		endCp = best.cp,
 	}
 end
 
