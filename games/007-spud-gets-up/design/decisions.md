@@ -18,3 +18,5 @@ From the advisor's M1 contract review (2026-12-30, Producer):
 13. **Noisy-bot gate:** ordinary obstacles at least 70% success, signature ones at least 30%, and anything only a scripted bot can do needs at least 50% or gets redesigned.
 14. **The checkpoint layout for moving surfaces is fixed now** (Tuning.Id 3), before routes are recorded.
 15. **Routes belong to the game-designer;** `Models/Course` belongs to the world-builder.
+
+16. **Space hops by what people do reliably, not by the maximum reach** (2026-12-30, Producer). First correcting-bot scores: prologue 70-100% except the cake 4 fling; most of zone 1 at 0-20% or impossible. Lowering the first ledge (S1) by 2 studs takes it from impossible to 100%. A measured difficulty table replaces the GDD's reach rules R1-R2 for spacing, and zones 1-2 are re-laid from it. For this package the gameplay-engineer edits `design/course_gen.py` directly, keeping the designer's look, order, signature falls and story spots.
