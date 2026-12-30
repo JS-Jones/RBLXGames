@@ -46,6 +46,10 @@ if ZONE then
 			end
 		end
 	end
+	test("static " .. ZONE, function()
+		local v = static(c, ZONE)
+		expect(#v.errors == 0, #v.errors .. " validation errors")
+	end)
 	-- HOPS: one bot section per route step (a rest to each rest in its `next`), named "hop:<from>><to>"
 	if G.HOPS then
 		for _, r in c.rests do
