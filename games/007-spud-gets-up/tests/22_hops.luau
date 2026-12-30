@@ -41,7 +41,22 @@ if FILE then
 					local best, bestCp = nil, nil
 					for _, x in spots do
 						local _, cp = Moves.startAt(c, r, x)
-						local h = Moves.hop(c, cp, to, { budget = budget / #spots, want = 6 })
+						-- widen the search while the budget lasts: coarse first, then finer grids and deeper chains
+						local h: any = nil
+						local tEnd = os.clock() + budget / #spots
+						for _, cfg in { { depth = 3, beam = 6 }, { depth = 4, beam = 10, angleStep = 30, spacing = 1 }, { depth = 5, beam = 16, angleStep = 30, spacing = 1 } } do
+							local left = tEnd - os.clock()
+							if left < 2 then
+								break
+							end
+							local hh = Moves.hop(c, cp, to, { budget = left, want = 6, depth = cfg.depth, beam = cfg.beam, angleStep = cfg.angleStep, spacing = cfg.spacing })
+							if not h or hh.ok or hh.closest.dist < h.closest.dist then
+								h = hh
+							end
+							if hh.ok then
+								break
+							end
+						end
 						if h.ok then
 							best, bestCp = h, cp
 							break
