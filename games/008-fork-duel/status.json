@@ -1,9 +1,10 @@
 {
-  "phase": "4A",
+  "phase": "awaiting-playtest",
   "round": 0,
-  "updated": "2026-12-30T21:16Z",
+  "updated": "2026-12-30T21:43Z",
   "slot": 3,
+  "lastGoodVersion": 101,
   "waivers": [],
-  "now": "First playable in progress. Usage limit hit about 17:50Z, resumed 21:16Z. Sim, bots and plain World on main; server and client WIP. First fork sketches rejected by the Producer; redo as clean hard-surface geometry.",
-  "next": "Integrate, test on slot 3, Saved upload, owner plays it (Gate C)."
+  "now": "First playable up: Saved v101 (slot 3, commit a178597; same content as v98, 62/62 on a real server). New fork, cakes, bots, full matches. Cafe is still plain; bot difficulty curve still steep. Nobody has played it yet.",
+  "next": "Owner plays (Gate C). Meanwhile: smoother bots, nicer cafe, cake names. Then owner notes, sound, skins, boards."
 }
