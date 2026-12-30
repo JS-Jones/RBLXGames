@@ -57,20 +57,23 @@ local function handleSamples(fork: Model): { { p: Vector3, r: number } }
 	local out = {}
 	for _, d in fork:GetDescendants() do
 		if d:IsA("BasePart") and d ~= root and d.Transparency < 0.9 then
-			local lp = root.CFrame:PointToObjectSpace(d.Position)
+			-- where the weld puts it NOW (welded parts only move on the next physics step)
+			local w = d:FindFirstChild("RootWeld")
+			local cf = if w and w:IsA("Weld") and w.Part0 then w.Part0.CFrame * w.C0 * w.C1:Inverse() else d.CFrame
+			local lp = root.CFrame:PointToObjectSpace(cf.Position)
 			if lp.Z > -0.25 then
 				local sz = d.Size
 				local axis, len, r
 				if sz.X >= sz.Y and sz.X >= sz.Z then
-					axis, len, r = d.CFrame.RightVector, sz.X, math.max(sz.Y, sz.Z) / 2
+					axis, len, r = cf.RightVector, sz.X, math.max(sz.Y, sz.Z) / 2
 				elseif sz.Y >= sz.Z then
-					axis, len, r = d.CFrame.UpVector, sz.Y, math.max(sz.X, sz.Z) / 2
+					axis, len, r = cf.UpVector, sz.Y, math.max(sz.X, sz.Z) / 2
 				else
-					axis, len, r = d.CFrame.LookVector, sz.Z, math.max(sz.X, sz.Y) / 2
+					axis, len, r = cf.LookVector, sz.Z, math.max(sz.X, sz.Y) / 2
 				end
 				local half = math.max(len / 2 - r, 0)
 				for i = 0, 4 do
-					table.insert(out, { p = d.Position + axis * (-half + half * 2 * i / 4), r = r })
+					table.insert(out, { p = cf.Position + axis * (-half + half * 2 * i / 4), r = r })
 				end
 			end
 		end
@@ -140,7 +143,7 @@ for _, rd in rigs do
 			local rig = Avatar.rig(m)
 			expect(rig ~= nil, "rig found")
 			local worst, worstAt, worstPart = math.huge, "", ""
-			local handWorst, n, minLen, aimWorst = 0, 0, math.huge, 0
+			local handWorst, n, minLen, aimWorst, handAll = 0, 0, math.huge, 0, 0
 			for _, tp in tips(side) do
 				local f = { x = tp.X, z = tp.Z, down = tp.Y, hooked = false, grip = 1, stun = 0 }
 				local sample = { cake = { x = 0, z = 0, rot = 0, kind = "Strawberry" }, forks = { [side] = f, [3 - side] = { x = 0, z = 0, down = 0 } } }
@@ -169,11 +172,17 @@ for _, rd in rigs do
 					local r, l = TableView.grips(view, side)
 					Avatar.pose(rig, r, l, 0, 0)
 					local palm = Avatar.palm(rig, "Right") :: Vector3
-					handWorst = math.max(handWorst, (palm - r).Magnitude)
+					local off = (palm - r).Magnitude
+					handAll = math.max(handAll, off)
+					-- held normally (the tip not near you): the hand is on the grip; near, the fork lifts out of reach
+					local simPivotZ = DuelMath.sgn(side) * T.PivotZ
+					if math.sqrt(tp.X ^ 2 + (tp.Z - simPivotZ) ^ 2) >= DuelMath.Hold.NearRange then
+						handWorst = math.max(handWorst, off)
+					end
 				end
 			end
-			print(string.format("26 %s side %d: %d aims, min clearance %.2f (%s at %s), shortest drawn fork %.2f, aim off %.1f deg, right hand off its grip by up to %.2f",
-				rd.name, side, n, worst, worstPart, worstAt, minLen, aimWorst, handWorst))
+			print(string.format("26 %s side %d: %d aims, min clearance %.2f (%s at %s), shortest drawn fork %.2f, aim off %.1f deg, right hand off its grip by up to %.2f (%.2f with the fork lifted for near aims)",
+				rd.name, side, n, worst, worstPart, worstAt, minLen, aimWorst, handWorst, handAll))
 			expect(n > 200, "the aim range was covered")
 			expect(worst >= CLEAR, string.format("the handle hits %s by %.2f at %s", worstPart, -worst, worstAt))
 			expect(minLen >= DuelMath.MinDrawn - 0.01, "the drawn fork is never shorter than MinDrawn")
