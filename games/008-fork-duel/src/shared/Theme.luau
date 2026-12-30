@@ -5,8 +5,8 @@
 
 	COLOUR JOBS:
 		CakePink    = THE GOAL only (the cake, its glow)
-		Side1 (blue) / Side2 (orange) = each side's fork accent, placemat zone, seat cushion and name colour
-		Danger      = the table's deadly edge trim (|x| > HalfWidth or |z| > HalfLength = splat)
+		Side1 (blueberry blue) / Side2 (strawberry red) = each side's fork accent, placemat zone, seat cushion and name colour
+		Danger      = the table's deadly edge (a dark chocolate drop band, never a side colour) (|x| > HalfWidth or |z| > HalfLength = splat)
 		Ink         = outlines and text;  Cream = paper, tablecloth, UI panels
 	Colors      { [token]: Color3 } (kit aliases included: Accent, Panel, Text, Good, Bad, Gold)
 	Side        { [1|2]: { Accent, Dark, Light, Name } }
@@ -22,13 +22,13 @@ local Theme = {}
 
 local P = {
 	CakePink = rgb(255, 92, 150),
-	Side1 = rgb(40, 150, 255),
-	Side1Dark = rgb(20, 78, 170),
-	Side1Light = rgb(170, 216, 255),
-	Side2 = rgb(255, 128, 40),
-	Side2Dark = rgb(178, 70, 16),
-	Side2Light = rgb(255, 214, 168),
-	Danger = rgb(232, 52, 60),
+	Side1 = rgb(48, 96, 232),
+	Side1Dark = rgb(28, 50, 150),
+	Side1Light = rgb(178, 200, 255),
+	Side2 = rgb(228, 36, 64),
+	Side2Dark = rgb(150, 18, 40),
+	Side2Light = rgb(255, 190, 196),
+	Danger = rgb(70, 44, 40),
 	Ink = rgb(52, 36, 48),
 	Cream = rgb(255, 246, 228),
 	Butter = rgb(255, 222, 140),
@@ -65,8 +65,8 @@ Theme.Colors.Good = rgb(90, 200, 110)
 Theme.Colors.Bad = P.Danger
 
 Theme.Side = {
-	[1] = { Accent = P.Side1, Dark = P.Side1Dark, Light = P.Side1Light, Name = "Blue" },
-	[2] = { Accent = P.Side2, Dark = P.Side2Dark, Light = P.Side2Light, Name = "Orange" },
+	[1] = { Accent = P.Side1, Dark = P.Side1Dark, Light = P.Side1Light, Name = "Blueberry" },
+	[2] = { Accent = P.Side2, Dark = P.Side2Dark, Light = P.Side2Light, Name = "Strawberry" },
 }
 
 Theme.Fork = {
@@ -75,8 +75,8 @@ Theme.Fork = {
 	Accent = P.Side1,
 	Reflectance = 0.25,
 	Skins = {
-		Blue = { Steel = P.Steel, Accent = P.Side1 },
-		Orange = { Steel = P.Steel, Accent = P.Side2 },
+		Blueberry = { Steel = P.Steel, Accent = P.Side1 },
+		Strawberry = { Steel = P.Steel, Accent = P.Side2 },
 	},
 }
 

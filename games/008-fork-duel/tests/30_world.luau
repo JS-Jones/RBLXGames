@@ -80,7 +80,8 @@ test("Fork.build/pose: anchored, the tip lands on the target, reach clamps to 3.
 					if p:IsA("BasePart") and p:GetAttribute("Node") == "Head" then
 						local rest = p:GetAttribute("Rest") :: CFrame
 						local headOrigin = p.CFrame * rest:Inverse()
-						expect((headOrigin.Position - tip).Magnitude < 0.05, "tip on target")
+						local tipPos = (headOrigin * CFrame.new(0, -Models.Fork.Spec.TipDrop, 0)).Position
+						expect((tipPos - tip).Magnitude < 0.05, "tip on target")
 						break
 					end
 				end

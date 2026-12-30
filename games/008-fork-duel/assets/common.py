@@ -134,10 +134,17 @@ def export(nodes, pack, extra=None):
         m.nrm = n
         m.roughness = nd.get("rough", 0.7)
         if nd.get("metal", 0) > 0:
-            mr = np.zeros((8, 8, 3), np.uint8)
+            mr = np.zeros(rgba.shape[:2] + (3,), np.uint8)
             mr[..., 1] = int(nd["rough"] * 255)
             mr[..., 2] = int(nd["metal"] * 255)
             m.mr_png = png(mr)
+            nm = np.zeros(rgba.shape[:2] + (3,), np.uint8)
+            nm[...] = (128, 128, 255)
+            m.normal_png = png(nm)
+            if nd.get("tan") is not None:
+                t = nd["tan"].copy()
+                t[:, [0, 2]] *= -1
+                m.tan = t
         parts.append((nd["name"], m))
     path = os.path.join(OUT, f"{pack}.glb")
     tris = write_glb(path, parts)
