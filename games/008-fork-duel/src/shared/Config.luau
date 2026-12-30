@@ -105,7 +105,7 @@ Config.Bot = {
 		KnockChance = 0.07, -- per decision while the rival is hooked and it isn't (~6 knocks a match between equals)
 		FlickChance = 0.8, -- per solo drag, tries a flick instead of dragging all the way
 		FlickError = 2.0, -- studs of misjudgement in where the slide stops (past the end, 1.25 beyond the aim = SPLAT)
-		FlickAim = 0.5, -- aims at the plate middle (0 = plate front edge, 1 = the end); misjudged late = SPLAT
+		FlickAim = 0.65, -- a bit greedy: past the plate middle (0 = front edge, 1 = the end); misjudged = SPLAT
 	},
 	Lazy = {
 		Reaction = 0.45,
