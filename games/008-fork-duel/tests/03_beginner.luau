@@ -31,17 +31,26 @@ local function series(pA, pB, n, seed0)
 	return out
 end
 
-test("a simulated beginner wins ~60% against the default bot", function()
-	local b = Bot.beginner()
-	local d = Bot.params(Config.Bot.StartSkill)
-	local r1 = series(b, d, 100, 9000)
-	local r2 = series(d, b, 100, 9500)
-	local rate = (r1.w1 + r2.w2) / 2
-	print(string.format("  beginner win rate vs default bot: %.0f%%", rate * 100))
-	expect(rate >= 0.5 and rate <= 0.7, "beginner win rate " .. rate)
+local function beginnerRate(skill, n, seed)
+	local b, d = Bot.beginner(), Bot.params(skill)
+	local r1 = series(b, d, n // 2, seed)
+	local r2 = series(d, b, n // 2, seed + 500)
+	return (r1.w1 + r2.w2) / 2
+end
+
+test("a simulated beginner wins ~65% against the default bot", function()
+	local rate = beginnerRate(Config.Bot.StartSkill, 200, 9000)
+	print(string.format("  beginner win rate vs default bot (skill %.2f): %.0f%%", Config.Bot.StartSkill, rate * 100))
+	expect(rate >= 0.55 and rate <= 0.75, "beginner win rate " .. rate)
 end)
 
-test("skill matters: a sharp bot beats a gentle one", function()
-	local r = series(Bot.params(1), Bot.params(0), 60, 7000)
-	expect(r.w1 >= 0.75, "skill 1 vs 0: " .. r.w1)
+test("the skill curve is smooth: ~90% at skill 0 down to ~10% at 1", function()
+	local r0 = beginnerRate(0, 80, 11000)
+	local r1 = beginnerRate(1, 80, 12000)
+	print(string.format("  beginner win rate: skill 0 %.0f%%, skill 1 %.0f%%", r0 * 100, r1 * 100))
+	expect(r0 >= 0.8, "skill 0: " .. r0)
+	expect(r1 <= 0.22, "skill 1: " .. r1)
+	-- one result moves skill by at most StepDown; the curve's average slope keeps that under ~5 points
+	local slope = (r0 - r1) * Config.Bot.StepDown
+	expect(slope <= 0.06, "points per step " .. slope)
 end)

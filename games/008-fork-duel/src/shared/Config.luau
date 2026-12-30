@@ -25,9 +25,9 @@ Config.Duel = {
 	CakeTime = 30, -- seconds per cake; on time-out the cake goes to whichever half it's on
 	CentreBand = 0.5, -- |z| below this on time-out = dead centre = replay the cake, nobody scores
 	Countdown = 3, -- "3, 2, 1, FORK!" before every match
-	PointPause = 2.5, -- the munch / splat moment between cakes (forks frozen)
+	PointPause = 3.5, -- the munch / splat moment between cakes (forks frozen)
 	OverPause = 0, -- the sim stays "over" until the server resets it (rematch)
-	CakeKinds = { "strawberry", "chocolate", "lemon", "mint" }, -- a fresh cake each point (world-builder's Cake.build)
+	CakeKinds = { "Strawberry", "Choc", "Lemon" }, -- a fresh cake each point (Models/Cake.luau Cake.Kinds)
 }
 
 Config.Fork = {
@@ -88,24 +88,41 @@ Config.Match = {
 	StandUpCooldown = 1.5, -- after leaving a seat you can't instantly re-sit (no seat spam)
 }
 
--- Bots: same inputs and limits as a player. Skill 0..1 interpolates every number below (Lo at 0, Hi at 1).
+-- Bots: same inputs and limits as a player. A bot has two modes, picked fresh for every cake: SHARP and LAZY
+-- (a sloppy, slow cake). Skill 0..1 sets the chance of a sharp cake (Focus), so a beginner's win rate falls
+-- smoothly and almost linearly with skill instead of off a cliff (tuning sweeps: tests/03_beginner prints them).
 Config.Bot = {
-	StartSkill = 0.375, -- a new player's bot: tuned so a simulated beginner wins ~60% (tests/03_beginner)
-	StepUp = 0.04, -- you beat the bot: next bot is this much better
-	StepDown = 0.06, -- the bot beat you: next is this much easier (1.5x StepUp -> settles at a 60% player win rate)
-	Reaction = { Lo = 0.55, Hi = 0.14 }, -- seconds behind what's happening (it sees an old snapshot)
-	AimError = { Lo = 1.1, Hi = 0.25 }, -- studs of aim wobble, re-rolled every decision
-	StabDelay = { Lo = 0.35, Hi = 0.04 }, -- hesitation over the cake before stabbing
-	Decide = { Lo = 0.3, Hi = 0.1 }, -- seconds between decisions
-	ReleaseAt = { Lo = 0.0, Hi = 0.3 }, -- lets go of a losing tug at this grip (0 = never, pops instead)
-	KnockChance = { Lo = 0, Hi = 0.3 }, -- per decision while the rival is hooked and it isn't
-	FlickChance = { Lo = 0, Hi = 0.6 }, -- per solo drag, tries a flick instead of dragging all the way
-	FlickError = { Lo = 2.5, Hi = 0.6 }, -- studs of error in where it thinks a flick will stop
+	StartSkill = 0.28, -- a new player's bot: a simulated beginner wins ~65%
+	StepUp = 0.03, -- you beat the bot: next bot is this much better (<= ~5 points of win rate)
+	StepDown = 0.042, -- the bot beat you: next is this much easier (1.4x StepUp -> settles near a 60% player win rate)
+	Focus = { Lo = 0, Hi = 0.85, Curve = 0.92 }, -- chance per cake of a sharp cake = Lo + (Hi - Lo) * skill ^ Curve
+	Sharp = {
+		Reaction = 0.32, -- seconds behind what's happening (it sees an old snapshot)
+		AimError = 0.6, -- studs of aim wobble, re-rolled every decision
+		StabDelay = 0.14, -- hesitation over the cake before stabbing
+		Decide = 0.16, -- seconds between decisions
+		ReleaseAt = 0.2, -- lets go of a losing tug at this grip (0 = never, pops instead)
+		KnockChance = 0.07, -- per decision while the rival is hooked and it isn't (~6 knocks a match between equals)
+		FlickChance = 0.7, -- per solo drag, tries a flick instead of dragging all the way
+		FlickError = 1.6, -- studs of misjudgement in where a flick stops
+		FlickAim = 0.95, -- greedy: aims near the table's end (0 = plate front edge, 1 = the end), so some SPLAT
+	},
+	Lazy = {
+		Reaction = 0.45,
+		AimError = 0.9,
+		StabDelay = 0.28,
+		Decide = 0.26,
+		ReleaseAt = 0,
+		KnockChance = 0,
+		FlickChance = 0.4,
+		FlickError = 2.2,
+		FlickAim = 0.95,
+	},
 	Names = { "Crumbs", "Sprinkles", "Muffin", "Biscotti", "Truffle", "Macaron", "Pudding", "Scone" },
 	NameSuffix = " [BOT]", -- every bot's name says it's a bot
 }
 
--- A simulated beginner for tests/14: slow, sloppy, no tactics (never releases, flicks or knocks).
+-- A simulated beginner for tests/03_beginner: slow, sloppy, no tactics (never releases, flicks or knocks).
 Config.Beginner = {
 	Reaction = 0.35,
 	AimError = 0.7,
@@ -115,11 +132,12 @@ Config.Beginner = {
 	KnockChance = 0,
 	FlickChance = 0,
 	FlickError = 2,
+	FlickAim = 0.5,
 }
 
 Config.Data = {
 	StoreName = "ForkDuel_v1",
-	Defaults = { wins = 0, played = 0, botSkill = 0.375 },
+	Defaults = { wins = 0, played = 0, botSkill = 0.28 },
 }
 
 return Config

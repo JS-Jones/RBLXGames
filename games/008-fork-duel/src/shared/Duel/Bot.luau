@@ -3,7 +3,7 @@
 	Duel.Bot: a fork-duel opponent that plays through the SAME input a player has (aim x, z and hold) with the
 	same limits, plus a human-like reaction delay and aim error. Pure (no services). Owner: gameplay-engineer.
 
-	Bot.params(skill) -> Params           Config.Bot interpolated at skill 0..1 (0 = gentle, 1 = sharp)
+	Bot.params(skill) -> Params           Config.Bot.Sharp with Focus (chance per cake of sharp play, else Lazy)
 	Bot.beginner() -> Params              Config.Beginner: a simulated new player (tests)
 	Bot.new(params, seed) -> Bot
 	Bot.think(bot, sim, side) -> (x, z, hold)   call once per Sim.step, before it; feed the result to Sim.setInput
@@ -32,6 +32,9 @@ export type Params = {
 	KnockChance: number,
 	FlickChance: number,
 	FlickError: number,
+	FlickAim: number,
+	Focus: number?, -- chance per cake of playing it with these params; otherwise Lazy
+	Lazy: Params?,
 }
 
 type Obs = { t: number, cx: number, cz: number, cvx: number, cvz: number, ox: number, oz: number, oh: boolean, og: number }
@@ -51,17 +54,17 @@ export type BotState = {
 	flickStop: number,
 	hold: boolean,
 	missT: number,
+	base: Params,
+	cakeN: number,
 }
 
 function Bot.params(skill: number): Params
 	local s = math.clamp(skill, 0, 1)
-	local out = {}
-	for k, v in Config.Bot :: any do
-		if type(v) == "table" and v.Lo ~= nil then
-			out[k] = v.Lo + (v.Hi - v.Lo) * s
-		end
-	end
-	return (out :: any) :: Params
+	local B = Config.Bot :: any
+	local p = table.clone(B.Sharp)
+	p.Focus = B.Focus.Lo + (B.Focus.Hi - B.Focus.Lo) * s ^ (B.Focus.Curve or 1)
+	p.Lazy = table.clone(B.Lazy)
+	return p :: Params
 end
 
 function Bot.beginner(): Params
@@ -84,11 +87,15 @@ function Bot.new(params: Params, seed: number?): BotState
 		flickStop = 0,
 		hold = false,
 		missT = 0,
+		base = params,
+		cakeN = -1,
 	}
 end
 
 function Bot.reset(b: BotState)
 	b.hist = {}
+	b.p = b.base
+	b.cakeN = -1
 	b.mode = "chase"
 	b.hold = false
 	b.flick = false
@@ -115,6 +122,16 @@ local function seen(b: BotState, now: number): Obs
 end
 
 function Bot.think(b: BotState, s: any, side: number): (number, number, boolean)
+	if s.cakes ~= b.cakeN then
+		-- a fresh cake: sharp or lazy this time (Focus); a fixed param set (no Focus) is always itself
+		b.cakeN = s.cakes
+		local base = b.base
+		if base.Focus ~= nil and base.Lazy and b.rng:NextNumber() >= base.Focus then
+			b.p = base.Lazy
+		else
+			b.p = base
+		end
+	end
 	local p = b.p
 	local cfg = s.cfg
 	local T = cfg.Table
@@ -172,7 +189,7 @@ function Bot.think(b: BotState, s: any, side: number): (number, number, boolean)
 			b.mode = "drag"
 			if b.rng:NextNumber() < p.FlickChance then
 				b.flick = true
-				b.flickStop = dir * (T.PlateZ + (T.HalfLength - T.PlateZ) * 0.5) + gauss(b.rng) * p.FlickError
+				b.flickStop = dir * (T.PlateZ + (T.HalfLength - T.PlateZ) * p.FlickAim) + gauss(b.rng) * p.FlickError
 			end
 		end
 		if b.flick then
@@ -183,7 +200,9 @@ function Bot.think(b: BotState, s: any, side: number): (number, number, boolean)
 				local stop = cake.z + dir * Sim.stopDistance(speed, cfg)
 				if (stop - b.flickStop) * dir >= 0 then
 					b.flick = false
-					b.mode = "chase"
+					-- hands off while it slides: re-stabbing your own flick would just stop it
+					b.mode = "flicked"
+					b.modeT = 1.5
 					b.hold = false
 					return me.x, homeZ, false
 				end
@@ -194,6 +213,14 @@ function Bot.think(b: BotState, s: any, side: number): (number, number, boolean)
 
 	-- NOT HOOKED
 	if b.mode == "drag" then
+		b.mode = "chase"
+	end
+	if b.mode == "flicked" then
+		b.modeT -= cfg.Duel.Step
+		local moving = cake.vx * cake.vx + cake.vz * cake.vz > 1
+		if b.modeT > 0 and moving then
+			return o.cx * 0.5, homeZ, false
+		end
 		b.mode = "chase"
 	end
 	if b.mode == "rest" then
