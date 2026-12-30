@@ -269,14 +269,16 @@ function Loop.tune(L: Loop, patch: { [string]: any })
 	end
 end
 
-function Loop.restart(L: Loop, course: any, opts: { mode: string? }?)
+function Loop.restart(L: Loop, course: any, opts: { [string]: any }?)
 	L.canVerify = false
 	table.clear(L.outbox)
 	if L.patch and L.patch.Materials ~= nil then
 		course.world = nil
 	end
 	L.course = course
-	L.sim = Sim.new(course, { mode = opts and opts.mode, tuning = L.patch })
+	local o = if opts then table.clone(opts) else {}
+	o.tuning = L.patch
+	L.sim = Sim.new(course, o)
 	L.hist = {}
 end
 

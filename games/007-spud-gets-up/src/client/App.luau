@@ -50,6 +50,7 @@ local Notes = require(script.Parent.Notes)
 local HeightHud = require(script.Parent.HeightHud)
 local Settings = require(script.Parent.Settings)
 local Zones = require(script.Parent.Zones)
+local Pad = require(script.Parent.Pad)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Fork = Shared:WaitForChild("Fork")
@@ -650,18 +651,44 @@ function App.event(app: App, kind: string, d: any)
 end
 
 function App.jump(app: App, id: string?)
+	-- the Studio TunePanel's jumps on the house course: nil = the hearth start of a fresh prologue; a prologue
+	-- obstacle = its cakes already eaten (its `eaten` list), pinned only if it says so; a zone obstacle = the climb
+	-- (every cake eaten, the turn done), so the HUD, notes and phases match real play there
 	local base = House.course(app.gen or 0)
-	local course, mode = base, "pinned"
+	local course, ob = base, nil
 	if id then
 		local ok, c, o = pcall(Course.start, base, id)
 		if ok then
-			course, mode = c, o.mode
+			course, ob = c, o
 		end
 	end
-	Loop.restart(app.loop, course, { mode = mode })
+	local st: { [string]: any }
+	if ob == nil then
+		st = { free = false, cakesEaten = {}, turnSeen = app.turnSeen, turnDone = false }
+	elseif ob.file == "prologue" or type(ob.eaten) == "table" then
+		local eaten = {}
+		for _, i in (if type(ob.eaten) == "table" then ob.eaten else {}) do
+			if type(i) == "number" and i >= 1 and i <= #(course.cakes or {}) then
+				table.insert(eaten, i) -- a later generation's kitchen has fewer cakes
+			end
+		end
+		st = { free = ob.mode ~= "pinned", cakesEaten = eaten, turnSeen = app.turnSeen, turnDone = false }
+	else
+		local all = {}
+		for i = 1, #(course.cakes or {}) do
+			table.insert(all, i)
+		end
+		st = { free = true, cakesEaten = all, turnSeen = true, turnDone = true }
+	end
+	if Turn.active then
+		Turn.finish(app, true)
+	end
+	Loop.restart(app.loop, course, House.simOpts(st))
 	app.course = course
 	app.serverPhase = nil
-	Summit.state = "off"
+	if Summit.state ~= "off" then
+		Summit.reset(app)
+	end
 	resetView(app)
 end
 
@@ -813,6 +840,7 @@ function App.Start(opts: { [string]: any }?): App
 		Flow.Start(app)
 		Turn.Start(app)
 		Summit.Start(app)
+		Pad.Start(app)
 		local ids = {}
 		for _, ob in app.course.obstacles or {} do
 			table.insert(ids, ob.id)

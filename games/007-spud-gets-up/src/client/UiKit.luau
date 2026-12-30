@@ -8,11 +8,13 @@
 	UiKit.label(parent, text, size, props?): TextLabel
 	UiKit.button(parent, text, onClick, props?): TextButton at least Theme.UI.MinTouch tall
 	UiKit.slider(parent, label, lo, hi, value, step, onChange): Slider
-	    Slider = { row: Frame, set: (v) -> (), get: () -> number }   drag the track or type into the value box
+	    Slider = { row: Frame, set: (v) -> (), get: () -> number }   drag the track, type into the value box, or (gamepad)
+	    select the track and step it with the D-pad
 	UiKit.fmt(v, step): string
 ]]
 
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme: any = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Theme"))
@@ -193,14 +195,36 @@ function UiKit.slider(parent: Instance, label: string, lo: number, hi: number, v
 			fromX(io.Position.X)
 		end
 	end)
-	UserInputService.InputChanged:Connect(function(io)
-		if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io == dragging) then
-			fromX(io.Position.X)
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(io)
-		if dragging and (io == dragging or io.UserInputType == Enum.UserInputType.MouseButton1) then
-			dragging = nil
+	-- gamepad: the track is selectable; while selected, D-pad left / right step the value (selection stays put)
+	track.Selectable = true
+	track.NextSelectionLeft = track
+	track.NextSelectionRight = track
+	local padStep = math.max(step, (hi - lo) / 20)
+	local conns = {
+		UserInputService.InputChanged:Connect(function(io)
+			if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io == dragging) then
+				fromX(io.Position.X)
+			end
+		end),
+		UserInputService.InputEnded:Connect(function(io)
+			if dragging and (io == dragging or io.UserInputType == Enum.UserInputType.MouseButton1) then
+				dragging = nil
+			end
+		end),
+		UserInputService.InputBegan:Connect(function(io)
+			if GuiService.SelectedObject ~= track then
+				return
+			end
+			if io.KeyCode == Enum.KeyCode.DPadLeft then
+				set(cur - padStep, true)
+			elseif io.KeyCode == Enum.KeyCode.DPadRight then
+				set(cur + padStep, true)
+			end
+		end),
+	}
+	row.Destroying:Connect(function()
+		for _, c in conns do
+			c:Disconnect()
 		end
 	end)
 	box.FocusLost:Connect(function()

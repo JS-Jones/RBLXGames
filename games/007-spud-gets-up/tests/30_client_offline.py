@@ -3,7 +3,7 @@
 
     python3 games/007-spud-gets-up/tests/30_client_offline.py [tests/31_flow.luau ...]   (default: tests/3[1-9]_*.luau)
 
-Bundles src/client/{InputMap,CamMath,FlowMath,ZonesMath,HudSlots}.luau, lib/Kit/UI/HudLayout.luau and
+Bundles src/client/{InputMap,CamMath,FlowMath,ZonesMath,HudSlots,PadMap}.luau, lib/Kit/UI/HudLayout.luau and
 src/shared/Course/house.json behind a tiny shim (test, expect, game:GetService) and runs the test files. The same
 test files run on a real server too (luau_test.py): they only touch these modules. The CLI: $LUAU, else
 ~/.cache/luau/build/luau (tools/build_luau.sh makes it). Exit code 0 only if every test passed.
@@ -16,7 +16,7 @@ import sys
 
 GAME = pathlib.Path(__file__).resolve().parent.parent
 REPO = GAME.parent.parent
-PURE = ["InputMap", "CamMath", "FlowMath", "ZonesMath", "HudSlots"]
+PURE = ["InputMap", "CamMath", "FlowMath", "ZonesMath", "HudSlots", "PadMap"]
 
 
 def lua(v):

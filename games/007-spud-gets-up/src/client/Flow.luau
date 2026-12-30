@@ -15,6 +15,7 @@
 	Flow.eventHint(app, key)      a once-only hint from a sim event
 	Flow.rootsOut(app)
 	Flow.wiggle(app)              the button's action (tests call it)
+	Flow.wiggleVisible(): boolean WIGGLE is on screen (Pad)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -101,6 +102,10 @@ function Flow.intro(app: any)
 	end
 	app.faceFor("Bored", 3)
 	Sound.music("Prologue", { fade = 2 })
+end
+
+function Flow.wiggleVisible(): boolean
+	return wiggleBtn ~= nil and (wiggleBtn :: TextButton).Visible
 end
 
 function Flow.introActive(): boolean

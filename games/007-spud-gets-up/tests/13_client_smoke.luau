@@ -327,6 +327,112 @@ test("13 the test summit: freeze, STAY, PLANT ME, planting, generation 1 and a s
 	expect(app.phase == "Climb", "SKIP (a one-block HOLD) ended the turn: " .. tostring(app.phase))
 end)
 
+test("13 gamepad and keys reach every action, and the prompts follow the device", function()
+	local Pad = require(Client.Pad) :: any
+	local Summit = require(Client.Summit) :: any
+	local Settings = require(Client.Settings) :: any
+	local Notes = require(Client.Notes) :: any
+	local Flow = require(Client.Flow) :: any
+	local Turn = require(Client.Turn) :: any
+	-- prompts: one badge per action button; Y on a gamepad, P on a keyboard, none on touch
+	local plantBtn = app.gui:FindFirstChild("SummitButtons", true):FindFirstChild("Plant")
+	local prompt = plantBtn and plantBtn:FindFirstChild("Prompt") :: TextLabel?
+	expect(prompt ~= nil, "PLANT ME has a prompt badge")
+	local n = 0
+	for _, d in app.gui:GetDescendants() do
+		if d.Name == "Prompt" then
+			n += 1
+		end
+	end
+	expect(n >= 9, "prompt badges on every action button: " .. n)
+	Pad.refresh("Gamepad")
+	expect((prompt :: TextLabel).Visible and (prompt :: TextLabel).Text == "Y", "gamepad prompt Y")
+	Pad.refresh("Keyboard")
+	expect((prompt :: TextLabel).Text == "P", "keyboard prompt P")
+	Pad.refresh("Touch")
+	expect(not (prompt :: TextLabel).Visible, "no prompt on touch")
+	-- Settings: View opens it, B closes it
+	expect(Pad.press(app, "ButtonSelect", "Gamepad") == "menu" and Settings.isOpen(), "View opens Settings")
+	expect(Pad.press(app, "ButtonB", "Gamepad") == "menu" and not Settings.isOpen(), "B closes Settings")
+	-- a note card: B closes it
+	Notes.show({ Text = "test", Hand = "Mum" }, { time = 30 })
+	expect(Notes.isOpen() and Pad.press(app, "ButtonB", "Gamepad") == "close" and not Notes.isOpen(), "B closes a note")
+	-- WIGGLE: X
+	app.gui:FindFirstChild("Wiggle", true).Visible = true
+	expect(Flow.wiggleVisible() and Pad.press(app, "ButtonX", "Gamepad") == "wiggle" and not Flow.wiggleVisible(), "X wiggles")
+	frames(2)
+	-- the summit on a gamepad: X = STAY, Y = PLANT ME, B = not now, A = plant
+	local sm = House.summit()
+	local sim = app.loop.sim
+	Sim.place(sim, (sm.x0 + sm.x1) / 2, sm.y + sim.t.RestHeight, 1, 0)
+	seconds(12.5)
+	expect(Summit.buttonsVisible() and Summit.stayVisible(), "PLANT ME and STAY on screen")
+	expect(Pad.press(app, "ButtonX", "Gamepad") == "stay", "X = STAY")
+	seconds(0.5)
+	expect(Summit.state == "roam" and not Summit.stayVisible(), "STAY thawed the sim")
+	expect(Pad.press(app, "ButtonY", "Gamepad") == "plant" and Summit.confirmOpen(), "Y opens the PLANT ME confirm")
+	expect(Pad.press(app, "ButtonB", "Gamepad") == "no" and not Summit.confirmOpen() and Summit.state == "roam", "B: not now")
+	expect(Pad.press(app, "P", "Keyboard") == "plant" and Pad.press(app, "Return", "Keyboard") == "yes", "P then Enter plants")
+	expect(Summit.state == "planting", "planting: " .. tostring(Summit.state))
+	local gen = app.gen
+	seconds(3.5)
+	expect(app.gen == gen + 1 and app.phase == "Prologue", "the next generation")
+	-- the seen turn: X skips it
+	feedCakes(1)
+	seconds(1)
+	expect(Turn.skipVisible() and Pad.press(app, "ButtonX", "Gamepad") == "skip", "X = SKIP")
+	seconds(0.5)
+	expect(app.phase == "Climb", "SKIP by gamepad ended the turn: " .. tostring(app.phase))
+end)
+
+test("13 Studio TunePanel on the house course: tuning, Start and obstacle jumps", function()
+	local TunePanel = require(Client.TunePanel) :: any
+	local Turn = require(Client.Turn) :: any
+	local panel = app.gui:FindFirstChild("TunePanel", true)
+	expect(panel ~= nil and app.gui:FindFirstChild("Tune", true) ~= nil, "the Tune button and panel exist in Studio")
+	TunePanel.toggle()
+	expect(TunePanel.isOpen(), "the panel opens")
+	local sliders = 0
+	for _, d in panel:GetDescendants() do
+		if d.Name == "Track" then
+			sliders += 1
+		end
+	end
+	expect(sliders >= 20, "a slider for every Tuning number: " .. sliders)
+	App.newGen(app, 0) -- the owner tunes on the first generation's kitchen (five cakes)
+	frames(2)
+	local def = Tuning.DigNormalLimit
+	Loop.tune(app.loop, { DigNormalLimit = def + 0.3 })
+	expect(Loop.status(app.loop) == "unverified" or Loop.status(app.loop) == "casual", "a tuned run is local")
+	-- a zone obstacle: the climb (every cake eaten, the turn done), the chair at the obstacle
+	local zoneOb, proOb = nil, nil
+	for _, o in app.course.obstacles do
+		if o.file ~= "prologue" and not zoneOb then
+			zoneOb = o
+		elseif o.file == "prologue" and type(o.eaten) == "table" and #o.eaten >= 2 and not proOb then
+			proOb = o
+		end
+	end
+	expect(zoneOb and proOb, "the house has zone and prologue obstacles")
+	App.jump(app, zoneOb.id)
+	frames(3)
+	local s = app.loop.sim
+	expect(math.abs(s.cx - zoneOb.chair[1]) < 3 and s.pinned == 0, "jumped to " .. zoneOb.id .. ", free")
+	expect(app.phase == "Climb" and not Turn.active, "a zone jump is the climb: " .. tostring(app.phase))
+	expect(s.t.DigNormalLimit == def + 0.3, "the tuning survives a jump")
+	App.jump(app, proOb.id)
+	frames(3)
+	expect(app.phase == "Prologue" and app.eaten >= #proOb.eaten, "a prologue jump has its cakes eaten (" .. app.eaten .. ")")
+	App.jump(app, nil)
+	frames(3)
+	expect(app.loop.sim.pinned == 1 and app.eaten == 0 and app.phase == "Prologue", "Start: the hearth, pinned, no cakes eaten")
+	Loop.tune(app.loop, { DigNormalLimit = def })
+	TunePanel.toggle()
+	-- back to the climb for the next tests
+	App.jump(app, zoneOb.id)
+	frames(2)
+end)
+
 test("13 zone streamer: under the part budget at every camera height", function()
 	local Zones = require(Client.Zones) :: any
 	local worst = 0

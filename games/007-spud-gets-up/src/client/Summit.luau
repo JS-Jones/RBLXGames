@@ -16,6 +16,8 @@
 	Summit.begin(app) / Summit.update(app, dt) / Summit.thawed(app) / Summit.plant(app) / Summit.planting(app)
 	Summit.time(app, data)   GameEvent Summit
 	Summit.state: "off" | "scene" | "roam" | "planting"
+	Summit.buttonsVisible() / Summit.stayVisible() / Summit.confirmOpen(): boolean
+	Summit.openConfirm(): GuiObject? (the Yes button, for gamepad selection) / Summit.answer(app, yes)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -170,12 +172,11 @@ function Summit.Start(app: any)
 	local c = UiKit.panel(app.gui, { Name = "PlantConfirm", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(400, 190), ZIndex = 8 })
 	UiKit.label(c, Content.Summit.PlantConfirm, Theme.UI.TextSizes.Body, { Size = UDim2.new(0.9, 0, 0, 90), Position = UDim2.new(0.05, 0, 0, 10), ZIndex = 8 })
 	UiKit.button(c, Content.Summit.Yes, function()
-		c.Visible = false
-		Summit.plant(app)
-	end, { Size = UDim2.fromOffset(150, Theme.UI.ButtonHeight), Position = UDim2.new(0.5, -160, 1, -70), BackgroundColor3 = Theme.UI.Primary, TextColor3 = Theme.Colors.White, ZIndex = 8 })
+		Summit.answer(app, true)
+	end, { Name = "Yes", Size = UDim2.fromOffset(150, Theme.UI.ButtonHeight), Position = UDim2.new(0.5, -160, 1, -70), BackgroundColor3 = Theme.UI.Primary, TextColor3 = Theme.Colors.White, ZIndex = 8 })
 	UiKit.button(c, Content.Summit.No, function()
-		c.Visible = false
-	end, { Size = UDim2.fromOffset(150, Theme.UI.ButtonHeight), Position = UDim2.new(0.5, 10, 1, -70), ZIndex = 8 })
+		Summit.answer(app, false)
+	end, { Name = "No", Size = UDim2.fromOffset(150, Theme.UI.ButtonHeight), Position = UDim2.new(0.5, 10, 1, -70), ZIndex = 8 })
 	confirm = c
 	app.plant = function()
 		Summit.plant(app)
@@ -335,6 +336,35 @@ end
 
 function Summit.buttonsVisible(): boolean
 	return buttons ~= nil and (buttons :: Frame).Visible
+end
+
+-- gamepad / key seams (Pad): STAY on screen, the PLANT ME confirm, and answering it
+function Summit.stayVisible(): boolean
+	local b = buttons
+	local stay = b and b:FindFirstChild("Stay") :: GuiObject?
+	return b ~= nil and b.Visible and stay ~= nil and stay.Visible
+end
+
+function Summit.confirmOpen(): boolean
+	return confirm ~= nil and (confirm :: Frame).Visible
+end
+
+function Summit.openConfirm(): GuiObject?
+	local c = confirm
+	if c then
+		c.Visible = true
+		return c:FindFirstChild("Yes") :: GuiObject?
+	end
+	return nil
+end
+
+function Summit.answer(app: any, yes: boolean)
+	if confirm then
+		confirm.Visible = false
+	end
+	if yes then
+		Summit.plant(app)
+	end
 end
 
 return Summit

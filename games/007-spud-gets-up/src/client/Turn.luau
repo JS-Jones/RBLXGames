@@ -17,6 +17,7 @@
 
 	Turn.Start(app) / Turn.begin(app) / Turn.update(app, dt) / Turn.finish(app, skipped) / Turn.active: boolean
 	Turn.beats: { string }   the beats fired this time (tests)
+	Turn.skipVisible(): boolean   SKIP is on screen (Pad)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -203,6 +204,10 @@ function Turn.update(app: any, dt: number)
 			app.pulse()
 		end
 	end
+end
+
+function Turn.skipVisible(): boolean
+	return skipBtn ~= nil and (skipBtn :: TextButton).Visible
 end
 
 function Turn.finish(app: any, skipped: boolean)
