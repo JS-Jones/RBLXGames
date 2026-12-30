@@ -123,11 +123,11 @@ test("23 Avatar: R15 and R6 arms reach for the fork grip and the body leans", fu
 			expect(ik ~= nil and ik.ik.Enabled and ik.ik.EndEffector == m:FindFirstChild("RightHand") and (ik.target.Position - target).Magnitude < 1e-3,
 				which .. ": IKControl on the arm, aimed at the grip")
 		else
-			-- the joint rotation we wrote points the arm (joint -> hand) straight at the grip
-			local posed = J:VectorToWorldSpace(jm.inst.Transform:VectorToWorldSpace(arm.rest))
-			local after = math.deg(math.acos(math.clamp(posed:Dot(want), -1, 1)))
-			print(string.format("23 %s: arm %.1f deg -> %.1f deg off the grip", which, before, after))
-			expect(before > 20 and after < 2, which .. string.format(": the arm turns to the grip (%.1f -> %.1f deg)", before, after))
+			-- the joint rotations we wrote put the palm on the grip (R6: one straight part, so only pointed at it)
+			local palm = Avatar.palm(r, "Right") :: Vector3
+			local off = (palm - target).Magnitude
+			print(string.format("23 %s: arm %.1f deg off at rest, palm %.2f from the grip after", which, before, off))
+			expect(before > 20 and off < (if which == "R6" then 0.6 else 0.25), which .. string.format(": the palm reaches the grip (%.2f off)", off))
 			local lean = (r.lean :: any).inst.Transform
 			expect(lean ~= CFrame.identity, which .. ": the body leans")
 		end

@@ -162,7 +162,8 @@ for _, rd in rigs do
 				local toTip = (tipW - root.Position)
 				minLen = math.min(minLen, (fork:GetAttribute("Length") :: number?) or toTip.Magnitude)
 				local ang = math.deg(math.acos(math.clamp(toTip.Unit:Dot(root.CFrame.LookVector), -1, 1)))
-				aimWorst = math.max(aimWorst, if tp.Y == 0 then ang else 0)
+				-- (a short fork bends at the neck: only long ones are checked for pointing)
+				aimWorst = math.max(aimWorst, if tp.Y == 0 and toTip.Magnitude >= 7 then ang else 0)
 				-- the right hand on its grip
 				if rig and not rig.ik then
 					local r, l = TableView.grips(view, side)

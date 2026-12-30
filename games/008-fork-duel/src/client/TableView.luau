@@ -131,10 +131,14 @@ local function standInCake(): Model
 	return m
 end
 
+-- Models' forks and cakes are an anchored Root with every part WELDED to it (Fork.pose moves the welds), so only
+-- the Root may be anchored here; anchoring the rest would leave them behind
 local function anchorAll(m: Model)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Anchored = true
+			if d == m.PrimaryPart then
+				d.Anchored = true
+			end
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
