@@ -1,0 +1,15 @@
+{
+  "phase": "preproduction",
+  "round": 0,
+  "conceptTries": 1,
+  "updated": "2026-12-30T04:00Z",
+  "slot": 3,
+  "lastGoodVersion": 0,
+  "waivers": [
+    "A",
+    "B",
+    "C"
+  ],
+  "now": "Plan locked: Spud Gets Up (cake prologue, then a hard fork-climb, dark lore, rebirth). Gates waived. Advisor is checking the fork physics plan.",
+  "next": "GDD, style and tech plan in parallel; M0 fork feel test; Saved upload to slot 3."
+}

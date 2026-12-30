@@ -27,7 +27,7 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 - **Must keep:** single player; the chair and one giant fork; cake first, then a very challenging climb; cartoony look, deep dark lore; rebirth.
 - **Hard rule:** original only. Never use the reference game's name, bear, room, art or levels.
 - **Gates:** all waived (2026-12-30).
-- **Status:** first concept (Lazy Arm Ramen) rejected; new concept in pre-production; slot 3
+- **Status:** first concept (Lazy Arm Ramen) rejected; "Spud Gets Up" in pre-production; slot 3
 
 ### Carrier pigeon life (owner, 2026-12-24): GAME 006
 - **Idea:** "I want you to create a new game all about being A carrier pigeon and the struggles with that. Use your best decision, run it though the idea generator and let me know"
