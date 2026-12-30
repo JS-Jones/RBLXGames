@@ -17,6 +17,18 @@
 	- Ceiling: hanging loads a dig to 70 % (no Creak: Creak starts at 85 %); pull-ups hold at any cursor speed; a
 	  swing of +-5 studs every 1 s or harder rips (jerk); a gentle +-3 every 2 s holds.
 	- Cost: 5-8 us per step on a Roblox server.
+	- Fling carry (tests/14_fling.luau, 2026-12-30): the widest gap the chair crosses and comes to rest on the far ledge
+	  with HOLD up, from a ledge edge. Standing dig = one stroke from rest at the edge; running swing = rest 7.5-9 back,
+	  dig ahead near the edge, haul in and vault over the dig (needs 9 studs of runway). Ordinary = what half of 117
+	  sloppy copies clear (release +-0.1 s, stroke end +-0.5 studs).
+	                 standing perfect / ordinary    running perfect / ordinary
+	    level              16.5 / 15.0                   26.0 / 25.5
+	    3 up               12.25 / 10.5                  21.5 / 21.0
+	    4 up               10.75 / unreliable            20.75 / 20.0
+	    8 up               none lands                    none lands (hook needed)
+	    4 down             21.25 / 20.0                  30.75 / 30.0
+	    8 down             25.0 / 23.0                   34.25 / 34.0
+	  Size route flings at 70-80 % of the perfect number for the launch spot (gdd F4 caps gaps at 14).
 ]]
 
 local Tuning = {
