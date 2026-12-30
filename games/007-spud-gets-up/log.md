@@ -18,3 +18,4 @@
 - 2026-12-30 15:20Z Owner: 'Push whatever you have to Roblox studio'. Saved v70: preview of the draft house; 15/15 tests on v70, 5 more files passed on v68. Four unstable starts sent to B0.
 - 2026-12-30 15:26Z S1 + trust/sync rework done offline (52/52 sim; 10-seed bad-network test never moved an honest player). S2 and C1 started.
 - 2026-12-30 15:37Z S2 server game done offline (tests 24-26); full real-server run queued behind the upload hold.
+- 2026-12-30 15:47Z First full M1 run on v71: 111/115. Test uploads now restore the owner's preview (v72).

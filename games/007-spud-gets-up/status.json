@@ -2,14 +2,14 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T15:37Z",
+  "updated": "2026-12-30T15:47Z",
   "slot": 3,
-  "lastGoodVersion": 70,
+  "lastGoodVersion": 72,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "Saved v70 (slot 3) = PREVIEW for the owner, uploads HELD. S1, S2 done: 68/68 offline, NOT yet run on a real server. C1 (client) and B0 (routes) running. check.sh red on C1's unfinished files.",
-  "next": "C1 switches App to the house; owner's feel notes; lift the hold; full real-server suite; W1 kitchen art; Q1; M1 Saved build."
+  "now": "M1 build ran on a real server (v71): 111/115, all server tests green, 4 client failures being fixed. Owner's preview is on top again as v72 (same content as v70). B0 routes still running.",
+  "next": "Fix the 4 client failures, B0 results, W1 kitchen art, advisor core review, Q1, M1 build replaces the preview."
 }
