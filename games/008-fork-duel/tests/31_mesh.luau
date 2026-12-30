@@ -34,3 +34,31 @@ test("cake mesh pack loads; whole and splat build from meshes with the base on t
 		c:Destroy()
 	end
 end)
+
+test("cafe pack dresses the world: painted cloth, plates, chairs; contract anchors untouched; under budget", function()
+	local World = require(game.ServerScriptService.Server.World)
+	local w = World.Build()
+	expect(Models.Mesh.load("Cafe") ~= nil, "cafe pack loaded")
+	World.Dress()
+	expect(w:GetAttribute("Dressed") == true, "dressed")
+	for _, t in World.Tables() do
+		local look = t:FindFirstChild("Look")
+		expect(look ~= nil and look:FindFirstChild("Cloth") ~= nil, "cloth " .. t.Name)
+		expect(look and (look :: any):FindFirstChild("Chair1") and (look :: any):FindFirstChild("Chair2"), "chairs")
+		for _, n in { "Origin", "Seat1", "Seat2", "Plate1", "Plate2", "Top" } do
+			expect(t:FindFirstChild(n) ~= nil, n .. " kept")
+		end
+		local cloth = (look :: any).Cloth :: BasePart
+		local o = (t.PrimaryPart :: BasePart).Position
+		expect(math.abs(cloth.Position.Y + cloth.Size.Y / 2 - o.Y) < 0.05, "cloth top at Origin")
+	end
+	local n = 0
+	for _, d in w:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += 1
+			expect(d.Anchored, "anchored " .. d:GetFullName())
+		end
+	end
+	print("dressed world parts", n)
+	expect(n <= 6000, "budget")
+end)

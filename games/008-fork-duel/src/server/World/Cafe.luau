@@ -5,6 +5,8 @@
 	Cafe.build(parent): Model "Cafe"   floor, walls (the room is closed: no edges to fall off), ceiling, the big
 	                                   window wall (west, -X) with a sunny view, the counter with a cake display
 	                                   (east of the back wall, +Z), pendant lamps over every table, rugs.
+	Cafe.dress(model): boolean          mesh lamp shades and the counter display (cake stands with real cakes under
+	                                   glass domes, mugs, jars) once the Cafe pack is loaded
 	Cafe.Room = { MinX, MaxX, MinZ, MaxZ, Height }   world studs, floor top at y = 0
 	Cafe.TableSpots: { CFrame }                    the six table Origins (top centre), index = TableId
 ]]
@@ -13,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Table = require(script.Parent.Table)
+local Mesh = require(ReplicatedStorage.Shared.Models.Mesh)
+local Cakes = require(ReplicatedStorage.Shared.Models.Cake)
 
 local Cafe = {}
 
@@ -167,6 +171,77 @@ local function lamps(m: Model)
 		local p = o.Position
 		deco(part(f, "Rug", Vector3.new(16, 0.06, 32), CFrame.new(p.X, 0.03, p.Z), if i % 2 == 0 then C.Peach else C.Butter, Enum.Material.Fabric))
 	end
+end
+
+-- swaps lamps for mesh shades and dresses the counter with cake stands (real cakes under glass domes), mugs and jars
+function Cafe.dress(m: Model): boolean
+	if m:GetAttribute("Dressed") then
+		return true
+	end
+	if not Mesh.ready("Cafe") then
+		return false
+	end
+	local look = Instance.new("Model")
+	look.Name = "Look"
+	local lampsF = m:FindFirstChild("Lamps")
+	if lampsF then
+		for _, c in lampsF:GetChildren() do
+			if c.Name == "Shade" then
+				local bulb = Table.meshAt(look, "Bulb", CFrame.new(c.Position - Vector3.new(0, 0.2, 0)), C.Cream)
+				local shade = Table.meshAt(look, "Shade", CFrame.new(c.Position - Vector3.new(0, 0.2, 0)), C.Butter)
+				if bulb and shade then
+					bulb.Material = Enum.Material.Neon
+					bulb.CastShadow = false
+					shade.CastShadow = false
+					c.Transparency = 1
+				end
+			end
+		end
+	end
+	local counterM = m:FindFirstChild("Counter")
+	if counterM then
+		for _, n in { "CaseGlass", "CaseTop", "Shelf" } do
+			local c = counterM:FindFirstChild(n)
+			if c then
+				c:Destroy()
+			end
+		end
+	end
+	local z = R.MaxZ - 6
+	local top = 4.7
+	local flavours = { "Strawberry", "Choc", "Lemon" }
+	for i, x in { -6, 4, 14 } do
+		local base = CFrame.new(x, top, z)
+		Table.meshAt(look, "Stand", base)
+		local cake = Cakes.build(flavours[i])
+		Cakes.setGlow(cake, false)
+		cake:PivotTo(base * CFrame.new(0, 1.17, 0))
+		for _, d in cake:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		cake.Parent = look
+		local dome = Table.meshAt(look, "Dome", base)
+		if dome then
+			dome.Transparency = 0.7
+			dome.CastShadow = false
+		end
+	end
+	local rng = Random.new(5)
+	for i = 0, 4 do
+		local mug = Table.meshAt(look, "Mug", CFrame.new(20 + i * 1.6, top, z - 1 + rng:NextNumber(-0.4, 0.4)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+		if mug then
+			mug.CastShadow = false
+		end
+	end
+	local jarCols = { C.CakePink, C.Mint, C.Butter, C.Side1Light, C.Peach }
+	for i = 0, 5 do
+		Table.meshAt(look, "Jar", CFrame.new(-21 + i * 1.5, top, z + 0.8), jarCols[i % #jarCols + 1])
+	end
+	look.Parent = m
+	m:SetAttribute("Dressed", true)
+	return true
 end
 
 function Cafe.build(parent: Instance): Model

@@ -13,13 +13,16 @@
 		Visual children: Top (the play surface), Rim (the red-trimmed edge), Zone1/Zone2 (the side-coloured scoring
 		bands), MidLine, Legs, Chair1/Chair2, Lamp. Attributes: TableId.
 		Read table numbers: Table.Dims.
-	Table.dress(model)     swaps the part look for the Cafe mesh pack when it is loaded (no-op otherwise); the
-	                       contract children (Origin, Seats, Plates) never change.
+	Table.dress(model): boolean   swaps the part look for the Cafe mesh pack when it is loaded (painted cloth, the
+	                       chocolate rim, turned legs, china plates and cushioned chairs in the side colours, all in a
+	                       child Model "Look"). The contract children (Origin, Seats, Plates, Top for collision) stay:
+	                       Top and the Plates just turn invisible. No-op (false) until the pack is ready.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local Mesh = require(ReplicatedStorage.Shared.Models.Mesh)
 
 local Table = {}
 
@@ -158,6 +161,76 @@ function Table.build(id: number, origin: CFrame, parent: Instance): Model
 	return m
 end
 
-function Table.dress(_model: Model) end
+local function meshAt(parent: Instance, node: string, frame: CFrame, color: Color3?): MeshPart?
+	local t = Mesh.template("Cafe", node)
+	if not t then
+		return nil
+	end
+	local p = t:Clone()
+	p.Name = node
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CFrame = frame * t.CFrame
+	if color then
+		p.Color = color
+	end
+	p.Parent = parent
+	return p
+end
+Table.meshAt = meshAt
+
+function Table.dress(model: Model): boolean
+	if model:GetAttribute("Dressed") then
+		return true
+	end
+	if not Mesh.ready("Cafe") then
+		return false
+	end
+	local origin = (model.PrimaryPart :: BasePart).CFrame
+	local look = Instance.new("Model")
+	look.Name = "Look"
+	if not (meshAt(look, "Cloth", origin) and meshAt(look, "TableRim", origin) and meshAt(look, "TableBase", origin)) then
+		look:Destroy()
+		return false
+	end
+	-- the play surface keeps its invisible collision part (Top); the part markings give way to the painted cloth
+	local top = model:FindFirstChild("Top") :: BasePart
+	top.Transparency = 1
+	for _, n in { "Apron", "Rim", "MidLine", "Zone1", "Zone2", "ZoneLine1", "ZoneLine2", "Chair1", "Chair2" } do
+		local c = model:FindFirstChild(n)
+		while c do
+			c:Destroy()
+			c = model:FindFirstChild(n)
+		end
+	end
+	for _, c in model:GetChildren() do
+		if c.Name == "Leg" then
+			c:Destroy()
+		end
+	end
+	for side = 1, 2 do
+		local plate = model:FindFirstChild("Plate" .. side) :: BasePart
+		local s = if side == 1 then -1 else 1
+		plate.Transparency = 1
+		local rim = plate:FindFirstChild("PlateRim")
+		if rim then
+			rim:Destroy()
+		end
+		meshAt(look, "Plate", origin * CFrame.new(0, 0, s * D.PlateCentre), Theme.Side[side].Accent)
+		local seat = model:FindFirstChild("Seat" .. side) :: BasePart
+		local floorY = origin.Position.Y - D.TopHeight
+		local chairCF = CFrame.new(seat.Position.X, floorY, seat.Position.Z) * seat.CFrame.Rotation
+		local chairM = Instance.new("Model")
+		chairM.Name = "Chair" .. side
+		meshAt(chairM, "ChairFrame", chairCF)
+		meshAt(chairM, "ChairCushion", chairCF, Theme.Side[side].Accent)
+		chairM.Parent = look
+	end
+	look.Parent = model
+	model:SetAttribute("Dressed", true)
+	return true
+end
 
 return Table

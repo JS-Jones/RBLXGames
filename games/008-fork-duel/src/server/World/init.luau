@@ -11,6 +11,8 @@
 		Attributes on World: HeroCamera (CFrame, the store thumbnail), PartCount.
 		Applies Theme.Lighting.
 	World.Tables(): { Model }   the six tables in TableId order (builds the world if needed)
+	World.Dress(): boolean      swaps in the Cafe mesh look (Build calls it in the background once the pack loads;
+	                            tests may call it after Models.Mesh.load("Cafe")). World attribute Dressed.
 	World.ApplyLighting()
 ]]
 
@@ -18,6 +20,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local Mesh = require(ReplicatedStorage.Shared.Models.Mesh)
 local Cafe = require(script.Cafe)
 local Table = require(script.Table)
 
@@ -89,7 +92,31 @@ function World.Build(): Model
 	world:SetAttribute("PartCount", count(world))
 	World.ApplyLighting()
 	world.Parent = workspace
+	-- meshes load in the background (Models.Mesh); dress the tables and the cafe when the Cafe pack is ready
+	task.spawn(function()
+		if Mesh.load("Cafe") and world.Parent then
+			World.Dress()
+		end
+	end)
 	return world
+end
+
+function World.Dress(): boolean
+	local w = workspace:FindFirstChild("World")
+	if not w or not Mesh.ready("Cafe") then
+		return false
+	end
+	local ok = true
+	for _, t in (w :: any).Tables:GetChildren() do
+		ok = Table.dress(t) and ok
+	end
+	local cafe = w:FindFirstChild("Cafe")
+	if cafe then
+		Cafe.dress(cafe :: Model)
+	end
+	w:SetAttribute("PartCount", count(w))
+	w:SetAttribute("Dressed", ok)
+	return ok
 end
 
 function World.Tables(): { Model }
