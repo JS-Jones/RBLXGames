@@ -145,7 +145,7 @@ function Duel:sit(side: number, who: Instance): boolean
 	self.sides[side] = {
 		kind = "player",
 		who = who,
-		name = (who :: any).DisplayName or who.Name,
+		name = if who:IsA("Player") then who.DisplayName else who.Name,
 		skill = 0,
 		seq = 0,
 		rematch = false,
@@ -154,7 +154,7 @@ function Duel:sit(side: number, who: Instance): boolean
 	who:SetAttribute("DuelTable", self.id)
 	who:SetAttribute("DuelSide", side)
 	self.alone = 0
-	self:_event({ type = "Seat", side = side, name = (self.sides[side] :: Side).name, bot = false })
+	self:_event({ type = "Seat", side = side, name = (self.sides[side] :: any).name, bot = false })
 	self:_maybeStart()
 	return true
 end
