@@ -11,3 +11,4 @@
 - 2026-12-30 03:56Z Lazy Spud try 2 (cake rooms only) rated 6.5/10, superseded by the owner's cake-then-climb direction before the rating arrived; pitch, plan and rating archived in design/rejected/.
 - 2026-12-30 04:00Z Pitch 'Spud Gets Up' approved by the Producer and locked; folder renamed; plan.md written for the record.
 - 2026-12-30 04:46Z M0 sim: 44/44 tests on v59, 5-8 us per step, bots clear all 7 obstacles. Decisions: floor haul must hold (DigDriveCap on), perfect vault about 7 studs (was 10.7), creak only near a rip.
+- 2026-12-30 05:28Z M0 done on v66: floor haul holds, perfect vault 7.3 studs (was 10.7), creak at 85%, client with mouse/touch/gamepad, 68/68 tests.

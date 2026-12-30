@@ -2,14 +2,14 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T04:46Z",
+  "updated": "2026-12-30T05:28Z",
   "slot": 3,
-  "lastGoodVersion": 0,
+  "lastGoodVersion": 66,
   "waivers": [
     "A",
     "B",
     "C"
   ],
-  "now": "M0: fork simulation passes 44/44 on real servers (Saved v59, slot 3, no client yet, so not playable). Client (controls, camera, tuning panel) and feel tuning (floor haul, vault height) in progress. GDD, style and text done; hero models in progress.",
-  "next": "Integrate client + models, Saved upload, tell the lead M0 is ready to try. Then the M1 tech plan (fresh engineer), prologue, zones 1-2."
+  "now": "M0 DONE: fork feel test on Saved v66 (slot 3), 68/68 tests. Nobody has played it yet; feel is unjudged. Hero models approved and in.",
+  "next": "M1: GDD fixes for the measured fork numbers, tech plan (contract.md) + advisor review, then prologue, the turn, zones 1-2, saving, test summit + rebirth. Owner's feel notes go in whenever they arrive."
 }
