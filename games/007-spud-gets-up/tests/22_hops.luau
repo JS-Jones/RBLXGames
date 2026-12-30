@@ -101,6 +101,59 @@ if FILE then
 			end
 		end
 	end
-	local _ = Sim
-	local _f = found
+	if G.CHAIN then
+		-- the whole route of the file: follow next[1] from the file's first rest, each hop from where the last one
+		-- really ended (re-searched when the remembered moves don't work from there)
+		test("chain " .. FILE, function()
+			local first = nil
+			for _, r in c.rests do
+				if string.sub(r.id, 1, #FILE + 1) == FILE .. "." then
+					first = r
+					break
+				end
+			end
+			assert(first, "no rests")
+			local sim, cp = Moves.startAt(c, first)
+			local cur, steps, total = first, {}, 0
+			local log = { start = 0, x = {}, y = {}, h = {} }
+			for _ = 1, 40 do
+				local nid = cur.next[1]
+				local to = nid and Course.rest(c, nid)
+				if not to then
+					break
+				end
+				local f = found[cur.id .. ">" .. nid]
+				local ok = false
+				if f then
+					local okR, rec, endCp = Moves.record(c, cp, f.moves, to)
+					if okR then
+						ok, cp = true, endCp
+						for i = 1, #rec.x do
+							table.insert(log.x, rec.x[i]); table.insert(log.y, rec.y[i]); table.insert(log.h, rec.h[i])
+						end
+						total += #f.moves
+					end
+				end
+				if not ok then
+					local h = Moves.hop(c, cp, to, { budget = budget, want = 1, depth = 4, beam = 10 })
+					if h.ok then
+						local _, rec, endCp = Moves.record(c, cp, h.moves, to)
+						ok, cp = true, endCp
+						for i = 1, #rec.x do
+							table.insert(log.x, rec.x[i]); table.insert(log.y, rec.y[i]); table.insert(log.h, rec.h[i])
+						end
+						total += #h.moves
+					end
+				end
+				table.insert(steps, (if ok then "" else "BROKEN at ") .. nid)
+				if not ok then
+					break
+				end
+				cur = to
+			end
+			Sim.restore(sim, cp)
+			print(string.format("CHAIN | %s | %d moves, %.1f s of play | %s", FILE, total, #log.x * 4 / 240, table.concat(steps, " > ")))
+			print(string.format("[route] chain:%s = { x = { %s }, y = { %s }, h = { %s } }", FILE, table.concat(log.x, ","), table.concat(log.y, ","), table.concat(log.h, ",")))
+		end)
+	end
 end
