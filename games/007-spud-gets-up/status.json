@@ -2,7 +2,7 @@
   "phase": "4A",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T05:28Z",
+  "updated": "2026-12-30T05:49Z",
   "slot": 3,
   "lastGoodVersion": 66,
   "waivers": [
@@ -10,6 +10,6 @@
     "B",
     "C"
   ],
-  "now": "M0 DONE: fork feel test on Saved v66 (slot 3), 68/68 tests. Nobody has played it yet; feel is unjudged. Hero models approved and in.",
-  "next": "M1: GDD fixes for the measured fork numbers, tech plan (contract.md) + advisor review, then prologue, the turn, zones 1-2, saving, test summit + rebirth. Owner's feel notes go in whenever they arrive."
+  "now": "M0 done (v66, 68/68; nobody has played it yet; v67 is the same game plus the fling test). contract.md written; advisor reviewing it. B0 (route proofs) and D1 (zone 1-2 data) running.",
+  "next": "Advisor's contract fixes, S1 sim changes, S2 server, C1 client, W1 kitchen art (after B0), Q1 QA."
 }
