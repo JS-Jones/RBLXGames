@@ -1,0 +1,356 @@
+--!strict
+--[[
+	TableView: draws one duel table's two forks, the cake and the grip rings from snapshots (ui-engineer).
+	Models come from Shared.Models (world-builder: Fork.build / Fork.pose, Cake.build); until they land, simple
+	stand-ins of our own are used so nothing ever breaks. Everything is local, anchored and non-colliding.
+
+	TableView.new(tableModel, parent, cfg): View
+	TableView.render(view, sample, dt, own?)     sample = Interp.sample(); own = { side, fork } (the predicted fork
+	                                              replaces that side's snapshot fork)
+	TableView.toWorld(view, x, y, z): Vector3     table space -> world
+	TableView.tip(view, side): Vector3            the drawn fork tip (world)
+	TableView.grips(view, side): (right: Vector3, left: Vector3)   where that side's hands hold the handle (world)
+	TableView.munch(view, side)                   the cake is eaten at that side's plate (shrinks, crumbs)
+	TableView.splat(view)                         the cake is gone until a new one is served
+	TableView.destroy(view)
+	view fields: model, origin, cfg, forks = { [1|2] = Model }, cake: Model?, rings, state = { tips, cakeHidden }
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DuelMath = require(script.Parent.DuelMath)
+local Style = require(script.Parent.Style)
+
+local TableView = {}
+
+TableView.Lift = 1.4 -- how high an un-stabbed tip hovers over the table
+TableView.RingDots = 12
+TableView.RingRadius = 1.7
+
+local Models: { Fork: any?, Cake: any? } = {}
+pcall(function()
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local folder = shared and shared:FindFirstChild("Models")
+	if folder then
+		local f = folder:FindFirstChild("Fork")
+		local c = folder:FindFirstChild("Cake")
+		if f and f:IsA("ModuleScript") then
+			Models.Fork = require(f) :: any
+		end
+		if c and c:IsA("ModuleScript") then
+			Models.Cake = require(c) :: any
+		end
+	end
+end)
+
+export type View = { [string]: any }
+
+local function bare(name: string, size: Vector3, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = size
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Shape = shape or Enum.PartType.Block
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+-- stand-ins (used only until Shared.Models lands) ------------------------------------------------------------------
+
+local function standInFork(): Model
+	local m = Instance.new("Model")
+	m.Name = "Fork"
+	local handle = bare("Handle", Vector3.new(0.55, 0.55, 3), Style.You, Enum.Material.SmoothPlastic)
+	handle.Parent = m
+	local shaft = bare("Shaft", Vector3.new(0.3, 0.3, 1), Color3.fromRGB(205, 210, 220), Enum.Material.Metal)
+	shaft.Parent = m
+	local head = bare("Head", Vector3.new(1.3, 0.2, 0.5), Color3.fromRGB(215, 220, 230), Enum.Material.Metal)
+	head.Parent = m
+	for i = 1, 4 do
+		local t = bare("Tine" .. i, Vector3.new(0.14, 0.14, 1.1), Color3.fromRGB(225, 230, 238), Enum.Material.Metal)
+		t.Parent = m
+	end
+	m.PrimaryPart = handle
+	return m
+end
+
+local function standInPose(m: Model, pivot: CFrame, tipWorld: Vector3, _down: number)
+	local p = pivot.Position
+	local d = tipWorld - p
+	local len = math.max(d.Magnitude, 0.5)
+	local cf = CFrame.lookAt(p, tipWorld)
+	local handle = m:FindFirstChild("Handle") :: BasePart?
+	local shaft = m:FindFirstChild("Shaft") :: BasePart?
+	local head = m:FindFirstChild("Head") :: BasePart?
+	local headLen = 1.7
+	if handle then
+		handle.CFrame = cf * CFrame.new(0, 0, 0.5)
+	end
+	local shaftLen = math.max(len - headLen - 1, 0.2)
+	if shaft then
+		shaft.Size = Vector3.new(0.3, 0.3, shaftLen)
+		shaft.CFrame = cf * CFrame.new(0, 0, -1 - shaftLen / 2)
+	end
+	if head then
+		head.CFrame = cf * CFrame.new(0, 0, -(len - headLen + 0.25))
+	end
+	for i = 1, 4 do
+		local t = m:FindFirstChild("Tine" .. i) :: BasePart?
+		if t then
+			t.CFrame = cf * CFrame.new(-0.48 + (i - 1) * 0.32, 0, -(len - 0.55))
+		end
+	end
+end
+
+local function standInCake(): Model
+	local m = Instance.new("Model")
+	m.Name = "Cake"
+	local base = bare("Base", Vector3.new(0.2, 3.4, 3.4), Color3.fromRGB(250, 250, 250), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	base.Parent = m
+	local sponge = bare("Sponge", Vector3.new(1.4, 3, 3), Style.Sponge, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	sponge.Parent = m
+	local top = bare("Frosting", Vector3.new(0.4, 3.15, 3.15), Style.Frosting, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	top.Parent = m
+	local berry = bare("Berry", Vector3.new(0.7, 0.7, 0.7), Color3.fromRGB(220, 40, 60), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	berry.Parent = m
+	-- the cylinders lie along x, so stand them up
+	local up = CFrame.Angles(0, 0, math.pi / 2)
+	base.CFrame = CFrame.new(0, 0.1, 0) * up
+	sponge.CFrame = CFrame.new(0, 0.9, 0) * up
+	top.CFrame = CFrame.new(0, 1.7, 0) * up
+	berry.CFrame = CFrame.new(0, 2.15, 0)
+	m.PrimaryPart = base
+	m.WorldPivot = CFrame.new(0, 0, 0)
+	return m
+end
+
+local function anchorAll(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+end
+
+local function buildFork(side: number): (Model, (Model, CFrame, Vector3, number) -> ())
+	if Models.Fork and type(Models.Fork.build) == "function" and type(Models.Fork.pose) == "function" then
+		local ok, m = pcall(Models.Fork.build, nil)
+		if ok and typeof(m) == "Instance" and m:IsA("Model") then
+			anchorAll(m)
+			return m, Models.Fork.pose
+		end
+	end
+	local m = standInFork()
+	local h = m:FindFirstChild("Handle") :: BasePart
+	h.Color = if side == 1 then Style.You else Style.Them
+	return m, standInPose
+end
+
+local function buildCake(kind: any): Model
+	if Models.Cake and type(Models.Cake.build) == "function" then
+		local ok, m = pcall(Models.Cake.build, kind)
+		if ok and typeof(m) == "Instance" and m:IsA("Model") then
+			anchorAll(m)
+			return m
+		end
+	end
+	return standInCake()
+end
+
+local function ringModel(parent: Instance): { Part }
+	local dots = {}
+	for i = 1, TableView.RingDots do
+		local p = bare("GripDot" .. i, Vector3.new(0.38, 0.38, 0.38), Style.Good, Enum.Material.Neon, Enum.PartType.Ball)
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Parent = parent
+		dots[i] = p
+	end
+	return dots
+end
+
+function TableView.new(tableModel: Model, parent: Instance, cfg: any): View
+	local folder = Instance.new("Folder")
+	folder.Name = "View_" .. tableModel.Name
+	folder.Parent = parent
+	local view: View = {
+		model = tableModel,
+		folder = folder,
+		cfg = cfg,
+		forks = {},
+		poses = {},
+		rings = {},
+		cake = nil,
+		cakeKind = nil,
+		state = { tips = {}, cakeHidden = false, munch = 0, munchSide = 0, splatT = 0, scale = 1 },
+	}
+	for side = 1, 2 do
+		local m, pose = buildFork(side)
+		m.Name = "Fork" .. side
+		m.Parent = folder
+		view.forks[side] = m
+		view.poses[side] = pose
+		view.rings[side] = ringModel(folder)
+	end
+	return view
+end
+
+local function origin(view: View): CFrame
+	local pp = view.model.PrimaryPart
+	return if pp then pp.CFrame else view.model:GetPivot()
+end
+
+function TableView.toWorld(view: View, x: number, y: number, z: number): Vector3
+	return origin(view) * Vector3.new(x, y, z)
+end
+
+local function pivotCF(view: View, side: number): CFrame
+	-- at the pivot, looking down the table towards the other side
+	local p = DuelMath.pivot(view.cfg, side)
+	return origin(view) * CFrame.lookAt(p, p + Vector3.new(0, 0, -DuelMath.sgn(side)))
+end
+
+function TableView.tip(view: View, side: number): Vector3
+	return view.state.tips[side] or TableView.toWorld(view, 0, TableView.Lift, 0)
+end
+
+function TableView.grips(view: View, side: number): (Vector3, Vector3)
+	local pv = pivotCF(view, side).Position
+	local tip = TableView.tip(view, side)
+	local d = tip - pv
+	local dir = if d.Magnitude > 1e-3 then d.Unit else origin(view).LookVector
+	-- the back hand at the pivot, the front hand further up the handle, both a touch to the side
+	local right = dir:Cross(Vector3.yAxis)
+	right = if right.Magnitude > 1e-3 then right.Unit else Vector3.xAxis
+	return pv + dir * 0.2 - right * 0.25, pv + dir * 1.6 + right * 0.25
+end
+
+local function setRing(view: View, side: number, f: any, tipFlat: Vector3, t: number)
+	local dots = view.rings[side]
+	local show = f and f.hooked
+	local grip = if f then math.clamp(f.grip or 1, 0, 1) else 1
+	local lit = math.ceil(grip * #dots)
+	local col = if grip > 0.5 then Style.Good:Lerp(Style.Warn, (1 - grip) * 2) else Style.Warn:Lerp(Style.Bad, (0.5 - grip) * 2)
+	local pulse = if grip < 0.3 then 0.5 + 0.5 * math.sin(t * 20) else 1
+	for i, p in dots do
+		if not show then
+			p.Transparency = 1
+		else
+			local a = (i - 1) / #dots * math.pi * 2 + t * 1.5
+			local cf = origin(view)
+			p.Position = tipFlat + cf:VectorToWorldSpace(Vector3.new(math.cos(a) * TableView.RingRadius, 0.25, math.sin(a) * TableView.RingRadius))
+			p.Color = col
+			p.Transparency = if i <= lit then 0.05 + (1 - pulse) * 0.5 else 0.85
+		end
+	end
+end
+
+function TableView.render(view: View, sample: any, dt: number, own: any?)
+	if not view.model.Parent or not sample then
+		return
+	end
+	local t = os.clock()
+	local st = view.state
+	for side = 1, 2 do
+		local f = sample.forks[side]
+		if own and own.side == side and own.fork then
+			f = own.fork
+		end
+		if f then
+			local lift = TableView.Lift * (1 - math.clamp(f.down or 0, 0, 1))
+			local tipW = TableView.toWorld(view, f.x, DuelMath.TipY + lift, f.z)
+			st.tips[side] = tipW
+			local ok = pcall(view.poses[side], view.forks[side], pivotCF(view, side), tipW, f.down or 0)
+			if not ok and view.poses[side] ~= standInPose then
+				-- a pose error must never stop the duel: fall back to the stand-in for this fork
+				view.forks[side]:Destroy()
+				local m = standInFork()
+				m.Name = "Fork" .. side
+				m.Parent = view.folder
+				view.forks[side] = m
+				view.poses[side] = standInPose
+			end
+			setRing(view, side, f, TableView.toWorld(view, f.x, 0, f.z), t)
+		end
+	end
+	-- cake
+	local c = sample.cake
+	if c and (view.cake == nil or view.cakeKind ~= c.kind) then
+		if view.cake then
+			view.cake:Destroy()
+		end
+		view.cake = buildCake(c.kind)
+		view.cakeKind = c.kind
+		view.cake.Name = "Cake"
+		view.cake.Parent = view.folder
+		st.scale = 1
+	end
+	local cake = view.cake
+	if not (cake and c) then
+		return
+	end
+	st.cakeAt = Vector3.new(c.x, 0, c.z)
+	local T = view.cfg
+	-- a new cake is served at the centre: undo a munch or a splat
+	if st.cakeHidden and st.munch <= 0 and math.abs(c.z) < T.PlateZ * 0.4 and t - st.splatT > 0.6 then
+		st.cakeHidden = false
+	end
+	if st.munch > 0 then
+		st.munch = math.max(st.munch - dt, 0)
+		if st.munch <= 0 then
+			st.cakeHidden = true
+		end
+	end
+	local scale = if st.munch > 0 then 0.25 + 0.75 * (st.munch / 0.9) else 1
+	if cake.PrimaryPart and math.abs(scale - st.scale) > 0.02 then
+		pcall(function()
+			cake:ScaleTo(math.max(scale, 0.05))
+		end)
+		st.scale = scale
+	elseif st.munch <= 0 and st.scale ~= 1 and not st.cakeHidden then
+		pcall(function()
+			cake:ScaleTo(1)
+		end)
+		st.scale = 1
+	end
+	local wob = if st.munch > 0 then math.sin(t * 40) * 0.08 else 0
+	if st.munch > 0 and st.munchAt then
+		cake:PivotTo(origin(view) * CFrame.new(st.munchAt.X, 0, st.munchAt.Z) * CFrame.Angles(0, wob, 0))
+	elseif st.cakeHidden then
+		cake:PivotTo(origin(view) * CFrame.new(0, -50, 0))
+	else
+		cake:PivotTo(origin(view) * CFrame.new(c.x, 0, c.z) * CFrame.Angles(0, (c.rot or 0) + wob, 0))
+	end
+end
+
+function TableView.munch(view: View, side: number)
+	local T = view.cfg
+	local at = view.state.cakeAt or Vector3.zero
+	-- eaten on that side's plate (snapped there if the snapshot already moved on)
+	if math.abs(at.Z) < T.PlateZ * 0.8 then
+		at = Vector3.new(0, 0, DuelMath.sgn(side) * (T.PlateZ + 0.8))
+	end
+	view.state.munchAt = at
+	view.state.munch = 0.9
+	view.state.munchSide = side
+end
+
+function TableView.splat(view: View)
+	view.state.cakeHidden = true
+	view.state.splatT = os.clock()
+end
+
+function TableView.destroy(view: View)
+	view.folder:Destroy()
+end
+
+return TableView

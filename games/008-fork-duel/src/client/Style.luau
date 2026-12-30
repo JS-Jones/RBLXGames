@@ -1,0 +1,63 @@
+--!strict
+--[[
+	Style: the client's UI look (ui-engineer). Shared.Theme.UI (world-builder) wins key by key when it exists;
+	these are the fallbacks so the HUD never breaks while Theme is still landing. Colours are a warm cake-cafe set:
+	cream panels, cocoa ink, strawberry for YOU, blueberry for THEM.
+	Style.side(mySide, side): Color3   YOU colour or THEM colour
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Style: { [string]: any } = {
+	Font = Enum.Font.FredokaOne,
+	FontBody = Enum.Font.GothamBold,
+	Panel = Color3.fromRGB(255, 246, 232),
+	PanelTransparency = 0.05,
+	Ink = Color3.fromRGB(74, 44, 34),
+	TextDim = Color3.fromRGB(140, 110, 96),
+	White = Color3.fromRGB(255, 255, 255),
+	You = Color3.fromRGB(240, 84, 110),
+	Them = Color3.fromRGB(70, 132, 235),
+	Gold = Color3.fromRGB(255, 196, 64),
+	Good = Color3.fromRGB(96, 206, 110),
+	Warn = Color3.fromRGB(255, 170, 60),
+	Bad = Color3.fromRGB(235, 64, 64),
+	Spark = Color3.fromRGB(255, 236, 140),
+	Cream = Color3.fromRGB(255, 240, 220),
+	Frosting = Color3.fromRGB(255, 180, 200),
+	Sponge = Color3.fromRGB(240, 196, 130),
+	Radius = 14,
+	Stroke = 3,
+	MinTouch = 44,
+}
+
+pcall(function()
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local mod = shared and shared:FindFirstChild("Theme")
+	if mod and mod:IsA("ModuleScript") then
+		local T: any = require(mod :: ModuleScript)
+		local U = type(T) == "table" and T.UI
+		if type(U) == "table" then
+			for _, k in { "Font", "FontBody", "Radius", "MinTouch" } do
+				if U[k] ~= nil and typeof(U[k]) == typeof(Style[k]) then
+					Style[k] = U[k]
+				end
+			end
+			if typeof(U.PanelColor) == "Color3" then
+				Style.Panel = U.PanelColor
+			end
+			if typeof(U.Text) == "Color3" then
+				Style.Ink = U.Text
+			end
+		end
+	end
+end)
+
+function Style.side(mySide: number?, side: number): Color3
+	if mySide == nil then
+		return if side == 1 then Style.You else Style.Them
+	end
+	return if side == mySide then Style.You else Style.Them
+end
+
+return Style
