@@ -90,7 +90,7 @@ Config.Match = {
 
 -- Bots: same inputs and limits as a player. Skill 0..1 interpolates every number below (Lo at 0, Hi at 1).
 Config.Bot = {
-	StartSkill = 0.38, -- a new player's bot: tuned so a simulated beginner wins ~60% (tests/03_beginner)
+	StartSkill = 0.375, -- a new player's bot: tuned so a simulated beginner wins ~60% (tests/03_beginner)
 	StepUp = 0.04, -- you beat the bot: next bot is this much better
 	StepDown = 0.06, -- the bot beat you: next is this much easier (1.5x StepUp -> settles at a 60% player win rate)
 	Reaction = { Lo = 0.55, Hi = 0.14 }, -- seconds behind what's happening (it sees an old snapshot)
@@ -119,7 +119,7 @@ Config.Beginner = {
 
 Config.Data = {
 	StoreName = "ForkDuel_v1",
-	Defaults = { wins = 0, played = 0, botSkill = 0.38 },
+	Defaults = { wins = 0, played = 0, botSkill = 0.375 },
 }
 
 return Config

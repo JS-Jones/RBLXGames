@@ -148,6 +148,29 @@ local function humanoidOf(p: Instance): Humanoid?
 	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
+-- put a humanoid in a seat. Seat:Sit refuses a humanoid that just left it (a debounce), so a missing weld is made
+-- by hand: the engine treats a "SeatWeld" from the seat to the root part as sitting (Occupant is set).
+local function seatPerson(seat: Seat, hum: Humanoid)
+	pcall(function()
+		seat:Sit(hum)
+	end)
+	if seat.Occupant == hum then
+		return
+	end
+	local root = (hum.Parent :: Instance):FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or seat:FindFirstChild("SeatWeld") then
+		return
+	end
+	local w = Instance.new("Weld")
+	w.Name = "SeatWeld"
+	w.Part0 = seat
+	w.Part1 = root
+	w.C0 = CFrame.new(0, seat.Size.Y / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	w.C1 = CFrame.new(0, -1.5, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	w.Parent = seat
+	hum.Sit = true
+end
+
 -- stand a person up out of the seat (the "leave" action, a forfeit, or being AFK after a match)
 local function unseat(ctl: any, side: number, who: Instance, _reason: string)
 	standCooldown[who] = now() + Config.Match.StandUpCooldown
@@ -187,9 +210,7 @@ local function onOccupant(ctl: any, side: number)
 			if ctl:active() and h and h.Health > 0 and h.Parent then
 				task.defer(function()
 					if ctl.sides[side] == s and seat.Occupant == nil and h.Parent and h.Health > 0 then
-						pcall(function()
-							seat:Sit(h)
-						end)
+						seatPerson(seat, h)
 					end
 				end)
 			else
@@ -258,9 +279,7 @@ local function setupSeat(ctl: any, side: number)
 		-- the other side is the person this bot was playing; if they're gone the bot already left
 		local ok = ctl:sit(side, player)
 		if ok then
-			pcall(function()
-				seat:Sit(hum)
-			end)
+			seatPerson(seat, hum)
 			hum.JumpHeight = 0
 			hum.JumpPower = 0
 		end

@@ -171,6 +171,12 @@ function Duel:_removeBot(side: number)
 		if s.body then
 			s.body:Destroy()
 		end
+		-- the seat keeps its SeatWeld (and a stale Occupant) when the body goes: clear it so people can sit
+		local seat = self.model:FindFirstChild("Seat" .. side)
+		local weld = seat and seat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
 		self.sides[side] = nil
 		self:_event({ type = "Empty", side = side })
 	end
