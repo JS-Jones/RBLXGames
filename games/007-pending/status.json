@@ -1,11 +1,11 @@
 {
-  "phase": "awaiting-approval-concept",
+  "phase": "concept",
   "round": 0,
-  "conceptTries": 2,
-  "updated": "2026-12-29T14:53Z",
+  "conceptTries": 0,
+  "updated": "2026-12-30T03:49Z",
   "slot": 3,
   "lastGoodVersion": 0,
   "waivers": [],
-  "now": "GATE A: Lazy Arm Ramen, idea rating 7/10 (try 2 of 2). Owner-facing plan in design/plan.md; rule fixes in design/decisions.md. Waiting for the owner's approval.",
-  "next": "On approval: record the answers in owner-notes.md, git mv to games/007-lazy-arm-ramen, update slots.json and queue.md, then Phase 2 in a fresh session."
+  "now": "Owner rejected Lazy Arm Ramen (archived in design/rejected/). New simple brief: single player, one giant fork, cake, lore, rebirth.",
+  "next": "Short pitch, re-rate, one-page plan.md, Gate A."
 }

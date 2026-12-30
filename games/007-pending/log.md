@@ -4,3 +4,4 @@
 - 2026-12-29 14:49Z Concept try 1: Slurp Relay picked; Producer sent back idle time, own-bowl fantasy, aim lag, snowball; all revised.
 - 2026-12-29 14:50Z Idea rating try 1: 6/10 (pop 6, add 6, orig 8): too busy, too little own reach. Sent back for try 2.
 - 2026-12-29 14:53Z Concept try 2 (Lazy Arm Ramen) rated 7/10. Rater's top 3 fixes adopted in decisions.md after the rating (not re-rated). Gate A.
+- 2026-12-30 03:49Z Gate A: owner REJECTED Lazy Arm Ramen ('we need to go simpler'). Archived; restarted on the simple single-player fork-and-cake brief.

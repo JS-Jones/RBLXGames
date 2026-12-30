@@ -1,11 +1,13 @@
 # Owner notes on game 007 (binding; they override the general [USER] lessons for this game)
 
 ## Current binding rules (the Producer keeps this block current; agents read only this)
-- Core: a physics-reach comedy. You're a lazy character stuck in a seat, you control one arm, and you push, pull, hook and drag a treat closer without dropping it (2026-12-29)
+- SINGLE PLAYER: server size 1. No teams, no PvP. This replaces the earlier multiplayer rule (2026-12-30)
+- Core: too lazy to get out of your chair, you use ONE giant fork to drag a piece of cake to you without dropping it. This replaces the many-tools rule (2026-12-30)
+- Lore is required: short and funny, never walls of text, and it gives the rebirths meaning (2026-12-30)
+- A rebirth feature is required; the studio decides how (2026-12-30)
+- Simpler: a handful of rooms, a few obstacles, the fork as the only tool (upgrades and skins allowed) (2026-12-30)
+- The rolled elements are optional: keep only what fits simply (2026-12-30)
 - NOT a grid or move-count puzzle (2026-12-29)
-- Multiplayer is a must: designed around players together, co-op and/or versus. Solo is the fallback for empty servers (2026-12-29)
-- Many different tools is a must: a varied roster, each tool with its own feel (2026-12-29)
-- Show the owner the roll: all 7 answers, and how each was used or dropped (2026-12-29)
 - Original only: not the reference game's name, bear, armchair room, art or levels (2026-12-29)
 - Gates A, B and C are active: the owner approves plans (2026-12-29)
 
@@ -26,3 +28,8 @@ What it means: a physics-manipulation comedy. "Minimizing your movements" become
 > Let's run it through the idea generator and see what comes up, I like multiplayer and different tools I guess
 
 What it means: do the roll and show it; multiplayer and a varied tool roster are core pillars.
+
+### 2026-12-30, Gate A: Lazy Arm Ramen REJECTED (relayed by the lead)
+> nah i think we need to go simpler, so lets just make a single player game where you are too lazy to get out of your chair so you use a giant fork to drag a piece of cake to you. There just needs to be lore to this and a rebirth feature somehow
+
+What it means: drop multiplayer, teams, the tool roster and the noodle bar. One player, one chair, one giant fork, one cake, a story and rebirths. The rejected concept is in `design/rejected/`. The lead added: a handful of rooms, simple upgrades, cosmetics, a global leaderboard (rebirths, fastest cake), Robux only on the go-ahead.
