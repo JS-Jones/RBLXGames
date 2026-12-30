@@ -141,7 +141,7 @@ function Observe.block(S: any)
 	local sp = math.sqrt(sim.cvx * sim.cvx + sim.cvy * sim.cvy)
 	local resting = if run.casual
 		then sim.chairTouch == 1 and sim.dug == 0 and sp < Verify.SaveSpeed
-		else run.restSteps == Verify.SaveRestSteps
+		else run.restSteps >= Verify.SaveRestSteps and run.restSteps < Verify.SaveRestSteps + Tuning.InputEvery
 	if resting then
 		local rest, dx = House.restOf(S.course, sim.cx, sim.cy)
 		if rest then

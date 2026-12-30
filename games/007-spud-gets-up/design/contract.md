@@ -298,14 +298,12 @@ PNG (PIL) for the designer. The designer's loop: edit `zone1.json` -> `offline.p
 `--search` the touched obstacle -> commit; the server suite then proves the same numbers on Roblox.
 
 ## 8. Test hooks (server, headless; fakes are ids < 0 through the kit Test API, memory store)
-- `Game.Test.join(id?, blob?): h` / `leave(h)` / `rejoin(h): h` (same memory store; the leave rule runs).
-- `Game.Test.feed(h, log, opts?)`: cuts a recorded input log into `ForkSegment` calls through `Net.handle` (or straight
-  into `Verify.submit` with `opts.direct`); `opts.tamper = fn(cp)` makes mismatches.
-- `Game.Test.session(h)`: the Session table; `Game.Test.events(h)`: the outbox of GameEvents.
-- `Game.Test.place(h, x, y)`: `Verify.place` on the server sim (a Restart; `climb.clean = false`).
-- `Game.Test.clock(dt)`: steps Kit Clock (save cadence, WIGGLE window, held-segment expiry).
-- `Game.SimulateClimb(names, log): { reached, steps, verified, events, lastRest }` pure (no players).
-- `Flow.force(h, phase)` for UI tests only (flagged unverified).
+- `Game.Test.start()` / `join(id?, blob?): h` / `leave(h)` / `rejoin(h): h` (same memory store; the leave rule runs).
+- `Game.Test.session(h)`, `blob(h)` (data.game), `events(h, kind?)` / `clearEvents(h)` (the GameEvent outbox),
+  `clock(dt)` (Kit Clock + `Game.tick`), `sync(h, digest?)`, `remote(h, name, ...)`, `action(h, name, a, b)`.
+- `Game.segment(h, startBlock, xs, ys, hs, claim)`: the ForkSegment path without the raw remote.
+- The flow itself is pure (`Profile`, `Observe`, `Flow`, `Rebirth` on a Session table), so tests 24-26 drive it with
+  an honest client sim and no kit; they also run offline (`tools/offline.py` plus the Game modules).
 S1 and Verify tests (built): `06_determinism` (+ layout, place, pinned and frozen rules), `08_verify` (authority,
 epochs, budget, casual, tamper, landing, fixture), `10_sync` (Loop + Verify over a faulty network; pinned-to-free and
 the freeze on both sides). Server tests (M1): `20_course_static`, `21_routes_z0_z1_z2`, `22_falls`, `23_catchers`, `24_flow_prologue_turn`
