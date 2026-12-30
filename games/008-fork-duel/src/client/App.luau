@@ -643,6 +643,7 @@ end
 
 -- arms and lean: after the Animator (RunService.Stepped)
 function App.pose(app: App)
+	local posed = {}
 	for model, view in app.views do
 		local sample = view.sample
 		if not sample then
@@ -677,6 +678,14 @@ function App.pose(app: App)
 			local nod = if nodT and app.clock < nodT then math.abs(math.sin((nodT - app.clock) * 14)) else 0
 			local r, l = TableView.grips(view, side)
 			pcall(Avatar.pose, rig, r, l, cur, nod)
+			posed[rig.model] = true
+		end
+	end
+	-- someone stood up (or the table went out of range): hand their arms back to the animation
+	for ch, rig in app.rigs do
+		if rig and not posed[ch] then
+			pcall(Avatar.reset, rig)
+			app.rigs[ch] = nil
 		end
 	end
 end

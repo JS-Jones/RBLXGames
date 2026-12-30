@@ -82,8 +82,9 @@ end
 
 test("23 Avatar: R15 and R6 arms reach for the fork grip and the body leans", function()
 	local tried = 0
-	for _, kind in { Enum.HumanoidRigType.R15, Enum.HumanoidRigType.R6 } do
-		local m = rig(kind, "Rig" .. kind.Name)
+	for _, which in { "R15", "R6", "BotR15" } do
+		local kind = if which == "R6" then Enum.HumanoidRigType.R6 else Enum.HumanoidRigType.R15
+		local m = if which == "BotR15" then (require(game.ServerScriptService.Server.Game.BotBody) :: any).build("Bot", 3) else rig(kind, "Rig" .. which)
 		if not m then
 			print("23: no " .. kind.Name .. " rig from a description on this server; using BotBody for R15 only")
 			continue
@@ -91,24 +92,48 @@ test("23 Avatar: R15 and R6 arms reach for the fork grip and the body leans", fu
 		tried += 1
 		m.Parent = workspace
 		m:PivotTo(CFrame.new(0, 50, 0))
+		-- Motor6D rigs pose anchored; AnimationConstraint rigs (newer avatars) need physics: hold only the root
+		local constraints = m:FindFirstChildWhichIsA("AnimationConstraint", true) ~= nil
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then
-				d.Anchored = true
+				d.Anchored = (not constraints) or d.Name == "HumanoidRootPart"
 			end
 		end
-		local r = Avatar.rig(m)
-		expect(r ~= nil and r.kind == kind.Name, kind.Name .. ": rig found")
-		local target = CFrame.new(0, 50, 0) * Vector3.new(0.6, 0.6, -2.4)
-		local before = (Avatar.handWorld(r, "Right") :: Vector3 - target).Magnitude
-		for _ = 1, 3 do
-			Avatar.pose(r, target, target + Vector3.new(-1.2, 0, 0), 0.8, 0.5)
-			task.wait() -- let the joints apply
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.PlatformStand = true
 		end
-		local after = (Avatar.handWorld(r, "Right") :: Vector3 - target).Magnitude
-		print(string.format("23 %s: right hand %.2f -> %.2f studs from the grip", kind.Name, before, after))
-		expect(after < before - 0.3 and after < 1.6, kind.Name .. string.format(": the hand reaches the grip (%.2f -> %.2f)", before, after))
+		print("23 " .. which .. " joints: " .. (if constraints then "AnimationConstraint" else "Motor6D"))
+		local r = Avatar.rig(m)
+		expect(r ~= nil and r.kind == kind.Name, which .. ": rig found")
+		-- the grip: in front of the right shoulder, the way the seated duellist reaches for the fork
+		local arm = r.arms.Right
+		local jm = arm.motor
+		local J = jm.Part0.CFrame * jm.C0
+		local front = (r.root :: BasePart).CFrame
+		local target = J.Position + front.LookVector * 1.6 + front.UpVector * 0.2
+		local want = (target - J.Position).Unit
+		local restWorld = J:VectorToWorldSpace(arm.rest)
+		local before = math.deg(math.acos(math.clamp(restWorld:Dot(want), -1, 1)))
+		Avatar.pose(r, target, target - front.RightVector * 1.2, 0.8, 0.5)
+		if constraints then
+			-- a headless server doesn't run the Animator on this rig, so the engine IK can't be watched moving here:
+			-- check that it is set up on the right chain and aimed at the grip (the motion is a real-player check)
+			local ik = r.ik and r.ik.Right
+			expect(ik ~= nil and ik.ik.Enabled and ik.ik.EndEffector == m:FindFirstChild("RightHand") and (ik.target.Position - target).Magnitude < 1e-3,
+				which .. ": IKControl on the arm, aimed at the grip")
+		else
+			-- the joint rotation we wrote points the arm (joint -> hand) straight at the grip
+			local posed = J:VectorToWorldSpace(jm.inst.Transform:VectorToWorldSpace(arm.rest))
+			local after = math.deg(math.acos(math.clamp(posed:Dot(want), -1, 1)))
+			print(string.format("23 %s: arm %.1f deg -> %.1f deg off the grip", which, before, after))
+			expect(before > 20 and after < 2, which .. string.format(": the arm turns to the grip (%.1f -> %.1f deg)", before, after))
+			local lean = (r.lean :: any).inst.Transform
+			expect(lean ~= CFrame.identity, which .. ": the body leans")
+		end
 		expect(r.lean ~= nil and r.neck ~= nil, kind.Name .. ": lean and nod joints found")
 		Avatar.reset(r)
+		expect(r.ik == nil, which .. ": reset removes our IK")
 		m:Destroy()
 	end
 	expect(tried >= 1, "at least one avatar rig was built")

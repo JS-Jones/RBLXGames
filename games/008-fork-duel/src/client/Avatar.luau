@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Avatar: seated duellists' arms hold and follow their forks, and they lean with the pull (ui-engineer).
-	Works on R15 and R6 (and any rig with those joint names) by setting Motor6D.Transform after the Animator each
+	Works on R15 and R6 (and any rig with those joint names) by setting the joints' Transform (Motor6D or AnimationConstraint) after the Animator each
 	frame (RunService.Stepped), so the sit animation still drives the legs. Purely local and visual: every client
 	poses every seated duellist it can see (players and bots alike).
 
@@ -20,16 +20,48 @@ local Avatar = {}
 Avatar.LeanAngle = math.rad(16)
 Avatar.NodAngle = math.rad(22)
 
-type Arm = { motor: Motor6D, rest: Vector3, straight: { Motor6D }, hand: BasePart }
-export type Rig = { kind: string, model: Model, arms: { [string]: Arm }, lean: Motor6D?, neck: Motor6D?, root: BasePart? }
+-- a joint: a Motor6D, or an AnimationConstraint (Roblox's newer avatar joints). Both have Transform, applied
+-- between the joint frames: Part1's frame = Part0.CFrame * C0 * Transform * C1:Inverse()
+export type Joint = { inst: any, Part0: BasePart, Part1: BasePart, C0: CFrame, C1: CFrame }
+type Arm = { motor: Joint, rest: Vector3, straight: { Joint }, hand: BasePart }
+export type Rig = { kind: string, model: Model, arms: { [string]: Arm }, lean: Joint?, neck: Joint?, root: BasePart?, ik: { [string]: { ik: IKControl, target: BasePart } }? }
 
-local function motor(model: Model, partName: string, name: string): Motor6D?
-	local p = model:FindFirstChild(partName)
-	local m = p and p:FindFirstChild(name)
-	return if m and m:IsA("Motor6D") and m.Part0 and m.Part1 then m else nil
+local function joint(inst: Instance?): Joint?
+	if not inst then
+		return nil
+	end
+	if inst:IsA("Motor6D") then
+		local p0, p1 = inst.Part0, inst.Part1
+		if p0 and p1 then
+			return { inst = inst, Part0 = p0, Part1 = p1, C0 = inst.C0, C1 = inst.C1 }
+		end
+	elseif inst:IsA("AnimationConstraint") then
+		local a0, a1 = inst.Attachment0, inst.Attachment1
+		local p0 = a0 and a0.Parent
+		local p1 = a1 and a1.Parent
+		if a0 and a1 and p0 and p1 and p0:IsA("BasePart") and p1:IsA("BasePart") then
+			return { inst = inst, Part0 = p0, Part1 = p1, C0 = a0.CFrame, C1 = a1.CFrame }
+		end
+	end
+	return nil
 end
 
-local function restDir(m: Motor6D, handLocal: Vector3): Vector3
+local function motor(model: Model, partName: string, name: string): Joint?
+	local p = model:FindFirstChild(partName)
+	local m = p and p:FindFirstChild(name)
+	if not (m and (m:IsA("Motor6D") or m:IsA("AnimationConstraint"))) then
+		-- some rigs keep the joints elsewhere (newer avatars: under the part or a folder)
+		for _, d in model:GetDescendants() do
+			if d.Name == name and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then
+				m = d
+				break
+			end
+		end
+	end
+	return joint(m)
+end
+
+local function restDir(m: Joint, handLocal: Vector3): Vector3
 	-- the vector from the joint to the hand, in the joint's own frame at rest
 	local v = m.C1:Inverse() * handLocal
 	return if v.Magnitude > 1e-4 then v.Unit else Vector3.new(0, -1, 0)
@@ -73,7 +105,37 @@ function Avatar.rig(character: Model?): Rig?
 	local lean = if kind == "R15" then motor(character, "UpperTorso", "Waist") else motor(character, "HumanoidRootPart", "RootJoint")
 	local neck = if kind == "R15" then motor(character, "Head", "Neck") else motor(character, "Torso", "Neck")
 	local root = character:FindFirstChild("HumanoidRootPart")
-	return { kind = kind, model = character, arms = arms, lean = lean, neck = neck, root = if root and root:IsA("BasePart") then root else nil }
+	local rig: Rig = { kind = kind, model = character, arms = arms, lean = lean, neck = neck, root = if root and root:IsA("BasePart") then root else nil }
+	-- newer avatars (AnimationConstraint joints) are posed by the engine's own IK instead of Transform writes
+	local sh = arms.Right or arms.Left
+	if sh and sh.motor.inst:IsA("AnimationConstraint") then
+		local hum = character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			rig.ik = {}
+			for side, arm in arms do
+				local holder = Instance.new("Part")
+				holder.Name = "DuelIKTarget" .. side
+				holder.Anchored = true
+				holder.CanCollide = false
+				holder.CanQuery = false
+				holder.CanTouch = false
+				holder.Transparency = 1
+				holder.Size = Vector3.new(0.1, 0.1, 0.1)
+				holder.CFrame = arm.hand.CFrame
+				holder.Parent = workspace:FindFirstChild("DuelClient") or workspace
+				local ik = Instance.new("IKControl")
+				ik.Name = "DuelArm" .. side
+				ik.Type = Enum.IKControlType.Position
+				ik.ChainRoot = arm.motor.Part1
+				ik.EndEffector = arm.hand
+				ik.Target = holder
+				ik.Weight = 1
+				ik.Parent = hum
+				rig.ik[side] = { ik = ik, target = holder }
+			end
+		end
+	end
+	return rig
 end
 
 function Avatar.aim(J: CFrame, rest: Vector3, target: Vector3): CFrame
@@ -92,18 +154,19 @@ end
 
 -- composes a bend over the animation's Transform; if no Animator overwrote it since last frame, our previous bend
 -- is taken off first, so it never accumulates
-local applied: { [Motor6D]: { wrote: CFrame, off: CFrame } } = setmetatable({}, { __mode = "k" }) :: any
+local applied: { [any]: { wrote: CFrame, off: CFrame } } = setmetatable({}, { __mode = "k" }) :: any
 
-local function bend(m: Motor6D?, axisWorld: Vector3, angle: number)
-	if not m or not m.Part0 then
+local function bend(j: Joint?, axisWorld: Vector3, angle: number)
+	if not j or not j.inst.Parent then
 		return
 	end
+	local m = j.inst
 	local base = m.Transform
 	local a = applied[m]
 	if a and base == a.wrote then
 		base = a.off:Inverse() * base
 	end
-	local J = (m.Part0 :: BasePart).CFrame * m.C0
+	local J = j.Part0.CFrame * j.C0
 	local axis = J:VectorToObjectSpace(axisWorld)
 	if axis.Magnitude < 1e-4 then
 		return
@@ -122,19 +185,33 @@ function Avatar.pose(rig: Rig, right: Vector3?, left: Vector3?, lean: number, no
 	bend(rig.neck, rightAxis, -math.clamp(nod, 0, 1) * Avatar.NodAngle)
 	for s, target in { Right = right, Left = left } do
 		local arm = rig.arms[s]
-		if arm and target then
+		local ik = rig.ik and rig.ik[s]
+		if ik then
+			ik.ik.Enabled = target ~= nil
+			if target then
+				ik.target.CFrame = CFrame.new(target)
+			end
+		elseif arm and target then
 			local m = arm.motor
-			local J = (m.Part0 :: BasePart).CFrame * m.C0
-			m.Transform = Avatar.aim(J, arm.rest, target)
+			local J = m.Part0.CFrame * m.C0
+			m.inst.Transform = Avatar.aim(J, arm.rest, target)
 			for _, j in arm.straight do
-				j.Transform = CFrame.identity
+				j.inst.Transform = CFrame.identity
 			end
 		end
 	end
 end
 
 function Avatar.reset(rig: Rig)
-	for _, m in { rig.lean, rig.neck } do
+	if rig.ik then
+		for _, k in rig.ik do
+			k.ik:Destroy()
+			k.target:Destroy()
+		end
+		rig.ik = nil
+	end
+	for _, j in { rig.lean, rig.neck } do
+		local m = j and j.inst
 		local a = m and applied[m]
 		if m and a and m.Parent then
 			if m.Transform == a.wrote then
@@ -144,12 +221,12 @@ function Avatar.reset(rig: Rig)
 		end
 	end
 	for _, arm in rig.arms do
-		if arm.motor.Parent then
-			arm.motor.Transform = CFrame.identity
+		if arm.motor.inst.Parent then
+			arm.motor.inst.Transform = CFrame.identity
 		end
 		for _, j in arm.straight do
-			if j.Parent then
-				j.Transform = CFrame.identity
+			if j.inst.Parent then
+				j.inst.Transform = CFrame.identity
 			end
 		end
 	end
