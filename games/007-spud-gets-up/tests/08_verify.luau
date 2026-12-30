@@ -1,14 +1,16 @@
 --!strict
--- 08_verify: the server replays the client's input blocks and checks its claims (advice 6-7).
+-- 08_verify: the server's own sim is the authority (decisions 7-10, contract 5): corrections with epochs, stale and
+-- duplicate segments dropped without penalty, held segments and resyncs, the elapsed-time budget, casual mode, a
+-- tampered client gains nothing, leaving mid-fling saves where the chair lands, the loading fixture.
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Fork = RS.Shared.Fork
-local Sim = require(Fork.Sim)
-local Course = require(Fork.Course)
-local Tuning = require(Fork.Tuning)
-local Verify = require(SSS.Server.Game.Verify)
+local Sim = require(Fork.Sim) :: any
+local Course = require(Fork.Course) :: any
+local Tuning = require(Fork.Tuning) :: any
+local Verify = require(SSS.Server.Game.Verify) :: any
 
-local function clientSegment(client: any, blocks: number, f: (number) -> (number, number, boolean))
+local function seg(client: any, blocks: number, f: (number) -> (number, number, boolean), epoch: number?)
 	for b = 1, blocks do
 		local ax, ay, hold = f(b)
 		Sim.setInput(client, ax, ay, hold)
@@ -17,89 +19,139 @@ local function clientSegment(client: any, blocks: number, f: (number) -> (number
 		end
 	end
 	local log = Sim.takeInputLog(client)
-	return log, Sim.checkpoint(client)
+	local claim = Sim.checkpoint(client)
+	table.insert(claim, epoch or 1)
+	return log, claim
 end
 
 local function wiggle(b: number): (number, number, boolean)
 	return 4 + (b % 20) * 0.2, -2 + (b % 7) * 0.3, b % 30 > 15
 end
 
-test("a genuine client is verified segment after segment", function()
-	local run = Verify.new("test")
+local function send(run: any, log: any, claim: any, now: number?): any
+	return Verify.submit(run, log.start, log.x, log.y, log.h, claim, now or 1e6)
+end
+
+test("08 a genuine client is verified segment after segment", function()
+	local run = Verify.new("test", { now = 0 })
 	local client = Sim.new(Course.get("test"))
 	for _ = 1, 10 do
-		local log, cp = clientSegment(client, 60, wiggle)
-		local v = Verify.submit(run, log.start, log.x, log.y, log.h, cp)
-		expect(v.ok and v.reason == "match", "genuine segment rejected: " .. v.reason)
+		local log, claim = seg(client, 60, wiggle)
+		local v = send(run, log, claim)
+		expect(v.ok and v.reason == "match", "genuine segment: " .. v.reason)
 	end
-	expect(run.verified, "a genuine run lost verification")
-	print(string.format("[verify] 10 genuine segments verified; best height %.2f", run.bestHeight))
+	expect(run.verified and not run.casual and run.corrections == 0, "a genuine run lost verification")
 end)
 
-test("a small false claim is adopted but the run loses verification; an impossible one is refused", function()
-	local run = Verify.new("test")
+test("08 a tampered claim is corrected, never adopted: the server's height is the honest one", function()
+	local run = Verify.new("test", { now = 0 })
+	local honest = Verify.new("test", { now = 0 })
 	local client = Sim.new(Course.get("test"))
-	local log, cp = clientSegment(client, 60, wiggle)
-	cp[Sim.index.cy] += 0.5 -- claim half a stud more height
-	local v = Verify.submit(run, log.start, log.x, log.y, log.h, cp)
-	expect(v.ok and not v.verified, "small mismatch should be adopted, unverified: " .. v.reason)
-	local log2, cp2 = clientSegment(client, 60, wiggle)
-	cp2[Sim.index.cy] += 500 -- teleport up
-	local v2 = Verify.submit(run, log2.start, log2.x, log2.y, log2.h, cp2)
-	print("[verify] " .. v.reason .. " / " .. v2.reason)
-	expect(not v2.ok and v2.correction ~= nil, "a 500-stud jump was not refused")
-	expect(run.sim.cy < 100, "the server took the teleport")
-	expect(run.refusals == 1 and run.mismatches == 2, "counters off")
+	local twin = Sim.new(Course.get("test"))
+	for i = 1, 3 do
+		local log, claim = seg(client, 60, wiggle, run.epoch)
+		local hlog, hclaim = seg(twin, 60, wiggle)
+		send(honest, hlog, hclaim)
+		claim[Sim.index.cy] += if i == 1 then 0.5 else 500
+		local v = send(run, log, claim)
+		expect(not v.ok and v.reason == "mismatch" and v.correction and v.epoch == i + 1, "tamper " .. i .. ": " .. v.reason)
+		Sim.restore(client, v.correction) -- what Loop does (with nothing to replay here)
+	end
+	expect(Sim.digest(run.sim) == Sim.digest(honest.sim), "the server's sim isn't the honest one")
+	expect(run.bestHeight == honest.bestHeight and run.verifiedBest <= honest.verifiedBest, "the tamper gained height")
+	-- 3 mismatches in 20 s: casual, and from then on nothing reaches the verified best
+	expect(run.casual and not run.verified, "repeated corrections didn't go casual")
+	local vb = run.verifiedBest
+	local log, claim = seg(client, 60, wiggle, run.epoch)
+	claim[Sim.index.cy] += 500 -- a teleport: implausible even in casual
+	local v = send(run, log, claim)
+	expect(v.reason == "implausible" and v.correction and run.sim.cy < 100, "casual took a teleport: " .. v.reason)
+	Sim.restore(client, v.correction)
+	local log2, claim2 = seg(client, 60, wiggle, run.epoch)
+	local v2 = send(run, log2, claim2)
+	expect(v2.ok and v2.reason == "adopted" and run.verifiedBest == vb, "casual: " .. v2.reason)
+	print(string.format("[08] tampers corrected; casual after %d mismatches; verified best %.2f stays", run.mismatches, vb))
 end)
 
-test("bad arguments are rejected without touching the run", function()
-	local run = Verify.new("test")
+test("08 bad arguments are rejected without touching the run", function()
+	local run = Verify.new("test", { now = 0 })
 	local client = Sim.new(Course.get("test"))
-	local log, cp = clientSegment(client, 10, wiggle)
-	local before = Sim.hash(run.sim)
+	local log, claim = seg(client, 10, wiggle)
+	local before = Sim.digest(run.sim)
+	local bigEpoch = table.clone(claim)
+	bigEpoch[#bigEpoch] = 9
 	local cases = {
-		{ "x", log.x, log.y, log.h, cp },
-		{ 0, { 1.5 }, { 0 }, { 0 }, cp },
-		{ 0, { 0 / 0 }, { 0 }, { 0 }, cp },
-		{ 0, { 99999 }, { 0 }, { 0 }, cp },
-		{ 0, log.x, log.y, { 2 }, cp },
-		{ 0, log.x, { 1 }, log.h, cp },
-		{ 0, table.create(500, 0), table.create(500, 0), table.create(500, 0), cp },
+		{ "x", log.x, log.y, log.h, claim },
+		{ 0, { 1.5 }, { 0 }, { 0 }, claim },
+		{ 0, { 0 / 0 }, { 0 }, { 0 }, claim },
+		{ 0, { 99999 }, { 0 }, { 0 }, claim },
+		{ 0, log.x, log.y, { 2 }, claim },
+		{ 0, log.x, { 1 }, log.h, claim },
+		{ 0, table.create(500, 0), table.create(500, 0), table.create(500, 0), claim },
 		{ 0, log.x, log.y, log.h, { 1, 2, 3 } },
 		{ 0, log.x, log.y, log.h, "cp" },
+		{ 0, log.x, log.y, log.h, bigEpoch },
 	}
 	for i, c in cases do
-		local v = Verify.submit(run, c[1], c[2], c[3], c[4], c[5])
-		expect(not v.ok, "bad case " .. i .. " accepted")
+		local v = Verify.submit(run, c[1], c[2], c[3], c[4], c[5], 1e6)
+		expect(not v.ok and v.reason == "bad", "bad case " .. i .. ": " .. v.reason)
 	end
-	expect(Sim.hash(run.sim) == before and run.verified and run.block == 0, "a bad call changed the run")
+	expect(Sim.digest(run.sim) == before and run.verified and run.block == 0 and run.epoch == 1, "a bad call changed the run")
 end)
 
-test("out-of-order blocks are refused with the server's state; a tuned client is never verified", function()
-	local run = Verify.new("test")
+test("08 stale, duplicate, held and late segments: never a penalty", function()
+	local run = Verify.new("test", { now = 0 })
 	local client = Sim.new(Course.get("test"))
-	clientSegment(client, 30, wiggle) -- the server never sees these
-	local log, cp = clientSegment(client, 30, wiggle)
-	local v = Verify.submit(run, log.start, log.x, log.y, log.h, cp)
-	expect(not v.ok and v.reason == "out of order" and v.correction, "gap not refused")
-	local run2 = Verify.new("test")
-	local tuned = Sim.new(Course.get("test"))
-	Sim.setTuning(tuned, { DriveOmega = 30 }) -- the same number, but tuned
-	local log2, cp2 = clientSegment(tuned, 30, wiggle)
-	local v2 = Verify.submit(run2, log2.start, log2.x, log2.y, log2.h, cp2)
-	expect(v2.ok and not run2.verified, "a tuned client stayed verified")
+	local l1, c1 = seg(client, 30, wiggle)
+	local l2, c2 = seg(client, 30, wiggle)
+	local l3, c3 = seg(client, 30, wiggle)
+	-- reordered: 3, 2 held; 1 fills the hole and all three run
+	expect(send(run, l3, c3, 1).reason == "held" and send(run, l2, c2, 1).reason == "held", "not held")
+	local v = send(run, l1, c1, 1)
+	expect(v.reason == "match" and run.block == 90 and #run.held == 0, "held segments didn't run: " .. v.reason)
+	-- a duplicate
+	expect(send(run, l2, c2, 1).reason == "duplicate", "duplicate not dropped")
+	-- a hole that never fills: a resync after HeldWait, then the old epoch is stale
+	seg(client, 30, wiggle) -- lost
+	local l5, c5 = seg(client, 30, wiggle)
+	expect(send(run, l5, c5, 2).reason == "held", "not held")
+	expect(Verify.tick(run, 2.6) ~= nil and run.epoch == 2, "no resync after the wait")
+	local l6, c6 = seg(client, 30, wiggle)
+	local s = send(run, l6, c6, 3)
+	expect(s.reason == "stale" and s.correction and s.epoch == 2, "an old-epoch segment wasn't stale with the correction")
+	expect(run.verified and not run.casual and run.mismatches == 0 and run.resyncs == 1, "a network fault was penalised")
 end)
 
-test("the save pose: only a verified, resting, not-digging state", function()
-	local run = Verify.new("test")
+test("08 the elapsed-time budget: no more input than real time allows", function()
+	local run = Verify.new("test", { now = 0 })
 	local client = Sim.new(Course.get("test"))
-	local log, cp = clientSegment(client, 60, function()
-		return 4, 0.5, false
-	end)
-	Verify.submit(run, log.start, log.x, log.y, log.h, cp)
-	local pose = Verify.savePose(run)
-	expect(pose ~= nil, "no save pose after resting a second")
-	local probe = Sim.new(Course.get("test"))
-	Sim.restore(probe, pose :: { number })
-	expect(probe.dug == 0 and probe.chairTouch == 1, "save pose not resting")
+	local got = {}
+	for i = 1, 10 do
+		local log, claim = seg(client, 120, wiggle)
+		got[i] = send(run, log, claim, 1).reason
+	end
+	-- 1 s after the start: 60 + 300 blocks fit, so 3 segments of 120 run and the 4th is over budget
+	expect(got[3] == "match" and got[4] == "budget", "budget: " .. table.concat(got, ","))
+	expect(run.block == 360, "blocks past the budget ran")
+end)
+
+test("08 leaving mid-fling saves where the chair lands, never in the air or back on the ledge", function()
+	local run = Verify.new("test", { now = 0 })
+	Verify.place(run, 20, 18, 1, 0)
+	run.sim.cvx, run.sim.cvy = 12, 25 -- a fling on its way up
+	local y0 = run.sim.cy
+	local land = Verify.landing(run)
+	print(string.format("[08] mid-fling quit at y %.1f: lands (%.2f, %.2f) after %d steps, rested %s", y0, land.x, land.y, land.steps, tostring(land.rested)))
+	expect(land.rested and math.abs(land.y - Tuning.RestHeight) < 0.1 and land.x > 20, "didn't land on the floor ahead")
+	expect(run.sim.cy == y0, "landing moved the live sim")
+	-- withheld input: the lag since the last segment
+	expect(Verify.lag(run, 10) == 10, "lag")
+end)
+
+test("08 the loading fixture: the right digest stays verified, a wrong or missing one is casual", function()
+	local a, b, c = Verify.new("test"), Verify.new("test"), Verify.new("test")
+	local d = Sim.fixtureDigest(Course.get("test"), Verify.FixtureBlocks)
+	expect(Verify.fixture(a, d) and a.verified and not a.casual, "the right digest failed")
+	expect(not Verify.fixture(b, d + 1) and b.casual, "a wrong digest stayed verified")
+	expect(not Verify.fixture(c, nil) and c.casual and c.casualWhy == "fixture", "a missing digest stayed verified")
 end)

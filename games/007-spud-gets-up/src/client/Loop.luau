@@ -1,30 +1,31 @@
 --!strict
 --[[
-	Loop: runs the client's fork simulation and keeps the server's Verify in step (ui-engineer). No services: the
-	caller passes the send function, so tests/13_client_smoke.luau runs it headless with recorded input.
+	Loop: runs the client's fork simulation and keeps it in step with the server's (ui-engineer's file; the sync rules
+	are the gameplay-engineer's, design/contract.md 5). No services: the caller passes the send function, so tests run
+	it headless with recorded input.
 
-	Rules followed from Fork/Sim's header and Game/Verify's:
 	- Fixed step (sim.h) with an accumulator: Sim.snapshotPrev + Sim.step per step, at most MaxStepsPerFrame steps a
-	  frame, and time beyond that is dropped (sim.acc = 0), exactly like Sim.advance. This loop exists only so a
-	  segment can be cut at a BLOCK boundary (stepN % InputEvery == 0) inside a frame; Sim.render then interpolates.
-	- The aim is handed to Sim.setInput before the frame's steps; the sim latches it at the next block boundary.
-	- Every SegmentBlocks blocks: Sim.takeInputLog + Sim.checkpoint go to the outbox as one ForkSegment
-	  (startBlock, xs, ys, hs, endCp). The caller drains it with Loop.drain at most SendRate a second (the server
-	  allows 4 a second), so nothing is dropped by the rate limit, and segments wait while the remote isn't there yet.
-	- A verdict with a correction restores the server's state, but only while the run is untouched ("canVerify"):
-	  after live tuning or an obstacle jump the run is local only. It shows "unverified", nothing more is sent and no
-	  correction ever moves the chair.
+	  frame, time beyond that dropped (sim.acc = 0), exactly like Sim.advance. Segments are cut at block boundaries.
+	- Every SegmentBlocks blocks: Sim.takeInputLog + Sim.checkpoint + the epoch go to the outbox as one ForkSegment
+	  (startBlock, xs, ys, hs, claim = checkpoint .. { epoch }). Loop.drain sends at most SendRate a second.
+	- The server's sim is the authority. Loop keeps HistBlocks (4 s) of its own input. A correction with a NEWER epoch:
+	  restore the server's checkpoint at its block, replay our own input from there to now, and re-send it in the new
+	  epoch. An honest client therefore moves by exactly the correction's difference at that block (0 for a resync).
+	  A correction older than the buffer snaps to the server's state (sim time rewinds to that block). Verdicts of an
+	  older or equal epoch never move anything.
+	- After live tuning or an obstacle jump the run is local only ("canVerify" false): nothing is sent or corrected.
 
-	Loop.new(course, opts?): Loop       opts { mode: string?, tuning: {}?, segmentBlocks: number? (60 = 1 s) }
+	Loop.new(course, opts?): Loop       opts { mode, tuning, segmentBlocks (60 = 1 s), eaten, turnSeen, rules, summit }
 	Loop.setInput(L, ax, ay, hold)
 	Loop.advance(L, dt): number         steps taken this frame
-	Loop.drain(L, now, send): number    sends due segments through send(startBlock, xs, ys, hs, cp); returns count
-	Loop.verdict(L, v): boolean         a ForkState verdict; true when it restored the sim
+	Loop.drain(L, now, send): number    sends due segments through send(startBlock, xs, ys, hs, claim); returns count
+	Loop.verdict(L, v): boolean         a ForkState verdict; true when it moved the sim (a correction applied)
+	Loop.resync(L, cp, block, epoch): boolean   the same for a Restart (GameEvent) or a GameSync answer
 	Loop.tune(L, patch)                 live tuning (Sim.setTuning; a Materials change recompiles the course)
-	Loop.restart(L, course, opts?)      a fresh sim (the TunePanel's obstacle jumps); the run becomes local
-	Loop.status(L): "verified" | "unverified"
-	Fields: sim, blocks (blocks latched since the start, for the input press latch), canVerify, serverVerified,
-	        sent, outbox, restores
+	Loop.restart(L, course, opts?)      a fresh local sim (the TunePanel's obstacle jumps)
+	Loop.status(L): "verified" | "unverified" | "casual"
+	Fields: sim, blocks (blocks latched since the start, for the input press latch), epoch, canVerify, serverVerified,
+	        casual, sent, outbox, restores, lastCorrection = { block, diff, moved, replayed, snapped }
 ]]
 
 local Sim = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Fork"):WaitForChild("Sim"))
@@ -33,26 +34,31 @@ local Loop = {}
 
 Loop.SendRate = 3 -- segments per second at most (Verify allows 4, burst 6)
 Loop.MaxOutbox = 40 -- segments kept while the remote is missing; past this the run goes local
+Loop.HistBlocks = 240 -- 4 s of input kept for replay after a correction
+Loop.MaxSegment = 120 -- blocks per segment at most (Verify.MaxBlocks)
 
 export type Loop = { [string]: any }
 
-function Loop.new(course: any, opts: { mode: string?, tuning: { [string]: any }?, segmentBlocks: number? }?): Loop
+function Loop.new(course: any, opts: { [string]: any }?): Loop
 	local o = opts or {}
-	local sim = Sim.new(course, { mode = o.mode, tuning = o.tuning })
+	local sim = Sim.new(course, { mode = o.mode, tuning = o.tuning, eaten = o.eaten, turnSeen = o.turnSeen, rules = o.rules, summit = o.summit })
 	return {
 		sim = sim,
 		course = course,
 		segmentBlocks = o.segmentBlocks or 60,
-		canVerify = o.tuning == nil and o.mode == nil,
+		canVerify = o.tuning == nil,
 		serverVerified = true,
+		casual = false,
+		epoch = 1,
 		outbox = {},
 		sent = 0,
 		lastSend = -math.huge,
-		ignoreUpTo = 0,
 		verdicts = 0,
 		restores = 0,
 		blocks = 0,
 		patch = o.tuning,
+		hist = {} :: { [number]: { number } }, -- block -> { x, y, h, chair x, chair y } at the block's start
+		lastCorrection = nil :: any,
 	}
 end
 
@@ -73,14 +79,28 @@ local function cut(L: Loop)
 	-- the next frame's aim (not latched yet, so it changed nothing). Checkpoint what the server will have.
 	local px, py, ph = sim.pAimX, sim.pAimY, sim.pHold
 	sim.pAimX, sim.pAimY, sim.pHold = sim.aimX, sim.aimY, sim.hold
-	local cp = Sim.checkpoint(sim)
+	local claim = Sim.checkpoint(sim)
 	sim.pAimX, sim.pAimY, sim.pHold = px, py, ph
-	table.insert(L.outbox, { log.start, log.x, log.y, log.h, cp })
+	table.insert(claim, L.epoch)
+	table.insert(L.outbox, { log.start, log.x, log.y, log.h, claim })
 	if #L.outbox > Loop.MaxOutbox then
 		-- the server never answered: stop trying for this session
 		L.canVerify = false
 		table.clear(L.outbox)
 	end
+end
+
+-- one step, keeping the input history at block starts
+local function step(L: Loop)
+	local sim = L.sim
+	local every = sim.t.InputEvery
+	if sim.stepN % every == 0 then
+		local b = sim.stepN // every
+		L.hist[b] = { sim.pAimX, sim.pAimY, sim.pHold, sim.cx, sim.cy }
+		L.hist[b - Loop.HistBlocks] = nil
+	end
+	Sim.snapshotPrev(sim)
+	Sim.step(sim)
 end
 
 function Loop.advance(L: Loop, dt: number): number
@@ -100,8 +120,7 @@ function Loop.advance(L: Loop, dt: number): number
 		if sim.stepN % every == 0 then
 			L.blocks += 1
 		end
-		Sim.snapshotPrev(sim)
-		Sim.step(sim)
+		step(L)
 		sim.acc -= sim.h
 		n += 1
 		if sim.stepN % every == 0 and #sim.log.x >= L.segmentBlocks then
@@ -127,33 +146,88 @@ function Loop.drain(L: Loop, now: number, send: (number, { number }, { number },
 	return n
 end
 
+function Loop.resync(L: Loop, corr: any, block: any, epoch: any): boolean
+	if not L.canVerify or type(corr) ~= "table" or type(epoch) ~= "number" or epoch <= L.epoch then
+		return false
+	end
+	local sim = L.sim
+	local every = sim.t.InputEvery
+	if #corr ~= Sim.checkpointSize(sim) or type(block) ~= "number" or corr[Sim.index.stepN] ~= block * every then
+		return false
+	end
+	local now = sim.stepN
+	local bx, by = sim.cx, sim.cy
+	local px, py, ph, acc = sim.pAimX, sim.pAimY, sim.pHold, sim.acc
+	-- can we replay from that block? (every block start from there to now is in the history)
+	local canReplay = block * every <= now
+	if canReplay then
+		for b = block, (now - 1) // every do
+			if L.hist[b] == nil then
+				canReplay = false
+				break
+			end
+		end
+	end
+	local own = L.hist[block] or (if block * every == now then { 0, 0, 0, bx, by } else nil)
+	if not pcall(Sim.restore, sim, corr) then
+		return false
+	end
+	L.epoch = epoch
+	table.clear(L.outbox)
+	local replayed = 0
+	if canReplay then
+		local saved = L.hist
+		L.hist = {}
+		for st = block * every, now - 1 do
+			if st % every == 0 then
+				local h = saved[st // every]
+				sim.pAimX, sim.pAimY, sim.pHold = h[1], h[2], h[3]
+				replayed += 1
+			end
+			step(L)
+			if sim.stepN % every == 0 and #sim.log.x >= Loop.MaxSegment then
+				cut(L)
+			end
+		end
+		for b, h in saved do
+			if b < block then
+				L.hist[b] = h
+			end
+		end
+		if sim.stepN % every == 0 then
+			cut(L)
+		end
+		sim.pAimX, sim.pAimY, sim.pHold = px, py, ph
+	else
+		L.hist = {}
+	end
+	sim.acc = acc
+	sim.events = {} -- the replay re-ran feedback that already played
+	local diff = if own then math.sqrt((corr[Sim.index.cx] - own[4]) ^ 2 + (corr[Sim.index.cy] - own[5]) ^ 2) else math.huge
+	L.lastCorrection = {
+		block = block,
+		diff = diff,
+		moved = math.sqrt((sim.cx - bx) ^ 2 + (sim.cy - by) ^ 2),
+		replayed = replayed,
+		snapped = not canReplay,
+	}
+	L.restores += 1
+	return true
+end
+
 function Loop.verdict(L: Loop, v: any): boolean
 	if type(v) ~= "table" then
 		return false
 	end
 	L.verdicts += 1
-	if v.verified == false then
-		L.serverVerified = false
+	if type(v.epoch) == "number" and v.epoch >= L.epoch then
+		L.serverVerified = v.verified ~= false
+		L.casual = v.casual == true
 	end
-	local corr = v.correction
-	if not L.canVerify or type(corr) ~= "table" then
+	if v.correction == nil then
 		return false
 	end
-	if L.verdicts <= L.ignoreUpTo then
-		return false -- answers to segments sent before our last restore are stale
-	end
-	local sim = L.sim
-	if #corr ~= Sim.checkpointSize(sim) then
-		return false
-	end
-	local ok = pcall(Sim.restore, sim, corr)
-	if not ok then
-		return false
-	end
-	table.clear(L.outbox)
-	L.ignoreUpTo = L.sent
-	L.restores += 1
-	return true
+	return Loop.resync(L, v.correction, v.block, v.epoch)
 end
 
 function Loop.tune(L: Loop, patch: { [string]: any })
@@ -184,9 +258,13 @@ function Loop.restart(L: Loop, course: any, opts: { mode: string? }?)
 	end
 	L.course = course
 	L.sim = Sim.new(course, { mode = opts and opts.mode, tuning = L.patch })
+	L.hist = {}
 end
 
 function Loop.status(L: Loop): string
+	if L.casual then
+		return "casual"
+	end
 	if L.canVerify and L.serverVerified then
 		return "verified"
 	end

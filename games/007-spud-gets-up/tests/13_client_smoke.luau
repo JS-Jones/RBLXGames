@@ -1,7 +1,7 @@
 --!strict
 -- 13_client_smoke (ui-engineer): the real client modules on a headless server (after 006's tests/120).
 -- 1. Loop: segments cut from jittery frames, frame drops and the step cap all verify on the server's Verify.submit;
---    a refused claim is corrected; tuning makes the run local ("unverified") and nothing is sent or corrected.
+--    a false claim is corrected (the run stays verified); tuning makes the run local ("unverified") and nothing is sent or corrected.
 -- 2. App: Start (with the Studio TunePanel) and run frames with RECORDED input (the bot's route up the table),
 --    every feedback event kind, live tuning and every obstacle jump; no errors or warnings; the drawn fork moves
 --    right on screen when the aim moves right (projected through the real Camera's CFrame).
@@ -38,7 +38,7 @@ end
 local function submitAll(L: any, run: any, now: number): (number, number, string)
 	local ok, bad, why = 0, 0, ""
 	Loop.drain(L, now, function(sb, xs, ys, hs, cp)
-		local v = Verify.submit(run, sb, xs, ys, hs, cp)
+		local v = Verify.submit(run, sb, xs, ys, hs, cp, now)
 		if v.ok and v.reason == "match" then
 			ok += 1
 		else
@@ -53,7 +53,7 @@ end
 test("13 Loop: jittery frames, the step cap and block-boundary segments all verify on the server", function()
 	local course = Course.get("test")
 	local L = Loop.new(course)
-	local run = Verify.new("test")
+	local run = Verify.new("test", { now = 0 })
 	local r = Random.new(7)
 	local now, matched, i = 0, 0, 0
 	local blocksSeen = 0
@@ -82,7 +82,7 @@ end)
 test("13 Loop: a refused claim is corrected, then segments match again", function()
 	local course = Course.get("test")
 	local L = Loop.new(course)
-	local run = Verify.new("test")
+	local run = Verify.new("test", { now = 0 })
 	local now = 0
 	for f = 1, 400 do
 		now += 1 / 60
@@ -94,12 +94,12 @@ test("13 Loop: a refused claim is corrected, then segments match again", functio
 			L.sim.cy += 500
 		end
 		Loop.drain(L, now, function(sb, xs, ys, hs, cp)
-			Loop.verdict(L, Verify.submit(run, sb, xs, ys, hs, cp))
+			Loop.verdict(L, Verify.submit(run, sb, xs, ys, hs, cp, now))
 		end)
 	end
 	expect(L.restores >= 1, "the correction was applied")
 	expect(math.abs(L.sim.cy - run.sim.cy) < 50, "the client is back near the server's chair")
-	expect(Loop.status(L) == "unverified", "a refused run shows unverified")
+	expect(Loop.status(L) == "verified" and run.verified, "a corrected run stays verified (the server's sim is the authority)")
 	-- after the restore the next segments line up block for block with the server
 	local before = run.block
 	for _ = 1, 200 do
@@ -109,7 +109,7 @@ test("13 Loop: a refused claim is corrected, then segments match again", functio
 		Loop.advance(L, 1 / 60)
 		local reasons = {}
 		Loop.drain(L, now, function(sb, xs, ys, hs, cp)
-			local v = Verify.submit(run, sb, xs, ys, hs, cp)
+			local v = Verify.submit(run, sb, xs, ys, hs, cp, now)
 			table.insert(reasons, v.reason)
 			Loop.verdict(L, v)
 		end)

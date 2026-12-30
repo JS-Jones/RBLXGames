@@ -197,7 +197,7 @@ the summit, notes and crumbs come from the server's own sim (section 5). There i
   `Verify.submit(run, startBlock, xs, ys, hs, claim, now)`, `Verify.fixture(run, digest)`, `Verify.landing(run)`,
   `Verify.place(run, x, y, c, s)` (a Restart), `Verify.tick(run, now)` (expires held segments).
 - **Per segment, in order:** epoch older than `run.epoch`: dropped (`stale`), no penalty. Fully before `run.block`:
-  dropped (`duplicate`); partly before: trimmed. After `run.block`: held (up to 4 segments, 1 s); when the hole fills
+  dropped (`duplicate`); partly before: trimmed. After `run.block`: held (up to 4 segments, 0.5 s); when the hole fills
   they run in order; when it expires, a **resync**. In line: the server replays the inputs on its own sim, calls
   `onBlock` after every block, and compares its checkpoint with the claim (every field within 1e-3). Match: nothing
   sent back but the ack. Mismatch: a **correction** = `{ epoch = run.epoch + 1, block = run.block, cp = its own }`.
