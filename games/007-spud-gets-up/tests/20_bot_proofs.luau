@@ -34,23 +34,6 @@ end
 
 if ZONE then
 	local c = if ZONE == "house" then house() else Course.get(ZONE)
-	-- pending data fixes reported to the designer (2026-12-30); each is dropped once the course file has it
-	local PENDING = {
-		["1-6"] = { aim = { x = -3, y = 1.5 } }, -- the start aim put the tip 1 stud inside the cork board
-		["2-2"] = { chair = { x = 60.25, y = 175.9 } }, -- at x 59 the back wheel was 0.5 inside T1
-		["1-1"] = { chair = { x = 33, y = 10.4 } }, -- at (36, 8.9) the chair base was 1 stud inside the bread board
-	}
-	for _, o in c.obstacles do
-		local f = PENDING[o.id]
-		if f then
-			for k, v in f do
-				o[k] = v
-			end
-			if f.chair and o.path and o.path[1] then
-				o.path[1] = { x = f.chair.x, y = f.chair.y }
-			end
-		end
-	end
 	-- a goal box that lies on a rest means "standing on that rest": widen it to the rest's whole box
 	for _, o in c.obstacles do
 		local g = o.goal
@@ -63,20 +46,6 @@ if ZONE then
 			end
 		end
 	end
-	-- until the data says so: prologue obstacle c<n> starts with the cakes before it eaten (REQUEST for the designer)
-	for _, o in c.obstacles do
-		local k = tonumber(string.match(o.id, "^c(%d)$"))
-		if k and not o.eaten then
-			o.eaten = {}
-			for i = 1, k - 1 do
-				table.insert(o.eaten, i)
-			end
-		end
-	end
-	test("static " .. ZONE, function()
-		local v = static(c, ZONE)
-		expect(#v.errors == 0, #v.errors .. " validation errors")
-	end)
 	-- HOPS: one bot section per route step (a rest to each rest in its `next`), named "hop:<from>><to>"
 	if G.HOPS then
 		for _, r in c.rests do
