@@ -51,6 +51,18 @@ if ZONE then
 			end
 		end
 	end
+	-- a goal box that lies on a rest means "standing on that rest": widen it to the rest's whole box
+	for _, o in c.obstacles do
+		local g = o.goal
+		if type(g) == "table" and not o.goalRest then
+			local gx, gy = (g[1] + g[3]) / 2, (g[2] + g[4]) / 2
+			local r = Course.restAt(c, gx, gy)
+			if r then
+				local b = Course.restBox(r)
+				o.goal, o.goalRest = { b.x0, b.y0, b.x1, b.y1 }, r.id
+			end
+		end
+	end
 	-- until the data says so: prologue obstacle c<n> starts with the cakes before it eaten (REQUEST for the designer)
 	for _, o in c.obstacles do
 		local k = tonumber(string.match(o.id, "^c(%d)$"))
