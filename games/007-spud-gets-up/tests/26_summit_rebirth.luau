@@ -113,7 +113,41 @@ local function place(H: any, x: number, y: number)
 		Sim.place(s, x, y, 1, 0)
 	end)
 end
-local _ = { Course, Rebirth, kinds, place, feedCake }
+-- a standing spot on a named rest: 2.5 inside its ends, as far from any cake as possible (layout edits can't break it)
+local function spot(H: any, id: string): (number, number, any)
+	local c = H.S.course
+	local r = Course.rest(c, id)
+	assert(r, "no rest " .. id)
+	local lo, hi = r.x0 + 2.5, r.x1 - 2.5
+	if lo > hi then
+		lo, hi = (r.x0 + r.x1) / 2, (r.x0 + r.x1) / 2
+	end
+	local best, bestD = (lo + hi) / 2, -1
+	local x = lo
+	while x <= hi + 1e-9 do
+		local d = math.huge
+		for _, k in c.cakes do
+			if math.abs(k.y - r.y) < 4 then
+				d = math.min(d, math.abs(k.x - x))
+			end
+		end
+		if d > bestD + 1e-9 then
+			best, bestD = x, d
+		end
+		x += 0.5
+	end
+	if bestD == math.huge then
+		best = (lo + hi) / 2
+	end
+	return best, r.y + Tuning.RestHeight, r
+end
+
+local function placeOn(H: any, id: string, lift: number?): (number, number, any)
+	local x, y, r = spot(H, id)
+	place(H, x, y + (lift or 0))
+	return x, y, r
+end
+local _ = { Course, Rebirth, kinds, place, feedCake, placeOn }
 
 local function toClimb(): any
 	local H = host()
@@ -125,9 +159,12 @@ local function toClimb(): any
 end
 
 local function toSummit(H: any)
-	place(H, 30, 6 + Tuning.RestHeight + 4) -- over the start line
+	placeOn(H, "prologue.counter", 4) -- over the start line
 	play(H, 30)
-	place(H, 55, 308 + Tuning.RestHeight) -- (a scripted climb) onto the laundry floor in the summit box
+	local sm = House.summit()
+	local r = Course.restAt(H.S.course, (sm.x0 + sm.x1) / 2, sm.y + Tuning.RestHeight)
+	assert(r, "no rest under the summit box")
+	placeOn(H, r.id) -- (a scripted climb) onto the summit floor
 	play(H, 10)
 end
 
@@ -168,14 +205,14 @@ end)
 
 test("26 a reset or a WIGGLE voids the Fastest Climb; a reset starts a new one", function()
 	local H = toClimb()
-	place(H, 30, 6 + Tuning.RestHeight + 4)
+	placeOn(H, "prologue.counter", 4)
 	play(H, 30)
 	local S = H.S
 	expect(S.climb and S.climb.clean, "no climb")
 	-- WIGGLE needs 90 s of trying without moving
 	local ok, why = Flow.wiggle(S)
 	expect(not ok and why == "moving", "wiggle allowed at once: " .. tostring(why))
-	place(H, 45, 6 + Tuning.RestHeight)
+	placeOn(H, "prologue.counter")
 	play(H, 60 * 95, function(i)
 		return 3 + (i % 7) * 0.05, 1.5, false
 	end)

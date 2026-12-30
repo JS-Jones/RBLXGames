@@ -113,7 +113,41 @@ local function place(H: any, x: number, y: number)
 		Sim.place(s, x, y, 1, 0)
 	end)
 end
-local _ = { Course, Rebirth, kinds, place, feedCake }
+-- a standing spot on a named rest: 2.5 inside its ends, as far from any cake as possible (layout edits can't break it)
+local function spot(H: any, id: string): (number, number, any)
+	local c = H.S.course
+	local r = Course.rest(c, id)
+	assert(r, "no rest " .. id)
+	local lo, hi = r.x0 + 2.5, r.x1 - 2.5
+	if lo > hi then
+		lo, hi = (r.x0 + r.x1) / 2, (r.x0 + r.x1) / 2
+	end
+	local best, bestD = (lo + hi) / 2, -1
+	local x = lo
+	while x <= hi + 1e-9 do
+		local d = math.huge
+		for _, k in c.cakes do
+			if math.abs(k.y - r.y) < 4 then
+				d = math.min(d, math.abs(k.x - x))
+			end
+		end
+		if d > bestD + 1e-9 then
+			best, bestD = x, d
+		end
+		x += 0.5
+	end
+	if bestD == math.huge then
+		best = (lo + hi) / 2
+	end
+	return best, r.y + Tuning.RestHeight, r
+end
+
+local function placeOn(H: any, id: string, lift: number?): (number, number, any)
+	local x, y, r = spot(H, id)
+	place(H, x, y + (lift or 0))
+	return x, y, r
+end
+local _ = { Course, Rebirth, kinds, place, feedCake, placeOn }
 
 test("24 a new player: Prologue, pinned at the hearth start, five cakes", function()
 	local H = host()
@@ -167,7 +201,7 @@ test("24 the start line starts a Fastest Climb only in a session that saw the tu
 	end
 	play(H, 60 * 12)
 	expect(H.S.phase == "Climb" and H.S.climbAllowed, "climb not allowed after the turn")
-	place(H, 30, 6 + Tuning.RestHeight + 4) -- a hop over the counter (base above 6.5)
+	placeOn(H, "prologue.counter", 4) -- a hop over the counter (base above the start line)
 	play(H, 2)
 	expect(#kinds(H, "StartLine") == 1 and H.S.climb and H.S.climb.clean, "no start line")
 	-- a rejoin in the climb: no timer for that climb

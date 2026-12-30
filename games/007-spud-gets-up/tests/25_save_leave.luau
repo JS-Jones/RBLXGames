@@ -112,7 +112,41 @@ local function place(H: any, x: number, y: number)
 		Sim.place(s, x, y, 1, 0)
 	end)
 end
-local _ = { Course, Rebirth, kinds, place, feedCake }
+-- a standing spot on a named rest: 2.5 inside its ends, as far from any cake as possible (layout edits can't break it)
+local function spot(H: any, id: string): (number, number, any)
+	local c = H.S.course
+	local r = Course.rest(c, id)
+	assert(r, "no rest " .. id)
+	local lo, hi = r.x0 + 2.5, r.x1 - 2.5
+	if lo > hi then
+		lo, hi = (r.x0 + r.x1) / 2, (r.x0 + r.x1) / 2
+	end
+	local best, bestD = (lo + hi) / 2, -1
+	local x = lo
+	while x <= hi + 1e-9 do
+		local d = math.huge
+		for _, k in c.cakes do
+			if math.abs(k.y - r.y) < 4 then
+				d = math.min(d, math.abs(k.x - x))
+			end
+		end
+		if d > bestD + 1e-9 then
+			best, bestD = x, d
+		end
+		x += 0.5
+	end
+	if bestD == math.huge then
+		best = (lo + hi) / 2
+	end
+	return best, r.y + Tuning.RestHeight, r
+end
+
+local function placeOn(H: any, id: string, lift: number?): (number, number, any)
+	local x, y, r = spot(H, id)
+	place(H, x, y + (lift or 0))
+	return x, y, r
+end
+local _ = { Course, Rebirth, kinds, place, feedCake, placeOn }
 
 local function climbing(): any
 	return host({ free = true, turnSeen = true, turnDone = true, cakesEaten = { 1, 2, 3, 4, 5 } })
@@ -120,17 +154,17 @@ end
 
 test("25 the rest pose: saved by rest id and offset, at most every 5 s", function()
 	local H = climbing()
-	place(H, 45, 6 + Tuning.RestHeight)
+	local x0, _, rc = placeOn(H, "prologue.counter")
 	play(H, 60)
 	local S = H.S
-	expect(S.lastRest.restId == "prologue.counter" and math.abs(S.lastRest.dx - 29) < 0.2, string.format("rest %s dx %.3f at (%.2f, %.2f)", tostring(S.lastRest.restId), S.lastRest.dx, S.run.sim.cx, S.run.sim.cy))
+	expect(S.lastRest.restId == "prologue.counter" and math.abs(S.lastRest.dx - (x0 - rc.x0)) < 0.2, string.format("rest %s dx %.3f at (%.2f, %.2f)", tostring(S.lastRest.restId), S.lastRest.dx, S.run.sim.cx, S.run.sim.cy))
 	play(H, 60 * 6)
 	expect(H.g.pose and H.g.pose.restId == "prologue.counter" and H.g.pose.trusted, "pose not written")
 end)
 
 test("25 leaving mid-fling lands where the chair would; withheld input counts as a fall", function()
 	local H = climbing()
-	place(H, 30, 6 + Tuning.RestHeight)
+	placeOn(H, "prologue.counter")
 	play(H, 60)
 	poke(H, function(s)
 		s.cy += 14
@@ -163,7 +197,7 @@ end)
 
 test("25 rejoin: the same blob builds the same sim, the client restores it bit for bit", function()
 	local H = climbing()
-	place(H, 40, 6 + Tuning.RestHeight)
+	local px, py = placeOn(H, "prologue.counter")
 	play(H, 60)
 	Profile.leave(H.S, H.now)
 	local R = host(H.g)
@@ -171,16 +205,17 @@ test("25 rejoin: the same blob builds the same sim, the client restores it bit f
 	local client = Sim.new(House.course(sync.gen), House.simOpts(sync))
 	Sim.restore(client, sync.cp)
 	expect(Sim.digest(client) == Sim.digest(R.S.run.sim), "the client's sim differs")
-	expect(math.abs(R.S.run.sim.cx - 40) < 0.3 and R.S.run.sim.cy == 6 + Tuning.RestHeight, "not back on the counter")
+	expect(math.abs(R.S.run.sim.cx - px) < 0.3 and R.S.run.sim.cy == py, "not back on the counter")
 	expect(sync.block == R.S.run.block and sync.epoch == 1 and sync.phase == "Climb", "sync shape")
 end)
 
 test("25 a moved or deleted rest: the pose lands on the rest below, never higher", function()
 	local H = climbing()
-	H.g.pose = { restId = "prologue.gone", dx = 3, x = 30, y = 30, c = 1, s = 0, trusted = true, trustY = 6 }
+	local sx, sy = spot(H, "prologue.counter")
+	H.g.pose = { restId = "prologue.gone", dx = 3, x = sx, y = sy + 20, c = 1, s = 0, trusted = true, trustY = 6 }
 	local R = host(H.g)
 	local r = Course.rest(R.S.course, R.S.lastRest.restId)
-	expect(r and r.y + Tuning.RestHeight <= 30 + 0.6 and R.S.run.sim.cy == r.y + Tuning.RestHeight, "not on a rest below")
+	expect(r and r.y + Tuning.RestHeight <= sy + 20 + 0.6 and R.S.run.sim.cy == r.y + Tuning.RestHeight, "not on a rest below")
 end)
 
 test("25 mid-turn rejoin: the turn plays again", function()
@@ -190,23 +225,23 @@ end)
 
 test("25 casual: progress saves untrusted; a later verified session only counts again from where trust ended", function()
 	local H = climbing()
-	place(H, 30, 6 + Tuning.RestHeight)
+	local _, _, counter = placeOn(H, "prologue.counter")
 	play(H, 60)
 	local vb = H.g.verifiedBest
 	Verify.fixture(H.S.run, 1) -- a device that computes differently
-	place(H, 17.5, 266 + Tuning.RestHeight) -- (a casual run's claim, adopted)
+	local _, _, high = placeOn(H, "zone2.Jam3") -- (a casual run's claim, adopted)
 	play(H, 60)
 	expect(H.S.run.casual and not H.S.trusted and H.g.verifiedBest == vb, "casual raised the verified best")
-	expect(H.g.bestHeight >= 266, "casual progress didn't count for the player")
+	expect(H.g.bestHeight >= high.y, "casual progress didn't count for the player")
 	Profile.leave(H.S, H.now)
-	expect(H.g.pose.trusted == false and H.g.pose.trustY == 6, "pose trust not saved")
+	expect(H.g.pose.trusted == false and H.g.pose.trustY == counter.y, "pose trust not saved")
 	local R = host(H.g)
 	expect(not R.S.trusted and R.S.run.verified, "session 2 trust")
 	play(R, 120, function(i)
 		return 3, 1.5 + (i % 2) * 0.1, false
 	end)
 	expect(R.g.verifiedBest == vb, "an untrusted pose raised the verified best")
-	place(R, 30, 6 + Tuning.RestHeight)
+	placeOn(R, "prologue.counter")
 	play(R, 60)
 	expect(R.S.trusted, "back at trustY didn't restore trust")
 end)
