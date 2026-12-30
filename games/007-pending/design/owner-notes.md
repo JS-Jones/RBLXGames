@@ -1,16 +1,15 @@
 # Owner notes on game 007 (binding; they override the general [USER] lessons for this game)
 
 ## Current binding rules (the Producer keeps this block current; agents read only this)
-- SINGLE PLAYER: server size 1. No teams, no PvP. This replaces the earlier multiplayer rule (2026-12-30)
-- Core: too lazy to get out of your chair, you use ONE giant fork to drag a piece of cake to you without dropping it. This replaces the many-tools rule (2026-12-30)
-- Lore is required: short and funny, never walls of text, and it gives the rebirths meaning (2026-12-30)
-- A rebirth feature is required; the studio decides how (2026-12-30)
-- Simpler: a handful of rooms, a few obstacles, the fork as the only tool (upgrades and skins allowed) (2026-12-30)
-- The rolled elements are optional: keep only what fits simply (2026-12-30)
-- NOT a grid or move-count puzzle (2026-12-29)
-- Original only: not the reference game's name, bear, armchair room, art or levels (2026-12-29)
-- Gates A, B and C are active: the owner approves plans (2026-12-29)
-- Plan first: the owner approves the game plan AND the production plan before anything is built. No uploads until then (2026-12-30)
+- ALL gates (A, B, C) are WAIVED: the studio decides everything. Only owner-only blockers go to the owner: the Maturity questionnaire and the go-ahead for Robux products (2026-12-30)
+- First look: a fun, bright, cute cartoony game. Underneath: a deep dark lore, revealed gradually. Roblox-appropriate: unsettling, mysterious, melancholy; no gore, self-harm or graphic content (2026-12-30)
+- Structure: starts as the cosy cake-drag from the chair, then becomes a "Getting Over It"-STYLE climb: still in the chair, hauling yourself up with the giant fork. The change must make sense in the lore (2026-12-30)
+- VERY CHALLENGING: precise physics, real falls, no or only rare checkpoints in the climb. Never cheap or unfair: readable physics, consistent controls, a fair camera (2026-12-30)
+- Rebirth is required and fits the lore. Its perk is cosmetic or minor and never trivialises the climb (2026-12-30)
+- SINGLE PLAYER: server size 1. No teams, no PvP. Global leaderboards: height, rebirths, fastest climb (2026-12-30)
+- ONE giant fork is the only tool; keep the game simple (2026-12-30)
+- The rolled elements are optional (2026-12-30)
+- Original only: nothing from the reference cake game (name, bear, armchair room, art, levels) or from Getting Over It (character, pot, hammer, narration, map) (2026-12-30)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
 
@@ -39,3 +38,8 @@ What it means: drop multiplayer, teams, the tool roster and the noodle bar. One 
 > lets plan out the game and production first
 
 What it means: `design/plan.md` covers the game and the production plan together, and nothing is built before the owner approves both. Paper and simulation work is fine.
+
+### 2026-12-30, full control given, new structure (relayed by the lead)
+> lets do it, you can take control and make all best decisions. I want this to be a fun cartoony game when you first look at it, but have a deep dark lore in it somehow. You can probably start with the cake, but then move into a "getting over it" sorta gamestyle. figure out what works and what makes sense. I want teh game to be very challenging.
+
+What it means: all gates waived. A cute cake game that turns into a punishing fork-climb, with dark lore as the reward for progress. Fork physics is the biggest risk, so it gets built first.

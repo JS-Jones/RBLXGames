@@ -1,47 +1,55 @@
 # Pitch: Lazy Spud: Fork the Cake
 
-**Owner core:** single player. Too lazy to leave the chair, you drag cake to your mouth with ONE giant fork. Lore and rebirth are required.
-**Roll kept:** midnight (a sneaky snack), bubblegum pink (frosting palette), "biggest combo" (Cake Streak). Dropped: everything multiplayer or enemy-based, plus the noodle shop and glider course.
+**Owner core:** single player. Too lazy to leave the chair, you fork cake to your mouth. Lore and rebirth are required. **Roll kept:** midnight, bubblegum pink, combo (the Cake Streak). Everything multiplayer or enemy-based is dropped.
 
 ## Lore and rebirth angles
-1. Heirloom generations: each heir inherits the chair and a longer fork, and portraits fill the wall.
-2. **Couch potato, literally (PICK):** Spud sat so long he *rooted* into his chair. Eating the legendary cake lets him nap, and he re-sprouts as the next potato.
-3. Sitting world record: rebirth is "accidentally" standing up. Nothing visibly changes.
+1. Heirloom generations: heirs inherit the chair, and portraits fill the wall.
+2. **Couch potato, literally (PICK):** Spud has *rooted* into his chair. The legendary cake lets him nap and re-sprout as the next potato.
+3. Sitting world record: rebirth means you "accidentally" stood up. Nothing visibly changes.
 
 ## The pick
-- **Hook:** "You're a potato rooted to your chair. Fork the cake to your mouth. Don't drop it."
-- **Lore (sticky notes and room props):** "GET UP AND GET IT YOURSELF. -Mum". Every midnight Mum hides the cake further away and wheels Spud to a new room. In the attic waits **Great-Grandspud's Midnight Cake**: whoever eats it without standing up may finally nap... and sprout.
-- **Rebirth (Kit Prestige):** eat the Midnight Cake and Spud falls asleep in a windowsill flowerpot. A new sprout takes the chair as the next variety (Russet, Sweet, Purple, Golden, Hash Brown). The pots form the family tree, and you restart at room 1 with base stats. **Perk:** +25% cake per rebirth, plus one fork-head skin.
-- **Ours, not the reference:** a rooted potato, a wheelie chair, Mum's traps across five rooms, and a potato family tree. No bear, no armchair, no living room.
+- **Hook:** "You're a potato rooted to your chair. Mum hides the cake. Fork it to your mouth."
+- **First screen (ours):** Spud close up, roots cracked through the floorboards round his wheelie chair. A note on the giant fork says "GET UP AND GET IT YOURSELF. -Mum". A pink night-light. The potato, the roots, Mum against Spud and the sprouting lead; the chair, fork and cake are the owner's.
+- **Lore and goal in view:** every few cakes Mum wheels Spud, roots and all, to the next room with a new trap. Great-Grandspud's **Midnight Cake** waits in the attic, and its hatch glows pink in every ceiling. A HUD strip shows 5 rooms and the cake. The **flowerpot family tree** sits on the windowsill behind the chair in every room.
 
-**Controls:** aim the fork tip (cursor, touch drag like a trackpad, or the left stick). Hold (mouse button, HOLD thumb button, or RT) presses the tines down to drag, and release lifts. The fork is long and springy: it lags, overshoots and wobbles at full reach. Physics runs on the client; the server checks for plausibility.
+**Controls:** aim the fork tip (cursor, touch trackpad-drag, or left stick). Hold (mouse button, HOLD button, or RT) presses the tines down to drag. The fork is springy and **wobbles at full stretch forever**.
 
-**Rooms, one obstacle each:**
-1. Kitchen: the table edge.
-2. Hallway: a sleeping dog (bump it and it drools, making the cake slippery).
-3. Laundry: a washer that shakes the cake toward the edge.
-4. Patio: a spinning turntable.
-5. Attic: Mum's robot vacuum bumping tables.
+**Rooms:** deliver 15 cakes and Mum wheels you onward (the story is the rule; forward only). Each room's trap steps up every 5 cakes:
+| Room | Trap, steps 1-3 |
+|---|---|
+| Kitchen | Jam spill: one sticky patch, two, then oozing to the edge |
+| Hallway | Sleeping dog: snores, stirs, rolls over (a bump means drool, a slippery cake) |
+| Laundry | Washer: Rinse, Wash, SPIN (shakes the cake edgeward) |
+| Patio | Turntable: slow, fast, reversing |
+| Attic stairs | Robot vacuum: one, faster, two |
 
-**Fun on the 200th cake:**
-1. **Cake types:** Sponge, Jelly (bouncy), Cheesecake (heavy), Tall Tier (tippy, x3), Golden (1 in 20, x10).
-2. **Crumbs:** bumps knock off visible crumbs, and a clean plate pays up to x2.
-3. **Teeter Save:** rescue a cake that's more than half over an edge for slow motion, a "PHEW" and a bonus. Clean deliveries add to the Cake Streak.
+**Midnight Cake finale:** "FINE. It's in the attic." A tall, tippy cake sits at full reach with all 5 traps at step 1, and everyone uses the standard fork. It has 3 candles, and each drop blows one out (restart in 3 s). Lose all 3 and you must deliver 5 more stairs cakes to retry. Success plays the nap-and-sprout moment (5 s, skippable).
 
-**Drop:** SPLAT, and Mum's note says "I SAW THAT." You lose the cake and the streak, and the next cake appears in 2 s.
+**Rebirth (Kit Prestige):** Spud naps in a new windowsill pot, and a sprout of the next variety takes the chair (Russet, Sweet, Purple, Golden, Hash Brown, then gold-rimmed repeats). Cake and upgrades reset. **Perk:** +25% cake per rebirth, plus a fork-head skin. **Remix:** Mum moves every trap one room along ("Moved the dog. -Mum"), and the finale gains +1 trap step (up to 3).
 
-**First 60 s:** card: "Must... have... cake." A ghost hand shows "hold and drag", and you CHOMP the first sponge. The second cake sits at an edge and teaches the Teeter Save. At 0:50 you can afford Fork Length +1.
+**Upgrades (add reach and options, never safety):**
+1. **Long Fork:** reaches Far Shelf cakes (x2, next to the trap).
+2. **Flick:** release while moving to hop a cake over a trap (risky).
+3. **Sweet Tooth:** +1 base value per level.
 
-**Kit:** cake is the currency. It buys 4 fork upgrades: Length (unlocks rooms), Grip, Steady and Appetite. Kit Shop has cake and fork skins. Kit Milestones is the goals board. Global boards: Rebirths and Fastest Cake. Server size 1.
+**The 200th cake:** cake types (Sponge, bouncy Jelly, heavy Cheesecake, tippy Tall Tier x3, Golden x10 at 1 in 20), visible crumbs, and the slow-motion **Teeter Save** when you rescue a cake that's more than half over an edge.
+
+**Score:** cake = type value (+Sweet Tooth) × Far Shelf (x1 or x2) × clean plate (x1 to x1.5) × streak (x1 + 0.1 per clean cake in a row, cap x2) × rebirth (x1 + 0.25 per rebirth).
+
+**Drop:** slow-motion SPLAT, Spud's horrified face, "I SAW THAT. -Mum". The cake is lost (it doesn't count toward the room), the streak resets, and the next cake comes in 2 s.
+
+**Trust:** fork physics runs on the device. The server hands out each cake, times it, checks that the delivery is plausible (minimum time, distance, reach) and awards the cake. That limits cheating but doesn't fully prevent it.
+
+**Kit:** boards for Rebirths and the **Fastest Midnight Cake** (standard fork, server-timed). Shop: cake and fork skins. Milestones: goals. Server size 1.
 
 | Pacing | Target |
 |---|---|
-| First cake / first upgrade | 20 s / 1 min |
-| Room 2 / room 5 | 5 min / 35 min |
-| First rebirth | 45 min |
-| Rebirths 2-5 | About 30 min each: a new variety and pot, a fork skin, +25%; Mum's notes get more desperate |
+| First cake / upgrade | 15 s / 40 s |
+| Room 2 / room 5 | 3 / 13 min |
+| Finale / first rebirth | 17 / 20-25 min |
+| Rebirths 2-5 | 15-20 min each: remixed traps, a harder finale, a new variety, pot and skin |
 
-**Roblox description:** Spud sat in his chair so long he grew roots. Mum hides the cake further away every midnight, but Spud has a GIANT FORK. Don't drop it, eat the legendary Midnight Cake, and sprout the next generation of the laziest family ever.
+**Roblox description:** Spud sat so long he grew roots. Mum hides the cake in a new room every midnight, but Spud has a GIANT FORK. Get past jam, a sleepy dog and the robot vacuum, eat the legendary Midnight Cake, and sprout the next generation of the laziest family ever.
 
 ## Producer review
 (Written by the Producer.)

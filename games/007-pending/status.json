@@ -2,10 +2,14 @@
   "phase": "concept",
   "round": 0,
   "conceptTries": 1,
-  "updated": "2026-12-30T03:53Z",
+  "updated": "2026-12-30T03:56Z",
   "slot": 3,
   "lastGoodVersion": 0,
-  "waivers": [],
-  "now": "Lazy Spud try 1 rated 6/10. Try 2 in progress (escalating rooms, 20-25 min first rebirth, finale, fair boards).",
-  "next": "Re-rate, two-page plan.md (game + production), Gate A."
+  "waivers": [
+    "A",
+    "B",
+    "C"
+  ],
+  "now": "Owner approved the direction and waived all gates: cute cake-drag, then a very hard fork-climb, dark lore, rebirth. New pitch and the fork physics plan in progress.",
+  "next": "Lock pitch and plan.md, rename the folder, build M0 (fork feel test), Saved upload to slot 3, update the lead."
 }
