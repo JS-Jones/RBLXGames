@@ -27,7 +27,7 @@ local function has(evs: { any }, kind: string): boolean
 	return false
 end
 
-test("pinned chair: press on the cake and drag it to Spud's mouth; the chair never moves", function()
+test("pinned chair: press on the cake and drag it to Spud's mouth; the chair never moves until it is eaten (roots out)", function()
 	local c = Course.get("test")
 	local s = Sim.new(c, { mode = "pinned" })
 	local evs = {}
@@ -36,12 +36,13 @@ test("pinned chair: press on the cake and drag it to Spud's mouth; the chair nev
 	run(s, 6.2, 0.3, false, 30, evs) -- press down on top of the cake (frosting grip)
 	for i = 1, 40 do
 		run(s, 6.2 - i * 0.12, 0.3, false, 1, evs)
-		expect(s.cx == x0 and s.cy == y0, "the pinned chair moved")
+		expect(s.pinned == 0 or (s.cx == x0 and s.cy == y0), "the pinned chair moved")
 	end
 	run(s, 1.5, 0.3, false, 30, evs)
 	print(string.format("[cake] cake state %d at (%.2f, %.2f)", s.cakes[5], s.cakes[1], s.cakes[2]))
 	expect(has(evs, "CakeEaten"), "the cake wasn't eaten")
 	expect(s.cakes[5] == 1, "cake state not eaten")
+	expect(s.pinned == 0 and has(evs, "RootsOut"), "eating the first cake didn't free the chair")
 end)
 
 test("a cake knocked off the table is dropped and respawns on its table", function()

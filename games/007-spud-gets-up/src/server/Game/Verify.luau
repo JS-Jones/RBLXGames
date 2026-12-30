@@ -172,7 +172,7 @@ function Verify.submit(run: Run, startBlock: any, xs: any, ys: any, hs: any, end
 	run.verified = false
 	run.mismatches += 1
 	local stepN = endCp[5] -- after the 4 header fields: stepN, pinned, cx, cy (Sim.checkpoint)
-	local claimY = endCp[8]
+	local claimY = endCp[Sim.index.cy]
 	local dt = n * Tuning.InputEvery * Tuning.Step
 	local maxGain = Tuning.ChairSpeedCap * dt + 1
 	local plausible = stepN == mine[5] and claimY - y0 <= maxGain

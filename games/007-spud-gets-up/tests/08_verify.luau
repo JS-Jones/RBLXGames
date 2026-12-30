@@ -40,11 +40,11 @@ test("a small false claim is adopted but the run loses verification; an impossib
 	local run = Verify.new("test")
 	local client = Sim.new(Course.get("test"))
 	local log, cp = clientSegment(client, 60, wiggle)
-	cp[8] += 0.5 -- claim half a stud more height
+	cp[Sim.index.cy] += 0.5 -- claim half a stud more height
 	local v = Verify.submit(run, log.start, log.x, log.y, log.h, cp)
 	expect(v.ok and not v.verified, "small mismatch should be adopted, unverified: " .. v.reason)
 	local log2, cp2 = clientSegment(client, 60, wiggle)
-	cp2[8] += 500 -- teleport up
+	cp2[Sim.index.cy] += 500 -- teleport up
 	local v2 = Verify.submit(run, log2.start, log2.x, log2.y, log2.h, cp2)
 	print("[verify] " .. v.reason .. " / " .. v2.reason)
 	expect(not v2.ok and v2.correction ~= nil, "a 500-stud jump was not refused")

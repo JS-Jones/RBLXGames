@@ -22,12 +22,25 @@
 	  (RotGrip s). While dug, the drive itself never loads the dig past DigDriveCap of its limit (your own pull never
 	  rips it). After a rip, HOLD must be pressed again. Slip materials never dig. Not holding = plain friction.
 	- Cakes: flat pills (two circles), mass 0.25, no rotation; pushed, dragged or hooked, never speared.
-	- Hooks for M1 (no behaviour yet): Sim.surfaceVelocity (moving anchors), sim.windX/windY (wind on the chair only),
-	  material.restitution (spring patches). Every piece of state lives in the checkpoint.
+	- Rules inside the sim (decision 9): `pinned` clears on the step the first cake is eaten (RootsOut). rules bit 1
+	  (the prologue): the step that eats the last live cake freezes the sim (frozen 1, the turn); it thaws on a HOLD
+	  press after TurnMinFirst (TurnMinSeen once turnSeen) or by itself at TurnLength, then turnSeen = 1. rules bit 2:
+	  a touching chair whose centre enters the summit box freezes it (frozen 2); a HOLD press after SummitMin thaws it
+	  and clears bit 2 (STAY A WHILE). Frozen: nothing moves; only stepN and the input latch run. After a thaw HOLD
+	  must be pressed again before a dig.
+	- Moving surfaces and wind are pure functions of worldN (steps simulated while not frozen) and the course:
+	  Sim.polyFrame, Sim.surfaceVelocity, Sim.wind. M1: rest frames, no wind (M2 adds behaviour, not state).
+	  Digs are stored in the polygon's own frame. Dynamic polygons (kind rot, spring, root) carry a fixed record
+	  { rotT, rotOff, sag, sagV } in the checkpoint; static ones carry nothing.
 
 	API
-	Sim.new(course: Course.Data, opts: { mode: ("free" | "pinned")?, tuning: {[string]: any}? }?): Sim
-	    -- course = Course.load(json) (Fork/Course); the chair starts at course.chair, the fork head at course.aim
+	Sim.new(course: Course.Data, opts: { mode: ("free" | "pinned")?, tuning: {[string]: any}?, eaten: {number}?,
+	        turnSeen: boolean?, rules: number?, summit: { x0, x1, y }? }?): Sim
+	    -- course = Course.load(json) (Fork/Course); the chair starts at course.chair, the fork head at course.aim.
+	       eaten = cake indices already eaten; rules = 1 (turn) + 2 (summit, needs summit)
+	Sim.place(sim, x, y, c, s)            -- chair at (x, y) at rest, upright (c, s), the fork at its rest offset; every
+	                                         velocity, the dig, the input and the dynamic records zero. Keeps stepN,
+	                                         worldN, cakes and the rule flags (rejoin, reset, WIGGLE)
 	Sim.setInput(sim, aimX: number, aimY: number, hold: boolean)
 	    -- the aim is a WORLD-frame offset (studs) of the fork head from the pivot (the chair's centre). Quantised to
 	       1/AimQuant stud and latched at the next block boundary (every InputEvery steps); the drive clamps its length
@@ -45,22 +58,30 @@
 	      "Crumble" { x, y }                       -- a rot dig is about to let go
 	      "Land"    { speed, x, y }                -- the chair touched down after flying
 	      "CakeEaten" { cake }, "CakeDropped" { cake }, "CakeRespawn" { cake }
+	      "RootsOut" {}, "Freeze" { why = "turn" | "summit" }, "Thaw" { why }
 	Sim.setMode(sim, "free" | "pinned")
 	Sim.setTuning(sim, patch)             -- live tuning (the TunePanel); marks the sim tuned (never verified)
 	Sim.checkpoint(sim): { number }       -- every piece of hidden state, as a flat array
-	                                         [1] Tuning.Id, [2] tuned (0/1), [3] cakes, [4] polys, then FIELDS (stepN at [5])
+	                                         [1] Tuning.Id, [2] tuned (0/1), [3] cakes, [4] dynamic polys, then FIELDS
+	                                         (stepN at [5]; Sim.index[name] = position), 8 per cake, 4 per dynamic poly
 	Sim.checkpointSize(sim): number       -- its length for this course
 	Sim.restore(sim, cp)                  -- exact; also resets the accumulator, the events and the input log
 	Sim.takeInputLog(sim): InputLog       -- { start = first block index, x = {int}, y = {int}, h = {0|1} }; clears it
 	Sim.replay(sim, log, blocks)          -- steps blocks*InputEvery steps feeding the logged inputs (Verify, tests)
-	Sim.hash(sim): number                 -- a digest of the checkpoint (tests)
+	Sim.hash(sim): number                 -- a quick digest of the checkpoint (tests)
+	Sim.digest(sim): number               -- exact: 32-bit FNV-1a over the checkpoint's bytes (string.pack "<d")
+	Sim.fixtureDigest(course, blocks): number -- the loading fixture: scripted integer-LCG input from the course start
+	                                         (pinned, rules 0), then Sim.digest. The same on every device that computes alike
+	Sim.polyFrame(sim, poly): (ox, oy, c, s) -- the polygon's frame now (M1: the rest frame 0, 0, 1, 0)
+	Sim.wind(sim): (number, number)       -- the wind acceleration on the chair now (M1: 0, 0)
 	Sim.energy(sim): number               -- kinetic + gravity + the righting and drive springs (tests)
 	Sim.surfaceVelocity(sim, poly): (number, number)  -- hook: (0, 0) for static terrain
 
 	RenderState = { chairX, chairY, chairCos, chairSin, tipX, tipY, neckX, neckY, aimX, aimY (drive target, world),
 	                dug: boolean, load: number (0..1, >= 0.7 creaks), rot: number (0..1 of the current rot dig),
 	                mode: "free" | "pinned", cakes = { { x, y, state } } }   cake state: 0 live, 1 eaten, 2 dropped
-	Fields a client may read directly: sim.stepN, sim.dug, sim.cvx, sim.cvy, sim.chairTouch.
+	Fields a client may read directly: sim.stepN, sim.worldN, sim.dug, sim.digPoly, sim.cvx, sim.cvy, sim.chairTouch,
+sim.pinned, sim.frozen, sim.turnSeen.
 ]]
 
 local Tuning = require(script.Parent.Tuning)
@@ -74,18 +95,26 @@ export type RenderState = { [string]: any }
 export type Sim = { [string]: any }
 
 -- Scalar state, in checkpoint order. Everything else is a per-cake / per-poly array, or derived inside a step.
+-- Tuning.Id 3: this layout is final (decision 14). Add fields only with a new Id.
 local FIELDS = {
-	"stepN", "pinned",
+	"stepN", "worldN", "pinned", "frozen", "frozenAt", "turnSeen", "rules", "sumX0", "sumX1", "sumY",
 	"cx", "cy", "cvx", "cvy", "cc", "cs", "cw",
 	"tx", "ty", "tvx", "tvy",
 	"dx", "dy",
 	"aimX", "aimY", "hold", "pAimX", "pAimY", "pHold",
-	"dug", "digPoly", "digX", "digY", "digNx", "digNy", "digStep", "needPress", "creak", "crumble",
+	"dug", "digPoly", "digLx", "digLy", "digNx", "digNy", "digStep", "needPress", "creak", "crumble",
 	"l1x", "l1y", "l2x", "l2y", "l3x", "l3y", "l4x", "l4y", "loadI", "loadFrac",
 	"slipTouch", "chairTouch", "airSteps",
-	"windX", "windY",
 }
 local CAKE_FIELDS = 8 -- x, y, vx, vy, state, timer, spawnX, spawnY
+local DYN_FIELDS = 4 -- rotT, rotOff, sag, sagV (per dynamic polygon, in course order)
+local DYNAMIC = { rot = true, spring = true, root = true }
+local HEADER = 4
+
+Sim.index = {} :: { [string]: number }
+for i, f in FIELDS do
+	Sim.index[f] = HEADER + i
+end
 
 local function copyTuning(patch: { [string]: any }?): { [string]: any }
 	local t: { [string]: any } = table.clone(Tuning :: any)
@@ -134,6 +163,10 @@ local function derive(sim: Sim)
 	sim.rotCrumbleSteps = math.floor(t.RotCrumble / h + 0.5)
 	sim.rotResetSteps = math.floor(t.RotReset / h + 0.5)
 	sim.graceSteps = math.floor(t.CatchGrace / h + 0.5)
+	sim.turnFirstSteps = math.floor(t.TurnMinFirst / h + 0.5)
+	sim.turnSeenSteps = math.floor(t.TurnMinSeen / h + 0.5)
+	sim.turnLenSteps = math.floor(t.TurnLength / h + 0.5)
+	sim.summitSteps = math.floor(t.SummitMin / h + 0.5)
 end
 
 function Sim.snapshotPrev(sim: Sim)
@@ -146,7 +179,7 @@ function Sim.snapshotPrev(sim: Sim)
 	end
 end
 
-function Sim.new(course: any, opts: { mode: string?, tuning: { [string]: any }? }?): Sim
+function Sim.new(course: any, opts: { mode: string?, tuning: { [string]: any }?, eaten: { number }?, turnSeen: boolean?, rules: number?, summit: any? }?): Sim
 	local o = opts or {}
 	local t = copyTuning(o.tuning)
 	local world = course.world
@@ -162,8 +195,9 @@ function Sim.new(course: any, opts: { mode: string?, tuning: { [string]: any }? 
 		events = {},
 		acc = 0,
 		cakes = {},
-		rotT = table.create(world.n, 0),
-		rotOff = table.create(world.n, 0),
+		dyn = {},
+		dynIx = {},
+		dynS = {},
 		ddvx = 0,
 		ddvy = 0,
 		fRadial = 0,
@@ -186,7 +220,22 @@ function Sim.new(course: any, opts: { mode: string?, tuning: { [string]: any }? 
 	sim.aimX, sim.aimY = math.floor(ax * q + 0.5), math.floor(ay * q + 0.5)
 	sim.pAimX, sim.pAimY = sim.aimX, sim.aimY
 	sim.pinned = if o.mode == "pinned" then 1 else 0
+	sim.turnSeen = if o.turnSeen then 1 else 0
+	local rules = o.rules or 0
+	if o.summit then
+		sim.sumX0, sim.sumX1, sim.sumY = o.summit.x0, o.summit.x1, o.summit.y
+	elseif (rules // 2) % 2 == 1 then
+		rules -= 2 -- no box, no summit rule
+	end
+	sim.rules = rules
 	sim.loadI = 1
+	for i = 1, world.n do
+		if DYNAMIC[world.kind[i]] then
+			table.insert(sim.dyn, i)
+			sim.dynIx[i] = #sim.dyn
+		end
+	end
+	sim.dynS = table.create(#sim.dyn * DYN_FIELDS, 0)
 	local cakes = sim.cakes
 	for i, c in course.cakes or {} do
 		local b = (i - 1) * CAKE_FIELDS
@@ -194,6 +243,11 @@ function Sim.new(course: any, opts: { mode: string?, tuning: { [string]: any }? 
 		cakes[b + 5], cakes[b + 6], cakes[b + 7], cakes[b + 8] = 0, 0, c.x, c.y
 	end
 	sim.nCakes = #(course.cakes or {})
+	for _, i in o.eaten or {} do
+		if i >= 1 and i <= sim.nCakes then
+			cakes[(i - 1) * CAKE_FIELDS + 5] = 1
+		end
+	end
 	sim.log = { start = 0, x = {}, y = {}, h = {} }
 	Sim.snapshotPrev(sim)
 	return sim
@@ -223,8 +277,28 @@ function Sim.setInput(sim: Sim, aimX: number, aimY: number, hold: boolean)
 	sim.pHold = if hold then 1 else 0
 end
 
+-- Moving surfaces: pure functions of sim.worldN and the course (never the clock). M1: every polygon rests.
+function Sim.polyFrame(_sim: Sim, _poly: number): (number, number, number, number)
+	return 0, 0, 1, 0
+end
+
 function Sim.surfaceVelocity(_sim: Sim, _poly: number): (number, number)
 	return 0, 0
+end
+
+-- Wind on the chair only (gdd F8): a pure function of sim.worldN, the chair's height and the course. M1: none.
+function Sim.wind(_sim: Sim): (number, number)
+	return 0, 0
+end
+
+-- the dig anchor and its normal in world space (stored in the polygon's frame)
+local function anchor(sim: Sim): (number, number, number, number)
+	if sim.dynIx[sim.digPoly] == nil then
+		return sim.digLx, sim.digLy, sim.digNx, sim.digNy
+	end
+	local ox, oy, c, s = Sim.polyFrame(sim, sim.digPoly)
+	local lx, ly, nx, ny = sim.digLx, sim.digLy, sim.digNx, sim.digNy
+	return ox + c * lx - s * ly, oy + s * lx + c * ly, c * nx - s * ny, s * nx + c * ny
 end
 
 local function emit(sim: Sim, ev: Event)
@@ -400,7 +474,8 @@ local function tryDig(sim: Sim, poly: number, dist: number, nx: number, ny: numb
 	if dist - t.TipRadius > t.DigRange then
 		return
 	end
-	if kind == "rot" and sim.rotT[poly] >= sim.rotGripSteps then
+	local k = sim.dynIx[poly]
+	if kind == "rot" and k and sim.dynS[(k - 1) * DYN_FIELDS + 1] >= sim.rotGripSteps then
 		return
 	end
 	local svx, svy = Sim.surfaceVelocity(sim, poly)
@@ -411,8 +486,14 @@ local function tryDig(sim: Sim, poly: number, dist: number, nx: number, ny: numb
 	end
 	sim.dug = 1
 	sim.digPoly = poly
-	sim.digX, sim.digY = sim.tx, sim.ty
-	sim.digNx, sim.digNy = nx, ny
+	if k == nil then
+		sim.digLx, sim.digLy, sim.digNx, sim.digNy = sim.tx, sim.ty, nx, ny
+	else
+		local ox, oy, c, s = Sim.polyFrame(sim, poly)
+		local rx, ry = sim.tx - ox, sim.ty - oy
+		sim.digLx, sim.digLy = c * rx + s * ry, -s * rx + c * ry
+		sim.digNx, sim.digNy = c * nx + s * ny, -s * nx + c * ny
+	end
 	sim.digStep = sim.stepN
 	sim.tvx, sim.tvy = svx, svy
 	sim.loadI = 1
@@ -458,7 +539,8 @@ local function spawnClear(sim: Sim, x: number, y: number): boolean
 	return true
 end
 
-local function stepCakes(sim: Sim, wc: number, wt: number)
+local function stepCakes(sim: Sim, wc: number, wt: number): boolean
+	local ate = false
 	local t = sim.t
 	local h = sim.h
 	local cakes = sim.cakes
@@ -574,6 +656,7 @@ local function stepCakes(sim: Sim, wc: number, wt: number)
 				cakes[b + 5] = 1
 				cakes[b + 3], cakes[b + 4] = 0, 0
 				emit(sim, { kind = "CakeEaten", cake = i })
+				ate = true
 			elseif cakes[b + 2] < cakes[b + 8] - t.CakeDropBelow then
 				cakes[b + 5] = 2
 				cakes[b + 6] = t.CakeRespawnSteps
@@ -588,6 +671,7 @@ local function stepCakes(sim: Sim, wc: number, wt: number)
 			end
 		end
 	end
+	return ate
 end
 
 function Sim.step(sim: Sim)
@@ -599,12 +683,36 @@ function Sim.step(sim: Sim)
 	local pinned = sim.pinned == 1
 
 	-- 0. input (sampled every InputEvery steps, indexed by step)
+	local press = false
 	if sim.stepN % t.InputEvery == 0 then
+		press = sim.pHold == 1 and sim.hold == 0
 		sim.aimX, sim.aimY, sim.hold = sim.pAimX, sim.pAimY, sim.pHold
 		local log = sim.log
 		table.insert(log.x, sim.aimX)
 		table.insert(log.y, sim.aimY)
 		table.insert(log.h, sim.hold)
+	end
+	if sim.frozen ~= 0 then
+		-- the turn or the summit: nothing moves; a HOLD press (or the turn's own end) thaws it
+		local el = sim.stepN - sim.frozenAt
+		if sim.frozen == 1 then
+			local min = if sim.turnSeen == 1 then sim.turnSeenSteps else sim.turnFirstSteps
+			if (press and el >= min) or el >= sim.turnLenSteps then
+				sim.frozen = 0
+				sim.turnSeen = 1
+				sim.needPress = 1
+				emit(sim, { kind = "Thaw", why = "turn" })
+			end
+		elseif press and el >= sim.summitSteps then
+			sim.frozen = 0
+			sim.needPress = 1
+			if (sim.rules // 2) % 2 == 1 then
+				sim.rules -= 2
+			end
+			emit(sim, { kind = "Thaw", why = "summit" })
+		end
+		sim.stepN += 1
+		return
 	end
 	if sim.hold == 0 then
 		sim.needPress = 0
@@ -651,7 +759,7 @@ function Sim.step(sim: Sim)
 		if dug and t.DigDriveCap > 0 then
 			-- the optional cap: the arm can't pull harder than the tines hold
 			-- the load includes the tip's own weight, as in the break test below
-			local nx, ny = sim.digNx, sim.digNy
+			local _, _, nx, ny = anchor(sim)
 			local lx, ly = fx, fy - mt * g
 			local pull = math.max(0, lx * nx + ly * ny)
 			local shear = math.abs(-lx * ny + ly * nx)
@@ -672,8 +780,9 @@ function Sim.step(sim: Sim)
 	local ptx, pty = sim.tx, sim.ty
 	sim.prevTx, sim.prevTy = ptx, pty
 	if not pinned then
-		local cvx = sim.cvx + (-fx / mc + sim.windX) * h
-		local cvy = sim.cvy + (-fy / mc - g + sim.windY) * h
+		local wx, wy = Sim.wind(sim)
+		local cvx = sim.cvx + (-fx / mc + wx) * h
+		local cvy = sim.cvy + (-fy / mc - g + wy) * h
 		local sp = math.sqrt(cvx * cvx + cvy * cvy)
 		if sp > t.ChairSpeedCap then
 			cvx, cvy = cvx * t.ChairSpeedCap / sp, cvy * t.ChairSpeedCap / sp
@@ -700,7 +809,7 @@ function Sim.step(sim: Sim)
 	end
 	local preCvx, preCvy = sim.cvx, sim.cvy
 	if dug then
-		sim.tx, sim.ty = sim.digX, sim.digY
+		sim.tx, sim.ty = anchor(sim)
 		sim.tvx, sim.tvy = Sim.surfaceVelocity(sim, sim.digPoly)
 	else
 		local tvx = sim.tvx + fx / mt * h
@@ -843,12 +952,10 @@ function Sim.step(sim: Sim)
 		end
 	end
 
-	-- cakes
-	if sim.nCakes > 0 then
-		stepCakes(sim, wc, wt)
-	end
+	-- cakes (the first one eaten frees the chair; the last one starts the turn: rules, not messages)
+	local ate = sim.nCakes > 0 and stepCakes(sim, wc, wt)
 	if dug then
-		sim.tx, sim.ty = sim.digX, sim.digY
+		sim.tx, sim.ty = anchor(sim)
 	end
 
 	-- 6. velocities from positions
@@ -897,7 +1004,7 @@ function Sim.step(sim: Sim)
 		sim.loadI = li % 4 + 1
 		local ax = (sim.l1x + sim.l2x + sim.l3x + sim.l4x) / 4
 		local ay = (sim.l1y + sim.l2y + sim.l3y + sim.l4y) / 4
-		local nx, ny = sim.digNx, sim.digNy
+		local wax, way, nx, ny = anchor(sim)
 		local pull = math.max(0, ax * nx + ay * ny)
 		local shear = math.abs(-ax * ny + ay * nx)
 		local a = pull / (t.DigNormalLimit * sim.mg)
@@ -924,27 +1031,31 @@ function Sim.step(sim: Sim)
 			elseif frac < t.DigCreakAt * 0.85 then
 				sim.creak = 0
 			end
-			if w.kind[poly] == "rot" then
-				sim.rotT[poly] += 1
-				sim.rotOff[poly] = 0
-				if sim.rotT[poly] >= sim.rotCrumbleSteps and sim.crumble == 0 then
+			local k = sim.dynIx[poly]
+			if w.kind[poly] == "rot" and k then
+				local rb = (k - 1) * DYN_FIELDS
+				local ds = sim.dynS
+				ds[rb + 1] += 1
+				ds[rb + 2] = 0
+				if ds[rb + 1] >= sim.rotCrumbleSteps and sim.crumble == 0 then
 					sim.crumble = 1
-					emit(sim, { kind = "Crumble", x = sim.digX, y = sim.digY })
+					emit(sim, { kind = "Crumble", x = wax, y = way })
 				end
-				if sim.rotT[poly] >= sim.rotGripSteps then
+				if ds[rb + 1] >= sim.rotGripSteps then
 					unplant(sim, "rot")
 				end
 			end
 		end
 	end
 	-- rot patches recover after RotReset off
-	local rotT, rotOff = sim.rotT, sim.rotOff
-	for i = 1, w.n do
-		if rotT[i] > 0 and not (sim.dug == 1 and sim.digPoly == i) then
-			rotOff[i] += 1
-			if rotOff[i] >= sim.rotResetSteps then
-				rotT[i] = 0
-				rotOff[i] = 0
+	local ds = sim.dynS
+	for k, i in sim.dyn do
+		local b = (k - 1) * DYN_FIELDS
+		if ds[b + 1] > 0 and not (sim.dug == 1 and sim.digPoly == i) then
+			ds[b + 2] += 1
+			if ds[b + 2] >= sim.rotResetSteps then
+				ds[b + 1] = 0
+				ds[b + 2] = 0
 			end
 		end
 	end
@@ -960,6 +1071,31 @@ function Sim.step(sim: Sim)
 		sim.airSteps += 1
 		sim.chairTouch = 0
 	end
+
+	-- 9. the rules
+	if ate then
+		if sim.pinned == 1 then
+			sim.pinned = 0
+			emit(sim, { kind = "RootsOut" })
+		end
+		if sim.rules % 2 == 1 then
+			local left = false
+			for i = 1, sim.nCakes do
+				if sim.cakes[(i - 1) * CAKE_FIELDS + 5] ~= 1 then
+					left = true
+				end
+			end
+			if not left then
+				sim.frozen, sim.frozenAt = 1, sim.stepN + 1
+				emit(sim, { kind = "Freeze", why = "turn" })
+			end
+		end
+	end
+	if sim.frozen == 0 and (sim.rules // 2) % 2 == 1 and touched and sim.cx >= sim.sumX0 and sim.cx <= sim.sumX1 and sim.cy >= sim.sumY and sim.cy <= sim.sumY + t.SummitBoxHeight then
+		sim.frozen, sim.frozenAt = 2, sim.stepN + 1
+		emit(sim, { kind = "Freeze", why = "summit" })
+	end
+	sim.worldN += 1
 	sim.stepN += 1
 end
 
@@ -1004,7 +1140,8 @@ function Sim.render(sim: Sim): RenderState
 	o.aimY = o.chairY + p.dy + (sim.dy - p.dy) * a
 	o.dug = sim.dug == 1
 	o.load = sim.loadFrac
-	o.rot = if sim.dug == 1 and sim.world.kind[sim.digPoly] == "rot" then sim.rotT[sim.digPoly] / sim.rotGripSteps else 0
+	local dk = if sim.dug == 1 then sim.dynIx[sim.digPoly] else nil
+	o.rot = if dk and sim.world.kind[sim.digPoly] == "rot" then sim.dynS[(dk - 1) * DYN_FIELDS + 1] / sim.rotGripSteps else 0
 	o.mode = if sim.pinned == 1 then "pinned" else "free"
 	local cakes = o.cakes
 	local pc = p.cakes
@@ -1023,28 +1160,28 @@ function Sim.render(sim: Sim): RenderState
 end
 
 function Sim.checkpoint(sim: Sim): { number }
-	local cp = { sim.t.Id, sim.tuned, sim.nCakes, sim.world.n }
+	local cp = { sim.t.Id, sim.tuned, sim.nCakes, #sim.dyn }
 	for _, f in FIELDS do
 		table.insert(cp, sim[f])
 	end
 	for i = 1, sim.nCakes * CAKE_FIELDS do
 		table.insert(cp, sim.cakes[i])
 	end
-	for i = 1, sim.world.n do
-		table.insert(cp, sim.rotT[i])
-		table.insert(cp, sim.rotOff[i])
+	for i = 1, #sim.dyn * DYN_FIELDS do
+		table.insert(cp, sim.dynS[i])
 	end
 	return cp
 end
 
 function Sim.checkpointSize(sim: Sim): number
-	return 4 + #FIELDS + sim.nCakes * CAKE_FIELDS + 2 * sim.world.n
+	return HEADER + #FIELDS + sim.nCakes * CAKE_FIELDS + #sim.dyn * DYN_FIELDS
 end
 
 function Sim.restore(sim: Sim, cp: { number })
-	assert(cp[3] == sim.nCakes and cp[4] == sim.world.n, "checkpoint is for another course")
+	assert(cp[1] == sim.t.Id, "checkpoint is from another Tuning.Id")
+	assert(cp[3] == sim.nCakes and cp[4] == #sim.dyn, "checkpoint is for another course")
 	sim.tuned = math.max(sim.tuned, cp[2])
-	local k = 4
+	local k = HEADER
 	for _, f in FIELDS do
 		k += 1
 		sim[f] = cp[k]
@@ -1053,10 +1190,9 @@ function Sim.restore(sim: Sim, cp: { number })
 		k += 1
 		sim.cakes[i] = cp[k]
 	end
-	for i = 1, sim.world.n do
-		sim.rotT[i] = cp[k + 1]
-		sim.rotOff[i] = cp[k + 2]
-		k += 2
+	for i = 1, #sim.dyn * DYN_FIELDS do
+		k += 1
+		sim.dynS[i] = cp[k]
 	end
 	sim.acc = 0
 	sim.events = {}
@@ -1085,6 +1221,72 @@ function Sim.hash(sim: Sim): number
 		hsh = (hsh * 31 + v * 1000003 * (i % 7 + 1)) % 1e12
 	end
 	return hsh
+end
+
+function Sim.place(sim: Sim, x: number, y: number, c: number, s: number)
+	local t = sim.t
+	sim.cx, sim.cy, sim.cc, sim.cs = x, y, c, s
+	sim.cvx, sim.cvy, sim.cw = 0, 0, 0
+	sim.dx, sim.dy = t.RestAimX, t.RestAimY
+	sim.tx, sim.ty = x + t.RestAimX, y + t.RestAimY
+	sim.tvx, sim.tvy = 0, 0
+	local q = t.AimQuant
+	sim.aimX, sim.aimY = math.floor(t.RestAimX * q + 0.5), math.floor(t.RestAimY * q + 0.5)
+	sim.pAimX, sim.pAimY = sim.aimX, sim.aimY
+	sim.hold, sim.pHold = 0, 0
+	sim.dug, sim.digPoly, sim.digLx, sim.digLy, sim.digNx, sim.digNy, sim.digStep = 0, 0, 0, 0, 0, 0, 0
+	sim.needPress, sim.creak, sim.crumble = 0, 0, 0
+	sim.l1x, sim.l1y, sim.l2x, sim.l2y, sim.l3x, sim.l3y, sim.l4x, sim.l4y = 0, 0, 0, 0, 0, 0, 0, 0
+	sim.loadI, sim.loadFrac = 1, 0
+	sim.slipTouch, sim.chairTouch, sim.airSteps = 0, 0, 0
+	for i = 1, #sim.dynS do
+		sim.dynS[i] = 0
+	end
+	sim.ddvx, sim.ddvy, sim.fRadial = 0, 0, 0
+	sim.prevTx, sim.prevTy = sim.tx, sim.ty
+	sim.acc = 0
+	sim.events = {}
+	Sim.snapshotPrev(sim)
+end
+
+-- 32-bit FNV-1a over the exact bytes of the checkpoint. h * 16777619 = (h << 24) + h * 403, both exact in doubles.
+function Sim.digest(sim: Sim): number
+	local h = 2166136261
+	for _, v in Sim.checkpoint(sim) do
+		local bytes = string.pack("<d", v)
+		for i = 1, 8 do
+			h = bit32.bxor(h, string.byte(bytes, i))
+			h = (bit32.lshift(h, 24) + h * 403) % 4294967296
+		end
+	end
+	return h
+end
+
+-- The loading fixture (advice 9): blocks of scripted input from the course start, every number an integer until the
+-- sim quantises it. Pinned, so the first cake eaten frees the chair inside the fixture.
+function Sim.fixtureDigest(course: any, blocks: number): number
+	local sim = Sim.new(course, { mode = "pinned" })
+	local q = sim.t.AimQuant
+	local lim = math.floor(sim.t.ReachMax * q)
+	local seed = 12345
+	local function rnd(n: number): number
+		seed = (seed * 48271) % 2147483647
+		return seed % n
+	end
+	local ax, ay, gx, gy, hold = 3 * q, q, 3 * q, q, false
+	for b = 1, blocks do
+		if b % 20 == 1 then
+			gx, gy = rnd(2 * lim + 1) - lim, rnd(2 * lim + 1) - lim
+			hold = rnd(3) ~= 0
+		end
+		ax += math.clamp(gx - ax, -24, 24)
+		ay += math.clamp(gy - ay, -24, 24)
+		Sim.setInput(sim, ax / q, ay / q, hold)
+		for _ = 1, sim.t.InputEvery do
+			Sim.step(sim)
+		end
+	end
+	return Sim.digest(sim)
 end
 
 function Sim.energy(sim: Sim): number

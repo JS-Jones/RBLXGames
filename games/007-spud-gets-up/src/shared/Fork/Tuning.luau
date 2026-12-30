@@ -5,7 +5,9 @@
 	TunePanel can patch a live sim (Sim.setTuning) without touching these defaults. A patched sim is "tuned" and its
 	checkpoints are never verified by the server.
 
-	Tuning.Id   -- bump whenever a default changes: checkpoints carry it, Verify rejects a mismatch
+	Tuning.Id   -- bump whenever a default or the checkpoint layout changes: checkpoints carry it
+	Id 3 (2026-12-30, decision 14): the final checkpoint layout (Fork/Sim header): fixed 4-number records for dynamic
+	polygons, digs stored in the polygon's own frame, the pinned / frozen / turn / summit rules, worldN.
 
 	MEASURED (M0 tuning pass 2, 2026-12-30; tests/02, 07 and the offline bot):
 	- Perfect standing vault (dig, wood): 7.3 studs of chair gain (was 10.7 at SliderForce 2.5). Pogo without HOLD:
@@ -32,7 +34,7 @@
 ]]
 
 local Tuning = {
-	Id = 2,
+	Id = 3,
 
 	-- Time
 	Step = 1 / 240, -- one simulation step (s)
@@ -108,6 +110,15 @@ local Tuning = {
 	CakeFriction = 0.3, -- against terrain (the table)
 	CakeDropBelow = 1.5, -- a cake this far below its spawn height is dropped (off its table)
 	CakeRespawnSteps = 240,
+
+	-- Rules that live inside the sim (decision 9; contract section 3)
+	TurnMinFirst = 10, -- s: the first turn can't be skipped before this
+	TurnMinSeen = 0.5, -- s: a seen turn skips after this
+	TurnLength = 11, -- s: the turn ends by itself
+	SummitMin = 12, -- s: the summit scene before STAY A WHILE
+	SummitBoxHeight = 6, -- the chair's centre counts as in the summit box up to this above its floor
+	RestAimX = 3, -- Sim.place: the fork's rest offset from the pivot (world frame)
+	RestAimY = 1.5,
 
 	-- Contacts
 	Slop = 0.01,
