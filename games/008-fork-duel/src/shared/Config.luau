@@ -95,7 +95,7 @@ Config.Bot = {
 	StartSkill = 0.28, -- a new player's bot: a simulated beginner wins ~65%
 	StepUp = 0.03, -- you beat the bot: next bot is this much better (<= ~5 points of win rate)
 	StepDown = 0.042, -- the bot beat you: next is this much easier (1.4x StepUp -> settles near a 60% player win rate)
-	Focus = { Lo = 0, Hi = 0.85, Curve = 0.92 }, -- chance per cake of a sharp cake = Lo + (Hi - Lo) * skill ^ Curve
+	Focus = { Lo = 0, Hi = 0.8, Curve = 0.92 }, -- chance per cake of a sharp cake = Lo + (Hi - Lo) * skill ^ Curve
 	Sharp = {
 		Reaction = 0.32, -- seconds behind what's happening (it sees an old snapshot)
 		AimError = 0.6, -- studs of aim wobble, re-rolled every decision
@@ -104,8 +104,8 @@ Config.Bot = {
 		ReleaseAt = 0.2, -- lets go of a losing tug at this grip (0 = never, pops instead)
 		KnockChance = 0.07, -- per decision while the rival is hooked and it isn't (~6 knocks a match between equals)
 		FlickChance = 0.7, -- per solo drag, tries a flick instead of dragging all the way
-		FlickError = 1.6, -- studs of misjudgement in where a flick stops
-		FlickAim = 0.95, -- greedy: aims near the table's end (0 = plate front edge, 1 = the end), so some SPLAT
+		FlickError = 1.4, -- studs of misjudgement in where it lets go (late by > ~1.3 = SPLAT)
+		FlickAim = 0.5, -- aims at the plate middle (0 = plate front edge, 1 = the end); misjudged late = SPLAT
 	},
 	Lazy = {
 		Reaction = 0.45,
@@ -116,7 +116,7 @@ Config.Bot = {
 		KnockChance = 0,
 		FlickChance = 0.4,
 		FlickError = 2.2,
-		FlickAim = 0.95,
+		FlickAim = 0.5,
 	},
 	Names = { "Crumbs", "Sprinkles", "Muffin", "Biscotti", "Truffle", "Macaron", "Pudding", "Scone" },
 	NameSuffix = " [BOT]", -- every bot's name says it's a bot
