@@ -1,10 +1,10 @@
 {
   "phase": "awaiting-playtest",
   "round": 0,
-  "updated": "2026-12-30T22:20Z",
+  "updated": "2026-12-30T22:23Z",
   "slot": 3,
-  "lastGoodVersion": 132,
+  "lastGoodVersion": 135,
   "waivers": [],
-  "now": "Owner's build is now v132 (commit 4c769d7): cafe, fork held over the shoulder, fair bots, anchored-fork bug fixed. All 12 test files pass on v128 (same commit; one flaky camera test had a wrong limit, fixed). Nobody has played it yet.",
-  "next": "Owner plays. Landscape camera to show your own avatar (in progress), then owner notes, sound, skins, boards."
+  "now": "Owner's build is v135 (commit f8f2dfe): camera now shows your own avatar; cafe, shoulder hold, fair bots. All tests pass (rules and bots on v128, the rest on v133; only one client file changed between). Nobody has played it yet.",
+  "next": "Owner plays (Gate C). Then owner notes, sound, fork skins, leaderboards, store page."
 }
