@@ -262,6 +262,7 @@ Theme.Lighting = {
 	Garden = preset(2.4, rgb(170, 140, 140), rgb(190, 160, 160), 0.2, 0.8, rgb(255, 210, 196), 0.25, 0.1, rgb(255, 236, 226), 1.0, 32, 1.4),
 	-- the turn: a partial layer over Kitchen, then back to Kitchen over Tween
 	Turn = {
+		Start = 1, -- seconds into the 11 s turn (GDD 6)
 		Tween = 4,
 		Hold = 2,
 		Lighting = { Brightness = 1.8 },
@@ -282,7 +283,10 @@ Theme.Lighting = {
 }
 Theme.Lighting.Base = Theme.Lighting.Kitchen
 
--- Zones (style.md "Zone backdrops"). Heights are the GDD's; these are looks only.
+-- Zones (style.md "Zone backdrops"). Lines from GDD 7 / appendix; looks only.
+Theme.ZoneLines = { 0, 170, 310, 470, 620, 770, 900 } -- zone n spans ZoneLines[n]..ZoneLines[n + 1]; garden 900-930
+Theme.GardenTop = 930
+Theme.TurnLength = 11 -- seconds (GDD 6)
 Theme.ZonePrologue = { Name = "Kitchen", Wall = P.BlushPink, Shadow = P.Plum, Accent = P.FridgeGlow, Lighting = "Kitchen" }
 Theme.ZoneGarden = { Name = "Mum's Garden", Wall = P.RoseGold, Shadow = P.Dusk, Accent = P.FlowerGlow, Lighting = "Garden" }
 Theme.Zones = {
@@ -379,9 +383,11 @@ Theme.Note = {
 	Hands = {
 		Mum = Enum.Font.PatrickHand,
 		MumShout = Enum.Font.PermanentMarker,
-		Ancestor = Enum.Font.IndieFlower,
-		Previous = Enum.Font.PatrickHand,
+		Shout = Enum.Font.PermanentMarker, -- Content.luau "Shout" lines (the fridge note)
+		Kin = Enum.Font.IndieFlower, -- ancestors, on OldPaper
+		Previous = Enum.Font.PatrickHand, -- + potato doodle, signed with the variety
 	},
+	HandPaper = { Mum = "Paper", Kin = "OldPaper", Previous = "Paper" }, -- keys match Content.luau Hand values
 	Flutter = { Period = 1.4, Sway = 1.5, LandOffset = 4, MinFall = 40 },
 }
 

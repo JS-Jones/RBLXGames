@@ -103,11 +103,19 @@ rebirth (to -0.1 at 5) and adds RotGrey dust: the cute opening reads as a warnin
 ### One unmistakable look per material class (shape + pattern + motion + feedback; never colour alone)
 | Class | Shape (silhouette) | Surface pattern | Motion | Fork-hit feedback |
 |---|---|---|---|---|
-| **Grip** (wood, soil, fabric) | **toothed top lip**: small 0.3-stud bumps every 0.8 studs, like a cracker edge | matte; wood grain / soil crumbs / dashed stitch line, all in GripHoney on the lip | still | tines sink in 0.3; 3 chips or crumbs fly; "thunk" |
-| **Slip** (glass, metal, wet) | **perfectly smooth rounded lip**, no teeth | glossy; **two diagonal white-blue shine streaks** (SlipIce) repeated every 4 studs; wet adds 2-3 hanging drip beads | streaks glint slowly as the camera passes (texture offset) | white sparkle + a skid line; "squeak" |
+| **Grip** (wood, cork, paper/books, cardboard, carpet, flat cloth, soil, brick, matte slate) | **toothed top lip**: small 0.3-stud bumps every 0.8 studs, like a cracker edge | matte; wood grain / soil crumbs / dashed stitch line, all in GripHoney on the lip | still | tines sink in 0.3; 3 chips or crumbs fly; "thunk" |
+| **Slip** (glass, glaze, metal, paint, wet) | **perfectly smooth rounded lip**, no teeth | glossy; **two diagonal white-blue shine streaks** (SlipIce) repeated every 4 studs; wet adds 2-3 hanging drip beads | streaks glint slowly as the camera passes (texture offset) | white sparkle + a skid line; "squeak" |
 | **Spring** | **puffy bulge** (top 0.6 higher at the middle), visible **coil spring** at each end | SpringMint quilting (diamond stitches) | idle breathing bob 0.1 studs / 2 s; wobbles 0.4 s on impact | mint ring pops outward; "boing" |
 | **Swinging root** | a **hanging twisted rope** with knobbly bumps and a big knot ball at the pivot | RootBrown bark spiral, 2 small leaf buds near the bottom | always sways a little; the pivot knot never moves | bark flecks; "creak" |
 | **Rot** | **drooping, sagging** lip (edges curl down 0.4), soft rounded holes | RotGrey fuzz blotches with darker spots | dust motes drift down slowly; when held: shakes harder at 0.5, 1.0 and 1.4 s, cracks spread across it, then it drops | grey puff; "squish" |
+**Surface sub-looks** (same class signature; the pattern tells you what it is): wood = grain; cork = speckled dots;
+books = cloth spines with page edges on the lip; cardboard = corrugated flutes on the lip; carpet = short pile
+tufts; flat cloth = dashed stitch line; soil = crumbs; brick = mortar courses (teeth follow the brick tops); matte
+slate = chalky rough slates. Glass = clear-ish with a bright rim; glaze = shiny ceramic (mugs, tiles) with a white
+highlight blob plus the streaks; metal = brushed steel with an edge line; paint = smooth gloss wall/door colour
+with the streaks (the shaft side walls are always paint); wet = darker with drip beads. A polygon whose edges are
+different classes (a wood front lip on a glossy oilcloth shelf top) shows the class per edge segment. Cakes are
+their own class: never a lip, always CakePink with the glow ring.
 Colour-blind check: grip = teeth, slip = smooth + diagonal streaks, spring = bulge + coils, root = hanging rope,
 rot = drooping + motes. Each reads in greyscale at 64 px. The QA test is a greyscale render of each zone.
 
@@ -167,11 +175,13 @@ Sponge slice (prologue 1), Choc slice with pink drizzle (2), Strawberry roll (3)
 (5: the same sponge shape with a soft grey fuzz cap and grey cherry; fuzzy like a dust bunny, not gross), **Tonight's
 cake** (the top: a fresh slice with a lit candle, the brightest CakePink in the game).
 
-## The turn (visual beats, 6 s, never locks the camera longer)
-Cake 5 goes grey as Spud's fork touches it; the turn preset tweens saturation down; grey fuzz creeps 20 studs up the
-cellar door at the floor's edge (slow, soft); the fridge note unfolds big on screen; Spud's roots tear out of the
-floor with a chunky soil burst (GripHoney crumbs, no damage look); the camera then pulls up once to show the whole
-shaft fading into dark and the tiny CakePink glow of tonight's cake at the very top, then returns to the chair.
+## The turn (visual beats, 11 s per GDD 6; skippable from the second time)
+0 s cake 5 lands in Spud's lap and is grey and furry (Slipping, then Flat face); 1 s the Turn preset tweens
+saturation down over 4 s; 2 s the fridge note unfolds big on screen; 4 s soft grey fuzz creeps 20 studs across the
+floor from under the cellar door and stops; 5.5 s Spud strains to stand, the chair lifts with him, Determined face;
+7 s the camera pulls up once (4 s) to show the shaft above the fridge fading into dark and the tiny CakePink glow of
+tonight's cake at the very top, then returns to the chair with the SPUD GETS UP stamp; 11 s control returns on the
+counter.
 
 ## Camera framing (fair camera; the UI engineer owns the code)
 - Side-on, FieldOfView 30 from far away (low perspective, clean 2D read; the backdrop still parallaxes).
@@ -197,7 +207,7 @@ red, no "FAIL"). After a 40+ stud fall a note **flutters down**: a 2.4 x 1.6 pap
 - **On screen (when read):** a card bottom-centre, 420 x 150 (phone 340 x 130), rotated -2 degrees, paper texture
   drawn with Frames (ruled lines at 0.85 transparency), shadow below. It never covers the chair (it moves to the top
   if the chair is in the bottom third), never pauses play, fades after the GDD's time or on tap.
-- **Hands (fonts):** Mum = `PatrickHand` (her shouty lines "GET UP." in `PermanentMarker`). Ancestors = `IndieFlower`
+- **Hands (fonts):** Mum = `PatrickHand` (her shouty lines "GET UP." in `PermanentMarker`). Kin (ancestors, `Hand = "Kin"` in Content.luau) = `IndieFlower`
   on old paper (Parchment 238, 222, 186). Your previous Spud (rebirth notes) = `PatrickHand` with a small potato
   doodle and the variety's name signed. Text Ink, size 26-30 (phone min 22).
 
@@ -266,12 +276,16 @@ per screen; nothing scary; shaded sides never black; no texture above 2048; unde
   20), no transparent layers stacked deeper than 2, no SurfaceAppearance, no Blur or DepthOfField in play.
 
 ## Layout notes (for the world-builder; y = height, x = across, the GDD's numbers win)
-- **Prologue kitchen:** floor y 0, x -60..+60. Spud's chair starts at x -45 by the window (moon visible). Cakes 1-4
-  progress rightward then up (floor, table at x -20, shelf step at x 0, across the open dishwasher at x 20). The
-  fridge stands at x +40, 14 tall, the furry cake 5 on top. The cellar door (where the grey creeps) is at x -55,
-  low and soft. Above the fridge the shaft rises; the turn's camera pull shows it.
-- **The shaft:** 60 wide inner climb (x +10..+70) with walls at z +12; zones about 150 tall each (Z1 y 20-170, Z2
-  170-320, Z3 320-470, Z4 470-620, Z5 620-770, Z6 770-900 outside wall, Garden 900-930). Zone lines get a 6-stud
+- **Prologue kitchen (GDD 5):** wood-board floor y 0, x -60..70; the cellar door (where the grey creeps) in the left
+  wall at x -58, low and soft; the window with the moon behind. Spud's chair starts pinned at the hearth, x -45.
+  Glazed pink tiles x -34..-28; table top x -26..-14 at y 7 (legs are backdrop); step stool x -4..4 (steps y 3 and
+  6); the open dishwasher pit x 4..16 (metal racks, floor y 1.5); counter x 16..56, top y 6, glossy doors below;
+  the fridge x 56..66, 14 tall, glossy with a domed top, the furry cake 5 on top; a 3-stud gap to the wall at x 70.
+  Above the fridge the shaft rises; the turn's camera pull shows it.
+- **The shaft:** 60 wide inner climb (x 10..70, side walls are slip paint) with backdrop walls at z +12. Zone lines
+  at y 0 / 170 / 310 / 470 / 620 / 770 / 900 (Z1 0-170, Z2 170-310, Z3 310-470, Z4 470-620, Z5 620-770, Z6 770-900
+  outside wall, Garden 900-930). In Zone 1, **x 48..70 above the fridge stays an open drop**: nothing but the
+  kitchen window behind it, so the Fridge Lip fall reads from above. Zone lines get a 6-stud
   transition band of mixed materials and a change of wall colour so the player feels the new zone at once.
 - **Landmarks (one per zone, big, on the near wall, visible from the zone below when zoomed out):** Z1 the giant
   calendar; Z2 the "Cakes for Spud" jar lit from behind; Z3 the chute mouth and the sock line; Z4 Grandspud's chair
