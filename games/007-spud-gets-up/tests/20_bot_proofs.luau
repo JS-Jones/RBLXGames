@@ -77,6 +77,33 @@ if ZONE then
 		local v = static(c, ZONE)
 		expect(#v.errors == 0, #v.errors .. " validation errors")
 	end)
+	-- HOPS: one bot section per route step (a rest to each rest in its `next`), named "hop:<from>><to>"
+	if G.HOPS then
+		for _, r in c.rests do
+			for _, nid in r.next or {} do
+				local to = Course.rest(c, nid)
+				if to then
+					local b = Course.restBox(to)
+					local x0 = math.clamp(if (to.x0 + to.x1) / 2 < (r.x0 + r.x1) / 2 then r.x0 + 1.75 else r.x1 - 1.75, r.x0 + 1.5, r.x1 - 1.5)
+					if r.x1 - r.x0 < 3.5 then
+						x0 = (r.x0 + r.x1) / 2
+					end
+					local cy = r.y + Tuning.RestHeight
+					table.insert(c.obstacles, {
+						id = "hop:" .. r.id .. ">" .. to.id,
+						mode = "free",
+						chair = { x = x0, y = cy },
+						aim = { x = 3, y = 1.5 },
+						goal = { b.x0, b.y0, b.x1, b.y1 },
+						goalRest = to.id,
+						start = r.id,
+						path = { { x = x0, y = cy }, { x = (to.x0 + to.x1) / 2, y = to.y + Tuning.RestHeight } },
+						eaten = { 1, 2, 3, 4, 5 },
+					})
+				end
+			end
+		end
+	end
 	local signature = {}
 	for id in string.gmatch(tostring(G.SIGNATURE or ""), "[^,]+") do
 		signature[id] = true
