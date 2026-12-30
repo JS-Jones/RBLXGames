@@ -52,12 +52,13 @@ function DuelMath.sgn(side: number): number
 	return if side == 2 then 1 else -1
 end
 
--- where the seated avatar HOLDS the drawn fork (visual only; the rules use DuelMath.pivot): beside and above the
--- right shoulder, a harpoon grip, so the handle (about 3 studs behind the hands) clears the body, the head and the
--- chair back over the whole aim range (tests/26_hold measures it on R15, R6 and the bots' rig)
+-- where the seated avatar's HANDS hold the drawn fork (visual only; the rules use DuelMath.pivot): in front of the
+-- right shoulder, on the back of the handle, so the fork reaches away from the body and nothing of it swings into
+-- the head or the chair over the whole aim range (tests/26_hold measures it on R15, R6 and the bots' rig)
 -- Near*: when the tip comes close to you (inside NearRange of the rules' pivot) the hands lift the fork and move
 -- out to the right so its handle swings clear of the head
-DuelMath.Hold = { Right = 1.3, Up = 3.0, Z = 11.5, NearRange = 8, NearRight = 1.0, NearUp = 1.0 }
+-- Grip: the hands hold the back of the handle, this far behind the fork's collar
+DuelMath.Hold = { Right = 1.0, Up = 1.6, Z = 11.0, Grip = 2.4, NearRange = 8, NearRight = 0.4, NearUp = 0.6 }
 DuelMath.MinDrawn = 4.5 -- the drawn fork never telescopes shorter than this (the neck would slide into the collar)
 
 function DuelMath.holdPivot(T: TableCfg, side: number, tipX: number?, tipZ: number?): Vector3
