@@ -10,6 +10,7 @@
 - NOT a grid or move-count puzzle (2026-12-29)
 - Original only: not the reference game's name, bear, armchair room, art or levels (2026-12-29)
 - Gates A, B and C are active: the owner approves plans (2026-12-29)
+- Plan first: the owner approves the game plan AND the production plan before anything is built. No uploads until then (2026-12-30)
 
 ## Log (verbatim, dated, newest at the bottom; history only)
 
@@ -33,3 +34,8 @@ What it means: do the roll and show it; multiplayer and a varied tool roster are
 > nah i think we need to go simpler, so lets just make a single player game where you are too lazy to get out of your chair so you use a giant fork to drag a piece of cake to you. There just needs to be lore to this and a rebirth feature somehow
 
 What it means: drop multiplayer, teams, the tool roster and the noodle bar. One player, one chair, one giant fork, one cake, a story and rebirths. The rejected concept is in `design/rejected/`. The lead added: a handful of rooms, simple upgrades, cosmetics, a global leaderboard (rebirths, fastest cake), Robux only on the go-ahead.
+
+### 2026-12-30, plan before building (relayed by the lead)
+> lets plan out the game and production first
+
+What it means: `design/plan.md` covers the game and the production plan together, and nothing is built before the owner approves both. Paper and simulation work is fine.
