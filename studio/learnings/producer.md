@@ -17,3 +17,5 @@
 - (006) Put a live but Private version in the owner's hands as soon as the core works (`publish.py --no-store`; the group owner can join, also on a phone). The owner had to ask for it.
 - (006) Five parallel specialists use up a 5-hour limit in about an hour. An hourly scheduled check-in restarted the work by itself every time; commit work in progress before resuming.
 - (006) Read every message bundled with failure notices: an owner message ("No need for my approval just build") arrived inside a batch of limit errors and was missed for 3 hours.
+- (008) Two agents uploading at once can swap version numbers (publish.py printed 90 for one build, and 90 held another). Upload through one locked script, stamp the build with its commit, and read the stamp back before trusting a version.
+- (007/008) The owner rejected three concepts after long planning. Put a rough playable in their hands first; keep plans to a page.

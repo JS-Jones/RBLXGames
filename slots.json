@@ -26,7 +26,8 @@
       "game": "008-fork-duel",
       "_history": "003-vacuum-champ (cancelled, Saved v1-v21), then 005-rock-tycoon (shelved 2026-12-29, live v50; save branch save/005-rock-tycoon-v50). Both remain in this place's Roblox version history. Then 007-spud-gets-up (shelved 2026-12-30, Saved up to v81+; branch save/007-spud-gets-up-v81).",
       "name": "008-fork-duel",
-      "status": "testing"
+      "status": "testing",
+      "testVersion": 99
     },
     {
       "universeId": 10782016673,
