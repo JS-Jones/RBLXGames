@@ -12,7 +12,7 @@ the coordinates below are polygon corners or centres and may move up to 1 stud i
 | Currency | **Golden Crumbs**, no round payout | granted on pickup (+1), first summit per generation (+5), Goals rewards |
 | Shop | chair and fork skins (+ the variety skins you have earned, price 0) | table in section 9 |
 | Prestige | the generation count (`KitPrestige`, leaderstat "Gen") | `base` 0, `growth` 0, `bonus` 0 (no multiplier), `busy(h)` = true unless the player is at the summit; `reset(h, data)` = section 8 |
-| Boards | Best Height (max), Rebirths (max), Fastest Climb (min sim steps, verified runs only) | section 8 |
+| Boards | Best Height (max, verified heights only: decision 4), Rebirths (max), Fastest Climb (min sim steps, verified, one session: decision 12) | section 8 |
 | Milestones | the Goals board: 3 tracks (section 9) | rewards in crumbs |
 | ProgressMap | the height bar, zone bands, YOU and BEST heads, the cake at 900 | ticks at the zone lines |
 | HudLayout, Tooltip, Feed | every HUD element is a slot; one-time hints; personal toasts | |
@@ -63,8 +63,8 @@ creak at 70 % load; rip-out = "pop" + bark/chip burst; land = bump, squash, dust
 height = chime + "NEW BEST 214 m"; crumb = jingle + "+1"; note = paper rustle; zone line = a 3 s banner with the zone
 name. Height number on the HUD ticks every metre. Spud's 13 faces follow style.md's table.
 
-**Server checks:** replay of the quantised aim (advice 6); impossible height gains revert; unverified runs still
-save height and progress but skip the Fastest Climb board. Crumbs, notes and the summit are claimed on the server
+**Server checks:** the server's own simulation is the authority (decision 7); a device that can't match plays in
+"casual" mode (decision 8): progress saves with plausibility checks, but its heights and times skip both boards. Crumbs, notes and the summit are claimed on the server
 only if the verified pose is within 6 studs of them.
 
 ## 5. The cake prologue (3-4 min, midnight kitchen, gen 0 only)
@@ -72,20 +72,25 @@ only if the verified pose is within 6 studs of them.
 floorboards**: the chair is **pinned** (cannot move at all). The first cake eaten is a sugar rush: Spud wiggles,
 the roots slurp out of the floor with a soil burst, and from then on the chair is **free** (forever, saved). The
 roots stay wound through the seat and the casters, which is why he takes the chair everywhere and why it never rolls.
-**Eating:** a cake is eaten when it touches the chair or Spud (Chomp x3, crumb burst, "+1 CAKE", cake counter 1-5).
-**Cake safety:** a cake that falls into the dishwasher pit, off the fridge's far side, or 20 studs from its spot puffs
-and reappears on its spot after 2 s. Cakes can't be stuck: no cake spot lies within 1 stud of a slip-walled corner.
+**Eating** (Tuning: MouthRadius 2.4 from Spud's mouth, 1.0 ahead and 0.5 above the pivot): Spud chomps a cake when
+it comes within reach of his mouth (Chomp x3, crumb burst, "+1 CAKE", counter 1-5). **Layout rule: every cake sits
+on the edge of the next ledge up, 1-3 studs above the floor you eat it from**, so a cake on your own floor is never
+in reach and each cake pulls you one move further. **Cake safety:** a cake that drops 1.5 below its spot (off its
+ledge, into the pit) puffs and reappears on its spot after 1 s (Tuning CakeRespawnSteps).
 
-Kitchen: floor y 0 (wood boards), x -60..70; left wall with the cellar door at x -58; window with the moon behind.
+**Coordinates live in `src/shared/Course/prologue.json`** (written by `design/course_gen.py`; this table is the intent).
+Kitchen floor y 0 (wood boards), x -62..70; tiles x -30..-24 (glaze, slip); left wall with the cellar door; kitchen
+ceiling y 20 left of the shaft.
 | # | Where | Layout (studs) | Teaches | Target time |
 |---|---|---|---|---|
-| 1 | hearth, floor | chair pinned at x -45; cake 1 (sponge) on the floor at x -38 | aim; get past the cake, pull it in | 30 s |
-| 2 | under the table | glazed pink tiles x -34..-28 (slip); table top x -26..-14 at y 7 (wood, underside 6.5, legs are backdrop); cake 2 on the floor at x -18 | **HOLD to dig, pull to haul**; tiles skid; dig up into the table underside to pull along | 45 s |
-| 3 | step stool | step 1 x -4..0 top y 4; step 2 x 0..4 top y 8 (wood; 4-stud ledges, the low end of a ledge haul); cake 3 on step 2 | **step-hook**: hook a lip, haul up and over | 45 s |
-| 4 | the open dishwasher | a pit x 4..16 (racks pulled out, metal, floor y 1.5); counter x 16..56, top y 6: a glossy metal trim x 16..26 (slip), then wood; glossy doors below; cake 4 at x 28. The fling gap is **sized from the engineer's measurement** (12 placeholder) | **fling**: dig on step 2, swing, let go, land on the trim; a miss drops you in the pit (climb out left onto step 1, 2.5 up, in 15 s). From the pit the first wood is 12.4 from the pivot (R3) | 60 s |
-| 5 | the fridge | fridge x 56..66, 14 tall, glossy with a domed top; cake 5 on top at x 57.5; a 3-stud gap to the wall at x 70 (too narrow for the chair) | hook the cake off the edge from the counter: it drops into your lap | 20 s |
-Intended alternative: a pogo out of the pit onto the trim (4.5 up) also works; the hint teaches the fling.
-Cake 5: the fridge top is 8 above the counter, beyond a wood pogo (6.3) and domed glossy, so it can't be climbed.
+| 1 | hearth | chair pinned at x -45; coffee table x -43.4..-36, top 2.6; cake 1 on it at x -39 (later gens: the grey cake there) | aim; reach past the cake, pull it in; then climb over the low table | 30 s |
+| 2 | under the table | floor haul over the tiles (skid); table top x -20..-8 at y 5.5-7 (wood, underside 1.15 above Spud's head: dig up into it and pull); cake 2 on step 1's left edge (x -2.7, 4.5 up) | **HOLD to dig, pull to haul**; matte grips, shiny slips | 45 s |
+| 3 | step stool | step 1 x -4..0 top 4; step 2 x 0..4 top 8 (wood); cake 3 on step 2's left edge, eaten from step 1 | **step-hook**: hook the lip, haul up and over (4-stud ledges) | 45 s |
+| 4 | the open dishwasher | **pit x 4..16, 12 wide (decision 3)**, metal racks, floor 1.5; counter x 16..56 top 6: a metal trim x 16..26, then wood; cake 4 on a bread board x 30..36 (top 7.5) at x 30.8 | **fling** from step 2, land on the trim; a miss drops you in the pit (out over step 2, 6.5 up, or a pogo onto the trim) | 60 s |
+| 5 | the fridge | fridge x 56..70 (flush to the wall), body 8 tall, metal top sloping up to 15 at the wall (slides you off to the left); the butter shelf x 54..56 at 7.5-9 on its door, cake 5 on it | walk the counter to the fridge; the furry cake is in reach | 20 s |
+Intended: from the floor you may hook step 2 directly (cake 3 is then eaten on the way back down); from the pit, a
+pogo onto the trim (4.5 up). The pit's first wood is 12.4 from the pivot, so it can't be hooked. The fridge top is
+metal and sloped, so it can't be climbed.
 Hints (once each, Tooltip, device-worded): cake 1 aim; cake 2 HOLD and "shiny slips, matte grips" on the first skid;
 cake 3 "hook the lip"; cake 4 "let go to fling" after 10 s on the stool; cake 5 none. Mum's note beside each cake.
 
@@ -142,56 +147,54 @@ swings of +-5 studs a second rip.
   count as out of reach only if the tip can't get round its edge within 9.
 - **R4 Shortcuts:** only the ones listed per zone are intended (expert tech, worth a few seconds). Any other skip the
   bot finds is a course bug and gets fixed in the geometry, not in the fork.
-- **Flings:** the 12-stud flings (prologue cake 4, 1-7, 2-4) are **sized from the engineer's fling measurement** (target
-  70-80 % of the bot's best fling); until then, 12 is a placeholder.
+- **Flings (decisions 1-3):** cake 4 crosses a 12 gap; 1-7 a 14 gap to a drawer whose floor is 2.5 and lip 4 above
+  the shelf; 2-4 a 9 gap (12 was 98 % of a perfect standing fling).
+- **Data:** `src/shared/Course/prologue.json`, `zone1.json`, `zone2.json` hold every polygon, rest (stand surface;
+  catchers are designed landings), `next` route, shortcut, fall, note, crumb and bot section. They are generated by
+  `design/course_gen.py` (edit the numbers there, re-run, then `design/course_check.py` for a quick look and
+  `tools/offline.py tests/20_bot_proofs.luau --set ZONE=zone1` for the real checks). The tables below are the intent;
+  **the JSON wins on coordinates.** Every polygon is at least 1.5 thick, so lips, knobs and stoppers are 1.5 blocks.
 
 ### Zone 1: Kitchen Heights (y 0-172). Pink, glossy. New idea: wood grips (and pogo). Expert 60 s.
-Layout: the left and middle (x 10..48) hold the route; **x 48..70 above the fridge is an open drop** (only the
-kitchen window behind it) down to the fridge's domed glossy top, which slides you off its lip to the counter or floor.
-| # | Obstacle (y) | Polygons | Skill | D | Breaker | A failure lands |
+Layout: the route lives in x 10..48; **x 48..70 above the fridge is an open drop** (the kitchen window behind it)
+down to the fridge's sloped metal top, which slides you off to the counter: the Fridge Lip.
+| # | Obstacle (y) | Shape | Skill | D | Breaker | A failure lands |
 |---|---|---|---|---|---|---|
-| 1-1 | Spice Shelves (6-30) | shelves 10 wide, 0.8 thick: S1 x 30..40 top 14, S2 x 16..26 top 22, S3 x 30..40 top 30 (each 8 up: R1); wood front lip 1 tall; tops glossy oilcloth (slip) lined with glass jars | step-hook chain, sideways each time | 2 | slip tops, alternating sides | counter y 6 (max 24) |
-| 1-2 | Mug Tree Pogo (30-44) | wooden mug tree on S3 at x 36, post to y 38, 4 glazed mugs; cupboard C1 x 14..30, y 44..56; its bottom-right wood trim (30, 44) is 14 above S3 (R2: pogo on the glossy top) | **pogo** off S3 to get in reach, then hook | 2 | overhang + pogo | S3 |
-| 1-3 | Cupboard Corner (44-56) | C1: glossy doors and sides; wood only at the bottom-right trim (30, 44), a hinge knob (30, 50) and the top lip (30, 56); top wood x 14..30. The top lip is 26 above S3 (R3: no pogo skip) | swing out round the overhang, knob, top lip | 3 | overhang, glossy side | S3 or counter (max 50) |
-| 1-4 | Cooker Hood (56-96) | metal hood duct x 18..24, y 56..110 (slip); utensils hang either side on fixed hooks: wooden spoon (13, 64), spatula (28, 69), whisk (28, 75, metal decoy), ladle (13, 81), wooden tongs (28, 87), rolling pin bar x 12..18 at y 92; hood shelf x 24..32 top 96 (wood) | step-hook around a slip duct, sideways each move | 3 | slip duct, decoy | C1 top y 56 (max 40) |
-| 1-5 | Pan Rail (96-100) | wooden rail underside x 30..40 at y 104 (grip, 8 above the hood shelf), metal pans hanging at x 34 and 38 (slip, static); clock shelf x 40..48 top 100. From the hood shelf the clock shelf lip is 10.3 from the pivot (out of reach) | hang and traverse right under a ceiling: swing hard and it rips | 3 | overhang | plate rack catcher x 30..48 y 72, **metal** (slip; max 28) |
-| 1-6 | Calendar Board (100-130) | cork board x 40..48, y 104..130; two glass picture frames across it at y 110..113 and 119..122; high shelf x 30..48 top 130 (30 above the clock shelf: R3) | haul up a face, reach over the glass | 2 | slip frames | clock shelf / plate rack (max 58) |
-| 1-7 | Drawer Fling (130-138) | from the high shelf's left end (x 30) fling left over a gap (x 18..30, **size from the engineer's measurement**, 12 placeholder; open above y 110) to an open drawer x 10..18, front lip (18, 138); the lip is 15 across from the shelf pivot | **fling** and land | 3 | gap | hood shelf y 96 or duct top 110 (max 42) |
-| 1-8 | Cookbook Stack (138-156) | books on the drawer x 10..24 in 3 steps (tops 144, 150, 156; cloth = grip), the middle one in a glossy dust jacket (slip) | step-hook | 2 | slip book | drawer / hood shelf |
-| 1-9 | **Over-Fridge Knobs** (156-172) | ceiling x 24..70 at y 170 (paint, slip); wooden peg knobs 1.2 across under it at (31, 163), (40, 165), (49, 166), (57, 167); pantry hatch x 60..68 through the 2-thick ceiling, wood lip (60, 170)-(60, 172) | hook knob to knob (9 apart: swing gently, re-hook), last two and the hatch over the open drop | 4 | overhang, ceiling, open drop | knobs 1-2: high shelf (max 40). **Signature: the Fridge Lip** (from knob 3 on) to the fridge top, slide off the lip to the counter or floor. Re-climb about **2 min** |
-- **Intended shortcuts (R4):** pogo from the counter straight to S2 (16 up, 65 % of a wood pogo) and from S1 to S3;
-  pogo from C1's top past the spoon to the spatula; pogo up the calendar past the first frame; pogo from the
-  drawer to the top book; a fling across the pans instead of the Pan Rail. From the metal plate rack (catcher) a
-  pogo back to the tongs is the intended recovery.
-- **Golden Crumbs:** G1a on the whisk's cap (28, 77): drop onto it from the spatula (risk: C1 top). G1b on a 4-stud
-  extension of the clock shelf x 48..52 over the drop (risk: Fridge Lip). G1c on a ledge just past the hatch at
-  (68, 170): swing past the hatch to it (risk: Fridge Lip).
-- **Pinned notes:** N1-1 under S1, N1-2 by the mug tree, N1-3 the calendar (landmark, near wall), N1-4 the high
-  shelf, N1-5 the hatch lip. **Rebirth note spot:** the calendar.
+| 1-1 | Spice Shelves (6-30.5) | 3 glossy oilcloth shelves with wood end caps, tops 14.5, 22.5, 30.5, alternating sides (S1 x 30..40, S2 16..26, S3 30..40); glass jars on S1, S2 | step-hook chain, 8 up each | 2 | slip tops | counter (max 24) |
+| 1-2 | Mug Tree (30.5-44) | wooden mug tree on S3 (post to 38.5, glazed mugs); cupboard C1 x 10..30, y 44..56, its wood bottom trim at (30, 44) is 13.5 above S3 | **pogo** off S3, or hook the tree and vault, then hook the trim | 2 | overhang, mugs | S3 |
+| 1-3 | Cupboard Corner (44-56) | C1 glossy; wood only at the trim, a side knob (30-31.5, 50) and the top; the top is 25.5 above S3 (no skip) | swing out round the overhang: trim, knob, top | 3 | overhang | S3 (max 50) |
+| 1-4 | Utensil Rails (56-96) | metal rails from the left wall and from x 30 with wooden utensil ends, alternating: spoon (top 65), spatula (71), ladle (79.5), tongs (86.5); rolling pin x 10..22.5 (93.5); hood shelf x 24..32 (96) | step-hook side to side | 3 | metal rails | C1 top / U5 (max 40) |
+| 1-5 | Pan Rail (96-100) | wooden rail underside x 30..37.5 at 104, two metal pans; clock shelf x 40..48 top 100 (9.5 from the hood shelf: out of reach) | hang and traverse; swing hard and it rips | 3 | overhang | metal plate rack x 31..44 at 72 (catcher, max 28) |
+| 1-6 | Calendar Board (100-130) | a cork block x 44..48 standing on the clock shelf up to 130, its left face is the climb; glass frames stick out at 110-113 and 119-122 | haul up a face, reach over the glass | 2 | slip frames | clock shelf (max 30) |
+| 1-7 | Drawer Fling (130-132.5) | high shelf x 29.5..38.5 top 130 (5.5 left of the cork top); **14 gap**; drawer x 10..15.5, floor top 132.5, front lip top 134 | **fling** over the lip into the drawer | 3 | gap | rolling pin / hood shelf (max 42) |
+| 1-8 | Cookbook Stack (132.5-160) | cloth books B1 x 15.5..20.5 (142), B2 x 24..31 (150, glossy jacket on its left end), B3 x 17..24 (160, glossy right end) | step-hook | 2 | glossy jackets | drawer / B1 / hood shelf |
+| 1-9 | **Over-Fridge Knobs** (160-173) | the pantry floor slab: metal underside at 170, x 20..60.5; wooden peg knobs hang from it at x 30, 39, 48, 57 (1.5 wide, 167-170); hatch x 62..70 with a wood lip (60.5-62); the hole x 10..20 is a slip-edged opening above the books | knob to knob, 9 apart, swing gently; the last two and the hatch over the open drop | 4 | ceiling, open drop | knobs 1-2: high shelf or cork top (max 70). **Signature: the Fridge Lip** (from knob 3) to the counter, about **2 min** |
+- **Intended shortcuts (R4):** counter to S2 and S1 to S3 by pogo; C1 top to the spatula, U1 to the ladle, U2 to the
+  tongs, U3 to the rolling pin by pogo off the metal rails; U4 straight to the hood shelf; a short fling across the
+  pans; B1 to B3. From the plate rack (a catcher) a pogo back to the tongs is the recovery.
+- **Golden Crumbs:** G1a above the spoon rail by the wall (12, 67); G1b at the clock shelf's edge over the drop
+  (47, 102.5); G1c just past the hatch (66, 175). **Notes:** N1-1 under S1, N1-2 by the mug tree, N1-3 the calendar,
+  N1-4 the high shelf, N1-5 the hatch. **Rebirth note spot:** the calendar.
 
 ### Zone 2: Pantry (y 172-308). Warm jars. New idea: glass and metal slip (pull needs grip, pogo doesn't). Expert 75 s.
-Layout: **x 10..26 is the Jam Stack drop column**, open from y 292 down through a broken floorboard hole (x 10..24
-in the pantry floor, top y 172) to the Cookbook Stack top (y 156) in Zone 1. The route lives in x 26..70.
-**The hole is not a shortcut (R3):** its lip is only 16 above the top book, so the hole's edges, the pantry floor
-x 24..34 around it (glazed tiles) and the ceiling under it are all slip. The nearest grip, the floor at (34, 172),
-is 14 from the best pivot over the books (x 21.75, y 165.2 after a perfect wood pogo). The bot checks it.
-| # | Obstacle (y) | Polygons | Skill | D | Breaker | A failure lands |
+Layout: **x 10..20 is the Jam Stack drop column**, open down through the hole in the pantry floor to the Cookbook
+Stack (B3 160, B1 142, the drawer) in Zone 1. The pantry floor (top 173) is glaze tiles x 20..32 (slip, so the hole
+is never a shortcut from the books) and wood x 32..60.5.
+| # | Obstacle (y) | Shape | Skill | D | Breaker | A failure lands |
 |---|---|---|---|---|---|---|
-| 2-1 | Hatch Lip (170-172) | pantry floor top 172: wood x 34..60 and x 68..70, glazed tiles x 24..34 | haul up through a hole | 1 | overhang | (part of 1-9) |
-| 2-2 | Tin Steps (172-191) | metal tins (slip): T1 x 50..58 top 176 (4 up: 63 % of a wood pogo, a gentle first pogo-only step), T2 x 42..50 top 181, T3 x 34..42 top 186 (5 up each: 69 % of a metal pogo), T4 x 34..38 top 191 on T3 | **pogo only**: no grip on any of it | 3 | all slip | pantry floor (max 19) |
-| 2-3 | Cork Jars (191-215) | jar shelf x 40..64 top 200, wood lip (40, 200) hooked from T4 (9 up), standing room x 40..44; glass jars with cork lids 4 wide: J1 x 44..48 top 205, J2 x 52..56 top 210, J3 x 60..64 top 215; shelf underside 13 above T3 | hook a lid, perch on it, next lid | 3 | glass sides | jar shelf / tins (max 24) |
-| 2-4 | Treacle Gap (215-218) | from J3 fling left over a gap (x 48..60, **size from the engineer's measurement**, 12 placeholder) to the long shelf x 26..48 top 218; its right end x 42..48 is a glossy biscuit tin (slip top too), its underside is paint | fling past the tin | 3 | gap, slip landing | jar shelf (max 22) |
-| 2-5 | Bottle Row (218-242) | glass bottles stand on the long shelf, cork stoppers 1.5 wide (too narrow to sit on) at (40, 226), (32, 232), (39, 238); a treacle drip (wet) on the shelf x 30..36; upper shelf x 26..46 top 242 (24 above the long shelf: R3) | hang from stopper to stopper, never resting | 4 | glass, no rest | long shelf (max 24) |
-| 2-6 | **Jam Jar Stack** (242-288) | 7 jam jars (glass) on a bracket x 22..28 at y 242, leaning left over the drop column; cork lids 3 wide at (25, 248), (20, 254), (24, 260), (18, 266), (22, 272), (16, 278), (20, 284); bread bin ledge x 10..20 top 288 (wood). One jar is the "Cakes for Spud" jar (landmark, lit from behind) | hook, perch on a 3-wide lid, zig-zag up over the drop | 4 | glass jars, open drop | first two lids: upper shelf. **Signature** (from lid 3 on): down the hole to the Cookbook Stack (y 156) in Zone 1, then the Over-Fridge Knobs again. Re-climb about **6 min** |
-| 2-7 | Broom and Vent (288-308) | a broom hangs on 2 pegs, handle (wood) from (22, 290) to (27, 300); pantry ceiling y 302 (paint); vent hole x 30..40 with a wooden frame lip (30, 302)-(30, 308); laundry floor at y 308 beyond. From the bread bin the frame is 13 from the best pivot (R3: the broom is needed) | hook the broom, then the vent frame, haul in | 2 | ceiling | bread bin ledge (max 20) |
-- **Intended shortcuts (R4):** a near-perfect pogo from T2 to the jar shelf lip (19 up, 99 % of a metal pogo:
-  expert only); pogo from the jar shelf to J3; pogo from the upper shelf to lid 3, and from any lid to the lid two
-  above (12 up). None of them skips a signature move.
-- **Golden Crumbs:** G2a on a small glossy tin x 54..58 top 180 stacked on T1 (risk: slide off right into the hatch:
-  the Fridge Lip). G2b on the upper shelf's right end x 46..50 past a treacle patch (risk: long shelf). G2c on a lip
-  (13, 284) beside the top lid, over the drop (risk: the Jam Stack fall).
-- **Pinned notes:** N2-1 the pantry floor by the hatch, N2-2 on T3, N2-3 beside the "Cakes for Spud" jar (near
-  wall), N2-4 the upper shelf, N2-5 the bread bin. **Rebirth note spot:** the Jam Jar Stack bracket.
+| 2-1 | Hatch Lip (170-173) | through the hatch onto the wood floor | haul up through a hole | 1 | overhang | (part of 1-9) |
+| 2-2 | Tin Steps (173-192) | metal tins: T1 x 50..58 (177, 4 up: a gentle first pogo-only step), T2 x 42..50 (182), T3 x 34..42 (187), T4 x 34..38 (192) | **pogo only** | 3 | all slip | pantry floor (max 19) |
+| 2-3 | Cork Jars (192-216) | jar shelf x 40..70 top 201 (wood); glass jars with cork lids: J1 x 44..48 (206), J2 x 53.5..57.5 (211), J3 x 64.5..68.5 (216); 5.5 of shelf between jars | hook the shelf lip from T4 (or pogo from T3), then lid to lid | 3 | glass sides | jar shelf (max 24) |
+| 2-4 | Treacle Gap (216-221) | **9 gap** left from J3 to the long shelf x 33.5..55.5 top 221: a glossy biscuit tin x 49.5..55.5 (top 223) on its right end, a metal underside | fling past the tin | 3 | gap, slip landing | jar shelf (max 22) |
+| 2-5 | Bottle Row (221-245) | glass bottles with cork stoppers (1.5 wide, too narrow to sit on) at x 48 (229), 34 (232.5), 41 (236.5); a treacle drip (wet) x 38..41; upper shelf x 22..46 top 245 | hang stopper to stopper | 4 | glass, no rest | long shelf (max 24) |
+| 2-6 | **Jam Jar Stack** (245-287) | 6 jam jars stacked and leaning left over the drop column, each lid partly covered by the next jar (3-4 of lid free): tops 252 to 287, every 7; the third is the "Cakes for Spud" jar | perch lid to lid over the drop | 4 | glass jars, open drop | first lids: upper shelf. **Signature** (from lid 3): down the hole to the books in Zone 1 (max 200), about **6 min** with the knobs again |
+| 2-7 | Broom and Vent (287-308) | bread bin x 10..17 (295.5); a broom handle (wood) from (22.5, 297.5) to (27, 302.5); the laundry floor slab at 305-308 with the vent hole x 30..40 and a wood lip at x 28.5..30; the M1 test summit on top at x 44..58 | hook the broom, the vent lip, haul in | 2 | ceiling | bread bin (max 20) |
+- **Intended shortcuts (R4):** T2 to the jar shelf (expert, 19 up); T3 to the shelf or J1; the shelf to J3; the
+  upper shelf to lid 2 or 3; any lid to the lid two (or, perfectly, three) above; the top lids to the bread bin.
+  None skips a signature move.
+- **Golden Crumbs:** G2a on T1 by the hatch (56.5, 179); G2b at the upper shelf's left end (32, 247); G2c beside the
+  top lid over the drop (11.5, 284). **Notes:** N2-1 by the hatch, N2-2 on T3, N2-3 beside the "Cakes for Spud" jar,
+  N2-4 the upper shelf, N2-5 the bread bin. **Rebirth note spot:** the Jam Jar Stack.
 
 ### Zones 3-6 (M2; same table format to be filled before M2, shorter for now)
 | Zone (y) | New idea, rules | Route in order (surface, skill, D) | Signature fall | Crumbs / notes |
@@ -233,7 +236,7 @@ spot directly below the chair** (from the course data), so quitting never undoes
 in that pose with the fork at rest, a 1 s "settle" with no input, and a toast "Back where you left off: 214 m".
 **Reset climb** (Settings, double confirm): back to the kitchen hearth floor, free (no prologue); keeps the
 generation and everything else; the run timer restarts.
-**Boards (kit Boards):** Best Height (whole metres, max, all time), Rebirths (generation, max), Fastest Climb (sim
+**Boards (kit Boards):** Best Height (whole metres, max, all time, **verified heights only**; the HUD still shows your real height), Rebirths (generation, max), Fastest Climb (sim
 steps at 240 Hz from the start line to the summit, verified runs only, lowest wins; shown m:ss.ss). The run timer
 counts sim steps only, so it pauses while you're away and adds up across sessions.
 
@@ -308,8 +311,8 @@ the garden plants (potato plants with labels: Dad, Pip, Hashie, Great-Aunt Wedge
 - Phone: HOLD bottom-left (128 px), aim pad right 55 %, menu top-right, height bar left; nothing else on screen.
 **Edge cases:** Leave mid-fall / mid-dig / mid-turn (turn not seen yet: it plays again next time; mid-summit: the
 summit plays again on rejoin, the run already counted). AFK: nothing happens (no timers, no chasers); Roblox's idle
-kick saves the pose. Server shutdown: BindToClose saves every pose (kit `sessionLock`). Unverified run: height and
-notes still count; no Fastest Climb entry; a quiet toast, never a punishment. Glitch out of the shaft or inside a
+kick saves the pose. Server shutdown: BindToClose saves every pose (kit `sessionLock`). Unverified (casual) run: height and
+notes still count for you; no Best Height or Fastest Climb entry; a quiet toast, never a punishment. Glitch out of the shaft or inside a
 polygon: back to the last resting pose. A dig into a rot hold that was already crumbling still gets its full 1.5 s
 after a 0.5 s rest. Fling into a ceiling: no dig forms above 30 studs/s, the chair bounces. Settings changes apply
 live. Phone rotation: landscape only.
@@ -343,13 +346,13 @@ music, sfx, notePopups, cameraWide} | `hintsSeen` (set).
 | Mouse / touch / stick | 0.02 studs/px, 0.03 studs/px, 14 studs/s full tilt; x sensitivity | full reach in about 450 px |
 | Stick deadzone, curve | 0.15, ^1.8 | advice |
 | Camera: rest, hanging, falling height; above chair | 50, 70, 90 studs; 25+ | style + F3 |
-| Max fling gap on the route | 14 studs | F4 |
+| Fling gaps on the route | cake 4: 12, 1-7: 14, 2-4: 9 | decisions 1-3, F4 |
 | Ordinary fall cap, worst fall | 60, 320 studs | F5 |
 | Fall note threshold, cooldown | 40 studs, 60 s | pitch |
 | Pinned note open radius, fade | 8 studs, 7 s | readable in passing |
 | Pose save | every 5 s if changed; rest = under 0.5 studs/s for 0.5 s | advice addendum 7 |
 | WIGGLE safety | under 1.5 studs moved in 90 s of input | softlock net |
-| Cake respawn | 2 s, if 20 studs off its spot or in the pit | prologue can't break |
+| Cake respawn | 1 s, if 1.5 below its spot | Tuning |
 | Crumbs | 18 per generation + 5 per summit | about 8 generations for the whole shop |
 | Zone lines (y) | 0, 172, 308, 470, 620, 770, 900 (garden to 930) | 900-stud house |
 | Turn length; summit length | 11 s; 12 s | short, skippable turn |
