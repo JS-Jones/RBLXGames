@@ -4,3 +4,4 @@
 - 2026-12-30 17:31Z Correction: no gates are waived for 008. The Producer goes straight to a playable build because the owner dictated the design in chat; the owner can redirect at any time, and Gate C (their playtest) stands.
 - 2026-12-30 21:16Z Usage limit reset 20:10Z; all 3 agents resumed 21:16Z. Fork sketches A-C rejected (lumpy, small head).
 - 2026-12-30 21:43Z First playable: v98 62/62, re-uploaded as v101 for the owner.
+- 2026-12-30 21:48Z Cafe, fork and cake art done. Found: drawn fork pivot runs the handle through the chest; ui-engineer fixing.
