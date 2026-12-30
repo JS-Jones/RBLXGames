@@ -4,7 +4,7 @@
 
 	Cafe.build(parent): Model "Cafe"   floor, walls (the room is closed: no edges to fall off), ceiling, the big
 	                                   window wall (west, -X) with a sunny view, the counter with a cake display
-	                                   (east of the back wall, +Z), pendant lamps over every table, rugs.
+	                                   (east of the back wall, +Z), pendant lamps over every table, a checker floor, striped wallpaper, beams, pictures, a title board.
 	Cafe.dress(model): boolean          mesh lamp shades and the counter display (cake stands with real cakes under
 	                                   glass domes, mugs, jars) once the Cafe pack is loaded
 	Cafe.Room = { MinX, MaxX, MinZ, MaxZ, Height }   world studs, floor top at y = 0
@@ -235,11 +235,6 @@ local function lamps(m: Model)
 		l.Color = Color3.fromRGB(255, 226, 180)
 		l.Shadows = true
 		l.Parent = bulb
-	end
-	-- rugs under the tables
-	for i, o in Cafe.TableSpots do
-		local p = o.Position
-		deco(part(f, "Rug", Vector3.new(16, 0.06, 32), CFrame.new(p.X, 0.03, p.Z), if i % 2 == 0 then C.Peach else C.Butter, Enum.Material.Fabric))
 	end
 end
 
