@@ -189,18 +189,16 @@ function Bot.think(b: BotState, s: any, side: number): (number, number, boolean)
 			b.mode = "drag"
 			if b.rng:NextNumber() < p.FlickChance then
 				b.flick = true
-				-- like a person, it picks a RELEASE POINT from the speed it expects: aim (FlickAim into the plate zone)
-				-- minus the slide, plus misjudgement. Releasing late at full speed overshoots: SPLAT.
-				local aim = dir * (T.PlateZ + (T.HalfLength - T.PlateZ) * p.FlickAim)
-				local G = cfg.Grip
-				local v = cfg.Cake.DragSpeed * (G.StrengthMin + (1 - G.StrengthMin) * me.grip) * cfg.Cake.FlickBoost
-				b.flickStop = aim - dir * Sim.stopDistance(v, cfg) + gauss(b.rng) * p.FlickError
+				-- like a person, it aims the slide at a spot (FlickAim into the plate zone) and misjudges it by
+				-- FlickError; aiming past the table's end = SPLAT
+				b.flickStop = dir * (T.PlateZ + (T.HalfLength - T.PlateZ) * p.FlickAim) + gauss(b.rng) * p.FlickError
 			end
 		end
 		if b.flick then
-			-- release at the chosen point (flickStop holds the release z), moving toward my plate
+			-- release when the slide from here (at the speed it sees now) would reach the spot it aims at
 			if cake.vz * dir > 1 then
-				if (cake.z - b.flickStop) * dir >= 0 then
+				local stop = cake.z + dir * Sim.stopDistance(math.abs(cake.vz) * cfg.Cake.FlickBoost, cfg)
+				if (stop - b.flickStop) * dir >= 0 then
 					b.flick = false
 					-- hands off while it slides: re-stabbing your own flick would just stop it
 					b.mode = "flicked"

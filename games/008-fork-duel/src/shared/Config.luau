@@ -57,7 +57,7 @@ Config.Cake = {
 	PullRange = 2.5, -- target this far from the cake (or more) = full effort; closer = gentler, saves grip
 	Accel = 18, -- how fast the cake follows the pull: weighty but not sluggish
 	Friction = 6, -- loose cake slows by 6 studs/s per s: a 9 studs/s flick slides ~6.75 studs
-	FlickBoost = 1.8, -- release while pulling: the cake shoots on at 1.8x its speed (too fast = SPLAT)
+	FlickBoost = 2.0, -- release while pulling: the cake shoots on at 2x its speed (a full-speed flick slides ~8 studs; too late = SPLAT)
 	ScoreSpeed = 1.5, -- a loose cake scores once it's in a plate zone and slower than this
 	Wobble = 0.35, -- random jitter (studs/s) during a tug, seeded: two dead-equal tugs still tip one way
 	SpinRate = 0.6, -- visual spin (rad per stud travelled sideways)
@@ -103,8 +103,8 @@ Config.Bot = {
 		Decide = 0.16, -- seconds between decisions
 		ReleaseAt = 0.2, -- lets go of a losing tug at this grip (0 = never, pops instead)
 		KnockChance = 0.07, -- per decision while the rival is hooked and it isn't (~6 knocks a match between equals)
-		FlickChance = 0.7, -- per solo drag, tries a flick instead of dragging all the way
-		FlickError = 1.4, -- studs of misjudgement in where it lets go (late by > ~1.3 = SPLAT)
+		FlickChance = 0.8, -- per solo drag, tries a flick instead of dragging all the way
+		FlickError = 2.0, -- studs of misjudgement in where the slide stops (past the end, 1.25 beyond the aim = SPLAT)
 		FlickAim = 0.5, -- aims at the plate middle (0 = plate front edge, 1 = the end); misjudged late = SPLAT
 	},
 	Lazy = {
@@ -114,8 +114,8 @@ Config.Bot = {
 		Decide = 0.26,
 		ReleaseAt = 0,
 		KnockChance = 0,
-		FlickChance = 0.4,
-		FlickError = 2.2,
+		FlickChance = 0.5,
+		FlickError = 2.6,
 		FlickAim = 0.5,
 	},
 	Names = { "Crumbs", "Sprinkles", "Muffin", "Biscotti", "Truffle", "Macaron", "Pudding", "Scone" },
