@@ -12,7 +12,8 @@
 	Camera:
 	DuelMath.frame(T, side, w, h, headY?): (eye: Vector3, look: Vector3, fov: number)
 	    behind and above your own head, looking down the table; the vertical FOV fits the key points (your plate,
-	    the table edges at the cake, their plate, their face) on any aspect, portrait included
+	    the table edges at the cake, their plate, their face) on any aspect, portrait included, below the score bar
+	DuelMath.bandTop(w, h): number         the screen height (0..1) the score bar covers
 	DuelMath.keyPoints(T, side, headY?): { Vector3 }
 	DuelMath.camCFrame(eye, look): CFrame  (table space; world = Origin.CFrame * this)
 	DuelMath.project(cf, fov, w, h, p): (px, py, depth)   pixel position of table-space point p (depth <= 0 = behind)
@@ -75,9 +76,18 @@ function DuelMath.clampAim(T: TableCfg, side: number, x: number, z: number): (nu
 end
 
 -- camera rig, for side 1 (mirrored for side 2): eye height and distance behind the seat
-DuelMath.Eye = { Y = 11, Back = 6.5 }
-DuelMath.FovMin, DuelMath.FovMax = 46, 84
-DuelMath.Fill = 0.9 -- key points stay inside 90% of the screen
+DuelMath.Eye = { Y = 12, Back = 6.5 }
+DuelMath.FovMin, DuelMath.FovMax = 40, 84
+DuelMath.Fill = 0.9 -- key points stay inside 90% of the screen's width
+-- and between these screen heights: below the top bar + the score bar (HudSlots "Score"), above the bottom edge
+DuelMath.BandBottom = 0.97
+DuelMath.TopBar = 58
+
+function DuelMath.bandTop(w: number, h: number): number
+	local small = math.min(w, h) <= 500
+	local score = if small then 4 + 58 else 12 + 76
+	return math.clamp((DuelMath.TopBar + score + 8) / math.max(h, 1), 0.08, 0.4)
+end
 
 function DuelMath.keyPoints(T: TableCfg, side: number, headY: number?): { Vector3 }
 	local s = DuelMath.sgn(side)
@@ -91,6 +101,7 @@ function DuelMath.keyPoints(T: TableCfg, side: number, headY: number?): { Vector
 		Vector3.new(-2.5, 0, -s * T.PlateZ), -- their plate
 		Vector3.new(2.5, 0, -s * T.PlateZ),
 		Vector3.new(0, hy + 1.1, -s * T.SeatZ), -- the top of their head
+		Vector3.new(0, T.PivotY, s * (T.PivotZ + 0.5)), -- your hands on the grip (bottom edge)
 	}
 	return pts
 end
@@ -134,17 +145,19 @@ function DuelMath.onTable(origin: Vector3, dir: Vector3, y: number?): (number?, 
 	return p.X, p.Z
 end
 
--- the FOV that fits every key point for a camera at eye looking at look, on a w x h screen
-local function fitFov(cf: CFrame, pts: { Vector3 }, aspect: number): number
-	local need = 0
+-- tan(vertical half-FOV) that fits every key point: x inside Fill of the width, y inside the band
+local function need(cf: CFrame, pts: { Vector3 }, aspect: number, bandTop: number): number
+	local n = 0
+	local top = 1 - 2 * bandTop
+	local bottom = 2 * DuelMath.BandBottom - 1
 	for _, p in pts do
 		local q = cf:PointToObjectSpace(p)
 		local depth = math.max(-q.Z, 1e-3)
-		local tx = math.abs(q.X / depth) / (aspect * DuelMath.Fill)
-		local ty = math.abs(q.Y / depth) / DuelMath.Fill
-		need = math.max(need, tx, ty)
+		local ny = q.Y / depth
+		n = math.max(n, math.abs(q.X / depth) / (aspect * DuelMath.Fill))
+		n = math.max(n, if ny > 0 then ny / top else -ny / bottom)
 	end
-	return math.deg(2 * math.atan(need))
+	return n
 end
 
 function DuelMath.frame(T: TableCfg, side: number, w: number, h: number, headY: number?): (Vector3, Vector3, number)
@@ -153,22 +166,27 @@ function DuelMath.frame(T: TableCfg, side: number, w: number, h: number, headY: 
 	local pts = DuelMath.keyPoints(T, side, headY)
 	local back = DuelMath.Eye.Back
 	local eyeY = DuelMath.Eye.Y
+	local bandTop = DuelMath.bandTop(w, h)
+	local mid = 1 - (bandTop + DuelMath.BandBottom) -- the band's centre, in normalised screen y
 	local eye, look, fov = Vector3.zero, Vector3.zero, 70
 	for _ = 1, 12 do
 		eye = Vector3.new(0, eyeY, s * (T.SeatZ + back))
-		-- aim so the highest and lowest key points sit symmetrically about the centre line
+		-- the pitch that centres the highest and lowest key points, then tilted so they centre in the band
 		local hi, lo = -math.huge, math.huge
 		for _, p in pts do
 			local d = p - eye
-			local horiz = d.Z * -s -- distance along the table, away from us
-			local a = math.atan2(d.Y, horiz)
+			local a = math.atan2(d.Y, d.Z * -s)
 			hi = math.max(hi, a)
 			lo = math.min(lo, a)
 		end
-		local pitch = (hi + lo) / 2
-		local dist = 20
-		look = eye + Vector3.new(0, math.sin(pitch) * dist, -s * math.cos(pitch) * dist)
-		fov = fitFov(DuelMath.camCFrame(eye, look), pts, aspect)
+		local pitch0 = (hi + lo) / 2
+		local tv = 0.5
+		for _ = 1, 6 do
+			local pitch = pitch0 + math.atan(-mid * tv)
+			look = eye + Vector3.new(0, math.sin(pitch) * 20, -s * math.cos(pitch) * 20)
+			tv = need(DuelMath.camCFrame(eye, look), pts, aspect, bandTop)
+		end
+		fov = math.deg(2 * math.atan(tv))
 		if fov <= DuelMath.FovMax then
 			break
 		end

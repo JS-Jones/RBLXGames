@@ -143,7 +143,7 @@ end
 
 local function buildFork(side: number): (Model, (Model, CFrame, Vector3, number) -> ())
 	if Models.Fork and type(Models.Fork.build) == "function" and type(Models.Fork.pose) == "function" then
-		local ok, m = pcall(Models.Fork.build, nil)
+		local ok, m = pcall(Models.Fork.build, side)
 		if ok and typeof(m) == "Instance" and m:IsA("Model") then
 			anchorAll(m)
 			return m, Models.Fork.pose
@@ -153,6 +153,16 @@ local function buildFork(side: number): (Model, (Model, CFrame, Vector3, number)
 	local h = m:FindFirstChild("Handle") :: BasePart
 	h.Color = Style.side(side)
 	return m, standInPose
+end
+
+-- Config.Duel.CakeKinds -> Models.Cake kinds (unknown ones fall back to Strawberry inside Cake.build)
+TableView.KindMap = { strawberry = "Strawberry", chocolate = "Choc", choc = "Choc", lemon = "Lemon" }
+
+function TableView.cakeKind(kind: any): string
+	if type(kind) ~= "string" then
+		return "Strawberry"
+	end
+	return TableView.KindMap[string.lower(kind)] or kind
 end
 
 local function buildCake(kind: any): Model
@@ -228,10 +238,11 @@ function TableView.grips(view: View, side: number): (Vector3, Vector3)
 	local tip = TableView.tip(view, side)
 	local d = tip - pv
 	local dir = if d.Magnitude > 1e-3 then d.Unit else origin(view).LookVector
-	-- the back hand at the pivot, the front hand further up the handle, both a touch to the side
+	-- Models/Fork: the grip runs from the pivot BACK towards the seat; the front hand at the collar, the back
+	-- hand further down the grip
 	local right = dir:Cross(Vector3.yAxis)
 	right = if right.Magnitude > 1e-3 then right.Unit else Vector3.xAxis
-	return pv + dir * 0.2 - right * 0.25, pv + dir * 1.6 + right * 0.25
+	return pv - dir * 1.4 + right * 0.15, pv - dir * 0.2 - right * 0.15
 end
 
 local function setRing(view: View, side: number, f: any, tipFlat: Vector3, t: number)
@@ -288,7 +299,7 @@ function TableView.render(view: View, sample: any, dt: number, own: any?)
 		if view.cake then
 			view.cake:Destroy()
 		end
-		view.cake = buildCake(c.kind)
+		view.cake = buildCake(TableView.cakeKind(c.kind))
 		view.cakeKind = c.kind
 		view.cake.Name = "Cake"
 		view.cake.Parent = view.folder
@@ -344,9 +355,31 @@ function TableView.munch(view: View, side: number)
 	view.state.munchSide = side
 end
 
-function TableView.splat(view: View)
-	view.state.cakeHidden = true
-	view.state.splatT = os.clock()
+function TableView.splat(view: View, x: number?, z: number?)
+	local st = view.state
+	st.cakeHidden = true
+	st.splatT = os.clock()
+	if st.splatModel then
+		st.splatModel:Destroy()
+		st.splatModel = nil
+	end
+	-- the splatted cake, left on the table edge where it went over for a moment
+	local T = view.cfg
+	local at = st.cakeAt or Vector3.zero
+	local sx = math.clamp(x or at.X, -(T.HalfWidth - 0.6), T.HalfWidth - 0.6)
+	local sz = math.clamp(z or at.Z, -(T.HalfLength - 0.6), T.HalfLength - 0.6)
+	local kind = "Splat:" .. TableView.cakeKind(view.cakeKind)
+	local m = buildCake(kind)
+	m.Name = "Splat"
+	m.Parent = view.folder
+	m:PivotTo(origin(view) * CFrame.new(sx, 0, sz) * CFrame.Angles(0, math.random() * 6.28, 0))
+	st.splatModel = m
+	task.delay(2.2, function()
+		if st.splatModel == m then
+			m:Destroy()
+			st.splatModel = nil
+		end
+	end)
 end
 
 function TableView.destroy(view: View)

@@ -18,6 +18,7 @@
 	App.handle(app, tableModel, ev)                            one DuelEvent
 	App.frame(app, dt)               one render frame (input, prediction, views, camera, HUD)
 	App.pose(app)                    arms and lean (RunService.Stepped, after the Animator)
+	app.feed = { x, z, hold }?       test seam: recorded input instead of the devices
 	app fields (tests): seated = { model, id, side }?, hud, cam, input, own, views, buffers, events (counts by type),
 	    sent (inputs sent), slow (time scale), hints, results (shown), clock
 ]]
@@ -537,7 +538,14 @@ function App.frame(app: App, dt: number)
 	if s and app.own then
 		local camCF: CFrame = app.cam.camera.CFrame
 		local localCam = origin(s.model):ToObjectSpace(camCF)
-		Input.step(app.input, dt, { camLocal = localCam, fov = app.cam.camera.FieldOfView, w = vp.X, h = vp.Y, T = app.T, side = s.side })
+		local fd = app.feed
+		if fd then
+			local x, z = DuelMath.clampAim(app.T, s.side, fd.x, fd.z)
+			app.input.moved += math.abs(x - app.input.x) + math.abs(z - app.input.z)
+			app.input.x, app.input.z, app.input.hold = x, z, fd.hold == true
+		else
+			Input.step(app.input, dt, { camLocal = localCam, fov = app.cam.camera.FieldOfView, w = vp.X, h = vp.Y, T = app.T, side = s.side })
+		end
 		local inp = { x = app.input.x, z = app.input.z, hold = app.input.hold }
 		if app.input.moved > 6 then
 			Hints.done(app.hints, "Aim")
