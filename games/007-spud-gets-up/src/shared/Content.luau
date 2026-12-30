@@ -65,6 +65,7 @@ Content.Hints = {
 Content.Controls = {
 	Hold = "HOLD",
 	Menu = "Menu",
+	FreeCursor = "M frees the mouse",
 	Wiggle = "WIGGLE",
 	WiggleTip = "Stuck? Wiggle free (never upward).",
 }
