@@ -19,8 +19,8 @@ import common as C
 from common import K
 
 
-def _part(v, f, crease=None):
-    p = K.Part(np.asarray(v, np.float64), np.asarray(f, np.int64), 0, (0, 1, 0))
+def _part(v, f, crease=None, mat=0):
+    p = K.Part(np.asarray(v, np.float64), np.asarray(f, np.int64), mat, (0, 1, 0))
     if crease:
         p = K.weld_split(p, crease)
     else:
@@ -53,7 +53,7 @@ def ring_shape(kind="round", k=8, depth=0.0):
     return lambda th: np.ones_like(th)
 
 
-def loft(sections, n=48, cap0=True, cap1=True, crease=35, offset=(0.0, 0.0)):
+def loft(sections, n=48, cap0=True, cap1=True, crease=35, offset=(0.0, 0.0), mat=0):
     th = np.linspace(0, 2 * np.pi, n, endpoint=False)
     v, f = [], []
     for (t, rx, ry, shape) in sections:
@@ -74,15 +74,44 @@ def loft(sections, n=48, cap0=True, cap1=True, crease=35, offset=(0.0, 0.0)):
         v.append([offset[0], offset[1], sections[-1][0]])
         base = (rows - 1) * n
         f += [(ci, base + i, base + (i + 1) % n) for i in range(n)]
-    return _part(v, f, crease)
+    return _part(v, f, crease, mat)
 
 
-def lathe(profile, n=48, crease=35, shape=None):
+def lathe(profile, n=48, crease=35, shape=None, mat=0):
     """profile: [(r, z)] from one end to the other; r = 0 at an end closes it."""
     secs = [(z, r, r, shape) for r, z in profile]
     cap0 = profile[0][0] > 1e-6
     cap1 = profile[-1][0] > 1e-6
-    return loft(secs, n, cap0, cap1, crease)
+    return loft(secs, n, cap0, cap1, crease, mat=mat)
+
+
+def grid_surface(fn, nu, nv, wrap_u=True, mat=0, crease=None):
+    """A surface from fn(u, v) -> (..., 3) points over u, v in [0, 1] (u wraps around when wrap_u)."""
+    us = np.linspace(0, 1, nu, endpoint=not wrap_u)
+    vs = np.linspace(0, 1, nv)
+    U, Vv = np.meshgrid(us, vs, indexing="ij")
+    P = fn(U, Vv).reshape(-1, 3)
+    f = []
+    cols = nu if wrap_u else nu - 1
+    for i in range(cols):
+        i2 = (i + 1) % nu
+        for j in range(nv - 1):
+            a, b, c, d = i * nv + j, i2 * nv + j, i * nv + j + 1, i2 * nv + j + 1
+            f += [(a, b, c), (b, d, c)]
+    return _part(P, f, crease, mat)
+
+
+def yup(part):
+    """Turn a part authored along +Z (loft/lathe axis) to stand along +Y: (x, y, z) -> (x, z, -y)."""
+    R = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], np.float64)
+    return transform(part, R)
+
+
+def transform(part, R=None, t=(0, 0, 0), s=1.0):
+    R = np.eye(3) if R is None else np.asarray(R, np.float64)
+    v = (part.v * s) @ R.T + np.asarray(t, np.float64)
+    p = K.Part(v, part.f.copy(), part.mat.copy(), part.brush @ R.T, None if part.n is None else part.n @ R.T)
+    return p
 
 
 def plate(outline, y_fn, h_fn, b_fn, edge=0.025, grid=0.08, rings=(0, 0.006, 0.02, 0.04, 0.065),

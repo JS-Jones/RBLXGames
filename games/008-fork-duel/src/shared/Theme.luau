@@ -82,7 +82,7 @@ Theme.Fork = {
 
 Theme.Cake = {
 	Kinds = {
-		Strawberry = { Sponge = P.Sponge, Frosting = P.Frosting, Drip = P.CakePink, Topping = P.Cherry },
+		Strawberry = { Sponge = P.Sponge, Frosting = P.Frosting, Drip = rgb(214, 40, 90), Topping = P.Cherry },
 		Choc = { Sponge = P.Choc, Frosting = rgb(150, 92, 66), Drip = rgb(86, 48, 36), Topping = P.Cherry },
 		Lemon = { Sponge = P.Sponge, Frosting = P.Lemon, Drip = rgb(255, 210, 60), Topping = P.Mint },
 	},

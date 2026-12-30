@@ -22,3 +22,15 @@ test("fork mesh pack loads and builds with mesh nodes", function()
 	expect(tipPart ~= nil, "head")
 	print("head bbox min z", (tipPart :: BasePart).Position.Z - (tipPart :: BasePart).Size.Z / 2)
 end)
+
+test("cake mesh pack loads; whole and splat build from meshes with the base on the pivot", function()
+	expect(Models.Mesh.load("Cake") ~= nil, "cake pack loaded")
+	for _, k in { "Strawberry", "Choc", "Splat" } do
+		local c = Models.Cake.build(k)
+		expect(c:GetAttribute("Source") == "mesh", "mesh " .. k)
+		c:PivotTo(CFrame.new(0, 40, 0))
+		local cf, size = c:GetBoundingBox()
+		expect(math.abs(cf.Position.Y - size.Y / 2 - 40) < 0.15, "base on pivot " .. k)
+		c:Destroy()
+	end
+end)

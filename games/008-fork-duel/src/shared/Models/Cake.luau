@@ -9,8 +9,10 @@
 	Cake.build(kind): Model          ANCHORED (Root anchored, parts welded)
 		kind: "Strawberry" (default) | "Choc" | "Lemon" (Theme.Cake.Kinds), or "Splat" / "Splat:<flavour>" for the
 		splatted version (a flat creamy puddle with crumbs, Cake.SplatRadius wide). Unknown kinds = Strawberry.
-		Nodes: Body (the cake), Topping (cherry / mint leaf), Glow (a CakePink Neon ring on the table under it, the
-		"go here" cue). Attributes: Source, Kind, Flavour, Splat (boolean).
+		Mesh nodes (assets/cake/build.py, renders reviews/renders/cake.png): Body (frosting, tinted Frosting), Glaze
+		(glossy drips, tinted Drip), Cream (piped rosettes and bead border), Fruit (strawberries), Glow (a CakePink
+		Neon ring on the table, the "go here" cue); splat: SplatBody, SplatCrumbs, SplatCream, SplatFruit.
+		The part fallback uses Body / Topping / Glow. Attributes: Source, Kind, Flavour, Splat (boolean).
 	Cake.setGlow(model, on)
 	Cake.Kinds = { "Strawberry", "Choc", "Lemon" };  Cake.Radius, Cake.Height, Cake.SplatRadius
 ]]
@@ -23,8 +25,8 @@ local Cake = {}
 
 Cake.Kinds = { "Strawberry", "Choc", "Lemon" }
 Cake.Radius = 1.2
-Cake.Height = 1.5
-Cake.SplatRadius = 2.4
+Cake.Height = 1.0 -- the frosted body; the strawberry on top reaches about 1.45
+Cake.SplatRadius = 2.4 -- the splat puddle reaches about 2.8 at its longest lobe
 
 local C = Theme.Colors
 local rad = math.rad
@@ -71,22 +73,40 @@ local function splatFallback(m: Model, k: any)
 	Util.part(m, "Topping", "Ball", Vector3.one * 0.5, CFrame.new(-0.9, 0.25, 0.7), k.Topping)
 end
 
+local WHOLE = { "Body", "Glaze", "Cream", "Fruit" }
+local SPLAT = { "SplatBody", "SplatCrumbs", "SplatCream", "SplatFruit" }
+
 local function buildMesh(m: Model, flavour: string, splat: boolean): boolean
-	local node = (if splat then "Splat_" else "Whole_") .. flavour
-	local body = Mesh.template("Cake", node)
-	if not body then
-		return false
+	local list = if splat then SPLAT else WHOLE
+	for _, n in list do
+		if not Mesh.template("Cake", n) then
+			return false
+		end
 	end
-	local p = Util.mesh(m, "Cake", node) :: MeshPart
-	p.Name = "Body"
-	p:SetAttribute("Node", "Body")
-	local g = if splat then nil else Util.mesh(m, "Cake", "Glow")
-	if g then
-		g.Material = Enum.Material.Neon
-		g.Color = Theme.Cake.Glow
-		g.Transparency = 0.55
-		g:SetAttribute("Alpha", 0.55)
-		g.CastShadow = false
+	local k = Theme.Cake.Kinds[flavour]
+	local tint = {
+		Body = k.Frosting,
+		Glaze = k.Drip,
+		SplatBody = k.Drip,
+		SplatCrumbs = k.Sponge,
+	}
+	for _, n in list do
+		local p = Util.mesh(m, "Cake", n) :: MeshPart
+		local c = tint[n]
+		if c then
+			p.Color = c
+		end
+		p.CastShadow = not splat
+	end
+	if not splat then
+		local g = Util.mesh(m, "Cake", "Glow")
+		if g then
+			g.Material = Enum.Material.Neon
+			g.Color = Theme.Cake.Glow
+			g.Transparency = 0.55
+			g:SetAttribute("Alpha", 0.55)
+			g.CastShadow = false
+		end
 	end
 	return true
 end
