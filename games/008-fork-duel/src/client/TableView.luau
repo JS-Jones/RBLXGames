@@ -9,7 +9,8 @@
 	                                              replaces that side's snapshot fork)
 	TableView.toWorld(view, x, y, z): Vector3     table space -> world
 	TableView.tip(view, side): Vector3            the drawn fork tip (world)
-	TableView.grips(view, side): (right: Vector3, left: Vector3)   where that side's hands hold the fork (world)
+	TableView.grips(view, side, rightShoulder?, leftShoulder?): (right, left)   where each hand holds the fork: the
+	                                              point on the handle / shaft nearest that shoulder (world)
 	TableView.pivotCF(view, side): CFrame          where the avatar holds the drawn fork (DuelMath.holdPivot)
 	TableView.munch(view, side)                   the cake is eaten at that side's plate (shrinks, crumbs)
 	TableView.splat(view)                         the cake is gone until a new one is served
@@ -241,13 +242,21 @@ function TableView.tip(view: View, side: number): Vector3
 	return view.state.tips[side] or TableView.toWorld(view, 0, TableView.Lift, 0)
 end
 
-function TableView.grips(view: View, side: number): (Vector3, Vector3)
+local function nearestOn(a: Vector3, b: Vector3, p: Vector3): Vector3
+	local ab = b - a
+	local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	return a + ab * t
+end
+
+-- where the hands hold the fork: each hand takes the point nearest its shoulder, the right one on the handle
+-- (behind the collar), the left one on the shaft ahead. Shoulders unknown: fixed points.
+function TableView.grips(view: View, side: number, rightShoulder: Vector3?, leftShoulder: Vector3?): (Vector3, Vector3)
 	local pv = pivotCF(view, side).Position
 	local d = TableView.tip(view, side) - pv
 	local dir = if d.Magnitude > 1e-3 then d.Unit else origin(view).LookVector
-	-- the right hand just behind the collar; the left one further up the shaft (Avatar leaves an arm to the
-	-- animation when its grip is out of reach)
-	return pv - dir * 0.4, pv + dir * 0.9
+	local r = if rightShoulder then nearestOn(pv - dir * 2.0, pv - dir * 0.2, rightShoulder) else pv - dir * 0.4
+	local l = if leftShoulder then nearestOn(pv + dir * 0.3, pv + dir * 3.0, leftShoulder) else pv + dir * 0.9
+	return r, l
 end
 
 local function setRing(view: View, side: number, f: any, tipFlat: Vector3, t: number)

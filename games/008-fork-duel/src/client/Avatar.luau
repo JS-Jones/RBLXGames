@@ -13,6 +13,7 @@
 	Avatar.aim(J, restDir, target): CFrame   PURE: the joint rotation that points restDir (joint space) at target
 	Avatar.handWorld(rig, which): Vector3?   where the hand is now (tests)
 	Avatar.palm(rig, which): Vector3?        where our Transforms put the palm (forward kinematics, tests)
+	Avatar.shoulder(rig, which): Vector3?    the shoulder joint (world)
 	Avatar.elbowAt(S, t, a, b, pole): Vector3   PURE two-bone solve (R15 arms bend at the elbow; R6 arms are straight)
 	Avatar.LeanAngle, Avatar.NodAngle    radians at lean 1 / nod 1
 ]]
@@ -274,6 +275,15 @@ function Avatar.elbowAt(S: Vector3, t: Vector3, a: number, b: number, pole: Vect
 	end
 	perp = perp.Unit
 	return S + (n * cosA + perp * sinA) * a
+end
+
+-- a shoulder joint's world position (where the arm swings from)
+function Avatar.shoulder(rig: Rig, which: string): Vector3?
+	local arm = rig.arms[which]
+	if not arm then
+		return nil
+	end
+	return (arm.motor.Part0.CFrame * arm.motor.C0).Position
 end
 
 -- the palm's world position from the Transforms we wrote (forward kinematics; tests: the pose without waiting

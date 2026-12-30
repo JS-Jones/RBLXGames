@@ -676,7 +676,7 @@ function App.pose(app: App)
 			app.lean[model][key] = cur
 			local nodT = app.munchNod[model] and app.munchNod[model][side]
 			local nod = if nodT and app.clock < nodT then math.abs(math.sin((nodT - app.clock) * 14)) else 0
-			local r, l = TableView.grips(view, side)
+			local r, l = TableView.grips(view, side, Avatar.shoulder(rig, "Right"), Avatar.shoulder(rig, "Left"))
 			pcall(Avatar.pose, rig, r, l, cur, nod)
 			posed[rig.model] = true
 		end

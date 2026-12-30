@@ -169,7 +169,7 @@ for _, rd in rigs do
 				aimWorst = math.max(aimWorst, if tp.Y == 0 and toTip.Magnitude >= 7 then ang else 0)
 				-- the right hand on its grip
 				if rig and not rig.ik then
-					local r, l = TableView.grips(view, side)
+					local r, l = TableView.grips(view, side, Avatar.shoulder(rig, "Right"), Avatar.shoulder(rig, "Left"))
 					Avatar.pose(rig, r, l, 0, 0)
 					local palm = Avatar.palm(rig, "Right") :: Vector3
 					local off = (palm - r).Magnitude
