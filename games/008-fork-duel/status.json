@@ -1,10 +1,9 @@
 {
   "phase": "4A",
+  "round": 0,
   "updated": "2026-12-30T17:31Z",
-  "waivers": [
-    "A",
-    "B"
-  ],
+  "slot": 3,
+  "waivers": [],
   "now": "New game (owner, 2026-12-30): 1v1 fork duel over a cake, own avatars, bots fill in. Plan and contract written; first playable being built by 3 specialists.",
   "next": "Integrate, test on slot 3, Saved upload, owner plays it (Gate C)."
 }
