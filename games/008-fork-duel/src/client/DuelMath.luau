@@ -8,7 +8,7 @@
 	DuelMath.table(cfg?): TableCfg         cfg merged over the defaults
 	DuelMath.sgn(side): number             -1 for side 1 (its seat is at -z), +1 for side 2
 	DuelMath.pivot(T, side): Vector3       the fork pivot, table space (the rules')
-	DuelMath.holdPivot(T, side): Vector3   where the avatar holds the DRAWN fork (visual only)
+	DuelMath.holdPivot(T, side, tipX?, tipZ?): Vector3   where the avatar holds the DRAWN fork (visual only)
 	DuelMath.drawnTip(pivot, tip): Vector3 the drawn tip (the drawn fork is never shorter than MinDrawn)
 	DuelMath.clampAim(T, side, x, z): (x, z)   the tip kept inside the reach ring and a little past the table edge
 	Camera:
@@ -55,13 +55,21 @@ end
 -- where the seated avatar HOLDS the drawn fork (visual only; the rules use DuelMath.pivot): beside and above the
 -- right shoulder, a harpoon grip, so the handle (about 3 studs behind the hands) clears the body, the head and the
 -- chair back over the whole aim range (tests/26_hold measures it on R15, R6 and the bots' rig)
-DuelMath.Hold = { Right = 1.3, Up = 3.0, Z = 11.5 }
+-- Near*: when the tip comes close to you (inside NearRange of the rules' pivot) the hands lift the fork and move
+-- out to the right so its handle swings clear of the head
+DuelMath.Hold = { Right = 1.3, Up = 3.0, Z = 11.5, NearRange = 8, NearRight = 1.0, NearUp = 1.0 }
 DuelMath.MinDrawn = 4.5 -- the drawn fork never telescopes shorter than this (the neck would slide into the collar)
 
-function DuelMath.holdPivot(_T: TableCfg, side: number): Vector3
+function DuelMath.holdPivot(T: TableCfg, side: number, tipX: number?, tipZ: number?): Vector3
 	local s = DuelMath.sgn(side)
+	local H = DuelMath.Hold
+	local near = 0
+	if tipX and tipZ then
+		local d = math.sqrt(tipX * tipX + (tipZ - s * T.PivotZ) ^ 2)
+		near = math.clamp((H.NearRange - d) / math.max(H.NearRange - T.ReachMin, 1e-3), 0, 1)
+	end
 	-- side 1 faces +z, so its right hand is at -x (s = -1); side 2 mirrored
-	return Vector3.new(s * DuelMath.Hold.Right, DuelMath.Hold.Up, s * DuelMath.Hold.Z)
+	return Vector3.new(s * (H.Right + H.NearRight * near), H.Up + H.NearUp * near, s * H.Z)
 end
 
 -- the drawn tip: the real tip, pushed out along the same line if the fork would be shorter than MinDrawn

@@ -228,9 +228,10 @@ function TableView.toWorld(view: View, x: number, y: number, z: number): Vector3
 	return origin(view) * Vector3.new(x, y, z)
 end
 
-local function pivotCF(view: View, side: number): CFrame
-	-- where the avatar holds the drawn fork, looking down the table towards the other side
-	local p = DuelMath.holdPivot(view.cfg, side)
+local function pivotCF(view: View, side: number, tipX: number?, tipZ: number?): CFrame
+	-- where the avatar holds the drawn fork (it depends on how near the tip is), looking down the table
+	local last = view.state.aim and view.state.aim[side]
+	local p = DuelMath.holdPivot(view.cfg, side, tipX or (last and last.X), tipZ or (last and last.Z))
 	return origin(view) * CFrame.lookAt(p, p + Vector3.new(0, 0, -DuelMath.sgn(side)))
 end
 TableView.pivotCF = pivotCF
@@ -284,7 +285,9 @@ function TableView.render(view: View, sample: any, dt: number, own: any?)
 			local lift = TableView.Lift * (1 - math.clamp(f.down or 0, 0, 1))
 			local tipW = TableView.toWorld(view, f.x, DuelMath.TipY + lift, f.z)
 			st.tips[side] = tipW
-			local pcf = pivotCF(view, side)
+			st.aim = st.aim or {}
+			st.aim[side] = Vector3.new(f.x, 0, f.z)
+			local pcf = pivotCF(view, side, f.x, f.z)
 			local ok = pcall(view.poses[side], view.forks[side], pcf, DuelMath.drawnTip(pcf.Position, tipW), f.down or 0)
 			if not ok and view.poses[side] ~= standInPose then
 				-- a pose error must never stop the duel: fall back to the stand-in for this fork
