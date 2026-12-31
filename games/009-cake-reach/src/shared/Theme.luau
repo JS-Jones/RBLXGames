@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Theme: every visual token for Walrus Wants Cake (owner: art-director). Asset scripts may parse the
+	Theme: every visual token for Cake Too Far (owner: art-director). Asset scripts may parse the
 	`Name = rgb(r, g, b)` lines below, so meshes and parts share one palette. Design: design/style.md.
 
 	COLOUR JOBS:
