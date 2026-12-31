@@ -1,0 +1,3 @@
+# 009-cake-reach: log (append-only; status.json holds only now/next)
+
+- 2026-12-31 20:21Z Kickoff: replaces game 008 in slot 3. Prototype first, on purpose, before any art.

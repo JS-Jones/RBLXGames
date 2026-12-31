@@ -7,3 +7,4 @@
 - 2026-12-30 21:48Z Cafe, fork and cake art done. Found: drawn fork pivot runs the handle through the chest; ui-engineer fixing.
 - 2026-12-30 22:20Z v132 replaces v101, which likely showed broken forks (client anchored the fork parts) and the handle through the chest.
 - 2026-12-30 22:23Z v135: landscape camera shows your own avatar; 51/51 on v133.
+- 2026-12-31 20:21Z Owner rejected the duel; shelved.

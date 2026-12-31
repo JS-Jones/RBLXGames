@@ -1,10 +1,10 @@
 {
-  "phase": "awaiting-playtest",
+  "phase": "shelved",
   "round": 0,
-  "updated": "2026-12-30T22:23Z",
+  "updated": "2026-12-31T20:21Z",
   "slot": 3,
   "lastGoodVersion": 135,
   "waivers": [],
-  "now": "Owner's build is v135 (commit f8f2dfe): camera now shows your own avatar; cafe, shoulder hold, fair bots. All tests pass (rules and bots on v128, the rest on v133; only one client file changed between). Nobody has played it yet.",
-  "next": "Owner plays (Gate C). Then owner notes, sound, fork skins, leaderboards, store page."
+  "now": "SHELVED by the owner 2026-12-31: 'I dont like it'. Saved on branch save/008-fork-duel-v135 (last build v135, all tests green). Slot 3 moved to game 009.",
+  "next": "None unless the owner asks. Reusable: mesh fork and cakes, cafe props, bots, hard-surface mesh tools (assets/hs.py)."
 }

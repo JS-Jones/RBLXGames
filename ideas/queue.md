@@ -19,10 +19,16 @@ Put pictures or models in `inspiration/` and list them under "Inspiration".
 ---
 
 <!-- Queue starts below. Newest or most urgent at the top. -->
+### Reach the cake from your chair, like La Madriguera (owner, 2026-12-31): GAME 009
+- **Idea:** "I dont like it, how about you just make an exact copy of this game, same art style, same mechanics, etc." (two TikTok videos of La Madriguera), then "single player"
+- **Must keep:** the reference's mechanics and handmade clay look; single player.
+- **Hard rule:** our own character, room, models, name and lines (see design/reference-study.md).
+- **Status:** in progress (game 009, slot 3), physics prototype first
+
 ### 1v1 fork duel over a cake (owner, 2026-12-30): GAME 008
 - **Idea:** "I dont like the character design, or the game. Lets make it a 1v1, keep the player character, but give them a better designed fork, and each competes for the cake in the middle. If there are no extra players, then add bots to do it."
 - **Must keep:** 1v1; the player's own Roblox character; a well-designed fork; one cake in the middle; bots when nobody else is there.
-- **Status:** in progress (game 008, slot 3), first playable being built
+- **Status:** built (v135), rejected 2026-12-31 and shelved; replaced by game 009
 
 ### Lazy reach-it comedy with tools (owner, 2026-12-29): GAME 007
 - **Idea:** "I want to build a game similar to La Madriguera" (the itch.io cake game). The owner's description: "Premise. You play as a stubborn, lazy brown bear sitting in an armchair who refuses to stand up, trying to reach a slice of chocolate cake across the room. Gameplay. Using mouse controls, you move the bear's arm and manipulate nearby objects—like an extra-long fork—to push, pull, and drag the table or cake closer without dropping it on the floor."
