@@ -239,24 +239,25 @@ Config.Events = { Order = { "GoldenHour", "BallRain", "RingRush" }, RainBalls = 
 
 -- rev 7 (gdd §17, contract-monetization §2): Robux. id 0 = not created yet (inert; the store shows "Soon").
 -- tools/create_products.py writes the real ids here. Pack grants = max(base, avg x the last-10 average drop), raw.
+-- owner 2026-12-31: every pass and product price cut in half (set on Roblox too, scripts/set_prices.py)
 Config.Monetization = {
 	Products = {
-		TicketHandful = { id = 3742745171, robux = 19, base = 2e3, avg = 10 },
-		TicketBucket = { id = 3742745199, robux = 79, base = 10e3, avg = 50 },
-		TicketCrate = { id = 3742745224, robux = 249, base = 50e3, avg = 200 },
-		TicketVault = { id = 3742745250, robux = 699, base = 250e3, avg = 700 },
-		ServerFever = { id = 3742745272, robux = 49 },
+		TicketHandful = { id = 3742745171, robux = 9, base = 2e3, avg = 10 },
+		TicketBucket = { id = 3742745199, robux = 39, base = 10e3, avg = 50 },
+		TicketCrate = { id = 3742745224, robux = 124, base = 50e3, avg = 200 },
+		TicketVault = { id = 3742745250, robux = 349, base = 250e3, avg = 700 },
+		ServerFever = { id = 3742745272, robux = 24 },
 		-- rev 10 §18.2: once per account, offered only in the first Offers.EarlyBird s after firstJoin (id 0 = not created)
-		StarterBundle = { id = 3743199659, robux = 79, base = 100e3, avg = 100 },
+		StarterBundle = { id = 3743199659, robux = 39, base = 100e3, avg = 100 },
 	},
 	Passes = {
-		DoubleTickets = { id = 2116717516, robux = 399 },
-		DoubleBalls = { id = 2117719383, robux = 349 },
-		SpeedCoil = { id = 2117521352, robux = 99 },
-		JumpCoil = { id = 2118409449, robux = 99 },
-		FlyingCarpet = { id = 2117053412, robux = 299 },
-		Vip = { id = 2118265419, robux = 199 },
-		AllFloors = { id = 2116640319, robux = 999 }, -- owner 2026-12-11: owns all 10 floors at once (no first-visit windfall)
+		DoubleTickets = { id = 2116717516, robux = 199 },
+		DoubleBalls = { id = 2117719383, robux = 174 },
+		SpeedCoil = { id = 2117521352, robux = 49 },
+		JumpCoil = { id = 2118409449, robux = 49 },
+		FlyingCarpet = { id = 2117053412, robux = 149 },
+		Vip = { id = 2118265419, robux = 99 },
+		AllFloors = { id = 2116640319, robux = 499 }, -- owner 2026-12-11: owns all 10 floors at once (no first-visit windfall)
 	},
 	QuoteTtl = 300,
 	PassRetry = 60,

@@ -33,3 +33,4 @@
 - 2026-12-14 01:50Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
 - 2026-12-17 02:53Z Owner: locked stairs + gates + taste of the top. v154; test 32 added; test 24 tier fix.
 - 2026-12-17 03:00Z resetdata: thedragonstriker25, EphemeralOne1 reset (v5 stores; receipts kept)
+- 2026-12-31 20:43Z Owner: prices halved (set_prices.py on Roblox, verified by listing; Config updated). Saved v156; tests 21,26,50,85 30/30.

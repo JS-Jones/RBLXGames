@@ -369,3 +369,25 @@ lets also reduce the first supersize to 200k"
   - pays at most Tutorial.TasteCap 150K
   - doesn't count for Best Drop, quests or the reward average
   Then a banner: "That was STAR SUMMIT x60! Unlock floors to climb back up!", and the guide moves on to UPGRADES. Saved topTaste.
+
+## Owner request, 2026-12-31 (verbatim)
+"Lets have all the costs of the gamepasses and dev products cut in half"
+→ Prices are halved (rounded down) on Roblox via scripts/set_prices.py and in Config.Monetization. The Ticket amounts the packs grant are unchanged.
+
+| Item | Old price (R$) | New price (R$) |
+|---|---|---|
+| All Floors | 999 | 499 |
+| x2 Tickets | 399 | 199 |
+| x2 Balls | 349 | 174 |
+| Flying Carpet | 299 | 149 |
+| VIP | 199 | 99 |
+| Speed Coil | 99 | 49 |
+| Jump Coil | 99 | 49 |
+| Ticket Handful | 19 | 9 |
+| Ticket Bucket | 79 | 39 |
+| Ticket Crate | 249 | 124 |
+| Ticket Vault | 699 | 349 |
+| Server FEVER | 49 | 24 |
+| Starter Bundle | 79 | 39 |
+
+Auto-Pour stays off sale.

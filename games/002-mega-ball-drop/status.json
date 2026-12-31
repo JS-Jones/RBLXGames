@@ -2,9 +2,9 @@
   "phase": "done",
   "round": 4,
   "conceptTries": 2,
-  "updated": "2026-12-17T03:00Z",
-  "lastGoodVersion": 154,
+  "updated": "2026-12-31T20:43Z",
+  "lastGoodVersion": 156,
   "published": 65,
-  "now": "Saved v154 on slot 2 (live still v65): locked stairs see-through and blocked + buy gates (client StairLock), tutorial taste of the top after Strength 5 (Tools.taste, capped 150K, no jackpot / first visit / XP / quests). Full suite 179/180 on v154; the 1 failure (test 24) was a stale tier assumption, fixed, 6/6.",
-  "next": "Owner playtest: the stairs gates and the free ride (use /resetdata)."
+  "now": "Saved v156 on slot 2 (live still v65): all pass / product prices halved on Roblox and in Config. Plus v154 (locked stairs, gates, taste of the top).",
+  "next": "Owner playtest; publish live before advertising."
 }
