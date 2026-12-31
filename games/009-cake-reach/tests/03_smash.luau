@@ -33,9 +33,9 @@ test("hard knock smashes, gentle set-down doesn't", function()
 		expect(sh.Parent == s.folder and sh:GetAttribute("Grab") == "Rigid", "shards stay and can be grabbed")
 	end
 	-- a falling drop from the trolley top hits at about sqrt(2 g h): it must smash; a drop from the crate need not
-	local vTrolley = math.sqrt(2 * Config.Gravity * 3.0)
-	print(string.format("impact from trolley top %.1f, from 1 stud %.1f, threshold %d", vTrolley, math.sqrt(2 * Config.Gravity), Config.SmashSpeed))
-	expect(vTrolley > Config.SmashSpeed, "a fall from the trolley top must smash")
+	local vTrolley = math.sqrt(2 * Config.Gravity * Config.TableTopY)
+	print(string.format("impact from table top %.1f, from 1 stud %.1f, threshold %d", vTrolley, math.sqrt(2 * Config.Gravity), Config.SmashSpeed))
+	expect(vTrolley > Config.SmashSpeed, "a fall from the table top must smash")
 	expect(math.sqrt(2 * Config.Gravity * 1.0) < Config.SmashSpeed, "a 1-stud drop must not smash")
 	s:Destroy()
 end)

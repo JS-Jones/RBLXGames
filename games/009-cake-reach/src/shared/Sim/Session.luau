@@ -9,12 +9,15 @@
 	s:Reset()                                        rebuild the room now (instant)
 	s.state: "play" | "lost" | "won"
 	s.rig: Rig, s.smash: Smash, s.folder: Folder
-	s:Find(kind): Model?                             first prop of a kind ("Cake", "Fork", "Trolley", ...)
+	s:Find(kind): Model?                             first prop of a kind ("Cake", "Fork", "Table", ...)
 	s:FindAll(kind): { Model }
 	s:Cake(): BasePart?                              the cake's part
 	s:Mouth(): Vector3
 	s:CakeOnFloor(): boolean                         the cake touches the floor or the rug
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "grab"
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab",
+	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
+	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
+	                                                 anything puts the room back quietly (noted in s.notes)
 	s:TrySpear(tine, cakePart): boolean              the fork's tines touched the cake (Touched calls it; tests too)
 	s.resets: number, s.wins: number, s.drops: number
 	Lose: the cake touches the floor (or the rug), or leaves the room. A beat (Config.LoseBeat), then the reset;
@@ -52,6 +55,12 @@ export type Session = typeof(setmetatable({} :: {
 	spearV: Vector3,
 	conns: { RBXScriptConnection },
 	winSince: number?,
+	touched: boolean,
+	hooked: string?,
+	hooks: number,
+	autoFixes: number,
+	notes: { string },
+	tines: { BasePart },
 }, Session))
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
@@ -77,6 +86,12 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		spearV = Vector3.zero,
 		conns = {},
 		winSince = nil,
+		touched = false,
+		hooked = nil,
+		hooks = 0,
+		autoFixes = 0,
+		notes = {},
+		tines = {},
 	}, Session)
 	self:Build()
 	return self
@@ -153,6 +168,7 @@ function Session.Build(self: Session)
 		if m:GetAttribute("Kind") == "Cake" and self.spearJoint then
 			(self.spearJoint :: Instance):Destroy()
 		end
+		self.touched = true
 		self.onEvent("grab", m)
 	end
 	self.smash = Smash.new(f, self.cfg, Props)
@@ -166,9 +182,11 @@ function Session.Build(self: Session)
 		end
 	end
 	local fork = self:Find("Fork")
+	self.tines = {}
 	if fork then
 		for _, t in fork:GetChildren() do
 			if t:IsA("BasePart") and t.Name == "Tines" then
+				table.insert(self.tines, t)
 				table.insert(self.conns, t.Touched:Connect(function(o: BasePart)
 					self:TrySpear(t, o)
 				end))
@@ -180,6 +198,8 @@ function Session.Build(self: Session)
 	self.state = "play"
 	self.stateAt = self.now
 	self.winSince = nil
+	self.touched = false
+	self.hooked = nil
 	self.spearJoint = nil
 	self.look = Vector3.zero
 	self:PoseBody()
@@ -274,6 +294,47 @@ function Session.Step(self: Session, dt: number)
 			self.spearV = v
 		end
 		local cake = self:Cake()
+		-- has the player touched anything yet? (the safety net below only covers an untouched room)
+		if not self.touched then
+			for _, p in self.rig.hand:GetTouchingParts() do
+				local m = p:FindFirstAncestorOfClass("Model")
+				if m and m.Parent == self.folder and m:GetAttribute("Grab") ~= nil then
+					self.touched = true
+					break
+				end
+			end
+		end
+		-- the fork's tines caught behind the table's low rail or under its lip
+		local hk: string? = nil
+		local held = self.rig:Held()
+		local tableModel = self:Find("Table")
+		if held and held:GetAttribute("Kind") == "Fork" and tableModel then
+			for _, t in self.tines do
+				for _, p in t:GetTouchingParts() do
+					if p.Parent == tableModel then
+						if string.sub(p.Name, 1, 4) == "Rail" then
+							hk = "rail"
+						elseif string.sub(p.Name, 1, 3) == "Lip" and hk == nil then
+							hk = "lip"
+						end
+					end
+				end
+			end
+		end
+		if hk and not self.hooked then
+			self.hooks += 1
+			self.onEvent("hook", hk)
+		end
+		self.hooked = hk
+		if self:CakeOnFloor() and not self.touched then
+			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back
+			-- quietly and note it for the playtest report.
+			self.autoFixes += 1
+			table.insert(self.notes, string.format("cake fell untouched %.1fs after a reset; room put back", self.now - self.stateAt))
+			self.onEvent("autofix", nil)
+			self:Reset()
+			return
+		end
 		if self:CakeOnFloor() then
 			self.state = "lost"
 			self.stateAt = self.now

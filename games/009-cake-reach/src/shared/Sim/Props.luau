@@ -11,6 +11,8 @@
 	Masses come from density, so a heavier art model must keep roughly the same mass (set CustomPhysicalProperties).
 ]]
 
+local Config = require(script.Parent.Parent.Config)
+
 local Props = {}
 
 type Spec = {
@@ -116,55 +118,66 @@ builders.Room = function(m, pv)
 	anchorAll(m)
 end
 
--- A round barrel chair on short legs (the rug can slide under it). Anchored: the character never moves.
+-- A wooden captain's chair with arms and a spindle back (sizes in Config). Anchored: the character never moves.
+-- The rug slides under its seat rails (the legs stand clear of the rug's path at the sides).
 builders.Chair = function(m, pv)
-	local red = Color3.fromRGB(70, 120, 118)
-	part(m, { name = "Base", size = Vector3.new(3.4, 1.3, 3.6), at = Vector3.new(0, 1.05, 0), color = red, material = Enum.Material.Fabric }, pv)
-	part(m, { name = "Cushion", size = Vector3.new(3.2, 0.5, 3.2), at = Vector3.new(0, 1.95, 0), color = Color3.fromRGB(90, 146, 140), material = Enum.Material.Fabric }, pv)
-	part(m, { name = "Back", size = Vector3.new(0.9, 3.6, 3.8), at = Vector3.new(1.55, 3.4, 0), color = red, material = Enum.Material.Fabric }, pv)
-	part(m, { name = "ArmBack", size = Vector3.new(3.0, 1.4, 0.7), at = Vector3.new(0.2, 2.6, -1.75), color = red, material = Enum.Material.Fabric }, pv)
-	part(m, { name = "ArmFront", size = Vector3.new(3.0, 1.0, 0.6), at = Vector3.new(0.2, 2.4, 1.8), color = red, material = Enum.Material.Fabric }, pv)
-	for _, lx in { -1.4, 1.4 } do
-		for _, lz in { -1.5, 1.5 } do
-			part(m, { name = "Leg", size = Vector3.new(0.35, 0.4, 0.35), at = Vector3.new(lx, 0.2, lz), color = DARKWOOD }, pv)
+	local c = Config
+	local w, d, seat = c.ChairW, c.ChairD, c.ChairSeatY
+	local hw, hd = w / 2, d / 2
+	part(m, { name = "Seat", size = Vector3.new(d, 0.35, w - 0.3), at = Vector3.new(0, seat - 0.175, 0), color = WOOD, material = Enum.Material.Wood }, pv)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part(m, { name = "Leg", size = Vector3.new(0.3, seat - 0.35, 0.3), at = Vector3.new(sx * (hd - 0.25), (seat - 0.35) / 2, sz * (hw - 0.3)), color = DARKWOOD, material = Enum.Material.Wood }, pv)
 		end
+		-- arms: a post at the front, the armrest running back to the back posts
+		part(m, { name = "ArmPost", size = Vector3.new(0.22, c.ChairArmY - seat, 0.22), at = Vector3.new(-hd + 0.35, seat + (c.ChairArmY - seat) / 2, sx * (hw - 0.2)), color = DARKWOOD, material = Enum.Material.Wood }, pv)
+		part(m, { name = "Arm", size = Vector3.new(d + 0.2, 0.22, 0.4), at = Vector3.new(0.1, c.ChairArmY - 0.11, sx * (hw - 0.2)), color = WOOD, material = Enum.Material.Wood }, pv)
+		part(m, { name = "BackPost", size = Vector3.new(0.3, c.ChairBackY - seat, 0.3), at = Vector3.new(hd - 0.2, seat + (c.ChairBackY - seat) / 2, sx * (hw - 0.35)), color = DARKWOOD, material = Enum.Material.Wood }, pv)
+	end
+	part(m, { name = "BackRail", size = Vector3.new(0.4, 0.5, w - 0.2), at = Vector3.new(hd - 0.2, c.ChairBackY - 0.25, 0), color = WOOD, material = Enum.Material.Wood }, pv)
+	for i = -2, 2 do
+		part(m, { name = "Spindle", size = Vector3.new(0.16, c.ChairBackY - seat - 0.5, 0.16), at = Vector3.new(hd - 0.2, seat + (c.ChairBackY - seat - 0.5) / 2, i * (w - 1.0) / 5), color = DARKWOOD, material = Enum.Material.Wood }, pv)
 	end
 	anchorAll(m)
 end
 
--- A wide, thin rug. Slides on the polished floor; grips what stands on it.
+-- A long, thin rug. Slides on the polished floor (and under the chair, between its legs); grips what stands on it.
 builders.Rug = function(m, pv)
-	part(m, { name = "Rug", size = Vector3.new(10.8, 0.2, 4.4), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
+	part(m, { name = "Rug", size = Vector3.new(10.8, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
 
--- A tea trolley: two shelves, four corner posts, glides for feet (no rolling wheels: it slides and tips),
--- a low gallery rail round the top shelf, and a tall push handle on the far (-X) side, high enough that a fork
--- reaching over the cake can hook behind it. Slippery glides: it slides (and tips if yanked).
-builders.Trolley = function(m, pv)
-	local w, d = 3.2, 2.2
-	local topY, lowY = 2.4, 0.9
-	part(m, { name = "Top", size = Vector3.new(w, 0.2, d), at = Vector3.new(0, topY - 0.1, 0), color = WOOD, friction = 0.6 }, pv)
-	part(m, { name = "Low", size = Vector3.new(w, 0.2, d), at = Vector3.new(0, lowY - 0.1, 0), color = WOOD }, pv)
+-- A wooden table (sizes in Config): a thick top, an apron (the lip) under its edge, four legs and a low rail all
+-- round near the floor. Fork tines catch behind the low rail (drags smoothly) or under the lip (easier to reach,
+-- but it pulls high and tips the table). Grippy felt feet: dragged low it slides, pulled high it tips.
+builders.Table = function(m, pv)
+	local c = Config
+	local w, d, top, th = c.TableW, c.TableD, c.TableTopY, c.TableTopThick
+	local dens = c.TableDensity
+	local ls = c.LegSize
+	part(m, { name = "Top", size = Vector3.new(w, th, d), at = Vector3.new(0, top - th / 2, 0), color = WOOD, material = Enum.Material.Wood, density = dens, friction = 0.6 }, pv)
+	local inW, inD = w - 2 * c.LipInset, d - 2 * c.LipInset
+	local lipY = top - th - c.LipDepth / 2
+	part(m, { name = "LipNear", size = Vector3.new(0.12, c.LipDepth, inD), at = Vector3.new(inW / 2 - 0.06, lipY, 0), color = DARKWOOD, density = dens }, pv)
+	part(m, { name = "LipFar", size = Vector3.new(0.12, c.LipDepth, inD), at = Vector3.new(-inW / 2 + 0.06, lipY, 0), color = DARKWOOD, density = dens }, pv)
+	part(m, { name = "LipBack", size = Vector3.new(inW, c.LipDepth, 0.12), at = Vector3.new(0, lipY, -inD / 2 + 0.06), color = DARKWOOD, density = dens }, pv)
+	part(m, { name = "LipFront", size = Vector3.new(inW, c.LipDepth, 0.12), at = Vector3.new(0, lipY, inD / 2 - 0.06), color = DARKWOOD, density = dens }, pv)
+	local legH = top - th
+	local lx, lz = inW / 2 - ls / 2, inD / 2 - ls / 2
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			local x, z = sx * (w / 2 - 0.12), sz * (d / 2 - 0.12)
-			part(m, { name = "Post", size = Vector3.new(0.2, topY - 0.25, 0.2), at = Vector3.new(x, 0.25 + (topY - 0.25) / 2, z), color = DARKWOOD }, pv)
-			part(m, { name = "Glide", size = Vector3.new(0.4, 0.25, 0.4), at = Vector3.new(x, 0.125, z), color = Color3.fromRGB(60, 50, 44), friction = 0.15, frictionWeight = 3, density = 1.2 }, pv)
+			part(m, { name = "Leg", size = Vector3.new(ls, legH - 0.1, ls), at = Vector3.new(sx * lx, 0.1 + (legH - 0.1) / 2, sz * lz), color = DARKWOOD, density = dens }, pv)
+			part(m, { name = "Foot", size = Vector3.new(ls + 0.04, 0.1, ls + 0.04), at = Vector3.new(sx * lx, 0.05, sz * lz), color = Color3.fromRGB(60, 50, 44), friction = c.TableFootFriction, frictionWeight = 3, density = 1.2 }, pv)
 		end
 	end
-	-- gallery rail (low lip that keeps the plate on unless it's tipped)
-	part(m, { name = "RailN", size = Vector3.new(w, 0.22, 0.1), at = Vector3.new(0, topY + 0.11, d / 2 - 0.05), color = DARKWOOD }, pv)
-	part(m, { name = "RailS", size = Vector3.new(w, 0.22, 0.1), at = Vector3.new(0, topY + 0.11, -d / 2 + 0.05), color = DARKWOOD }, pv)
-	part(m, { name = "RailE", size = Vector3.new(0.1, 0.22, d), at = Vector3.new(w / 2 - 0.05, topY + 0.11, 0), color = DARKWOOD }, pv)
-	part(m, { name = "RailW", size = Vector3.new(0.1, 0.22, d), at = Vector3.new(-w / 2 + 0.05, topY + 0.11, 0), color = DARKWOOD }, pv)
-	-- push handle on the far side: two struts and a bar (the fork hooks behind it)
-	for _, sz in { -1, 1 } do
-		part(m, { name = "Strut", size = Vector3.new(0.6, 0.14, 0.14), at = Vector3.new(-w / 2 - 0.3, topY + 1.2, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
-		part(m, { name = "StrutUp", size = Vector3.new(0.14, 1.3, 0.14), at = Vector3.new(-w / 2 + 0.05, topY + 0.6, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
-	end
-	part(m, { name = "Handle", size = Vector3.new(d - 0.2, 0.2, 0.2), at = Vector3.new(-w / 2 - 0.6, topY + 1.2, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
+	-- the low rail all round, flush with the legs' outer faces
+	local rt = c.RailThick
+	local ry = c.RailGap + rt / 2
+	part(m, { name = "RailNear", size = Vector3.new(rt, rt, 2 * lz - ls), at = Vector3.new(lx + ls / 2 - rt / 2, ry, 0), color = WOOD, density = dens }, pv)
+	part(m, { name = "RailFar", size = Vector3.new(rt, rt, 2 * lz - ls), at = Vector3.new(-lx - ls / 2 + rt / 2, ry, 0), color = WOOD, density = dens }, pv)
+	part(m, { name = "RailBack", size = Vector3.new(2 * lx - ls, rt, rt), at = Vector3.new(0, ry, -lz - ls / 2 + rt / 2), color = WOOD, density = dens }, pv)
+	part(m, { name = "RailFront", size = Vector3.new(2 * lx - ls, rt, rt), at = Vector3.new(0, ry, lz + ls / 2 - rt / 2), color = WOOD, density = dens }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
@@ -224,16 +237,40 @@ builders.Book = function(m, pv)
 	weldAll(m)
 end
 
--- The very long fork: 11 studs along local +X from the handle end (pivot) to the tine tips. Heavy at the tip.
--- Every part's X axis runs along the fork, so a held fork can be pointed by its X axis.
+-- The very long fork: a real four-tined dinner fork on a very long handle (sizes in Config). Local +X runs from the
+-- handle end (pivot) to the tine tips; every part's X axis runs along the fork, so a held fork is pointed by its X
+-- axis. The head (neck, dished palm with raised sides, four tines whose ends turn up) is heavy, so the tip sags.
+-- Every tine segment is named "Tines" (they spear the cake and catch rails).
 builders.Fork = function(m, pv)
+	local c = Config
 	local steel = Color3.fromRGB(190, 196, 204)
-	part(m, { name = "Grip", size = Vector3.new(2.2, 0.34, 0.34), at = Vector3.new(1.1, 0.17, 0), color = DARKWOOD, density = 0.6, friction = 0.8 }, pv)
-	part(m, { name = "Shaft", size = Vector3.new(7.4, 0.2, 0.2), at = Vector3.new(5.9, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 1.5 }, pv)
-	part(m, { name = "Neck", size = Vector3.new(0.4, 0.16, 0.9), at = Vector3.new(9.8, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 6.0 }, pv)
+	local L, hw, hl = c.ForkLen, c.ForkHeadW, c.ForkHeadL
+	local tt, hd = c.ForkTineThick, c.ForkHeadDensity
+	local y = 0.17
+	local shaftEnd = L - hl
+	part(m, { name = "Grip", size = Vector3.new(2.2, 0.34, 0.34), at = Vector3.new(1.1, y, 0), color = DARKWOOD, density = 0.6, friction = 0.8 }, pv)
+	part(m, { name = "Shaft", size = Vector3.new(shaftEnd - 2.2, 0.2, 0.2), at = Vector3.new((2.2 + shaftEnd) / 2, y, 0), color = steel, material = Enum.Material.Metal, density = 1.5 }, pv)
+	local neckL, palmL = 0.4, 0.8
+	local tineL = hl - neckL - palmL
+	part(m, { name = "Neck", size = Vector3.new(neckL, 0.14, 0.45), at = Vector3.new(shaftEnd + neckL / 2, y, 0), color = steel, material = Enum.Material.Metal, density = hd }, pv)
+	local palmX = shaftEnd + neckL + palmL / 2
+	part(m, { name = "Palm", size = Vector3.new(palmL, 0.1, hw), at = Vector3.new(palmX, y, 0), color = steel, material = Enum.Material.Metal, density = hd }, pv)
+	for _, sz in { -1, 1 } do
+		-- the dish: raised sides
+		part(m, { name = "PalmRim", size = Vector3.new(palmL, 0.12, 0.08), at = Vector3.new(palmX, y + 0.08, sz * (hw / 2 - 0.04)), color = steel, material = Enum.Material.Metal, density = hd }, pv)
+	end
+	local gap = (hw - 4 * tt) / 3
+	local straight = tineL * 0.62
+	local bentL = tineL - straight
+	local a = math.rad(c.ForkTineCurve)
 	for i = 0, 3 do
-		local z = -0.36 + i * 0.24
-		part(m, { name = "Tines", size = Vector3.new(1.2, 0.12, 0.1), at = Vector3.new(10.6, 0.17, z), color = steel, material = Enum.Material.Metal, density = 6.0, friction = 0.4 }, pv)
+		local z = -hw / 2 + tt / 2 + i * (tt + gap)
+		local x0 = shaftEnd + neckL + palmL
+		part(m, { name = "Tines", size = Vector3.new(straight, tt, tt), at = Vector3.new(x0 + straight / 2, y, z), color = steel, material = Enum.Material.Metal, density = hd, friction = 0.4 }, pv)
+		-- the end turns up (rotated about Z, still running along +X)
+		local cx = x0 + straight + math.cos(a) * bentL / 2
+		local cy = y + math.sin(a) * bentL / 2
+		part(m, { name = "Tines", size = Vector3.new(bentL, tt, tt), at = Vector3.new(cx, cy, z), rot = CFrame.Angles(0, 0, a), color = steel, material = Enum.Material.Metal, density = hd, friction = 0.4 }, pv)
 	end
 	m:SetAttribute("Grab", "Long")
 	weldAll(m)

@@ -24,6 +24,7 @@ local Sim = Shared:WaitForChild("Sim")
 local Session = require(Sim:WaitForChild("Session"))
 local Driver = require(Sim:WaitForChild("Driver"))
 local Proofs = require(Sim:WaitForChild("Proofs"))
+local Sfx = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Sfx"))
 
 local Input = require(script.Parent.Input)
 local TunePanel = require(script.Parent.TunePanel)
@@ -117,7 +118,10 @@ local function makeGui(player: Player)
 	gc.CornerRadius = UDim.new(1, 0)
 	local tune = btn("Tune", "Tune", UDim2.new(1, -116, 0, 12), UDim2.fromOffset(80, 44))
 	tune.Visible = RunService:IsStudio()
-	return gui, dot, line, fade, reset, grab, tune
+	local check = btn("Check", "Run physics check", UDim2.new(1, -206, 0, 12), UDim2.fromOffset(230, 44))
+	check.Visible = RunService:IsStudio()
+	check.BackgroundColor3 = Color3.fromRGB(176, 72, 60)
+	return gui, dot, line, fade, reset, grab, tune, check
 end
 
 function App.Start()
@@ -132,12 +136,13 @@ function App.Start()
 		old:Destroy()
 	end
 	local session = Session.new(workspace, Config, "StandIn")
-	local gui, dot, line, fade, resetBtn, grabBtn, tuneBtn = makeGui(player)
+	local gui, dot, line, fade, resetBtn, grabBtn, tuneBtn, checkBtn = makeGui(player)
 
 	local function pick(t: { string }): string
 		return t[math.random(1, #t)]
 	end
 	local endAt = 0
+	local hookFlash = -10
 	session.onEvent = function(kind: string, _data: any)
 		if kind == "lost" then
 			line.Text = pick(LOSE_LINES)
@@ -146,6 +151,10 @@ function App.Start()
 			endAt = os.clock()
 		elseif kind == "reset" then
 			line.Text = ""
+		elseif kind == "hook" then
+			-- the fork caught the table: a click (silent until the sound is in AudioIds) and the table glows green
+			hookFlash = os.clock()
+			Sfx.Play("Hook", { volume = 0.5 })
 		end
 	end
 	local proofs = false
@@ -166,23 +175,85 @@ function App.Start()
 			input.touchGrab = false
 		end
 	end)
+	-- Studio only: the physics check. One button, about 1.5 minutes, plain results and a text block to copy.
+	local checkPanel = Instance.new("Frame")
+	checkPanel.Name = "CheckPanel"
+	checkPanel.Visible = false
+	checkPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	checkPanel.Position = UDim2.fromScale(0.5, 0.5)
+	checkPanel.Size = UDim2.new(0.62, 0, 0.7, 0)
+	checkPanel.BackgroundColor3 = Color3.fromRGB(246, 238, 222)
+	checkPanel.BackgroundTransparency = 0.05
+	checkPanel.ZIndex = 6
+	checkPanel.Parent = gui
+	local cpc = Instance.new("UICorner")
+	cpc.CornerRadius = UDim.new(0, 12)
+	cpc.Parent = checkPanel
+	local checkText = Instance.new("TextBox")
+	checkText.Name = "Report"
+	checkText.ClearTextOnFocus = false
+	checkText.TextEditable = false
+	checkText.MultiLine = true
+	checkText.TextWrapped = true
+	checkText.TextXAlignment = Enum.TextXAlignment.Left
+	checkText.TextYAlignment = Enum.TextYAlignment.Top
+	checkText.Font = Enum.Font.Code
+	checkText.TextSize = 16
+	checkText.TextColor3 = Color3.fromRGB(40, 34, 30)
+	checkText.BackgroundColor3 = Color3.new(1, 1, 1)
+	checkText.Position = UDim2.new(0, 14, 0, 14)
+	checkText.Size = UDim2.new(1, -28, 1, -80)
+	checkText.ZIndex = 7
+	checkText.Text = ""
+	checkText.Parent = checkPanel
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Text = "Close"
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 18
+	closeBtn.TextColor3 = Color3.fromRGB(246, 238, 222)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(40, 34, 30)
+	closeBtn.AnchorPoint = Vector2.new(1, 1)
+	closeBtn.Position = UDim2.new(1, -14, 1, -14)
+	closeBtn.Size = UDim2.fromOffset(120, 44)
+	closeBtn.ZIndex = 7
+	closeBtn.Parent = checkPanel
+	closeBtn.Activated:Connect(function()
+		if not proofs then
+			checkPanel.Visible = false
+		end
+	end)
+	local buildId = "?"
+	local bid = Shared:FindFirstChild("BuildId")
+	if bid and bid:IsA("ModuleScript") then
+		buildId = tostring(require(bid) :: any)
+	end
+	local function runChecks()
+		if proofs then
+			return
+		end
+		proofs = true
+		checkPanel.Visible = true
+		local header = "Running the physics check (about 1.5 minutes). Please don't touch anything...\n"
+		checkText.Text = header
+		local d = Driver.new(session)
+		local results = Proofs.RunAll(d, function(r)
+			checkText.Text ..= string.format("%s  %s\n      %s\n", if r.ok then "PASS" else "FAIL", Proofs.Titles[r.name] or r.name, r.note)
+		end)
+		d:stop()
+		session:Reset()
+		local report = Proofs.Report(results, session, string.format("(build %s, config %s, %d fps)", buildId, tostring(Config.Id), math.floor(1 / math.max(RunService.Heartbeat:Wait(), 1e-3))))
+		checkText.Text = report .. "\n\nSelect this text (click it, Ctrl+A, Ctrl+C) and send it to the studio."
+		proofs = false
+	end
+	checkBtn.Activated:Connect(function()
+		task.spawn(runChecks)
+	end)
 	TunePanel.Start({
 		parent = gui,
 		studio = RunService:IsStudio(),
 		onResetRoom = resetRoom,
-		onProofs = function(report: (string) -> ())
-			if proofs then
-				return
-			end
-			proofs = true
-			local d = Driver.new(session)
-			for _, name in Proofs.List do
-				local ok, note = Proofs.Run(d, name)
-				report(string.format("-- proof %s: %s (%s)", name, if ok then "WON" else "failed", note))
-			end
-			d:stop()
-			session:Reset()
-			proofs = false
+		onProofs = function(_report: (string) -> ())
+			task.spawn(runChecks)
 		end,
 	})
 	tuneBtn.Activated:Connect(TunePanel.toggle)
@@ -195,6 +266,7 @@ function App.Start()
 	hl.Parent = workspace
 
 	local depth = 0.4
+	local tipOffset: Vector3? = nil
 	local wantDepth = depth
 	local pushT = 0
 
@@ -247,7 +319,16 @@ function App.Start()
 		end
 		depth = InputMap.depthStep(depth, wantDepth, Config.MouseDepthRate, dt)
 		local p = InputMap.rayPlaneZ(ray.Origin, ray.Direction, depth)
-		if p then
+		local tip = session.rig:TipPosition()
+		if p and tip then
+			-- holding the fork: the cursor steers its tines (relative to where they were at the grab, so it
+			-- never jumps); the arm and body follow
+			if not tipOffset then
+				tipOffset = Vector3.new(tip.X - p.X, tip.Y - p.Y, 0)
+			end
+			session.rig:SetTipTarget(p + (tipOffset :: Vector3))
+		elseif p then
+			tipOffset = nil
 			session.rig:SetTarget(p)
 		end
 		-- grab while held (sweep into something to catch it), release when let go
@@ -261,10 +342,15 @@ function App.Start()
 			end
 		end
 		local target = session.rig:Held() or (session.rig:Candidate())
+		if session.hooked then
+			-- while the fork has caught the table, the table glows green
+			target = session:Find("Table")
+		end
 		hl.Adornee = target
 		hl.Enabled = target ~= nil
-		hl.OutlineColor = if session.rig:Held() then Color3.fromRGB(255, 214, 90) else Color3.new(1, 1, 1)
+		hl.OutlineColor = if session.hooked then Color3.fromRGB(120, 230, 140) elseif session.rig:Held() then Color3.fromRGB(255, 214, 90) else Color3.new(1, 1, 1)
 		hl.FillColor = hl.OutlineColor
+		hl.FillTransparency = if session.hooked and os.clock() - hookFlash < 0.3 then 0.35 else 0.75
 		grabBtn.BackgroundColor3 = if session.rig:Held() then Color3.fromRGB(150, 110, 40) else Color3.fromRGB(40, 34, 30)
 	end)
 

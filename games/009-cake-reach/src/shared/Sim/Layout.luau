@@ -1,7 +1,7 @@
 --!strict
 --[[
-	Layout: where every prop starts (gameplay engineer). Our own set: the character in a barrel chair on the right,
-	facing left; a tea trolley with the cake far out on the left, standing on the far end of a long rug; a heavy crate
+	Layout: where every prop starts (gameplay engineer). Our own set: the character in a wooden captain's chair on the
+	right, facing left; a table with the cake far out on the left, standing on the far end of a long rug; a heavy crate
 	of crockery stands toward the camera by the rug's near end; a stack of books by the chair; a lamp hangs over the gap; the very long fork lies
 	on the floor along the back wall, its handle by the chair.
 
@@ -22,8 +22,9 @@ end
 Layout.Chair = at(9.4, 0, 0.3)
 
 local RUG_TOP = 0.2 + GAP
-local TROLLEY_X = -4.2
-local TROLLEY_TOP = RUG_TOP + 2.4 + GAP
+local Config = require(script.Parent.Parent.Config)
+local TABLE_X = -4.2
+local TABLE_TOP = RUG_TOP + Config.TableTopY + GAP
 local CRATE_X = 3.6
 local CRATE_TOP = 1.5 + 2 * GAP -- the crate's slat top is 1.325; 1.5 is the main body (slat sits inside it)
 
@@ -31,9 +32,9 @@ Layout.Items = {
 	{ name = "Room", cf = at(0, 0, 0) },
 	{ name = "Chair", cf = Layout.Chair },
 	{ name = "Rug", cf = at(-2.4, GAP, 0.2) },
-	{ name = "Trolley", cf = at(TROLLEY_X, RUG_TOP, 0.2) },
-	{ name = "Plate", cf = at(TROLLEY_X - 0.2, TROLLEY_TOP, 0.25) },
-	{ name = "Cake", cf = at(TROLLEY_X - 0.2, TROLLEY_TOP + 0.2 + GAP, 0.25, 20) },
+	{ name = "Table", cf = at(TABLE_X, RUG_TOP, 0.2) },
+	{ name = "Plate", cf = at(TABLE_X + 0.3, TABLE_TOP, 0.25) },
+	{ name = "Cake", cf = at(TABLE_X + 0.3, TABLE_TOP + 0.2 + GAP, 0.25, 20) },
 	{ name = "Teapot", cf = at(5.8, GAP, 3.3, 200) },
 	{ name = "Crate", cf = at(CRATE_X, GAP, 3.6) },
 	{ name = "Saucer", cf = at(CRATE_X - 0.45, CRATE_TOP, 3.15) },

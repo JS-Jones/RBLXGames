@@ -103,8 +103,11 @@ test("spear: fast poke sticks, slow doesn't, taking the cake unspears it", funct
 	tine.AssemblyLinearVelocity += Vector3.new(0, Config.SpearBreakAccel * 2 / 60, 0)
 	s:Step(1 / 60)
 	expect(s.spearJoint == nil, "a hard jerk didn't tear it off")
+	cake.AssemblyLinearVelocity = Vector3.zero
 	fork.PrimaryPart.AssemblyLinearVelocity = tine.CFrame.XVector * (Config.SpearSpeed * 1.5)
-	expect(s:TrySpear(tine, cake), "re-spear")
+	local again = s:TrySpear(tine, cake)
+	print("re-spear " .. tostring(again) .. " state " .. s.state)
+	expect(again, "re-spear")
 	handAt(s, cake.Position + Vector3.new(0, 0.9, 0))
 	local ok = s.rig:Grab()
 	print("cake grab " .. tostring(ok) .. " held " .. tostring(s.rig:Held() and (s.rig:Held() :: Model):GetFullName()) .. " cake " .. cake:GetFullName() .. " same " .. tostring(s.rig:Held() == cake.Parent))

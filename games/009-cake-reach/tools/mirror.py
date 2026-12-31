@@ -85,7 +85,12 @@ class IK:
             off = t - s
             ml = self.arm * self.slack
             if np.linalg.norm(off) > ml:
-                t = s + unit(off) * ml
+                dz = min(max(off[2], -ml * 0.95), ml * 0.95)
+                flat = np.array([off[0], off[1], 0.0])
+                allowed = math.sqrt(max(0.0, ml * ml - dz * dz))
+                if np.linalg.norm(flat) > 1e-4:
+                    flat = unit(flat) * min(np.linalg.norm(flat), allowed)
+                t = s + flat + np.array([0, 0, dz])
         if t[1] < self.handR + 0.02:
             t[1] = self.handR + 0.02
         limitX = self.hip[0] + 0.6
@@ -126,7 +131,7 @@ def rb_quat(cf):
 
 ROTY90 = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], dtype=float)  # maps local Z onto local X (cylinder axis)
 
-PRIORITY = {"Floor": (3, 0.38), "Rug": (2, 0.30)}  # floor~rug 0.40, rug~glides 0.30 (Roblox weighted means)
+PRIORITY = {"Floor": (3, 0.40), "Rug": (2, 0.56)}  # floor~rug 0.40, rug~table feet 0.56 (Roblox weighted means)
 TROLLEY_FRICTION = 0.62
 
 
@@ -174,6 +179,7 @@ class Mirror:
         self.held_mode = None
         self.held_eq = None
         self.long_sign = 1
+        self.long_len = 0.0
         self.long_local = None
         self.state = "play"
         self.events = []
@@ -185,6 +191,8 @@ class Mirror:
         self.smashed = []
         self.look = self.cake_pos()
         self.frame_ctr = 0
+        self.hooked = None
+        self.hooks = 0
 
     # --- build
     def _build(self, fric, mass):
@@ -279,6 +287,21 @@ class Mirror:
     # --- control
     def set_target(self, p):
         self.target = self.ik.clamp(np.array(p, dtype=float))
+
+    def tip_len(self):
+        """Distance from the hand to the held long object's far end along its axis (Rig.TipLength)."""
+        return self.long_len
+
+    def set_tip_target(self, p):
+        """Aim mode for a held long object (as Rig.SetTipTarget): the cursor is where the TIP should go; the hand
+        goes on the line from the shoulder pivot to it, the object's length short of it."""
+        p = np.array(p, dtype=float)
+        piv = self.ik.arm_pivot()
+        piv[2] = p[2]
+        d = p - piv
+        dist = float(np.linalg.norm(d))
+        r = max(dist - self.long_len, 0.8)
+        self.set_target(piv + (d / max(dist, 1e-6)) * r)
 
     def _apply_controls(self):
         c = self.cfg
@@ -419,6 +442,11 @@ class Mirror:
                 cur_axis = oR @ axis_body
                 mid = self.com(n)
                 self.long_sign = 1 if cur_axis.dot(mid - pt) >= 0 else -1
+                # the length from the grab point to the far end (the tip) along the axis
+                ext = []
+                for g in self.geoms_of[n]:
+                    ext.append(float((self.d.geom_xpos[g] - pt).dot(cur_axis * self.long_sign)) + float(np.max(self.m.geom_size[g])))
+                self.long_len = max(ext)
         self.d.eq_active[eid] = 1
         self.held, self.held_mode, self.held_eq = n, mode, eid
         self._set_hand_collide(n, False)
@@ -520,6 +548,18 @@ class Mirror:
             if self.spear_v is not None and np.linalg.norm(v - self.spear_v) / fdt >= c["SpearBreakAccel"]:
                 self._unspear()
             self.spear_v = v
+        hk = None
+        if self.held == "Fork":
+            gname = lambda g: mujoco.mj_id2name(self.m, mujoco.mjtObj.mjOBJ_GEOM, g)
+            for i in range(self.d.ncon):
+                ct = self.d.contact[i]
+                for a, b in ((ct.geom1, ct.geom2), (ct.geom2, ct.geom1)):
+                    if a in self.tine_geoms and gname(b).startswith("Table_") and ("Rail" in gname(b) or "Lip" in gname(b)):
+                        hk = "rail" if "Rail" in gname(b) else "lip"
+        if hk and not self.hooked:
+            self.hooks += 1
+            self.events.append(("hook", hk, self.t))
+        self.hooked = hk
         if self.state == "play":
             if self.cake_on_floor():
                 self.state = "lost"

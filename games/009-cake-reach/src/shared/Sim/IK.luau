@@ -118,7 +118,14 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 		local off = t - s
 		local maxLen = r.arm * r.slack
 		if off.Magnitude > maxLen then
-			t = s + off.Unit * maxLen
+			-- pull it in across the screen and keep its depth (the depth is what the player pointed at)
+			local dz = math.clamp(off.Z, -maxLen * 0.95, maxLen * 0.95)
+			local flat = Vector3.new(off.X, off.Y, 0)
+			local allowed = math.sqrt(math.max(0, maxLen * maxLen - dz * dz))
+			if flat.Magnitude > 1e-4 then
+				flat = flat.Unit * math.min(flat.Magnitude, allowed)
+			end
+			t = s + flat + Vector3.new(0, 0, dz)
 		end
 	end
 	-- above the floor

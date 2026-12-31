@@ -22,7 +22,7 @@ local Config: any = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 
 local TunePanel = {}
 
-TunePanel.Order = { "Hand", "Grab", "Body", "Smash", "Rules", "Camera", "Input", "World", "Other" }
+TunePanel.Order = { "Hand", "Grab", "Body", "Smash", "Rules", "Camera", "Input", "World", "Sizes", "Other" }
 
 local PREFIX: { { string } } = {
 	{ "Hand", "Hand" }, { "Grab", "Grab" }, { "Long", "Grab" }, { "Throw", "Grab" }, { "Drag", "Grab" },
@@ -30,7 +30,8 @@ local PREFIX: { { string } } = {
 	{ "Hip", "Body" }, { "Torso", "Body" }, { "Upper", "Body" }, { "Fore", "Body" }, { "Shoulder", "Body" },
 	{ "MaxLean", "Body" }, { "Belly", "Body" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
-	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" },
+	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Chair", "Sizes" },
+	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" },
 }
 
 function TunePanel.groupOf(key: string): string

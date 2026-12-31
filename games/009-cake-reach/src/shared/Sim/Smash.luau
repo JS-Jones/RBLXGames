@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Smash: china breaks into shards on a hard knock (gameplay engineer). Every frame it compares each breakable's
-	velocity with the last frame's; a jump of Config.SmashSpeed or more (a hard landing, a throw into a wall, a whack
+	velocity with the last 3 frames'; a jump of Config.SmashSpeed or more (a hard landing, a throw into a wall, a whack
 	with the fork) smashes it. A gentle set-down never does. Nothing smashes for Config.SmashGrace after a reset.
 	Shards stay and get in the way; the oldest are cleared past Config.MaxShards.
 
@@ -19,7 +19,7 @@ export type Smash = typeof(setmetatable({} :: {
 	folder: Instance,
 	cfg: any,
 	props: any,
-	tracked: { [Model]: Vector3 },
+	tracked: { [Model]: { Vector3 } },
 	shards: { Model },
 	born: number,
 	onBreak: ((Model, Vector3) -> ())?,
@@ -31,7 +31,7 @@ end
 
 function Smash.Track(self: Smash, m: Model)
 	local p = m.PrimaryPart
-	self.tracked[m] = if p then p.AssemblyLinearVelocity else Vector3.zero
+	self.tracked[m] = { if p then p.AssemblyLinearVelocity else Vector3.zero }
 end
 
 function Smash.Break(self: Smash, m: Model)
@@ -70,17 +70,29 @@ end
 function Smash.Step(self: Smash, _dt: number, now: number, held: Model?): { Model }
 	local broke = {}
 	local live = now - self.born >= self.cfg.SmashGrace
-	for m, last in self.tracked do
+	for m, hist in self.tracked do
 		local p = m.PrimaryPart
 		if not p or not m.Parent then
 			self.tracked[m] = nil
 		else
 			local v = p.AssemblyLinearVelocity
+			-- the knock over the last 3 frames (a bounce can split one impact across frames)
+			local dv = 0
+			for _, old in hist do
+				dv = math.max(dv, (v - old).Magnitude)
+			end
 			-- a held piece only follows the hand's spring (frame-rate dependent jolts): it smashes after it's let go
-			if live and m ~= held and (v - last).Magnitude >= self.cfg.SmashSpeed then
+			if live and m ~= held and dv >= self.cfg.SmashSpeed then
 				table.insert(broke, m)
 			else
-				self.tracked[m] = v
+				table.insert(hist, 1, v)
+				if #hist > 3 then
+					table.remove(hist)
+				end
+				if m == held then
+					table.clear(hist)
+					table.insert(hist, v)
+				end
 			end
 		end
 	end

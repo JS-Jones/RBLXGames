@@ -10,14 +10,41 @@
 local Config = {
 	Id = "proto-1",
 
+	-- Sizes the sculptor builds the real models from (studs). The fork's head must fit the table's rails with room:
+	-- tines resting on the floor or rug stand ForkTineRise tall, taller than RailGap, so they catch the low rail
+	-- instead of slipping under it; the tine gaps are wider than the rail so a rail can sit between tines.
+	TableW = 3.6, -- along X (toward the chair)
+	TableD = 3.0, -- along Z (depth); the gap between the legs leaves the fork head room on both sides
+	TableTopY = 2.6, -- top surface above the floor it stands on
+	TableTopThick = 0.3,
+	LipDepth = 0.35, -- the apron under the top's edge hangs this far below the top
+	LipInset = 0.15, -- the apron sits this far in from the top's edge (the overhang tines catch under)
+	LegSize = 0.3,
+	RailGap = 0.1, -- clear gap between the floor and the bottom of the low rail (tines can't slip under it)
+	RailThick = 0.35, -- the low rail's height (and depth): taller than a tine, so tines catch instead of riding over
+	TableDensity = 0.9,
+	TableFootFriction = 0.5, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip
+	ChairSeatY = 2.1, -- the captain's chair: seat top above the floor
+	ChairW = 4.2, -- outside width between the arms (the belly fits between them)
+	ChairD = 3.4,
+	ChairArmY = 3.2, -- armrest top
+	ChairBackY = 6.0, -- top of the back rail
+	ForkLen = 11.2, -- handle end to tine tips
+	ForkHeadW = 1.4,
+	ForkHeadL = 2.4, -- neck + dished palm + tines
+	ForkTineThick = 0.14,
+	ForkTineCurve = 15, -- degrees the last part of each tine turns up
+	ForkTineRise = 0.36, -- a tine's height off the floor at its upturned tip (must exceed RailGap)
+	ForkHeadDensity = 4,
+
 	-- World
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects
 
 	-- The shared rig (every character uses it; bodies are only visuals on top)
 	HipX = 8.6, HipY = 2.7, HipZ = 0.4, -- the seat pivot the torso leans around
 	TorsoLen = 2.5, -- hip to shoulder
-	UpperArm = 2.5,
-	ForeArm = 2.7,
+	UpperArm = 2.7,
+	ForeArm = 2.9,
 	ShoulderSide = 0.9, -- the reaching shoulder sits this far toward the camera (+Z)
 	MaxLean = 78, -- degrees the torso may tip from upright toward the hand
 	BellyX = 7.25, BellyY = 3.1, BellyR = 1.55, -- the hand target is kept outside the belly
@@ -33,16 +60,16 @@ local Config = {
 
 	-- Grabbing
 	GrabRadius = 0.75, -- how far past the hand surface a thing counts as touched
-	LongTorque = 1600, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
-	LongResponse = 12,
-	LongDroop = 22, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
+	LongTorque = 3500, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
+	LongResponse = 20,
+	LongDroop = 0, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
 	DragHold = true, -- big things (rug, trolley) are held on a pivot, not rigidly
 
 	-- Throwing: the release keeps the physical velocity; this adds a small boost along it
 	ThrowBoost = 1.15,
 
 	-- Smashing
-	SmashSpeed = 22, -- a breakable smashes when its velocity changes by this much in one frame (not while in the hand)
+	SmashSpeed = 18, -- a breakable smashes when its velocity changes by this much in one frame (not while in the hand)
 	SmashGrace = 1.2, -- seconds after a reset when nothing can smash (the room settles)
 	ShardsPerPiece = 6,
 	MaxShards = 90, -- the oldest shards are cleared past this

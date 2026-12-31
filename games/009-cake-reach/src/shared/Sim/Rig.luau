@@ -6,6 +6,8 @@
 
 	Rig.new(parent, cfg, ignore): Rig     ignore = parts the hand passes through (the chair)
 	rig:SetTarget(worldPos)               where the player wants the hand (clamped to reach here)
+	rig:SetTipTarget(worldPos)            holding a long object: where the player wants its TIP (the hand follows)
+	rig:TipPosition(): Vector3?           the held long object's tip
 	rig:Target(): Vector3                 the clamped target
 	rig:Candidate(): (Model?, BasePart?)  what Grab would take right now (for the highlight)
 	rig:Grab(): boolean                   grab what the hand touches; false if nothing
@@ -44,6 +46,8 @@ export type Rig = typeof(setmetatable({} :: {
 	joints: { Instance },
 	longAlign: AlignOrientation?,
 	longSign: number,
+	longLen: number,
+	grabLocal: Vector3,
 	grabAt: number,
 	onGrab: ((Model) -> ())?,
 }, Rig))
@@ -112,6 +116,8 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 		joints = {},
 		longAlign = nil,
 		longSign = 1,
+		longLen = 0,
+		grabLocal = Vector3.zero,
 		grabAt = 0,
 		onGrab = nil,
 	}, Rig)
@@ -123,6 +129,25 @@ function Rig.SetTarget(self: Rig, pos: Vector3)
 	self.ik = IK.rig(self.cfg)
 	self.target = IK.clampTarget(self.ik, pos)
 	self.align.Position = self.target
+end
+
+-- Aim mode for a held long object: p is where the TIP should go. The hand goes on the line from the shoulder
+-- pivot to p, the object's length short of it (then the usual reach clamp).
+function Rig.SetTipTarget(self: Rig, p: Vector3)
+	local pivot = Vector3.new(self.ik.hip.X, self.ik.hip.Y + self.ik.torsoLen + 0.4, p.Z)
+	local d = p - pivot
+	local dist = d.Magnitude
+	local r = math.max(dist - self.longLen, 0.8)
+	self:SetTarget(pivot + (if dist > 1e-4 then d / dist else Vector3.new(-1, 0, 0)) * r)
+end
+
+-- Where the held long object's tip is now (nil if not holding one).
+function Rig.TipPosition(self: Rig): Vector3?
+	local p = self.heldPart
+	if not p or not self.longAlign then
+		return nil
+	end
+	return p.CFrame:PointToWorldSpace(self.grabLocal) + p.CFrame.XVector * self.longSign * self.longLen
 end
 
 function Rig.Target(self: Rig): Vector3
@@ -280,7 +305,17 @@ function Rig.Grab(self: Rig): boolean
 			-- the longer side (toward the middle of the object) points out along the arm
 			local mid = m:GetBoundingBox().Position
 			local axis = p.CFrame.XVector
-			self.longSign = if axis:Dot(mid - p.CFrame:PointToWorldSpace(a1.Position)) >= 0 then 1 else -1
+			local gp = p.CFrame:PointToWorldSpace(a1.Position)
+			self.longSign = if axis:Dot(mid - gp) >= 0 then 1 else -1
+			-- the length from the grab point to the far end (the tip), along the axis
+			local len = 0
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					len = math.max(len, (d.Position - gp):Dot(axis * self.longSign) + math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2)
+				end
+			end
+			self.longLen = len
+			self.grabLocal = a1.Position
 		end
 	end
 	self.held = m

@@ -16,6 +16,7 @@ test("cake on the floor loses, then resets within the reset time", function()
 	s.onEvent = function(k: string)
 		table.insert(events, k)
 	end
+	s.touched = true -- (an untouched fall is put back quietly: 08_safety)
 	moveCake(s, CFrame.new(2, 0.0, 3.5))
 	expect(s:CakeOnFloor(), "on the bare floor")
 	s:Step(1 / 60)
