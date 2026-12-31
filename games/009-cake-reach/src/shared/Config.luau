@@ -25,8 +25,8 @@ local Config = {
 	TableDensity = 0.9,
 	TableFootFriction = 0.5, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip
 	ChairSeatY = 2.1, -- the captain's chair: seat top above the floor
-	ChairW = 4.2, -- outside width between the arms (the belly fits between them)
-	ChairD = 3.4,
+	ChairW = 7.4, -- outside width across the arms (Mortimer's belly is 6.4 wide)
+	ChairD = 5.4,
 	ChairArmY = 3.2, -- armrest top
 	ChairBackY = 6.0, -- top of the back rail
 	ForkLen = 11.2, -- handle end to tine tips
@@ -41,13 +41,15 @@ local Config = {
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects
 
 	-- The shared rig (every character uses it; bodies are only visuals on top)
-	HipX = 8.6, HipY = 2.7, HipZ = 0.4, -- the seat pivot the torso leans around
+	HipX = 9.4, HipY = 2.7, HipZ = 0.3, -- the hip (the chair's centre; Mortimer's rig origin)
+	LeanPivotForward = 2.6, LeanPivotY = 2.1, -- he leans about the seat's FRONT EDGE (belly rolls over it, never into it)
 	TorsoLen = 2.5, -- hip to shoulder
 	UpperArm = 2.7,
 	ForeArm = 2.9,
-	ShoulderSide = 0.9, -- the reaching shoulder sits this far toward the camera (+Z)
+	ShoulderSide = 2.55, -- the reaching shoulder sits this far toward the camera (+Z)
 	MaxLean = 78, -- degrees the torso may tip from upright toward the hand
-	BellyX = 7.25, BellyY = 3.1, BellyR = 1.55, -- the hand target is kept outside the belly
+	BellyForward = 1.0, BellyUp = 0.7, BellyR = 3.0, -- the belly sphere (from the hip, leaning with him): the hand stays outside it
+	MouthForward = 1.6, MouthUp = 3.55, -- the mouth from the hip, leaning with him
 	ReachSlack = 0.97, -- the hand target stays inside this fraction of full reach
 
 	-- The hand (a physical sphere driven by a spring)

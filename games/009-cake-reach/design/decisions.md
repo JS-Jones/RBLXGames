@@ -6,3 +6,5 @@
 4. **Clothes:** with the bath gone, a too-small navy fisherman's jumper with a patch and one big button replaces the striped bathing suit. 2026-12-31
 5. **The table** replaces the tea trolley: sturdy, handmade, with a low rail all round near the floor and a lip under the top, both real shapes the fork can catch. 2026-12-31
 6. **The room** is the keeper's kitchen at the bottom of the lighthouse instead of a bathroom. Stone, teal tiles, porthole and rope stay. 2026-12-31
+7. **The room is Mortimer's cosy cottage living room** (replaces decision 6 and the style guide's room). Wide wooden floorboards, patterned wallpaper in a dusty sage green over cream wainscoting, a fireplace with a glow, a window with evening light, a knitted rug, a bookshelf, a floor lamp, framed sea pictures and small lighthouse-keeper keepsakes. NOT the reference's yellow damask wallpaper, dark crooked cupboard, clay honey pots, red armchair or red-and-yellow diamond rug, and not its arrangement. 2026-12-31
+8. **Legs:** short, chubby legs in corduroy trousers and worn slippers, dangling off the chair. Every character on the shared rig gets legs. 2026-12-31
