@@ -3,7 +3,9 @@
 ## Current binding rules
 - Play like La Madriguera: same mechanics, same kind of handmade clay look (2026-12-31)
 - Single player, server size 1 (2026-12-31)
-- Our own character, room, models, name and lines. The Producer's limit: the mechanics and style may match, but the other developer's bear, room layout, assets, name and text are theirs (2026-12-31)
+- SHARED with the genre: the core mechanics (seated character, arm or tool reach, dragging a treat with physics, don't drop it) and a broad handmade clay or stop-motion style (Producer and lead, 2026-12-31)
+- MUST BE OURS: the character; the room and its props; the level layouts and puzzle setups (never rebuild the reference's sequences beat for beat); the UI, title, name, music, sound and lines; the colour palette and specific look. A viewer must never mistake it for La Madriguera (2026-12-31)
+- NEVER upload, trace or commit the reference's frames, screenshots or audio. The art-director and the combined review both check this (2026-12-31)
 - No Robux products without a go-ahead
 
 ## Log
