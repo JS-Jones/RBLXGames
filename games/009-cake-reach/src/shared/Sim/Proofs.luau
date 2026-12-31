@@ -154,8 +154,13 @@ local function rug(d: any): (boolean, string)
 		end
 		-- the farthest point of the rug the hand can reach, down its middle
 		local edge = r.CFrame:PointToWorldSpace(V(r.Size.X / 2 - 0.4, 0.1, 0))
-		local far = IK.clampTarget(s.rig.ik, V(-20, 0.3, edge.Z))
-		local x = if edge.X > far.X + 0.3 then far.X + 0.3 else edge.X
+		local x = edge.X
+		for k = 0, 39 do
+			local p = V(edge.X - 0.25 * k, 0.47, edge.Z)
+			if (IK.clampTarget(s.rig.ik, p) - p).Magnitude < 0.15 then
+				x = p.X
+			end
+		end
 		d:moveTo(V(x + 1, 2.5, edge.Z), 14, 4)
 		d:moveTo(V(x, 0.3, edge.Z), 6, 3)
 		if not d:grab() then

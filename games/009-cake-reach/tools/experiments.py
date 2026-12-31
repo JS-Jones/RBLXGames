@@ -56,11 +56,15 @@ def eat(h: Hand) -> bool:
 
 
 def rug_edge(s: Mirror):
-    # the farthest point of the rug the hand can reach (its near edge until that has passed the reach)
-    # (on the camera-side strip beside the trolley, so the trolley can ride past the hand)
-    edge = s.pos("Rug") + s.R("Rug") @ V(10.8 / 2 - 0.4, 0.1, 0.0)
-    far = s.ik.clamp(V(-20, 0.3, edge[2]))
-    return V(max(far[0] + 0.3, -20) if edge[0] > far[0] + 0.3 else edge[0], 0.2, edge[2])
+    """The point of the rug, down its middle, farthest from the chair that the hand can still press on."""
+    edge = s.pos("Rug") + s.R("Rug") @ V(11.8 / 2 - 0.4, 0.1, 0.0)
+    x = edge[0]
+    for k in range(40):
+        cand = edge[0] - 0.25 * k
+        p = V(cand, 0.47, edge[2])
+        if np.linalg.norm(s.ik.clamp(p) - p) < 0.15:
+            x = cand
+    return V(x, 0.2, edge[2])
 
 
 def way_rug(h: Hand):

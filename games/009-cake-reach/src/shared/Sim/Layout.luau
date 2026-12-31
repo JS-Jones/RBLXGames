@@ -31,7 +31,7 @@ local CRATE_TOP = 1.5 + 2 * GAP -- the crate's slat top is 1.325; 1.5 is the mai
 Layout.Items = {
 	{ name = "Room", cf = at(0, 0, 0) },
 	{ name = "Chair", cf = Layout.Chair },
-	{ name = "Rug", cf = at(-2.4, GAP, 0.2) },
+	{ name = "Rug", cf = at(-1.9, GAP, 0.2) },
 	{ name = "Table", cf = at(TABLE_X, RUG_TOP, 0.2) },
 	{ name = "Plate", cf = at(TABLE_X + 0.3, TABLE_TOP, 0.25) },
 	{ name = "Cake", cf = at(TABLE_X + 0.3, TABLE_TOP + 0.2 + GAP, 0.25, 20) },

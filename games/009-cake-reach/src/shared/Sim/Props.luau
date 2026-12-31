@@ -143,7 +143,7 @@ end
 
 -- A long, thin rug. Slides on the polished floor (and under the chair, between its legs); grips what stands on it.
 builders.Rug = function(m, pv)
-	part(m, { name = "Rug", size = Vector3.new(10.8, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
+	part(m, { name = "Rug", size = Vector3.new(11.8, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
