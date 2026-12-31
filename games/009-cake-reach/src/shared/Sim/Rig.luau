@@ -13,6 +13,7 @@
 	rig:Held(): Model?                    the held prop's model
 	rig:Step(dt)                          per frame: re-applies Config, steers a held long object
 	rig:Pose(look): IK.Pose               the body pose for the hand's real position
+	rig:ArmDir() / rig:LongDir()          the arm line (flat in depth) / where a held long object is steered
 	rig.hand: BasePart                    the physical hand
 	rig.ik: IK.Rig
 	rig.onGrab: ((Model) -> ())?          called after every grab
@@ -191,6 +192,22 @@ function Rig.ArmDir(self: Rig): Vector3
 	return d.Unit
 end
 
+-- Where a held long object points: along the arm, its tip dropping below the arm line the further the arm reaches
+-- (up to Config.LongDroop at full stretch), so reaching out and lowering the hand dips the tip behind things.
+function Rig.LongDir(self: Rig): Vector3
+	local hp = self.hand.Position
+	local pivot = Vector3.new(self.ik.hip.X, self.ik.hip.Y + self.ik.torsoLen + 0.4, hp.Z)
+	local dist = (hp - pivot).Magnitude
+	local d = self:ArmDir() * self.longSign
+	local a = math.rad(self.cfg.LongDroop) * math.clamp((dist - 2) / 4.5, 0, 1)
+	local down = Vector3.new(0, -1, 0)
+	local perp = down - d * down:Dot(d)
+	if perp.Magnitude < 1e-3 or a <= 0 then
+		return d
+	end
+	return (d * math.cos(a) + perp.Unit * math.sin(a)).Unit
+end
+
 local function frameAlong(x: Vector3): CFrame
 	local up = Vector3.new(0, 1, 0)
 	if math.abs(x:Dot(up)) > 0.97 then
@@ -309,7 +326,7 @@ function Rig.Step(self: Rig, _dt: number)
 	if al then
 		al.MaxTorque = cfg.LongTorque
 		al.Responsiveness = cfg.LongResponse
-		al.CFrame = frameAlong(self:ArmDir() * self.longSign)
+		al.CFrame = frameAlong(self:LongDir())
 	end
 	-- a part that was destroyed while held (a smashed cup) is let go
 	if self.held and (self.heldPart == nil or (self.heldPart :: BasePart).Parent == nil) then

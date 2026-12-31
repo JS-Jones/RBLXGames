@@ -126,7 +126,7 @@ def rb_quat(cf):
 
 ROTY90 = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], dtype=float)  # maps local Z onto local X (cylinder axis)
 
-PRIORITY = {"Floor": (3, 0.38), "Rug": (2, 0.73)}
+PRIORITY = {"Floor": (3, 0.38), "Rug": (2, 0.30)}  # floor~rug 0.40, rug~glides 0.30 (Roblox weighted means)
 TROLLEY_FRICTION = 0.62
 
 
@@ -301,7 +301,7 @@ class Mirror:
         # keep the hand upright (AlignOrientation, responsiveness 30)
         self._orient(h, np.eye(3), self.R("Hand"), 30, c["HandTorque"], extra=self.held if self.held_mode == "Rigid" else None)
         if self.held and self.held_mode == "Long":
-            want = self._frame_along(self._arm_dir() * self.long_sign)
+            want = self._frame_along(self.long_dir())
             cur = self.R(self.held) @ self.long_local
             self._orient(self.bid[self.held], want, cur, c["LongResponse"], c["LongTorque"], about=self.hand_pos())
 
@@ -311,6 +311,19 @@ class Mirror:
         piv[2] = hp[2]  # flat in depth, as Rig.ArmDir
         d = hp - piv
         return np.array([-1.0, 0, 0]) if np.linalg.norm(d) < 0.5 else unit(d)
+
+    def long_dir(self):
+        hp = self.hand_pos()
+        piv = self.ik.arm_pivot()
+        piv[2] = hp[2]
+        dist = float(np.linalg.norm(hp - piv))
+        d = self._arm_dir() * self.long_sign
+        a = math.radians(self.cfg.get("LongDroop", 0)) * min(max((dist - 2) / 4.5, 0), 1)
+        down = np.array([0, -1.0, 0])
+        perp = down - d * down.dot(d)
+        if np.linalg.norm(perp) < 1e-3 or a <= 0:
+            return d
+        return unit(d * math.cos(a) + unit(perp) * math.sin(a))
 
     @staticmethod
     def _frame_along(x):

@@ -16,8 +16,8 @@ local Config = {
 	-- The shared rig (every character uses it; bodies are only visuals on top)
 	HipX = 8.6, HipY = 2.7, HipZ = 0.4, -- the seat pivot the torso leans around
 	TorsoLen = 2.5, -- hip to shoulder
-	UpperArm = 2.4,
-	ForeArm = 2.5,
+	UpperArm = 2.5,
+	ForeArm = 2.7,
 	ShoulderSide = 0.9, -- the reaching shoulder sits this far toward the camera (+Z)
 	MaxLean = 78, -- degrees the torso may tip from upright toward the hand
 	BellyX = 7.25, BellyY = 3.1, BellyR = 1.55, -- the hand target is kept outside the belly
@@ -35,6 +35,7 @@ local Config = {
 	GrabRadius = 0.75, -- how far past the hand surface a thing counts as touched
 	LongTorque = 1600, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
 	LongResponse = 12,
+	LongDroop = 22, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
 	DragHold = true, -- big things (rug, trolley) are held on a pivot, not rigidly
 
 	-- Throwing: the release keeps the physical velocity; this adds a small boost along it

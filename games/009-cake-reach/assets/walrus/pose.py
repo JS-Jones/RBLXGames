@@ -4,7 +4,8 @@ pose dict keys (all optional):
   yaw (deg about Y), pos (3), lean (3x3 about the hip), head (3x3 about the neck),
   lids (closure 0..1, Theme.Walrus.Expressions; the left lid sits 0.08 lower), lidL / lidR override,
   brow (deg, < 0 = furrowed inner ends down), moustache (puff -1..1), tusks (deg forward), hat (slip deg), bobble (deg)
-  arms: {1 or -1: dict(up=dir, lo=dir, palm=dir, curl=deg)} directions in the hip frame (+X = his right)
+  arms: {1 or -1: dict(up=dir, lo=dir, palm=dir, curl=deg, stretch=(upper, lower))} directions in the hip frame
+        (+X = his right); stretch scales a segment along its length like clay (shorter = fatter), rest ~(0.75, 0.5)
 Returns render instances (common.inst) plus world points of interest (grip, wrist).
 """
 import numpy as np
@@ -60,6 +61,7 @@ def compose(nodes, P, extra=()):
             out.append(C.inst(nodes[name], Mx, **kw))
 
     put("Body", hip)
+    put("Suit", hip)
     hs = P.get("headscale")
     put("Head", comp(neck, about(np.diag(hs), B.NECK)) if hs is not None else neck)
     m = P.get("moustache", 0.0)
@@ -83,15 +85,19 @@ def compose(nodes, P, extra=()):
     for s, tag in ((1, "R"), (-1, "L")):
         a = arms.get(s, dict(up=(0.35 * s, -0.8, -0.5), lo=(0.2 * s, -0.3, -1), palm=(0, -1, 0.2), curl=10))
         palm = a.get("palm", (0, -1, 0))
+        su, sl = a.get("stretch", (1.0, 1.0))
+        Su = np.diag([su, 1 + (1 - su) * 0.3, 1 + (1 - su) * 0.3])      # clay: shorter = fatter
+        Sl = np.diag([sl, 1 + (1 - sl) * 0.3, 1 + (1 - sl) * 0.3])
         Ru = basis_rot((s, 0, 0), (0, -1, 0), a["up"], a.get("palm_up", palm))
-        Mu = comp(hip, about(Ru, B.SH[s]))
+        Mu = comp(hip, about(Ru @ Su, B.SH[s]))
         put("Upper" + tag, Mu)
         Ew = app(Mu, B.EL[s])
         Rl = basis_rot((s, 0, 0), (0, -1, 0), a["lo"], palm)
-        Ml = comp(hip, (Rl, app(hip_inv(hip), Ew) - Rl @ B.EL[s]))
+        Ml = comp(hip, (Rl @ Sl, app(hip_inv(hip), Ew) - Rl @ Sl @ B.EL[s]))
         put("Lower" + tag, Ml)
+        Ww = app(Ml, B.WR[s])
         Rc = C.rot((0, 0, 1), -a.get("curl", 0.0) * s)
-        Mt = comp(Ml, about(Rc, B.WR[s]))
+        Mt = comp(hip, (Rl @ Rc, app(hip_inv(hip), Ww) - Rl @ Rc @ B.WR[s]))
         put("Tip" + tag, Mt)
         pts["wrist" + tag] = app(Ml, B.WR[s])
         pts["grip" + tag] = app(Mt, B.GRIP[s])

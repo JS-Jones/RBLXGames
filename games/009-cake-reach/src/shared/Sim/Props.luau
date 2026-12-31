@@ -140,18 +140,18 @@ builders.Rug = function(m, pv)
 end
 
 -- A tea trolley: two shelves, four corner posts, glides for feet (no rolling wheels: it slides and tips),
--- a low gallery rail round the top shelf, a push handle on the far (-X) side (pull it and the trolley tips), and a
--- towel rail low on the far side between the shelves (hook the fork behind it and the trolley slides).
+-- a low gallery rail round the top shelf, and a tall push handle on the far (-X) side, high enough that a fork
+-- reaching over the cake can hook behind it. Slippery glides: it slides (and tips if yanked).
 builders.Trolley = function(m, pv)
 	local w, d = 3.2, 2.2
-	local topY, lowY = 3.0, 1.1
+	local topY, lowY = 2.4, 0.9
 	part(m, { name = "Top", size = Vector3.new(w, 0.2, d), at = Vector3.new(0, topY - 0.1, 0), color = WOOD, friction = 0.6 }, pv)
 	part(m, { name = "Low", size = Vector3.new(w, 0.2, d), at = Vector3.new(0, lowY - 0.1, 0), color = WOOD }, pv)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			local x, z = sx * (w / 2 - 0.12), sz * (d / 2 - 0.12)
 			part(m, { name = "Post", size = Vector3.new(0.2, topY - 0.25, 0.2), at = Vector3.new(x, 0.25 + (topY - 0.25) / 2, z), color = DARKWOOD }, pv)
-			part(m, { name = "Glide", size = Vector3.new(0.4, 0.25, 0.4), at = Vector3.new(x, 0.125, z), color = Color3.fromRGB(60, 50, 44), friction = 0.7, frictionWeight = 1, density = 1.2 }, pv)
+			part(m, { name = "Glide", size = Vector3.new(0.4, 0.25, 0.4), at = Vector3.new(x, 0.125, z), color = Color3.fromRGB(60, 50, 44), friction = 0.15, frictionWeight = 3, density = 1.2 }, pv)
 		end
 	end
 	-- gallery rail (low lip that keeps the plate on unless it's tipped)
@@ -161,15 +161,10 @@ builders.Trolley = function(m, pv)
 	part(m, { name = "RailW", size = Vector3.new(0.1, 0.22, d), at = Vector3.new(-w / 2 + 0.05, topY + 0.11, 0), color = DARKWOOD }, pv)
 	-- push handle on the far side: two struts and a bar (the fork hooks behind it)
 	for _, sz in { -1, 1 } do
-		part(m, { name = "Strut", size = Vector3.new(0.6, 0.14, 0.14), at = Vector3.new(-w / 2 - 0.3, topY + 0.55, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
-		part(m, { name = "StrutUp", size = Vector3.new(0.14, 0.6, 0.14), at = Vector3.new(-w / 2 + 0.05, topY + 0.3, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
+		part(m, { name = "Strut", size = Vector3.new(0.6, 0.14, 0.14), at = Vector3.new(-w / 2 - 0.3, topY + 1.2, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
+		part(m, { name = "StrutUp", size = Vector3.new(0.14, 1.3, 0.14), at = Vector3.new(-w / 2 + 0.05, topY + 0.6, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
 	end
-	part(m, { name = "Handle", size = Vector3.new(d - 0.2, 0.2, 0.2), at = Vector3.new(-w / 2 - 0.6, topY + 0.55, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
-	-- towel rail: low on the far side, between the shelves
-	for _, sz in { -1, 1 } do
-		part(m, { name = "RailArm", size = Vector3.new(0.5, 0.12, 0.12), at = Vector3.new(-w / 2 - 0.25, 1.9, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
-	end
-	part(m, { name = "TowelRail", size = Vector3.new(d - 0.2, 0.16, 0.16), at = Vector3.new(-w / 2 - 0.5, 1.9, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
+	part(m, { name = "Handle", size = Vector3.new(d - 0.2, 0.2, 0.2), at = Vector3.new(-w / 2 - 0.6, topY + 1.2, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
@@ -229,28 +224,28 @@ builders.Book = function(m, pv)
 	weldAll(m)
 end
 
--- The very long fork: 10 studs along local +X from the handle end (pivot) to the tine tips. Heavy at the tip.
+-- The very long fork: 11 studs along local +X from the handle end (pivot) to the tine tips. Heavy at the tip.
 -- Every part's X axis runs along the fork, so a held fork can be pointed by its X axis.
 builders.Fork = function(m, pv)
 	local steel = Color3.fromRGB(190, 196, 204)
 	part(m, { name = "Grip", size = Vector3.new(2.2, 0.34, 0.34), at = Vector3.new(1.1, 0.17, 0), color = DARKWOOD, density = 0.6, friction = 0.8 }, pv)
-	part(m, { name = "Shaft", size = Vector3.new(6.4, 0.2, 0.2), at = Vector3.new(5.4, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 1.5 }, pv)
-	part(m, { name = "Neck", size = Vector3.new(0.4, 0.16, 0.9), at = Vector3.new(8.8, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 6.0 }, pv)
+	part(m, { name = "Shaft", size = Vector3.new(7.4, 0.2, 0.2), at = Vector3.new(5.9, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 1.5 }, pv)
+	part(m, { name = "Neck", size = Vector3.new(0.4, 0.16, 0.9), at = Vector3.new(9.8, 0.17, 0), color = steel, material = Enum.Material.Metal, density = 6.0 }, pv)
 	for i = 0, 3 do
 		local z = -0.36 + i * 0.24
-		part(m, { name = "Tines", size = Vector3.new(1.2, 0.12, 0.1), at = Vector3.new(9.6, 0.17, z), color = steel, material = Enum.Material.Metal, density = 6.0, friction = 0.4 }, pv)
+		part(m, { name = "Tines", size = Vector3.new(1.2, 0.12, 0.1), at = Vector3.new(10.6, 0.17, z), color = steel, material = Enum.Material.Metal, density = 6.0, friction = 0.4 }, pv)
 	end
 	m:SetAttribute("Grab", "Long")
 	weldAll(m)
 end
 
--- A lamp hanging from the beam on a cord: swings when hit, gets in the way of the fork. The anchor is anchored;
+-- A lamp hanging from the beam on a cord, high over the gap: swings when hit, gets in the way of a fork swung high. The anchor is anchored;
 -- the shade hangs on a RopeConstraint. Pivot = the ceiling point.
 builders.Lamp = function(m, pv)
 	local anchor = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, 0, 0), color = DARKWOOD }, pv)
 	anchor.Anchored = true
-	local shade = part(m, { name = "Shade", size = Vector3.new(1.0, 1.4, 1.4), at = Vector3.new(0, -5.6, 0), shape = "Cylinder", rot = CYL_UP, color = Color3.fromRGB(236, 200, 110), density = 0.5 }, pv)
-	local bulb = part(m, { name = "Bulb", size = Vector3.new(0.5, 0.5, 0.5), at = Vector3.new(0, -6.2, 0), shape = "Ball", color = Color3.fromRGB(255, 244, 200), material = Enum.Material.Neon, density = 0.5 }, pv)
+	local shade = part(m, { name = "Shade", size = Vector3.new(1.0, 1.4, 1.4), at = Vector3.new(0, -4.1, 0), shape = "Cylinder", rot = CYL_UP, color = Color3.fromRGB(236, 200, 110), density = 0.5 }, pv)
+	local bulb = part(m, { name = "Bulb", size = Vector3.new(0.5, 0.5, 0.5), at = Vector3.new(0, -4.7, 0), shape = "Ball", color = Color3.fromRGB(255, 244, 200), material = Enum.Material.Neon, density = 0.5 }, pv)
 	local w = Instance.new("WeldConstraint")
 	w.Part0 = shade
 	w.Part1 = bulb
@@ -263,7 +258,7 @@ builders.Lamp = function(m, pv)
 	local rope = Instance.new("RopeConstraint")
 	rope.Attachment0 = a0
 	rope.Attachment1 = a1
-	rope.Length = 5.1
+	rope.Length = 3.6
 	rope.Visible = true
 	rope.Thickness = 0.06
 	rope.Color = BrickColor.new("Black")

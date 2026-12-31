@@ -5,6 +5,9 @@
 - The game is called "Cake Too Far" (2026-12-31)
 - Single player, server size 1 (2026-12-31)
 - The character is a grumpy walrus (2026-12-31)
+- The character sits in an ACTUAL CHAIR, not a bathtub (2026-12-31)
+- The stomach must never clip into the seat, in any pose (2026-12-31)
+- A better-looking table with a bottom edge that players can hook with the fork (2026-12-31)
 - Players can unlock different characters, and every character is on the chubbier side. The grumpy walrus is the first (2026-12-31)
 - SHARED with the genre: the core mechanics (seated character, arm or tool reach, dragging a treat with physics, don't drop it) and a broad handmade clay or stop-motion style (Producer and lead, 2026-12-31)
 - MUST BE OURS: the character; the room and its props; the level layouts and puzzle setups (never rebuild the reference's sequences beat for beat); the UI, title, name, music, sound and lines; the colour palette and specific look. A viewer must never mistake it for La Madriguera (2026-12-31)
@@ -35,3 +38,9 @@ What it means: a roster of chubby characters on one shared rig, so every one wor
 > Lets name it Cake too far
 
 What it means: final name "Cake Too Far". It replaces the earlier candidates.
+
+### 2026-12-31, on the first walrus pictures (in chat)
+> can we make the table look a little bit better with a bottom edge also so players can hook on it with the fork. Make it so that stomach doesnt clip into the tub
+> use an actual chair
+
+What it means: the bathtub is out and a real chair is in. The cake stands on a proper table with a low rail or lip the fork can catch. No clipping anywhere on the body.

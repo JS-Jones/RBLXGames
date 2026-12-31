@@ -2,8 +2,9 @@
 """Mortimer, the starter walrus (game 009). Owner: world-builder.
 
 FRAME = the shared seat frame (Theme.Rig): origin = the seat (tub) centre on the floor, +Y up, Mortimer faces -Z,
-studs. Sides: "L" = Mortimer's own left = -X, "R" = +X. Rig numbers: hip pivot (0, 3.2, 0), shoulders (+-1.6, 6.4, 0),
-upper arm 2.2, forearm 2.0, hand 0.9, head pivot height 7.4, tub rim top 3.0.
+studs. Sides: "L" = Mortimer's own left = -X, "R" = +X. Rig numbers (Config wins): hip pivot (0, 3.2, 0), torso 2.5 so
+shoulders (+-1.6, 5.7, 0), upper arm 2.4, forearm 2.5 (hand sphere at the wrist), head pivot height 7.4, rim top 3.0.
+Upper and Lower stretch like clay: the game scales them along X (rest about 0.72 / 0.5, full reach 1.0).
 
 Nodes (one MeshPart each; names are the Luau API). Every node is authored in the BIND pose (arms straight out to the
 sides at shoulder height, palms down, lids half closed):
@@ -14,7 +15,9 @@ sides at shoulder height, palms down, lids half closed):
   BrowL / BrowR   clay sausages (rotate about their middle, along the face normal)
   LidL / LidR     heavy hooded lids (rotate about X through the eye centre)
   Hat, Bobble     too-small knitted felt hat (saffron, one navy stripe) and its bobble
-  UpperR/L, LowerR/L, TipR/L   flipper: upper arm, forearm + paddle (palm pale), curling tip with 5 nails
+  UpperR/L, LowerR/L, TipR/L   flipper: thick stump grown from the body, ringed stretchy limb, webbed paddle
+                               (5 finger ridges, blunt claws, pale palm) hinged at the wrist
+  Suit            clothing slot (swappable per character): striped wool bathing suit, patch, brass button
 Pivots go to out/walrus.json "extra".
 
     python3 games/009-cake-reach/assets/walrus/build.py [node ...]     # build (all or some nodes) -> out/walrus_nodes.pkl
@@ -29,7 +32,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import common as C  # noqa: E402
 from common import sdf, T, V, F32, smoothstep, mix  # noqa: E402
 
-HIDE, HIDE_L, HIDE_D = T["Hide"], T["HideLight"], T["HideDark"]
+# walrus hide (grey-brown, darker back, pale muzzle). REQUEST for art-director: put these in Theme.Hide*.
+HIDE, HIDE_L, HIDE_D = C.rgb(124, 104, 92), C.rgb(184, 168, 150), C.rgb(72, 58, 52)
+WHISKER = C.rgb(206, 194, 172)
+STRIPE_A, STRIPE_B = T["Navy"], T["Paper"]
 IVORY, EYE, KNIT, NAVY = T["Ivory"], T["EyeBlack"], T["Knit"], T["Navy"]
 LIP = C.rgb(150, 82, 84)
 CINNAMON = np.array([0.95, 0.86, 0.78])
@@ -37,13 +43,14 @@ CINNAMON = np.array([0.95, 0.86, 0.78])
 # ------------------------------------------------------------------ rig numbers
 HIP = V(0, 3.2, 0)
 NECK = V(0, 7.4, -0.1)
-SH = {s: V(1.6 * s, 6.4, 0) for s in (1, -1)}
-EL = {s: V(3.8 * s, 6.4, 0) for s in (1, -1)}
-WR = {s: V(5.8 * s, 6.4, 0) for s in (1, -1)}
-GRIP = {s: V(6.55 * s, 6.25, 0) for s in (1, -1)}
-EYE_C = {s: V(0.6 * s, 7.98, -1.39) for s in (1, -1)}
-EYE_R = 0.19
-LID_R = 0.235
+# Config wins: torso 2.5 (hip -> shoulder), upper arm 2.4, forearm 2.5 (the hand sphere sits at the wrist)
+SH = {s: V(1.6 * s, 5.7, 0) for s in (1, -1)}
+EL = {s: V(4.0 * s, 5.7, 0) for s in (1, -1)}
+WR = {s: V(6.5 * s, 5.7, 0) for s in (1, -1)}
+GRIP = {s: V(6.95 * s, 5.5, 0) for s in (1, -1)}
+EYE_C = {s: V(0.6 * s, 7.98, -1.35) for s in (1, -1)}
+EYE_R = 0.18
+LID_R = 0.212
 BROW_MID = {s: V(0.63 * s, 8.24, -1.31) for s in (1, -1)}
 MOUS_ROOT = V(0, 7.15, -1.6)
 HAT_BASE = V(0.15, 8.5, -0.28)
@@ -127,7 +134,17 @@ class Prints:
         for c in self.w:
             d = np.linalg.norm(p - c, axis=1)
             h += 0.035 * gauss(d, 0.055)
+        h += leather(p, self.seed)
         return h * amp
+
+
+def leather(p, seed, amp=1.0):
+    """Walrus hide: a network of ridged wrinkles (thick, leathery) plus fine crinkles."""
+    q = np.asarray(p, np.float64)
+    w = q * [0.45, 2.2, 0.45] + 0.15 * np.stack([sdf.vnoise(q.astype(F32), 0.5, seed + k) for k in (1, 2, 3)], 1)
+    a = np.abs(sdf.vnoise(w.astype(F32), 0.3, seed + 40).astype(np.float64))
+    b = np.abs(sdf.vnoise((q * [1, 1.8, 1]).astype(F32), 0.07, seed + 41).astype(np.float64))
+    return amp * (-0.007 * (1 - smoothstep(0.0, 0.1, a)) - 0.0025 * (1 - smoothstep(0.0, 0.1, b)))
 
 
 def crease_shade(fn, p, n, strength=0.6):
@@ -136,7 +153,7 @@ def crease_shade(fn, p, n, strength=0.6):
     return occ, strength
 
 
-def clay_paint(fn, base, prints=None, light=None, light_w=None, var=0.06, rough=0.75, seed=1):
+def clay_paint(fn, base, prints=None, light=None, light_w=None, var=0.06, rough=0.75, seed=1, dark_w=None):
     """Hide clay: +-6 % colour variation, warm-dark crease AO, specks, glossier thumb-smoothed patches."""
     def paint(p, n):
         p = np.asarray(p, np.float64)
@@ -145,8 +162,13 @@ def clay_paint(fn, base, prints=None, light=None, light_w=None, var=0.06, rough=
             col = mix(col, np.tile(light, (len(p), 1)), light_w(p, n))
         v = sdf.fbm(p.astype(F32), 0.9, 3, seed + 11).astype(np.float64)
         col = col * (1 + var * v)[:, None]
-        cin = smoothstep(-0.1, 0.5, sdf.fbm(p.astype(F32), 1.4, 2, seed + 7).astype(np.float64))
-        col = mix(col, col * CINNAMON, 0.35 * cin)
+        if dark_w is not None:
+            col = mix(col, np.tile(HIDE_D * 1.1, (len(p), 1)), dark_w(p, n))
+        blot = 1 - smoothstep(0.15, 0.45, sdf.cellular(p.astype(F32), 0.55, seed + 7).astype(np.float64))
+        col = col * (1 - 0.16 * blot)[:, None]
+        wq = p * [0.45, 2.2, 0.45] + 0.15 * np.stack([sdf.vnoise(p.astype(F32), 0.5, seed + k) for k in (1, 2, 3)], 1)
+        wr = 1 - smoothstep(0.0, 0.1, np.abs(sdf.vnoise(wq.astype(F32), 0.3, seed + 40).astype(np.float64)))
+        col = col * (1 - 0.07 * wr)[:, None]
         col = col * (1 + 0.025 * sdf.vnoise(p.astype(F32), 0.12, seed + 13))[:, None]
         occ = C.ao(fn, p, n)
         crease = np.clip(1 - occ, 0, 1) ** 0.8
@@ -189,8 +211,13 @@ def body_sdf(p):
     # a softer second roll under it on the sides (love handles)
     yc2 = 3.75 + 0.12 * np.abs(x)
     d = d + 0.045 * gauss(y - yc2, 0.08) * smoothstep(1.6, 2.6, np.abs(x)) * smoothstep(1.5, -0.5, z)
-    # neck rolls under the collar at the back and sides
-    d = d + 0.05 * gauss(y - 6.38, 0.06) * smoothstep(-0.4, 0.6, z + 0.4 * np.abs(x))
+    # thick neck folds all round the collar
+    for yy, a in ((6.05, 0.07), (6.33, 0.09), (6.6, 0.07)):
+        d = d + a * gauss(y - yy - 0.06 * np.sin(x * 2.3 + yy), 0.055)
+    # shoulder folds: diagonal creases where the flippers join
+    for k in (0.0, 0.32):
+        u = (np.abs(x) - 1.9 - k) * 0.8 + (y - 5.6) * 0.6
+        d = d + 0.07 * gauss(u, 0.05) * smoothstep(4.6, 5.2, y) * smoothstep(6.6, 6.0, y)
     # the rim presses a groove into the belly
     d = smax(d, -(tub_wall(p) - 0.02), 0.16)
     d = d + 0.012 * sdf.fbm(p, 0.7, 2, 3)
@@ -201,8 +228,9 @@ def build_body():
     lo, hi = (-3.6, 1.3, -3.2), (3.6, 7.45, 2.4)
     part = C.organic(body_sdf, lo, hi, 0.045, 9000, smooth=4)
     pr = Prints(part.v, 9, 21, warts=4)
-    belly_light = lambda p, n: 0.35 * smoothstep(0.0, -2.0, p[:, 2]) * smoothstep(5.4, 3.0, p[:, 1])  # noqa: E731
-    paint = clay_paint(body_sdf, HIDE, pr, light=HIDE_L, light_w=belly_light, seed=21)
+    belly_light = lambda p, n: 0.25 * smoothstep(0.0, -2.0, p[:, 2]) * smoothstep(5.4, 3.0, p[:, 1])  # noqa: E731
+    back = lambda p, n: 0.75 * smoothstep(-0.2, 1.2, p[:, 2]) + 0.25 * smoothstep(5.0, 7.0, p[:, 1])  # noqa: E731
+    paint = clay_paint(body_sdf, HIDE, pr, light=HIDE_L, light_w=belly_light, seed=21, dark_w=back)
     return C.bake("Body", part, 1024, paint, height=lambda q: pr.height(q, 1.0, (0, 1, 0)), hscale=1.0)
 
 
@@ -218,7 +246,7 @@ def head_sdf(p, eyes=True):
     d = smin(d, ell(p, (0, 6.4, -1.62), (0.36, 0.19, 0.34)), 0.12)
     for s in (1, -1):
         # eye sockets and a brow-fold bulge above each eye
-        d = smax(d, -sdf.sph(p, V(*EYE_C[s]).astype(F32), 0.225), 0.05)
+        d = smax(d, -sdf.sph(p, V(*EYE_C[s]).astype(F32), 0.2), 0.04)
         d = smin(d, ell(p, (0.62 * s, 8.2, -1.22), (0.36, 0.12, 0.18)), 0.12)
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     # forehead worry creases
@@ -240,7 +268,8 @@ def build_head():
         m = smoothstep(-0.9, -1.5, p[:, 2]) * smoothstep(7.9, 7.4, p[:, 1])
         return 0.75 * m
 
-    base = clay_paint(lambda q: head_sdf(q, False), HIDE, pr, light=HIDE_L, light_w=muzzle_w, seed=33)
+    top = lambda p, n: 0.5 * smoothstep(7.9, 8.7, p[:, 1]) * smoothstep(-1.2, 0.2, p[:, 2])  # noqa: E731
+    base = clay_paint(lambda q: head_sdf(q, False), HIDE, pr, light=HIDE_L, light_w=muzzle_w, seed=33, dark_w=top)
 
     def paint(p, n):
         r = base(p, n)
@@ -272,14 +301,38 @@ def build_head():
 def mous_sdf(p):
     d = None
     for s in (1, -1):
-        R = C.rot((0, 0, 1), -14 * s) @ C.rot((0, 1, 0), 18 * s)
-        lobe = rell(p, (0.54 * s, 6.95, -1.8), (0.8, 0.5, 0.35), R)
-        droop = rell(p, (0.95 * s, 6.68, -1.6), (0.4, 0.4, 0.32), R)
-        lobe = smin(lobe, droop, 0.18)
+        R = C.rot((0, 0, 1), -22 * s) @ C.rot((0, 1, 0), 18 * s)
+        lobe = rell(p, (0.54 * s, 6.92, -1.8), (0.8, 0.5, 0.35), R)
+        droop = rell(p, (1.0 * s, 6.5, -1.58), (0.36, 0.5, 0.3), C.rot((0, 0, 1), 12 * s) @ R)
+        tail = rell(p, (1.12 * s, 6.12, -1.5), (0.2, 0.32, 0.2), C.rot((0, 0, 1), 18 * s))
+        lobe = smin(smin(lobe, droop, 0.22), tail, 0.14)
         d = lobe if d is None else smin(d, lobe, 0.1)
     x = p[:, 0]
     d = d + 0.05 * gauss(x, 0.05) * smoothstep(-1.6, -2.1, p[:, 2])
     d = d + 0.006 * sdf.fbm(p, 0.3, 2, 9)
+    return np.minimum(d, whisker_sdf(p))
+
+
+def _whiskers():
+    out = []
+    rng = np.random.default_rng(7)
+    for s in (1, -1):
+        for i, (x, y) in enumerate([(0.22, 6.6), (0.46, 6.55), (0.7, 6.46), (0.92, 6.3), (1.08, 6.05)]):
+            root = V(x * s, y, -2.02 + 0.38 * (x / 1.1) ** 2)
+            d = C.V(0.12 * s, -1.0, -0.35)
+            d = d / np.linalg.norm(d)
+            L = rng.uniform(0.26, 0.34)
+            out.append((root - d * 0.08, root + d * L, root + d * L * 0.5 + C.V(0, 0, -0.03)))
+    return out
+
+
+WHISKERS = _whiskers()
+
+
+def whisker_sdf(p):
+    d = np.full(len(p), 9.0, np.float32)
+    for a, b, m in WHISKERS:
+        d = np.minimum(d, np.minimum(cap(p, a, m, 0.05, 0.042), cap(p, m, b, 0.042, 0.028)))
     return d
 
 
@@ -304,9 +357,9 @@ def bristle(p):
 
 
 def build_moustache():
-    lo, hi = (-1.45, 6.2, -2.4), (1.45, 7.65, -1.0)
-    part = C.organic(mous_sdf, lo, hi, 0.022, 5000, smooth=3)
-    base_c = mix(HIDE_L[None], HIDE[None], 0.18)[0]
+    lo, hi = (-1.6, 5.4, -2.75), (1.6, 7.65, -1.0)
+    part = C.organic(mous_sdf, lo, hi, 0.014, 7000, smooth=2)
+    base_c = HIDE_L * 0.98
 
     def paint(p, n):
         col = np.tile(base_c, (len(p), 1))
@@ -317,7 +370,9 @@ def build_moustache():
         col = mix(col, col * 0.62, pit * 0.7 * front)
         occ = C.ao(mous_sdf, p, n)
         col = mix(col, col * HIDE_D / HIDE * 0.75, np.clip((1 - occ) * 1.4, 0, 0.8))
-        return dict(col=col, rough=0.78 + 0.1 * pit)
+        wk = whisker_sdf(p.astype(F32)) < 0.01
+        col[wk] = WHISKER
+        return dict(col=col, rough=np.where(wk, 0.45, 0.78 + 0.1 * pit))
 
     def height(q):
         front = smoothstep(-1.6, -1.95, q[:, 2])
@@ -400,10 +455,10 @@ def lid_sdf(s):
     c = EYE_C[s]
 
     def fn(p):
-        q = (p - c.astype(F32)) / F32([1.08, 1.0, 1.0])
+        q = (p - c.astype(F32)) / F32([1.4, 1.0, 1.0])
         r = np.linalg.norm(q, axis=1)
-        shell = np.abs(r - LID_R) - 0.03
-        rq = np.hypot(np.hypot(q[:, 0], q[:, 2]) - LID_R, q[:, 1]) - 0.042     # the fat lid edge
+        shell = np.abs(r - LID_R) - 0.024
+        rq = np.hypot(np.hypot(q[:, 0], q[:, 2]) - LID_R, q[:, 1]) - 0.034     # the lid edge
         d = smin(shell, rq, 0.03)
         d = smax(d, -q[:, 1] - 0.045, 0.02)
         d = smax(d, head_sdf(p, False) - 0.19, 0.03)
@@ -415,7 +470,7 @@ def build_lid(s):
     fn = lid_sdf(s)
     c = EYE_C[s]
     part = C.organic(fn, c - 0.4, c + 0.4, 0.011, 1200, smooth=3)
-    paint = clay_paint(fn, HIDE * 0.97, None, seed=72 + s)
+    paint = clay_paint(fn, HIDE * 0.9, None, seed=72 + s)
 
     def p2(p, n):
         r = paint(p, n)
@@ -423,8 +478,12 @@ def build_lid(s):
         edge = smoothstep(0.03, -0.04, q[:, 1])
         r["col"] = mix(r["col"], r["col"] * 0.7, edge * 0.6)      # a darker line where the lid meets the eye
         return r
-    return C.bake("Lid" + ("R" if s == 1 else "L"), part, 128, p2,
-                  height=lambda q: 0.004 * sdf.fbm(q.astype(F32), 0.05, 2, 74))
+    def height(q):
+        lq = q - c
+        psi = np.arctan2(lq[:, 1], -lq[:, 2])            # 0 at the lid edge (front), up = positive
+        return -0.012 * (1 - smoothstep(0.0, 0.35, np.abs(np.sin(psi * 4.0)))) * (psi > 0.15) \
+            + 0.003 * sdf.fbm(q.astype(F32), 0.05, 2, 74)
+    return C.bake("Lid" + ("R" if s == 1 else "L"), part, 256, p2, height=height)
 
 
 # ------------------------------------------------------------------ HAT + BOBBLE (felt knit)
@@ -505,66 +564,78 @@ def build_bobble():
 
 
 # ------------------------------------------------------------------ FLIPPERS (bind: right arm along +X, palm -Y)
-def upper_sdf(s):
-    a, b = SH[s], EL[s]
+# No human shoulder, elbow or wrist: a thick stump that grows out of the body (Upper), a ringed clay limb that
+# stretches (Lower: the game scales it along X, rest ~0.5, full reach 1.0) and a broad webbed paddle (Tip).
+def ring_folds(x, x0, x1, step, depth, w=0.045):
+    t = (x - x0) / step
+    f = depth * gauss((t - np.round(t)) * step, w)
+    return f * smoothstep(x0 - 0.1, x0 + 0.1, x) * smoothstep(x1 + 0.1, x1 - 0.1, x)
 
+
+def upper_sdf(s):
     def fn(p):
-        d = cap(p, a, b, 0.84, 0.6)
-        d = smin(d, sdf.sph(p, b.astype(F32), 0.6), 0.1)
-        x = np.abs(p[:, 0])
-        d = d + 0.04 * gauss(x - 3.35, 0.06) * smoothstep(6.4, 5.9, p[:, 1])     # a fold inside the elbow
+        q = p.copy()
+        q[:, 0] *= s
+        d = cap(q, (1.6, 5.7, 0), (4.0, 5.7, 0), 1.08, 0.66)
+        d = smin(d, sdf.sph(q, V(4.0, 5.7, 0).astype(F32), 0.64), 0.15)
+        # a fat underside that hangs (no armpit)
+        d = smin(d, ell(q, (2.7, 5.35, 0.05), (1.1, 0.55, 0.7)), 0.4)
+        d = d + ring_folds(q[:, 0], 2.9, 3.9, 0.33, 0.05)
         return d + 0.01 * sdf.fbm(p, 0.4, 2, 100 + s)
     return fn
 
 
 def lower_sdf(s):
-    e = EL[s]
-
     def fn(p):
         q = p.copy()
         q[:, 0] *= s
-        d = sdf.sph(q, V(3.8, 6.4, 0).astype(F32), 0.58)
-        d = smin(d, cap(q, (3.8, 6.4, 0), (5.2, 6.38, 0), 0.58, 0.48), 0.1)
-        pad = ell(q, (5.45, 6.36, 0), (0.62, 0.3, 0.66))
-        d = smin(d, pad, 0.3)
-        d = smax(d, q[:, 0] - 6.0, 0.08)
+        d = sdf.sph(q, V(4.0, 5.7, 0).astype(F32), 0.62)
+        d = smin(d, cap(q, (4.0, 5.7, 0), (6.5, 5.68, 0), 0.62, 0.5), 0.1)
+        d = d + ring_folds(q[:, 0], 4.3, 6.3, 0.28, 0.055)
+        d = smax(d, q[:, 0] - 6.62, 0.06)
         return d + 0.008 * sdf.fbm(p, 0.3, 2, 110 + s)
     return fn
 
 
-NAILS_Z = (-0.46, -0.24, 0.0, 0.24, 0.46)
+FINGERS = (-38, -19, 0, 19, 38)     # fan angles of the 5 finger ridges
+
+
+def _finger_end(a, L=1.05):
+    r = np.radians(a)
+    return V(6.5 + L * np.cos(r), 5.66, L * np.sin(r))
 
 
 def tip_sdf(s):
     def fn(p):
         q = p.copy()
         q[:, 0] *= s
-        d = ell(q, (6.2, 6.36, 0), (0.6, 0.24, 0.64))
-        d = smin(d, ell(q, (5.82, 6.37, 0), (0.25, 0.27, 0.6)), 0.1)
-        for i, z in enumerate(NAILS_Z):
-            xn = 6.68 - 0.1 * abs(z)
-            d = smin(d, ell(q, (xn, 6.44, z), (0.1, 0.06, 0.075)), 0.03)
-        # digit grooves between the nails (top side)
-        for z in (-0.35, -0.12, 0.12, 0.35):
-            d = d + 0.02 * gauss(q[:, 2] - z, 0.03) * smoothstep(6.1, 6.5, q[:, 0])
-        return d + 0.006 * sdf.fbm(p, 0.25, 2, 120 + s)
+        # the broad paddle: a flat fan from the wrist (wider than long)
+        d = ell(q, (6.95, 5.66, 0), (0.62, 0.2, 0.82))
+        d = smin(d, ell(q, (6.55, 5.68, 0), (0.42, 0.34, 0.6)), 0.2)
+        for a in FINGERS:
+            e = _finger_end(a)
+            d = smin(d, cap(q, (6.6, 5.72, 0), e + V(0, 0.03, 0), 0.11, 0.085), 0.05)      # finger ridges
+            d = smin(d, ell(q, e + V(0.05 * np.cos(np.radians(a)), 0.02, 0.05 * np.sin(np.radians(a))),
+                            (0.1, 0.07, 0.09)), 0.02)                                       # blunt claws
+        return d + 0.005 * sdf.fbm(p, 0.25, 2, 120 + s)
     return fn
 
 
-def flipper_paint(fn, s, seed, nails=False):
+def flipper_paint(fn, s, seed, claws=False):
     base = clay_paint(fn, HIDE, None, light=HIDE_L,
-                      light_w=lambda p, n: 0.85 * smoothstep(0.1, -0.5, n[:, 1]) * smoothstep(4.9, 5.4, p[:, 0] * s),
-                      seed=seed)
+                      light_w=lambda p, n: 0.7 * smoothstep(0.1, -0.5, n[:, 1]) * smoothstep(6.3, 6.6, p[:, 0] * s),
+                      seed=seed, dark_w=lambda p, n: 0.5 * smoothstep(0.0, 0.7, n[:, 1]))
 
     def paint(p, n):
         r = base(p, n)
-        if nails:
+        if claws:
             q = p.copy()
             q[:, 0] *= s
-            for z in NAILS_Z:
-                xn = 6.68 - 0.1 * abs(z)
-                m = ell(q.astype(F32), (xn, 6.44, z), (0.11, 0.07, 0.085)) < 0.004
-                r["col"][m] = IVORY * C.rgb(200, 180, 150) / IVORY * 0.85
+            for a in FINGERS:
+                e = _finger_end(a)
+                c = e + V(0.05 * np.cos(np.radians(a)), 0.02, 0.05 * np.sin(np.radians(a)))
+                m = ell(q.astype(F32), c, (0.11, 0.08, 0.1)) < 0.004
+                r["col"][m] = C.rgb(70, 60, 54)
                 r["rough"][m] = 0.4
         return r
     return paint
@@ -574,26 +645,101 @@ def build_flipper(s):
     tag = "R" if s == 1 else "L"
     out = []
     fu = upper_sdf(s)
-    lo = np.minimum(SH[s], EL[s]) + V(-0.95, -0.95, -0.95)
-    hi = np.maximum(SH[s], EL[s]) + V(0.95, 0.95, 0.95)
-    part = C.organic(fu, lo, hi, 0.035, 2000, smooth=3)
-    pr = Prints(part.v, 3, 130 + s)
-    out.append(C.bake("Upper" + tag, part, 512, clay_paint(fu, HIDE, pr, seed=131 + s),
+    lo = V(min(0.3 * s, 5.0 * s), 4.3, -1.3)
+    hi = V(max(0.3 * s, 5.0 * s), 7.0, 1.3)
+    part = C.organic(fu, lo, hi, 0.035, 2400, smooth=3)
+    pr = Prints(part.v, 2, 130 + s)
+    out.append(C.bake("Upper" + tag, part, 512, clay_paint(fu, HIDE, pr, seed=131 + s,
+                                                           dark_w=lambda p, n: 0.5 * smoothstep(0, 0.7, n[:, 1])),
                       height=lambda q: pr.height(q, 1.0, (1, 0, 0))))
     fl = lower_sdf(s)
-    lo = np.minimum(EL[s], WR[s]) + V(-0.75, -0.75, -0.85)
-    hi = np.maximum(EL[s], WR[s]) + V(0.75, 0.75, 0.85)
-    part = C.organic(fl, lo, hi, 0.03, 2000, smooth=3)
+    lo = V(min(3.2 * s, 7.0 * s), 4.9, -0.8)
+    hi = V(max(3.2 * s, 7.0 * s), 6.5, 0.8)
+    part = C.organic(fl, lo, hi, 0.028, 2400, smooth=3)
     pr2 = Prints(part.v, 2, 140 + s, r=(0.2, 0.32))
     out.append(C.bake("Lower" + tag, part, 512, flipper_paint(fl, s, 141 + s),
                       height=lambda q: pr2.height(q, 1.0, (1, 0, 0))))
     ft = tip_sdf(s)
-    c = V(6.25 * s, 6.38, 0)
-    part = C.organic(ft, c - V(0.8, 0.5, 0.85), c + V(0.8, 0.5, 0.85), 0.018, 1800, smooth=3)
-    pr3 = Prints(part.v, 1, 150 + s, r=(0.18, 0.26))
-    out.append(C.bake("Tip" + tag, part, 256, flipper_paint(ft, s, 151 + s, nails=True),
-                      height=lambda q: pr3.height(q, 0.8, (1, 0, 0))))
+    lo = V(min(5.9 * s, 7.9 * s), 5.2, -1.2)
+    hi = V(max(5.9 * s, 7.9 * s), 6.15, 1.2)
+    part = C.organic(ft, lo, hi, 0.016, 2400, smooth=2)
+
+    def tip_h(q):
+        qq = q.copy()
+        qq[:, 0] *= s
+        ang = np.degrees(np.arctan2(qq[:, 2], qq[:, 0] - 6.5))
+        web = 0.006 * np.cos(np.radians((ang + 9.5) * 360 / 19)) * smoothstep(0.35, 0.75, np.hypot(qq[:, 0] - 6.5, qq[:, 2]))        # webbing dips between the fingers
+        return web + leather(q, 150 + s, 0.6)
+    out.append(C.bake("Tip" + tag, part, 512, flipper_paint(ft, s, 151 + s, claws=True), height=tip_h))
     return out
+
+
+# ------------------------------------------------------------------ SUIT (swappable clothing slot)
+# An old-fashioned striped wool bathing suit, a size too small: it rides up over the belly, a patch on the side,
+# one big brass button. Authored as a thin offset of the body (hidden inside it), so it follows the Body joint.
+BUTTON_C = V(0, 5.05, -2.4)
+PATCH_C = V(-1.35, 4.25, 0)
+
+
+def suit_sdf(p):
+    d = body_sdf(p) - 0.075
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    hem = 3.45 + 0.12 * np.sin(x * 1.3) + 0.25 * smoothstep(-0.5, 1.5, z)      # rides up at the front
+    d = smax(d, hem - y, 0.03)
+    d = smax(d, -ell(p, (0, 6.95, -0.55), (1.45, 1.05, 1.55)), 0.04)          # scoop neck (the collar stays hide)
+    for s in (1, -1):
+        d = smax(d, -(sdf.sph(p, V(1.95 * s, 5.72, -0.05).astype(F32), 1.12)), 0.04)   # arm holes
+    d = smax(d, y - 6.75, 0.03)
+    # the big button, a little proud
+    btn = sdf.cyl(p, BUTTON_C.astype(F32), (BUTTON_C + V(0, 0.05, -0.14)).astype(F32), 0.27) - 0.03
+    for hx, hy in ((-0.07, -0.07), (0.07, -0.07), (-0.07, 0.07), (0.07, 0.07)):
+        btn = smax(btn, -sdf.cap(p, (BUTTON_C + V(hx, hy, -0.3)).astype(F32), (BUTTON_C + V(hx, hy, 0.1)).astype(F32),
+                                 0.03), 0.01)
+    return np.minimum(d, btn)
+
+
+def stripe(p):
+    y = p[:, 1] + 0.05 * np.sin(p[:, 0] * 2.7) + 0.03 * np.sin(p[:, 2] * 3.1)
+    return (np.floor(y / 0.34) % 2).astype(bool)
+
+
+def in_patch(p):
+    return (np.abs(p[:, 1] - PATCH_C[1]) < 0.36) & (np.abs(p[:, 2] + 0.9) < 0.42) & (p[:, 0] < -1.6)
+
+
+def build_suit():
+    part = C.organic(suit_sdf, (-3.6, 3.0, -3.0), (3.6, 7.0, 2.6), 0.04, 9000, smooth=3)
+
+    def paint(p, n):
+        y = p[:, 1] + 0.05 * np.sin(p[:, 0] * 2.7) + 0.03 * np.sin(p[:, 2] * 3.1)
+        f = (y / 0.34) % 2.0
+        t = smoothstep(0.97, 1.03, f) * (1 - smoothstep(1.97, 2.03, f)) + (1 - smoothstep(-0.03, 0.03, f))
+        col = mix(np.tile(STRIPE_B * 0.95, (len(p), 1)), np.tile(STRIPE_A * 1.1, (len(p), 1)), np.clip(t, 0, 1))
+        col = col * (1 + 0.05 * sdf.fbm(p.astype(F32), 0.3, 3, 160))[:, None]
+        rough = np.full(len(p), 0.92)
+        metal = np.zeros(len(p))
+        pt = in_patch(p)
+        col[pt] = T["Knit"] * 0.85
+        edge = pt & ((np.abs(np.abs(p[:, 1] - PATCH_C[1]) - 0.32) < 0.025) | (np.abs(np.abs(p[:, 2] + 0.9) - 0.38) < 0.025))
+        dash = (np.sin((p[:, 1] + p[:, 2]) * 60) > 0)
+        col[edge & dash] = T["Ink"]
+        bt = np.linalg.norm(p - BUTTON_C - V(0, 0.02, -0.07), axis=1) < 0.36
+        bt &= p[:, 2] < BUTTON_C[2] + 0.02
+        col[bt] = T["Brass"]
+        metal[bt] = 1.0
+        rough[bt] = 0.35
+        occ = C.ao(suit_sdf, p, n)
+        col *= (0.55 + 0.45 * occ)[:, None]
+        return dict(col=col, rough=rough, metal=metal)
+
+    def height(q):
+        th = np.arctan2(q[:, 2], q[:, 0])
+        rib = 0.004 * np.abs(np.sin(th * 90))                   # wool rib
+        y = q[:, 1] + 0.05 * np.sin(q[:, 0] * 2.7) + 0.03 * np.sin(q[:, 2] * 3.1)
+        seam = -0.006 * gauss(((y / 0.34) - np.round(y / 0.34)) * 0.34, 0.01)
+        return rib + seam + 0.003 * sdf.fbm(q.astype(F32), 0.1, 2, 161)
+
+    return C.bake("Suit", part, 1024, paint, height=height)
 
 
 # ------------------------------------------------------------------ main
@@ -606,6 +752,7 @@ BUILDERS = {
     "Lids": lambda: [build_lid(1), build_lid(-1)],
     "Hat": lambda: [build_hat(), build_bobble()],
     "Flippers": lambda: build_flipper(1) + build_flipper(-1),
+    "Suit": lambda: [build_suit()],
 }
 
 PIVOTS = {

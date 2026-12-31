@@ -142,14 +142,16 @@ def fork_insts(Mt, s, aim=None, roll=0.0):
     upv = unit(np.cross(np.cross(df, [0, 1, 0]), df)) if abs(df[1]) < 0.95 else V(1, 0, 0)
     Rf = np.stack([df, upv, np.cross(df, upv)], 1)
     Rf = C.rot(df, roll) @ Rf
-    gp = PZ.app(Mt, B.WR[s] + V(0.42 * s, -0.27, 0))
-    t = gp - Rf @ V(1.0, 0, 0)
+    gp = PZ.app(Mt, B.WR[s] + V(0.5 * s, -0.3, 0))
+    t = gp - Rf @ V(0.95, 0, 0)
     return [C.inst(nd, (Rf, t)) for nd in FORK.values()]
 
 
 REST_ARMS = {
-    1: dict(up=(0.72, -0.52, -0.45), lo=(0.12, -0.9, -0.42), palm=(0.2, -0.2, -1), palm_up=(0.3, -1, 0), curl=55),
-    -1: dict(up=(-0.7, -0.5, -0.5), lo=(0.5, -0.38, -0.78), palm=(0.1, -0.4, 1.0), palm_up=(-0.3, -1, 0), curl=25),
+    1: dict(up=(0.8, -0.35, -0.5), lo=(0.25, -0.75, -0.6), palm=(0.2, -0.3, -1), palm_up=(0.3, -1, 0), curl=45,
+            stretch=(0.72, 0.5)),
+    -1: dict(up=(-0.8, -0.3, -0.52), lo=(0.6, -0.3, -0.75), palm=(0.1, -0.4, 1.0), palm_up=(-0.3, -1, 0), curl=20,
+             stretch=(0.72, 0.5)),
 }
 
 
@@ -181,8 +183,8 @@ def play_pose():
     arms = {
         -1: dict(up=L @ unit(FORK_DIR * 0.45 + V(0, -1.3, 0.75)), lo=L @ unit(FORK_DIR + V(0, 0.1, 0.18)),
                  palm=L @ V(0.1, -0.45, 0.9),
-                 palm_up=L @ V(0, -1, 0.2), curl=80),
-        1: dict(up=(0.62, -0.6, -0.5), lo=(-0.3, -0.5, -0.8), palm=(0, -1, 0.3), curl=20),
+                 palm_up=L @ V(0, -1, 0.2), curl=80, stretch=(1.0, 1.0)),
+        1: dict(up=(0.8, -0.35, -0.5), lo=(0.1, -0.7, -0.7), palm=(0, -1, 0.3), curl=20, stretch=(0.72, 0.5)),
     }
     return s, dict(yaw=PLAY_YAW, pos=(0, 0, 0), lids=1.0, brow=-15, moustache=0.8, tusks=10, hat=-14, hatx=-6,
                    bobble=-22, lean=lean, head=C.rot((0, 1, 0), 30) @ C.rot((1, 0, 0), -4), arms=arms,
@@ -199,7 +201,7 @@ def playcam():
     insts, pts = PZ.compose(W, P)
     root = pts["root"]
     fork = fork_insts(pts["MtL"], s, aim=FORK_DIR, roll=0)
-    tine_end = pts["gripL"] + FORK_DIR * 11.0
+    tine_end = pts["gripL"] + FORK_DIR * 9.1
     cake = cake_node()
     cpos = tine_end + V(-1.55, -0.62, 0)          # a near miss: the tines stop just short of the sponge
     Rc = C.rot((0, 1, 0), 180)
@@ -282,8 +284,21 @@ def silhouette():
     out.save(os.path.join(C.REN, "mortimer_silhouette.png"))
 
 
+def bare():
+    """No hat, no tub: he must still read as a walrus."""
+    P = dict(lids=0.35, brow=-10, moustache=-0.15, head=C.rot((0, 1, 0), -12) @ C.rot((0, 0, 1), 4), arms=REST_ARMS,
+             pos=(0, -0.95, 0))
+    nodes = {k: v for k, v in W.items() if k not in ("Hat", "Bobble")}
+    insts, _ = PZ.compose(nodes, P)
+    scene = insts + [set_piece(floor_node()), set_piece(wall_node(7.0))]
+    eye, tgt = V(-9.5, 5.8, -15.5), V(-0.2, 4.2, 0)
+    im = C.render(scene, eye, tgt, 1200, 1200, fov=33, ss=2, shadow_center=V(0, 3, 0), shadow_ext=12, exposure=0.8)
+    im = C.label(im, "No hat, no tub: still a walrus", size=28)
+    im.save(os.path.join(C.REN, "mortimer_bare.png"))
+
+
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["hero", "playcam", "faces", "silhouette"]
+    which = sys.argv[1:] or ["hero", "playcam", "faces", "silhouette", "bare"]
     for w in which:
         print(w, flush=True)
         globals()[w]()

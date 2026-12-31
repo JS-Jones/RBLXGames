@@ -2,7 +2,7 @@
 --[[
 	Layout: where every prop starts (gameplay engineer). Our own set: the character in a barrel chair on the right,
 	facing left; a tea trolley with the cake far out on the left, standing on the far end of a long rug; a heavy crate
-	of crockery stands toward the camera by the rug's near end; books by the chair and by the crate; a lamp hangs over the gap; the very long fork lies
+	of crockery stands toward the camera by the rug's near end; a stack of books by the chair; a lamp hangs over the gap; the very long fork lies
 	on the floor along the back wall, its handle by the chair.
 
 	Layout.Items: { { name: string, cf: CFrame, id: string? } }  in build order (things below before things on top)
@@ -23,7 +23,7 @@ Layout.Chair = at(9.4, 0, 0.3)
 
 local RUG_TOP = 0.2 + GAP
 local TROLLEY_X = -4.2
-local TROLLEY_TOP = RUG_TOP + 3.0 + GAP
+local TROLLEY_TOP = RUG_TOP + 2.4 + GAP
 local CRATE_X = 3.6
 local CRATE_TOP = 1.5 + 2 * GAP -- the crate's slat top is 1.325; 1.5 is the main body (slat sits inside it)
 
@@ -41,13 +41,14 @@ Layout.Items = {
 	{ name = "Saucer", cf = at(CRATE_X + 0.45, CRATE_TOP, 4.05) },
 	{ name = "Teacup", cf = at(CRATE_X + 0.45, CRATE_TOP + 0.14 + GAP, 4.05, -60) },
 	{ name = "Teacup", cf = at(CRATE_X + 0.5, CRATE_TOP, 3.0, 120) },
-	{ name = "Book", cf = at(6.0, GAP, -1.9, 15) },
-	{ name = "Book", cf = at(6.1, 0.35 + 2 * GAP, -1.9, -10) },
-	{ name = "Book", cf = at(5.4, GAP, 1.9, 70) },
+	-- a stack of books by the chair, clear of the rug's path when it's pulled
+	{ name = "Book", cf = at(6.3, GAP, -2.7, 4) },
+	{ name = "Book", cf = at(6.35, 0.35 + 2 * GAP, -2.7, -5) },
+	{ name = "Book", cf = at(6.25, 0.7 + 3 * GAP, -2.7, 8) },
 	{ name = "Lamp", cf = at(-1.6, 11.0, 0.2) },
 	-- the fork: on the floor along the back wall, handle end by the chair, tines toward the trolley (lifting it never
 	-- drags it through the chair)
-	{ name = "Fork", cf = at(7.4, GAP, -3.2, 180) },
+	{ name = "Fork", cf = at(7.6, GAP, -3.65, 180) },
 }
 
 return Layout

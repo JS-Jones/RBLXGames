@@ -93,31 +93,119 @@ def grab_fork(h: Hand, along=0.6) -> bool:
     return s.grab() and s.held == "Fork"
 
 
-def way_hook(h: Hand):
+def body_point(s: Mirror, body: str, part: str, local=(0.0, 0.0, 0.0)):
+    """A point on a part (in that part's spawn axes), where it is now."""
+    parts = s.bodies[body]["parts"]
+    p = [q for q in parts if q["name"] == part][0]
+    R0 = np.array(p["cf"][3:12]).reshape(3, 3)
+    pb = np.array(p["cf"][:3]) + R0 @ np.array(local) - np.array(parts[0]["cf"][:3])
+    return s.pos(body) + s.R(body) @ pb
+
+
+def fork_tip(s: Mirror):
+    return body_point(s, "Fork", "Shaft", (11.2 - 5.9, 0, 0))
+
+
+def aim_tip(h: Hand, P, speed=3.0, timeout=5.0, tol=0.25, stop=None):
+    """Steer the hand so the fork's tip goes to P, correcting by eye (feedback on the real tip)."""
     s = h.s
-    if not grab_fork(h):
-        return False, "no fork grab"
-    handle = None
-    for p in s.bodies["Trolley"]["parts"]:
-        if p["name"] == "Handle":
-            handle = p
-    body0 = np.array(s.bodies["Trolley"]["parts"][0]["cf"][:3])
-    hp_body = np.array(handle["cf"][:3]) - body0
-    for attempt in range(4):
-        hp = s.pos("Trolley") + s.R("Trolley") @ hp_body
-        # raise the fork, carry the tines out past the handle, then drop them behind it
-        h.go(V(5.5, 7.0, 0.4), 8, 4)
-        h.go(V(hp[0] + 9.0, 7.2, 0.3), 6, 4)
-        h.go(V(hp[0] + 8.6, 5.2, 0.3), 3, 4)
-        h.go(V(min(hp[0] + 13.0, 6.5), 4.6, 0.4), 2.5, 6)
+    P = np.array(P, dtype=float)
+    if h.human:
+        P = P + h.rng.normal(0, 0.15, 3)
+        speed *= h.rng.uniform(0.7, 1.4)
+    aim = P.copy()
+    t0 = s.t
+    start = fork_tip(s)
+    dist = float(np.linalg.norm(P - start))
+    travel = 0.0
+    while s.t - t0 < timeout:
+        travel = min(dist, travel + speed * 4 * s.dt)
+        want = start + (P - start) * (travel / dist if dist > 1e-3 else 1)
+        tip = fork_tip(s)
+        L = float(np.linalg.norm(tip - s.hand_pos()))
+        goal = want + (aim - P)
+        s.set_target(hand_for_tip(s, goal, L))
+        s.step(4)
+        err = want - fork_tip(s)
+        aim += np.clip(err, -0.5, 0.5) * 0.02
+        if travel >= dist and np.linalg.norm(P - fork_tip(s)) < tol:
+            return True
+        if stop and stop():
+            return True
+    return False
+
+
+def hand_for_tip(s: Mirror, tip, L):
+    """Search the hand position whose steered fork direction puts the tip at `tip` (a person aims by eye)."""
+    best, bd = None, 1e9
+    piv = s.ik.arm_pivot()
+    piv[2] = tip[2]
+    import math as _m
+    for r in np.linspace(2.2, 7.0, 25):
+        for ang in np.linspace(-0.9, 0.9, 37):
+            d0 = V(-_m.cos(ang), _m.sin(ang), 0)
+            hand = s.ik.clamp(piv + d0 * r)
+            hand[2] = tip[2]
+            dist = float(np.linalg.norm(hand - piv))
+            dd = unit3(hand - piv) * s.long_sign
+            a = _m.radians(s.cfg.get("LongDroop", 0)) * min(max((dist - 2) / 4.5, 0), 1)
+            down = V(0, -1, 0)
+            perp = down - dd * down.dot(dd)
+            if np.linalg.norm(perp) > 1e-3 and a > 0:
+                dd = unit3(dd * _m.cos(a) + unit3(perp) * _m.sin(a))
+            pred = hand + dd * L + V(0, -0.04 * L, 0)  # plus a little sag
+            e = float(np.linalg.norm(pred - tip))
+            # keep the shaft clear of the cake (a person sees it and lifts)
+            c = s.cake_pos()
+            if (pred[0] - c[0]) * (hand[0] - c[0]) < 0:
+                ty = hand[1] + (pred[1] - hand[1]) * (hand[0] - c[0]) / (hand[0] - pred[0])
+                e += 4 * max(0.0, c[1] + 1.15 - ty)
+            if e < bd:
+                bd, best = e, hand
+    return best
+
+
+def unit3(v):
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-9 else v
+
+
+def hook_pull(h: Hand, along: float):
+    """Fork over the cake, tines down behind the trolley's tall push handle, draw it in."""
+    s = h.s
+    if not grab_fork(h, along):
+        return False
+    bar = lambda: body_point(s, "Trolley", "Handle")  # noqa: E731
+    z0 = s.hand_pos()[2]
+    h.go(V(6.0, 5.8, z0), 6, 4)  # lift the fork off the floor in its own plane (behind the trolley)
+    h.go(V(6.0, 5.8, bar()[2]), 3, 4)  # then bring it forward above the cake, under the lamp
+    b = bar()
+    aim_tip(h, V(b[0] - 0.5, b[1] + 0.7, b[2]), 3, 5, 0.3)
+    b = bar()
+    aim_tip(h, V(b[0] - 0.45, b[1] - 0.3, b[2]), 1.2, 3, 0.25)
+    t0 = s.t
+    while s.t - t0 < 12 and s.state == "play":
+        b = bar()
+        aim_tip(h, V(b[0] + 1.0, b[1] - 0.3, b[2]), 1.4, 0.4, 0.05)
+        if s.within() and s.cake_pos()[0] > 1.8:
+            break
+        if np.linalg.norm(s.hand_pos() - s.ik.arm_pivot()) < 3.0:
+            break  # the arm is all the way in
+    s.release()
+    s.run(0.8)
+    return True
+
+
+def way_hook(h: Hand):
+    """Hook the towel rail and draw the trolley in; drop the fork, grip it shorter, hook and pull again."""
+    s = h.s
+    for i, along in enumerate([0.6, 3.6, 3.6]):
+        if not hook_pull(h, along):
+            return False, f"no fork grab (pull {i + 1})"
         if s.state != "play":
-            return False, f"dropped (pull {attempt + 1})"
+            return False, f"dropped (pull {i + 1})"
         if s.within():
             break
-    s.release()
-    s.run(0.6)
-    if s.state != "play":
-        return False, "dropped after the pull"
     if not s.within():
         return False, "cake still out of reach"
     return eat(h), "ate"
