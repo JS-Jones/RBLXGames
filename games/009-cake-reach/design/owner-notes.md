@@ -8,6 +8,7 @@
 - The character sits in an ACTUAL CHAIR, not a bathtub (2026-12-31)
 - The stomach must never clip into the seat, in any pose (2026-12-31)
 - A better-looking table with a bottom edge that players can hook with the fork (2026-12-31)
+- The tool is an ACTUAL FORK: a proper head with four tines, not a two-pronged toasting stick (2026-12-31)
 - Players can unlock different characters, and every character is on the chubbier side. The grumpy walrus is the first (2026-12-31)
 - SHARED with the genre: the core mechanics (seated character, arm or tool reach, dragging a treat with physics, don't drop it) and a broad handmade clay or stop-motion style (Producer and lead, 2026-12-31)
 - MUST BE OURS: the character; the room and its props; the level layouts and puzzle setups (never rebuild the reference's sequences beat for beat); the UI, title, name, music, sound and lines; the colour palette and specific look. A viewer must never mistake it for La Madriguera (2026-12-31)
@@ -44,3 +45,6 @@ What it means: final name "Cake Too Far". It replaces the earlier candidates.
 > use an actual chair
 
 What it means: the bathtub is out and a real chair is in. The cake stands on a proper table with a low rail or lip the fork can catch. No clipping anywhere on the body.
+> and an actual fork
+
+What it means: a real dinner fork on a very long handle, whose tines can hook the table's edges.
