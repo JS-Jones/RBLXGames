@@ -1,0 +1,104 @@
+--!strict
+-- 05_grab: what the hand touches is the grab candidate; small things weld, the fork pivots and is steered along the
+-- arm, the rug and trolley drag on a pivot; release clears every joint; a moving release throws; the spear sticks
+-- only on a fast poke and the hand pulls the cake off the fork.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Session = require(RS.Shared.Sim.Session)
+
+local function handAt(s: any, p: Vector3)
+	s.rig.hand.CFrame = CFrame.new(p)
+end
+
+local function count(inst: Instance, class: string): number
+	local n = 0
+	for _, d in inst:GetDescendants() do
+		if d:IsA(class) then
+			n += 1
+		end
+	end
+	return n
+end
+
+test("candidate, rigid grab, release and throw", function()
+	local s = Session.new(workspace, Config)
+	handAt(s, Vector3.new(3, 7, 0))
+	local m0 = s.rig:Candidate()
+	expect(m0 == nil, "nothing to grab in mid-air")
+	expect(not s.rig:Grab(), "grabbed air")
+	local book = s:Find("Book") :: Model
+	handAt(s, (book.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
+	local m = s.rig:Candidate()
+	expect(m ~= nil and m:GetAttribute("Kind") == "Book", "the book is the candidate")
+	expect(s.rig:Grab() and s.rig:Held() ~= nil, "grabbed")
+	expect(count(s.rig.hand, "WeldConstraint") == 1, "welded")
+	s.rig.hand.AssemblyLinearVelocity = Vector3.new(-20, 10, 0)
+	local held = s.rig:Held() :: Model
+	s.rig:Release()
+	expect(s.rig:Held() == nil and count(s.rig.hand, "WeldConstraint") == 0 and count(s.rig.hand, "NoCollisionConstraint") > 0, "released")
+	local v = (held.PrimaryPart :: BasePart).AssemblyLinearVelocity
+	print("throw velocity " .. tostring(v))
+	expect((v - Vector3.new(-20, 10, 0) * Config.ThrowBoost).Magnitude < 0.5, "thrown at the hand's speed")
+	s:Destroy()
+end)
+
+test("the fork is held where grabbed, on a pivot, pointing along the arm", function()
+	local s = Session.new(workspace, Config)
+	local fork = s:Find("Fork") :: Model
+	local grip = fork:FindFirstChild("Grip") :: BasePart
+	local at = grip.CFrame:PointToWorldSpace(Vector3.new(0.4, 0, 0))
+	handAt(s, at + Vector3.new(0, 0.4, 0))
+	local cm = s.rig:Candidate()
+	print("fork candidate " .. tostring(cm and cm:GetFullName()))
+	expect(s.rig:Grab(), "grabbed the fork")
+	expect(s.rig:Held() == fork, "holding the fork")
+	expect(count(s.rig.hand, "BallSocketConstraint") == 1, "pivot joint")
+	expect(count(fork, "AlignOrientation") == 1, "steered")
+	expect(s.rig.longSign == 1, "tines point away from the body")
+	s.rig:Step(0)
+	local al: AlignOrientation = nil :: any
+	for _, d in fork:GetDescendants() do
+		if d:IsA("AlignOrientation") then
+			al = d
+		end
+	end
+	local dir = al.CFrame.XVector
+	print("fork steer dir " .. tostring(dir) .. " arm " .. tostring(s.rig:ArmDir()))
+	expect(dir:Dot(s.rig:ArmDir()) > 0.99, "steered along the arm")
+	s.rig:Release()
+	expect(count(fork, "AlignOrientation") == 0 and count(fork, "Attachment") == 0, "joints cleared")
+	s:Destroy()
+end)
+
+test("the rug and trolley drag on a pivot", function()
+	local s = Session.new(workspace, Config)
+	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
+	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.3, 0.1, 0))
+	handAt(s, edge + Vector3.new(0, 0.5, 0))
+	local m = s.rig:Candidate()
+	expect(m ~= nil and m:GetAttribute("Kind") == "Rug", "rug edge is the candidate, got " .. tostring(m and m.Name))
+	expect(s.rig:Grab(), "grabbed")
+	expect(count(s.rig.hand, "BallSocketConstraint") == 1 and count(s.rig.hand, "WeldConstraint") == 0, "pivot, no weld")
+	s.rig:Release()
+	s:Destroy()
+end)
+
+test("spear: fast poke sticks, slow doesn't, taking the cake unspears it", function()
+	local s = Session.new(workspace, Config)
+	local fork = s:Find("Fork") :: Model
+	local tine = fork:FindFirstChild("Tines") :: BasePart
+	local cake = s:Cake() :: BasePart
+	fork.PrimaryPart.AssemblyLinearVelocity = tine.CFrame.XVector * (Config.SpearSpeed * 0.5)
+	expect(not s:TrySpear(tine, cake), "slow poke stuck")
+	fork.PrimaryPart.AssemblyLinearVelocity = tine.CFrame.YVector * (Config.SpearSpeed * 3)
+	expect(not s:TrySpear(tine, cake), "sideways brush stuck")
+	fork.PrimaryPart.AssemblyLinearVelocity = tine.CFrame.XVector * (Config.SpearSpeed * 1.5)
+	expect(s:TrySpear(tine, cake), "fast poke didn't stick")
+	expect(s.spearJoint ~= nil, "joint")
+	handAt(s, cake.Position + Vector3.new(0, 0.9, 0))
+	local ok = s.rig:Grab()
+	print("cake grab " .. tostring(ok) .. " held " .. tostring(s.rig:Held() and (s.rig:Held() :: Model):GetFullName()) .. " cake " .. cake:GetFullName() .. " same " .. tostring(s.rig:Held() == cake.Parent))
+	expect(ok and s.rig:Held() == cake.Parent, "took the cake")
+	expect(s.spearJoint == nil, "still speared")
+	s:Destroy()
+end)

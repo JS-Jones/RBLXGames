@@ -1,0 +1,322 @@
+--!strict
+--[[
+	Rig: the shared physical arm every character uses (gameplay engineer). A sphere "hand" driven by a spring toward
+	the target, grabbing with constraints. Bodies (Bodies.luau) are only visuals posed from Rig:Pose().
+	Characters never change these numbers: they all come from Config.
+
+	Rig.new(parent, cfg, ignore): Rig     ignore = parts the hand passes through (the chair)
+	rig:SetTarget(worldPos)               where the player wants the hand (clamped to reach here)
+	rig:Target(): Vector3                 the clamped target
+	rig:Candidate(): (Model?, BasePart?)  what Grab would take right now (for the highlight)
+	rig:Grab(): boolean                   grab what the hand touches; false if nothing
+	rig:Release()                         let go; a moving release throws
+	rig:Held(): Model?                    the held prop's model
+	rig:Step(dt)                          per frame: re-applies Config, steers a held long object
+	rig:Pose(look): IK.Pose               the body pose for the hand's real position
+	rig.hand: BasePart                    the physical hand
+	rig.ik: IK.Rig
+	rig.onGrab: ((Model) -> ())?          called after every grab
+	Grab modes (the prop model's Grab attribute):
+	  Rigid  welded where it was grabbed (small things)
+	  Long   on a ball joint where it was grabbed, steered by a torque-limited aligner to point along the arm
+	         (from the upright shoulder through the hand), its longer side outward: heavy tips sag, swing and lag
+	  Drag   on a free ball joint (rug, trolley, crate, lamp): pulled, never steered
+]]
+
+local IK = require(script.Parent.IK)
+
+local Rig = {}
+Rig.__index = Rig
+
+export type Rig = typeof(setmetatable({} :: {
+	cfg: any,
+	ik: IK.Rig,
+	hand: BasePart,
+	handAtt: Attachment,
+	align: AlignPosition,
+	orient: AlignOrientation,
+	target: Vector3,
+	parent: Instance,
+	ignore: { Instance },
+	held: Model?,
+	heldPart: BasePart?,
+	joints: { Instance },
+	longAlign: AlignOrientation?,
+	longSign: number,
+	grabAt: number,
+	onGrab: ((Model) -> ())?,
+}, Rig))
+
+local function propOf(p: Instance): Model?
+	local cur: Instance? = p
+	while cur and cur ~= workspace do
+		if cur:IsA("Model") and cur:GetAttribute("Grab") ~= nil then
+			return cur
+		end
+		cur = cur.Parent
+	end
+	return nil
+end
+
+function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
+	local ik = IK.rig(cfg)
+	local hand = Instance.new("Part")
+	hand.Name = "Hand"
+	hand.Shape = Enum.PartType.Ball
+	hand.Size = Vector3.one * cfg.HandRadius * 2
+	hand.Color = Color3.fromRGB(120, 96, 84)
+	hand.Material = Enum.Material.SmoothPlastic
+	local vol = (4 / 3) * math.pi * cfg.HandRadius ^ 3
+	hand.CustomPhysicalProperties = PhysicalProperties.new(math.clamp(cfg.HandMass / vol, 0.01, 100), 0.9, 0, 2, 1)
+	local start = IK.clampTarget(ik, ik.hip + Vector3.new(-2.2, 0.6, 1.2))
+	hand.CFrame = CFrame.new(start)
+	hand.TopSurface = Enum.SurfaceType.Smooth
+	hand.BottomSurface = Enum.SurfaceType.Smooth
+	hand.Parent = parent
+	local att = Instance.new("Attachment")
+	att.Name = "HandAtt"
+	att.Parent = hand
+	local align = Instance.new("AlignPosition")
+	align.Mode = Enum.PositionAlignmentMode.OneAttachment
+	align.Attachment0 = att
+	align.Position = start
+	align.Parent = hand
+	local orient = Instance.new("AlignOrientation")
+	orient.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	orient.Attachment0 = att
+	orient.CFrame = CFrame.identity
+	orient.Parent = hand
+	for _, p in ignore do
+		for _, d in (if p:IsA("BasePart") then { p } else p:GetDescendants()) :: { Instance } do
+			if d:IsA("BasePart") then
+				local nc = Instance.new("NoCollisionConstraint")
+				nc.Part0 = hand
+				nc.Part1 = d
+				nc.Parent = hand
+			end
+		end
+	end
+	local self = setmetatable({
+		cfg = cfg,
+		ik = ik,
+		hand = hand,
+		handAtt = att,
+		align = align,
+		orient = orient,
+		target = start,
+		parent = parent,
+		ignore = ignore,
+		held = nil,
+		heldPart = nil,
+		joints = {},
+		longAlign = nil,
+		longSign = 1,
+		grabAt = 0,
+		onGrab = nil,
+	}, Rig)
+	self:Step(0)
+	return self
+end
+
+function Rig.SetTarget(self: Rig, pos: Vector3)
+	self.ik = IK.rig(self.cfg)
+	self.target = IK.clampTarget(self.ik, pos)
+	self.align.Position = self.target
+end
+
+function Rig.Target(self: Rig): Vector3
+	return self.target
+end
+
+function Rig.Held(self: Rig): Model?
+	return self.held
+end
+
+local function overlapParams(self: Rig): OverlapParams
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	local ex: { Instance } = { self.hand }
+	for _, i in self.ignore do
+		table.insert(ex, i)
+	end
+	if self.held then
+		table.insert(ex, self.held)
+	end
+	op.FilterDescendantsInstances = ex
+	return op
+end
+
+-- The grabbable part nearest the hand surface, within GrabRadius.
+function Rig.Candidate(self: Rig): (Model?, BasePart?)
+	if self.held then
+		return nil, nil
+	end
+	local c = self.hand.Position
+	local r = self.cfg.HandRadius + self.cfg.GrabRadius
+	local best: BasePart? = nil
+	local bestModel: Model? = nil
+	local bestD = math.huge
+	for _, p in workspace:GetPartBoundsInRadius(c, r, overlapParams(self)) do
+		local m = propOf(p)
+		if m and not p.Anchored then
+			-- distance from the hand centre to the part's box surface
+			local lp = p.CFrame:PointToObjectSpace(c)
+			local h = p.Size / 2
+			local q = Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
+			local d = (lp - q).Magnitude
+			if d <= r and d < bestD then
+				bestD, best, bestModel = d, p, m
+			end
+		end
+	end
+	return bestModel, best
+end
+
+-- Where on the part the hand holds it: the point of the part's box nearest the hand.
+local function holdPoint(p: BasePart, c: Vector3): Vector3
+	local lp = p.CFrame:PointToObjectSpace(c)
+	local h = p.Size / 2
+	return Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
+end
+
+-- The direction a held long object points: from the upright shoulder out through the hand.
+function Rig.ArmDir(self: Rig): Vector3
+	local pivot = self.ik.hip + Vector3.new(0, self.ik.torsoLen + 0.4, self.ik.side)
+	local d = self.hand.Position - pivot
+	if d.Magnitude < 0.5 then
+		return Vector3.new(-1, 0, 0)
+	end
+	return d.Unit
+end
+
+local function frameAlong(x: Vector3): CFrame
+	local up = Vector3.new(0, 1, 0)
+	if math.abs(x:Dot(up)) > 0.97 then
+		up = Vector3.new(0, 0, 1)
+	end
+	local z = x:Cross(up).Unit
+	local y = z:Cross(x).Unit
+	return CFrame.fromMatrix(Vector3.zero, x, y, z)
+end
+
+function Rig.Grab(self: Rig): boolean
+	if self.held then
+		return true
+	end
+	local m, p = self:Candidate()
+	if not m or not p then
+		return false
+	end
+	local mode = m:GetAttribute("Grab")
+	local c = self.hand.Position
+	local nc = Instance.new("NoCollisionConstraint")
+	nc.Part0 = self.hand
+	nc.Part1 = p
+	nc.Parent = self.hand
+	table.insert(self.joints, nc)
+	if mode == "Rigid" then
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = self.hand
+		w.Part1 = p
+		w.Parent = self.hand
+		table.insert(self.joints, w)
+		-- no collisions with any part of the held prop
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d ~= p then
+				local n2 = Instance.new("NoCollisionConstraint")
+				n2.Part0 = self.hand
+				n2.Part1 = d
+				n2.Parent = self.hand
+				table.insert(self.joints, n2)
+			end
+		end
+	else
+		local a1 = Instance.new("Attachment")
+		a1.Name = "GrabAtt"
+		a1.Position = holdPoint(p, c)
+		a1.Parent = p
+		table.insert(self.joints, a1)
+		local a0 = Instance.new("Attachment")
+		a0.Name = "GrabHandAtt"
+		a0.Parent = self.hand
+		table.insert(self.joints, a0)
+		local bs = Instance.new("BallSocketConstraint")
+		bs.Attachment0 = a0
+		bs.Attachment1 = a1
+		bs.Parent = self.hand
+		table.insert(self.joints, bs)
+		if mode == "Long" then
+			-- steer the long axis (the part's X axis) along the arm
+			local ax = Instance.new("Attachment")
+			ax.Name = "LongAtt"
+			ax.CFrame = CFrame.new(a1.Position)
+			ax.Parent = p
+			table.insert(self.joints, ax)
+			local al = Instance.new("AlignOrientation")
+			al.Mode = Enum.OrientationAlignmentMode.OneAttachment
+			al.Attachment0 = ax
+			al.Parent = p
+			table.insert(self.joints, al)
+			self.longAlign = al
+			-- the longer side (toward the middle of the object) points out along the arm
+			local mid = m:GetBoundingBox().Position
+			local axis = p.CFrame.XVector
+			self.longSign = if axis:Dot(mid - p.CFrame:PointToWorldSpace(a1.Position)) >= 0 then 1 else -1
+		end
+	end
+	self.held = m
+	self.heldPart = p
+	self.grabAt = os.clock()
+	self:Step(0)
+	if self.onGrab then
+		self.onGrab(m)
+	end
+	return true
+end
+
+function Rig.Release(self: Rig)
+	if not self.held then
+		return
+	end
+	local m = self.held :: Model
+	local p = self.heldPart
+	local v = self.hand.AssemblyLinearVelocity
+	for _, j in self.joints do
+		j:Destroy()
+	end
+	table.clear(self.joints)
+	self.longAlign = nil
+	self.held = nil
+	self.heldPart = nil
+	-- throw: small things keep the hand's speed, a touch more
+	if m:GetAttribute("Grab") == "Rigid" and p and p.Parent then
+		p.AssemblyLinearVelocity = v * self.cfg.ThrowBoost
+	end
+end
+
+function Rig.Step(self: Rig, _dt: number)
+	local cfg = self.cfg
+	local a = self.align
+	a.MaxForce = cfg.HandForce
+	a.Responsiveness = cfg.HandResponse
+	a.MaxVelocity = cfg.HandMaxSpeed
+	local o = self.orient
+	o.MaxTorque = cfg.HandTorque
+	o.Responsiveness = 30
+	local al = self.longAlign
+	if al then
+		al.MaxTorque = cfg.LongTorque
+		al.Responsiveness = cfg.LongResponse
+		al.CFrame = frameAlong(self:ArmDir() * self.longSign)
+	end
+	-- a part that was destroyed while held (a smashed cup) is let go
+	if self.held and (self.heldPart == nil or (self.heldPart :: BasePart).Parent == nil) then
+		self:Release()
+	end
+end
+
+function Rig.Pose(self: Rig, look: Vector3): IK.Pose
+	return IK.solve(self.ik, self.hand.Position, look)
+end
+
+return Rig
