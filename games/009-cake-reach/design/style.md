@@ -89,7 +89,7 @@
 ## 7. On screen
 - **Subtitles:** `PatrickHand` in Ink on a **torn paper strip** (Paper) pinned bottom-left by a brass tack and tilted -1.5°. A small `SpecialElite` "MORTIMER:" tag comes before the line. Short and dry, one line at a time, 3 s each. Never centred white text between dashes.
 - **HUD (minimal):** a logbook tag top-left ("Log 12" plus tally marks, `SpecialElite`) and a level name on a hanging luggage tag. Round brass buttons: Reset 64 px, mobile Grab 96 px (all ≥ 44 px). Corner radius 10, stroke 2 in Ink. Nothing else on screen.
-- **Title:** "WALRUS WANTS CAKE" in `PermanentMarker` cream on a navy ship's nameboard with brass screws, the cake wedge as the apostrophe slot. The icon shows Mortimer's strained face, fork out, the cake glowing at the edge.
+- **Title:** "CAKE TOO FAR" in `PermanentMarker` cream on a navy ship's nameboard with brass screws, the word FAR sliding off the right end with a cake wedge just past it. The icon shows Mortimer's strained face, fork out, the cake glowing at the edge.
 - **Name:** Cake Too Far (owner, 2026-12-31).
 
 ## 8. Reviewer checklist: nobody can mistake this for the reference
