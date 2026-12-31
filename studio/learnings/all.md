@@ -40,3 +40,5 @@ Short lessons from past games. Newest at the bottom. Entries marked [USER] come 
 - (005) render_map.py drew WedgePart/CornerWedgePart as boxes until 2026-12-18; old renders of wedge-heavy scenery look boxier than the game.
 - [USER] (006, 2026-12-24) Worlds need to look high-poly and detailed; blocky part-built towns aren't good enough. Plan textured meshes from our own pipeline from the start, and show one finished area early.
 - (006) Never let a failed check leave an old build behind; check.sh now deletes build/<game>.rbxl first. Run client code headless with recorded server events (tests/120_client_smoke.luau pattern): it found 4 real UI bugs that logic tests missed.
+- [USER] (006, 2026-12-31) The owner hated the first playtest: hard controls, a messy camera, a dive that's too fast, no clear direction, unexplained rings, bulges in the ground, visible pop-in. Controls, camera and "where do I go" come before everything else.
+- (006) For any game with custom movement, the owner plays a plain test area with only movement and camera BEFORE content, art or systems are built. 205 passing tests and good renders said nothing about how it felt.

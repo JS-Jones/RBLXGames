@@ -1,14 +1,14 @@
 {
-  "phase": "awaiting-playtest",
+  "phase": "paused",
   "round": 1,
   "conceptTries": 2,
-  "updated": "2026-12-25T15:55Z",
+  "updated": "2026-12-31T20:32Z",
   "slot": 5,
   "lastGoodVersion": 139,
   "waivers": [
     "B",
     "C"
   ],
-  "now": "LIVE but PRIVATE v139: finished playable version, 205/205, store page set. Waiting for the owner to play and give feedback. Hourly check-in switched off",
-  "next": "owner feedback first; then CD review + build rating; wave 2 (design/wave2.md) and route set pieces; Public after the owner's questionnaire; Phase 8 catalog and scoreboard"
+  "now": "PAUSED by the owner 2026-12-31 after playing v139: flight too hard, messy camera, dive too fast, no direction, confusing rings, bulges, pop-in. Live v139 stays PRIVATE on slot 5",
+  "next": "Nothing until the owner says so. If resumed: flight + camera only in a plain test area, owner plays that first (feedback/006-coo-and-carry.md)"
 }

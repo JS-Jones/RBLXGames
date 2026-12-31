@@ -1,5 +1,7 @@
 # Game 006: Coo & Carry (playable version, 2026-12-25)
 
+**PAUSED by the owner on 2026-12-31 after their first playtest.** See `feedback/006-coo-and-carry.md`.
+
 **Play it:** https://www.roblox.com/games/121635570982727 (live version 139, **Private**: only people with access to the group's games can join).
 
 ## What it is

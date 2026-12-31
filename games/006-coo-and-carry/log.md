@@ -72,3 +72,4 @@
 - 2026-12-25 15:42Z QA round 1: 0/0/11
 - 2026-12-25 15:44Z Q1, Q4, Q5 fixed (v138)
 - 2026-12-25 15:55Z final live PRIVATE v139 (205/205); report written; awaiting the owner's playtest
+- 2026-12-31 20:32Z owner playtest: 'I actually hate it' -> PAUSED

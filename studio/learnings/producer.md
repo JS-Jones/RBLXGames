@@ -19,3 +19,4 @@
 - (006) Read every message bundled with failure notices: an owner message ("No need for my approval just build") arrived inside a batch of limit errors and was missed for 3 hours.
 - (008) Two agents uploading at once can swap version numbers (publish.py printed 90 for one build, and 90 held another). Upload through one locked script, stamp the build with its commit, and read the stamp back before trusting a version.
 - (007/008) The owner rejected three concepts after long planning. Put a rough playable in their hands first; keep plans to a page.
+- (006) I built five towns, mail, trading and stealing on a flight feel no human had tried, and the owner's first playtest rejected it. "No need for my approval" doesn't remove the need for an early human test: ask for 2 minutes of play in week one, and treat "untested on a real client" as a blocker, not a footnote.

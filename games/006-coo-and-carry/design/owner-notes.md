@@ -7,6 +7,7 @@
 - The game must be closely related to real carrier pigeons, which carried MAIL from PERSON TO PERSON: letters from a named sender to a named recipient are core, alongside trading goods. (2026-12-24)
 - Stealing between players is allowed, and goes into M1 in a light form (the Snatch). Bandit careers and bounty hunting stay in the second milestone. (2026-12-24)
 - The game must be HIGHER POLY and MORE DETAILED than the first part-built world (v58). Applies to the whole look: towns, landmarks, countryside, people, props. (2026-12-24)
+- PAUSED by the owner after playing v139 ("I actually hate it"). No development until they say so. Points in feedback/006-coo-and-carry.md. (2026-12-31)
 - FINISH UP: the priority is a playable version now. No new features until the owner has a finished, playable build. (2026-12-25)
 - "Make it better": keep raising the quality of the whole game (look, feel, sound, fun), not just finishing the feature list. (2026-12-25)
 - Go with the studio's recommendations on open concept questions. (2026-12-24)
@@ -83,3 +84,8 @@ What it means (the Producer's reading): no specific complaint was given, so rais
 > I want you to finish up and make a playable version
 
 What it means: stop growing the game. Freeze features, finish what's started, test it, and put a version up that the owner can open and play in Roblox, phone included.
+
+### 2026-12-31, first playtest (direct, in chat)
+> I actually hate it, The flying mechanisms to hard to control, camera angles getting messy, dive is too fast, no clear direction on where to go, the wing cycles make no sense, random rings that apparently we have to fly through, there are random bulges on the map. it feels like more things keep on loading in as i fly from one are to another. Lets pause development for this game.
+
+What it means: development is paused. The flying, the camera and the lack of direction failed, and those are the core of the game.
