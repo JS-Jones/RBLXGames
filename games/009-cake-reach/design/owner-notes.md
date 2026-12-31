@@ -2,6 +2,7 @@
 
 ## Current binding rules
 - Play like La Madriguera: same mechanics, same kind of handmade clay look (2026-12-31)
+- The game is called "Cake Too Far" (2026-12-31)
 - Single player, server size 1 (2026-12-31)
 - The character is a grumpy walrus (2026-12-31)
 - Players can unlock different characters, and every character is on the chubbier side. The grumpy walrus is the first (2026-12-31)
@@ -29,3 +30,8 @@ What it means: chosen from the Producer's suggestions (walrus or badger). Show t
 > we can have different characters that the player can unlock, all the characters shoudl be on the chubbier side
 
 What it means: a roster of chubby characters on one shared rig, so every one works with the same arm and grabbing. The walrus is the starter. Unlocks come from playing; nothing is sold without the owner's go-ahead. Chubby is lovable, never the butt of the joke.
+
+### 2026-12-31, the name (in chat)
+> Lets name it Cake too far
+
+What it means: final name "Cake Too Far". It replaces the earlier candidates.

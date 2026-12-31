@@ -4,3 +4,4 @@
 - 2026-12-31 20:22Z Owner picked the character: grumpy walrus.
 - 2026-12-31 20:23Z Owner: unlockable characters, all chubby. Walrus is the starter; one shared rig.
 - 2026-12-31 20:27Z Style guide, theme, roster and names done (lead name: Walrus Wants Cake; no match in Roblox's own search, no web search done).
+- 2026-12-31 20:30Z Owner named the game: Cake Too Far.
