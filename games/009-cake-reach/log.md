@@ -8,3 +8,4 @@
 - 2026-12-31 20:55Z Prototype built (v142). Found: Open Cloud Luau servers never step physics; mirroring the scene offline.
 - 2026-12-31 21:07Z Walrus sculpt v1: great craft, sent back (looked like a naked human): animal hide, flippers, striped bathing suit. Shown to the owner.
 - 2026-12-31 21:20Z Owner on the walrus: a real chair instead of the tub, no belly clipping, a better table with a hookable bottom edge.
+- 2026-12-31 22:06Z Mortimer sculpt v2 done and shown to the owner. Sizes: sculptor's chair wins, engineer decides the rail.
