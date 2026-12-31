@@ -46,6 +46,12 @@ test("shards are capped and a smashed held cup is let go", function()
 	local cup = s:Find("Teacup") :: Model
 	s.rig.hand.CFrame = CFrame.new((cup.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.6, 0))
 	expect(s.rig:Grab() and s.rig:Held() == cup, "grabbed the cup")
+	-- the hand's spring can jolt a held cup on a slow frame: never a smash while held
+	local p = cup.PrimaryPart :: BasePart
+	p.AssemblyLinearVelocity = Vector3.zero
+	s.smash:Step(1 / 30, s.now, cup)
+	p.AssemblyLinearVelocity = Vector3.new(Config.SmashSpeed * 2, 0, 0)
+	expect(#s.smash:Step(1 / 30, s.now, cup) == 0 and cup.Parent ~= nil, "smashed in the hand")
 	s.smash:Break(cup)
 	s.rig:Step(0)
 	expect(s.rig:Held() == nil, "still holding a smashed cup")

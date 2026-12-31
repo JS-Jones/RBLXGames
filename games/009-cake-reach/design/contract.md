@@ -53,10 +53,10 @@ joint. `IK.solve(rig, hand, look)` gives the body pose and the mouth.
 - Win: the cake within `MouthReach` of the mouth (in hand, on the fork, or flung).
 - Lose: the cake touches the floor or the rug, or leaves the room; `LoseBeat` later the room rebuilds (playable
   again within `ResetTime`). Reset button, R key, gamepad Y.
-- Smash: a breakable whose velocity changes by `SmashSpeed` in one frame breaks into `ShardsPerPiece` shards (stay,
+- Smash: a breakable whose velocity changes by `SmashSpeed` in one frame breaks into `ShardsPerPiece` shards (the piece in the hand is exempt; throw it) (stay,
   grabbable, capped at `MaxShards`); nothing smashes for `SmashGrace` after a reset.
 - Spear: the fork's tines poking the cake along the fork at `SpearSpeed` or more weld it on (a weld that tears off
-  when the tines' speed jumps by `SpearBreakSpeed` in one frame); grabbing the cake with the hand pulls it off.
+  when the tines accelerate harder than `SpearBreakAccel`); grabbing the cake with the hand pulls it off.
 
 ## Ways to win (designed; proven in Studio by Run proofs)
 1. **Rug**: drag the rug in strokes from its near edge; the trolley rides along until the cake is in reach (2-3 strokes).

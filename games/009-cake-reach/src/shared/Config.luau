@@ -41,14 +41,14 @@ local Config = {
 	ThrowBoost = 1.15,
 
 	-- Smashing
-	SmashSpeed = 22, -- a breakable smashes when its velocity changes by this much in one physics step
+	SmashSpeed = 22, -- a breakable smashes when its velocity changes by this much in one frame (not while in the hand)
 	SmashGrace = 1.2, -- seconds after a reset when nothing can smash (the room settles)
 	ShardsPerPiece = 6,
 	MaxShards = 90, -- the oldest shards are cleared past this
 
 	-- Fork spear: the tines stick into the cake when they hit it this fast
 	SpearSpeed = 9,
-	SpearBreakSpeed = 16, -- a jerk that changes the tines' speed this much in one frame tears the cake off the fork
+	SpearBreakAccel = 1000, -- a jerk that accelerates the tines this hard (studs/s^2) tears the cake off the fork
 
 	-- Rules
 	MouthReach = 1.7, -- the cake within this of the mouth wins

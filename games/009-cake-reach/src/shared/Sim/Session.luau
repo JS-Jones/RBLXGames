@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Session: one play of the room (gameplay engineer). Builds the props from Layout, the shared rig and the body,
-	watches smashing, the fork spear (a WeldConstraint torn off by a hard jerk: SpearBreakSpeed) and the rules, and resets. The client runs it on locally built parts (so the
+	watches smashing, the fork spear (a WeldConstraint torn off by a hard jerk: SpearBreakAccel) and the rules, and resets. The client runs it on locally built parts (so the
 	player's machine owns every body: full 3D tumbling, no lag); tests run the very same code on the server.
 
 	Session.new(parent, cfg, bodyName?): Session     builds workspace-ready folder parent.Play
@@ -261,12 +261,12 @@ function Session.Step(self: Session, dt: number)
 	self.rig:Step(dt)
 	self:PoseBody()
 	if self.state == "play" then
-		self.smash:Step(dt, self.now)
+		self.smash:Step(dt, self.now, self.rig:Held())
 		-- a hard jerk of the fork tears the cake off the tines (and it flies on with its own speed)
 		local tine = self.spearTine
 		if self.spearJoint and tine then
 			local v = tine.AssemblyLinearVelocity
-			if (v - self.spearV).Magnitude >= self.cfg.SpearBreakSpeed then
+			if (v - self.spearV).Magnitude / math.max(dt, 1 / 240) >= self.cfg.SpearBreakAccel then
 				(self.spearJoint :: Instance):Destroy()
 				self.spearJoint = nil
 				self.onEvent("unspear", nil)
@@ -292,7 +292,7 @@ function Session.Step(self: Session, dt: number)
 			self.winSince = nil
 		end
 	elseif self.state == "lost" then
-		self.smash:Step(dt, self.now)
+		self.smash:Step(dt, self.now, self.rig:Held())
 		if self.now - self.stateAt >= self.cfg.LoseBeat then
 			self:Reset()
 		end

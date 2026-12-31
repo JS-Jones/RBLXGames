@@ -7,7 +7,7 @@
 
 	Smash.new(folder, cfg, props): Smash     props = Props module (builds "Shard")
 	smash:Track(model)                       watch a Breakable prop
-	smash:Step(dt, now): { Model }           smashes this frame (their models are already destroyed)
+	smash:Step(dt, now, held?): { Model }    smashes this frame (their models are already destroyed); the held piece is exempt
 	smash:Break(model)                       smash now (tests, and the step itself)
 	smash.shards: { Model }
 ]]
@@ -67,7 +67,7 @@ function Smash.Break(self: Smash, m: Model)
 	end
 end
 
-function Smash.Step(self: Smash, _dt: number, now: number): { Model }
+function Smash.Step(self: Smash, _dt: number, now: number, held: Model?): { Model }
 	local broke = {}
 	local live = now - self.born >= self.cfg.SmashGrace
 	for m, last in self.tracked do
@@ -76,7 +76,8 @@ function Smash.Step(self: Smash, _dt: number, now: number): { Model }
 			self.tracked[m] = nil
 		else
 			local v = p.AssemblyLinearVelocity
-			if live and (v - last).Magnitude >= self.cfg.SmashSpeed then
+			-- a held piece only follows the hand's spring (frame-rate dependent jolts): it smashes after it's let go
+			if live and m ~= held and (v - last).Magnitude >= self.cfg.SmashSpeed then
 				table.insert(broke, m)
 			else
 				self.tracked[m] = v
