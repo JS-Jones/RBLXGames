@@ -2,7 +2,8 @@
 --[[
 	IK: the shared rig's pure maths (gameplay engineer). No instances: tests call these directly.
 
-	IK.rig(cfg): Rig                      the rig's fixed points from Config (hip, upright shoulder, belly)
+	IK.rig(cfg): Rig                      the rig's fixed points from Config (hip, lean pivot at the seat's front
+	                                      edge, shoulder, belly, mouth); the whole body leans about the pivot
 	IK.clampTarget(rig, target): Vector3  where the hand may actually go: inside reach, above the floor, outside the
 	                                      belly, never behind the chair
 	IK.solve(rig, hand, look): Pose       the seated body for a hand position: torso lean, shoulder, elbow, head and
@@ -22,12 +23,15 @@ export type Rig = {
 	maxLean: number,
 	belly: Vector3,
 	bellyR: number,
+	pivot: Vector3,
+	mouth: Vector3,
 	handR: number,
 	slack: number,
 }
 
 export type Pose = {
 	hip: Vector3,
+	belly: Vector3,
 	torsoDir: Vector3,
 	shoulder: Vector3,
 	elbow: Vector3,
@@ -40,8 +44,7 @@ export type Pose = {
 }
 
 local UP = Vector3.new(0, 1, 0)
-local HEAD_UP = 1.15 -- head centre above the shoulder line
-local HEAD_R = 0.95
+local HEAD_UP = 1.6 -- head centre above the shoulder line
 
 function IK.rig(cfg: any): Rig
 	return {
@@ -52,36 +55,40 @@ function IK.rig(cfg: any): Rig
 		arm = cfg.UpperArm + cfg.ForeArm,
 		side = cfg.ShoulderSide,
 		maxLean = math.rad(cfg.MaxLean),
-		belly = Vector3.new(cfg.BellyX, cfg.BellyY, cfg.HipZ),
+		belly = Vector3.new(cfg.HipX - cfg.BellyForward, cfg.HipY + cfg.BellyUp, cfg.HipZ),
+		pivot = Vector3.new(cfg.HipX - cfg.LeanPivotForward, cfg.LeanPivotY, cfg.HipZ),
+		mouth = Vector3.new(cfg.HipX - cfg.MouthForward, cfg.HipY + cfg.MouthUp, cfg.HipZ),
 		bellyR = cfg.BellyR,
 		handR = cfg.HandRadius,
 		slack = cfg.ReachSlack,
 	}
 end
 
--- Rotate `UP` toward `toward` by angle a (radians), staying in the plane they span.
-local function tilt(toward: Vector3, a: number): Vector3
-	local flat = toward - UP * toward:Dot(UP)
-	if flat.Magnitude < 1e-4 then
-		flat = Vector3.new(-1, 0, 0)
-	end
-	flat = flat.Unit
-	return UP * math.cos(a) + flat * math.sin(a)
+-- The body leans as one piece about the seat's front edge (r.pivot), tipping toward `flat` by angle a.
+local function lean(r: Rig, q: Vector3, flat: Vector3, a: number): Vector3
+	local v = q - r.pivot
+	local vu = v.Y
+	local vf = v:Dot(flat)
+	local vp = v - UP * vu - flat * vf
+	return r.pivot + (UP * math.cos(a) + flat * math.sin(a)) * vu + (flat * math.cos(a) - UP * math.sin(a)) * vf + vp
 end
 
--- The shoulder for a torso direction: the reaching shoulder sits toward the camera (+Z), turned with the lean.
-local function shoulderOf(r: Rig, dir: Vector3): Vector3
-	local base = r.hip + dir * r.torsoLen
-	-- side offset perpendicular to the lean plane, always toward +Z
-	return base + Vector3.new(0, 0, r.side)
+local function flatOf(to: Vector3): Vector3
+	local f = Vector3.new(to.X, 0, to.Z)
+	return if f.Magnitude < 1e-4 then Vector3.new(-1, 0, 0) else f.Unit
+end
+
+-- The reaching shoulder at a lean (toward the camera, +Z, by r.side).
+local function shoulderAt(r: Rig, flat: Vector3, a: number): Vector3
+	return lean(r, r.hip + Vector3.new(0, r.torsoLen, r.side), flat, a)
 end
 
 -- The smallest lean that lets the arm reach `hand` (plus a little natural lean toward far things).
 local function leanFor(r: Rig, hand: Vector3): (number, Vector3)
 	local to = hand - r.hip
+	local flat = flatOf(to)
 	local need = function(a: number): number
-		local s = shoulderOf(r, tilt(to, a))
-		return (hand - s).Magnitude - r.arm * 0.98
+		return (hand - shoulderAt(r, flat, a)).Magnitude - r.arm * 0.98
 	end
 	local a: number
 	if need(0) <= 0 then
@@ -100,11 +107,10 @@ local function leanFor(r: Rig, hand: Vector3): (number, Vector3)
 		end
 		a = hi
 	end
-	-- a natural extra lean toward far or low things, up to 12 degrees
 	local dist = to.Magnitude
 	local extra = math.clamp((dist - r.arm * 0.6) / r.arm, 0, 1) * math.rad(12)
 	a = math.min(r.maxLean, a + extra)
-	return a, tilt(to, a)
+	return a, flat
 end
 
 function IK.clampTarget(r: Rig, target: Vector3): Vector3
@@ -113,8 +119,8 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	t = Vector3.new(math.min(t.X, r.hip.X + 0.6), t.Y, math.clamp(t.Z, -4.3, 3.8))
 	-- inside reach: lean as far as allowed, then keep within the arm
 	for _ = 1, 2 do
-		local _, dir = leanFor(r, t)
-		local s = shoulderOf(r, dir)
+		local la0, lf0 = leanFor(r, t)
+		local s = shoulderAt(r, lf0, la0)
 		local off = t - s
 		local maxLen = r.arm * r.slack
 		if off.Magnitude > maxLen then
@@ -135,17 +141,19 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	-- outside the belly, and never behind the chair (resolved together: push over or under the belly)
 	local limitX = r.hip.X + 0.6
 	local minB = r.bellyR + r.handR + 0.05
-	local b = t - r.belly
+	local la, lf = leanFor(r, t)
+	local belly = lean(r, r.belly, lf, la)
+	local b = t - belly
 	if b.Magnitude < minB then
-		t = r.belly + (if b.Magnitude > 1e-4 then b.Unit else Vector3.new(-1, 0, 0)) * minB
+		t = belly + (if b.Magnitude > 1e-4 then b.Unit else Vector3.new(-1, 0, 0)) * minB
 	end
 	t = Vector3.new(math.min(t.X, limitX), t.Y, t.Z)
-	local dx, dz = t.X - r.belly.X, t.Z - r.belly.Z
+	local dx, dz = t.X - belly.X, t.Z - belly.Z
 	local rest = minB * minB - dx * dx - dz * dz
-	if rest > 0 and math.abs(t.Y - r.belly.Y) < math.sqrt(rest) then
-		local up = r.belly.Y + math.sqrt(rest)
-		local down = r.belly.Y - math.sqrt(rest)
-		t = Vector3.new(t.X, if t.Y < r.belly.Y and down >= r.handR + 0.02 then down else up, t.Z)
+	if rest > 0 and math.abs(t.Y - belly.Y) < math.sqrt(rest) then
+		local up = belly.Y + math.sqrt(rest)
+		local down = belly.Y - math.sqrt(rest)
+		t = Vector3.new(t.X, if t.Y < belly.Y and down >= r.handR + 0.02 then down else up, t.Z)
 	end
 	return t
 end
@@ -174,32 +182,32 @@ local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 end
 
 function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
-	local lean, dir = leanFor(r, hand)
-	local s = shoulderOf(r, dir)
+	local a, flat = leanFor(r, hand)
+	local s = shoulderAt(r, flat, a)
 	local e, stretch = elbowOf(r, s, hand)
-	local head = r.hip + dir * (r.torsoLen + HEAD_UP)
+	local dir = UP * math.cos(a) + flat * math.sin(a)
+	local hip = lean(r, r.hip, flat, a)
+	local head = lean(r, r.hip + Vector3.new(0, r.torsoLen + HEAD_UP, 0), flat, a)
 	local face = look - head
-	-- the head turns toward the look point, but the neck only turns so far from facing -X
-	local flatFace = Vector3.new(face.X, face.Y, face.Z)
-	if flatFace.Magnitude < 1e-4 then
-		flatFace = Vector3.new(-1, 0, 0)
+	if face.Magnitude < 1e-4 then
+		face = Vector3.new(-1, 0, 0)
 	end
-	local f = flatFace.Unit
+	local f = face.Unit
 	local fwd = Vector3.new(-1, 0, 0)
 	if f:Dot(fwd) < 0.2 then
 		f = (f + fwd * (0.2 - f:Dot(fwd)) * 2).Unit
 	end
-	local mouth = head + f * HEAD_R + Vector3.new(0, -0.3, 0)
 	return {
-		hip = r.hip,
+		hip = hip,
 		torsoDir = dir,
 		shoulder = s,
 		elbow = e,
 		hand = hand,
 		head = head,
 		headLook = f,
-		mouth = mouth,
-		lean = math.deg(lean),
+		mouth = lean(r, r.mouth, flat, a),
+		belly = lean(r, r.belly, flat, a),
+		lean = math.deg(a),
 		stretch = stretch,
 	}
 end

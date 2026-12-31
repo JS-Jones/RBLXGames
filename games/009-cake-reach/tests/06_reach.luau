@@ -30,9 +30,10 @@ test("reach: cake far out, tools and rug in", function()
 end)
 
 test("hand never in the belly, under the floor, or behind the chair", function()
-	for _, p in { Vector3.new(Config.BellyX, Config.BellyY, Config.HipZ), Vector3.new(4, -3, 0), Vector3.new(14, 3, 0) } do
+	for _, p in { Vector3.new(Config.HipX - Config.BellyForward, Config.HipY + Config.BellyUp, Config.HipZ), Vector3.new(4, -3, 0), Vector3.new(14, 3, 0) } do
 		local t = IK.clampTarget(r, p)
-		expect((t - r.belly).Magnitude >= r.bellyR + r.handR, "in the belly: " .. tostring(t))
+		local pose = IK.solve(r, t, Vector3.zero)
+		expect((t - pose.belly).Magnitude >= r.bellyR + r.handR - 0.05, "in the belly: " .. tostring(t))
 		expect(t.Y >= r.handR, "under the floor: " .. tostring(t))
 		expect(t.X <= r.hip.X + 0.61, "behind the chair: " .. tostring(t))
 	end

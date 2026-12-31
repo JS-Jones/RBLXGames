@@ -40,24 +40,34 @@ class IK:
         self.arm = self.upper + self.fore
         self.side = c["ShoulderSide"]
         self.maxLean = math.radians(c["MaxLean"])
-        self.belly = np.array([c["BellyX"], c["BellyY"], c["HipZ"]])
+        self.belly = np.array([c["HipX"] - c["BellyForward"], c["HipY"] + c["BellyUp"], c["HipZ"]])
+        self.pivot = np.array([c["HipX"] - c["LeanPivotForward"], c["LeanPivotY"], c["HipZ"]])
+        self.mouth0 = np.array([c["HipX"] - c["MouthForward"], c["HipY"] + c["MouthUp"], c["HipZ"]])
         self.bellyR = c["BellyR"]
         self.handR = c["HandRadius"]
         self.slack = c["ReachSlack"]
 
-    def tilt(self, toward, a):
-        flat = toward - UP * toward.dot(UP)
-        flat = np.array([-1.0, 0, 0]) if np.linalg.norm(flat) < 1e-4 else unit(flat)
-        return UP * math.cos(a) + flat * math.sin(a)
+    def lean(self, q, flat, a):
+        v = q - self.pivot
+        vu = v[1]
+        vf = v.dot(flat)
+        vp = v - UP * vu - flat * vf
+        return self.pivot + (UP * math.cos(a) + flat * math.sin(a)) * vu + (flat * math.cos(a) - UP * math.sin(a)) * vf + vp
 
-    def shoulder(self, d):
-        return self.hip + d * self.torso + np.array([0, 0, self.side])
+    @staticmethod
+    def flat_of(to):
+        f = np.array([to[0], 0.0, to[2]])
+        return np.array([-1.0, 0, 0]) if np.linalg.norm(f) < 1e-4 else unit(f)
+
+    def shoulder_at(self, flat, a):
+        return self.lean(self.hip + np.array([0, self.torso, self.side]), flat, a)
 
     def lean_for(self, hand):
         to = hand - self.hip
+        flat = self.flat_of(to)
 
         def need(a):
-            return np.linalg.norm(hand - self.shoulder(self.tilt(to, a))) - self.arm * 0.98
+            return np.linalg.norm(hand - self.shoulder_at(flat, a)) - self.arm * 0.98
 
         if need(0) <= 0:
             a = 0.0
@@ -74,14 +84,13 @@ class IK:
             a = hi
         dist = np.linalg.norm(to)
         extra = min(max((dist - self.arm * 0.6) / self.arm, 0), 1) * math.radians(12)
-        a = min(self.maxLean, a + extra)
-        return a, self.tilt(to, a)
+        return min(self.maxLean, a + extra), flat
 
     def clamp(self, t):
         t = np.array([min(t[0], self.hip[0] + 0.6), t[1], min(max(t[2], -4.3), 3.8)], dtype=float)
         for _ in range(2):
-            _, d = self.lean_for(t)
-            s = self.shoulder(d)
+            a, f = self.lean_for(t)
+            s = self.shoulder_at(f, a)
             off = t - s
             ml = self.arm * self.slack
             if np.linalg.norm(off) > ml:
@@ -95,27 +104,23 @@ class IK:
             t[1] = self.handR + 0.02
         limitX = self.hip[0] + 0.6
         minB = self.bellyR + self.handR + 0.05
-        b = t - self.belly
+        a, f = self.lean_for(t)
+        belly = self.lean(self.belly, f, a)
+        b = t - belly
         if np.linalg.norm(b) < minB:
-            t = self.belly + (unit(b) if np.linalg.norm(b) > 1e-4 else np.array([-1.0, 0, 0])) * minB
+            t = belly + (unit(b) if np.linalg.norm(b) > 1e-4 else np.array([-1.0, 0, 0])) * minB
         t[0] = min(t[0], limitX)
-        dx, dz = t[0] - self.belly[0], t[2] - self.belly[2]
+        dx, dz = t[0] - belly[0], t[2] - belly[2]
         rest = minB * minB - dx * dx - dz * dz
-        if rest > 0 and abs(t[1] - self.belly[1]) < math.sqrt(rest):
-            up = self.belly[1] + math.sqrt(rest)
-            down = self.belly[1] - math.sqrt(rest)
-            t[1] = down if (t[1] < self.belly[1] and down >= self.handR + 0.02) else up
+        if rest > 0 and abs(t[1] - belly[1]) < math.sqrt(rest):
+            up = belly[1] + math.sqrt(rest)
+            down = belly[1] - math.sqrt(rest)
+            t[1] = down if (t[1] < belly[1] and down >= self.handR + 0.02) else up
         return t
 
     def mouth(self, hand, look):
-        _, d = self.lean_for(hand)
-        head = self.hip + d * (self.torso + 1.15)
-        f = look - head
-        f = np.array([-1.0, 0, 0]) if np.linalg.norm(f) < 1e-4 else unit(f)
-        fwd = np.array([-1.0, 0, 0])
-        if f.dot(fwd) < 0.2:
-            f = unit(f + fwd * (0.2 - f.dot(fwd)) * 2)
-        return head + f * 0.95 + np.array([0, -0.3, 0])
+        a, f = self.lean_for(hand)
+        return self.lean(self.mouth0, f, a)
 
     def arm_pivot(self):
         return self.hip + np.array([0, self.torso + 0.4, self.side])
