@@ -241,7 +241,8 @@ function App.Start()
 				inst = inst.Parent
 			end
 			if inst and inst ~= workspace and inst:GetAttribute("Kind") ~= "Rug" then
-				wantDepth = math.clamp(hit.Position.Z, -4.3, 3.8)
+				-- the depth of the part under the cursor (its middle, not its front face)
+				wantDepth = math.clamp(hit.Instance.Position.Z, -4.3, 3.8)
 			end
 		end
 		depth = InputMap.depthStep(depth, wantDepth, Config.MouseDepthRate, dt)

@@ -140,7 +140,8 @@ builders.Rug = function(m, pv)
 end
 
 -- A tea trolley: two shelves, four corner posts, glides for feet (no rolling wheels: it slides and tips),
--- a low gallery rail round the top shelf and a push handle on the far (-X) side.
+-- a low gallery rail round the top shelf, a push handle on the far (-X) side (pull it and the trolley tips), and a
+-- towel rail low on the far side between the shelves (hook the fork behind it and the trolley slides).
 builders.Trolley = function(m, pv)
 	local w, d = 3.2, 2.2
 	local topY, lowY = 3.0, 1.1
@@ -164,6 +165,11 @@ builders.Trolley = function(m, pv)
 		part(m, { name = "StrutUp", size = Vector3.new(0.14, 0.6, 0.14), at = Vector3.new(-w / 2 + 0.05, topY + 0.3, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
 	end
 	part(m, { name = "Handle", size = Vector3.new(d - 0.2, 0.2, 0.2), at = Vector3.new(-w / 2 - 0.6, topY + 0.55, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
+	-- towel rail: low on the far side, between the shelves
+	for _, sz in { -1, 1 } do
+		part(m, { name = "RailArm", size = Vector3.new(0.5, 0.12, 0.12), at = Vector3.new(-w / 2 - 0.25, 1.9, sz * (d / 2 - 0.2)), color = DARKWOOD }, pv)
+	end
+	part(m, { name = "TowelRail", size = Vector3.new(d - 0.2, 0.16, 0.16), at = Vector3.new(-w / 2 - 0.5, 1.9, 0), color = Color3.fromRGB(200, 170, 90), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), material = Enum.Material.Metal }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end

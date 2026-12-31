@@ -179,10 +179,12 @@ local function holdPoint(p: BasePart, c: Vector3): Vector3
 	return Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
 end
 
--- The direction a held long object points: from the upright shoulder out through the hand.
+-- The direction a held long object points: from the upright shoulder out through the hand, flat in depth (the
+-- pivot is taken at the hand's own depth), so a held fork lies in the plane the player is pointing in.
 function Rig.ArmDir(self: Rig): Vector3
-	local pivot = self.ik.hip + Vector3.new(0, self.ik.torsoLen + 0.4, self.ik.side)
-	local d = self.hand.Position - pivot
+	local hp = self.hand.Position
+	local pivot = Vector3.new(self.ik.hip.X, self.ik.hip.Y + self.ik.torsoLen + 0.4, hp.Z)
+	local d = hp - pivot
 	if d.Magnitude < 0.5 then
 		return Vector3.new(-1, 0, 0)
 	end

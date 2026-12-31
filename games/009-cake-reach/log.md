@@ -6,3 +6,4 @@
 - 2026-12-31 20:27Z Style guide, theme, roster and names done (lead name: Walrus Wants Cake; no match in Roblox's own search, no web search done).
 - 2026-12-31 20:30Z Owner named the game: Cake Too Far.
 - 2026-12-31 20:55Z Prototype built (v142). Found: Open Cloud Luau servers never step physics; mirroring the scene offline.
+- 2026-12-31 21:07Z Walrus sculpt v1: great craft, sent back (looked like a naked human): animal hide, flippers, striped bathing suit. Shown to the owner.
