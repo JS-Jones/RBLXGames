@@ -58,7 +58,7 @@ def eat(h: Hand) -> bool:
 def rug_edge(s: Mirror):
     # the farthest point of the rug the hand can reach (its near edge until that has passed the reach)
     # (on the camera-side strip beside the trolley, so the trolley can ride past the hand)
-    edge = s.pos("Rug") + s.R("Rug") @ V(10.8 / 2 - 0.4, 0.1, 1.3)
+    edge = s.pos("Rug") + s.R("Rug") @ V(10.8 / 2 - 0.4, 0.1, 0.0)
     far = s.ik.clamp(V(-20, 0.3, edge[2]))
     return V(max(far[0] + 0.3, -20) if edge[0] > far[0] + 0.3 else edge[0], 0.2, edge[2])
 
@@ -247,7 +247,7 @@ def hook_once(h: Hand, low=True):
     s = h.s
     near = lambda: body_point(s, "Table", "RailNear" if low else "LipNear")  # noqa: E731
     # the closer the table, the shorter the grip (a long fork can't put its tip near the body)
-    along = min(max(3.5 + (near()[0] + 1.5), 3.5), 6.5)
+    along = min(max(3.5 + (near()[0] + 1.5), 0.8), 6.5)
     if not grab_fork(h, along):
         return -9
     z0 = s.hand_pos()[2]
@@ -290,7 +290,7 @@ def way_lip(h: Hand):
 def way_spear(h: Hand):
     """Spear the cake with a quick poke, lift it, and flick it off the tines at the face."""
     s = h.s
-    if not grab_fork(h, 3.5):
+    if not grab_fork(h, 1.0):
         return False, "no fork grab"
     z0 = s.hand_pos()[2]
     h.go(V(6.0, 5.8, z0), 6, 4)

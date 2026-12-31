@@ -152,8 +152,8 @@ local function rug(d: any): (boolean, string)
 		if not r then
 			return false, "no rug"
 		end
-		-- the farthest point of the rug the hand can reach, on its camera-side edge
-		local edge = r.CFrame:PointToWorldSpace(V(r.Size.X / 2 - 0.4, 0.1, r.Size.Z / 2 - 0.2))
+		-- the farthest point of the rug the hand can reach, down its middle
+		local edge = r.CFrame:PointToWorldSpace(V(r.Size.X / 2 - 0.4, 0.1, 0))
 		local far = IK.clampTarget(s.rig.ik, V(-20, 0.3, edge.Z))
 		local x = if edge.X > far.X + 0.3 then far.X + 0.3 else edge.X
 		d:moveTo(V(x + 1, 2.5, edge.Z), 14, 4)
@@ -182,12 +182,14 @@ end
 -- low rail, all the way in, down onto the rug, then draw the table in; the tine tips catch the rail's inside face.
 local function hookOnce(d: any): number
 	local s = d.session
-	if not grabFork(d, 3.5) then
-		return -9
-	end
 	local function near(): Vector3
 		local p = part(s, "Table", "RailNear")
 		return if p then p.Position else Vector3.zero
+	end
+	-- the farther the table, the longer the grip (and the closer, the shorter: a long fork can't put its tip
+	-- near the body)
+	if not grabFork(d, math.clamp(3.5 + (near().X + 1.5), 0.8, 6.5)) then
+		return -9
 	end
 	local tbl = (s:Find("Table") :: Model).PrimaryPart :: BasePart
 	local z0 = s.rig.hand.Position.Z
@@ -236,7 +238,7 @@ end
 -- Spear the cake with a quick poke, lift it, flick it off the tines at the face.
 local function spear(d: any): (boolean, string)
 	local s = d.session
-	if not grabFork(d, 3.5) then
+	if not grabFork(d, 1.0) then
 		return false, "couldn't grab the fork"
 	end
 	local speared = false
