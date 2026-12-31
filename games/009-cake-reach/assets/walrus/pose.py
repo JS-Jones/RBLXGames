@@ -50,8 +50,10 @@ def basis_rot(along0, palm0, along, palm):
 
 def compose(nodes, P, extra=()):
     yaw = P.get("yaw", 0.0)
-    root = (C.rot((0, 1, 0), yaw), np.asarray(P.get("pos", (0, 0, 0)), float))
-    hip = comp(root, about(P.get("lean", np.eye(3)), B.HIP))
+    # pos = where the CHAIR stands (world); the walrus model sits at B.OFFSET in the chair's frame
+    chair = (C.rot((0, 1, 0), yaw), np.asarray(P.get("pos", (0, 0, 0)), float))
+    root = comp(chair, (np.eye(3), B.OFFSET))
+    hip = comp(root, about(P.get("lean", np.eye(3)), B.LEAN_PIVOT))
     neck = comp(hip, about(P.get("head", np.eye(3)), B.NECK))
     out = []
     pts = {}
@@ -61,11 +63,12 @@ def compose(nodes, P, extra=()):
             out.append(C.inst(nodes[name], Mx, **kw))
 
     put("Body", hip)
-    put("Suit", hip)
+    put("Jumper", hip)
+    put("Hind", root)
     hs = P.get("headscale")
     put("Head", comp(neck, about(np.diag(hs), B.NECK)) if hs is not None else neck)
     m = P.get("moustache", 0.0)
-    A = C.rot((1, 0, 0), 12 * m) @ np.diag([1 + 0.04 * m, 1 + 0.1 * m, 1 + 0.14 * m])
+    A = C.rot((1, 0, 0), 12 * max(m, 0.0)) @ np.diag([1 + 0.04 * m, 1 + 0.1 * m, 1 + 0.14 * m])   # a flat (negative) moustache shrinks up, never droops into the chest
     put("Moustache", comp(neck, about(A, B.MOUS_ROOT)))
     for s, tag in ((1, "R"), (-1, "L")):
         put("Tusk" + tag, comp(neck, about(C.rot((1, 0, 0), P.get("tusks", 0.0)), B.TUSK_ROOT[s])))
@@ -104,9 +107,23 @@ def compose(nodes, P, extra=()):
         pts["Ml" + tag] = Ml
         pts["Mt" + tag] = Mt
     pts["root"] = root
+    pts["chair"] = chair
     pts["hip"] = hip
     pts["neck"] = neck
     return out, pts
+
+
+TURN_AXIS = None
+
+
+def head_turn(yaw=0.0, pitch=0.0, roll=0.0):
+    """Head rotation for a neckless walrus: the turn is about an axis tilted forward from the neck through his tusk
+    tips, so turning swings the dome and keeps the tusks off his chest (a plain yaw would sweep them into it).
+    pitch > 0 = nose up, roll > 0 = tilt toward his left."""
+    tips = (B.TUSK_ROOT[1] + B.TUSK_ROOT[-1]) / 2 + V(0, -1.75, -0.9)
+    ax = unit(B.NECK - tips)
+    pitch = pitch + 0.2 * abs(yaw) + 0.6 * abs(roll)     # lift the snout a little as he turns: tusks stay clear
+    return C.rot(ax, yaw) @ C.rot((1, 0, 0), pitch) @ C.rot((0, 0, 1), roll)
 
 
 def hip_inv(Mx):

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Mortimer review renders (game 009). Owner: world-builder. Reads out/{walrus,tub,fork}_nodes.pkl.
+"""Mortimer review renders (game 009). Owner: world-builder. Reads out/{walrus,chair,table,fork}_nodes.pkl.
 
-  reviews/renders/mortimer_hero.png        three-quarter portrait in the style guide's warm low side light
   reviews/renders/mortimer_playcam.png     the play camera (contract: camera looks -Z, Mortimer on the right facing
-                                           -X), seated, reaching out with the toasting fork
+                                           -X) in the captain's chair, reaching for the cake on the table
+  reviews/renders/mortimer_poses.png       resting, full lean, full stretch, bent to the floor + measured clearances
   reviews/renders/mortimer_faces.png       Bored, Strain, NearMiss, Floor (Theme.Walrus.Expressions)
-  reviews/renders/mortimer_silhouette.png  solid black: hero angle, play camera, front, side
+  reviews/renders/mortimer_hook.png        the fork's tines hooked behind the table's low rail
+  reviews/renders/mortimer_hero.png        three-quarter portrait, warm low side light
+  reviews/renders/mortimer_bare.png        no hat, no chair: still a walrus
+  reviews/renders/mortimer_silhouette.png  solid black
 
-    python3 games/009-cake-reach/assets/walrus/preview.py [hero playcam faces silhouette]
+    python3 games/009-cake-reach/assets/walrus/preview.py [names]
 """
 import os
 import pickle
@@ -21,10 +24,12 @@ import common as C  # noqa: E402
 from common import sdf, T, V, F32, smoothstep  # noqa: E402
 from walrus import pose as PZ  # noqa: E402
 from walrus import build as B  # noqa: E402
-from tub import build as TB  # noqa: E402
+from walrus import cliptest as CT  # noqa: E402
+from table import build as TBL  # noqa: E402
 
 W = pickle.load(open(os.path.join(C.OUT, "walrus_nodes.pkl"), "rb"))
-TUB = pickle.load(open(os.path.join(C.OUT, "tub_nodes.pkl"), "rb"))
+CHAIR = pickle.load(open(os.path.join(C.OUT, "chair_nodes.pkl"), "rb"))
+TABLE = pickle.load(open(os.path.join(C.OUT, "table_nodes.pkl"), "rb"))
 FORK = pickle.load(open(os.path.join(C.OUT, "fork_nodes.pkl"), "rb"))
 
 
@@ -124,71 +129,26 @@ def cake_node():
 
 
 # ------------------------------------------------------------------ the seated scene
-def tub_insts(root):
-    out = []
-    for nm in ("Tub", "Water", "Taps", "Towel"):
-        out.append(C.inst(TUB[nm], root, sheen=0.5 if nm == "Towel" else 0.0))
-    for nm, f in TB.FEET.items():
-        Mf = PZ.comp(root, (C.rot((0, 1, 0), f["yaw"]), np.asarray(f["pos"], float)))
-        out.append(C.inst(TUB["Foot"], Mf, name=nm))
-    return out
+def chair_insts(Mx):
+    return [C.inst(nd, Mx, sheen=0.5 if nd["name"] == "Cushion" else 0.0) for nd in CHAIR.values()]
+
+
+def table_insts(Mx):
+    return [C.inst(nd, Mx) for nd in TABLE.values()]
 
 
 def fork_insts(Mt, s, aim=None, roll=0.0):
-    """Fork in the curled tip: the rope grip under the paddle, the cork just behind it."""
-    R_arm = Mt[0]
-    along = R_arm @ V(s, 0, 0)
+    """Fork in the curled paddle: the rope grip under the palm, the cork ball just behind it."""
+    along = Mt[0] @ V(s, 0, 0)
     df = unit(along if aim is None else aim)
     upv = unit(np.cross(np.cross(df, [0, 1, 0]), df)) if abs(df[1]) < 0.95 else V(1, 0, 0)
-    Rf = np.stack([df, upv, np.cross(df, upv)], 1)
-    Rf = C.rot(df, roll) @ Rf
+    Rf = C.rot(df, roll) @ np.stack([df, upv, np.cross(df, upv)], 1)
     gp = PZ.app(Mt, B.WR[s] + V(0.5 * s, -0.3, 0))
-    t = gp - Rf @ V(0.95, 0, 0)
-    return [C.inst(nd, (Rf, t)) for nd in FORK.values()]
+    return fork_at(Rf, gp - Rf @ V(0.95, 0.18, 0))
 
 
-REST_ARMS = {
-    1: dict(up=(0.8, -0.35, -0.5), lo=(0.25, -0.75, -0.6), palm=(0.2, -0.3, -1), palm_up=(0.3, -1, 0), curl=45,
-            stretch=(0.72, 0.5)),
-    -1: dict(up=(-0.8, -0.3, -0.52), lo=(0.6, -0.3, -0.75), palm=(0.1, -0.4, 1.0), palm_up=(-0.3, -1, 0), curl=20,
-             stretch=(0.72, 0.5)),
-}
-
-
-def hero():
-    P = dict(lids=0.32, brow=-10, moustache=-0.15, head=C.rot((0, 1, 0), -12) @ C.rot((0, 0, 1), 4), arms=REST_ARMS,
-             hat=-4, bobble=8)
-    insts, _ = PZ.compose(W, P)
-    root = (np.eye(3), np.zeros(3))
-    scene = insts + tub_insts(root) + [set_piece(floor_node()), set_piece(wall_node(7.0))]
-    eye, tgt = V(-9.5, 6.6, -15.5), V(-0.2, 5.0, 0)
-    im = C.render(scene, eye, tgt, 1500, 1500, fov=33, ss=2, shadow_center=V(0, 3, 0), shadow_ext=12,
-                  exposure=0.78)
-    im = C.label(im, "Mortimer (starter): hero portrait, three-quarter, warm low side light", size=30)
-    im.save(os.path.join(C.REN, "mortimer_hero.png"))
-    return im
-
-
-PLAY_YAW = 105.0
-
-
-FORK_DIR = unit(V(-1.0, 0.15, 0.1))
-
-
-def play_pose():
-    s = -1   # the camera-side (reaching) arm: his left
-    Ry = C.rot((0, 1, 0), PLAY_YAW)
-    lean = C.rot((0, 0, 1), -6) @ C.rot((1, 0, 0), -10)
-    L = (Ry @ lean).T            # world -> hip frame
-    arms = {
-        -1: dict(up=L @ unit(FORK_DIR * 0.45 + V(0, -1.3, 0.75)), lo=L @ unit(FORK_DIR + V(0, 0.1, 0.18)),
-                 palm=L @ V(0.1, -0.45, 0.9),
-                 palm_up=L @ V(0, -1, 0.2), curl=80, stretch=(1.0, 1.0)),
-        1: dict(up=(0.8, -0.35, -0.5), lo=(0.1, -0.7, -0.7), palm=(0, -1, 0.3), curl=20, stretch=(0.72, 0.5)),
-    }
-    return s, dict(yaw=PLAY_YAW, pos=(0, 0, 0), lids=1.0, brow=-15, moustache=0.8, tusks=10, hat=-14, hatx=-6,
-                   bobble=-22, lean=lean, head=C.rot((0, 1, 0), 30) @ C.rot((1, 0, 0), -4), arms=arms,
-                   headscale=(1.04, 0.99, 1.0))
+def fork_at(R, t):
+    return [C.inst(nd, (R, t)) for nd in FORK.values()]
 
 
 def set_piece(nd):
@@ -196,109 +156,183 @@ def set_piece(nd):
     return nd
 
 
+def u(v):
+    return unit(v)
+
+
+REST_ARMS = {   # found by a clip search (walrus/cliptest.py): flippers folded on the belly, resting lightly
+    1: dict(up=(0.824, -0.202, -0.53), lo=(-0.595, -0.542, -0.593), palm=(0.075, -0.884, -0.461),
+            palm_up=(0.075, -0.884, -0.461), curl=12, stretch=(0.84, 0.61)),
+    -1: dict(up=(-0.824, -0.202, -0.53), lo=(0.595, -0.542, -0.593), palm=(0.075, -0.884, -0.461),
+             palm_up=(0.075, -0.884, -0.461), curl=12, stretch=(0.84, 0.61)),
+}
+
+
+def reach_pose(deg, wdir, curl, lids=0.9, brow=-12, roll=(0.3, -0.9, 0.2)):
+    lean = C.rot((1, 0, 0), -deg)
+    L = lean.T
+    arms = {-1: dict(up=L @ u(wdir), lo=L @ u(wdir), palm=L @ V(*roll), curl=curl, stretch=(1, 1)),
+            1: dict(REST_ARMS[1])}
+    return dict(lids=lids, brow=brow, moustache=0.6, lean=lean, arms=arms, tusks=6, hat=-8, bobble=-15)
+
+
+POSES = {
+    "Resting": dict(lids=0.35, brow=-10, moustache=-0.15, arms=REST_ARMS),
+    "Full lean (78)": reach_pose(78, (0, -0.35, -1), 25),
+    "Full stretch": reach_pose(25, (-0.05, 0.3, -1), 15),
+    "Bent to the floor": reach_pose(78, (0, -0.85, -0.55), -35),
+}
+
+
+def poses():
+    tiles = []
+    chair = (np.eye(3), np.zeros(3))
+    for name, P in POSES.items():
+        out, bad = CT.report(W, P)
+        worst = min(out.items(), key=lambda kv: kv[1] if not kv[0].endswith("/floor") else kv[1] + 0.0)
+        insts, pts = PZ.compose(W, P)
+        scene = insts + chair_insts(chair) + [set_piece(floor_node()), set_piece(wall_node(7.0))]
+        eye, tgt = V(-11.5, 6.0, -13.5), V(0, 3.6, -1.8)
+        im = C.render(scene, eye, tgt, 800, 800, fov=40, ss=2, shadow_center=V(0, 3, -1), shadow_ext=13, exposure=0.85)
+        mn = min(v for k, v in out.items())
+        txt = f"{name}: min clearance {mn:+.3f}" + ("" if not bad else "  CLIPS")
+        tiles.append(C.label(im, txt, size=24))
+        print(name, "min", round(mn, 3), "worst", worst, "bad", bad)
+    C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_poses.png"))
+
+
+PLAY_YAW = 110.0
+CHAIR_POS = V(7.0, 0, 0.2)
+TABLE_POS = V(-6.8, 0, 0.2)
+
+
+def play_pose():
+    Ry = C.rot((0, 1, 0), PLAY_YAW)
+    P = reach_pose(22, (0, 0, 0), 10)
+    lean = P["lean"]
+    L = (Ry @ lean).T
+    fdir = unit(V(-1.0, 0.12, -0.02))
+    P["arms"][-1] = dict(up=L @ unit(fdir * 0.5 + V(0, -0.3, 0.65)), lo=L @ fdir, palm=L @ V(0.1, -0.45, 0.9),
+                         palm_up=L @ V(0, -1, 0.2), curl=80, stretch=(1.0, 1.0))
+    P.update(yaw=PLAY_YAW, pos=CHAIR_POS, head=PZ.head_turn(24, 2, 0), lids=1.0, brow=-15,
+             moustache=0.8, headscale=(1.04, 0.99, 1.0))
+    return P, fdir
+
+
 def playcam():
-    s, P = play_pose()
+    P, fdir = play_pose()
     insts, pts = PZ.compose(W, P)
-    root = pts["root"]
-    fork = fork_insts(pts["MtL"], s, aim=FORK_DIR, roll=0)
-    tine_end = pts["gripL"] + FORK_DIR * 9.1
+    chair = pts["chair"]
+    fork = fork_insts(pts["MtL"], -1, aim=fdir)
+    tbl = (np.eye(3), TABLE_POS)
     cake = cake_node()
-    cpos = tine_end + V(-1.55, -0.62, 0)          # a near miss: the tines stop just short of the sponge
-    Rc = C.rot((0, 1, 0), 180)
-    stand_top = cpos[1]
-    stand = C.quad_grid("_stand", (cpos[0] - 1.0, stand_top - 0.01, cpos[2] - 1.2), (3.2, 0, 0), (0, 0, 2.4), 2,
-                        T["Navy"], rough=0.4)
-    legs = []
-    for dx in (-0.85, 2.05):
-        for dz in (-1.0, 1.0):
-            x0, z0 = cpos[0] + dx, cpos[2] + dz
-            v = [(x0 - 0.09, 0, z0), (x0 + 0.09, 0, z0), (x0 + 0.09, stand_top, z0), (x0 - 0.09, stand_top, z0)]
-            legs.append(C.flat("_leg", v, [(0, 1, 2), (0, 2, 3)], T["Navy"]))
-    scene = insts + tub_insts(root) + fork + [C.inst(cake, (Rc, cpos))] + [stand] + legs
-    scene += [set_piece(floor_node(cx=-6, cz=-2, size=60)), set_piece(wall_node(-6.0, cx=-6, w=60))]
-    # contract camera: looks toward -Z, Mortimer on the right facing -X
-    tgt = V(-6.6, 4.6, 0)
-    eye = tgt + V(0, 1.6, 27)
-    im = C.render(scene, eye, tgt, 1600, 900, fov=31, ss=2, shadow_center=V(-6, 3, 0), shadow_ext=16,
-                  exposure=0.85)
-    im = C.label(im, "Play camera: seated, straining, fork out (cake and stand are stand-ins)", size=26)
+    cpos = TABLE_POS + V(0.3, TBL.TOP_Y, 0.0)
+    scene = insts + chair_insts(chair) + fork + table_insts(tbl) + [C.inst(cake, (C.rot((0, 1, 0), 160), cpos))]
+    scene += [set_piece(floor_node(cx=0, cz=-2, size=64)), set_piece(wall_node(-6.0, cx=0, w=64))]
+    out, bad = CT.report(W, P, table=tbl, fork=fork, verbose=True)
+    tgt = V(0.2, 3.6, 0)
+    eye = tgt + V(0, 2.0, 30)
+    im = C.render(scene, eye, tgt, 1600, 900, fov=34, ss=2, shadow_center=V(0, 3, 0), shadow_ext=17, exposure=0.85)
+    im = C.label(im, "Play camera: captain's chair, the hookable table, the fork (cake is a stand-in)", size=26)
     im.save(os.path.join(C.REN, "mortimer_playcam.png"))
-    return im
+
+
+def hook():
+    """The rail sits in a slot between two tines: the fork comes in on its side (head plane vertical) and straddles
+    the low rail, so pulling drags the table. Placement is solved, then measured against the table and the floor."""
+    tbl = (np.eye(3), np.zeros(3))
+    R = C.rot((1, 0, 0), 90) @ C.rot((0, 1, 0), 180)     # fork +X -> world -X, its tine spread -> world Y
+    rail_y = TBL.RAIL_GAP + TBL.RAIL_T / 2
+    best = None
+    for depth in np.linspace(0.9, 0.3, 13):               # how far past the rail the tips reach (deepest first)
+        for dy in np.linspace(-0.06, 0.06, 7):
+            for tz in (0.0, -0.06, 0.06, -0.12, 0.12):
+                tipx = TBL.LX - depth
+                t = V(tipx + 11.2, rail_y + 0.4 + dy, tz)
+                f = fork_at(R, t)
+                dmin = min(min(float(TBL.table_sdf(nd["v"].astype(F32)).min()), float(nd["v"][:, 1].min())) for nd in f)
+                if dmin >= 0.01:
+                    best = (depth, f, dmin)
+                    break
+            if best:
+                break
+        if best:
+            break
+    if best is None:
+        raise SystemExit("hook: no clear placement: the tine slots do not fit the rail")
+    depth, f, dmin = best
+    print("hook: tips %.2f past the rail, min clearance to table and floor %+.3f" % (depth, dmin))
+    scene = table_insts(tbl) + f + [set_piece(floor_node(cx=4, size=30)), set_piece(wall_node(-3.0, cx=4, w=40))]
+    scene.append(C.inst(cake_node(), (C.rot((0, 1, 0), 160), V(0.2, TBL.TOP_Y, 0))))
+    tiles = []
+    for eye, tgt, txt, fov in ((V(6.0, 2.6, 6.5), V(1.2, 0.7, 0.0), "The low rail caught between two tines", 36),
+                               (V(2.6, 0.55, 2.6), V(1.3, 0.35, 0.0), "Close", 30)):
+        im = C.render(scene, eye, tgt, 900, 700, fov=fov, ss=2, shadow_center=V(1, 1, 0), shadow_ext=6, exposure=0.9)
+        tiles.append(C.label(im, txt + f" (clearance {dmin:+.3f})", size=24))
+    C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_hook.png"))
 
 
 FACES = [
-    ("Bored", dict(head=C.rot((0, 1, 0), 16) @ C.rot((1, 0, 0), -3) @ C.rot((0, 0, 1), 6), lidL=0.66, lidR=0.58,
-                   hat=-3, bobble=-5)),
-    ("Strain", dict(tusks=12, hat=-16, hatx=-8, bobble=-25, headscale=(1.05, 0.98, 1.0),
-                    head=C.rot((1, 0, 0), 8) @ C.rot((0, 0, 1), -5))),
-    ("NearMiss", dict(head=C.rot((1, 0, 0), -4) @ C.rot((0, 1, 0), 8), hat=5, bobble=15, lidL=0.0, lidR=0.0)),
-    ("Floor", dict(head=C.rot((0, 1, 0), -30) @ C.rot((1, 0, 0), 15), hat=4, bobble=10)),
+    ("Bored", dict(head=PZ.head_turn(16, 2, 5), lidL=0.66, lidR=0.58, hat=-3, bobble=-5)),
+    ("Strain", dict(tusks=8, hat=-16, hatx=-8, bobble=-25, headscale=(1.05, 0.98, 1.0), head=PZ.head_turn(0, 8, -5))),
+    ("NearMiss", dict(head=PZ.head_turn(8, 2, 0), hat=5, bobble=15, lidL=0.0, lidR=0.0)),
+    ("Floor", dict(head=PZ.head_turn(-30, 15, 0), hat=4, bobble=10)),
 ]
 
 
 def faces():
     tiles = []
-    root = (np.eye(3), np.zeros(3))
-    tub = tub_insts(root)
-    wall = wall_node(7.0)
+    chair = (np.eye(3), np.zeros(3))
     for name, extra in FACES:
         P = PZ.expression(name)
         P.update(arms=REST_ARMS)
         P.update(extra)
         insts, _ = PZ.compose(W, P)
-        eye, tgt = V(-4.2, 8.6, -11.5), V(0, 7.25, -0.8)
-        im = C.render(insts + tub + [wall], eye, tgt, 800, 800, fov=24, ss=2, shadow_center=V(0, 6, 0),
-                      shadow_ext=6, exposure=0.95, vignette=0.25)
+        out, bad = CT.report(W, P, verbose=False)
+        eye, tgt = V(-4.2, 7.8, -11.5), V(0, 6.35, -0.8)
+        im = C.render(insts + chair_insts(chair) + [set_piece(wall_node(7.0))], eye, tgt, 800, 800, fov=24, ss=2,
+                      shadow_center=V(0, 5, 0), shadow_ext=6, exposure=0.95, vignette=0.25)
         note = {"Bored": "Bored: sigh, lids heavy, looks at you", "Strain": "Strain: lids shut, brows down, puffed",
                 "NearMiss": "NearMiss: eyes wide, brows up", "Floor": "Floor: nose up, turns away"}[name]
         tiles.append(C.label(im, note, size=30))
+        print(name, "clips:", bad)
     C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_faces.png"))
+
+
+def hero():
+    P = dict(POSES["Resting"])
+    P.update(head=PZ.head_turn(-12, 0, 4), hat=-4, bobble=8)
+    insts, pts = PZ.compose(W, P)
+    scene = insts + chair_insts(pts["chair"]) + [set_piece(floor_node()), set_piece(wall_node(7.0))]
+    im = C.render(scene, V(-9.5, 6.0, -15.5), V(-0.2, 4.2, 0), 1500, 1500, fov=33, ss=2, shadow_center=V(0, 3, 0),
+                  shadow_ext=12, exposure=0.85)
+    C.label(im, "Mortimer: hero portrait, three-quarter, warm low side light", size=30).save(
+        os.path.join(C.REN, "mortimer_hero.png"))
+
+
+def bare():
+    P = dict(POSES["Resting"])
+    P.update(head=PZ.head_turn(-12, 0, 4))
+    nodes = {k: v for k, v in W.items() if k not in ("Hat", "Bobble")}
+    insts, _ = PZ.compose(nodes, P)
+    scene = insts + [set_piece(floor_node()), set_piece(wall_node(7.0))]
+    im = C.render(scene, V(-9.5, 5.4, -15.5), V(-0.2, 3.9, 0), 1200, 1200, fov=33, ss=2, shadow_center=V(0, 3, 0),
+                  shadow_ext=12, exposure=0.85)
+    C.label(im, "No hat, no chair: still a walrus", size=28).save(os.path.join(C.REN, "mortimer_bare.png"))
 
 
 def silhouette():
     tiles = []
-    s, P = play_pose()
-    hero_P = dict(lids=0.6, arms=REST_ARMS, head=C.rot((0, 1, 0), -12))
-    shots = []
-    for nm, PP, eye, tgt, yaw in [
-        ("hero", hero_P, V(-9.5, 6.6, -15.5), V(-0.2, 5.0, 0), 0),
-        ("front", hero_P, V(0, 5.5, -20), V(0, 5.0, 0), 0),
-        ("side", hero_P, V(-20, 5.5, 0), V(0, 5.0, 0), 0),
-    ]:
-        insts, pts = PZ.compose(W, PP)
-        scene = insts + tub_insts(pts["root"])
-        im = C.render(scene, eye, tgt, 700, 700, fov=34, ss=2, silhouette=True).convert("RGB")
+    for nm, eye, tgt in (("front", V(0, 4.5, -20), V(0, 4.0, 0)), ("side", V(-20, 4.5, 0), V(0, 4.0, 0)),
+                         ("three-quarter", V(-11, 5.5, -14), V(0, 4.0, 0))):
+        insts, pts = PZ.compose(W, POSES["Resting"])
+        im = C.render(insts + chair_insts(pts["chair"]), eye, tgt, 700, 700, fov=36, ss=2, silhouette=True).convert("RGB")
         tiles.append(C.label(im, nm, size=26))
-    insts, pts = PZ.compose(W, P)
-    scene = insts + tub_insts(pts["root"]) + fork_insts(pts["MtL"], s, aim=FORK_DIR)
-    tgt = V(-6.6, 4.6, 0)
-    im = C.render(scene, tgt + V(0, 1.6, 27), tgt, 1244, 700, fov=34, ss=2, silhouette=True).convert("RGB")
-    im = C.label(im, "play camera", size=26)
-    row = Image.new("RGB", (700 * 3, 700), (255, 255, 255))
-    for i, t in enumerate(tiles):
-        row.paste(t, (i * 700, 0))
-    out = Image.new("RGB", (2100, 1400), (255, 255, 255))
-    out.paste(row, (0, 0))
-    out.paste(im, ((2100 - 1244) // 2, 700))
-    ImageDraw.Draw(out).line([(0, 700), (2100, 700)], fill=(180, 180, 180), width=2)
-    out.save(os.path.join(C.REN, "mortimer_silhouette.png"))
-
-
-def bare():
-    """No hat, no tub: he must still read as a walrus."""
-    P = dict(lids=0.35, brow=-10, moustache=-0.15, head=C.rot((0, 1, 0), -12) @ C.rot((0, 0, 1), 4), arms=REST_ARMS,
-             pos=(0, -0.95, 0))
-    nodes = {k: v for k, v in W.items() if k not in ("Hat", "Bobble")}
-    insts, _ = PZ.compose(nodes, P)
-    scene = insts + [set_piece(floor_node()), set_piece(wall_node(7.0))]
-    eye, tgt = V(-9.5, 5.8, -15.5), V(-0.2, 4.2, 0)
-    im = C.render(scene, eye, tgt, 1200, 1200, fov=33, ss=2, shadow_center=V(0, 3, 0), shadow_ext=12, exposure=0.8)
-    im = C.label(im, "No hat, no tub: still a walrus", size=28)
-    im.save(os.path.join(C.REN, "mortimer_bare.png"))
+    C.sheet(tiles, 3, os.path.join(C.REN, "mortimer_silhouette.png"))
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["hero", "playcam", "faces", "silhouette", "bare"]
+    which = sys.argv[1:] or ["playcam", "poses", "faces", "hook", "hero", "bare", "silhouette"]
     for w in which:
         print(w, flush=True)
         globals()[w]()
