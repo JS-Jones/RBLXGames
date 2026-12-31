@@ -10,3 +10,4 @@
 - 2026-12-31 21:20Z Owner on the walrus: a real chair instead of the tub, no belly clipping, a better table with a hookable bottom edge.
 - 2026-12-31 22:06Z Mortimer sculpt v2 done and shown to the owner. Sizes: sculptor's chair wins, engineer decides the rail.
 - 2026-12-31 22:08Z Owner: walrus approved minus the spikes; smoother arms and fork, actual legs, cosy house instead of tiles and stone.
+- 2026-12-31 22:28Z Offline physics results in; decided: hook-and-drag must be the main way to win (sliding grip, forgiving catch). v169 set as the owner's build.
