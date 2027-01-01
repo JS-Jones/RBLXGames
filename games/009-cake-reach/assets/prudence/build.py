@@ -452,6 +452,7 @@ def sleeve_paint(fn, seed, cuff_x=None, s=1):
 
 
 CLAW = C.rgb(40, 32, 30)
+STOCK_B = None          # a second stocking colour: horizontal stripes
 MITTEN = False          # True: the fingers melt into one knitted mitten (the thumb stays free), no claws
 
 
@@ -596,6 +597,8 @@ def build_legs():
             m, sole = shoe_mask(p)
             rib = np.abs(np.sin(np.arctan2(p[:, 0] - a[0], p[:, 2] - a[2]) * 18))
             col = np.tile(STOCK, (len(p), 1)) * (0.9 + 0.12 * rib)[:, None]
+            if STOCK_B is not None:                 # striped stockings (Bartleby)
+                col[(np.floor(p[:, 1] / 0.2) % 2) == 0] = STOCK_B
             col *= (1 + 0.08 * sdf.fbm(p.astype(F32), 0.1, 2, 402)).astype(np.float64)[:, None]
             leather = np.tile(SHOE, (len(p), 1)) * (1 + 0.15 * sdf.fbm(p.astype(F32), 0.2, 3, 403)).astype(np.float64)[:, None]
             x, z = p[:, 0] - a[0], p[:, 2] - a[2]
