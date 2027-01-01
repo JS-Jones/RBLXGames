@@ -47,6 +47,21 @@ test("every level builds cleanly and LoadLevel swaps the room", function()
 	expect(#s:FindAll("Teacup") >= 7, "level 2 has the cup towers")
 	s:LoadLevel(3)
 	expect(s:Find("CakeStand") ~= nil and s:Find("Plate") == nil, "level 3: the cake on a stand")
+	s:LoadLevel(4)
+	expect(s:Find("Rug") == nil and (s:Find("Table") :: Model):FindFirstChild("Castors") ~= nil, "level 4: bare boards, a table on wheels")
+	s:LoadLevel(5)
+	expect(s:Find("Table") == nil and s:Find("Basket") ~= nil, "level 5: the basket, no table")
+	local pulls = s.attempt.pulls
+	s.rig.onGrab(s:Find("Fork") :: Model)
+	expect(s.attempt.pulls == pulls + 1, "level 5: picking up the fork counts as a go")
+	s:Step(1 / 60)
+	expect(s.state == "play", "level 5 steps without a table or a rug")
+	s:LoadLevel(6)
+	expect(s:Find("CakeStand") ~= nil and #s:FindAll("Teacup") == 3, "level 6: the stand and a tower")
+	local Content = require(RS.Shared.Content)
+	for n, lv in Levels.List do
+		expect(Content.Levels[n].Name == lv.name and Content.Levels[n].Par == lv.par, "level " .. n .. " name and par match Content")
+	end
 	s:LoadLevel(99)
 	expect(s.level == Levels.Count, "clamped")
 	s:Destroy()
@@ -64,6 +79,10 @@ test("medals", function()
 	expect(not Levels.Medals(2, a, Config).steady and Levels.Medals(2, a, Config).sneaky, "over par; china untouched")
 	a.tableMoved = 1
 	expect(Levels.Medals(3, a, Config).sneaky, "level 3 straight off the stand")
+	a.spears = 0
+	expect(not Levels.Medals(4, a, Config).sneaky and not Levels.Medals(5, a, Config).sneaky, "4 and 5 the plain way")
+	a.pulls, a.spears = 1, 1
+	expect(Levels.Medals(4, a, Config).sneaky and Levels.Medals(5, a, Config).sneaky, "one tug; skewered")
 end)
 
 test("saved progress: validated, open levels only, best kept, next opens", function()

@@ -30,6 +30,7 @@ local Config = {
 	RailGap = 0.1, -- clear gap between the floor and the bottom of the low rail (tines can't slip under it)
 	RailThick = 0.35, -- the low rail's height (and depth): taller than a tine, so tines catch instead of riding over
 	TableDensity = 0.9,
+	CastorFriction = 0.067, -- On Castors: with weight 100 against the floor this rolls on about 3 studs after a pull
 	TableFootFriction = 0.7, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip
 	ChairSeatY = 2.1, -- the captain's chair: seat top above the floor
 	ChairW = 7.4, -- outside width across the arms (Mortimer's belly is 6.4 wide)

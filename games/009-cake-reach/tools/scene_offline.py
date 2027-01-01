@@ -63,8 +63,12 @@ def build(c, level=1):
     Z = c["PlaneZ"]
     RUG_TOP = 0.2 + GAP
     TX = c["TableX"]
+    on_floor = level in (4, 6)  # the castor table stands on bare boards
+    rug_on = level not in (4, 5, 6)
+    if on_floor:
+        RUG_TOP = GAP
     TOP = RUG_TOP + c["TableTopY"] + GAP
-    PX = TX + c["CakeOnTable"]
+    PX = TX + (c.get("StandOnTable", -0.4) if level in (3, 6) else c["CakeOnTable"])
     bodies = []
     room = Body("Room", (0, 0, 0))
     room.part("Floor", (44, 2, 16), (1, -1, -1), friction=0.22, anchored=True)
@@ -75,7 +79,8 @@ def build(c, level=1):
     rx = (-10 + 0.2 + rl / 2) if level == 3 else c["RugNearX"] - rl / 2
     rug = Body("Rug", (rx, GAP, Z), grab="Drag")
     rug.part("Rug", (rl, 0.2, 3.0), (0, 0.1, 0), density=0.6, friction=0.75)
-    bodies.append(rug)
+    if rug_on:
+        bodies.append(rug)
     t = Body("Table", (TX, RUG_TOP, Z), grab="Drag")
     w, d, top, th, dens, ls = c["TableW"], c["TableD"], c["TableTopY"], c["TableTopThick"], c["TableDensity"], c["LegSize"]
     t.part("Top", (w, th, d), (0, top - th / 2, 0), density=dens, friction=0.6)
@@ -90,15 +95,16 @@ def build(c, level=1):
     for sx in (-1, 1):
         for sz in (-1, 1):
             t.part("Leg", (ls, legH - 0.1, ls), (sx * lx, 0.1 + (legH - 0.1) / 2, sz * lz), density=dens)
-            t.part("Foot", (ls + 0.04, 0.1, ls + 0.04), (sx * lx, 0.05, sz * lz), density=1.2, friction=c["TableFootFriction"])
+            t.part("Castor" if on_floor else "Foot", (ls + 0.04, 0.1, ls + 0.04), (sx * lx, 0.05, sz * lz), density=1.2, friction=c["TableFootFriction"])
     rt = c["RailThick"]
     ry = c["RailGap"] + rt / 2
     t.part("RailNear", (rt, rt, 2 * lz - ls), (lx + ls / 2 - rt / 2, ry, 0), density=dens)
     t.part("RailFar", (rt, rt, 2 * lz - ls), (-lx - ls / 2 + rt / 2, ry, 0), density=dens)
     t.part("RailBack", (2 * lx - ls, rt, rt), (0, ry, -lz - ls / 2 + rt / 2), density=dens)
     t.part("RailFront", (2 * lx - ls, rt, rt), (0, ry, lz + ls / 2 - rt / 2), density=dens)
-    bodies.append(t)
-    if level == 3:
+    if level != 5:
+        bodies.append(t)
+    if level in (3, 6):
         st = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)  # the glass stand, named Plate for the mirror
         h = c["StandH"]
         st.part("Foot", (0.15, 1.2, 1.2), (0, 0.075, 0), "Cylinder", CYL_UP, 1.6, 0.6)
@@ -109,7 +115,30 @@ def build(c, level=1):
         ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
         ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
         bodies.append(ck)
-    if level != 3:
+    if level == 5:  # Hanging Basket: no rug, the cake in a tray on a rope
+        bx, by = c.get("BasketX", -2.0), c.get("BasketY", 3.6)
+        bk = Body("Basket", (bx, by, Z), grab="Drag")
+        bk.part("Base", (2.4, 0.2, 1.6), (0, 0.1, 0), density=0.8, friction=0.9)
+        for sx in (-1, 1):
+            bk.part("Side", (0.15, 0.5, 1.6), (sx * 1.13, 0.45, 0), density=0.8)
+            bk.part("Post", (0.12, 2.2, 0.12), (sx * 1.13, 1.7, -0.9), density=0.5)
+        bk.part("Bar", (2.4, 0.15, 0.15), (0, 2.8, -0.9), density=0.5)
+        bk.rope = {"length": 11.0 - (by + 2.9), "a": [bx, 11.0, Z], "b": [bx, by + 2.9, Z], "bPart": "Base"}
+        bodies.append(bk)
+        ck = Body("Cake", (bx, by + 0.2 + GAP, Z), 0, grab="Rigid")
+        ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
+        ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
+        bodies.append(ck)
+    if level == 6:
+        for i in range(3):
+            y = GAP + i * (0.14 + GAP + 0.62 + GAP)
+            sa = Body("Saucer", (1.6, y, Z), grab="Rigid", breakable=True)
+            sa.part("Saucer", (0.14, 1.0, 1.0), (0, 0.07, 0), "Cylinder", CYL_UP, 0.9)
+            cu = Body("Teacup", (1.6, y + 0.14 + GAP, Z), 30, grab="Rigid", breakable=True)
+            cu.part("Cup", (0.6, 0.62, 0.62), (0, 0.3, 0), "Cylinder", CYL_UP, 0.9)
+            cu.part("Handle", (0.12, 0.3, 0.2), (0.38, 0.32, 0), density=0.9)
+            bodies += [sa, cu]
+    if level not in (3, 5, 6):
         pl = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)
         pl.part("Plate", (0.2, 1.9, 1.9), (0, 0.1, 0), "Cylinder", CYL_UP, 1.0, 0.9)
         for i in range(8):
@@ -139,7 +168,8 @@ def build(c, level=1):
     lp.part("Shade", (1.0, 1.4, 1.4), (0, -4.1, 0), "Cylinder", CYL_UP, 0.5)
     lp.part("Bulb", (0.5, 0.5, 0.5), (0, -4.7, 0), "Ball", density=0.5)
     lp.rope = {"length": 3.6, "a": [-1.6, 11.0, Z], "b": [-1.6, 11.0 - 4.1 + 0.5, Z], "bPart": "Shade"}
-    bodies.append(lp)
+    if level != 5:
+        bodies.append(lp)
     f = Body("Fork", (c["ForkRestX"], GAP, Z), 180, grab="Long")
     L, hw, hl, tt, hd = c["ForkLen"], c["ForkHeadW"], c["ForkHeadL"], c["ForkTineThick"], c["ForkHeadDensity"]
     y = 0.17

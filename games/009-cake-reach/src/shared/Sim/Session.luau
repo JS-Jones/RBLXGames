@@ -97,6 +97,7 @@ export type Attempt = {
 	catches: number,
 	smashes: number,
 	cupGrabs: number,
+	spears: number,
 	tiltMax: number,
 	tableStartX: number,
 	tableX: number,
@@ -243,6 +244,7 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 			self.spearJoint = nil
 		end
 	end)
+	self.attempt.spears += 1
 	self.onEvent("spear", other)
 	return true
 end
@@ -273,12 +275,15 @@ function Session.Build(self: Session)
 	end
 	local room = self:Find("Room") :: Model
 	local chair = self:Find("Chair") :: Model
-	local rug = self:Find("Rug") :: Model
-	self.floorParts = { room:FindFirstChild("Floor") :: BasePart, rug.PrimaryPart :: BasePart }
+	local rug = self:Find("Rug") -- some levels have bare boards
+	self.floorParts = { room:FindFirstChild("Floor") :: BasePart }
+	if rug then
+		table.insert(self.floorParts, rug.PrimaryPart :: BasePart)
+	end
 	self.rig = Rig.new(f, self.cfg, { chair })
 	Plane.Lock(self.rig.hand, anchor, self.cfg)
 	-- the hand passes through the rug (it can't pin it to the floor by pressing on it) but still grabs it
-	for _, rp in rug:GetDescendants() do
+	for _, rp in if rug then rug:GetDescendants() else {} do
 		if rp:IsA("BasePart") then
 			local nc = Instance.new("NoCollisionConstraint")
 			nc.Part0 = self.rig.hand
@@ -290,6 +295,9 @@ function Session.Build(self: Session)
 		local kind = m:GetAttribute("Kind")
 		if kind == "Fork" then
 			self.stats.forkGrabs += 1
+			if not self:Find("Table") then
+				self.attempt.pulls += 1 -- no table to pull: each go with the fork counts
+			end
 		elseif kind == "Rug" then
 			self.stats.rugGrabs += 1
 		elseif kind == "Teacup" or kind == "Saucer" then
@@ -346,7 +354,7 @@ function Session.Build(self: Session)
 	-- a fork lying on the floor lets the rug slide through it (a dragged rug never shoves the fork out of reach);
 	-- in the hand it rests on the rug like anything else (its tines ride the rug up to the rails)
 	self.forkRugNC = {}
-	if fork then
+	if fork and rug then
 		for _, fp in fork:GetChildren() do
 			if fp:IsA("BasePart") then
 				local nc = Instance.new("NoCollisionConstraint")
@@ -365,7 +373,7 @@ function Session.Build(self: Session)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
 	self.body = if lb then lb(self.bodyName, f) else Bodies.Build(self.bodyName, f)

@@ -80,7 +80,10 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): P
 	panel.Name = "Picker"
 	panel.BackgroundColor3 = PAPER
 	panel.Position = UDim2.new(0, 0, 1, 6)
-	panel.Size = UDim2.fromOffset(270, 30 + count * (ROW + 4) + 6)
+	-- more than four levels: two columns, so the list fits a phone held sideways
+	local cols = if count > 4 then 2 else 1
+	local per = math.ceil(count / cols)
+	panel.Size = UDim2.fromOffset(264 * cols + 6, 30 + per * (ROW + 4) + 6)
 	panel.Visible = false
 	panel.ZIndex = 20
 	panel.Parent = tag
@@ -97,8 +100,8 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): P
 		b.Text = ""
 		b.AutoButtonColor = true
 		b.BackgroundColor3 = PAPER
-		b.Position = UDim2.fromOffset(6, 30 + (n - 1) * (ROW + 4))
-		b.Size = UDim2.new(1, -12, 0, ROW)
+		b.Position = UDim2.fromOffset(6 + 264 * ((n - 1) // per), 30 + ((n - 1) % per) * (ROW + 4))
+		b.Size = UDim2.fromOffset(258, ROW)
 		b.ZIndex = 21
 		b.Parent = panel
 		corner(b, UDim.new(0, 8))

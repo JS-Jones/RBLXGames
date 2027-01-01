@@ -408,7 +408,7 @@ local function swapIn(m: Model)
 	m:SetAttribute("Meshes", true)
 end
 
-function Room.Skin(name: string, pivot: CFrame): Model?
+function Room.Skin(name: string, pivot: CFrame, rugLen: number?): Model?
 	local src = meshModel()
 	local p = src and src:FindFirstChild(name)
 	local info = RoomNodes.Nodes[name]
@@ -421,7 +421,7 @@ function Room.Skin(name: string, pivot: CFrame): Model?
 		local ok, cfg = pcall(function()
 			return require(ReplicatedStorage.Shared.Config) :: any
 		end)
-		local len = if ok and type(cfg) == "table" and type(cfg.RugLen) == "number" then cfg.RugLen else info.s.X
+		local len = if rugLen then rugLen elseif ok and type(cfg) == "table" and type(cfg.RugLen) == "number" then cfg.RugLen else info.s.X
 		c.Size = Vector3.new(len * info.s.X / 11.8, c.Size.Y, c.Size.Z)
 	end
 	c.Anchored = false

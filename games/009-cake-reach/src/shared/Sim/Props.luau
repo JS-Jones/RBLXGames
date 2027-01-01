@@ -105,6 +105,7 @@ local function anchorAll(model: Model)
 	end
 end
 
+local BEAM_Y = 11.0 -- where ropes hang from
 local CYL_UP = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is X: this stands it up
 
 local builders: { [string]: (Model, CFrame) -> () } = {}
@@ -164,6 +165,7 @@ builders.Table = function(m, pv)
 	local w, d, top, th = c.TableW, c.TableD, c.TableTopY, c.TableTopThick
 	local dens = c.TableDensity
 	local ls = c.LegSize
+	local castors = opts ~= nil and opts.castors == true -- On Castors: rolls on after every pull
 	part(m, { name = "Top", size = Vector3.new(w, th, d), at = Vector3.new(0, top - th / 2, 0), color = WOOD, material = Enum.Material.Wood, density = dens, friction = 0.6 }, pv)
 	local inW, inD = w - 2 * c.LipInset, d - 2 * c.LipInset
 	local lipY = top - th - c.LipDepth / 2
@@ -176,7 +178,7 @@ builders.Table = function(m, pv)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			part(m, { name = "Leg", size = Vector3.new(ls, legH - 0.1, ls), at = Vector3.new(sx * lx, 0.1 + (legH - 0.1) / 2, sz * lz), color = DARKWOOD, density = dens }, pv)
-			part(m, { name = "Foot", size = Vector3.new(ls + 0.04, 0.1, ls + 0.04), at = Vector3.new(sx * lx, 0.05, sz * lz), color = Color3.fromRGB(60, 50, 44), friction = c.TableFootFriction, frictionWeight = 3, density = 1.2 }, pv)
+			part(m, { name = "Foot", size = Vector3.new(ls + 0.04, 0.1, ls + 0.04), at = Vector3.new(sx * lx, 0.05, sz * lz), color = Color3.fromRGB(60, 50, 44), friction = if castors then c.CastorFriction else c.TableFootFriction, frictionWeight = if castors then 100 else 3, density = 1.2 }, pv)
 		end
 	end
 	-- the low rail all round, flush with the legs' outer faces
@@ -188,6 +190,71 @@ builders.Table = function(m, pv)
 	part(m, { name = "RailFront", size = Vector3.new(2 * lx - ls, rt, rt), at = Vector3.new(0, ry, lz + ls / 2 - rt / 2), color = WOOD, density = dens }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
+	if castors then
+		-- brass wheels beside the feet, for show (in a folder, so the table's mesh look doesn't hide them)
+		local f = Instance.new("Folder")
+		f.Name = "Castors"
+		f.Parent = m
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local wheel = part(m, { name = "Wheel", size = Vector3.new(0.16, 0.46, 0.46), at = Vector3.new(sx * lx, 0.23, sz * (lz + ls / 2 + 0.08)), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), color = Color3.fromRGB(196, 150, 70), material = Enum.Material.Metal }, pv)
+				wheel.Massless = true
+				wheel.CanCollide = false
+				wheel.CanQuery = false
+				wheel.CanTouch = false
+				wheel.Parent = f
+				local j = Instance.new("WeldConstraint")
+				j.Part0 = m.PrimaryPart
+				j.Part1 = wheel
+				j.Parent = wheel
+			end
+		end
+	end
+end
+
+-- The hanging basket: a shallow wicker tray with two posts and a bar behind the cake, on one rope from the beam.
+-- It swings in the play plane, and can be hooked, pushed or grabbed. Pivot = the tray's underside.
+builders.Basket = function(m, pv)
+	local wicker = Color3.fromRGB(188, 140, 82)
+	local base = part(m, { name = "Base", size = Vector3.new(2.4, 0.2, 1.6), at = Vector3.new(0, 0.1, 0), color = wicker, material = Enum.Material.WoodPlanks, density = 0.8, friction = 0.9, frictionWeight = 2 }, pv)
+	for _, sx in { -1, 1 } do
+		part(m, { name = "Side", size = Vector3.new(0.15, 0.5, 1.6), at = Vector3.new(sx * 1.13, 0.45, 0), color = wicker, material = Enum.Material.WoodPlanks, density = 0.8 }, pv)
+		part(m, { name = "Post", size = Vector3.new(0.12, 2.2, 0.12), at = Vector3.new(sx * 1.13, 1.7, -0.9), color = DARKWOOD, material = Enum.Material.Wood, density = 0.5 }, pv)
+	end
+	part(m, { name = "Bar", size = Vector3.new(2.4, 0.15, 0.15), at = Vector3.new(0, 2.8, -0.9), color = DARKWOOD, material = Enum.Material.Wood, density = 0.5 }, pv)
+	weldAll(m)
+	local hook = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, BEAM_Y - pv.Position.Y, 0), color = DARKWOOD }, pv)
+	hook.Anchored = true
+	hook.CanCollide = false
+	local a0 = Instance.new("Attachment")
+	a0.Parent = hook
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, 2.8, 0) -- over the middle of the tray, level with the bar
+	a1.Parent = base
+	local rope = Instance.new("RopeConstraint")
+	rope.Attachment0 = a0
+	rope.Attachment1 = a1
+	rope.Length = BEAM_Y - pv.Position.Y - 2.9
+	rope.Visible = true
+	rope.Thickness = 0.1
+	rope.Color = BrickColor.new("Brown")
+	rope.Parent = hook
+	-- two thin cords from the rope's end to the bar's ends, for show
+	for _, sx in { -1, 1 } do
+		local b = Instance.new("Attachment")
+		b.Position = Vector3.new(sx * 1.13, 2.7, -0.9)
+		b.Parent = base
+		local cord = Instance.new("RopeConstraint")
+		cord.Attachment0 = a1
+		cord.Attachment1 = b
+		cord.Length = 2
+		cord.Visible = true
+		cord.Thickness = 0.06
+		cord.Color = BrickColor.new("Brown")
+		cord.Enabled = true
+		cord.Parent = base
+	end
+	m:SetAttribute("Grab", "Drag")
 end
 
 -- A heavy wooden crate (crockery stands on it). Too heavy to lift far; drags.

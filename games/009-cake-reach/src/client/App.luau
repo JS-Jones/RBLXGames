@@ -144,8 +144,10 @@ local function registerLooks()
 	local Room = load("Room")
 	if Room and Room.Skin then
 		for kind, skin in { Rug = "Rug", Cake = "CakeSlice", Plate = "Plate" } do
-			Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
-				return Room.Skin(skin, pivot)
+			Looks.props[kind] = function(m: Model, pivot: CFrame): Instance?
+				-- a level can have a shorter rug: the skin takes the real rug's length
+				local root = m.PrimaryPart
+				return Room.Skin(skin, pivot, if kind == "Rug" and root then root.Size.X else nil)
 			end
 		end
 	end

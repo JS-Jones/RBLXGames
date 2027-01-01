@@ -235,6 +235,41 @@ class Check:
         ok, why = self.eat()
         return ok, "; ".join(lines + [why])
 
+    def swing(self):
+        """Level 5: push the basket with the fork, let go, take the cake in the hand as it swings in."""
+        s = self.s
+        ok, why = self.grab_fork(1.0)
+        if not ok:
+            return False, "fork: " + why
+        self.go(V(5.5, 5.0), 6, 4)
+        b0 = s.pos("Basket").copy()
+        self.tip_to(lambda: b0 + V(1.8, 0.4), 5, 4)
+        self.tip_to(lambda: b0 + V(-3.0, 0.9), 6, 3)
+        self.tip_to(lambda: V(4, 2.0), 30, 0.4)
+        far = s.pos("Basket")[0]
+        s.release()
+        best = 99.0
+        best_x = -99.0
+        t0 = s.t
+        while s.t - t0 < 8 and s.state == "play":
+            c = s.cake_pos()
+            best_x = max(best_x, c[0])
+            s.move_to(s.ik.clamp(self.pl(c + V(0.2, 0.3))), 20, 0.05)
+            d = float(np.linalg.norm(s.hand_pos() - s.cake_pos()))
+            best = min(best, d)
+            if d < 1.2 and s.grab():
+                if s.held == "Cake":
+                    break
+                s.release()
+        note = f"pushed to x {far:.1f}, cake swung to x {best_x:.1f}, hand got within {best:.1f}"
+        if s.held != "Cake":
+            return False, note + f", no cake, {s.state}"
+        s.move_to(self.pl(s.hand_pos() + V(0, 1.5)), 5, 2)
+        t0 = s.t
+        while s.t - t0 < 6 and s.state == "play":
+            s.move_to(s.plane_mouth() + V(-0.4, 0.2), 5, 0.3)
+        return s.state == "won", note + f", {s.state}"
+
     def stage(self, dx):
         s = self.s
         for n in s.bodies:
@@ -305,7 +340,7 @@ def main():
     for n in names:
         ok, note, s = run(n, over=over)
         print(f"{'PASS' if ok else 'FAIL'} {n} ({s.t:.0f}s): {note}", flush=True)
-        if nh and n in ("rug", "hook", "spear"):
+        if nh and n in ("rug", "hook", "spear", "swing"):
             wins = sum(run(n, True, 100 + i, over)[0] for i in range(nh))
             print(f"  human {wins}/{nh}", flush=True)
 

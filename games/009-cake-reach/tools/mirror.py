@@ -136,7 +136,7 @@ def rb_quat(cf):
 
 ROTY90 = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], dtype=float)  # maps local Z onto local X (cylinder axis)
 
-PRIORITY = {"Floor": (3, 0.40), "Rug": (2, 0.56)}  # floor~rug 0.40, rug~table feet 0.56 (Roblox weighted means)
+PRIORITY = {"Floor": (3, 0.40), "Rug": (2, 0.56), "Castor": (4, 0.07)}  # floor~rug 0.40, rug~table feet 0.56 (Roblox weighted means)
 TROLLEY_FRICTION = 0.62
 
 
@@ -341,6 +341,8 @@ class Mirror:
         return self.pos("Fork") + self.R("Fork") @ self.tip_body
 
     def _step_hook(self, fdt):
+        if "Table" not in self.bodies:
+            return None
         c = self.cfg
         holding = self.held == "Fork"
         tip = self.fork_tip()
@@ -407,6 +409,8 @@ class Mirror:
 
     def _step_yank(self, fdt):
         """Session.StepYank: a fast pull wobbles the cake, a hard yank flings it."""
+        if "Table" not in self.bodies:
+            return
         c = self.cfg
         if np.linalg.norm(self.cake_pos() - self.pos("Table")) > c["TableW"]:
             self.fast_for = 0.0
@@ -818,7 +822,7 @@ class Mirror:
         if self.cake_v is not None:
             self.diag["jerk"] = max(self.diag["jerk"], float(np.linalg.norm(v - self.cake_v)) / fdt)
         self.cake_v = v
-        up = self.R("Table")[:, 1]
+        up = self.R("Table" if "Table" in self.bodies else "Basket")[:, 1]
         self.diag["tilt"] = max(self.diag["tilt"], math.degrees(math.acos(min(1.0, max(-1.0, up[1])))))
         if hk and not self.hooked:
             self.hooks += 1

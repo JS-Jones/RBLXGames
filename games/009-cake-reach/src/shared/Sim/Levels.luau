@@ -8,11 +8,14 @@
 	Levels.Items(n): { { name: string, cf: CFrame } }     the props of level n (clamped to 1..Count)
 	Levels.Medals(n, attempt, cfg): Medals               what a win earned (Session calls it on "won")
 	Medals = { served, tidy, steady, sneaky: boolean }
-	attempt (Session.attempt) = { pulls, smashes, tiltMax, catches, cupGrabs, tableStartX, tableX, tableMoved }
+	attempt (Session.attempt) = { pulls, smashes, tiltMax, catches, cupGrabs, spears, tableStartX, tableX, tableMoved }
 	Sneaky rules (the detectable second way of each level):
 	  1 Tuesday Tea     the fork never caught the table (the rug carried it in)
 	  2 The Good China  the table came 4.5 in with nothing smashed and no cup grabbed
 	  3 Tall Order      the cake reached him with the table moved less than 2 studs (speared off the stand)
+	  4 On Castors      served in one pull (or none)
+	  5 Hanging Basket  the cake was speared (no table: a "pull" here is picking up the fork)
+	  6 Sunday Best     as level 2
 ]]
 
 local Config = require(script.Parent.Parent.Config)
@@ -64,14 +67,47 @@ local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = t
 local shortLen = 5.3
 table.insert(L3, 3, { name = "Rug", cf = at(-10 + 0.2 + shortLen / 2, GAP), opts = { len = shortLen } })
 table.insert(L3, 4, { name = "Table", cf = at(Config.TableX, RUG_TOP) })
-local standX = Config.TableX + Config.CakeOnTable
+local standX = Config.TableX - 0.4 -- nearer the table's middle than the plate: three pulls bring it within the hand's reach
 table.insert(L3, { name = "CakeStand", cf = at(standX, TABLE_TOP) })
 table.insert(L3, { name = "Cake", cf = at(standX, TABLE_TOP + Config.StandH + GAP, 20) })
+
+-- On Castors: bare boards, and the table on four brass wheels. It keeps rolling after every pull.
+local FLOOR_TOP = GAP
+local ON_FLOOR = RUG_TOP - FLOOR_TOP
+local L4 = {}
+for _, it in copy(Layout.Items, { Rug = true }) do
+	local onTable = it.name == "Table" or it.name == "Plate" or it.name == "Cake" or it.name == "Saucer" or it.name == "Teacup"
+	if onTable then
+		it.cf -= Vector3.new(0, ON_FLOOR, 0)
+	end
+	if it.name == "Table" then
+		it.opts = { castors = true }
+	end
+	table.insert(L4, it)
+end
+
+-- Hanging Basket: no table at all. The cake in a tray on a rope: give it a push and take the cake as it swings in.
+local NO_TABLE = { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true }
+local L5 = copy(Layout.Items, NO_TABLE)
+local basketX, basketY = -2.0, 3.6
+table.insert(L5, { name = "Basket", cf = at(basketX, basketY) })
+table.insert(L5, { name = "Cake", cf = at(basketX, basketY + 0.2 + GAP) })
+
+-- Sunday Best: the nervous cake stand on the rolling table, and a tower of the good china in its way.
+local L6 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
+local floorTable = FLOOR_TOP + Config.TableTopY + GAP
+table.insert(L6, { name = "Table", cf = at(Config.TableX, FLOOR_TOP), opts = { castors = true } })
+table.insert(L6, { name = "CakeStand", cf = at(standX, floorTable) })
+table.insert(L6, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
+tower(L6, 1.6, FLOOR_TOP)
 
 Levels.List = {
 	{ id = 1, name = "Tuesday Tea", par = 4, items = L1, sneaky = "rug", stamp = "The table came without the fork" },
 	{ id = 2, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched" },
 	{ id = 3, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
+	{ id = 4, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
+	{ id = 5, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air" },
+	{ id = 6, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
 } :: { Level }
 
 Levels.Count = #Levels.List
@@ -89,6 +125,10 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 		sneaky = a.smashes == 0 and a.cupGrabs == 0 and a.tableMoved >= 4.5
 	elseif lv.sneaky == "spear" then
 		sneaky = math.abs(a.tableMoved) < 2
+	elseif lv.sneaky == "onepull" then
+		sneaky = a.pulls <= 1
+	elseif lv.sneaky == "skewer" then
+		sneaky = a.spears > 0
 	end
 	return {
 		served = true,

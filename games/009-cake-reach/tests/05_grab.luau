@@ -74,7 +74,7 @@ end)
 test("the mouse can bring the hand onto the fork lying where each level starts it", function()
 	-- test servers don't step physics, so the hand is put exactly where the reach limits let the mouse send it
 	local s = Session.new(workspace, Config)
-	for n = 1, 3 do
+	for n = 1, require(RS.Shared.Sim.Levels).Count do
 		s:LoadLevel(n)
 		local fork = s:Find("Fork") :: Model
 		local grip = fork:FindFirstChild("Grip") :: BasePart
