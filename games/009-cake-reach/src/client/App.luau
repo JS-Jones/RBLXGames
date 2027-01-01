@@ -488,7 +488,7 @@ function App.Start()
 		end
 		local home = cf
 		if Travel.active then
-			Travel.hurry = input:Grabbing()
+			Travel.hurry = input:Grabbing() and not (session.visiting and session.act)
 			Travel.Step(dt)
 			shift = Travel.Shift()
 		end
@@ -513,6 +513,13 @@ function App.Start()
 		input.direct = act ~= nil and not act.rig or session:Travelling()
 		grabBtn.Visible = UserInputService.TouchEnabled and not input.direct and session.visiting == nil
 		input:Update(dt)
+		local pr = cam:ViewportPointToRay(input.cursor.X, input.cursor.Y)
+		local vp2 = InputMap.rayPlaneZ(pr.Origin, pr.Direction, Config.PlaneZ)
+		if session.visiting and session.act and vp2 then
+			-- the secret ending: hold anywhere (or up) to get up
+			session:SetInput(vp2, input:Grabbing() or UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
+				or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadUp))
+		end
 		if session.visiting or Travel.active then
 			dot.Visible = false
 			hl.Enabled = false

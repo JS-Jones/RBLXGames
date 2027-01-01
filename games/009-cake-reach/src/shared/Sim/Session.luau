@@ -17,6 +17,7 @@
 	s:LoadLevel(n) / s.level                         play level n (Levels.luau) from a fresh room; onEvent("level", n)
 	s.attempt, s.medals                              this try's counts; on "won" the medals it earned (Levels.Medals)
 	s:SetInput(at, down)                             the cursor on the play plane and the button, for s.act (Sim/Acts)
+	s:Visit(who) / s:Stage(act, opts)                a friend's house / an act outside the list; LoadLevel ends either
 	s:Guest(who, x)                                  a friend in their own chair by the back wall (s.guests)
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
@@ -86,6 +87,7 @@ export type Session = typeof(setmetatable({} :: {
 	latchX: number,
 	ghost: boolean,
 	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
+	staged: { act: string, opts: any }?,
 	visiting: string?, -- whose house this is, on a visit
 	act: any, -- this scene's own model (Sim/Acts), if it has one
 	input: any, -- { at, down, pressed, released }: the cursor on the plane, for the act
@@ -211,6 +213,7 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latchX = 0,
 		ghost = false,
 		who = bodyName or "StandIn",
+		staged = nil,
 		visiting = nil,
 		act = nil,
 		input = { at = Vector3.new(0, 4, 0), down = false, pressed = false, released = false },
@@ -637,6 +640,14 @@ end
 -- A short look at a friend's house: their room, them in their chair, nothing to play. LoadLevel ends it.
 function Session.Visit(self: Session, who: string)
 	self.visiting = who
+	self.staged = nil
+	self:Reset()
+end
+
+-- An act on its own, outside the list of scenes (the secret ending). LoadLevel ends it.
+function Session.Stage(self: Session, act: string, opts: any)
+	self.visiting = "Mortimer"
+	self.staged = { act = act, opts = opts }
 	self:Reset()
 end
 
@@ -863,8 +874,9 @@ function Session.Build(self: Session)
 	self.act = nil
 	self.guests = {}
 	self.input = { at = self.input.at, down = self.input.down, pressed = false, released = false }
-	if lv and lv.act and not visiting then
-		self.act = (require(Acts:FindFirstChild(lv.act) :: ModuleScript) :: any).new(self, lv.opts or {})
+	local play: any = if visiting then self.staged else lv
+	if play and play.act then
+		self.act = (require(Acts:FindFirstChild(play.act) :: ModuleScript) :: any).new(self, play.opts or {})
 		self:StepAct(1 / 60)
 	end
 	self:PoseBody()
@@ -873,6 +885,7 @@ end
 -- Play level n (1..Levels.Count) from a fresh room.
 function Session.LoadLevel(self: Session, n: number)
 	self.visiting = nil
+	self.staged = nil
 	self.level = math.clamp(math.floor(n), 1, Levels.Count)
 	self.fresh = true
 	self:Reset()
@@ -1004,6 +1017,9 @@ function Session.Seat(self: Session, seat: any, look: Vector3): CFrame
 	local chair = self:Find("Chair")
 	if chair then
 		chair:PivotTo(tip * CFrame.new(seat.x, 0, cfg.HipZ) * CFrame.Angles(0, seat.yaw, 0) * CFrame.new(-cfg.HipX, 0, -cfg.HipZ) * self.chairRest)
+	end
+	if seat.rise and seat.rise ~= 0 then
+		move = CFrame.new(0, seat.rise, 0) * move -- only him: the chair stays where it is
 	end
 	if move ~= CFrame.identity then
 		for _, p in self.body.model:GetDescendants() do

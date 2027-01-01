@@ -45,6 +45,7 @@ local Travel = require(script.Travel)
 local Journeys = require(script.Journeys)
 local Mood = require(script.Mood)
 local Deeds = require(script.Deeds)
+local Ending = require(script.Ending)
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
@@ -68,6 +69,7 @@ local card: StoryCard.Card? = nil
 local setSpeaker: (string) -> ()
 local storyIntro: (number) -> ()
 local storyHook: (number) -> ()
+local secret: () -> ()
 local journey: (number) -> ()
 local howTo: (number) -> ()
 local finale: () -> ()
@@ -595,6 +597,9 @@ function Show.event(kind: string, data: any)
 		end
 		storyIntro(n)
 		howTo(n)
+		if n == 1 and not Ending.played and levelsApi and Ending.Ready(levelsApi.progress) then
+			after(4, secret)
+		end
 		if picker2 then
 			picker2:SetCurrent(n)
 			picker2:Close()
@@ -1059,6 +1064,34 @@ function journey(n: number)
 	}))
 end
 
+-- the day he got up (Ending): every True Lazy stamp, and scene 1 again. Studio: the L key shows it
+function secret()
+	local ss = session()
+	if not ss or ss.level ~= 1 or ss.visiting or Travel.active then
+		return
+	end
+	card:Hide()
+	Ending.Play({
+		session = ss,
+		after = after,
+		hint = function(t: string?, sec: number?)
+			hud:Hint(t, sec)
+		end,
+		strip = function(name: string, t: string, sec: number)
+			strip:SetSpeaker(name)
+			strip:Show(t, sec)
+		end,
+		load = function(n: number)
+			ss:LoadLevel(n)
+		end,
+		house = function()
+			if levelsApi and levelsApi.SyncHouse then
+				levelsApi.SyncHouse()
+			end
+		end,
+	})
+end
+
 -- the end of the day, and the start of the same one (design/lore.md: the quiet reveal)
 function finale()
 	local ss = session()
@@ -1227,6 +1260,14 @@ function Show.Start(a: any)
 	g.Enabled = false
 	g.Parent = workspace
 	glint = g
+	if RunService:IsStudio() then
+		UserInputService.InputBegan:Connect(function(io: InputObject, gp: boolean)
+			if io.KeyCode == Enum.KeyCode.L and not gp then
+				Ending.played = false
+				secret()
+			end
+		end)
+	end
 	UserInputService.InputBegan:Connect(function()
 		lastInput = now
 		sighed = false

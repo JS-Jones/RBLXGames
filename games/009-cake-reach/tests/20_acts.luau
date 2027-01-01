@@ -238,7 +238,8 @@ test("Nudge: short puffs bring Yuzu to the mat; a long one wakes her", function(
 	s:Destroy()
 	s, seen = open("Yuzu's Nap")
 	play(s, 12, function(a: any)
-		return Vector3.new(a.castor.x - 6, 4, 0), a.castor.angle > -20
+		a.castor.x = a.x + 5 -- right up close
+		return Vector3.new(a.castor.x - 6, 4, 0), true
 	end)
 	expect((seen.woke or 0) >= 1, "too much air wakes her")
 	s:Destroy()

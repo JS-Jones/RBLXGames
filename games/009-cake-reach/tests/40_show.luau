@@ -299,6 +299,34 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 		return s.level == 1 and not Travel.active
 	end)
 	expect(s.level == 1, "same time tomorrow")
+	-- the secret ending: every True Lazy stamp, and scene 1 rings before the cake
+	local Ending = require(Client.Show.Ending)
+	expect(not Ending.Ready({ levels = { ["1"] = { sneaky = true } } }), "one stamp isn't enough")
+	local all: any = { unlocked = 15, levels = {} }
+	for n = 1, 15 do
+		all.levels[tostring(n)] = { served = true, sneaky = true }
+	end
+	expect(Ending.Ready(all), "all of them are")
+	AppStub.progress = all
+	s:LoadLevel(1)
+	travel(30, function()
+		if s.act then
+			s:SetInput(Vector3.zero, true)
+			s:StepAct(1 / 30)
+			s:PoseBody()
+		end
+		return s.act ~= nil and s.act.up >= 1
+	end)
+	expect(s.act and s.act.up >= 1 and #s.guests == 5, "he got up")
+	local head = s.body.mouth.Y
+	travel(60, function()
+		if s.act then
+			s:StepAct(1 / 30)
+		end
+		return s.level == 1 and s.visiting == nil and not Travel.active
+	end)
+	expect(s.visiting == nil and s.state == "play" and s.body.mouth.Y < head - 1.5, "and sat down again, because he likes it")
+	AppStub.progress = { unlocked = 15, levels = {} }
 	-- an act's events through the show
 	for kind in require(Client.Show.Deeds).Map do
 		Show.event("act", { kind = kind, data = if kind == "friend" then "Pip" else 1 })
