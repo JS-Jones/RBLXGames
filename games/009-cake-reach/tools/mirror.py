@@ -906,7 +906,7 @@ class Mirror:
         if self.cake_v is not None:
             self.diag["jerk"] = max(self.diag["jerk"], float(np.linalg.norm(v - self.cake_v)) / fdt)
         self.cake_v = v
-        up = self.R("Table" if "Table" in self.bodies else ("Basket" if "Basket" in self.bodies else "Train"))[:, 1]
+        up = self.R("Table" if "Table" in self.bodies else ("Basket" if "Basket" in self.bodies else ("Train" if "Train" in self.bodies else "Cake")))[:, 1]
         self.diag["tilt"] = max(self.diag["tilt"], math.degrees(math.acos(min(1.0, max(-1.0, up[1])))))
         if hk and not self.hooked:
             self.hooks += 1
