@@ -22,6 +22,7 @@ local HAND_IN = 0.45 -- the paddle's grip point sits this far past the wrist (on
 export type Config = {
 	name: string, nodes: any, pivots: any, muzzle: string, poke: { [string]: string },
 	colors: { [string]: Color3 }, skin: Color3, extra: { [string]: { [string]: number } }, mouth: Vector3,
+	headNodes: { string }?, bodyNodes: { string }?, rootNodes: { string }?,
 }
 export type Character = { Build: (Instance) -> Body, Nodes: { string }, Expressions: { string }, PokeParts: { [string]: string } }
 
@@ -244,6 +245,15 @@ function SeatedBody.new(cfg: Config): Character
 				end
 				if parts.Quills then -- bristle: tip back about the neck
 					place("Quills", headF * about(CFrame.Angles(math.rad(-face.quills), 0, 0), neck))
+				end
+				for _, n in cfg.headNodes or {} do -- extra nodes riding the head / the leaning body / the seat
+					place(n, headF)
+				end
+				for _, n in cfg.bodyNodes or {} do
+					place(n, hipF)
+				end
+				for _, n in cfg.rootNodes or {} do
+					place(n, root)
 				end
 				-- legs: thighs on the seat (root frame); shins swing, lift and splay when he strains
 				local lean = pose.lean or 0

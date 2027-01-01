@@ -15,7 +15,7 @@ Nodes (names are the Luau API; the Mortimer names wherever the part plays the sa
   Jumper          plum quilted cardigan: V-neck, button band, four big brass buttons (the clothing slot)
   UpperR/L, LowerR/L   smooth arms in plum cardigan sleeves (Mortimer's arm shapes), a ribbed cuff at the wrist
   TipR/L          her hands (Mortimer's paddle: same grip sphere), brown skin, darker nails
-  ThighR/L        olive tweed skirt over her thighs (Mortimer's thigh shapes)
+  Lap             navy / grey check skirt: one piece over her lap and both knees (root frame; no thigh nodes)
   ShinR/L         mustard ribbed woolly stockings and brown lace-up shoes (Mortimer's shin and shoe shapes)
 
     python3 games/009-cake-reach/assets/prudence/build.py [node ...]   # -> out/prudence_nodes.pkl
@@ -299,7 +299,7 @@ def CHAIN_SDF(p):
 def build_glasses():
     lo = np.minimum(BEADS.min(0), V(-1.5, 7.5, -2.0)) - 0.12
     hi = np.maximum(BEADS.max(0), V(1.5, 8.5, -0.7)) + 0.12
-    part = C.organic(glasses_sdf, lo, hi, 0.012, 1100, smooth=1)
+    part = C.organic(glasses_sdf, lo, hi, 0.012, 880, smooth=1)
 
     def paint(p, n):
         p = np.asarray(p, np.float64)
@@ -451,6 +451,59 @@ def sleeve_paint(fn, seed, cuff_x=None, s=1):
     return paint
 
 
+CLAW = C.rgb(40, 32, 30)
+
+
+def _fingers():
+    """(base, knuckle, tip) of four short rounded fingers and the thumb, authored for the right hand (palm down,
+    arm along +X at y 5.7, z 0). The fingers curl down 45 deg past the knuckle, so when the wrist curls 80 deg round
+    the grip they close round the fork handle; the thumb sits on the front (-Z) side and hooks under."""
+    A = W.A_WR
+    out = []
+    for z in (-0.3, -0.1, 0.1, 0.3):
+        L = 0.2 if abs(z) > 0.2 else 0.24
+        base = V(A + 0.7 - 0.08 * abs(z) / 0.3, 5.66, z * 1.05)
+        kn = base + V(L, -0.02, z * 0.15)
+        tip = kn + V(0.2 * np.cos(np.radians(50)), -0.2 * np.sin(np.radians(50)), 0)
+        out.append((base, kn, tip, 0.1))
+    tb = V(A + 0.28, 5.62, -0.36)
+    out.append((tb, tb + V(0.2, -0.05, -0.2), tb + V(0.36, -0.2, -0.16), 0.11))
+    return out
+
+
+FINGERS5 = _fingers()
+
+
+def claw_sdf(q):
+    d = np.full(len(q), 9.0, F32)
+    for base, kn, tip, r in FINGERS5:
+        dv = (tip - kn) / np.linalg.norm(tip - kn)
+        d = np.minimum(d, sdf.cap(q, (tip - dv * 0.02).astype(F32), (tip + dv * 0.1).astype(F32), 0.055, 0.02))
+    return d
+
+
+def hand_sdf(s):
+    """A sculpted paw: a soft palm with a wrist going into the cuff, four separate short fingers, a thumb, claws."""
+    A = W.A_WR
+
+    def fn(p):
+        q = p.copy()
+        q[:, 0] *= s
+        wrist = sdf.cap(q, V(A - 0.3, 5.7, 0).astype(F32), V(A + 0.15, 5.68, 0).astype(F32), 0.32, 0.34)
+        palm = ell(q, (A + 0.42, 5.66, 0.0), (0.42, 0.19, 0.44))
+        d = smin(wrist, palm, 0.18)
+        fing = np.full(len(q), 9.0, F32)
+        for base, kn, tip, r in FINGERS5:
+            f = smin(sdf.cap(q, base.astype(F32), kn.astype(F32), r, r * 0.92),
+                     sdf.cap(q, kn.astype(F32), tip.astype(F32), r * 0.92, r * 0.8), 0.04)
+            fing = np.minimum(fing, f)                                     # separate: no blend between fingers
+        d = smin(d, fing, 0.06)
+        d = np.minimum(d, claw_sdf(q))
+        d = d - 0.012 * gauss(q[:, 0] - (A + 0.66), 0.03) * (q[:, 1] > 5.7)   # knuckle crease
+        return d + 0.003 * sdf.fbm(p, 0.15, 2, 396)
+    return fn
+
+
 def build_arm(s):
     tag = "R" if s == 1 else "L"
     A_EL, A_WR = W.A_EL, W.A_WR
@@ -484,21 +537,22 @@ def build_arm(s):
         rib = 0.008 * np.abs(np.sin(np.arctan2(q[:, 1] - 5.7, q[:, 2]) * 14))
         return np.where(c, rib, knit_h(q))
     out.append(C.bake_hi("Lower" + tag, part, 512, sleeve_paint(fl, 394 + s, cx, s), fl, height=lh))
-    ft = W.tip_sdf(s)
-    lo, hi = V(min((A_WR - 0.6) * s, (A_WR + 1.4) * s), 5.2, -1.2), V(max((A_WR - 0.6) * s, (A_WR + 1.4) * s), 6.15, 1.2)
-    part = C.organic(ft, lo, hi, 0.018, 620, smooth=3)
-    tp = _freeze(paint_with(SKIN, ft, None, seed=398 + s), SKIN * 0.6)
+    ft = hand_sdf(s)
+    lo, hi = V(min((A_WR - 0.5) * s, (A_WR + 1.35) * s), 5.0, -1.0), V(max((A_WR - 0.5) * s, (A_WR + 1.35) * s), 6.15, 0.75)
+    part = C.organic(ft, lo, hi, 0.014, 780, smooth=2)
+    tp = _freeze(paint_with(SKIN, ft, None, seed=398 + s, rough=0.6), SKIN * 0.55)
 
     def tip_paint(p, n):
         r = tp(p, n)
         q = p.copy()
         q[:, 0] *= s
-        for a in W.FINGERS:
-            m = ell(q.astype(F32), W._claw(a), (0.11, 0.085, 0.1)) < 0.004
-            r["col"][m] = QUILL_TIP * 0.8
-            r["rough"][m] = 0.35
+        m = claw_sdf(q.astype(F32)) < 0.01
+        r["col"][m] = CLAW
+        r["rough"][m] = 0.3
+        pad = (q[:, 1] < 5.52) & (np.abs(q[:, 0] - (A_WR + 0.42)) < 0.34) & (np.abs(q[:, 2]) < 0.34)
+        r["col"][pad] *= 0.82                                              # a darker palm pad underneath
         return r
-    out.append(C.bake_hi("Tip" + tag, part, 512, tip_paint, ft, height=lambda q: W.leather(q, 399 + s, 0.4)))
+    out.append(C.bake_hi("Tip" + tag, part, 512, tip_paint, ft, height=lambda q: W.leather(q, 399 + s, 0.25)))
     for nd in out:
         nd["v"] = nd["v"] + W.ARM_D(s)
     return out
@@ -525,21 +579,6 @@ def tweed_h(q):
 def build_legs():
     out = []
     for s, tag in ((1, "R"), (-1, "L")):
-        fn = lambda p, s=s: W.thigh_sdf(p, s)  # noqa: E731
-        lo, hi = W.THIGH_A[s] - V(1.0, 1.0, 1.5), W.KNEE[s] + V(0.9, 0.9, -0.9)
-        part = C.organic(fn, np.minimum(lo, hi), np.maximum(lo, hi), 0.03, 480, smooth=4)
-
-        def tw(p, n, fn=fn):
-            p = np.asarray(p, np.float64)
-            h = tweed_h(p)
-            fleck = sdf.cellular(p.astype(F32), 0.05, 401) < 0.1
-            col = check_col(p) + 0.0 * h[:, None]
-            col[fleck] *= 1.15
-            occ = C.ao(fn, p, n)
-            col *= (0.55 + 0.45 * occ)[:, None]
-            return dict(col=col, rough=np.full(len(p), 0.95))
-        out.append(C.bake_hi("Thigh" + tag, part, 256, tw, fn, height=tweed_h))
-
         fn2 = lambda p, s=s: W.shin_sdf(p, s)  # noqa: E731
         a = W.ANKLE[s]
         lo, hi = a + V(-0.7, -0.75, -1.2), W.KNEE[s] + V(0.7, 0.65, 0.7)
@@ -568,8 +607,7 @@ def build_legs():
             hemy = k[1] - 0.3 + 0.05 * np.sin((p[:, 0] - k[0]) * 9)
             sk = p[:, 1] > hemy                                                  # the skirt's hem over the knee
             tw = check_col(p)
-            col[sk] = tw[sk]
-            col[np.abs(p[:, 1] - hemy) < 0.03] *= 0.6
+            del sk, tw                              # the Lap covers the knees now
             occ = C.ao(fn2, p, n)
             col *= (0.55 + 0.45 * occ)[:, None]
             return dict(col=col, rough=np.where(m, np.where(sole, 0.8, 0.4), 0.95))
@@ -580,6 +618,38 @@ def build_legs():
             return np.where(m, 0.003 * sdf.fbm(q.astype(F32), 0.1, 2, 404).astype(np.float64), rib)
         out.append(C.bake_hi("Shin" + tag, part, 512, sp, fn2, height=sh))
     return out
+
+
+# ------------------------------------------------------------------ LAP (one piece of skirt cloth, root frame)
+LAP_TOP = 4.15
+
+
+def lap_sdf(p):
+    """The skirt from under the cardigan hem over the lap and both knees as one piece: the thighs inflated, a lap
+    panel between them and a drape bar from knee to knee, kept out of the seat. Tucked up high under the hem, so
+    leaning never opens a gap; the hem ends just past the knees (the shins' knee caps turn inside it)."""
+    th = W.thigh_sdf(p) - 0.1
+    lap = ell(p, (0, 3.42, -1.6), (2.3, 0.58, 1.45))
+    sag = ell(p, (0, 3.02, -2.95), (1.45, 0.5, 0.42))                       # cloth hanging between the knees
+    knees = W.cap(p, W.KNEE[1] + V(0, 0.05, 0), W.KNEE[-1] + V(0, 0.05, 0), 0.56, 0.56)
+    d = smin(smin(smin(th, lap, 0.35), knees, 0.3), sag, 0.35)
+    d = smax(d, p[:, 1] - LAP_TOP, 0.05)
+    d = smax(d, -(W.SEAT_L(p) - 0.01), 0.06)
+    x, z = p[:, 0], p[:, 2]
+    d = d + 0.025 * np.sin(x * 5.0) * smoothstep(-2.2, -3.4, z) * gauss(np.abs(x) - 1.2, 1.0)   # soft drape folds
+    return d
+
+
+def build_lap():
+    part = C.organic(lap_sdf, (-3.4, 2.4, -3.9), (3.4, 4.4, 1.2), 0.03, 1000, smooth=3)
+
+    def paint(p, n):
+        p = np.asarray(p, np.float64)
+        col = check_col(p)
+        occ = C.ao(lap_sdf, p, n)
+        col *= (0.5 + 0.5 * occ)[:, None]
+        return dict(col=col, rough=np.full(len(p), 0.95))
+    return C.bake_hi("Lap", part, 1024, paint, lap_sdf, height=tweed_h, reach=0.06)
 
 
 # ------------------------------------------------------------------ main
@@ -593,6 +663,7 @@ BUILDERS = {
     "Arms": lambda: build_arm(1) + build_arm(-1),
     "Jumper": lambda: [build_cardigan()],
     "Legs": build_legs,
+    "Lap": lambda: [build_lap()],
 }
 
 PIVOTS = dict(W.PIVOTS)
@@ -605,6 +676,8 @@ PKL = os.path.join(C.OUT, "prudence_nodes.pkl")
 
 def main(which):
     nodes = pickle.load(open(PKL, "rb")) if os.path.exists(PKL) else {}
+    for k in ("ThighR", "ThighL"):
+        nodes.pop(k, None)                 # hidden inside the Lap: not exported
     for k in which or BUILDERS:
         print(k, flush=True)
         for nd in BUILDERS[k]():
