@@ -20,9 +20,10 @@ import common as C  # noqa: E402
 from walrus import build as B  # noqa: E402
 
 PACKS = {"mortimer": "walrus_nodes.pkl", "chair": "chair_nodes.pkl", "table": "table_nodes.pkl", "fork": "fork_nodes.pkl",
-         "prudence": "prudence_nodes.pkl", "pip": "pip_nodes.pkl"}
-MODULE = {"prudence": "prudence", "pip": "penguin"}   # character build modules (not "pip": that is the installer)
-LUA_KEY = {"mortimer": "Mortimer", "chair": "Chair", "table": "Table", "fork": "Fork", "prudence": "Prudence", "pip": "Pip"}
+         "prudence": "prudence_nodes.pkl", "pip": "pip_nodes.pkl",
+         "yuzu": "yuzu_nodes.pkl"}
+MODULE = {"prudence": "prudence", "pip": "penguin", "yuzu": "capybara"}   # character build modules (not "pip": that is the installer)
+LUA_KEY = {"mortimer": "Mortimer", "chair": "Chair", "table": "Table", "fork": "Fork", "prudence": "Prudence", "pip": "Pip", "yuzu": "Yuzu"}
 
 
 def v3(a):
@@ -35,7 +36,7 @@ def main():
         nodes = pickle.load(open(os.path.join(C.OUT, pkl), "rb"))
         nodes.pop("Hind", None)
         extra = B.PIVOTS if pack == "mortimer" else None
-        if pack in ("prudence", "pip"):
+        if pack in MODULE:
             extra = __import__(MODULE[pack] + ".build", fromlist=["PIVOTS"]).PIVOTS
         tris = C.export(list(nodes.values()), pack, extra=extra)
         info[pack] = (nodes, tris)
@@ -52,7 +53,7 @@ def main():
     for k, p in B.PIVOTS.items():
         L.append("\t\t%s = %s," % (k, v3(p)))
     L.append("\t},")
-    for pack in ("prudence", "pip"):                     # each character's own pivots (same rig, own face)
+    for pack in MODULE:                     # each character's own pivots (same rig, own face)
         L.append("\t%sPivots = {" % LUA_KEY[pack])
         for k, p in __import__(MODULE[pack] + ".build", fromlist=["PIVOTS"]).PIVOTS.items():
             L.append("\t\t%s = %s," % (k, v3(p)))
