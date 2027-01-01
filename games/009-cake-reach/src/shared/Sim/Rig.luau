@@ -249,10 +249,9 @@ function Rig.Candidate(self: Rig): (Model?, BasePart?)
 			local d = (lp - q).Magnitude
 			-- the fork (Long) counts as LongGrabBonus nearer than it is: a hand on the fork always takes the fork,
 			-- even with the rug or a cup just under it (picking up the fork must always work)
-			if m:GetAttribute("Grab") == "Long" then
+			-- so does the thing this level is about (Wanted), over the table or plate it stands on
+			if m:GetAttribute("Grab") == "Long" or m:GetAttribute("Wanted") then
 				d -= bonus
-			elseif m:GetAttribute("Wanted") then
-				d -= bonus -- the thing this level is about wins over the table or plate it stands on
 			end
 			if d <= r and d < bestD then
 				bestD, best, bestModel = d, p, m
