@@ -108,9 +108,9 @@ def mortimer(aim_at):
 
 
 def lights(nodes, sun_center=V(3, 3, 2)):
-    casters_all = [n for n in nodes if n.get("render", True) or n["name"] == "FrontWall"]
+    casters_all = [n for n in nodes if n.get("render", True)]
     casters_props = [n for n in nodes if not n.get("shadow_room") and not n.get("emissive")]
-    sun_dir = unit(V(-0.85, 0.47, 0.32))
+    sun_dir = unit(V(-0.85, 0.47, -0.3))   # Room.ApplyLighting: low in the north-west
     soft_dir = unit(V(-0.45, 0.8, 0.55))
     sun_sm = KT.ShadowMap([n for n in casters_all if not n.get("emissive")], sun_dir, sun_center, 24, 3072, bias=0.04,
                           soft=2)

@@ -81,3 +81,50 @@ test("meshes load and swap in", function()
 	local sp = skin and skin.PrimaryPart
 	expect(sp ~= nil and math.abs(sp.Size.X - Config.RugLen) < 0.2, "rug skin matches Config.RugLen")
 end)
+
+test("nothing in the room stands between the camera and the play, on any screen", function()
+	local CamMath = require(RS.Shared.CamMath)
+	local Session = require(RS.Shared.Sim.Session)
+	local scenery = World.Build():FindFirstChild("Scenery") :: Model
+	local s = Session.new(workspace, Config, "StandIn")
+	local cake = s:Cake() :: BasePart
+	local tbl = (s:Find("Table") :: Model):GetPivot().Position + Vector3.new(0, 1.5, 0)
+	local fork = ((s:Find("Fork") :: Model).PrimaryPart :: BasePart).Position
+	local targets = { cake = cake.Position, table = tbl, head = s:Mouth() + Vector3.new(0, 0.8, 0), fork = fork }
+	-- scenery is CanQuery false in play; switch it on here so the rays can see it
+	local saved = {}
+	for _, d in scenery:GetDescendants() do
+		if d:IsA("BasePart") then
+			saved[d] = d.CanQuery
+			d.CanQuery = true
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { scenery }
+	local bad = {}
+	for _, aspect in { 0.5, 0.75, 1.33, 1.6, 1.78, 2.16, 3 } do
+		local cf = CamMath.frame(aspect, Config.CamFov)
+		for name, p in targets do
+			local dir = p - cf.Position
+			local hit = workspace:Raycast(cf.Position, dir * 0.98, params)
+			if hit and hit.Instance.Transparency < 1 then
+				table.insert(bad, ("%.2f %s blocked by %s"):format(aspect, name, hit.Instance:GetFullName()))
+			end
+		end
+	end
+	for d, q in saved do
+		d.CanQuery = q
+	end
+	s:Destroy()
+	expect(#bad == 0, table.concat(bad, "; "))
+end)
+
+test("the sun comes in through the window, never through the open front", function()
+	local Lighting = game:GetService("Lighting")
+	local d = Lighting:GetSunDirection()
+	print(("SUN %.2f %.2f %.2f"):format(d.X, d.Y, d.Z))
+	expect(d.Y > 0.05 and d.Y < 0.7, "low evening sun")
+	expect(d.X < -0.3, "in the west (the window wall)")
+	expect(d.Z < 0, "behind the room, away from the open front")
+end)

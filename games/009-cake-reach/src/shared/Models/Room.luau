@@ -84,24 +84,37 @@ local function at(x: number, y: number, z: number): CFrame
 end
 
 -- ------------------------------------------------------------------ shell: closes the room (casts the shadows)
+local DEEP = 160 -- the shell runs this far toward the camera: CamMath's camera is at z 27..80 (aspect 3..0.5)
+
 local function buildShell(m: Model)
+	-- No front wall: the camera must always see in (it stands at z 27 on 16:9 and far further back on narrow
+	-- screens). The sun is kept out instead by its direction: low in the north-west (ApplyLighting), so it travels
+	-- toward +X and +Z and only enters through the window; the open front faces away from it.
 	local f = Instance.new("Folder")
 	f.Name = "Shell"
 	f.Parent = m
-	local w, d, h = X1 - X0, Z1 - Z0, CEIL
-	local cx, cz = (X0 + X1) / 2, (Z0 + Z1) / 2
-	part(f, "Roof", Vector3.new(w + 6, 1, d + 6), at(cx, CEIL + 0.55, cz), C.Oak)
+	local w, h = X1 - X0, CEIL
+	local cx = (X0 + X1) / 2
+	local d = DEEP - Z0 + 2
+	local cz = (Z0 - 1 + DEEP) / 2
+	part(f, "Roof", Vector3.new(w + 6, 1, d), at(cx, CEIL + 0.55, cz), C.Oak)
 	part(f, "Back", Vector3.new(w + 6, h + 2, 1), at(cx, h / 2, Z0 - 0.75), C.Sage)
-	part(f, "Front", Vector3.new(w + 6, h + 2, 1), at(cx, h / 2, Z1 + 0.6), C.Sage)
-	part(f, "Right", Vector3.new(1, h + 2, d + 2), at(X1 + 0.6, h / 2, cz), C.Sage)
-	part(f, "Under", Vector3.new(w + 6, 1, d + 6), at(cx, -0.75, cz), C.Walnut)
+	part(f, "Right", Vector3.new(1, h + 2, d), at(X1 + 0.6, h / 2, cz), C.Sage)
+	part(f, "Under", Vector3.new(w + 6, 1, d), at(cx, -0.75, cz), C.Walnut)
 	-- the left wall, with the window opening
 	local lx = X0 - 0.75
 	part(f, "LeftA", Vector3.new(1, h + 2, WIN_Z0 - Z0 + 1), at(lx, h / 2, (Z0 - 1 + WIN_Z0) / 2), C.Sage)
-	part(f, "LeftB", Vector3.new(1, h + 2, Z1 + 1 - WIN_Z1), at(lx, h / 2, (WIN_Z1 + Z1 + 1) / 2), C.Sage)
+	part(f, "LeftB", Vector3.new(1, h + 2, DEEP - WIN_Z1), at(lx, h / 2, (WIN_Z1 + DEEP) / 2), C.Sage)
 	part(f, "LeftC", Vector3.new(1, WIN_Y0 + 1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y0 - 1) / 2, (WIN_Z0 + WIN_Z1) / 2), C.Sage)
 	part(f, "LeftD", Vector3.new(1, h + 1 - WIN_Y1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y1 + h + 1) / 2, (WIN_Z0 + WIN_Z1) / 2),
 		C.Sage)
+	-- past the meshes' end (z 27) the room carries on in plain parts, seen only at the edges of narrow screens
+	local e = DEEP - Z1
+	local ez = (Z1 + DEEP) / 2
+	part(f, "FloorOn", Vector3.new(w, 0.2, e), at(cx, -0.1, ez), C.Walnut, Enum.Material.WoodPlanks)
+	part(f, "CeilingOn", Vector3.new(w, 0.2, e), at(cx, CEIL + 0.1, ez), rgb(170, 150, 120), Enum.Material.Wood)
+	part(f, "WallLOn", Vector3.new(0.2, CEIL, e), at(X0 - 0.1, CEIL / 2, ez), C.Sage, Enum.Material.Fabric)
+	part(f, "WallROn", Vector3.new(0.2, CEIL, e), at(X1 + 0.1, CEIL / 2, ez), C.Sage, Enum.Material.Fabric)
 end
 
 -- ------------------------------------------------------------------ fallback: plain parts in the room's colours
@@ -420,7 +433,7 @@ end
 -- ------------------------------------------------------------------ lighting
 function Room.ApplyLighting()
 	Lighting.ClockTime = 17.6
-	Lighting.GeographicLatitude = 40
+	Lighting.GeographicLatitude = -40 -- the sun in the north-west: through the window, never in at the open front
 	Lighting.Brightness = 2.6
 	Lighting.Ambient = rgb(70, 56, 44)
 	Lighting.OutdoorAmbient = rgb(96, 84, 74)
