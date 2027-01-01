@@ -13,7 +13,7 @@
 	Show.step(dt)     every Heartbeat right after session:Step
 	Show.event(kind, data)   what the session's onEvent also calls (tests call it directly)
 	Show.winHold      App's auto-reset delay after a win: never (the win card's button resets)
-	Show.state        for tests: { tries, pulls, face, lines, events }
+	Show.state        for tests: { tries, pulls, face, lines, events, win }
 ]]
 
 local Players = game:GetService("Players")
@@ -38,7 +38,7 @@ local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 local Show = {}
 
 Show.winHold = math.huge
-Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0 }
+Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0, win = false }
 
 local app: any = nil
 local rng = Random.new()
@@ -170,6 +170,9 @@ local function shake(amount: number)
 	end
 	local t0 = os.clock()
 	local name = "CakeShowShake"
+	if not RunService:IsClient() then
+		return
+	end
 	pcall(function()
 		RunService:UnbindFromRenderStep(name)
 	end)
@@ -768,6 +771,7 @@ function Show.step(dt: number)
 	end
 	talker:Step(dt)
 	stepFace()
+	Show.state.win = hud.winOpen
 	stepWobbles(dt)
 	Sound.SetMusicLevel(if now < winDuckUntil then 0.2 elseif talker:Busy() then 0.25 else 0.35)
 	if flash then
