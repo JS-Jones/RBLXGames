@@ -1,4 +1,4 @@
-# Cake Too Far: the lore under the cushions (draft 1, for the owner's approval)
+# Cake Too Far: the lore under the cushions (approved by the owner 2027-01-01)
 
 Game designer, 2027-01-01. The game never states any of this. It is told only through small details that don't add up.
 It is for all ages: eerie, melancholy, uncanny. There is no gore, no violence and no harm, nothing about weight, and no real-world

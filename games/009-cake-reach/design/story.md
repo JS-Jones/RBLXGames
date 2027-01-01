@@ -1,7 +1,7 @@
-# Cake Too Far: "The Day Mortimer Didn't Get Up" (story plan, draft 2)
+# Cake Too Far: "The Day Mortimer Didn't Get Up" (story plan, approved by the owner 2027-01-01)
 
 Game designer, 2027-01-01. This replaces draft 1 and follows the owner's binding note ("it's centred around being lazy").
-Nothing is built from it until the owner approves this plan and `design/lore.md`. It uses the approved cottage with no
+Approved by the owner on 2027-01-01 together with `design/lore.md`. It uses the approved cottage with no
 carpet (the windows and curtains are being redone), the same play plane, and no arm stretch.
 
 ## 1. The idea in three lines

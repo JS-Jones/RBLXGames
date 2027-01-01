@@ -116,3 +116,6 @@ What it means: the next big step after single player is finished. Not now. Two p
 **Owner, 2027-01-01, after the 16-scene build, verbatim (BINDING, new direction):** "no arm stretching, no carpet, change up windows and curtains. Its too easy right now. The table should just barely be in reach of the fork at full lenght. When they complete it, the camera should span from the left to the right, with the phone on the wall, and no the walrus has to shimmy his chair to the phone without falling over. The game isnt centered around just the fork, its centered around being lazy."
 
 **Owner, next, verbatim (BINDING):** "have good transitions between all the characters and levels. I want a deep dark lore hidden behind the welcoming look of it" (I promised: the lore is shown to the owner before it's built in.)
+
+## 2027-01-01: approval
+Owner, on `design/lore.md` and the 15-scene plan in `design/story.md`: "Build lore and scenes".
