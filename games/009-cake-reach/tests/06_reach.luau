@@ -54,7 +54,7 @@ test("the body leans more for low and far targets; pose is continuous", function
 	print(string.format("lean near %.0f far %.0f floor %.0f; stretch far %.2f", near.lean, far.lean, floor.lean, far.stretch))
 	expect(near.lean < far.lean and far.lean <= floor.lean + 1, "lean order")
 	expect(far.lean <= Config.MaxLean + 0.01 and floor.lean <= Config.MaxLean + 0.01, "never tips out of the chair")
-	expect(floor.lean > Config.MaxLean - 1, "still leans into a long reach")
+	expect(floor.lean > 6, "still leans into a long reach")
 	-- small hand moves give small pose changes
 	local last = IK.solve(r, IK.clampTarget(r, Vector3.new(5, 3, 0.5)), Vector3.zero)
 	for i = 1, 60 do

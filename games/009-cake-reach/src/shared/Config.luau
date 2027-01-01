@@ -67,8 +67,8 @@ local Config = {
 	HipX = 8.6, HipY = 2.7, HipZ = -1.1, -- the hip (the chair's centre; Mortimer's rig origin)
 	LeanPivotForward = 2.6, LeanPivotY = 2.1, -- he leans about the seat's FRONT EDGE (belly rolls over it, never into it)
 	TorsoLen = 2.5, -- hip to shoulder
-	UpperArm = 3.1,
-	ForeArm = 3.3,
+	UpperArm = 3.2,
+	ForeArm = 3.4,
 	ArmStretch = 1.12, -- the arm keeps one length, and gives at most this much at full reach (owner: "within realistic realms")
 	ShoulderSide = 2.55, -- the reaching shoulder sits this far toward the camera (+Z)
 	MaxLean = 32, -- degrees the torso may tip toward the hand (owner: 78 had him falling out of his chair; the longer arm keeps the reach)
