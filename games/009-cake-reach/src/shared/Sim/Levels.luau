@@ -3,22 +3,23 @@
 	Levels: the level chain as data (gameplay engineer; gdd.md section 2, "A Week of Cake"). Same cottage, same plane,
 	same physics: only the furniture moves. Level 1 is Layout.Items (the prototype room).
 
-	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, gusts: boolean? }
+	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, gusts: boolean?, who: string?, goal: string? }
 	Levels.Count: number
 	Levels.Items(n): { { name: string, cf: CFrame } }     the props of level n (clamped to 1..Count)
 	Levels.Medals(n, attempt, cfg): Medals               what a win earned (Session calls it on "won")
 	Medals = { served, tidy, steady, sneaky: boolean }
 	attempt (Session.attempt) = { pulls, smashes, tiltMax, catches, cupGrabs, spears, catPokes, trips, gusts, tableStartX, tableX, tableMoved }
-	Sneaky rules (the detectable second way of each level):
-	  1 Tuesday Tea     the fork never caught the table (the rug carried it in)
-	  2 The Good China  the table came 4.5 in with nothing smashed and no cup grabbed
-	  3 Tall Order      the cake reached him with the table moved less than 2 studs (speared off the stand)
-	  4 On Castors      served in one pull (or none)
-	  5 Hanging Basket  the cake was speared (no table: a "pull" here is picking up the fork)
-	  6 Sunday Best     as level 2
-	  7 Biscuit, 10 Many Happy Returns   the cat was never poked
-	  8 The Birthday Express   served on the train's first arrival
-	  9 The Open Window        served before the third gust
+	Levels.Find(name): number
+	Sneaky rules (the detectable second way of each level), by Level.sneaky:
+	  rug         the fork never caught the table (the rug carried it in)
+	  china       the table came 4.5 in with nothing smashed and no cup grabbed
+	  spear       the cake reached him with the table moved less than 2 studs
+	  onepull     served in one pull (or none)
+	  skewer      the cake was speared (no table: a "pull" is picking up the fork)
+	  letlie      the cat was never poked
+	  firsttrain  served on the train's first arrival
+	  calm        served before the third gust
+	  quick       the telephone answered by its sixth ring
 ]]
 
 local Config = require(script.Parent.Parent.Config)
@@ -127,20 +128,42 @@ table.insert(L10, { name = "CakeStand", cf = at(standX, floorTable) })
 table.insert(L10, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
 table.insert(L10, { name = "Cat", cf = at(CAT_X, FLOOR_TOP) })
 
+-- Ring Ring: the table again, nearer, with the telephone on it. The handset goes to his ear.
+local PHONE_TABLE = -5.0
+local LP = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
+table.insert(LP, { name = "Table", cf = at(PHONE_TABLE, RUG_TOP) })
+table.insert(LP, { name = "Phone", cf = at(PHONE_TABLE - 0.5, TABLE_TOP) })
+table.insert(LP, { name = "Handset", cf = at(PHONE_TABLE - 0.5, TABLE_TOP + 0.55 + GAP) })
+table.insert(LP, { name = "Saucer", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP) })
+table.insert(LP, { name = "Teacup", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP + 0.14 + GAP, 30) })
+
+-- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the
+-- telephone (otherwise the cake goes to the mouth).
 Levels.List = {
 	{ id = 1, name = "Tuesday Tea", par = 4, items = L1, sneaky = "rug", stamp = "The table came without the fork" },
-	{ id = 2, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched" },
-	{ id = 3, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
-	{ id = 4, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
-	{ id = 5, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air" },
-	{ id = 6, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
-	{ id = 7, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie" },
-	{ id = 8, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
-	{ id = 9, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
-	{ id = 10, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
+	{ id = 2, name = "Ring Ring", par = 3, items = LP, sneaky = "quick", stamp = "Before the sixth ring", goal = "ear" },
+	{ id = 3, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched", who = "Prudence" },
+	{ id = 4, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
+	{ id = 5, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
+	{ id = 6, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
+	{ id = 7, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
+	{ id = 8, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air" },
+	{ id = 9, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
+	{ id = 10, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
+	{ id = 11, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
 } :: { Level }
 
 Levels.Count = #Levels.List
+
+-- A level's number by its name (tests and the Studio check).
+function Levels.Find(name: string): number
+	for i, lv in Levels.List do
+		if lv.name == name then
+			return i
+		end
+	end
+	return 1
+end
 
 function Levels.Items(n: number): { Item }
 	return Levels.List[math.clamp(math.floor(n), 1, Levels.Count)].items
@@ -165,6 +188,8 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 		sneaky = a.trips <= 1
 	elseif lv.sneaky == "calm" then
 		sneaky = a.gusts <= 2
+	elseif lv.sneaky == "quick" then
+		sneaky = a.rings <= 6
 	end
 	return {
 		served = true,

@@ -262,6 +262,19 @@ builders.Basket = function(m, pv)
 	m:SetAttribute("Grab", "Drag")
 end
 
+-- The telephone: a base (stands on the table) and a handset on a curly cord. Ring Ring: the handset goes to his ear.
+-- Both are light, and neither breaks. The phone's pivot = its base centre; the handset lies across the cradle.
+builders.Phone = function(m, pv)
+	part(m, { name = "Base", size = Vector3.new(1.3, 0.55, 1.1), at = Vector3.new(0, 0.28, 0), color = Color3.fromRGB(176, 40, 44), density = 0.9, friction = 0.9, frictionWeight = 3 }, pv)
+	m:SetAttribute("Grab", "Rigid")
+	weldAll(m)
+end
+builders.Handset = function(m, pv)
+	part(m, { name = "Handset", size = Vector3.new(1.5, 0.34, 0.4), at = Vector3.new(0, 0.17, 0), color = Color3.fromRGB(176, 40, 44), density = 0.6, friction = 0.9, frictionWeight = 3 }, pv)
+	m:SetAttribute("Grab", "Rigid")
+	weldAll(m)
+end
+
 -- Biscuit, asleep. Poked with the tines it hops toward him and sleeps on (Session.StepCat). Soft, light, shoveable.
 builders.Cat = function(m, pv)
 	local ginger = Color3.fromRGB(214, 132, 62)

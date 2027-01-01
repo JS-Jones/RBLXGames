@@ -34,6 +34,9 @@ local Config = {
 	CatRest = 0.8, -- ... at most once in this many seconds
 	TrainFar = -7.0, TrainNear = -2.0, -- The Birthday Express: the track's two ends (the wagon's middle)
 	TrainSpeed = 1.5, TrainPause = 1.5, TrainForce = 250, -- studs/s, seconds waiting at each end, the motor's pull
+	RingEvery = 2, RingCount = 20, RingPause = 4, -- Ring Ring: seconds between rings, rings before the caller gives up, seconds until they try again
+	CordLen = 7, -- the telephone's curly cord
+	EarBack = 0.9, EarUp = 1.1, EarReach = 1.6, -- the ear from his mouth, and how near the handset must come
 	GustEvery = 7, GustLen = 1.5, GustWarn = 1.2, GustPush = 11, -- The Open Window: seconds between gusts, how long, the curtain's warning, studs/s^2 on the table
 	CastorFriction = 0.067, -- On Castors: with weight 100 against the floor this rolls on about 3 studs after a pull
 	TableFootFriction = 0.7, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip

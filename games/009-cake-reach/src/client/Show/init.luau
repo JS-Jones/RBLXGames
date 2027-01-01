@@ -37,6 +37,7 @@ local Subtitles = require(script.Subtitles)
 local Hud = require(script.Hud)
 local Picker = require(script.Picker)
 local Weather = require(script.Weather)
+local StoryCard = require(script.StoryCard)
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
@@ -54,6 +55,11 @@ local poker: Poke.Poker = Poke.new()
 local strip: Subtitles.Strip = nil :: any
 local hud: Hud.Hud = nil :: any
 local picker2: Picker.Picker? = nil
+local card: StoryCard.Card? = nil
+-- set below, used by the events above them
+local setSpeaker: (string) -> ()
+local storyIntro: (number) -> ()
+local storyHook: (number) -> ()
 local levelsApi: any = nil -- App (LoadLevel, progress, onProgress)
 local levelCount = #Content.Levels
 local glint: Highlight? = nil
@@ -411,7 +417,8 @@ function Show.event(kind: string, data: any)
 			say("Floor")
 		end)
 	elseif kind == "won" then
-		Sound.Play("Chomp")
+		local goal = if session() and session().Goal then session():Goal() else "mouth"
+		Sound.Play(if goal == "ear" then "CupSetDown" else "Chomp")
 		setFace("Win", 30)
 		after(0.6, function()
 			Sound.Play("WinFanfare")
@@ -419,6 +426,12 @@ function Show.event(kind: string, data: any)
 		end)
 		after(1.0, function()
 			say("Win", true)
+		end)
+		after(3.6, function()
+			local ss = session()
+			if ss and ss.state == "won" then
+				storyHook(Show.state.level) -- not if they have already moved on
+			end
 		end)
 		after(1.5, function()
 			local ss = session()
@@ -431,6 +444,19 @@ function Show.event(kind: string, data: any)
 		setFace("NearMiss", 0.8)
 	elseif kind == "train" then
 		Sound.Play("TuskTing", { speed = 1.5, volume = 0.35 })
+	elseif kind == "ring" then
+		for i = 0, 3 do
+			after(i * 0.13, function()
+				Sound.Play("TuskTing", { speed = if i % 2 == 0 then 2.1 else 2.35, volume = 0.5 })
+			end)
+		end
+		local ph = session() and session():Find("Handset")
+		local look = ph and ph:FindFirstChild("Look")
+		if look and data == 1 then
+			setFace("Bored", 1.2)
+		end
+	elseif kind == "missed" then
+		say("Missed", true)
 	elseif kind == "gust" then
 		if data == "warn" then
 			Sound.Play("ResetWhoosh", { speed = 0.7, volume = 0.25 })
@@ -444,6 +470,15 @@ function Show.event(kind: string, data: any)
 		hud:SetLog(1)
 		hud:SetLevel(n)
 		hud:HideWin()
+		if talker then
+			talker:Stop()
+			talker.offstage = false
+		end
+		local sitting = session()
+		if sitting and (Content.Cast :: any)[sitting.who] then
+			setSpeaker(sitting.who)
+		end
+		storyIntro(n)
 		hud:Hint(string.format(Content.Hud.LevelTag, n, (Content.Levels[n] or Content.Levels[1]).Name), 2)
 		if picker2 then
 			picker2:SetCurrent(n)
@@ -593,7 +628,7 @@ local function watch(dt: number)
 	-- the cake near his mouth: a glance when it comes close, a near miss when it gets away
 	local cake = s:Cake()
 	if cake then
-		local d = (cake.Position - s:PlaneMouth()).Magnitude
+		local d = (cake.Position - s:GoalSpot()).Magnitude
 		local reach = Config.MouthReach or 1.7
 		if d < 7 and not try.ooh then
 			try.ooh = true
@@ -715,7 +750,7 @@ function Show.nextLevel(): number?
 end
 
 -- Whose turn it is in the chair: their lines, their name on the strip, their voice's pitch.
-local function setSpeaker(id: string)
+function setSpeaker(id: string)
 	local c = (Content.Cast :: any)[id] or Content.Cast.Mortimer
 	local all = if c.Lines then table.clone(c.Lines) else table.clone(Content.Lines)
 	if not c.Lines then
@@ -736,6 +771,47 @@ end
 
 function Show.picker(): any
 	return picker2
+end
+
+local function storyOf(n: number): any
+	return (Content.Story :: any)[n]
+end
+
+-- the scene's opening card
+function storyIntro(n: number)
+	local st = storyOf(n)
+	if card and st then
+		card:Show(st.Time .. ", " .. st.Place, st.Intro, 6)
+	end
+end
+
+-- the scene's closing card: what happens next, in the caller's own voice if somebody is calling
+function storyHook(n: number)
+	local st = storyOf(n)
+	if not (card and st) then
+		return
+	end
+	local who = st.Caller and (Content.Cast :: any)[st.Caller]
+	if strip then
+		strip:Hide()
+	end
+	card:Show(if who then who.Name .. (if n == 2 then ", on the telephone" else "") else "And then...", st.Hook, 9)
+	if who and talker then
+		local ss = session()
+		talker.pitch = who.Pitch or 1
+		talker.offstage = not (ss and ss.who == st.Caller)
+		talker:Say(st.Hook, "Happy", true)
+	end
+	if st.Ring then
+		for i = 0, 2 do
+			after(0.6 + i * 0.9, function()
+				Sound.Play("TuskTing", { speed = 2.1, volume = 0.6 })
+				after(0.12, function()
+					Sound.Play("TuskTing", { speed = 2.3, volume = 0.6 })
+				end)
+			end)
+		end
+	end
 end
 
 -- the "who sits in the chair" row (only characters whose model is in the game)
@@ -837,12 +913,14 @@ function Show.Start(a: any)
 			pk:Toggle()
 		end)
 	end
+	card = StoryCard.new(gui)
 	local startLevel = if s and type(s.level) == "number" then s.level else 1
 	Show.state.level = startLevel
 	hud:SetLevel(startLevel)
 	if picker2 then
 		picker2:SetCurrent(startLevel)
 	end
+	storyIntro(startLevel)
 	hud:Hint(string.format(Content.Hud.LevelTag, startLevel, (Content.Levels[startLevel] or Content.Levels[1]).Name), 2)
 	-- the prototype's own line and Reset button give way to these
 	local proto = a.gui

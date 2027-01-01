@@ -1,5 +1,5 @@
 --!strict
--- 13_cast: who may sit in the chair (3 levels served opens Prudence), what the server accepts, and the picker's row.
+-- 13_cast: who may sit in the chair (answering the telephone opens Prudence), what the server accepts, and the picker's row.
 local RS = game:GetService("ReplicatedStorage")
 local Cast = require(RS.Shared.Cast)
 local Content = require(RS.Shared.Content)
@@ -14,8 +14,8 @@ end
 
 test("unlock rule", function()
 	expect(Cast.Open("Mortimer", nil), "Mortimer is always open")
-	expect(not Cast.Open("Prudence", served(2)), "two levels: not yet")
-	expect(Cast.Open("Prudence", served(3)) == Cast.Ready("Prudence"), "three levels: open once the model is in")
+	expect(not Cast.Open("Prudence", served(1)), "one level: not yet")
+	expect(Cast.Open("Prudence", served(2)) == Cast.Ready("Prudence"), "two levels: open once the model is in")
 	expect(not Cast.Open("Nobody", served(6)) and not Cast.Open(7, served(6)), "unknown ids refused")
 	expect(Cast.Of(served(1, "Prudence")) == "Mortimer", "a locked pick falls back to Mortimer")
 	expect(Cast.Of(served(3, { 1 })) == "Mortimer", "a broken save falls back")

@@ -265,6 +265,20 @@ function App.Start()
 		ev:FireServer()
 	end)
 
+	-- whose house it is, and the keepsakes on Mortimer's shelf
+	task.spawn(function()
+		local models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
+		local House = require(models:WaitForChild("House")) :: any
+		while session == App.session do
+			local world = workspace:FindFirstChild("World")
+			local scenery = world and world:FindFirstChild("Scenery")
+			if scenery then
+				House.Sync(scenery, session.who, App.progress)
+			end
+			task.wait(0.4)
+		end
+	end)
+
 	local function pick(t: { string }): string
 		return t[math.random(1, #t)]
 	end

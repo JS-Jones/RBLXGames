@@ -32,7 +32,7 @@ local PREFIX: { { string } } = {
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
 	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Castor", "Sizes" }, { "Train", "World" }, { "Gust", "World" }, { "Chair", "Sizes" },
 	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
-	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
+	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Cord", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
 }
 
 function TunePanel.groupOf(key: string): string

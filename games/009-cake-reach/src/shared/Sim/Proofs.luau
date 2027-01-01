@@ -20,21 +20,23 @@ local IK = require(script.Parent.IK)
 
 local Proofs = {}
 
-Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "tall", "castors", "basket", "best", "cat", "train", "window", "returns" }
+Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "phone", "china", "tall", "castors", "basket", "best", "cat", "train", "window", "returns" }
 Proofs.Titles = {
 	settle = "Room settles (cake stays on its plate)",
 	holds = "Hand holds a cup, and picks up the fork anywhere",
 	rug = "Way to win: pull the rug",
 	hook = "Way to win: hook the table's low rail and drag",
 	spear = "Way to win: spear the cake and bring it in on the fork",
-	tall = "Level 3, Tall Order: haul the table with the cake stand",
-	castors = "Level 4, On Castors: haul the rolling table",
-	basket = "Level 5, Hanging Basket: push it, catch the cake on the swing",
-	best = "Level 6, Sunday Best: the stand on the rolling table",
-	cat = "Level 7, Biscuit: poke the cat along, then haul the table",
-	train = "Level 8, The Birthday Express: spear the cake off the train",
-	window = "Level 9, The Open Window: haul the table between gusts",
-	returns = "Level 10, Many Happy Returns: cat, gusts, castors and stand",
+	phone = "Ring Ring: haul the table, the handset to his ear",
+	china = "The Good China: haul the table past the cup towers",
+	tall = "Tall Order: haul the table with the cake stand",
+	castors = "On Castors: haul the rolling table",
+	basket = "Hanging Basket: push it, catch the cake on the swing",
+	best = "Sunday Best: the stand on the rolling table",
+	cat = "Biscuit: poke the cat along, then haul the table",
+	train = "The Birthday Express: spear the cake off the train",
+	window = "The Open Window: haul the table between gusts",
+	returns = "Many Happy Returns: cat, gusts, castors and stand",
 }
 
 local V = Vector3.new
@@ -105,7 +107,7 @@ local function eat(d: any): (boolean, string)
 	if not d:grab() then
 		return false, "couldn't take the cake: " .. nearby(s)
 	end
-	if s.rig:Held() ~= s:Find("Cake") then
+	if s.rig:Held() ~= (s:Cake() :: BasePart).Parent then
 		return false, "took the " .. tostring((s.rig:Held() :: Model):GetAttribute("Kind")) .. " instead of the cake"
 	end
 	hp = s.rig.hand.Position
@@ -113,8 +115,8 @@ local function eat(d: any): (boolean, string)
 	local t0 = os.clock()
 	local best = math.huge
 	while os.clock() - t0 < 6 and s.state == "play" do
-		d:moveTo(s:PlaneMouth() + V(-0.4, 0.2, 0), 5, 0.3)
-		best = math.min(best, (cakePos(s) - s:PlaneMouth()).Magnitude)
+		d:moveTo(s:GoalSpot() + V(-0.4, 0.2, 0), 5, 0.3)
+		best = math.min(best, (cakePos(s) - s:GoalSpot()).Magnitude)
 	end
 	if s.state == "won" then
 		return true, "ate it"
@@ -554,9 +556,14 @@ local function train(d: any): (boolean, string)
 end
 
 -- the level each check runs on (1 unless listed)
-local ON_LEVEL: { [string]: number } = { tall = 3, castors = 4, basket = 5, best = 6, cat = 7, train = 8, window = 9, returns = 10 }
+local Levels = require(script.Parent.Levels)
+local ON_LEVEL: { [string]: number } = {
+	phone = Levels.Find("Ring Ring"), china = Levels.Find("The Good China"), tall = Levels.Find("Tall Order"), castors = Levels.Find("On Castors"),
+	basket = Levels.Find("Hanging Basket"), best = Levels.Find("Sunday Best"), cat = Levels.Find("Biscuit"), train = Levels.Find("The Birthday Express"),
+	window = Levels.Find("The Open Window"), returns = Levels.Find("Many Happy Returns"),
+}
 
-local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, tall = hook, castors = hook, basket = basket, best = hook, cat = cat, train = train, window = hook, returns = cat }
+local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, phone = hook, china = hook, tall = hook, castors = hook, basket = basket, best = hook, cat = cat, train = train, window = hook, returns = cat }
 
 export type Result = { name: string, ok: boolean, note: string, seconds: number, offPlane: number, offWho: string }
 

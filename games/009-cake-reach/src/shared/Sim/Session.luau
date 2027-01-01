@@ -19,7 +19,7 @@
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust",
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed",
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -84,6 +84,9 @@ export type Session = typeof(setmetatable({} :: {
 	trainDir: number,
 	trainWait: number,
 	ghost: boolean,
+	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
+	ringAt: number,
+	ringN: number,
 	ghostAt: number,
 	gust: string, -- "calm" | "warn" | "blow"
 	locks: { { model: Model, att: Attachment } },
@@ -107,6 +110,8 @@ export type Attempt = {
 	catPokes: number,
 	trips: number, -- the toy train's arrivals at the near end
 	gusts: number,
+	rings: number,
+	missed: number,
 	tiltMax: number,
 	tableStartX: number,
 	tableX: number,
@@ -142,7 +147,7 @@ export type Diag = {
 }
 
 -- what Session.StepCarry brings along
-local RIDES: { [any]: boolean } = { Cake = true, Plate = true, Saucer = true, Teacup = true, Teapot = true, CakeStand = true, Book = true }
+local RIDES: { [any]: boolean } = { Cake = true, Plate = true, Saucer = true, Teacup = true, Teapot = true, CakeStand = true, Book = true, Phone = true, Handset = true }
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 	local self = setmetatable({
@@ -186,6 +191,9 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latchX = 0,
 		catAt = -math.huge,
 		ghost = false,
+		who = bodyName or "StandIn",
+		ringAt = 0,
+		ringN = 0,
 		ghostAt = -math.huge,
 		trainDir = 1,
 		trainWait = 0,
@@ -220,8 +228,20 @@ function Session.Find(self: Session, kind: string): Model?
 end
 
 function Session.Cake(self: Session): BasePart?
-	local m = self:Find("Cake")
+	local m = self:Find(if self:Goal() == "ear" then "Handset" else "Cake")
 	return if m then m.PrimaryPart else nil
+end
+
+-- What this level wants: "mouth" (eat the cake) or "ear" (answer the telephone).
+function Session.Goal(self: Session): string
+	local lv = Levels.List[self.level]
+	return if lv and lv.goal then lv.goal else "mouth"
+end
+
+-- Where the goal thing has to come, on the play plane.
+function Session.GoalSpot(self: Session): Vector3
+	local m = self:PlaneMouth()
+	return if self:Goal() == "ear" then m + Vector3.new(self.cfg.EarBack, self.cfg.EarUp, 0) else m
 end
 
 function Session.Mouth(self: Session): Vector3
@@ -235,6 +255,9 @@ function Session.PlaneMouth(self: Session): Vector3
 end
 
 function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boolean
+	if self:Goal() ~= "mouth" then
+		return false -- nobody spears a telephone
+	end
 	if self.spearJoint or self.state ~= "play" then
 		return false
 	end
@@ -378,6 +401,25 @@ function Session.StepTrain(self: Session, dt: number)
 	end
 end
 
+-- The telephone rings every Config.RingEvery seconds; after RingCount rings the caller gives up, and tries again a
+-- little later. Never a hard fail: a missed call only costs the stamp and some dignity.
+function Session.StepRing(self: Session)
+	if self:Goal() ~= "ear" or self.now < self.ringAt then
+		return
+	end
+	if self.ringN >= self.cfg.RingCount then
+		self.ringN = 0
+		self.attempt.missed += 1
+		self.ringAt = self.now + self.cfg.RingPause
+		self.onEvent("missed", self.attempt.missed)
+		return
+	end
+	self.ringN += 1
+	self.attempt.rings += 1
+	self.ringAt = self.now + self.cfg.RingEvery
+	self.onEvent("ring", self.ringN)
+end
+
 -- The draught (levels with gusts): every Config.GustEvery seconds the table is pushed back toward the window.
 -- self.gust = "calm" | "warn" | "blow" (the curtains show it first).
 function Session.StepGust(self: Session, dt: number)
@@ -473,6 +515,24 @@ function Session.Build(self: Session)
 		self.touched = true
 		self.onEvent("grab", m)
 	end
+	-- the telephone's cord
+	local phone, handset = self:Find("Phone"), self:Find("Handset")
+	if phone and phone.PrimaryPart and handset and handset.PrimaryPart then
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = Vector3.new(-0.6, 0, 0)
+		a0.Parent = phone.PrimaryPart
+		a1.Position = Vector3.new(-0.7, 0, 0)
+		a1.Parent = handset.PrimaryPart
+		local cord = Instance.new("RopeConstraint")
+		cord.Name = "Cord"
+		cord.Attachment0 = a0
+		cord.Attachment1 = a1
+		cord.Length = self.cfg.CordLen
+		cord.Visible = true
+		cord.Thickness = 0.09
+		cord.Color = BrickColor.new("Black")
+		cord.Parent = phone.PrimaryPart
+	end
 	self.smash = Smash.new(f, self.cfg, Props)
 	self.smash.born = self.now
 	self.smash.onBreak = function(m: Model, pos: Vector3)
@@ -533,6 +593,8 @@ function Session.Build(self: Session)
 	self.latchPart = nil
 	self.catAt = -math.huge
 	self.ghost = false
+	self.ringAt = self.now + 1.5
+	self.ringN = 0
 	self.ghostAt = -math.huge
 	self.trainDir = 1
 	self.trainWait = 0
@@ -543,10 +605,12 @@ function Session.Build(self: Session)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, missed = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
-	self.body = if lb then lb(self.bodyName, f) else Bodies.Build(self.bodyName, f)
+	local lv = Levels.List[self.level]
+	self.who = if lv and lv.who then lv.who else self.bodyName
+	self.body = if lb then lb(self.who, f) else Bodies.Build(self.who, f)
 	f.Parent = self.parent
 	self.state = "play"
 	self.stateAt = self.now
@@ -586,6 +650,9 @@ end
 
 function Session.CakeOnFloor(self: Session): boolean
 	local cake = self:Cake()
+	if self:Goal() ~= "mouth" then
+		return false -- a dropped telephone still works
+	end
 	if not cake then
 		return true
 	end
@@ -923,6 +990,7 @@ function Session.Step(self: Session, dt: number)
 		self:StepYank(dt)
 		self:StepTrain(dt)
 		self:StepGust(dt)
+		self:StepRing()
 		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back
@@ -942,7 +1010,8 @@ function Session.Step(self: Session, dt: number)
 			self.drops += 1
 			self.rig:Release()
 			self.onEvent("lost", nil)
-		elseif cake and (cake.Position - self:PlaneMouth()).Magnitude <= (if self.spearJoint then self.cfg.MouthReachFork else self.cfg.MouthReach) then
+		elseif cake and (cake.Position - self:GoalSpot()).Magnitude
+			<= (if self:Goal() == "ear" then self.cfg.EarReach elseif self.spearJoint then self.cfg.MouthReachFork else self.cfg.MouthReach) then
 			self.winSince = self.winSince or self.now
 			if self.now - (self.winSince :: number) >= self.cfg.WinHold then
 				self.state = "won"

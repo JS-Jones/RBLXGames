@@ -28,6 +28,7 @@ export type Talker = typeof(setmetatable({} :: {
 	flap: number,
 	shown: number,
 	pitch: number,
+	offstage: boolean, -- a voice on the telephone: the one in the chair keeps his mouth shut
 }, Talk))
 
 function Talk.new(sound: any, getBody: () -> any, rng: Random): Talker
@@ -42,6 +43,7 @@ function Talk.new(sound: any, getBody: () -> any, rng: Random): Talker
 		flap = 0,
 		shown = 0,
 		pitch = 1,
+		offstage = false,
 	}, Talk)
 end
 
@@ -91,7 +93,7 @@ function Talk.Step(self: Talker, dt: number)
 	self.shown += (open - self.shown) * math.min(1, dt * 30)
 	local body = self.getBody()
 	if body and type(body.SetTalk) == "function" then
-		pcall(body.SetTalk, body, self.shown)
+		pcall(body.SetTalk, body, if self.offstage then 0 else self.shown)
 	end
 end
 

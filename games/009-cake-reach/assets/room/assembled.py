@@ -80,6 +80,8 @@ def pack_of(full):
             return k, leaf
     if ".Mortimer." in full:
         return "walrus", leaf
+    if "prudence" in PK and ".Prudence." in full:
+        return "prudence", leaf
     for k in PK:
         if leaf in PK[k]:
             return k, leaf
@@ -139,6 +141,8 @@ def scene(parts):
                 unknown.append(p["name"])
                 continue
             nd = mesh_inst(PK[k][nm], p["R"], p["pos"], p["size"], p["name"])
+            if p["col"].min() < 0.995 and "col" in nd:
+                nd["col"] = nd["col"] * p["col"].astype(np.float32)     # SurfaceAppearance.Color
         else:
             if leaf == "View":       # the SurfaceGui picture: draw the real view image
                 vw = dict(PK["room"]["WindowView"])

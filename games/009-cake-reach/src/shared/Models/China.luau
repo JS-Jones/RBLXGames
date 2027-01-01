@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train.
+	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train, Phone, Handset.
 	China.Kinds: { string }                                   the prop kinds this file dresses
 	China.Skin(kind: string, pivot: CFrame): Model            a visual-only model at the prop's pivot (base centre);
 	                                                        Sim/Looks welds it on and hides the plain parts
@@ -13,7 +13,7 @@ local GLASS = rgb(206, 232, 238)
 local WICKER, WICKER_DARK, NAVY = rgb(196, 148, 88), rgb(150, 104, 58), rgb(40, 58, 104)
 local UP = CFrame.Angles(0, 0, math.rad(90))
 
-China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train" }
+China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train", "Phone", "Handset" }
 
 local function add(m: Model, pv: CFrame, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
 	local p = Instance.new("Part")
@@ -161,6 +161,32 @@ build.Train = function(m, pv)
 			add(m, pv, "Tyre", Vector3.new(0.14, 0.46, 0.46), CFrame.new(x, 0.25, sz * 0.62) * CFrame.Angles(0, math.rad(90), 0), CREAMY, W, cyl)
 			add(m, pv, "Hub", Vector3.new(0.18, 0.18, 0.18), CFrame.new(x, 0.25, sz * 0.62) * CFrame.Angles(0, math.rad(90), 0), GOLD, M, cyl)
 		end
+	end
+end
+
+local PHONE, PHONE_DARK = rgb(184, 42, 46), rgb(128, 26, 32)
+
+build.Phone = function(m, pv)
+	-- a stepped base, a brass dial facing the room, a cradle
+	add(m, pv, "Foot", Vector3.new(1.34, 0.14, 1.12), CFrame.new(0, 0.07, 0), PHONE_DARK)
+	add(m, pv, "Body", Vector3.new(1.16, 0.26, 0.94), CFrame.new(0, 0.27, 0), PHONE)
+	add(m, pv, "Top", Vector3.new(0.8, 0.1, 0.7), CFrame.new(0, 0.44, 0), PHONE)
+	add(m, pv, "Dial", Vector3.new(0.08, 0.46, 0.46), CFrame.new(0, 0.29, 0.5) * CFrame.Angles(0, math.rad(90), 0), GOLD, Enum.Material.Metal, Enum.PartType.Cylinder)
+	add(m, pv, "Card", Vector3.new(0.1, 0.2, 0.2), CFrame.new(0, 0.29, 0.51) * CFrame.Angles(0, math.rad(90), 0), CREAM, nil, Enum.PartType.Cylinder)
+	for i = 0, 7 do
+		local a = math.rad(i * 40 - 60)
+		add(m, pv, "Hole", Vector3.one * 0.08, CFrame.new(math.cos(a) * 0.16, 0.29 + math.sin(a) * 0.16, 0.54), PHONE_DARK, nil, Enum.PartType.Ball)
+	end
+	for _, sx in { -1, 1 } do
+		add(m, pv, "Cradle", Vector3.new(0.1, 0.12, 0.5), CFrame.new(sx * 0.36, 0.5, 0), GOLD, Enum.Material.Metal)
+	end
+end
+
+build.Handset = function(m, pv)
+	add(m, pv, "Grip", Vector3.new(1.1, 0.2, 0.22), CFrame.new(0, 0.24, 0), PHONE, nil, Enum.PartType.Cylinder)
+	for _, sx in { -1, 1 } do
+		add(m, pv, "Cup", Vector3.new(0.22, 0.38, 0.38), CFrame.new(sx * 0.57, 0.14, 0) * UP, PHONE, nil, Enum.PartType.Cylinder)
+		add(m, pv, "Ring", Vector3.new(0.05, 0.4, 0.4), CFrame.new(sx * 0.57, 0.05, 0) * UP, GOLD, Enum.Material.Metal, Enum.PartType.Cylinder)
 	end
 end
 

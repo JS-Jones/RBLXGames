@@ -55,15 +55,43 @@ Content.Hud = {
 -- Level names and their luggage-tag line (<= 40 chars). Par = pulls for the Steady Hand medal (mirrors gdd.md).
 Content.Levels = {
 	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 4 },
+	{ Name = "Ring Ring", Tag = "Somebody get that. Anybody.", Par = 3 },
 	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
-	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
-	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
-	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
-	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
 	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
 	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 2 },
+	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
 	{ Name = "The Open Window", Tag = "Hold on to your table.", Par = 4 },
+	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
+	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
+	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
 	{ Name = "Many Happy Returns", Tag = "Everyone came. Even the weather.", Par = 5 },
+}
+
+-- The story, one entry per level (design/story.md): Time and Place head the card, Intro opens the scene, Hook closes
+-- it (Caller = whose voice it is). Keep every line under 90 characters.
+Content.Story = {
+	{ Time = "8 o'clock", Place = "Mortimer's cottage", Intro = "It's Mortimer's birthday. He has decided not to get up. At all.",
+		Hook = "Mouth full, feet up. Perfect. And then the telephone rings.", Ring = true },
+	{ Time = "5 past 8", Place = "Mortimer's cottage", Intro = "The telephone is over there. Mortimer is over here. Get it to his ear!",
+		Hook = "Happy birthday, dear! I baked. But I'm sitting down, and I can't possibly get up.", Caller = "Prudence" },
+	{ Time = "Half past 8", Place = "Prudence's parlour", Intro = "Prudence can't send a cake she hasn't tasted. Mind her good china!",
+		Hook = "Adequate. He may have some. Now, who put the cat there?", Caller = "Prudence" },
+	{ Time = "9 o'clock", Place = "Prudence's parlour", Intro = "One more slice, to be certain. Biscuit is asleep in the way. Poke him kindly.",
+		Hook = "Pip! Take the rest to Mortimer's. By rail, if you must.", Caller = "Prudence" },
+	{ Time = "10 o'clock", Place = "Mortimer's cottage", Intro = "Special delivery! Pip has sent the cake on his train. It isn't stopping.",
+		Hook = "To say sorry, Pip has put wheels on the table. Nobody asked him to." },
+	{ Time = "Noon", Place = "Mortimer's cottage", Intro = "Lunch is cake. The table has wheels now. It has opinions, too.",
+		Hook = "Pip left in a hurry. He also left the window open." },
+	{ Time = "2 o'clock", Place = "Mortimer's cottage", Intro = "A draught! Watch the curtains, and hold on to your table.",
+		Hook = "The roof starts to drip. Best hang the cake somewhere dry." },
+	{ Time = "4 o'clock", Place = "Mortimer's cottage", Intro = "The cake is safe and dry, and swinging. Give it a push.",
+		Hook = "The party's tonight, and someone has sent a very tall cake." },
+	{ Time = "6 o'clock", Place = "Mortimer's cottage", Intro = "A cake on a glass stand on a table. What could go wrong? Gently.",
+		Hook = "Guests are coming. Out with the best cups!" },
+	{ Time = "7 o'clock", Place = "Mortimer's cottage", Intro = "Best cups, tall stand, and the table with wheels. Everyone's watching.",
+		Hook = "They're all here. Even Biscuit. Even the weather." },
+	{ Time = "8 o'clock", Place = "Mortimer's cottage", Intro = "One last slice. Everything at once. Happy birthday, Mortimer.",
+		Hook = "He never got up. Not once. Best birthday yet." },
 }
 
 Content.LevelSelect = {
@@ -110,7 +138,7 @@ Content.Cast = {
 	Prudence = {
 		Name = "Prudence",
 		Who = "Hedgehog. Has standards. Many of them.",
-		Unlock = "Serve 3 levels.",
+		Unlock = "Answer the telephone.",
 		Pitch = 1.3, -- her gibberish sits this much higher than Mortimer's
 		Lines = {
 			Win = { "Adequate. Barely.", "A lady always gets her slice.", "I shall allow it.", "Finally. Some standards." },
@@ -170,9 +198,9 @@ Content.Cast = {
 
 Content.Board = {
 	Title = "Fewest Pulls",
-	Sub = "All ten levels, best pulls added up",
+	Sub = "All the scenes, best pulls added up",
 	Row = "%d. %s  %d", -- %d = rank, %s = display name, %d = total pulls
-	Empty = "Serve all ten to sign the board.",
+	Empty = "Serve every scene to sign the board.",
 	You = "You: %d pulls", -- %d = the player's total
 }
 
@@ -189,6 +217,12 @@ Content.Errors = {
 
 -- Mortimer's subtitles. Dry, proud, deadpan; blames anything but himself; never mean to the player.
 Content.Lines = {
+	-- the telephone stopped before he got to it
+	Missed = {
+		"Missed it. They'll ring again. They always do.",
+		"It stopped. Peace at last. Oh.",
+		"Whoever that was, they gave up. Sensible.",
+	},
 	-- nothing happens for a while
 	Idle = {
 		"The cake isn't coming to me. Rude.",

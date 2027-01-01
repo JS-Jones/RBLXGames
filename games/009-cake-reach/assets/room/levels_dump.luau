@@ -31,7 +31,11 @@ local function dump(tag: string)
 					local shape = if d:IsA("Part") then d.Shape.Name else "-"
 					local mid = if d:IsA("MeshPart") then d.MeshId else "-"
 					table.insert(lines, table.concat({ "P", tag, d:GetFullName(), d.ClassName, shape, table.concat(cs, ","),
-						f3(d.Size), f3(Vector3.new(d.Color.R, d.Color.G, d.Color.B)), string.format("%.2f", d.Transparency),
+						f3(d.Size), (function()
+							local sa = d:FindFirstChildOfClass("SurfaceAppearance") :: any
+							local c3: Color3 = if d:IsA("MeshPart") then (if sa then sa.Color else Color3.new(1, 1, 1)) else d.Color
+							return f3(Vector3.new(c3.R, c3.G, c3.B))
+						end)(), string.format("%.2f", d.Transparency),
 						mid }, "|"))
 					n += 1
 				end
@@ -66,8 +70,8 @@ test("every level dump", function()
 		end
 	end
 	local Mortimer = require(Models.Mortimer) :: any
-	Looks.body = function(_name: string, parent: Instance): any
-		return Mortimer.Build(parent)
+	Looks.body = function(name: string, parent: Instance): any
+		return if name == "Prudence" then (require(Models.Prudence) :: any).Build(parent) else Mortimer.Build(parent)
 	end
 	-- load every mesh pack first (server LoadAsset), then build
 	local Mesh = require(Models.Mesh) :: any
@@ -79,7 +83,15 @@ test("every level dump", function()
 	local s = Session.new(workspace, Config, "StandIn")
 	task.wait(6)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
+		if not (n == 1 or n == 2 or n == 3) then
+			continue
+		end
 		s:LoadLevel(n)
+		local done = { levels = {} }
+		for i = 1, if n == 2 then 11 else n - 1 do
+			done.levels[tostring(i)] = { served = true }
+		end
+		require(Models.House).Sync((workspace:FindFirstChild("World") :: Model):FindFirstChild("Scenery") :: Model, s.who, done)
 		for _ = 1, 20 do
 			s:Step(1 / 60)
 			task.wait(0.1)

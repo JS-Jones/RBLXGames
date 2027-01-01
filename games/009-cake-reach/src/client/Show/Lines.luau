@@ -24,6 +24,7 @@ Lines.Rules = {
 	LongDrag = { chance = 0.5, cooldown = 25, mood = "Grumpy" },
 	Fling = { chance = 0.5, cooldown = 12, mood = "Puzzled" },
 	NearMiss = { chance = 0.75, cooldown = 10, mood = "Puzzled" },
+	Missed = { chance = 1.0, cooldown = 0, mood = "Smug", priority = true },
 	Smash = { chance = 0.6, cooldown = 8, mood = "Grumpy" },
 	Tipped = { chance = 0.7, cooldown = 12, mood = "Grumpy" },
 	Floor = { chance = 0.7, cooldown = 0, mood = "Grumpy", priority = true },
