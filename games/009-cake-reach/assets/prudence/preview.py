@@ -21,7 +21,7 @@ from prudence import build as PB  # noqa: E402
 
 P_NODES = pickle.load(open(PB.PKL, "rb"))
 W.jumper_sdf = PB.cardigan_sdf          # the clip test checks her own cardigan
-CT.SELF = CT.SELF + ("Muzzle", "Quills", "Glasses")
+CT.SELF = CT.SELF + ("Muzzle", "Quills", "Glasses", "Lap")
 _COMPOSE = PZ.compose
 
 

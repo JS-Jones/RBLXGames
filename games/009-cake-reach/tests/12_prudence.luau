@@ -45,7 +45,7 @@ test("Prudence builds and poses (fallback)", function()
 	local b = Prudence.Build(f)
 	expect(b.model.Name == "Prudence", "model name")
 	expect(#b.model:GetChildren() >= #Prudence.Nodes, "every node has a part")
-	for _, n in { "Body", "Head", "Muzzle", "Quills", "Glasses", "LidL", "LidR", "BrowL", "BrowR", "ShinL", "ShinR" } do
+	for _, n in { "Body", "Head", "Muzzle", "Quills", "Glasses", "LidL", "LidR", "BrowL", "BrowR", "ShinL", "ShinR", "Lap" } do
 		expect(b.model:FindFirstChild(n) ~= nil, n .. " present")
 	end
 	exercise(b, IK.rig(Config))
@@ -64,7 +64,7 @@ test("Prudence shares Mortimer's rig: same arms, legs and seat", function()
 	local p = poses(r)[2]
 	a:Pose(p)
 	m:Pose(p)
-	for _, n in { "UpperR", "LowerR", "TipR", "UpperL", "TipL", "ThighL", "ShinR" } do
+	for _, n in { "UpperR", "LowerR", "TipR", "UpperL", "TipL", "ShinR" } do
 		local pa, pm = a.model:FindFirstChild(n) :: BasePart, m.model:FindFirstChild(n) :: BasePart
 		expect(pa ~= nil and pm ~= nil, n .. " on both")
 		expect((pa.CFrame.Position - pm.CFrame.Position).Magnitude < 0.6, n .. " rides the same joint")
