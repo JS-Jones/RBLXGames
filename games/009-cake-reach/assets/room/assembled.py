@@ -88,9 +88,26 @@ def pack_of(full):
     return None, leaf
 
 
+def _room_nodes_luau():
+    out = {}
+    num = r"(-?[0-9.]+)"
+    pat = re.compile(rf"(\w+) = {{ c = Vector3.new\({num}, {num}, {num}\), s = Vector3.new\({num}, {num}, {num}\)")
+    for m in pat.finditer(open(os.path.join(SRC, "Models", "RoomNodes.luau")).read()):
+        out[m.group(1)] = (V(*map(float, m.group(2, 3, 4))), V(*map(float, m.group(5, 6, 7))))
+    return out
+
+
+OLD_ROOM = _room_nodes_luau()
+
+
 def mesh_inst(nd, R, t, size, name):
     lo, hi = nd["v"].min(0), nd["v"].max(0)
     ca, sa = (lo + hi) / 2, np.maximum(hi - lo, 1e-6)
+    leaf = name.split(".")[-1]
+    if ".Scenery.Meshes." in name and leaf in OLD_ROOM:
+        # room art newer than the dump: keep the new node's own size, moved as the server moved the old one
+        t = ca + (t - OLD_ROOM[leaf][0])
+        size = sa
     k = np.where(sa < 1e-3, 1.0, size / sa)     # flat nodes (walls) report ~0 thickness: keep that axis as is
     v = ((nd["v"] - ca) * k) @ R.T + t
     n0 = nd["n"].copy()
@@ -160,8 +177,8 @@ def shoot(nodes, aspect, W, H, out, ss=2):
     PV = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(PV)
     eye, tgt, fov = frame(aspect)
-    im = KT.render(nodes, eye, tgt, W, H, fov=fov, lights=PV.lights(nodes), ss=ss, exposure=1.0,
-                   dof=(np.linalg.norm(tgt - eye), 14.0, 10), bloom=0.2, vignette=0.38, grade=PV.grade, near=1.0)
+    im = KT.render(nodes, eye, tgt, W, H, fov=fov, lights=PV.lights(nodes), ss=ss,
+                   dof=(np.linalg.norm(tgt - eye), 3.0, 2), grade=PV.grade, near=1.0, **PV.RENDER)
     im.save(os.path.join(C.REN, out))
     print("wrote", out, "eye", eye.round(2), "fov", fov)
 
@@ -175,9 +192,11 @@ def main(path):
         nodes, unknown = scene(parts)
         print(tag, len(parts), "parts;", len(unknown), "unknown meshes", unknown[:6])
         if tag[0] == "L" and tag[1:].isdigit():     # levels_dump.luau: every level at its start
-            shoot(nodes, 16 / 9, 960, 540, f"level_{tag[1:]}.png")
+            shoot(nodes, 16 / 9, int(os.environ.get("W", 960)), int(os.environ.get("H", 540)),
+                  os.environ.get("OUT", f"level_{tag[1:]}.png"))
         elif tag[0] == "P" and tag[1:].isdigit():     # poses_dump.luau: the arm in several places
-            shoot(nodes, 16 / 9, 640, 360, f"pose_{tag[1:]}.png")
+            shoot(nodes, 16 / 9, int(os.environ.get("W", 640)), int(os.environ.get("H", 360)),
+                  os.environ.get("OUT", f"pose_{tag[1:]}.png"))
         elif tag == "rest":
             shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:

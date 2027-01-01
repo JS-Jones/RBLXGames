@@ -37,8 +37,9 @@ UNDER = TOP_Y - THICK                      # 2.3
 APRON = (UNDER - LIP_DEPTH, UNDER)         # 1.95 .. 2.3
 LX, LZ = W / 2 - LIP_INSET - LEG / 2, D / 2 - LIP_INSET - LEG / 2    # leg centres 1.5, 1.2
 RAIL_X, RAIL_Z = LX + LEG / 2 - RAIL_T / 2, LZ + LEG / 2 - RAIL_T / 2   # rails flush with the legs' outer faces (Props)
-WOOD = C.rgb(112, 74, 48)
-WOOD_WORN = C.rgb(170, 128, 86)
+WOOD = C.rgb(146, 92, 56)
+WOOD_WORN = C.rgb(170, 116, 72)
+TOP_C = C.rgb(168, 110, 66)
 
 
 def gauss(x, w):
@@ -102,21 +103,13 @@ def table_sdf(p):
 
 
 def wood_paint(fn, grain, seed):
-    g = np.asarray(grain, np.float64)
-
+    """Cartoon look (owner, 2027-01-01): flat bright caramel with a soft two-tone shade; a lighter honey top."""
     def paint(p, n):
-        gr = sdf.fbm((p * g).astype(F32), 0.6, 3, seed).astype(np.float64)
-        col = np.tile(WOOD, (len(p), 1)) * (1 + 0.2 * gr)[:, None]
+        base = TOP_C if fn is top_sdf else WOOD
+        col = np.tile(base, (len(p), 1)) * (1 + 0.07 * smoothstep(0.3, 0.9, n[:, 1]))[:, None]
         occ = C.ao(fn, p, n, (0.03, 0.08, 0.16))
-        wear = np.clip(smoothstep(0.85, 1.0, occ) * 0.3 + smoothstep(0.5, 1.0, n[:, 1]) * 0.35, 0, 1)
-        wear *= smoothstep(-0.4, 0.4, sdf.fbm(p.astype(F32), 0.3, 2, seed + 1).astype(np.float64))
-        col = mix(col, np.tile(WOOD_WORN, (len(p), 1)), wear * 0.75)
-        if fn is top_sdf:      # ring stains on the top
-            for cx, cz, r in ((0.9, 0.4, 0.28), (-1.1, -0.5, 0.22), (-0.2, 0.7, 0.18)):
-                ring = gauss(np.hypot(p[:, 0] - cx, p[:, 2] - cz) - r, 0.025) * (p[:, 1] > TOP_Y - 0.02)
-                col *= (1 - 0.25 * ring)[:, None]
-        col *= (0.5 + 0.5 * occ)[:, None]
-        return dict(col=col, rough=0.6 - 0.2 * wear)
+        col *= (0.78 + 0.22 * smoothstep(0.35, 0.9, occ))[:, None]
+        return dict(col=col, rough=0.5)
     return paint
 
 
@@ -124,6 +117,9 @@ def wood_height(grain, seed, knife=False):
     g = np.asarray(grain, np.float64)
 
     def h(q):
+        return np.zeros(len(q))      # cartoon look: no grain or knife scars in the normal map
+
+    def _old(q):
         a = np.abs(sdf.vnoise((q * g).astype(F32), 0.25, seed + 5).astype(np.float64))
         out = -0.004 * (1 - smoothstep(0.0, 0.15, a)) + 0.002 * sdf.fbm(q.astype(F32), 0.08, 2, seed + 6)
         if knife:

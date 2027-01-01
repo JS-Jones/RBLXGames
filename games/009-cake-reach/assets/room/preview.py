@@ -107,25 +107,27 @@ def mortimer(aim_at):
     return insts + chair + fork + table
 
 
+# bright, even, happy daylight (Room.ApplyLighting): a light warm sun in by the window, a big soft sky fill, high
+# ambient, soft shadows, a small friendly fire
+HEMI = ((0.5, 0.53, 0.58), (0.42, 0.35, 0.27))
+RENDER = dict(exposure=1.0, bloom=0.08, vignette=0.08, hemi=HEMI)
+
+
 def lights(nodes, sun_center=V(3, 3, 2)):
     casters_all = [n for n in nodes if n.get("render", True)]
     casters_props = [n for n in nodes if not n.get("shadow_room") and not n.get("emissive")]
-    sun_dir = unit(V(-0.85, 0.47, -0.3))   # Room.ApplyLighting: low in the north-west
-    soft_dir = unit(V(-0.45, 0.8, 0.55))
+    sun_dir = unit(V(-0.75, 0.6, -0.28))   # Room.ApplyLighting: afternoon sun in the west, in by the window
+    soft_dir = unit(V(-0.2, 0.85, 0.55))
     sun_sm = KT.ShadowMap([n for n in casters_all if not n.get("emissive")], sun_dir, sun_center, 24, 3072, bias=0.04,
-                          soft=2)
-    soft_sm = KT.ShadowMap(casters_props, soft_dir, V(3, 3, 0), 16, 2048, bias=0.03, soft=5)
+                          soft=3)
+    soft_sm = KT.ShadowMap(casters_props, soft_dir, V(3, 3, 0), 16, 2048, bias=0.03, soft=8)
     return [
-        {"kind": "dir", "toward": sun_dir, "col": V(3.0, 1.9, 0.95), "shadow": sun_sm, "wrap": 0.1},
-        {"kind": "dir", "toward": soft_dir, "col": V(0.62, 0.5, 0.38), "shadow": soft_sm, "wrap": 0.5},
-        {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(1.9, 0.75, 0.22), "range": 10.0},
-        {"kind": "point", "pos": V(-8.1, 6.7, 5.4), "col": V(1.4, 1.0, 0.55), "range": 10.0},
-        # the engineer's hanging lamp over the gap (Layout: hook at (-1.6, 11, 0.2), shade ~4 below)
-        {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(1.5, 1.1, 0.62), "range": 12.0},
-        # a warm fill on Mortimer from camera-left, and the fire's rim on his back
-        {"kind": "point", "pos": V(5.8, 8.6, 4.2), "col": V(1.6, 1.15, 0.8), "range": 8.0},
-        {"kind": "dir", "toward": unit(V(0.7, 0.35, -0.6)), "col": V(0.9, 0.5, 0.22), "shadow": None, "wrap": 0.0},
-        {"kind": "point", "pos": PLATE + V(0.3, 1.6, 1.6), "col": V(0.7, 0.55, 0.45), "range": 3.5},
+        {"kind": "dir", "toward": sun_dir, "col": V(2.3, 2.05, 1.7), "shadow": sun_sm, "wrap": 0.15},
+        {"kind": "dir", "toward": soft_dir, "col": V(1.0, 0.94, 0.84), "shadow": soft_sm, "wrap": 0.5},
+        {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(0.8, 0.5, 0.22), "range": 6.0},
+        {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(0.6, 0.55, 0.45), "range": 10.0},
+        {"kind": "point", "pos": V(6.5, 7.5, 5.5), "col": V(1.5, 1.4, 1.25), "range": 11.0},      # fill on Mortimer (Room.luau MortFill)
+        {"kind": "point", "pos": PLATE + V(0.3, 1.6, 1.6), "col": V(0.4, 0.38, 0.36), "range": 3.5},
     ]
 
 
@@ -141,9 +143,11 @@ def frame_cam(aspect=16 / 9, fov=34.0):
 
 
 def grade(img):
-    # warm the shadows a little, lift the blacks (film stock), keep the cake pink
-    img = img * np.array([1.0, 0.97, 0.9]) + np.array([0.025, 0.018, 0.01]) * (1 - img)
-    return img
+    # a touch more saturation and contrast (a gentle S-curve), clean whites
+    lum = (img * np.array([0.3, 0.59, 0.11])).sum(-1, keepdims=True)
+    img = np.clip(lum + (img - lum) * 1.06, 0, None)
+    x = np.clip(img, 0, 1)
+    return img + 0.35 * (x * x * (3 - 2 * x) - x)
 
 
 def scene():
@@ -154,8 +158,8 @@ def scene():
 def playcam(W=1600, H=900):
     nodes = scene()
     eye, tgt = frame_cam(W / H)
-    im = KT.render(nodes, eye, tgt, W, H, fov=34, lights=lights(nodes), ss=2, exposure=1.0,
-                   dof=(np.linalg.norm(tgt - eye), 14.0, 10), bloom=0.2, vignette=0.38, grade=grade)
+    im = KT.render(nodes, eye, tgt, W, H, fov=34, lights=lights(nodes), ss=2,
+                   dof=(np.linalg.norm(tgt - eye), 3.0, 2), grade=grade, **RENDER)
     im.save(os.path.join(C.REN, "room_playcam.png"))
     im.resize((W // 4, H // 4)).save(os.path.join(C.REN, "room_phone.png"))
 
@@ -163,8 +167,8 @@ def playcam(W=1600, H=900):
 def wide(W=1600, H=900):
     nodes = scene()
     eye, tgt = V(5.0, 8.6, 21.5), V(3.4, 4.2, -2.0)
-    im = KT.render(nodes, eye, tgt, W, H, fov=56, lights=lights(nodes), ss=2, exposure=1.0,
-                   dof=None, bloom=0.2, vignette=0.32, grade=grade)
+    im = KT.render(nodes, eye, tgt, W, H, fov=56, lights=lights(nodes), ss=2,
+                   dof=None, grade=grade, **RENDER)
     im.save(os.path.join(C.REN, "room_wide.png"))
 
 
