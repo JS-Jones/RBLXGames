@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T15:58Z",
+  "updated": "2027-01-01T16:10Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Lazy rework on main and tested (no stretch, no carpet, table at the edge of reach, camera glide, chair shimmy). Waiting for the room artist's long room before it becomes the owner's build.",
-  "next": "Merge the long room, render the phone end, promote. Owner approves design/lore.md and the 15-scene plan before either is built."
+  "now": "Owner's build = e605d00: no stretch, no carpet, harder first scene, camera glide, chair shimmy to the wall phone in the longer room. 78/78 tests. Owner to play it.",
+  "next": "Apply the owner's feedback on the shimmy and difficulty. Owner decides on design/lore.md and the 15-scene plan before either is built."
 }
