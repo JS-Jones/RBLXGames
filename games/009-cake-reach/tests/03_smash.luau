@@ -30,7 +30,7 @@ test("hard knock smashes, gentle set-down doesn't", function()
 	expect(knock(s, cups[1], Config.SmashSpeed + 1), "hard knock didn't smash")
 	expect(#s.smash.shards == Config.ShardsPerPiece, "shards: " .. #s.smash.shards)
 	for _, sh in s.smash.shards do
-		expect(sh.Parent == s.folder and sh:GetAttribute("Grab") == "Rigid", "shards stay and can be grabbed")
+		expect(sh.Parent == s.folder and sh:GetAttribute("Grab") == nil, "shards stay, for show only (not grabbable)")
 	end
 	-- a falling drop from the trolley top hits at about sqrt(2 g h): it must smash; a drop from the crate need not
 	local vTrolley = math.sqrt(2 * Config.Gravity * Config.TableTopY)

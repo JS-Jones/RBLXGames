@@ -21,7 +21,7 @@ test("50 resets leave no leftovers", function()
 			s.smash:Break(cup)
 		end
 		if i % 3 == 0 then
-			s.rig.hand.CFrame = CFrame.new((((s:Find("Book") or Props.Build("Book", CFrame.new(4.5, 0.02, Config.PlaneZ), s.folder)) :: Model).PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
+			s.rig.hand.CFrame = CFrame.new((((s:Find("Book") or Props.Build("Book", CFrame.new(-2, 0.25, Config.PlaneZ), s.folder)) :: Model).PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
 			s.rig:Grab()
 		end
 		s:Reset()

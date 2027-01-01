@@ -125,7 +125,7 @@ local function makeGui(player: Player)
 end
 
 -- The artists' looks, plugged into Sim/Looks (physics never changes): the room's skins for the rug, cake and
--- plate, and the prop packs (chair, table, fork) when their module is in the build.
+-- plate, the chair, table and fork skins, and Mortimer as the body.
 local function registerLooks()
 	local models = Shared:FindFirstChild("Models")
 	if not models then
@@ -147,12 +147,18 @@ local function registerLooks()
 			end
 		end
 	end
-	local PropSkin = load("PropSkin")
-	if PropSkin and PropSkin.Skin then
-		for _, kind in { "Chair", "Table", "Fork" } do
+	for _, kind in { "Chair", "Table", "Fork" } do
+		local mod = load(kind)
+		if mod and mod.Skin then
 			Looks.props[kind] = function(m: Model, _pivot: CFrame): Instance?
-				return PropSkin.Skin(kind, m)
+				return mod.Skin(m)
 			end
+		end
+	end
+	local Mortimer = load("Mortimer")
+	if Mortimer and Mortimer.Build then
+		Looks.body = function(_name: string, parent: Instance): any
+			return Mortimer.Build(parent)
 		end
 	end
 end
@@ -371,7 +377,8 @@ function App.Start()
 						bp.FilterDescendantsInstances = { session.body.model }
 						local hit = workspace:Raycast(ray.Origin, ray.Direction * 200, bp)
 						if hit then
-							session:Poke(hit.Instance.Name, hit.Position)
+							local pokeAt = hit.Instance:GetAttribute("Poke")
+							session:Poke(if type(pokeAt) == "string" then pokeAt else hit.Instance.Name, hit.Position)
 						end
 					end
 				end

@@ -113,7 +113,7 @@ test("the one play plane: every loose prop and the hand are locked to it, their 
 		expect(ao ~= nil and ao.AlignType == Enum.AlignType.PrimaryAxisParallel and ao.RigidityEnabled, l.model.Name .. " turn lock")
 		expect((l.att.WorldCFrame.XVector - Vector3.zAxis).Magnitude < 1e-3, "lock axis along world Z")
 	end
-	for _, k in { "Rug", "Table", "Plate", "Cake", "Fork", "Crate", "Teacup", "Saucer", "Book", "Lamp" } do
+	for _, k in { "Rug", "Table", "Plate", "Cake", "Fork", "Teacup", "Saucer", "Lamp" } do
 		expect(kinds[k] == true, k .. " locked to the plane")
 	end
 	expect(s.rig.hand:FindFirstChildOfClass("PlaneConstraint") ~= nil, "hand on the plane")

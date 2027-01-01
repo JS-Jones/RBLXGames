@@ -27,7 +27,7 @@ test("candidate, rigid grab, release and throw", function()
 	local m0 = s.rig:Candidate()
 	expect(m0 == nil, "nothing to grab in mid-air")
 	expect(not s.rig:Grab(), "grabbed air")
-	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(4.5, 0.02, Config.PlaneZ), s.folder)) :: Model
+	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(-2, 0.25, Config.PlaneZ), s.folder)) :: Model
 	handAt(s, (book.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
 	local m = s.rig:Candidate()
 	expect(m ~= nil and m:GetAttribute("Kind") == "Book", "the book is the candidate")

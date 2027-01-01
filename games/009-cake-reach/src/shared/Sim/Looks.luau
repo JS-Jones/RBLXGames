@@ -20,8 +20,8 @@ Looks.body = nil :: ((string, Instance) -> any)?
 
 local function weldOn(model: Model, skin: Instance)
 	local root = model.PrimaryPart
-	if not root then
-		return
+	if not root or skin.Parent == model then
+		return -- already dressed by the look itself (it welds and hides on its own)
 	end
 	local parts: { BasePart } = {}
 	if skin:IsA("BasePart") then

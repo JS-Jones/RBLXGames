@@ -27,7 +27,7 @@ end)
 
 test("a grab marks the room as touched; a reset clears it", function()
 	local s = Session.new(workspace, Config)
-	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(4.5, 0.02, Config.PlaneZ), s.folder)) :: Model
+	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(-2, 0.25, Config.PlaneZ), s.folder)) :: Model
 	s.rig.hand.CFrame = CFrame.new((book.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
 	expect(s.rig:Grab(), "grabbed")
 	expect(s.touched, "touched")
