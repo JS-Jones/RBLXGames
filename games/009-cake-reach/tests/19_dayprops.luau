@@ -49,7 +49,7 @@ local NAMED: { [string]: { string } } = {
 
 -- kinds there are several of at once
 local MANY: { [string]: boolean } = {
-	Hook = true, Sock = true, TinySock = true, Toy = true, Loop = true, Nail = true, Flag = true, Cup = true,
+	Sock = true, TinySock = true, Toy = true, Loop = true, Nail = true, Flag = true, Cup = true,
 	Cork = true, Domino = true, Switch = true, LaserDot = true, Feather = true,
 }
 

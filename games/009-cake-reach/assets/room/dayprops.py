@@ -2,8 +2,8 @@
 """Contact sheet of the lazy day's props (src/shared/Models/DayProps.luau). Owner: world-builder.
 
 Input: a part dump, one line per visible part: P|tag|name|class|shape|cf(12)|size(3)|colour(3)|transparency|material
-(Ball = a ball or a sphere mesh, Wedge = a WedgePart). Made offline by running DayProps under a small Roblox mock with
-the standalone luau CLI (any dump in this format works, e.g. from a real server). Each tag becomes one tile, drawn from
+(Ball = a ball or a sphere mesh, Wedge = a WedgePart). `assets/room/dayprops.sh dump` makes one offline, running
+DayProps under a small Roblox mock (roblox_mock.luau) with the standalone luau CLI; a dump from a real server works too. Each tag becomes one tile, drawn from
 the game camera's side (+Z), a little above.
 
     python3 games/009-cake-reach/assets/room/dayprops.py <dump.txt> [out.png] [tag,tag,...]
