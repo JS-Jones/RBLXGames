@@ -22,10 +22,11 @@ from prudence import build as PB  # noqa: E402
 P_NODES = pickle.load(open(PB.PKL, "rb"))
 W.jumper_sdf = PB.cardigan_sdf          # the clip test checks her own cardigan
 CT.SELF = CT.SELF + ("Muzzle", "Quills", "Glasses")
+_COMPOSE = PZ.compose
 
 
 def compose(P):
-    insts, pts = PZ.compose(P_NODES, P)
+    insts, pts = _COMPOSE(P_NODES, P)
     neck = pts["neck"]
     m = P.get("moustache", 0.0)
     A = C.rot((1, 0, 0), 12 * max(m, 0.0) + P.get("flap", 0.0)) @ np.diag([1 + 0.04 * m, 1 + 0.1 * m, 1 + 0.14 * m])

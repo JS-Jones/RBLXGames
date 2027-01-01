@@ -39,9 +39,9 @@ CREAM, CREAM_D = C.rgb(232, 214, 184), C.rgb(196, 170, 136)
 QUILL, QUILL_D, QUILL_TIP = C.rgb(104, 88, 76), C.rgb(66, 54, 48), C.rgb(204, 192, 172)
 SKIN = C.rgb(118, 92, 80)
 NOSE = C.rgb(38, 30, 28)
-PLUM, PLUM_D = C.rgb(92, 44, 72), C.rgb(52, 24, 40)
+PLUM, PLUM_D = C.rgb(76, 42, 54), C.rgb(44, 24, 30)
 TWEED, TWEED_B = C.rgb(62, 70, 92), C.rgb(150, 150, 146)   # navy / grey check
-STOCK = C.rgb(102, 110, 80)   # moss wool
+STOCK = C.rgb(96, 98, 84)   # muted moss-grey wool
 SHOE, LACE = C.rgb(70, 44, 32), C.rgb(222, 208, 180)
 FRAME_C, FRAME_L = C.rgb(70, 38, 22), C.rgb(168, 100, 44)
 BRASS = C.T["Brass"]
@@ -456,7 +456,11 @@ def build_arm(s):
     def fu(p):
         x = p[:, 0] * s
         top = 5.7 + 0.5 + 0.12 * smoothstep(1.6, W.A_EL, x)          # a sloping, slimmer shoulder cap
-        return smax(fu0(p), (p[:, 1] - top).astype(F32), 0.3)
+        q = p.copy()
+        k = 1.0 / (0.8 + 0.2 * smoothstep(1.6, W.A_EL, x))                # slimmer at the shoulder cap
+        q[:, 1] = 5.7 + (p[:, 1] - 5.7) * k
+        q[:, 2] = p[:, 2] * k
+        return smax(fu0(q) / k, (p[:, 1] - top).astype(F32), 0.3)
     lo, hi = V(min(0.3 * s, (A_EL + 1.0) * s), 4.3, -1.3), V(max(0.3 * s, (A_EL + 1.0) * s), 7.0, 1.3)
     part = C.organic(fu, lo, hi, 0.035, 850, smooth=4)
     out.append(C.bake_hi("Upper" + tag, part, 512, sleeve_paint(fu, 390 + s), fu, height=knit_h))
@@ -546,7 +550,7 @@ def build_legs():
             p = np.asarray(p, np.float64)
             m, sole = shoe_mask(p)
             rib = np.abs(np.sin(np.arctan2(p[:, 0] - a[0], p[:, 2] - a[2]) * 18))
-            col = np.tile(STOCK, (len(p), 1)) * (0.82 + 0.25 * rib)[:, None]
+            col = np.tile(STOCK, (len(p), 1)) * (0.9 + 0.12 * rib)[:, None]
             col *= (1 + 0.08 * sdf.fbm(p.astype(F32), 0.1, 2, 402)).astype(np.float64)[:, None]
             leather = np.tile(SHOE, (len(p), 1)) * (1 + 0.15 * sdf.fbm(p.astype(F32), 0.2, 3, 403)).astype(np.float64)[:, None]
             x, z = p[:, 0] - a[0], p[:, 2] - a[2]
