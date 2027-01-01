@@ -28,7 +28,7 @@ local function dump(tag: string)
 					for i = 1, 12 do
 						cs[i] = string.format("%.4f", c[i])
 					end
-					local shape = if d:IsA("Part") then d.Shape.Name else "-"
+					local shape = if d:IsA("WedgePart") then "Wedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ball" elseif d:IsA("Part") then d.Shape.Name else "-"
 					local mid = if d:IsA("MeshPart") then d.MeshId else "-"
 					table.insert(lines, table.concat({ "P", tag, d:GetFullName(), d.ClassName, shape, table.concat(cs, ","),
 						f3(d.Size), (function()

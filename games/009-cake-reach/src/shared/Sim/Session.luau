@@ -170,7 +170,7 @@ export type Diag = {
 }
 
 -- what Session.StepCarry brings along
-local RIDES: { [any]: boolean } = { Cake = true, Plate = true, Saucer = true, Teacup = true, Teapot = true, CakeStand = true, Book = true, Phone = true, Handset = true }
+local RIDES: { [any]: boolean } = { Cake = true, Plate = true, Saucer = true, Teacup = true, Teapot = true, Book = true, Handset = true }
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 	local self = setmetatable({

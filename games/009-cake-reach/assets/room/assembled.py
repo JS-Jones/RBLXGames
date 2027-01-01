@@ -135,6 +135,10 @@ def prim(p):
     elif p["shape"] == "Cylinder":
         part = K.lathe([(0.0, -1), (1, -1), (1, 1), (0.0, 1)], 20, origin=(0, 0, 0), axis=(1, 0, 0))
         v = part.v * s
+    elif p["shape"] == "Wedge":     # a WedgePart: full height at +Z, nothing at -Z
+        part = K.rbox((0, 0, 0), (1, 1, 1), 0.001, 1)
+        part.v[:, 1] = np.where(part.v[:, 1] > 0, part.v[:, 2], part.v[:, 1])
+        v = part.v * s
     else:
         part = K.rbox((0, 0, 0), (1, 1, 1), 0.001, 1)
         v = part.v * s
@@ -196,7 +200,7 @@ def main(path):
         print(tag, len(parts), "parts;", len(unknown), "unknown meshes", unknown[:6])
         if tag[0] == "L" and tag[1:].isdigit():     # levels_dump.luau: every level at its start
             shoot(nodes, 16 / 9, int(os.environ.get("W", 960)), int(os.environ.get("H", 540)),
-                  os.environ.get("OUT", f"level_{tag[1:]}.png"))
+                  os.environ.get("OUT", f"level_{tag[1:]}.png"), shift=float(os.environ.get("SHIFT", 0)))
         elif tag[0] == "P" and tag[1:].isdigit():     # poses_dump.luau: the arm in several places
             shoot(nodes, 16 / 9, int(os.environ.get("W", 640)), int(os.environ.get("H", 360)),
                   os.environ.get("OUT", f"pose_{tag[1:]}.png"))

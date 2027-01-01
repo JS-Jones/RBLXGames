@@ -30,7 +30,7 @@ local PREFIX: { { string } } = {
 	{ "Hip", "Body" }, { "Torso", "Body" }, { "Upper", "Body" }, { "Fore", "Body" }, { "Shoulder", "Body" },
 	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Bell", "World" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
-	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Castor", "Sizes" }, { "Train", "World" }, { "Gust", "World" }, { "ChairStop", "Chair" }, { "Chair", "Sizes" },
+	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "ChairStop", "Chair" }, { "Chair", "Sizes" },
 	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "CatchCount", "Rules" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
 	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Whistle", "World" }, { "Poke", "Rules" }, { "Parcel", "World" }, { "Sash", "Rules" }, { "Toss", "Rules" }, { "Tub", "Sizes" }, { "Book", "World" }, { "Cord", "World" }, { "Shimmy", "Chair" }, { "Phone", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
 }
