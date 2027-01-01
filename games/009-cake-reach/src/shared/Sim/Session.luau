@@ -763,9 +763,13 @@ function Session.Build(self: Session)
 	end
 	local sash = self:Find("Sash")
 	if sash and sash.PrimaryPart then
-		table.insert(self.conns, sash.PrimaryPart.Touched:Connect(function(o: BasePart)
-			self:HitSash(o)
-		end))
+		for _, b in sash:GetChildren() do
+			if b:IsA("BasePart") then
+				table.insert(self.conns, b.Touched:Connect(function(o: BasePart)
+					self:HitSash(o)
+				end))
+			end
+		end
 	end
 	-- the fork waits in its stand until it's taken
 	local stand = self:Find("ForkStand")

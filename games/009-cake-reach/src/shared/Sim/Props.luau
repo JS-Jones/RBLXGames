@@ -296,7 +296,14 @@ end
 
 -- Shut It: the open window sash high on the left wall, and the stool the books wait on.
 builders.Sash = function(m, pv)
-	part(m, { name = "Board", size = Vector3.new(0.35, 3.4, 3.6), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(240, 232, 214), material = Enum.Material.Wood }, pv)
+	part(m, { name = "Board", size = Vector3.new(0.3, 3.4, 3.6), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(176, 216, 232) }, pv)
+	local navy = Color3.fromRGB(44, 62, 104)
+	for _, s in { { 0, 1.6, 0.3, 3.7 }, { 0, -1.6, 0.3, 3.7 }, { 0, 0, 0.16, 3.5 } } do
+		part(m, { name = "Rail", size = Vector3.new(0.44, s[3], s[4]), at = Vector3.new(0, s[2], s[1]), color = navy, material = Enum.Material.Wood }, pv)
+	end
+	for _, z in { -1.7, 0, 1.7 } do
+		part(m, { name = "Stile", size = Vector3.new(0.44, 3.4, if z == 0 then 0.16 else 0.3), at = Vector3.new(0, 0, z), color = navy, material = Enum.Material.Wood }, pv)
+	end
 	anchorAll(m)
 end
 builders.Stool = function(m, pv)

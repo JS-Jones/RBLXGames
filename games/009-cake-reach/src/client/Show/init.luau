@@ -20,6 +20,7 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -479,6 +480,12 @@ function Show.event(kind: string, data: any)
 	elseif kind == "shut" then
 		Sound.Play("TableThud")
 		shake(0.25)
+		local sash = session() and session():Find("Sash")
+		for _, b in if sash then sash:GetChildren() else {} do
+			if b:IsA("BasePart") then
+				TweenService:Create(b, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = b.CFrame - Vector3.new(0, 2.2, 0) }):Play()
+			end
+		end
 	elseif kind == "bookback" then
 		Sound.Play("CupSetDown", { speed = 0.8, volume = 0.4 })
 	elseif kind == "missed" then
@@ -736,7 +743,18 @@ local function stepHints()
 	end
 	local target: Instance? = nil
 	local period = 3
-	if not forkEverHeld then
+	local goal = if s.Goal then s:Goal() else "mouth"
+	if goal == "throw" then
+		-- what to hit: the window while a book is in the hand, the books otherwise
+		target = if s.rig and s.rig:Held() then s:Find("Sash") else s:Find("Book")
+		period = 1.6
+	elseif goal == "catch" then
+		target = s.parcel
+		period = 0.9
+	elseif goal == "switch" and s.rig and s.rig:Held() then
+		target = s:Find("Kettle")
+		period = 1.6
+	elseif not forkEverHeld then
 		target = s:Find("Fork")
 	elseif not everHooked then
 		local held = s.rig and s.rig:Held()
