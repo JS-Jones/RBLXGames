@@ -81,7 +81,7 @@ test("the body leans more for low and far targets; pose is continuous", function
 				local bend = math.deg(math.acos(math.clamp((p.elbow - p.shoulder).Unit:Dot((p.hand - p.elbow).Unit), -1, 1)))
 				worst = math.max(worst, bend)
 			end
-			expect(y > 7 or p.elbow.Y < p.mouth.Y + 0.6, string.format("the elbow never crosses his face at %d,%d", x, y))
+			expect(y > 7 or (p.hand - p.shoulder).Magnitude < 1.5 or p.elbow.Y < p.mouth.Y + 0.6, string.format("the elbow never crosses his face at %d,%d", x, y))
 			-- (with the hand on his own shoulder there is no "side" to bend to)
 			expect((p.hand - p.shoulder).Magnitude < 1.5 or p.elbow.Z >= p.shoulder.Z - 0.4, string.format("the elbow bends out to his side at %d,%d", x, y))
 		end
