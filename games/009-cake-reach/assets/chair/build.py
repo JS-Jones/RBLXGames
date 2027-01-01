@@ -218,13 +218,13 @@ def wood_height(grain, seed):
 
 def build(name):
     if name == "ChairLegs":
-        part = C.organic(legs_sdf, (-3.7, -0.05, -2.7), (3.7, 1.9, 2.6), 0.025, 7000, smooth=2)
-        return C.bake(name, part, 512, wood_paint(legs_sdf, (8, 0.6, 8), 20), height=wood_height((8, 0.6, 8), 20))
+        part = C.organic(legs_sdf, (-3.7, -0.05, -2.7), (3.7, 1.9, 2.6), 0.025, 2600, smooth=2)
+        return C.bake_hi(name, part, 512, wood_paint(legs_sdf, (8, 0.6, 8), 20), legs_sdf, height=wood_height((8, 0.6, 8), 20))
     if name == "ChairSeat":
-        part = C.organic(board_sdf, (-3.85, 1.6, -2.8), (3.85, 2.05, 2.75), 0.025, 4000, smooth=2)
-        return C.bake(name, part, 512, wood_paint(board_sdf, (0.6, 8, 8), 30), height=wood_height((0.6, 8, 8), 30))
+        part = C.organic(board_sdf, (-3.85, 1.6, -2.8), (3.85, 2.05, 2.75), 0.025, 1200, smooth=2)
+        return C.bake_hi(name, part, 512, wood_paint(board_sdf, (0.6, 8, 8), 30), board_sdf, height=wood_height((0.6, 8, 8), 30))
     if name == "Cushion":
-        part = C.organic(cushion_sdf, (-3.5, 1.9, -2.4), (3.5, 2.35, 2.4), 0.025, 5000, smooth=3)
+        part = C.organic(cushion_sdf, (-3.5, 1.9, -2.4), (3.5, 2.35, 2.4), 0.025, 1400, smooth=3)
 
         def paint(p, n):
             col = np.tile(CUSHION, (len(p), 1)) * (1 + 0.06 * sdf.fbm(p.astype(F32), 0.3, 3, 40))[:, None]
@@ -239,13 +239,13 @@ def build(name):
         def h(q):
             th = np.arctan2(q[:, 2], q[:, 0])
             return 0.003 * np.sin(q[:, 0] * 60) * np.sin(q[:, 2] * 60) + 0.002 * np.sin(th * 3)
-        return C.bake(name, part, 512, paint, height=h)
+        return C.bake_hi(name, part, 512, paint, cushion_sdf, height=h)
     if name == "ChairArms":
-        part = C.organic(arms_sdf, (-3.95, 1.8, -2.65), (3.95, 3.35, 2.65), 0.02, 9000, smooth=2)
-        return C.bake(name, part, 512, wood_paint(arms_sdf, (2, 8, 2), 50), height=wood_height((2, 8, 2), 50))
+        part = C.organic(arms_sdf, (-3.95, 1.8, -2.65), (3.95, 3.35, 2.65), 0.02, 3600, smooth=2)
+        return C.bake_hi(name, part, 512, wood_paint(arms_sdf, (2, 8, 2), 50), arms_sdf, height=wood_height((2, 8, 2), 50))
     if name == "ChairBack":
-        part = C.organic(back_sdf, (-2.6, 1.8, 1.2), (2.6, 6.2, 3.4), 0.02, 7000, smooth=2)
-        return C.bake(name, part, 512, wood_paint(back_sdf, (8, 0.6, 8), 60), height=wood_height((8, 0.6, 8), 60))
+        part = C.organic(back_sdf, (-2.6, 1.8, 1.2), (2.6, 6.2, 3.4), 0.02, 2800, smooth=2)
+        return C.bake_hi(name, part, 512, wood_paint(back_sdf, (8, 0.6, 8), 60), back_sdf, height=wood_height((8, 0.6, 8), 60))
     raise KeyError(name)
 
 

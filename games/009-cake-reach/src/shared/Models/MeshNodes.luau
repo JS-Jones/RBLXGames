@@ -26,12 +26,12 @@ return {
 		UpperL = { c = Vector3.new(-4.0815, 5.9939, -0.2009), s = Vector3.new(3.5391, 2.2272, 2.1987) },
 		UpperR = { c = Vector3.new(4.0867, 5.9955, -0.2025), s = Vector3.new(3.5457, 2.2239, 2.1990) },
 	},
-	Chair = { -- 31999 tris
-		ChairArms = { c = Vector3.new(-0.0011, 2.5345, 0.0593), s = Vector3.new(7.5408, 1.4643, 5.1732) },
-		ChairBack = { c = Vector3.new(-0.0010, 3.9863, 2.4068), s = Vector3.new(4.7417, 4.3002, 1.2106) },
-		ChairLegs = { c = Vector3.new(-0.0076, 0.9250, -0.0463), s = Vector3.new(6.7578, 1.9436, 4.9266) },
-		ChairSeat = { c = Vector3.new(-0.0004, 1.8115, -0.0246), s = Vector3.new(7.3041, 0.2852, 5.1581) },
-		Cushion = { c = Vector3.new(-0.0003, 2.0948, -0.0274), s = Vector3.new(6.6617, 0.2996, 4.5121) },
+	Chair = { -- 11600 tris
+		ChairArms = { c = Vector3.new(-0.0020, 2.5349, 0.0593), s = Vector3.new(7.5410, 1.4637, 5.1763) },
+		ChairBack = { c = Vector3.new(-0.0006, 3.9859, 2.4069), s = Vector3.new(4.7413, 4.2996, 1.2103) },
+		ChairLegs = { c = Vector3.new(-0.0068, 0.9259, -0.0463), s = Vector3.new(6.7595, 1.9405, 4.9274) },
+		ChairSeat = { c = Vector3.new(-0.0009, 1.8123, -0.0237), s = Vector3.new(7.2998, 0.2865, 5.1562) },
+		Cushion = { c = Vector3.new(0.0003, 2.0948, -0.0250), s = Vector3.new(6.6622, 0.2990, 4.5079) },
 	},
 	Table = { -- 12999 tris
 		TableFrame = { c = Vector3.new(0.0022, 1.1731, 0.0010), s = Vector3.new(3.3344, 2.3502, 2.5019) },
