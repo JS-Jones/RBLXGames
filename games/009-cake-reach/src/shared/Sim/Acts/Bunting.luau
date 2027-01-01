@@ -22,6 +22,11 @@ function Bunting.new(s: any, o: any): any
 		local c = Kit.Cord(s, Color3.fromRGB(150, 110, 70), 0.07)
 		Kit.Stretch(c, Vector3.new(n.x, n.y, Kit.Z), Vector3.new(n.x, 11.4, Kit.Z))
 		self.loops[i] = Kit.Prop(s, "Loop", nil, CFrame.new(self:Stool(i)))
+		for _, p in self.loops[i]:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Color = Color3.fromRGB(196, 62, 48) -- red string: easy to see against the white boards
+			end
+		end
 	end
 	return self
 end

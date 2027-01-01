@@ -16,6 +16,7 @@
 	Kit.Tell(session, kind, data)                             tells the show: onEvent("act", { kind, data })
 	Kit.Huff(session, n)                                      effort (attempt.pulls)
 	Kit.Hand(session): Vector3                                where the hand is
+	Kit.Tip(x, angle): CFrame                                 a tipped chair's move, for what he holds
 	Kit.OnPlane(p): Vector3                                   the play-plane point that covers p for the camera at home
 ]]
 local Shared = script.Parent.Parent.Parent
@@ -106,6 +107,12 @@ function Kit.Held(at: Vector3, d: Vector3): CFrame
 		return CFrame.new(at) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, -math.atan2(d.Y, d.X))
 	end
 	return CFrame.new(at) * CFrame.Angles(0, 0, math.atan2(-d.Y, -d.X))
+end
+
+-- How a chair at x tipped by angle (radians, + right) moves what belongs to it (Session.Seat does the same to him).
+function Kit.Tip(x: number, angle: number): CFrame
+	local foot = x + math.sign(angle) * Config.ShimmyBase
+	return CFrame.new(foot, 0, 0) * CFrame.Angles(0, 0, -angle) * CFrame.new(-foot, 0, 0)
 end
 
 function Kit.Near(a: number, b: number, k: number, dt: number): number

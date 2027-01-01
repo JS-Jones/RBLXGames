@@ -558,7 +558,8 @@ end
 -- The player's input for the act, set by App every frame (and by tests).
 function Session.SetInput(self: Session, at: Vector3, down: boolean)
 	local was = self.input.down
-	self.input = { at = Vector3.new(at.X, at.Y, self.cfg.PlaneZ), down = down, pressed = down and not was, released = was and not down }
+	self.input = { at = Vector3.new(at.X, at.Y, self.cfg.PlaneZ), down = down,
+		pressed = self.input.pressed or down and not was, released = self.input.released or was and not down } -- an edge waits for the next step
 end
 
 function Session.StepAct(self: Session, dt: number)

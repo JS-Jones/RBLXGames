@@ -57,7 +57,7 @@ local function setup()
 	end
 	boat = put("Boat", CFrame.new(-3.6, 30, -5.95))
 	fog = put("FogBank", CFrame.new(-3, 7.2, -5.75))
-	calendar = put("Calendar", CFrame.new(6.4, 7.0, -4.85))
+	calendar = put("Calendar", CFrame.new(10.9, 8.3, -4.85))
 	P.Calendar(calendar, Content.Lore.Day, Content.Lore.Number)
 end
 
@@ -123,7 +123,7 @@ function Mood.Step(s: any, dt: number)
 	local k = if fogSet then fogSet else Mood.FogAt(s.level)
 	fogNow += (k - fogNow) * (1 - math.exp(-0.8 * dt))
 	if fog then
-		fog:PivotTo(CFrame.new(-3 + math.sin(t * 0.13) * 0.5, 7.2 + (1 - fogNow) * -1.3, -5.85 + 0.6 * fogNow))
+		fog:PivotTo(CFrame.new(-3 + math.sin(t * 0.13) * 0.5, 7.2 + (1 - fogNow) * -1.3, -5.95 + 0.3 * fogNow))
 		for _, p in fog:GetDescendants() do
 			if p:IsA("BasePart") then
 				local own = p:GetAttribute("T0")

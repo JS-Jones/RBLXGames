@@ -841,7 +841,7 @@ local function watch(dt: number)
 	local ok, pose = pcall(function()
 		return s.rig:Pose(s.look)
 	end)
-	local stretch = if ok and pose then pose.stretch or 0 else 0
+	local stretch = if ok and pose and not (s.act and not s.act.rig) then pose.stretch or 0 else 0
 	if stretch > 0.96 then
 		try.strainT += dt
 		if try.strainT > 0.5 and now > try.strainCd then

@@ -6,6 +6,7 @@
 	Act: len, a (radians), w, grip 0..1 (strength left), holding, note "calm" | "breath" | "note"
 ]]
 local Kit = require(script.Parent.Kit)
+local IK = require(script.Parent.Parent.IK)
 
 local Rope = {}
 Rope.__index = Rope
@@ -59,7 +60,9 @@ function Rope.Step(self: any, dt: number, input: Kit.Input)
 	local at = self:At()
 	local middle = at - Vector3.new(0, 1.1, 0)
 	local reach = (Vector3.new(input.at.X, input.at.Y, Kit.Z) - middle).Magnitude < 2.4
-	local can = input.down and reach and self.grip > 0.02 and not self.tired and not self.done
+	local grab = at - Vector3.new(-1.1, 1.1, 0)
+	local arm = (IK.clampTarget(s.rig.ik, grab) - grab).Magnitude < 1.3 -- only while it swings within his reach
+	local can = input.down and reach and arm and self.grip > 0.02 and not self.tired and not self.done
 	if can and not self.holding then
 		Kit.Huff(s)
 		Kit.Tell(s, "steady")
@@ -98,9 +101,9 @@ function Rope.Step(self: any, dt: number, input: Kit.Input)
 			self.len = o.len
 			self.w, self.a = 0.4, -0.3
 			Kit.Tell(s, "singed")
-		elseif off > 2.3 then
+		elseif off > 1.9 then
 			self.w = -math.abs(self.w) * 0.6
-			self.a = math.asin(2.3 / self.len) - 0.01
+			self.a = math.asin(1.9 / self.len) - 0.01
 			Kit.Tell(s, "boop")
 		end
 	end

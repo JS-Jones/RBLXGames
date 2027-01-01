@@ -98,7 +98,7 @@ Levels.List = {
 	} },
 	{ id = 4, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
 	{ id = 5, name = "Biscuit Tidies Up", par = 8, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger", goal = "act", act = "Laser", opts = {
-		goalX = 2.6, box = true, nap = 3, lazy = 90, photo = Vector3.new(-1.2, 5.65, -4.5), catX = 1,
+		goalX = 1.5, box = true, nap = 3, lazy = 90, photo = Vector3.new(-1.2, 5.65, -4.5), catX = 0.2,
 		toys = {
 			{ kind = "Toy", variant = 1, x = -1.3, half = 0.5, drag = 4, round = true },
 			{ kind = "Toy", variant = 2, x = -3.3, half = 0.5, drag = 26, heavy = 2.5 },
@@ -124,14 +124,14 @@ Levels.List = {
 		from = 7.6, at = 1.2, mat = -5.0, slack = 1.0,
 	} },
 	{ id = 12, name = "Down Comes Dolores's Present", par = 6, items = bare(), sneaky = LAZY, stamp = "Never yanked once", goal = "act", act = "Rope", opts = {
-		x = 1.6, top = 11.4, len = 2.2, down = 6.6, every = 4.6,
+		x = 2.5, top = 11.4, len = 2.2, down = 6.6, every = 4.6,
 	} },
 	{ id = 13, name = "Bartleby's Crown", par = 9, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger, again", goal = "act", act = "Laser", opts = {
-		goalX = 2.4, nap = 2.1, lazy = 110, catX = 1, sofa = { x0 = -7.2, x1 = -2.4 }, tempt = 3,
+		goalX = 1.6, nap = 2.1, lazy = 110, catX = 0.4, sofa = { x0 = -7.2, x1 = -2.4 }, tempt = 3,
 		toys = {
 			{ kind = "Crown", x = -5.4, half = 0.5, drag = 12 },
 			{ kind = "Pouffe", x = -0.4, half = 0.85, drag = 30, heavy = 4 },
-			{ kind = "Toy", variant = 4, x = 1.5, half = 0.5, drag = 3.5, round = true },
+			{ kind = "Toy", variant = 4, x = 1.0, half = 0.5, drag = 3.5, round = true },
 		},
 	} },
 	{ id = 14, name = "Lights Down", par = 6, items = bare(), sneaky = LAZY, stamp = "One cork each", goal = "act", act = "Cork", opts = {

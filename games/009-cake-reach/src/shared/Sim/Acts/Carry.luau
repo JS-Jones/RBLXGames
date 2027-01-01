@@ -97,9 +97,7 @@ function Carry.Step(self: any, dt: number, _input: Kit.Input)
 	seat.x, seat.angle = sh.x, sh.angle
 	self:Flames()
 	self.hand = Vector3.new(sh.x + 2.9, 4.3, Kit.Z)
-	local foot = sh.x + math.sign(sh.angle) * Config.ShimmyBase
-	local tip = CFrame.new(foot, 0, 0) * CFrame.Angles(0, 0, -sh.angle) * CFrame.new(-foot, 0, 0)
-	local cf = tip * CFrame.new(sh.x + 2.9, 4.6, Kit.Z + Carry.Dz)
+	local cf = Kit.Tip(sh.x, sh.angle) * CFrame.new(sh.x + 2.9, 4.6, Kit.Z + Carry.Dz)
 	if sh.mode == "down" then
 		cf = CFrame.new(sh.x + 7.2, 0.3, Kit.Z + Carry.Dz)
 	end

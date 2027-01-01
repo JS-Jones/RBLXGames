@@ -70,15 +70,15 @@ function Ending.Play(ctx: any)
 				Sound.Play("Foghorn", { volume = 0.3 })
 			end },
 			{ t = 0.1, to = V(-2.6, 7.1, -5), push = 0.72, shift = 0, hold = 6, fn = function() end },
-			{ t = 2.4, to = V(6.4, 7.0, -4.8), push = 0.78, shift = 0, hold = 3, fn = function() end },
-			{ t = 1.2, to = V(6.4, 7.0, -4.8), push = 0.94, shift = 0, dark = 1, fn = function()
+			{ t = 2.4, to = V(10.9, 8.3, -4.8), push = 0.78, shift = 0, hold = 3, fn = function() end },
+			{ t = 1.2, to = V(10.9, 8.3, -4.8), push = 0.94, shift = 0, dark = 1, fn = function()
 				Ending.running = false
 				Mood.Boat(nil)
 				ctx.load(1)
 				ctx.house()
 				ctx.hint(lore.GotUp, 5)
 			end },
-			{ t = 2, to = V(6.4, 7.0, -4.8), push = 0, shift = 0 },
+			{ t = 2, to = V(10.9, 8.3, -4.8), push = 0, shift = 0 },
 		})
 		for i = 0, 80 do -- a small boat with a light on it goes by, and somebody waves
 			after(12.5 + i * 0.1, function()

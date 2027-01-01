@@ -177,7 +177,7 @@ def scene(parts):
     return nodes, unknown
 
 
-def shoot(nodes, aspect, W, H, out, ss=2, shift=0.0):
+def shoot(nodes, aspect, W, H, out, ss=int(os.environ.get("SS", 2)), shift=0.0):
     import importlib.util
     spec = importlib.util.spec_from_file_location("room_preview", os.path.join(HERE, "preview.py"))
     PV = importlib.util.module_from_spec(spec)

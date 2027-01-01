@@ -116,8 +116,10 @@ function Castor.Step(self: any, dt: number, input: Kit.Input)
 	local d = Vector3.new(self.face, -0.12, 0).Unit
 	self.hand = Vector3.new(self.x + self.face * 2.6, 4.7, Kit.Z)
 	self.seat.x, self.seat.yaw, self.seat.angle = self.x, self.yaw, math.rad(self.angle)
-	self.feet:PivotTo(CFrame.new(self.x, 0, Config.HipZ))
-	local hand = Kit.Hand(s)
+	local tip = Kit.Tip(self.x, math.rad(self.angle))
+	self.feet:PivotTo(tip * CFrame.new(self.x, 0, Config.HipZ) * CFrame.Angles(0, self.yaw, 0))
+	local hand = tip * Kit.Hand(s)
+	d = tip:VectorToWorldSpace(d)
 	if self.blowing ~= 0 then
 		hand += Vector3.new(0, math.sin(self.clock * 70) * 0.03, 0)
 	end

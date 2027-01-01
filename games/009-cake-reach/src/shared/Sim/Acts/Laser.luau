@@ -21,7 +21,7 @@ Laser.High = 2.4 -- a dot above this makes him leap
 Laser.Gravity = 70
 Laser.Wall = -9.2
 
-local PEN = Vector3.new(4.9, 5.0, Kit.Z)
+local PEN = Vector3.new(4.3, 5.2, Kit.Z)
 
 function Laser.new(s: any, o: any): any
 	local toys = {}
