@@ -72,6 +72,7 @@ local Config = {
 	TorsoLen = 2.5, -- hip to shoulder
 	UpperArm = 3.2,
 	ForeArm = 3.4,
+	ArmTuck = 0.74, -- with the hand close, the arm draws in to this much of its length instead of folding sharply at the elbow
 	ArmStretch = 1.12, -- the arm keeps one length, and gives at most this much at full reach (owner: "within realistic realms")
 	ShoulderSide = 2.55, -- the reaching shoulder sits this far toward the camera (+Z)
 	MaxLean = 16, -- degrees the torso may tip toward the hand

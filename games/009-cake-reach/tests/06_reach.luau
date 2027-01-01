@@ -70,17 +70,24 @@ test("the body leans more for low and far targets; pose is continuous", function
 	end
 	expect(IK.clampTarget(r, Vector3.new(9, 0.6, Config.PlaneZ)).X < r.hip.X - 2, "no reaching down behind his knees")
 	-- one length everywhere: full only near the end of his reach, and never more than the give
+	local worst = 0
 	for x = 1, 8 do
 		for y = 1, 9, 2 do
 			local h = IK.clampTarget(r, Vector3.new(x, y, Config.PlaneZ))
 			local p = IK.solve(r, h, Vector3.zero)
 			local total = (p.elbow - p.shoulder).Magnitude + (p.hand - p.elbow).Magnitude
-			expect(total <= (r.upper + r.fore) * r.give + 0.05 and total >= (r.upper + r.fore) - 0.05, string.format("arm length %.2f at %d,%d", total, x, y))
+			expect(total <= (r.upper + r.fore) * r.give + 0.05 and total >= (r.upper + r.fore) * r.tuck - 0.05, string.format("arm length %.2f at %d,%d", total, x, y))
+			if (p.hand - p.shoulder).Magnitude > 2 then
+				local bend = math.deg(math.acos(math.clamp((p.elbow - p.shoulder).Unit:Dot((p.hand - p.elbow).Unit), -1, 1)))
+				worst = math.max(worst, bend)
+			end
 			expect(y > 7 or p.elbow.Y < p.mouth.Y + 0.6, string.format("the elbow never crosses his face at %d,%d", x, y))
 			-- (with the hand on his own shoulder there is no "side" to bend to)
 			expect((p.hand - p.shoulder).Magnitude < 1.5 or p.elbow.Z >= p.shoulder.Z - 0.4, string.format("the elbow bends out to his side at %d,%d", x, y))
 		end
 	end
+	print(string.format("sharpest elbow bend %.0f degrees", worst))
+	expect(worst < 125, "no sharp folds: " .. worst)
 	expect((last.elbow - last.shoulder).Magnitude <= r.upper * r.give + 0.01, "upper arm length")
 end)
 

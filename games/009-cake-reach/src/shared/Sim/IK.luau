@@ -22,6 +22,7 @@ export type Rig = {
 	side: number,
 	maxLean: number,
 	give: number,
+	tuck: number,
 	belly: Vector3,
 	bellyR: number,
 	pivot: Vector3,
@@ -57,6 +58,7 @@ function IK.rig(cfg: any): Rig
 		side = cfg.ShoulderSide,
 		maxLean = math.rad(cfg.MaxLean),
 		give = cfg.ArmStretch or 1,
+		tuck = cfg.ArmTuck or 1,
 		belly = Vector3.new(cfg.HipX - cfg.BellyForward, cfg.HipY + cfg.BellyUp, cfg.HipZ),
 		pivot = Vector3.new(cfg.HipX - cfg.LeanPivotForward, cfg.LeanPivotY, cfg.HipZ),
 		mouth = Vector3.new(cfg.HipX - cfg.MouthForward, cfg.HipY + cfg.MouthUp, cfg.HipZ),
@@ -170,15 +172,15 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	return t
 end
 
--- Two-bone IK. The arm keeps one length (both bones give together, at most r.give, only near full reach). The elbow
--- hangs down and out to his side (the forearm on his lap at rest, never across his face); for a hand near the floor it
--- swings level, so a low reach is one natural line past his knee. Measured against the body, lap and shins over the
--- whole reach: the arm stays outside them.
+-- Two-bone IK with a soft elbow: the arm keeps its length over most of the reach, gives a little at full stretch
+-- (r.give) and draws in a little when the hand is close (r.tuck), so the elbow never folds to a sharp corner. It bends
+-- out to his side and slightly down; for a hand near the floor the arm is one line past his knee. Measured against the
+-- body, lap and shins over the whole reach: the arm stays outside them.
 local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	local d = h - s
 	local len = d.Magnitude
 	local rest = r.upper + r.fore
-	local k = math.clamp(len / (rest * 0.98), 1, r.give)
+	local k = if len > rest * 0.98 then math.min(len / (rest * 0.98), r.give) else math.clamp(len / (rest * 0.86), r.tuck, 1)
 	local a, b = r.upper * k, r.fore * k
 	local reach = math.clamp(len, math.abs(a - b) + 1e-3, a + b - 1e-3)
 	local dir = if len > 1e-4 then d / len else Vector3.new(-1, 0, 0)
@@ -194,7 +196,7 @@ local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	local lift = Vector3.new(-0.25, 1, 0)
 	local up = lift - dir * lift:Dot(dir)
 	up = if up.Magnitude > 1e-3 then up.Unit else out
-	local ang = math.rad(-45 + 50 * (1 - smooth(1, 3.5, h.Y)))
+	local ang = math.rad(-22 * smooth(1, 3.5, h.Y))
 	local bend = out * math.cos(ang) + up * math.sin(ang)
 	return s + dir * x + bend.Unit * y, math.clamp(len / rest, 0, 1)
 end

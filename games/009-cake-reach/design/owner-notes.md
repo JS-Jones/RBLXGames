@@ -108,3 +108,5 @@ What it means: the next big step after single player is finished. Not now. Two p
 
 **Owner, after playing the seated build, verbatim:** "thoughts on the new walrus arm movement: its pretty good but it still looks odd when it reached behind it or below it especially for the fork."
 **Owner, verbatim:** "can you also make the environment more cartoony and a happier mood, its too scenic right now and the lighting just doesnt fit. I dont like the noises that it makes when it talks, and I want all the noises to be cuter in nature"
+
+**Owner, on the elbow sketch and the first cartoon room, verbatim:** "the elbo is still bending weird in that photo. and the room looks like its for a baby, i like the better lighitng thoug and the floor"
