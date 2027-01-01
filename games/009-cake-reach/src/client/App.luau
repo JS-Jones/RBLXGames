@@ -28,6 +28,7 @@ local Sfx = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Sfx"))
 
 local Input = require(script.Parent.Input)
 local TunePanel = require(script.Parent.TunePanel)
+local Show = require(script.Parent.Show)
 
 local App = {}
 
@@ -310,6 +311,9 @@ function App.Start()
 		end,
 	})
 	tuneBtn.Activated:Connect(TunePanel.toggle)
+	Show.Start({ session = session, gui = gui, reset = resetRoom, busy = function(): boolean
+		return proofs
+	end })
 
 	local hl = Instance.new("Highlight")
 	hl.FillTransparency = 0.75
@@ -405,7 +409,8 @@ function App.Start()
 			return
 		end
 		session:Step(math.min(dt, 0.1))
-		if session.state == "won" and os.clock() - endAt > 4 then
+		Show.step(dt)
+		if session.state == "won" and os.clock() - endAt > Show.winHold then
 			session:Reset()
 		end
 	end)
