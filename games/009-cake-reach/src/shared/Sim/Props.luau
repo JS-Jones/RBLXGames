@@ -105,7 +105,6 @@ local function anchorAll(model: Model)
 	end
 end
 
-local BEAM_Y = 11.0 -- where ropes hang from
 local CYL_UP = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is X: this stands it up
 
 local builders: { [string]: (Model, CFrame) -> () } = {}
@@ -170,7 +169,6 @@ builders.Table = function(m, pv)
 	local w, d, top, th = c.TableW, c.TableD, c.TableTopY, c.TableTopThick
 	local dens = c.TableDensity
 	local ls = c.LegSize
-	local castors = opts ~= nil and opts.castors == true -- On Castors: rolls on after every pull
 	part(m, { name = "Top", size = Vector3.new(w, th, d), at = Vector3.new(0, top - th / 2, 0), color = WOOD, material = Enum.Material.Wood, density = dens, friction = 0.6 }, pv)
 	local inW, inD = w - 2 * c.LipInset, d - 2 * c.LipInset
 	local lipY = top - th - c.LipDepth / 2
@@ -183,7 +181,7 @@ builders.Table = function(m, pv)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			part(m, { name = "Leg", size = Vector3.new(ls, legH - 0.1, ls), at = Vector3.new(sx * lx, 0.1 + (legH - 0.1) / 2, sz * lz), color = DARKWOOD, density = dens }, pv)
-			part(m, { name = "Foot", size = Vector3.new(ls + 0.04, 0.1, ls + 0.04), at = Vector3.new(sx * lx, 0.05, sz * lz), color = Color3.fromRGB(60, 50, 44), friction = if castors then c.CastorFriction else c.TableFootFriction, frictionWeight = if castors then 100 else 3, density = 1.2 }, pv)
+			part(m, { name = "Foot", size = Vector3.new(ls + 0.04, 0.1, ls + 0.04), at = Vector3.new(sx * lx, 0.05, sz * lz), color = Color3.fromRGB(60, 50, 44), friction = c.TableFootFriction, frictionWeight = 3, density = 1.2 }, pv)
 		end
 	end
 	-- the low rail all round, flush with the legs' outer faces
@@ -195,72 +193,8 @@ builders.Table = function(m, pv)
 	part(m, { name = "RailFront", size = Vector3.new(2 * lx - ls, rt, rt), at = Vector3.new(0, ry, lz + ls / 2 - rt / 2), color = WOOD, density = dens }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
-	if castors then
-		-- brass wheels beside the feet, for show (in a folder, so the table's mesh look doesn't hide them)
-		local f = Instance.new("Folder")
-		f.Name = "Castors"
-		f.Parent = m
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				local wheel = part(m, { name = "Wheel", size = Vector3.new(0.16, 0.46, 0.46), at = Vector3.new(sx * lx, 0.23, sz * (lz + ls / 2 + 0.08)), shape = "Cylinder", rot = CFrame.Angles(0, math.rad(90), 0), color = Color3.fromRGB(196, 150, 70), material = Enum.Material.Metal }, pv)
-				wheel.Massless = true
-				wheel.CanCollide = false
-				wheel.CanQuery = false
-				wheel.CanTouch = false
-				wheel.Parent = f
-				local j = Instance.new("WeldConstraint")
-				j.Part0 = m.PrimaryPart
-				j.Part1 = wheel
-				j.Parent = wheel
-			end
-		end
-	end
 end
 
--- The hanging basket: a shallow wicker tray with two posts and a bar behind the cake, on one rope from the beam.
--- It swings in the play plane, and can be hooked, pushed or grabbed. Pivot = the tray's underside.
-builders.Basket = function(m, pv)
-	local wicker = Color3.fromRGB(188, 140, 82)
-	local base = part(m, { name = "Base", size = Vector3.new(2.4, 0.2, 1.6), at = Vector3.new(0, 0.1, 0), color = wicker, material = Enum.Material.WoodPlanks, density = 0.8, friction = 0.9, frictionWeight = 2 }, pv)
-	for _, sx in { -1, 1 } do
-		part(m, { name = "Side", size = Vector3.new(0.15, 0.5, 1.6), at = Vector3.new(sx * 1.13, 0.45, 0), color = wicker, material = Enum.Material.WoodPlanks, density = 0.8 }, pv)
-		part(m, { name = "Post", size = Vector3.new(0.12, 2.2, 0.12), at = Vector3.new(sx * 1.13, 1.7, -0.9), color = DARKWOOD, material = Enum.Material.Wood, density = 0.5 }, pv)
-	end
-	part(m, { name = "Bar", size = Vector3.new(2.4, 0.15, 0.15), at = Vector3.new(0, 2.8, -0.9), color = DARKWOOD, material = Enum.Material.Wood, density = 0.5 }, pv)
-	weldAll(m)
-	local hook = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, BEAM_Y - pv.Position.Y, 0), color = DARKWOOD }, pv)
-	hook.Anchored = true
-	hook.CanCollide = false
-	local a0 = Instance.new("Attachment")
-	a0.Parent = hook
-	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, 2.8, 0) -- over the middle of the tray, level with the bar
-	a1.Parent = base
-	local rope = Instance.new("RopeConstraint")
-	rope.Attachment0 = a0
-	rope.Attachment1 = a1
-	rope.Length = BEAM_Y - pv.Position.Y - 2.9
-	rope.Visible = true
-	rope.Thickness = 0.1
-	rope.Color = BrickColor.new("Brown")
-	rope.Parent = hook
-	-- two thin cords from the rope's end to the bar's ends, for show
-	for _, sx in { -1, 1 } do
-		local b = Instance.new("Attachment")
-		b.Position = Vector3.new(sx * 1.13, 2.7, -0.9)
-		b.Parent = base
-		local cord = Instance.new("RopeConstraint")
-		cord.Attachment0 = a1
-		cord.Attachment1 = b
-		cord.Length = 2
-		cord.Visible = true
-		cord.Thickness = 0.06
-		cord.Color = BrickColor.new("Brown")
-		cord.Enabled = true
-		cord.Parent = base
-	end
-	m:SetAttribute("Grab", "Drag")
-end
 
 -- The telephone: a base (stands on the table) and a handset on a curly cord. Ring Ring: the handset goes to his ear.
 -- Both are light, and neither breaks. The phone's pivot = its base centre; the handset lies across the cradle.
@@ -284,18 +218,32 @@ builders.Handset = function(m, pv)
 	weldAll(m)
 end
 
--- Whistle Stop: a fat kettle on its warmer, with a big switch on the near side (the part named Switch).
-builders.Kettle = function(m, pv)
-	local brick = Color3.fromRGB(172, 62, 48)
-	part(m, { name = "Warmer", size = Vector3.new(1.9, 0.4, 1.5), at = Vector3.new(0, 0.2, 0), color = Color3.fromRGB(60, 62, 70), density = 2.5, friction = 0.9, frictionWeight = 3 }, pv)
-	part(m, { name = "Pot", size = Vector3.new(1.2, 1.3, 1.3), at = Vector3.new(-0.15, 1.0, 0), shape = "Cylinder", rot = CYL_UP, color = brick, density = 0.8 }, pv)
-	part(m, { name = "Handle", size = Vector3.new(0.9, 0.24, 0.24), at = Vector3.new(0, 1.76, 0), color = Color3.fromRGB(60, 62, 70), density = 0.4 }, pv)
-	part(m, { name = "Switch", size = Vector3.new(0.34, 0.62, 0.9), at = Vector3.new(1.12, 0.42, 0), color = Color3.fromRGB(214, 168, 84), density = 0.8 }, pv)
-	m:SetAttribute("Grab", "None")
-	weldAll(m)
-end
 
 -- Catch!: one of Pip's soft parcels. Light and floaty (Session gives it some lift), never breaks.
+builders.LinenBasket = function(m, pv)
+	local w = Color3.fromRGB(196, 148, 88)
+	part(m, { name = "Bottom", size = Vector3.new(2.8, 0.2, 2.2), at = Vector3.new(0, 0.1, 0), color = w, friction = 1 }, pv)
+	for _, sx in { -1, 1 } do
+		part(m, { name = "Wall", size = Vector3.new(0.2, if sx < 0 then 1.9 else 1.5, 2.2), at = Vector3.new(sx * 1.35, if sx < 0 then 0.95 else 0.75, 0), color = w, elasticity = 0 }, pv)
+	end
+	-- an unseen backboard (the wall's corner): a long throw drops in
+	part(m, { name = "Board", size = Vector3.new(0.2, 7, 2.2), at = Vector3.new(-1.5, 3.5, 0), transparency = 1, elasticity = 0 }, pv)
+	anchorAll(m)
+end
+
+local function sock(m: Model, pv: CFrame, w: number, h: number)
+	part(m, { name = "Sock", size = Vector3.new(w, h, h), at = Vector3.new(0, h / 2, 0), color = Color3.fromRGB(44, 62, 104), material = Enum.Material.Fabric, density = 0.5, friction = 0.9, elasticity = 0 }, pv)
+	m:SetAttribute("Grab", "Rigid")
+	weldAll(m)
+end
+builders.Sock = function(m, pv)
+	m:SetAttribute("Variant", (opts and opts.variant) or 1)
+	sock(m, pv, 1.0, 0.55)
+end
+builders.TinySock = function(m, pv)
+	sock(m, pv, 0.6, 0.45)
+end
+
 builders.Parcel = function(m, pv)
 	local box = part(m, { name = "Box", size = Vector3.new(0.95, 0.8, 0.9), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(198, 156, 104), density = 0.35, friction = 0.9, elasticity = 0.3 }, pv)
 	box.Name = "Box"
@@ -303,18 +251,6 @@ builders.Parcel = function(m, pv)
 	weldAll(m)
 end
 
--- Shut It: the open window sash high on the left wall, and the stool the books wait on.
-builders.Sash = function(m, pv)
-	part(m, { name = "Board", size = Vector3.new(0.3, 3.4, 3.6), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(176, 216, 232) }, pv)
-	local navy = Color3.fromRGB(44, 62, 104)
-	for _, s in { { 0, 1.6, 0.3, 3.7 }, { 0, -1.6, 0.3, 3.7 }, { 0, 0, 0.16, 3.5 } } do
-		part(m, { name = "Rail", size = Vector3.new(0.44, s[3], s[4]), at = Vector3.new(0, s[2], s[1]), color = navy, material = Enum.Material.Wood }, pv)
-	end
-	for _, z in { -1.7, 0, 1.7 } do
-		part(m, { name = "Stile", size = Vector3.new(0.44, 3.4, if z == 0 then 0.16 else 0.3), at = Vector3.new(0, 0, z), color = navy, material = Enum.Material.Wood }, pv)
-	end
-	anchorAll(m)
-end
 builders.Stool = function(m, pv)
 	part(m, { name = "Seat", size = Vector3.new(0.3, 1.9, 1.9), at = Vector3.new(0, 2.05, 0), shape = "Cylinder", rot = CYL_UP, color = WOOD, material = Enum.Material.Wood, friction = 0.9 }, pv)
 	for _, sx in { -1, 1 } do -- a low rim, so nothing rolls off
@@ -327,67 +263,7 @@ builders.Stool = function(m, pv)
 	anchorAll(m)
 end
 
--- Knock Knock: the door pull, a big brass ring on a springy cord from the beam. Pivot = the ring's middle at rest.
-builders.BellRing = function(m, pv)
-	local brass = Color3.fromRGB(214, 168, 84)
-	local top = part(m, { name = "Ring", size = Vector3.new(1.5, 0.2, 0.3), at = Vector3.new(0, 0.6, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
-	part(m, { name = "Ring", size = Vector3.new(1.5, 0.24, 0.3), at = Vector3.new(0, -0.6, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
-	for _, sx in { -1, 1 } do
-		part(m, { name = "Ring", size = Vector3.new(0.2, 1.1, 0.3), at = Vector3.new(sx * 0.7, 0, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
-	end
-	weldAll(m)
-	local hook = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, BEAM_Y - pv.Position.Y, 0), color = DARKWOOD }, pv)
-	hook.Anchored = true
-	hook.CanCollide = false
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Parent = hook
-	a1.Position = Vector3.new(0, 0.1, 0)
-	a1.Parent = top
-	local mass = top.AssemblyMass
-	local sp = Instance.new("SpringConstraint")
-	sp.Name = "Cord"
-	sp.Attachment0 = a0
-	sp.Attachment1 = a1
-	sp.Stiffness = Config.BellSpring
-	sp.Damping = 6
-	sp.FreeLength = BEAM_Y - pv.Position.Y - 0.7 - mass * Config.Gravity / Config.BellSpring -- hangs still at the pivot
-	sp.Visible = true
-	sp.Thickness = 0.07
-	sp.Radius = 0.1
-	sp.Coils = 14
-	sp.Color = BrickColor.new("Crimson")
-	sp.Parent = hook
-	m:SetAttribute("Grab", "Drag")
-end
 
--- Bath Time: a round footbath (open at the top) and the citrus that goes in it.
-builders.Tub = function(m, pv)
-	local wood, hoop = Color3.fromRGB(196, 148, 96), Color3.fromRGB(110, 150, 156)
-	part(m, { name = "Bottom", size = Vector3.new(3.4, 0.2, 2.8), at = Vector3.new(0, 0.1, 0), color = wood, material = Enum.Material.Wood, friction = 1 }, pv)
-	for _, sx in { -1, 1 } do
-		part(m, { name = "Wall", size = Vector3.new(0.25, 1.7, 2.8), at = Vector3.new(sx * 1.68, 0.85, 0), color = wood, material = Enum.Material.Wood }, pv)
-		part(m, { name = "Hoop", size = Vector3.new(0.32, 0.18, 2.9), at = Vector3.new(sx * 1.68, 1.35, 0), color = hoop, material = Enum.Material.Metal }, pv)
-	end
-	part(m, { name = "Back", size = Vector3.new(3.4, 1.7, 0.25), at = Vector3.new(0, 0.85, -1.3), color = wood, material = Enum.Material.Wood }, pv)
-	local front = part(m, { name = "Front", size = Vector3.new(3.4, 1.1, 0.25), at = Vector3.new(0, 0.55, 1.3), color = wood, material = Enum.Material.Wood }, pv)
-	front.CanCollide = true
-	-- a folding screen behind it: the backboard, so a long throw drops in
-	for i = 0, 2 do
-		part(m, { name = "Screen", size = Vector3.new(0.2, 7, 1.05), at = Vector3.new(-1.95 - (i % 2) * 0.12, 3.5, (i - 1) * 1.05), color = if i == 1 then Color3.fromRGB(244, 238, 224) else Color3.fromRGB(226, 218, 196), material = Enum.Material.Fabric, elasticity = 0 }, pv)
-	end
-	for _, y in { 0.1, 7 } do
-		part(m, { name = "ScreenRail", size = Vector3.new(0.34, 0.16, 3.2), at = Vector3.new(-2.0, y, 0), color = DARKWOOD, material = Enum.Material.Wood }, pv)
-	end
-	part(m, { name = "Water", size = Vector3.new(3.1, 0.1, 2.4), at = Vector3.new(0, 0.95, 0), color = Color3.fromRGB(150, 214, 224), material = Enum.Material.Glass, transparency = 0.35 }, pv).CanCollide = false
-	anchorAll(m)
-end
-builders.Citrus = function(m, pv)
-	part(m, { name = "Fruit", size = Vector3.one * 0.8, at = Vector3.new(0, 0.4, 0), shape = "Ball", color = Color3.fromRGB(246, 206, 70), density = 0.6, friction = 0.8, elasticity = 0.15 }, pv)
-	local leaf = part(m, { name = "Leaf", size = Vector3.new(0.3, 0.05, 0.16), at = Vector3.new(0.1, 0.8, 0), color = Color3.fromRGB(92, 140, 84), density = 0.1 }, pv)
-	leaf.CanCollide = false
-	m:SetAttribute("Grab", "Rigid")
-	weldAll(m)
-end
 
 -- Biscuit, asleep. Poked with the tines it hops toward him and sleeps on (Session.StepCat). Soft, light, shoveable.
 builders.Cat = function(m, pv)
@@ -399,31 +275,6 @@ builders.Cat = function(m, pv)
 	weldAll(m)
 end
 
--- The Birthday Express: a toy engine and a flat wagon with low ends, driven along the floor by a motor with a
--- limited pull (Session.StepTrain sets its speed). The pivot is the wagon's middle, on the floor. Not grabbable.
-builders.Train = function(m, pv)
-	local red, navy = Color3.fromRGB(176, 52, 44), Color3.fromRGB(44, 62, 104)
-	local wagon = part(m, { name = "Wagon", size = Vector3.new(2.2, 0.3, 1.6), at = Vector3.new(0, 0.55, 0), color = navy, material = Enum.Material.Wood, density = 1.5, friction = 0.9, frictionWeight = 2 }, pv)
-	for _, sx in { -1, 1 } do
-		part(m, { name = "End", size = Vector3.new(0.12, 0.3, 1.6), at = Vector3.new(sx * 1.04, 0.8, 0), color = navy, material = Enum.Material.Wood, density = 0.8 }, pv)
-	end
-	part(m, { name = "Boiler", size = Vector3.new(1.4, 1.0, 1.0), at = Vector3.new(-2.1, 0.9, 0), color = red, material = Enum.Material.Wood, density = 0.8 }, pv)
-	part(m, { name = "Chassis", size = Vector3.new(3.6, 0.35, 1.2), at = Vector3.new(-0.9, 0.2, 0), color = DARKWOOD, density = 2.0, friction = 0.02, frictionWeight = 100 }, pv)
-	weldAll(m)
-	local a = Instance.new("Attachment")
-	a.Name = "Motor"
-	a.Parent = wagon
-	local lv = Instance.new("LinearVelocity")
-	lv.Name = "Drive"
-	lv.Attachment0 = a
-	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
-	lv.LineDirection = Vector3.xAxis
-	lv.LineVelocity = 0
-	lv.MaxForce = Config.TrainForce
-	lv.Parent = wagon
-	m:SetAttribute("Grab", "None") -- on the play plane, but the hand can't take hold of it
-end
 
 -- A heavy wooden crate (crockery stands on it). Too heavy to lift far; drags.
 builders.Crate = function(m, pv)
@@ -478,18 +329,6 @@ builders.Teapot = function(m, pv)
 	weldAll(m)
 end
 
--- Level 3's glass cake stand: a small round foot, a tall thin stem and a wide dish. Top-heavy with the cake on it,
--- so a jerk sets it rocking and a yank topples it. Breakable.
-builders.CakeStand = function(m, pv)
-	local glass = Color3.fromRGB(200, 226, 232)
-	local h = Config.StandH
-	part(m, { name = "Foot", size = Vector3.new(0.15, 1.2, 1.2), at = Vector3.new(0, 0.075, 0), shape = "Cylinder", rot = CYL_UP, color = glass, material = Enum.Material.Glass, density = 1.6, friction = 0.6, transparency = 0.2 }, pv)
-	part(m, { name = "Stem", size = Vector3.new(0.2, h - 0.27, 0.2), at = Vector3.new(0, 0.15 + (h - 0.27) / 2, 0), color = glass, material = Enum.Material.Glass, density = 1.2, transparency = 0.2 }, pv)
-	part(m, { name = "Dish", size = Vector3.new(0.12, 2.0, 2.0), at = Vector3.new(0, h - 0.06, 0), shape = "Cylinder", rot = CYL_UP, color = glass, material = Enum.Material.Glass, density = 1.0, friction = 0.9, transparency = 0.2 }, pv)
-	m:SetAttribute("Grab", "Rigid")
-	m:SetAttribute("Breakable", true)
-	weldAll(m)
-end
 
 -- A heavy book: throwable, never breaks.
 builders.Book = function(m, pv)

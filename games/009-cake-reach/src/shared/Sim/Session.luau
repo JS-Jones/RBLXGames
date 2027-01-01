@@ -16,10 +16,12 @@
 	s:CakeOnFloor(): boolean                         the cake touches the floor or the rug
 	s:LoadLevel(n) / s.level                         play level n (Levels.luau) from a fresh room; onEvent("level", n)
 	s.attempt, s.medals                              this try's counts; on "won" the medals it earned (Levels.Medals)
+	s:SetInput(at, down)                             the cursor on the play plane and the button, for s.act (Sim/Acts)
+	s:Guest(who, x)                                  a friend in their own chair by the back wall (s.guests)
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed", "switch", "whistle", "windup", "thrown", "caught", "dropped", "shut", "softhit", "bookback", "splash", "knock", "dooropen", "shimmy" ("turn", "go", "lift", "land", "bonk", "save", "fell", "up", "arrived"),
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "gust", "ring", "missed", "windup", "thrown", "caught", "dropped", "bookback", "splash", "act" ({ kind, data }: Sim/Acts), "shimmy" ("turn", "go", "lift", "land", "bonk", "save", "fell", "up", "arrived"),
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -38,6 +40,8 @@ local Smash = require(script.Parent.Smash)
 local Bodies = require(script.Parent.Bodies)
 local Plane = require(script.Parent.Plane)
 local Looks = require(script.Parent.Looks)
+local IK = require(script.Parent.IK)
+local Acts = script.Parent.Acts
 
 local Session = {}
 Session.__index = Session
@@ -80,11 +84,11 @@ export type Session = typeof(setmetatable({} :: {
 	armed: boolean,
 	wobbleAt: number,
 	latchX: number,
-	catAt: number,
-	trainDir: number,
-	trainWait: number,
 	ghost: boolean,
 	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
+	act: any, -- this scene's own model (Sim/Acts), if it has one
+	input: any, -- { at, down, pressed, released }: the cursor on the plane, for the act
+	guests: { any },
 	shimmy: Shimmy.State?, -- the chair on the move (Ring Ring)
 	leanInput: number, -- -1..1, from the player
 	going: string, -- "" | "look" | "turn" | "go" | "there"
@@ -97,9 +101,6 @@ export type Session = typeof(setmetatable({} :: {
 	parcel: Model?,
 	parcelWas: string, -- "" | "air" | "held" | "done"
 	ringN: number,
-	bookSpeed: number,
-	bellRope: RopeConstraint?,
-	bellY: number,
 	bookAt: { [Model]: number },
 	planeAnchor: Attachment,
 	ghostAt: number,
@@ -122,8 +123,8 @@ export type Attempt = {
 	smashes: number,
 	cupGrabs: number,
 	spears: number,
-	catPokes: number,
-	trips: number, -- the toy train's arrivals at the near end
+	spills: number, -- things that went wrong in an act (a snapped line, a spilled cup, a fall)
+	lazy: boolean, -- an act's True Lazy way was done
 	gusts: number,
 	rings: number,
 	falls: number,
@@ -207,9 +208,11 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		armed = true,
 		wobbleAt = -10,
 		latchX = 0,
-		catAt = -math.huge,
 		ghost = false,
 		who = bodyName or "StandIn",
+		act = nil,
+		input = { at = Vector3.new(0, 4, 0), down = false, pressed = false, released = false },
+		guests = {},
 		shimmy = nil,
 		leanInput = 0,
 		going = "",
@@ -222,14 +225,9 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		parcel = nil,
 		parcelWas = "",
 		ringN = 0,
-		bookSpeed = 0,
-		bellRope = nil,
-		bellY = 0,
 		bookAt = {},
 		planeAnchor = nil :: any,
 		ghostAt = -math.huge,
-		trainDir = 1,
-		trainWait = 0,
 		gust = "calm",
 		locks = {},
 		cakeV = nil,
@@ -262,7 +260,7 @@ end
 
 function Session.Cake(self: Session): BasePart?
 	local goal = self:Goal()
-	local m = self:Find(if goal == "ear" then "Handset" elseif goal == "switch" then "Kettle" elseif goal == "bell" then "BellRing" else "Cake")
+	local m = self:Find(if goal == "ear" then "Handset" else "Cake")
 	return if m then m.PrimaryPart else nil
 end
 
@@ -324,23 +322,6 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 	return true
 end
 
--- The tines touched the sleeping cat: it hops toward him and sleeps on (at most once per Config.CatRest).
-function Session.PokeCat(self: Session, o: BasePart): boolean
-	local cat = o.Parent
-	local held = self.rig:Held()
-	if self.state ~= "play" or not (cat and cat:IsA("Model") and cat:GetAttribute("Kind") == "Cat" and cat.PrimaryPart) then
-		return false
-	end
-	if not held or held:GetAttribute("Kind") ~= "Fork" or self.now - self.catAt < self.cfg.CatRest then
-		return false
-	end
-	self.catAt = self.now
-	self.attempt.catPokes += 1;
-	(cat.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(self.cfg.CatHopX, self.cfg.CatHopY, 0)
-	self.onEvent("cat", cat)
-	return true
-end
-
 -- While the fork is hooked (or the hand drags the table or the rug), the fork and the hand pass freely by whatever
 -- stands on the table: the fork's shaft lies across the tabletop and would hold the cake back.
 function Session.StepGhost(self: Session)
@@ -381,7 +362,7 @@ function Session.StepCarry(self: Session, dt: number)
 	local held = self.rig:Held()
 	local k = 1 - math.exp(-self.cfg.CarryGrip * dt)
 	local done: { [Instance]: boolean } = {} -- each thing rides only what it stands on: the table before the rug under it
-	for _, kind in { "Table", "Train", "Rug" } do
+	for _, kind in { "Table", "Rug" } do
 		local host = self:Find(kind)
 		local hp = host and host.PrimaryPart
 		if not (host and hp) then
@@ -411,54 +392,6 @@ function Session.StepCarry(self: Session, dt: number)
 				root.AssemblyLinearVelocity = Vector3.new(v.X + (hv.X - v.X) * k, v.Y, v.Z)
 			end
 		end
-	end
-end
-
--- The toy train goes to and fro between Config.TrainFar and TrainNear, waiting a little at each end.
-function Session.StepTrain(self: Session, dt: number)
-	local m = self:Find("Train")
-	local wagon = m and m.PrimaryPart
-	local drive = wagon and wagon:FindFirstChild("Drive") :: LinearVelocity?
-	if not (wagon and drive) then
-		return
-	end
-	local x = wagon.Position.X
-	if self.trainWait > 0 then
-		self.trainWait -= dt
-		drive.LineVelocity = 0
-		return
-	end
-	drive.LineVelocity = self.trainDir * self.cfg.TrainSpeed
-	local atNear = self.trainDir > 0 and x >= self.cfg.TrainNear
-	local atFar = self.trainDir < 0 and x <= self.cfg.TrainFar
-	if atNear or atFar then
-		self.trainDir = -self.trainDir
-		self.trainWait = self.cfg.TrainPause
-		if atNear then
-			self.attempt.trips += 1
-		end
-		self.onEvent("train", if atNear then "near" else "far")
-	end
-end
-
--- Whistle Stop: the kettle whistles until the tines poke its switch.
-function Session.PokeKettle(self: Session, tine: BasePart, o: BasePart): boolean
-	if self.state ~= "play" or self.goalDone or o.Name ~= "Switch" or self:Goal() ~= "switch" then
-		return false
-	end
-	if (tine.AssemblyLinearVelocity - o.AssemblyLinearVelocity).Magnitude < self.cfg.PokeSwitch then
-		return false
-	end
-	self.goalDone = true
-	self.onEvent("switch", o)
-	return true
-end
-
-function Session.StepWhistle(self: Session)
-	if self:Goal() == "switch" and not self.goalDone and self.now >= self.nextAt then
-		self.nextAt = self.now + self.cfg.WhistleEvery
-		self.attempt.rings += 1
-		self.onEvent("whistle", self.attempt.rings)
 	end
 end
 
@@ -540,22 +473,6 @@ function Session.StepCatch(self: Session)
 	end
 end
 
--- Shut It: a book hitting the sash hard enough shuts it; a thrown book comes back to the stool after a moment.
-function Session.HitSash(self: Session, o: BasePart): boolean
-	local m = o.Parent
-	if self.state ~= "play" or self.goalDone or not (m and m:GetAttribute("Kind") == "Book") or self.rig:Held() == m then
-		return false
-	end
-	local v = math.max(o.AssemblyLinearVelocity.Magnitude, self.bookSpeed or 0)
-	if v < self.cfg.SashSpeed then
-		self.onEvent("softhit", v)
-		return false
-	end
-	self.goalDone = true
-	self.onEvent("shut", v)
-	return true
-end
-
 -- Thrown things that have come to rest out of reach return to the stool after Config.BookBack.
 function Session.Return(self: Session, kind: string, skip: { [Model]: boolean }?): number
 	local top = 0
@@ -584,101 +501,109 @@ function Session.Return(self: Session, kind: string, skip: { [Model]: boolean }?
 	return top
 end
 
-function Session.StepThrow(self: Session)
-	if self:Goal() == "throw" then
-		-- the fastest speed is remembered: a bounce off the window has already slowed the book
-		self.bookSpeed = math.max(self:Return("Book"), self.bookSpeed * 0.9)
-	end
-end
-
--- Bath Time: a fruit that drops into the tub stays there, bobbing; Config.TossCount of them win.
+-- Laundry Basketball: a sock that drops into the basket stays there; Config.TossCount of them win. The tiny striped one
+-- isn't his, and never stays: it's back on the stool a moment later.
 function Session.StepToss(self: Session)
 	if self:Goal() ~= "toss" or self.goalDone then
 		return
 	end
-	local inTub: { [Model]: boolean } = {}
-	for _, c in self:FindAll("Citrus") do
-		local root = c.PrimaryPart
-		if not root then
-			continue
-		end
-		if c:GetAttribute("InTub") then
-			inTub[c] = true
-		elseif self.rig:Held() ~= c and math.abs(root.Position.X - self.cfg.TubX) < 1.5 and root.Position.Y < 1.35 then
-			c:SetAttribute("InTub", true)
-			inTub[c] = true
-			self.attempt.caught += 1
-			root.Anchored = true -- it floats where it fell, out of the way of the next one
-			c:PivotTo(CFrame.new(self.cfg.TubX - 1 + (self.attempt.caught - 1) % 3, 0.55, self.cfg.PlaneZ - 0.5))
-			for _, p in c:GetChildren() do
-				if p:IsA("BasePart") then
-					p.CanCollide = false
+	local inside: { [Model]: boolean } = {}
+	for _, kind in { "Sock", "TinySock" } do
+		for _, c in self:FindAll(kind) do
+			local root = c.PrimaryPart
+			if not root then
+				continue
+			end
+			if c:GetAttribute("InTub") then
+				inside[c] = true
+			elseif self.rig:Held() ~= c and math.abs(root.Position.X - self.cfg.TubX) < 1.25 and root.Position.Y < 1.5 then
+				if kind == "TinySock" then
+					c:PivotTo(CFrame.new(Levels.StoolX, 3.9, self.cfg.PlaneZ))
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.AssemblyAngularVelocity = Vector3.zero
+					self.onEvent("act", { kind = "tinysock" })
+					continue
+				end
+				c:SetAttribute("InTub", true)
+				inside[c] = true
+				self.attempt.caught += 1
+				root.Anchored = true -- it stays where it fell, out of the way of the next one
+				c:PivotTo(CFrame.new(self.cfg.TubX - 0.9 + (self.attempt.caught - 1) * 0.6, 0.9, self.cfg.PlaneZ - 0.3) * CFrame.Angles(0, 0, self.attempt.caught * 1.3))
+				for _, p in c:GetChildren() do
+					if p:IsA("BasePart") then
+						p.CanCollide = false
+					end
+				end
+				self.onEvent("splash", self.attempt.caught)
+				if self.attempt.caught >= self.cfg.TossCount then
+					self.goalDone = true
+					return
 				end
 			end
-			self.onEvent("splash", self.attempt.caught)
-			if self.attempt.caught >= self.cfg.TossCount then
-				self.goalDone = true
-				return
+		end
+	end
+	self:Return("Sock", inside)
+	self:Return("TinySock", inside)
+end
+
+-- ------------------------------------------------------------------ acts (Sim/Acts): the scenes with a model of their own
+-- The player's input for the act, set by App every frame (and by tests).
+function Session.SetInput(self: Session, at: Vector3, down: boolean)
+	local was = self.input.down
+	self.input = { at = Vector3.new(at.X, at.Y, self.cfg.PlaneZ), down = down, pressed = down and not was, released = was and not down }
+end
+
+function Session.StepAct(self: Session, dt: number)
+	local act = self.act
+	if not act then
+		return
+	end
+	if self.goalDone then
+		self.input = { at = self.input.at, down = false, pressed = false, released = false }
+	end
+	act:Step(dt, self.input)
+	self.input.pressed, self.input.released = false, false
+	if not act.rig then
+		-- his hand goes where the act wants it, never past his reach
+		local want = act.hand or self.input.at
+		local seat = act.seat
+		if seat then
+			local face = if seat.yaw > math.pi / 2 then 1 else -1
+			if self.rig.atX ~= seat.x or self.rig.face ~= face then
+				self.rig:Place(seat.x, face)
 			end
 		end
+		local t = IK.clampTarget(self.rig.ik, want)
+		t = Vector3.new(t.X, t.Y, self.cfg.PlaneZ)
+		self.rig.target = t
+		self.rig.align.Position = t
+		self.rig.hand.Anchored = true
+		local p = self.rig.hand.Position
+		self.rig.hand.CFrame = CFrame.new(if (p - t).Magnitude > 4 then t else p:Lerp(t, 1 - math.exp(-16 * dt)))
 	end
-	self:Return("Citrus", inTub)
-end
-
--- Knock Knock: tines that touch the ring hold on to it (a short rope); pulled down far enough, the door opens.
-function Session.CatchBell(self: Session, tine: BasePart, o: BasePart): boolean
-	local held = self.rig:Held()
-	if self:Goal() ~= "bell" or self.goalDone or self.bellRope or o.Name ~= "Ring" or not held or held:GetAttribute("Kind") ~= "Fork" then
-		return false
-	end
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Parent = tine
-	a1.Parent = o
-	local r = Instance.new("RopeConstraint")
-	r.Name = "BellCatch"
-	r.Attachment0 = a0
-	r.Attachment1 = a1
-	r.Length = (a0.WorldPosition - a1.WorldPosition).Magnitude + 0.05
-	r.Parent = tine
-	self.bellRope = r
-	self.onEvent("hook", "ring")
-	return true
-end
-
-function Session.StepBell(self: Session)
-	if self:Goal() ~= "bell" or self.goalDone then
-		return
-	end
-	local ring = self:Find("BellRing")
-	local root = ring and ring.PrimaryPart
-	if not root then
-		return
-	end
-	if self.now >= self.nextAt then
-		self.nextAt = self.now + self.cfg.WhistleEvery * 2
-		self.attempt.rings += 1
-		self.onEvent("knock", self.attempt.rings)
-	end
-	if self.now - self.stateAt < 1.2 then
-		self.bellY = root.Position.Y -- where it hangs at rest
-		return
-	end
-	local r = self.bellRope
-	local held = self.rig:Held()
-	if r and not (held and held:GetAttribute("Kind") == "Fork") then
-		if r.Attachment0 then
-			r.Attachment0:Destroy()
-		end
-		if r.Attachment1 then
-			r.Attachment1:Destroy()
-		end
-		r:Destroy()
-		self.bellRope = nil
-	end
-	if root.Position.Y < self.bellY - self.cfg.BellPull then
+	if act.done then
 		self.goalDone = true
-		self.onEvent("dooropen", nil)
 	end
+end
+
+-- Another of the friends, sitting in their own chair by the back wall, facing the camera (x along the room).
+function Session.Guest(self: Session, who: string, x: number)
+	if Looks.body == nil then
+		return
+	end
+	local ik = IK.rig(self.cfg)
+	local hold = Instance.new("Folder")
+	hold.Name = "Guest" .. who
+	hold.Parent = self.folder
+	local b = Looks.body(who, hold)
+	b:Pose(IK.solve(ik, IK.clampTarget(ik, Vector3.new(ik.hip.X - 3, ik.hip.Y + 0.4, self.cfg.PlaneZ)), Vector3.new(-6, 5, 0)))
+	local spot = CFrame.new(x, 0, -2.3) * CFrame.Angles(0, math.rad(68), 0) * CFrame.new(-self.cfg.HipX, 0, -self.cfg.HipZ)
+	for _, p in b.model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame = spot * p.CFrame
+		end
+	end
+	table.insert(self.guests, { who = who, body = b, x = x })
 end
 
 -- The telephone rings every Config.RingEvery seconds; after RingCount rings the caller gives up, and tries again a
@@ -689,10 +614,6 @@ function Session.StepRing(self: Session)
 	end
 	if self.ringN >= self.cfg.RingCount then
 		self.ringN = 0
-	self.bookSpeed = 0
-	self.bellRope = nil
-	self.bellY = 0
-	self.bookAt = {}
 		self.attempt.missed += 1
 		self.ringAt = self.now + self.cfg.RingPause
 		self.onEvent("missed", self.attempt.missed)
@@ -702,32 +623,6 @@ function Session.StepRing(self: Session)
 	self.attempt.rings += 1
 	self.ringAt = self.now + self.cfg.RingEvery
 	self.onEvent("ring", self.ringN)
-end
-
--- The draught (levels with gusts): every Config.GustEvery seconds the table is pushed back toward the window.
--- self.gust = "calm" | "warn" | "blow" (the curtains show it first).
-function Session.StepGust(self: Session, dt: number)
-	local lv = Levels.List[self.level]
-	if not (lv and lv.gusts) then
-		self.gust = "calm"
-		return
-	end
-	local cfg = self.cfg
-	local phase = (self.now - self.stateAt) % cfg.GustEvery
-	local left = cfg.GustEvery - phase
-	local was = self.gust
-	self.gust = if left <= cfg.GustLen then "blow" elseif left <= cfg.GustLen + cfg.GustWarn then "warn" else "calm"
-	if self.gust ~= was then
-		if self.gust == "blow" then
-			self.attempt.gusts += 1
-		end
-		self.onEvent("gust", self.gust)
-	end
-	local t = self:Find("Table")
-	local tp = t and t.PrimaryPart
-	if self.gust == "blow" and tp then
-		tp:ApplyImpulse(Vector3.new(-tp.AssemblyMass * cfg.GustPush * math.min(dt, 0.1), 0, 0))
-	end
 end
 
 function Session.ResetDiag(self: Session)
@@ -822,13 +717,13 @@ function Session.Build(self: Session)
 				self.ghostAt = self.now + 0.6 -- drawing it out doesn't knock the cake or the cups over
 			end
 			self.stats.forkGrabs += 1
-			if not self:Find("Table") or self:Goal() == "switch" then
+			if not self:Find("Table") and not self.act then
 				self.attempt.pulls += 1 -- no table to pull: each go with the fork counts
 			end
 		elseif kind == "Rug" then
 			self.stats.rugGrabs += 1
-		elseif kind == "Book" and self:Goal() == "throw" or kind == "Citrus" then
-			self.attempt.pulls += 1 -- each book taken up is a throw
+		elseif kind == "Sock" or kind == "TinySock" then
+			self.attempt.pulls += 1 -- each sock taken up is a throw
 		elseif kind == "Teacup" or kind == "Saucer" then
 			self.attempt.cupGrabs += 1
 		end
@@ -885,9 +780,6 @@ function Session.Build(self: Session)
 				table.insert(self.tines, t)
 				table.insert(self.conns, t.Touched:Connect(function(o: BasePart)
 					self:TrySpear(t, o)
-					self:PokeCat(o)
-					self:PokeKettle(t, o)
-					self:CatchBell(t, o)
 				end))
 			end
 		end
@@ -910,16 +802,6 @@ function Session.Build(self: Session)
 			end
 		end
 	end
-	local sash = self:Find("Sash")
-	if sash and sash.PrimaryPart then
-		for _, b in sash:GetChildren() do
-			if b:IsA("BasePart") then
-				table.insert(self.conns, b.Touched:Connect(function(o: BasePart)
-					self:HitSash(o)
-				end))
-			end
-		end
-	end
 	-- the fork waits in its stand until it's taken
 	local stand = self:Find("ForkStand")
 	if fork and fork.PrimaryPart and stand and stand.PrimaryPart then
@@ -937,7 +819,6 @@ function Session.Build(self: Session)
 	end
 	self.latch = nil
 	self.latchPart = nil
-	self.catAt = -math.huge
 	self.ghost = false
 	self.ringAt = self.now + 1.5
 	self.goalDone = false
@@ -946,8 +827,6 @@ function Session.Build(self: Session)
 	self.parcelWas = ""
 	self.ringN = 0
 	self.ghostAt = -math.huge
-	self.trainDir = 1
-	self.trainWait = 0
 	self.gust = "calm"
 	self.lastTip = nil
 	self.cakeV = nil
@@ -955,7 +834,7 @@ function Session.Build(self: Session)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, falls = 0, wobbles = 0, missed = 0, caught = 0, thrown = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, spills = 0, lazy = false, gusts = 0, rings = 0, falls = 0, wobbles = 0, missed = 0, caught = 0, thrown = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
 	local lv = Levels.List[self.level]
@@ -969,6 +848,13 @@ function Session.Build(self: Session)
 	self.hooked = nil
 	self.spearJoint = nil
 	self.look = Vector3.zero
+	self.act = nil
+	self.guests = {}
+	self.input = { at = self.input.at, down = self.input.down, pressed = false, released = false }
+	if lv and lv.act then
+		self.act = (require(Acts:FindFirstChild(lv.act) :: ModuleScript) :: any).new(self, lv.opts or {})
+		self:StepAct(1 / 60)
+	end
 	self:PoseBody()
 end
 
@@ -1059,12 +945,16 @@ function Session.PoseBody(self: Session)
 		self:PoseChair(sh)
 		return
 	end
+	if self.act and self.act.seat then
+		self:Seat(self.act.seat, self.look)
+		return
+	end
 	local pose = self.rig:Pose(self.look)
 	self.body:Pose(pose)
 	self.body.mouth = pose.mouth
 end
 
--- The chair and him in it, as one: where it stands, which way it faces (yaw: 0 left, pi right), how far it tips.
+-- The chair and him in it, as one (the shimmy: Ring Ring).
 function Session.PoseChair(self: Session, sh: Shimmy.State)
 	local cfg = self.cfg
 	local yaw = 0
@@ -1075,20 +965,32 @@ function Session.PoseChair(self: Session, sh: Shimmy.State)
 		yaw = math.pi
 	end
 	local face = if yaw > math.pi / 2 then 1 else -1
-	if self.going ~= "there" and (self.rig.atX ~= sh.x or self.rig.face ~= face) then
+	local there = self.going == "there"
+	if not there and (self.rig.atX ~= sh.x or self.rig.face ~= face) then
 		self.rig:Place(sh.x, face)
 	end
-	local pose = self.rig:Pose(if self.going == "there" then self.look else self.rig.hand.Position + Vector3.new(face * 6, 2, -1))
-	self.body:Pose(pose)
 	-- three little hops while he turns it round
 	local hop = if self.going == "turn" then math.abs(math.sin(yaw * 3)) * 0.35 else 0
-	local foot = sh.x + math.sign(sh.angle) * cfg.ShimmyBase
-	local tip = CFrame.new(foot, hop, cfg.HipZ) * CFrame.Angles(0, 0, -sh.angle) * CFrame.new(-foot, 0, -cfg.HipZ)
-	local spin = yaw - (if face == 1 then math.pi else 0)
-	local move = tip * CFrame.new(sh.x, 0, cfg.HipZ) * CFrame.Angles(0, spin, 0) * CFrame.new(-sh.x, 0, -cfg.HipZ)
+	local move = self:Seat({ x = sh.x, yaw = yaw, angle = sh.angle, hop = hop }, if there then self.look else self.rig.hand.Position + Vector3.new(face * 6, 2, -1))
+	if not there then
+		self.rig.hand.CFrame = CFrame.new((move * self.rig.ik.hip) + Vector3.new(face * 2.2, 0.6, 0)) -- unseen, along for the ride
+	end
+end
+
+-- Poses him and his chair: where it stands, which way it faces (yaw: 0 left, pi right), how far it tips (radians, + right),
+-- a hop, and how far forward of its place it is (dz). Returns the move that was applied.
+function Session.Seat(self: Session, seat: any, look: Vector3): CFrame
+	local cfg = self.cfg
+	local face = if seat.yaw > math.pi / 2 then 1 else -1
+	local pose = self.rig:Pose(look)
+	self.body:Pose(pose)
+	local foot = seat.x + math.sign(seat.angle) * cfg.ShimmyBase
+	local tip = CFrame.new(foot, seat.hop, cfg.HipZ + (seat.dz or 0)) * CFrame.Angles(0, 0, -seat.angle) * CFrame.new(-foot, 0, -cfg.HipZ)
+	local spin = seat.yaw - (if face == 1 then math.pi else 0)
+	local move = tip * CFrame.new(seat.x, 0, cfg.HipZ) * CFrame.Angles(0, spin, 0) * CFrame.new(-seat.x, 0, -cfg.HipZ)
 	local chair = self:Find("Chair")
 	if chair then
-		chair:PivotTo(tip * CFrame.new(sh.x - cfg.HipX, 0, 0) * CFrame.new(cfg.HipX, 0, cfg.HipZ) * CFrame.Angles(0, yaw, 0) * CFrame.new(-cfg.HipX, 0, -cfg.HipZ) * self.chairRest)
+		chair:PivotTo(tip * CFrame.new(seat.x, 0, cfg.HipZ) * CFrame.Angles(0, seat.yaw, 0) * CFrame.new(-cfg.HipX, 0, -cfg.HipZ) * self.chairRest)
 	end
 	if move ~= CFrame.identity then
 		for _, p in self.body.model:GetDescendants() do
@@ -1098,14 +1000,12 @@ function Session.PoseChair(self: Session, sh: Shimmy.State)
 		end
 	end
 	self.body.mouth = move * pose.mouth
-	if self.going ~= "there" then
-		self.rig.hand.CFrame = CFrame.new((move * self.rig.ik.hip) + Vector3.new(face * 2.2, 0.6, 0) * 1) -- unseen, along for the ride
-	end
+	return move
 end
 
 -- Is he still on his way in the chair (no arm to use yet)?
 function Session.Travelling(self: Session): boolean
-	return self.shimmy ~= nil and self.going ~= "there"
+	return self.shimmy ~= nil and self.going ~= "there" or self.act ~= nil and self.act.sh ~= nil
 end
 
 function Session.StepShimmy(self: Session, dt: number)
@@ -1415,14 +1315,10 @@ function Session.Step(self: Session, dt: number)
 		self:StepGhost()
 		self:StepCarry(dt)
 		self:StepYank(dt)
-		self:StepTrain(dt)
-		self:StepGust(dt)
 		self:StepRing()
 		self:StepShimmy(dt)
-		self:StepWhistle()
+		self:StepAct(dt)
 		self:StepCatch()
-		self:StepThrow()
-		self:StepBell()
 		self:StepToss()
 		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
@@ -1464,6 +1360,8 @@ function Session.Step(self: Session, dt: number)
 		else
 			self.winSince = nil
 		end
+	elseif self.state == "won" then
+		self:StepAct(dt)
 	elseif self.state == "lost" then
 		self.smash:Step(dt, self.now, self.rig:Held())
 		if self.now - self.stateAt >= self.cfg.LoseBeat then

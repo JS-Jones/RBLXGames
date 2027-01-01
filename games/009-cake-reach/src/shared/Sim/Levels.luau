@@ -1,29 +1,22 @@
 --!strict
 --[[
-	Levels: the level chain as data (gameplay engineer; gdd.md section 2, "A Week of Cake"). Same cottage, same plane,
+	Levels: the level chain as data (gameplay engineer; design/story.md: one lazy day). Same cottage, same plane,
 	same physics: only the furniture moves. Level 1 is Layout.Items (the prototype room).
 
-	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, gusts: boolean?, who: string?, goal: string?, shimmy: boolean? }
+	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, goal: string?, shimmy: boolean?, act: string?, opts: {}? }
 	Levels.Count: number
 	Levels.Items(n): { { name: string, cf: CFrame } }     the props of level n (clamped to 1..Count)
 	Levels.Medals(n, attempt, cfg): Medals               what a win earned (Session calls it on "won")
 	Medals = { served, tidy, steady, sneaky: boolean }
-	attempt (Session.attempt) = { pulls, smashes, tiltMax, catches, cupGrabs, spears, catPokes, trips, gusts, tableStartX, tableX, tableMoved }
+	attempt (Session.attempt) = { pulls (effort: "huffs"), smashes, spills, falls, wobbles, tiltMax, thrown, lazy, ... }
 	Levels.Find(name): number
-	Sneaky rules (the detectable second way of each level), by Level.sneaky:
+	act / opts   the scene's own model (Sim/Acts/<act>.luau) and its numbers
+	The True Lazy way of each level (Medals.sneaky), by Level.sneaky:
 	  nowobble    the table never came fast enough to make the cake wobble
 	  upright     the whole way to the telephone without tipping over
-	  china       the table came 4.5 in with nothing smashed and no cup grabbed
-	  spear       the cake reached him with the table moved less than 2 studs
-	  onepull     served in one pull (or none)
-	  skewer      the cake was speared (no table: a "pull" is picking up the fork)
-	  letlie      the cat was never poked
-	  firsttrain  served on the train's first arrival
-	  calm        served before the third gust
-	  quick       the telephone answered by its sixth ring
-	  quiet       the kettle switched off with no china broken
-	  threetoss   three fruits, three throws
+	  fewthrows   no more throws than socks (the tiny one doesn't count against you twice)
 	  allcaught   the first parcels thrown were all caught
+	  lazy        the act says so (attempt.lazy; each act's file says how)
 ]]
 
 local Config = require(script.Parent.Parent.Config)
@@ -32,7 +25,7 @@ local Layout = require(script.Parent.Layout)
 local Levels = {}
 
 export type Item = { name: string, cf: CFrame, opts: { [string]: any }? }
-export type Level = { id: number, name: string, par: number, items: { Item }, sneaky: string, stamp: string }
+export type Level = { id: number, name: string, par: number, items: { Item }, sneaky: string, stamp: string, goal: string?, shimmy: boolean?, act: string?, opts: any }
 export type Medals = { served: boolean, tidy: boolean, steady: boolean, sneaky: boolean }
 
 local GAP = Layout.Gap
@@ -54,81 +47,7 @@ local function copy(items: { Item }, drop: { [string]: boolean }?): { Item }
 	return out
 end
 
--- A tower of three cups on saucers standing on the rug at x.
-local function tower(items: { Item }, x: number, y0: number)
-	local y = y0
-	for i = 1, 3 do
-		table.insert(items, { name = "Saucer", cf = at(x, y) })
-		table.insert(items, { name = "Teacup", cf = at(x, y + 0.14 + GAP, 40 * i) })
-		y += 0.14 + GAP + 0.62 + GAP
-	end
-end
-
 local L1 = copy(Layout.Items)
-
-local L2 = copy(Layout.Items)
-tower(L2, 0.2, RUG_TOP) -- near enough that the hand can lift the top cups off (gdd: lift them away first)
-tower(L2, 1.5, RUG_TOP)
-
--- Tall Order: a short rug by the wall (no help), the cake high on a wobbly glass stand instead of the plate.
-local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-table.insert(L3, 4, { name = "Table", cf = at(Config.TableX, RUG_TOP) })
-local standX = Config.TableX - 0.4 -- nearer the table's middle than the plate: three pulls bring it within the hand's reach
-table.insert(L3, { name = "CakeStand", cf = at(standX, TABLE_TOP) })
-table.insert(L3, { name = "Cake", cf = at(standX, TABLE_TOP + Config.StandH + GAP, 20) })
-
--- On Castors: bare boards, and the table on four brass wheels. It keeps rolling after every pull.
-local FLOOR_TOP = GAP
-local ON_FLOOR = RUG_TOP - FLOOR_TOP
-local L4 = {}
-for _, it in copy(Layout.Items, { Rug = true }) do
-	local onTable = it.name == "Table" or it.name == "Plate" or it.name == "Cake" or it.name == "Saucer" or it.name == "Teacup"
-	if onTable then
-		it.cf -= Vector3.new(0, ON_FLOOR, 0)
-	end
-	if it.name == "Table" then
-		it.opts = { castors = true }
-	end
-	table.insert(L4, it)
-end
-
--- Hanging Basket: no table at all. The cake in a tray on a rope: give it a push and take the cake as it swings in.
-local NO_TABLE = { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true }
-local L5 = copy(Layout.Items, NO_TABLE)
-local basketX, basketY = -2.0, 3.6
-table.insert(L5, { name = "Basket", cf = at(basketX, basketY) })
-table.insert(L5, { name = "Cake", cf = at(basketX, basketY + 0.2 + GAP) })
-
--- Sunday Best: the nervous cake stand on the rolling table, and a tower of the good china in its way.
-local L6 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-local floorTable = FLOOR_TOP + Config.TableTopY + GAP
-table.insert(L6, { name = "Table", cf = at(Config.TableX, FLOOR_TOP), opts = { castors = true } })
-table.insert(L6, { name = "CakeStand", cf = at(standX, floorTable) })
-table.insert(L6, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
-tower(L6, 1.3, FLOOR_TOP)
-
--- Biscuit: the cat asleep on the rug, right in front of the low rail. Poke it and it hops along, still asleep.
-local L7 = copy(Layout.Items)
-local CAT_X = Config.TableX + Config.TableW / 2 + 2.1
-table.insert(L7, { name = "Cat", cf = at(CAT_X, RUG_TOP) })
-
--- The Birthday Express: no table. The cake rides to and fro on a toy train.
-local L8 = copy(Layout.Items, NO_TABLE)
-table.insert(L8, { name = "Train", cf = at(Config.TrainFar, GAP) })
-table.insert(L8, { name = "Cake", cf = at(Config.TrainFar, GAP + 0.7 + GAP) })
-
--- The Open Window: level 4's rolling table, and a draught that rolls it back to the wall.
-local L9 = {}
-for _, it in L4 do
-	table.insert(L9, { name = it.name, cf = it.cf, opts = it.opts })
-end
-
--- Many Happy Returns: the stand, the castors, the draught and the cat.
-local L10 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-table.insert(L10, { name = "Table", cf = at(Config.TableX, FLOOR_TOP), opts = { castors = true } })
-table.insert(L10, { name = "CakeStand", cf = at(standX, floorTable) })
-table.insert(L10, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
-table.insert(L10, { name = "Cat", cf = at(CAT_X, FLOOR_TOP) })
 
 -- Ring Ring: the telephone hangs on the far right wall. He shimmies his whole chair there, past what lies on the floor.
 -- The table stands where the cake left it, so this scene carries straight on from the last one.
@@ -143,59 +62,85 @@ for _, b in Levels.Blocks do
 	table.insert(LP, { name = b.name, cf = at(b.x, GAP) })
 end
 
--- Whistle Stop: Prudence's kettle screams on the table. Poke its switch with the tines.
-local KETTLE_TABLE = -5.4
-local LK = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-table.insert(LK, { name = "Table", cf = at(KETTLE_TABLE, RUG_TOP) })
-table.insert(LK, { name = "Kettle", cf = at(KETTLE_TABLE - 1.25, TABLE_TOP) })
-for _, x in { 0.65, 1.75 } do -- two cups guard the switch
-	table.insert(LK, { name = "Saucer", cf = at(KETTLE_TABLE + x, TABLE_TOP) })
-	table.insert(LK, { name = "Teacup", cf = at(KETTLE_TABLE + x, TABLE_TOP + 0.14 + GAP, 30) })
+
+-- Just him in his chair: what most acts start from.
+local BARE = { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true, Fork = true, ForkStand = true }
+local function bare(): { Item }
+	return copy(Layout.Items, BARE)
 end
 
--- Catch!: Pip throws parcels across the room. No fork, no table: just the hand.
-local LC = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true, Fork = true, ForkStand = true })
-
--- Shut It: throw the books at the open window.
+-- Laundry Basketball: the socks wait on a stool, the basket is across the room.
 Levels.StoolX = 3.0
-local LW = copy(LC)
-table.insert(LW, { name = "Stool", cf = at(Levels.StoolX, 0) })
-table.insert(LW, { name = "Sash", cf = at(-9.7, 6.6) })
-for n = 0, 2 do
-	table.insert(LW, { name = "Book", cf = at(Levels.StoolX, 2.2 + GAP + n * (0.35 + GAP), 8 * n) })
+local LS = bare()
+table.insert(LS, { name = "Stool", cf = at(Levels.StoolX, 0) })
+table.insert(LS, { name = "LinenBasket", cf = at(Config.TubX, 0) })
+for i, v in { Vector2.new(-0.5, 0), Vector2.new(0.5, 0), Vector2.new(-0.45, 0.6), Vector2.new(0.45, 0.6) } do
+	table.insert(LS, { name = "Sock", cf = at(Levels.StoolX + v.X, 2.2 + GAP + v.Y), opts = { variant = i } })
 end
+table.insert(LS, { name = "TinySock", cf = at(Levels.StoolX, 2.2 + GAP + 1.25) })
 
--- Knock Knock: pull the door bell's ring down with the fork.
+-- Let the Light In: only the lamp, hanging in the way of the far curtain's cord.
+local LL = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Fork = true, ForkStand = true })
+
+-- Up the Bunting: the fork, and a stool with the loops on it.
 local LB = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true })
-table.insert(LB, { name = "BellRing", cf = at(-1.3, 5.3) })
+local STOOL_B = -3.2
+table.insert(LB, { name = "Stool", cf = at(STOOL_B, 0) })
 
--- Bath Time: toss Yuzu's citrus into her footbath.
-local LT = copy(LC)
-table.insert(LT, { name = "Stool", cf = at(Levels.StoolX, 0) })
-table.insert(LT, { name = "Tub", cf = at(Config.TubX, 0) })
-for _, v in { Vector2.new(-0.42, 0), Vector2.new(0.42, 0), Vector2.new(0, 0.72) } do -- a little pile
-	table.insert(LT, { name = "Citrus", cf = at(Levels.StoolX + v.X, 2.2 + GAP + v.Y) })
-end
+local LAZY = "lazy"
 
--- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the
--- telephone (otherwise the cake goes to the mouth).
 Levels.List = {
-	{ id = 1, name = "Tuesday Tea", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
-	{ id = 2, name = "Ring Ring", par = 3, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
-	{ id = 3, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched", who = "Prudence" },
-	{ id = 4, name = "Whistle Stop", par = 1, items = LK, sneaky = "quiet", stamp = "Both cups still standing", who = "Prudence", goal = "switch" },
-	{ id = 5, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
-	{ id = 6, name = "Knock Knock", par = 1, items = LB, sneaky = "quick", stamp = "Before the sixth knock", goal = "bell" },
-	{ id = 7, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
-	{ id = 8, name = "Catch!", par = 4, items = LC, sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
-	{ id = 9, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
-	{ id = 10, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
-	{ id = 11, name = "Shut It", par = 3, items = LW, sneaky = "onepull", stamp = "First throw", goal = "throw", gusts = true },
-	{ id = 12, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air", who = "Yuzu" },
-	{ id = 13, name = "Bath Time", par = 4, items = LT, sneaky = "threetoss", stamp = "Three for three", who = "Yuzu", goal = "toss" },
-	{ id = 14, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
-	{ id = 15, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
-	{ id = 16, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
+	{ id = 1, name = "Cake Too Far", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
+	{ id = 2, name = "Ring Ring Ring", par = 24, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
+	{ id = 3, name = "Let the Light In", par = 8, items = LL, sneaky = LAZY, stamp = "Hooked both first time", goal = "act", act = "Line", opts = {
+		drapes = true, decoys = { { x = -1.6, y = 7.0, r = 0.95 } },
+		targets = { { kind = "cord", x = 0.4, y = 6.4, r = 0.8, drape = 2 }, { kind = "cord", x = -5.6, y = 5.4, r = 0.72, drape = 1 } },
+	} },
+	{ id = 4, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
+	{ id = 5, name = "Biscuit Tidies Up", par = 8, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger", goal = "act", act = "Laser", opts = {
+		goalX = 2.6, box = true, nap = 3, lazy = 90, photo = Vector3.new(-1.2, 5.65, -4.5), catX = 1,
+		toys = {
+			{ kind = "Toy", variant = 1, x = -2.0, half = 0.5, drag = 4, round = true },
+			{ kind = "Toy", variant = 2, x = -4.2, half = 0.5, drag = 26, heavy = 2.5 },
+			{ kind = "Toy", variant = 3, x = -6.6, half = 0.5, drag = 9 },
+		},
+	} },
+	{ id = 6, name = "Special Delivery", par = 5, items = bare(), sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
+	{ id = 7, name = "Full Blast", par = 7, items = bare(), sneaky = LAZY, stamp = "Two puffs a stop", goal = "act", act = "Ride", opts = {
+		from = 7.6, stops = { 24.5, 15.8 }, slack = 1.0, hold = 0.7, left = 4, right = 27.5,
+	} },
+	{ id = 8, name = "Up the Bunting", par = 4, items = LB, sneaky = LAZY, stamp = "Not one dropped", goal = "act", act = "Bunting", opts = {
+		nails = { { x = 3.4, y = 8.9 }, { x = -0.6, y = 8.7 }, { x = -4.6, y = 7.7 } }, stool = { x = STOOL_B, y = 2.3 }, text = "HAPPYBIRTHDAY*",
+	} },
+	{ id = 9, name = "The Washing Line", par = 10, items = bare(), sneaky = LAZY, stamp = "Two casts, two baskets", goal = "act", act = "Line", opts = {
+		gusts = true,
+		targets = { { kind = "hamper", x = -3.0, y = 8.0, r = 0.85, swing = 2.6, period = 5 }, { kind = "hamper", x = -4.0, y = 8.0, r = 0.75, swing = 3.6, period = 4.2 } },
+	} },
+	{ id = 10, name = "Tea Train", par = 6, items = bare(), sneaky = LAZY, stamp = "Not a drop spilled", goal = "act", act = "Tray", opts = {
+		need = 4, shelfY = 9.2, drops = { 1.5, -1.8, 3.6, 0.2, 4.6, -2.2, 2.6 },
+	} },
+	{ id = 11, name = "Yuzu's Nap", par = 8, items = bare(), sneaky = LAZY, stamp = "She never stirred", goal = "act", act = "Nudge", opts = {
+		from = 7.6, at = 1.2, mat = -5.0, slack = 1.0,
+	} },
+	{ id = 12, name = "Down Comes Dolores's Present", par = 6, items = bare(), sneaky = LAZY, stamp = "Never yanked once", goal = "act", act = "Rope", opts = {
+		x = 1.6, top = 11.4, len = 2.2, down = 6.6, every = 5.2,
+	} },
+	{ id = 13, name = "Bartleby's Crown", par = 9, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger, again", goal = "act", act = "Laser", opts = {
+		goalX = 2.4, nap = 2.1, lazy = 110, catX = 1, sofa = { x0 = -8.4, x1 = -2.6 }, tempt = 3,
+		toys = {
+			{ kind = "Crown", x = -7.0, half = 0.5, drag = 12 },
+			{ kind = "Pouffe", x = -4.4, half = 0.85, drag = 30, heavy = 4 },
+			{ kind = "Toy", variant = 4, x = -0.9, half = 0.5, drag = 3.5, round = true },
+		},
+	} },
+	{ id = 14, name = "Lights Down", par = 6, items = bare(), sneaky = LAZY, stamp = "One cork each", goal = "act", act = "Cork", opts = {
+		switches = { { x = -2.0, y = 8.8, r = 0.85 }, { x = -8.9, y = 6.2, r = 0.8 }, { x = -9.2, y = 1.2, r = 0.8 } },
+		books = { x = -2.4, n = 6, gap = 1.12 }, cat = { x0 = -1.2, x1 = 3.2 },
+	} },
+	{ id = 15, name = "Many Happy Returns", par = 20, items = bare(), sneaky = LAZY, stamp = "Every candle, all the way", goal = "act", act = "Carry", opts = {
+		from = 7.6, to = 25, puff = 17, feet = { { x = 13.4, need = 10 }, { x = 18.2, need = 11.5 }, { x = 23.0, need = 12.5 } },
+		friends = { { who = "Prudence", x = 9.2 }, { who = "Pip", x = 13.6 }, { who = "Yuzu", x = 18.2 }, { who = "Bartleby", x = 23.0 }, { who = "Dolores", x = 28 } },
+	} },
 } :: { Level }
 
 Levels.Count = #Levels.List
@@ -219,34 +164,18 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 	local sneaky = false
 	if lv.sneaky == "nowobble" then
 		sneaky = a.wobbles == 0
-	elseif lv.sneaky == "china" then
-		sneaky = a.smashes == 0 and a.cupGrabs == 0 and a.tableMoved >= 4.5
-	elseif lv.sneaky == "spear" then
-		sneaky = math.abs(a.tableMoved) < 2
-	elseif lv.sneaky == "onepull" then
-		sneaky = a.pulls <= 1
-	elseif lv.sneaky == "skewer" then
-		sneaky = a.spears > 0
-	elseif lv.sneaky == "letlie" then
-		sneaky = a.catPokes == 0
-	elseif lv.sneaky == "firsttrain" then
-		sneaky = a.trips <= 1
-	elseif lv.sneaky == "calm" then
-		sneaky = a.gusts <= 2
-	elseif lv.sneaky == "quick" then
-		sneaky = a.rings <= 6
 	elseif lv.sneaky == "upright" then
 		sneaky = a.falls == 0
-	elseif lv.sneaky == "quiet" then
-		sneaky = a.smashes == 0
-	elseif lv.sneaky == "threetoss" then
+	elseif lv.sneaky == "fewthrows" then
 		sneaky = a.pulls <= Config.TossCount
 	elseif lv.sneaky == "allcaught" then
 		sneaky = a.thrown <= Config.CatchCount
+	elseif lv.sneaky == LAZY then
+		sneaky = a.lazy == true
 	end
 	return {
 		served = true,
-		tidy = a.smashes == 0 and a.tiltMax < 45,
+		tidy = a.smashes == 0 and a.tiltMax < 45 and a.spills == 0 and a.falls == 0,
 		steady = a.pulls <= lv.par,
 		sneaky = sneaky,
 	}

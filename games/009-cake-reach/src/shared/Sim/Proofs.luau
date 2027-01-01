@@ -20,23 +20,14 @@ local IK = require(script.Parent.IK)
 
 local Proofs = {}
 
-Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "phone", "china", "tall", "castors", "basket", "best", "cat", "train", "window", "returns" }
+Proofs.Checks = { "settle", "holds", "hook", "spear", "socks", "parcels" }
 Proofs.Titles = {
 	settle = "Room settles (cake stays on its plate)",
 	holds = "Hand holds a cup, and picks up the fork anywhere",
-	rug = "Way to win: pull the rug",
 	hook = "Way to win: hook the table's low rail and drag",
 	spear = "Way to win: spear the cake and bring it in on the fork",
-	phone = "Ring Ring: haul the table, the handset to his ear",
-	china = "The Good China: haul the table past the cup towers",
-	tall = "Tall Order: haul the table with the cake stand",
-	castors = "On Castors: haul the rolling table",
-	basket = "Hanging Basket: push it, catch the cake on the swing",
-	best = "Sunday Best: the stand on the rolling table",
-	cat = "Biscuit: poke the cat along, then haul the table",
-	train = "The Birthday Express: spear the cake off the train",
-	window = "The Open Window: haul the table between gusts",
-	returns = "Many Happy Returns: cat, gusts, castors and stand",
+	socks = "Laundry Basketball: throw the socks in",
+	parcels = "Special Delivery: catch the parcels",
 }
 
 local V = Vector3.new
@@ -232,70 +223,6 @@ local function holds(d: any): (boolean, string)
 	return allOk, table.concat(notes, "; ")
 end
 
-local function rug(d: any): (boolean, string)
-	local s = d.session
-	local lines = {}
-	for stroke = 1, 4 do
-		local r = part(s, "Rug", "Rug")
-		if not r then
-			return false, "no rug"
-		end
-		-- the farthest point of the rug the hand can reach, down its middle
-		local edge = r.CFrame:PointToWorldSpace(V(r.Size.X / 2 - 0.2, 0.1, 0))
-		local x = nil
-		for k = 0, 50 do
-			local p = V(edge.X - 0.25 * k, 0.47, s.cfg.PlaneZ)
-			if (IK.clampTarget(s.rig.ik, p) - p).Magnitude < 0.12 then
-				x = p.X
-			end
-		end
-		if not x then
-			table.insert(lines, "rug end at x " .. string.format("%.1f", edge.X) .. " out of reach")
-			return false, table.concat(lines, "; ")
-		end
-		d:moveTo(plane(s, V(x + 1, 2.5, 0)), 14, 4)
-		d:moveTo(plane(s, V(x, 0.3, 0)), 6, 3)
-		-- once the table has come over the rug's end the hand may take the table itself: that will do
-		if not d:grab() or (s.rig:Held() ~= s:Find("Rug") and s.rig:Held() ~= s:Find("Table")) then
-			table.insert(lines, string.format("s%d no rug grab at x %.1f: %s", stroke, x, nearby(s)))
-			d:release()
-			return false, table.concat(lines, "; ")
-		end
-		local r0, t0, c0 = r.Position.X, tableX(s), cakePos(s).X
-		-- the rug theory (v169): the table slips on the rug when a stroke starts hard. Watch the rug's peak
-		-- acceleration, the table's slip on the rug, and how far its far feet stand from the rug's far end.
-		local peakA, lastV = 0, r.AssemblyLinearVelocity
-		local watch = game:GetService("RunService").Heartbeat:Connect(function(dt: number)
-			local v = r.AssemblyLinearVelocity
-			peakA = math.max(peakA, (v - lastV).Magnitude / math.max(dt, 1 / 240))
-			lastV = v
-		end)
-		d:moveTo(plane(s, V(x + 4.2, 0.4, 0)), 3.5, 5)
-		d:release()
-		d:wait(0.4)
-		watch:Disconnect()
-		local rugMove, tableMove = r.Position.X - r0, tableX(s) - t0
-		local farEnd = r.Position.X - r.Size.X / 2
-		local farFeet = tableX(s) - s.cfg.TableW / 2 + s.cfg.LipInset
-		table.insert(lines, string.format("s%d@%.1f rug +%.1f table +%.1f (slip %.1f, rug peak %.0f/s2, far feet %.1f in from the rug end) cake +%.1f",
-			stroke, x, rugMove, tableMove, rugMove - tableMove, peakA, farFeet - farEnd, cakePos(s).X - c0))
-		if s.state ~= "play" then
-			return false, table.concat(lines, "; ") .. "; lost: " .. s.diag.lossCause
-		end
-		if within(s) then
-			break
-		end
-	end
-	if not within(s) then
-		local reachX = IK.clampTarget(s.rig.ik, V(-20, cakePos(s).Y, s.cfg.PlaneZ)).X
-		table.insert(lines, string.format("cake at x %.1f, hand reaches x %.1f", cakePos(s).X, reachX))
-		return false, table.concat(lines, "; ")
-	end
-	local won, why = eat(d)
-	table.insert(lines, why)
-	return won, table.concat(lines, "; ")
-end
-
 -- One hook, aimed like the player's cursor (the scripted hand steers the fork's tip): tines over the near low rail,
 -- down inside it, then draw the table in. Returns a short note and whether a catch happened.
 local function hookOnce(d: any, n: number): (string, boolean)
@@ -427,143 +354,62 @@ local function spear(d: any): (boolean, string)
 	return s.state == "won", string.format("bite: %s, closest to mouth %.2f", s.state, best)
 end
 
--- Level 5: push the basket with the tines, let the fork go, take the cake in the hand as it swings in.
-local function basket(d: any): (boolean, string)
+-- Laundry Basketball: take each sock and throw it at the basket, twelve goes at most.
+local function socks(d: any): (boolean, string)
 	local s = d.session
-	local ok, why = grabFork(d, 1.0)
-	if not ok then
-		return false, "fork: " .. why
-	end
-	local base = part(s, "Basket", "Base") :: BasePart
-	d:moveTo(plane(s, V(5.5, 5.0, 0)), 6, 4)
-	local b0 = base.Position
-	local sway = 0
-	d:tipTo(function()
-		return plane(s, b0 + V(1.8, 0.3, 0))
-	end, 5, 4)
-	d:tipTo(function()
-		return plane(s, b0 + V(-3.0, 0.8, 0))
-	end, 6, 3)
-	d:tipTo(function()
-		return V(4, 2, s.cfg.PlaneZ)
-	end, 30, 0.4)
-	local pushed = base.Position.X - b0.X
-	d:release()
-	local far, near = -math.huge, math.huge
-	local t0 = os.clock()
-	while os.clock() - t0 < 8 and s.state == "play" do
-		local c = cakePos(s)
-		far = math.max(far, c.X)
-		sway = math.max(sway, base.AssemblyLinearVelocity.Magnitude)
-		d:moveTo(IK.clampTarget(s.rig.ik, plane(s, c + V(0.2, 0.3, 0))), 20, 0.05)
-		local dist = (s.rig.hand.Position - cakePos(s)).Magnitude
-		near = math.min(near, dist)
-		if dist < 1.2 and d:grab() then
-			if s.rig:Held() == s:Find("Cake") then
-				break
+	local goes = 0
+	while goes < 12 and s.state == "play" do
+		local target: BasePart? = nil
+		for _, m in s:FindAll("Sock") do
+			local r = m.PrimaryPart
+			if r and not m:GetAttribute("InTub") and r.Position.X > 1 and (not target or r.Position.Y > target.Position.Y) then
+				target = r
 			end
+		end
+		if not target then
+			d:wait(0.5)
+			goes += 1
+			continue
+		end
+		goes += 1
+		d:moveTo(plane(s, target.Position + V(0.1, 0.9, 0)), 10, 2)
+		d:moveTo(plane(s, target.Position + V(0, 0.4, 0)), 6, 1)
+		if d:grab() then
+			d:moveTo(V(5, 5.2, s.cfg.PlaneZ), 10, 1.5)
+			d:moveTo(V(1.6, 6.6, s.cfg.PlaneZ), 9, 0.34)
 			d:release()
+			d:wait(1.4)
 		end
 	end
-	local note = string.format("pushed %.1f, cake swung to x %.1f (fastest %.1f/s), hand got within %.1f", pushed, far, sway, near)
-	if s.rig:Held() ~= s:Find("Cake") then
-		return false, note .. ", no cake, " .. s.state
-	end
-	d:moveTo(plane(s, s.rig.hand.Position + V(0, 1.5, 0)), 5, 2)
-	t0 = os.clock()
-	while os.clock() - t0 < 6 and s.state == "play" do
-		d:moveTo(s:PlaneMouth() + V(-0.4, 0.2, 0), 5, 0.3)
-	end
-	return s.state == "won", note .. ", " .. s.state
+	return s.state == "won", string.format("%d of %d in, %d goes", s.attempt.caught, s.cfg.TossCount, goes)
 end
 
--- Levels 7 and 10: poke the cat until it has hopped out of the way, then haul the table.
-local function cat(d: any): (boolean, string)
+-- Special Delivery: follow each parcel with the hand and take it.
+local function parcels(d: any): (boolean, string)
 	local s = d.session
-	local ok, why = grabFork(d, 1.0)
-	if not ok then
-		return false, "fork: " .. why
-	end
-	local body = (s:Find("Cat") :: Model).PrimaryPart :: BasePart
-	d:moveTo(plane(s, V(5.5, 5.6, 0)), 6, 4)
-	for _ = 1, 8 do
-		if body.Position.X > 2 or s.state ~= "play" or not s.rig:Held() then
-			break
-		end
-		local n0 = s.attempt.catPokes
-		d:tipTo(function()
-			return plane(s, body.Position + V(-0.2, 2.0, 0))
-		end, 7, 2)
-		d:tipTo(function()
-			return plane(s, body.Position + V(-0.2, 0.2, 0))
-		end, 6, 1, nil, function()
-			return s.attempt.catPokes > n0
-		end)
-		d:tipTo(function()
-			return plane(s, body.Position + V(0, 2.4, 0))
-		end, 7, 0.6)
-	end
-	d:release()
-	d:wait(0.5)
-	local note = string.format("%d pokes, cat at x %.1f, %s", s.attempt.catPokes, body.Position.X, s.state)
-	if s.state ~= "play" then
-		return false, note
-	end
-	local won, rest = hook(d)
-	return won, note .. "; " .. rest
-end
-
--- Level 8: wait over the near end of the track, poke the cake as the wagon arrives, lift it, bring it in.
-local function train(d: any): (boolean, string)
-	local s = d.session
-	local ok, why = grabFork(d, 1.0)
-	if not ok then
-		return false, "fork: " .. why
-	end
-	local wagon = (s:Find("Train") :: Model).PrimaryPart :: BasePart
-	d:moveTo(plane(s, V(5.5, 5.8, 0)), 6, 4)
-	local near = s.cfg.TrainNear
-	local far = -math.huge
-	for _ = 1, 3 do
-		d:tipTo(function()
-			return plane(s, V(near + 2.2, 2.0, 0))
-		end, 4, 4)
-		d:waitUntil(function()
-			far = math.max(far, wagon.Position.X)
-			return wagon.Position.X > near - 0.6 or s.state ~= "play"
-		end, 14)
-		d:tipTo(function()
-			return plane(s, cakePos(s) + V(-0.5, 0.1, 0))
-		end, 14, 1)
-		if s.spearJoint or s.state ~= "play" then
-			break
-		end
-	end
-	local note = string.format("train got to x %.1f, fastest poke %.1f, arrivals %d", far, s.diag.spearAlong, s.attempt.trips)
-	if not s.spearJoint then
-		return false, note .. ", no stick, " .. s.state
-	end
-	d:tipTo(function()
-		return plane(s, cakePos(s) + V(0.5, 3.0, 0))
-	end, 2, 3)
 	local t0 = os.clock()
-	while os.clock() - t0 < 12 and s.state == "play" and s.spearJoint do
-		d:tipTo(function()
-			return s:PlaneMouth() + V(-1.5, 0.3, 0)
-		end, 3, 0.5)
+	while os.clock() - t0 < 45 and s.state == "play" do
+		local r = s.parcel and s.parcel.PrimaryPart
+		if r and s.parcelWas == "air" then
+			d:moveTo(IK.clampTarget(s.rig.ik, plane(s, r.Position)), 30, 0.05)
+			if (s.rig.hand.Position - r.Position).Magnitude < 1.5 then
+				d:grab()
+			end
+		else
+			if s.parcelWas ~= "held" then
+				d:release()
+			end
+			d:moveTo(V(3, 5, s.cfg.PlaneZ), 12, 0.1)
+		end
 	end
-	return s.state == "won", note .. ", " .. s.state
+	return s.state == "won", string.format("caught %d of %d thrown", s.attempt.caught, s.attempt.thrown)
 end
 
 -- the level each check runs on (1 unless listed)
 local Levels = require(script.Parent.Levels)
-local ON_LEVEL: { [string]: number } = {
-	phone = Levels.Find("Ring Ring"), china = Levels.Find("The Good China"), tall = Levels.Find("Tall Order"), castors = Levels.Find("On Castors"),
-	basket = Levels.Find("Hanging Basket"), best = Levels.Find("Sunday Best"), cat = Levels.Find("Biscuit"), train = Levels.Find("The Birthday Express"),
-	window = Levels.Find("The Open Window"), returns = Levels.Find("Many Happy Returns"),
-}
+local ON_LEVEL: { [string]: number } = { socks = Levels.Find("Laundry Basketball"), parcels = Levels.Find("Special Delivery") }
 
-local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, phone = hook, china = hook, tall = hook, castors = hook, basket = basket, best = hook, cat = cat, train = train, window = hook, returns = cat }
+local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, hook = hook, spear = spear, socks = socks, parcels = parcels }
 
 export type Result = { name: string, ok: boolean, note: string, seconds: number, offPlane: number, offWho: string }
 
