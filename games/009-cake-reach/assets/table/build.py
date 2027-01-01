@@ -23,7 +23,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import common as C  # noqa: E402
 from common import sdf, V, F32, smoothstep, mix  # noqa: E402
 
-W, D, TOP_Y, THICK = 3.6, 3.0, 2.6, 0.3
+def _cfg(key, default):
+    import re as _re
+    src = open(os.path.join(C.GAME, "src", "shared", "Config.luau")).read()
+    m = _re.search(r"\b" + key + r"\s*=\s*([0-9.]+)", src)
+    return float(m.group(1)) if m else default
+
+
+W, D, TOP_Y, THICK = _cfg("TableW", 3.6), _cfg("TableD", 3.0), _cfg("TableTopY", 2.6), _cfg("TableTopThick", 0.3)
 LIP_INSET, LIP_DEPTH, LEG = 0.15, 0.35, 0.3
 RAIL_GAP, RAIL_T = 0.1, 0.35
 UNDER = TOP_Y - THICK                      # 2.3
@@ -44,7 +51,7 @@ def rbox(p, c, h, r):
 
 def top_sdf(p):
     x, y, z = (p[:, i].astype(np.float64) for i in range(3))
-    bow = 0.02 * (1 - (x / 1.8) ** 2)
+    bow = 0.02 * (1 - (x / (W / 2)) ** 2)
     q = p.copy()
     q[:, 1] = (y - bow).astype(F32)
     d = rbox(q, (0, TOP_Y - THICK / 2, 0), (W / 2, THICK / 2, D / 2), 0.07)
@@ -134,9 +141,9 @@ def wood_height(grain, seed, knife=False):
 
 
 def build():
-    part = C.organic(top_sdf, (-1.95, 2.2, -1.45), (1.95, 2.7, 1.45), 0.02, 4000, smooth=2)
+    part = C.organic(top_sdf, (-W / 2 - 0.15, 2.2, -D / 2 - 0.15), (W / 2 + 0.15, TOP_Y + 0.1, D / 2 + 0.15), 0.02, 4000, smooth=2)
     top = C.bake("TableTop", part, 512, wood_paint(top_sdf, (0.5, 8, 8), 70), height=wood_height((0.5, 8, 8), 70, True))
-    part = C.organic(frame_sdf, (-1.75, -0.02, -1.25), (1.75, 2.35, 1.25), 0.018, 9000, smooth=2)
+    part = C.organic(frame_sdf, (-W / 2 - 0.1, -0.02, -D / 2 - 0.1), (W / 2 + 0.1, UNDER + 0.05, D / 2 + 0.1), 0.018, 9000, smooth=2)
     frame = C.bake("TableFrame", part, 512, wood_paint(frame_sdf, (8, 0.6, 8), 80), height=wood_height((8, 0.6, 8), 80))
     return [top, frame]
 

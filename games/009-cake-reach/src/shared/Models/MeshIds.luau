@@ -4,6 +4,6 @@
 return {
 	Mortimer = 120374971650082, -- 22 nodes (body, head, face parts, hat, jumper, flippers, thighs, shins), 19,158 tris
 	Chair = 98609862765720, -- ChairLegs, ChairSeat, Cushion, ChairArms, ChairBack; 11.6k tris (detail in the normal maps)
-	Table = 136659882995948, -- TableTop, TableFrame; 13k tris
+	Table = 91518460878727, -- TableTop, TableFrame at Config.TableW 4.6 x TableD 3.0; 13k tris (PropSkin scales X to TableW if Config moves)
 	Fork = 122127793721969, -- Grip, Shaft, Neck, Tines; 6.8k tris (the shaft stretches to Config.ForkLen at runtime)
 }

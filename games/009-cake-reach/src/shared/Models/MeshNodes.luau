@@ -34,8 +34,8 @@ return {
 		Cushion = { c = Vector3.new(0.0003, 2.0948, -0.0250), s = Vector3.new(6.6622, 0.2990, 4.5079) },
 	},
 	Table = { -- 12999 tris
-		TableFrame = { c = Vector3.new(0.0022, 1.1731, 0.0010), s = Vector3.new(3.3344, 2.3502, 2.5019) },
-		TableTop = { c = Vector3.new(0.0012, 2.4608, 0.0018), s = Vector3.new(3.6044, 0.3240, 2.8943) },
+		TableFrame = { c = Vector3.new(-0.0014, 1.1747, 0.0006), s = Vector3.new(4.3318, 2.3554, 2.7338) },
+		TableTop = { c = Vector3.new(0.0004, 2.4612, 0.0000), s = Vector3.new(4.6047, 0.3232, 3.0056) },
 	},
 	Fork = { -- 6799 tris
 		Grip = { c = Vector3.new(0.9688, 0.1763, 0.0006), s = Vector3.new(1.9625, 0.6594, 0.6588) },

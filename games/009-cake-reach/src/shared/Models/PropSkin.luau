@@ -29,11 +29,15 @@ local function frameOf(pack: string): CFrame
 	return CFrame.new()
 end
 
-local function forkLen(): number
+local function cfgNum(key: string, default: number): number
 	local ok, cfg = pcall(function()
 		return require(game:GetService("ReplicatedStorage").Shared.Config) :: any
 	end)
-	return if ok and type(cfg) == "table" and type(cfg.ForkLen) == "number" then cfg.ForkLen else 11.2
+	return if ok and type(cfg) == "table" and type(cfg[key]) == "number" then cfg[key] else default
+end
+
+local function forkLen(): number
+	return cfgNum("ForkLen", 11.2)
 end
 
 -- node -> (local CFrame in the prop frame, size)
@@ -47,10 +51,23 @@ local function layout(pack: string): { [string]: { cf: CFrame, s: Vector3, stret
 		tips = nodes.Tines.c.X + nodes.Tines.s.X / 2
 		dx = forkLen() - tips
 	end
+	-- the table mesh follows Config.TableW along X (the mesh is built at Config's width; this covers later tuning)
+	local kx = 1
+	if pack == "Table" and nodes.TableTop then
+		kx = cfgNum("TableW", nodes.TableTop.s.X) / nodes.TableTop.s.X
+		if math.abs(kx - 1) < 0.01 then
+			kx = 1
+		end
+	end
 	for name, info in nodes do
 		local c: Vector3 = info.c
 		local s: Vector3 = info.s
 		local stretch: number? = nil
+		if kx ~= 1 then
+			c = Vector3.new(c.X * kx, c.Y, c.Z)
+			s = Vector3.new(s.X * kx, s.Y, s.Z)
+			stretch = kx
+		end
 		if pack == "Fork" then
 			if name == "Tines" or name == "Neck" then
 				c = c + Vector3.new(dx, 0, 0)

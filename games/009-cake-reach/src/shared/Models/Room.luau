@@ -395,6 +395,14 @@ function Room.Skin(name: string, pivot: CFrame): Model?
 		return nil
 	end
 	local c = p:Clone()
+	if name == "Rug" then
+		-- the rug skin follows Config.RugLen (the Props rug's length)
+		local ok, cfg = pcall(function()
+			return require(ReplicatedStorage.Shared.Config) :: any
+		end)
+		local len = if ok and type(cfg) == "table" and type(cfg.RugLen) == "number" then cfg.RugLen else info.s.X
+		c.Size = Vector3.new(len * info.s.X / 11.8, c.Size.Y, c.Size.Z)
+	end
 	c.Anchored = false
 	c.Massless = true
 	c.CanCollide = false
