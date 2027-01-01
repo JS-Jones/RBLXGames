@@ -18,6 +18,7 @@
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
 	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke",
+	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
 	                                                 anything puts the room back quietly (noted in s.notes)
@@ -72,6 +73,10 @@ export type Session = typeof(setmetatable({} :: {
 	forkRugNC: { NoCollisionConstraint },
 	lastTip: Vector3?,
 	latchAt: number,
+	fastFor: number,
+	rearm: number, -- after a catch ends, seconds of reaching out (tip moving away) before the next catch
+	armed: boolean,
+	wobbleAt: number,
 	latchX: number,
 	locks: { { model: Model, att: Attachment } },
 	cakeV: Vector3?,
@@ -144,6 +149,10 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		forkRugNC = {},
 		lastTip = nil,
 		latchAt = 0,
+		fastFor = 0,
+		rearm = 0,
+		armed = true,
+		wobbleAt = -10,
 		latchX = 0,
 		locks = {},
 		cakeV = nil,
@@ -460,6 +469,15 @@ function Session.StepHook(self: Session, dt: number)
 	for _, nc in self.forkRugNC do
 		nc.Enabled = not holdingFork
 	end
+	-- a new catch needs a fresh reach: let go of the fork, or move the tines out again for a moment
+	if not holdingFork then
+		self.armed = true
+	elseif not self.armed and heading > 0 then
+		self.rearm += dt
+		if self.rearm >= 0.15 then
+			self.armed = true
+		end
+	end
 	local latch = self.latch
 	if latch then
 		local a0 = latch.Attachment0 :: Attachment
@@ -467,9 +485,12 @@ function Session.StepHook(self: Session, dt: number)
 		local gap = (a0.WorldPosition - a1.WorldPosition).Magnitude
 		local rp = self.latchPart :: BasePart
 		local lifted = a0.WorldPosition.Y > rp.Position.Y + rp.Size.Y / 2 + self.cfg.CatchLift
-		if not holdingFork or lifted or gap < latch.Length - self.cfg.CatchSlack or not rp.Parent then
+		-- one stroke brings the table in at most PullStroke: then the tines slip off (reach out and catch again)
+		local stroke = (if tbl then tbl.Position.X else self.latchX) - self.latchX
+		local spent = math.abs(stroke) >= self.cfg.PullStroke
+		if not holdingFork or lifted or spent or gap < latch.Length - self.cfg.CatchSlack or not rp.Parent then
 			local d = self.diag
-			d.lastRelease = if not rp.Parent then "gone" elseif not holdingFork then "let go" elseif lifted then "lift" else "push"
+			d.lastRelease = if not rp.Parent then "gone" elseif not holdingFork then "let go" elseif spent then "stroke done" elseif lifted then "lift" else "push"
 			d.lastHold = self.now - self.latchAt
 			d.latchHeldMax = math.max(d.latchHeldMax, d.lastHold)
 			local tx = if tbl then tbl.Position.X else self.latchX
@@ -477,6 +498,9 @@ function Session.StepHook(self: Session, dt: number)
 			if d.lastPullMoved >= 0.3 then
 				self.stats.pulls += 1
 			end
+			self.rig.pullFrom = nil
+			self.armed = false
+			self.rearm = 0
 			latch:Destroy()
 			a0:Destroy()
 			a1:Destroy()
@@ -493,7 +517,7 @@ function Session.StepHook(self: Session, dt: number)
 					local isLip = string.sub(p.Name, 1, 3) == "Lip"
 					if (isRail or isLip) and behind(tbl, p, t.Position) then
 						hk = if isRail then "rail" else (hk or "lip")
-						if not self.latch and heading <= 0 then
+						if not self.latch and heading <= 0 and self.armed then
 							local a0 = Instance.new("Attachment")
 							a0.Name = "CatchTine"
 							a0.Parent = t
@@ -512,6 +536,9 @@ function Session.StepHook(self: Session, dt: number)
 							rope.Parent = t
 							self.latch = rope
 							self.latchPart = p
+							local hp = self.rig.hand.Position
+							local piv = Vector3.new(self.rig.ik.hip.X, self.rig.ik.hip.Y + self.rig.ik.torsoLen + 0.4, hp.Z)
+							self.rig.pullFrom = (hp - piv).Magnitude
 							self.latchAt = self.now
 							self.latchX = tbl.Position.X
 							self.diag.latchCount += 1
@@ -532,6 +559,49 @@ function Session.StepHook(self: Session, dt: number)
 		self.onEvent("hook", hk)
 	end
 	self.hooked = hk
+end
+
+-- Pulling the table too fast: first the cake wobbles (a warning), then a hard yank flings it off, tumbling, so a
+-- miss is always a visible, funny moment (never a silent fail). Steady pulls are safe.
+function Session.StepYank(self: Session, dt: number)
+	local t = self:Find("Table")
+	local cake = self:Cake()
+	if not (t and t.PrimaryPart and cake) or self.rig:Held() == cake.Parent or self.spearJoint then
+		self.fastFor = 0
+		return
+	end
+	local tp = t.PrimaryPart :: BasePart
+	-- only while the cake still rides the table
+	if (cake.Position - tp.Position).Magnitude > self.cfg.TableW then
+		self.fastFor = 0
+		return
+	end
+	local v = tp.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, v.Y, 0).Magnitude
+	local cfg = self.cfg
+	if speed > cfg.PullWobbleSpeed then
+		-- rock the cake about the plane's normal, harder the faster the pull
+		local k = math.clamp((speed - cfg.PullWobbleSpeed) / math.max(cfg.PullFlingSpeed - cfg.PullWobbleSpeed, 0.1), 0, 1)
+		local w = math.sin(self.now * 22) * (2 + 6 * k)
+		cake.AssemblyAngularVelocity = Vector3.new(0, 0, w)
+		if self.now - self.wobbleAt > 0.6 then
+			self.wobbleAt = self.now
+			self.onEvent("wobble", speed)
+		end
+	end
+	if speed > cfg.PullFlingSpeed then
+		self.fastFor += dt
+		if self.fastFor >= cfg.PullFlingTime then
+			self.fastFor = 0
+			-- the cake stays behind as the table shoots out from under it: up, back and spinning
+			local back = if v.X >= 0 then -1 else 1
+			cake.AssemblyLinearVelocity = Vector3.new(back * (2 + speed * 0.4), 9 + speed * 0.6, 0)
+			cake.AssemblyAngularVelocity = Vector3.new(0, 0, back * 9)
+			self.onEvent("fling", speed)
+		end
+	else
+		self.fastFor = 0
+	end
 end
 
 -- Per frame: the cake's acceleration (jerks), how far anything got off the plane, the table's tilt.
@@ -582,6 +652,9 @@ function Session.LossCause(self: Session): string
 	if self.now - self.spearOffAt < 0.8 then
 		return "fell off the fork"
 	end
+	if self.now - self.wobbleAt < 2.5 then
+		return "flung by a hard yank"
+	end
 	local t = self:Find("Table")
 	if t and t.PrimaryPart and (t.PrimaryPart :: BasePart).CFrame.UpVector.Y < math.cos(math.rad(25)) then
 		return "the table tipped"
@@ -629,6 +702,7 @@ function Session.Step(self: Session, dt: number)
 		end
 		-- the fork's tines caught behind the table's low rail or under its lip
 		self:StepHook(dt)
+		self:StepYank(dt)
 		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back

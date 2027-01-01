@@ -204,6 +204,10 @@ class Mirror:
         self.long_total = 0.0
         self.tip_body = np.zeros(3)
         self.axis_body = np.array([1.0, 0, 0])
+        self.pull_from = None
+        self.fast_for = 0.0
+        self.wobble_t = -10.0
+        self.flings = 0
         self.latch = None  # (tine geom, local pt on tine body, rail geom, local pt on table body, length, t0, x0)
         self.last_tip = None
         self.rails_pass = False
@@ -346,6 +350,12 @@ class Mirror:
             vx = (tip[0] - self.last_tip[0]) / fdt * out
             heading = 1 if vx > 0.6 else (-1 if vx < -0.6 else 0)
         self.last_tip = tip
+        if not holding:
+            self.armed = True
+        elif not getattr(self, "armed", True) and heading > 0:
+            self.rearm = getattr(self, "rearm", 0.0) + fdt
+            if self.rearm >= 0.15:
+                self.armed = True
         passing = holding and heading > 0 and self.latch is None
         if passing != self.rails_pass:
             self.rails_pass = passing
@@ -358,13 +368,15 @@ class Mirror:
             gap = float(np.linalg.norm(a - b))
             rtop = self.d.geom_xpos[rg][1] + self.m.geom_size[rg][1]
             lifted = a[1] > rtop + c["CatchLift"]
-            if not holding or lifted or gap < L - c["CatchSlack"]:
-                self.diag["release"] = "let go" if not holding else ("lift" if lifted else "push")
+            spent = abs(self.pos("Table")[0] - x0) >= c.get("PullStroke", 99)
+            if not holding or lifted or spent or gap < L - c["CatchSlack"]:
+                self.diag["release"] = "let go" if not holding else ("stroke done" if spent else ("lift" if lifted else "push"))
                 self.diag["hold"] = self.t - t0
                 self.diag["moved"] = self.pos("Table")[0] - x0
                 if self.diag["moved"] >= 0.3:
                     self.pulls = getattr(self, "pulls", 0) + 1
                 self.latch = None
+                self.armed, self.rearm = False, 0.0
         hk = None
         if holding:
             for i in range(self.d.ncon):
@@ -380,15 +392,45 @@ class Mirror:
                         inward = thin if (self.pos("Table") - rp).dot(thin) >= 0 else -thin
                         if (tpos - rp).dot(inward) > 0:
                             hk = "rail" if "Rail" in nm else (hk or "lip")
-                            if self.latch is None and heading <= 0:
+                            if self.latch is None and heading <= 0 and getattr(self, "armed", True):
                                 cp = np.array(ct.pos)
                                 tl = self.d.geom_xmat[g1].reshape(3, 3).T @ (cp - tpos)
                                 rl = self.R("Table").T @ (cp - self.pos("Table"))
                                 self.latch = (g1, tl, g2, rl, 0.05, self.t, self.pos("Table")[0])
+                                piv = self.ik.arm_pivot()
+                                piv[2] = self.hand_pos()[2]
+                                self.pull_from = float(np.linalg.norm(self.hand_pos() - piv))
                                 self.diag["latches"] += 1
         if self.latch:
             hk = hk or "rail"
         return hk
+
+    def _step_yank(self, fdt):
+        """Session.StepYank: a fast pull wobbles the cake, a hard yank flings it."""
+        c = self.cfg
+        if np.linalg.norm(self.cake_pos() - self.pos("Table")) > c["TableW"]:
+            self.fast_for = 0.0
+            return
+        v = self.vel("Table")
+        speed = float(np.hypot(v[0], v[1]))
+        qa, da = self.jadr("Cake")
+        if speed > c["PullWobbleSpeed"]:
+            k = min(max((speed - c["PullWobbleSpeed"]) / max(c["PullFlingSpeed"] - c["PullWobbleSpeed"], 0.1), 0), 1)
+            if self.plane:
+                self.d.qvel[da + 2] = math.sin(self.t * 22) * (2 + 6 * k)
+            self.wobble_t = self.t
+        if speed > c["PullFlingSpeed"]:
+            self.fast_for += fdt
+            if self.fast_for >= c["PullFlingTime"]:
+                self.fast_for = 0.0
+                back = -1 if v[0] >= 0 else 1
+                self.set_vel("Cake", np.array([back * (2 + speed * 0.4), 9 + speed * 0.6, 0]))
+                if self.plane:
+                    self.d.qvel[da + 2] = back * 9
+                self.flings += 1
+                self.events.append(("fling", self.t))
+        else:
+            self.fast_for = 0.0
 
     def _latch_force(self):
         if not self.latch:
@@ -447,7 +489,8 @@ class Mirror:
         rmax = max(rmin + 0.5, float(np.linalg.norm(far - piv)) - 0.3)
         step_dt = min(max(self.t - self.slide_t, 0), 0.1)
         self.slide_t = self.t
-        if self.long_total > 0:
+        pull_from = self.pull_from if self.latch else None
+        if self.long_total > 0 and pull_from is None:
             want = self.long_len
             r = dist - self.long_len
             if r < rmin:
@@ -463,6 +506,8 @@ class Mirror:
                 eid = self.held_eq
                 self.m.eq_data[eid][3:6] = self.tip_body - self.axis_body * self.long_sign * new
         r = min(max(dist - self.long_len, 0.8), rmax)
+        if pull_from is not None:
+            r = max(r, pull_from - c.get("PullStroke", 3.0))
         self.set_target(piv + u * r)
 
     def _apply_controls(self):
@@ -766,6 +811,8 @@ class Mirror:
                 for a, b in ((ct.geom1, ct.geom2), (ct.geom2, ct.geom1)):
                     if a in self.tine_geoms and gname(b).startswith("Table_") and ("Rail" in gname(b) or "Lip" in gname(b)):
                         hk = "rail" if "Rail" in gname(b) else "lip"
+        if self.new_rules and "PullFlingSpeed" in c and self.held != "Cake" and not self.spear_on:
+            self._step_yank(fdt)
         # diagnostics (as Session.StepDiag)
         v = self.vel("Cake")
         if self.cake_v is not None:

@@ -9,6 +9,8 @@
 	rig:SetTipTarget(worldPos)            holding a long object: where the player wants its TIP (the hand follows,
 	                                      the grip slides along the shaft when the tip comes close or goes far)
 	rig:TipPosition(): Vector3?           the held long object's tip
+	rig.pullFrom: number?                 set while the fork is caught (the hand's distance from the arm pivot at
+	                                      the catch): the grip stops sliding and the hand comes in PullStroke at most
 	rig:Target(): Vector3                 the clamped target
 	rig:Candidate(): (Model?, BasePart?)  what Grab would take right now (for the highlight)
 	rig:Grab(): boolean                   grab what the hand touches; false if nothing
@@ -52,6 +54,7 @@ export type Rig = typeof(setmetatable({} :: {
 	tipLocal: Vector3,
 	grabAtt: Attachment?,
 	slideAt: number,
+	pullFrom: number?,
 	grabLocal: Vector3,
 	grabAt: number,
 	onGrab: ((Model) -> ())?,
@@ -129,6 +132,7 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 		tipLocal = Vector3.zero,
 		grabAtt = nil,
 		slideAt = 0,
+		pullFrom = nil,
 		grabLocal = Vector3.zero,
 		grabAt = 0,
 		onGrab = nil,
@@ -163,7 +167,9 @@ function Rig.SetTipTarget(self: Rig, p: Vector3)
 	local now = os.clock()
 	local dt = math.clamp(now - self.slideAt, 0, 0.1)
 	self.slideAt = now
-	if self.grabAtt and self.longTotal > 0 then
+	-- caught on the table: the grip holds where it is and the hand comes in at most Config.PullStroke
+	local pullFrom = self.pullFrom
+	if self.grabAtt and self.longTotal > 0 and not pullFrom then
 		local want = self.longLen
 		local r = dist - self.longLen
 		if r < rMin then
@@ -183,6 +189,9 @@ function Rig.SetTipTarget(self: Rig, p: Vector3)
 		end
 	end
 	local r = math.clamp(dist - self.longLen, 0.8, rMax)
+	if pullFrom then
+		r = math.max(r, pullFrom - (cfg.PullStroke or 3))
+	end
 	self:SetTarget(pivot + dir * r)
 end
 
@@ -408,6 +417,7 @@ function Rig.Release(self: Rig)
 	self.longAlign = nil
 	self.grabAtt = nil
 	self.longTotal = 0
+	self.pullFrom = nil
 	self.held = nil
 	self.heldPart = nil
 	-- throw: small things keep the hand's speed, a touch more

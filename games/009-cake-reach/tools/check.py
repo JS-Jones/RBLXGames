@@ -173,22 +173,27 @@ class Check:
         if not ok:
             return False, "fork: " + why
         self.go(V(5.5, 5.6), 6, 4)
+        cbest = 99.0
+        c0 = s.cake_pos().copy()
+        for target in (c0 + V(0.4, 0.2), c0 + V(0, 0.8), c0 + V(0.5, 0.6), c0 + V(0.6, -0.2)):
+            self.tip_to(lambda: target, 3, 3)
+            tip = s.fork_tip()
+            if tip is None:
+                return False, f"dropped the fork ({s.state})"
+            cbest = min(cbest, float(np.linalg.norm(tip - s.cake_pos())))
+        self.tip_to(lambda: V(-3, 5.5), 6, 3)
         near = self.part_pos("Table", "RailNear")
         inner = near[0] - s.cfg["RailThick"] / 2
         best = 99.0
         for y in (1.0, 0.5, 0.25):
             self.tip_to(lambda: V(inner - 1.5, y), 3, 3)
             tip = s.fork_tip()
+            if tip is None:
+                return False, f"dropped the fork ({s.state})"
             if tip[1] < 0.7:
                 best = min(best, tip[0])
         past = inner - best
-        self.tip_to(lambda: V(-3, 5.5), 6, 3)
-        cbest = 99.0
-        for target in (s.cake_pos() + V(0.4, 0.2), s.cake_pos() + V(0, 0.8), s.cake_pos() + V(0.5, 0.6)):
-            self.tip_to(lambda: target, 3, 3)
-            tip = s.fork_tip()
-            cbest = min(cbest, float(np.linalg.norm(tip - s.cake_pos())))
-        ok = 0.15 <= past <= 1.2 and cbest > 1.0
+        ok = 0.15 <= past <= 1.2 and cbest > 2.0
         return ok, f"tines {past:.2f} past the rail's inner face at rail height; closest to the cake centre {cbest:.2f}"
 
     def hook_once(self, n):

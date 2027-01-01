@@ -14,8 +14,8 @@
 	Room.ApplyLighting()          the warm evening preset (sun low in the west through the window)
 	Room.LoadMeshes(): boolean    YIELDS (server only): InsertService:LoadAsset(RoomIds.Room) into ReplicatedStorage
 	                              .Assets.Room (flat Model, one MeshPart per node). true when the meshes are there.
-	Room.Skin(name, pivot): MeshPart?
-		A clone of a play-prop skin ("Rug", "CakeSlice", "Plate") placed for a prop whose Layout pivot is `pivot`
+	Room.Skin(name, pivot): Model?
+		A Model holding a clone of a play-prop skin ("Rug", "CakeSlice", "Plate") placed for a prop whose Layout pivot is `pivot`
 		(weld it to the prop; it is unanchored, massless, no collision). nil until the meshes have loaded.
 	Room.Nodes                    node name -> { c = centre, s = size } (from assets/out/room.json)
 	Room.Stats(model): { parts: number, tris: number }
@@ -387,7 +387,7 @@ local function swapIn(m: Model)
 	m:SetAttribute("Meshes", true)
 end
 
-function Room.Skin(name: string, pivot: CFrame): MeshPart?
+function Room.Skin(name: string, pivot: CFrame): Model?
 	local src = meshModel()
 	local p = src and src:FindFirstChild(name)
 	local info = RoomNodes.Nodes[name]
@@ -401,7 +401,12 @@ function Room.Skin(name: string, pivot: CFrame): MeshPart?
 	c.CanQuery = false
 	c.CanTouch = false
 	c.CFrame = pivot * CFrame.new(info.c - SKINS[name])
-	return c
+	-- wrapped in a Model: Sim/Looks hides the prop's own BasePart children, so a bare MeshPart skin would vanish too
+	local m = Instance.new("Model")
+	m.Name = name .. "Skin"
+	c.Parent = m
+	m.PrimaryPart = c
+	return m :: any
 end
 
 -- ------------------------------------------------------------------ lighting

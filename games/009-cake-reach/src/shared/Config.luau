@@ -20,7 +20,7 @@ local Config = {
 	-- Sizes the sculptor builds the real models from (studs). The fork's head must fit the table's rails with room:
 	-- tines resting on the floor or rug stand ForkTineRise tall, taller than RailGap, so they catch the low rail
 	-- instead of slipping under it; the tine gaps are wider than the rail so a rail can sit between tines.
-	TableW = 4.2, -- along X (toward the chair): wide, so the cake on its far half is well beyond the near rail
+	TableW = 4.6, -- along X (toward the chair): wide, so the cake on its far half is well beyond the near rail
 	TableD = 3.0, -- along Z (depth); the gap between the legs leaves the fork head room on both sides
 	TableTopY = 2.6, -- top surface above the floor it stands on
 	TableTopThick = 0.3,
@@ -36,7 +36,7 @@ local Config = {
 	ChairD = 5.4,
 	ChairArmY = 3.2, -- armrest top
 	ChairBackY = 6.0, -- top of the back rail
-	ForkLen = 7.8, -- handle end to tine tips (decision 10: at full lean and stretch the tines only just catch the near rail)
+	ForkLen = 7.3, -- handle end to tine tips (decision 10: at full lean and stretch the tines only just catch the near rail)
 	ForkHeadW = 1.4,
 	ForkHeadL = 2.4, -- neck + dished palm + tines
 	ForkTineThick = 0.14,
@@ -47,8 +47,8 @@ local Config = {
 	-- The layout along the play plane (x; the chair is at HipX): the table stands on the far end of the rug by the
 	-- left wall (x = -10), the cake on its far half, so only a dragged table brings it in; the rug's near end is
 	-- only just within reach of a fully leaning hand.
-	TableX = -7.7,
-	CakeOnTable = -1.1, -- the plate's centre from the table's centre (negative = away from him)
+	TableX = -7.6,
+	CakeOnTable = -1.3, -- the plate's centre from the table's centre (negative = away from him)
 	RugLen = 12.1, -- its far end just short of the wall, past the table's far feet
 	RugNearX = 2.3,
 	ForkRestX = 10.8, -- the fork lies on the floor, handle end under the chair here, tines toward the table (clear of the rug)
@@ -83,6 +83,10 @@ local Config = {
 	GripReachMin = 2.8, -- holding the fork, the hand stays this far out from the shoulder; nearer, the grip slides
 	GripSlideSpeed = 5, -- studs/s the grip slides along the shaft (he takes the fork in hand over hand)
 	LongGrabBonus = 0.35, -- the fork counts as this much nearer the hand than it is (it wins over the rug under it)
+	PullStroke = 3.0, -- while caught, the hand comes in at most this far (the grip can't slide): then let go, reach, catch again
+	PullWobbleSpeed = 3.5, -- the table pulled faster than this (studs/s) makes the cake wobble (a warning)
+	PullFlingSpeed = 6.0, -- ... faster than this for PullFlingTime flings the cake off (a hard yank: funny, never silent)
+	PullFlingTime = 0.12,
 	CatchSlack = 0.7, -- a caught fork lets go when pushed toward the table this much past the catch
 	CatchLift = 0.9, -- ... or when the tines are lifted this far above the caught rail's top
 	LongDroop = 0, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
