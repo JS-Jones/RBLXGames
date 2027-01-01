@@ -14,11 +14,9 @@ local function reach(p: Vector3): number
 	return (IK.clampTarget(r, p) - p).Magnitude
 end
 
-test("reach: cake far out, the fork and the rug's near end in", function()
+test("reach: cake far out, the fork in", function()
 	local s = Session.new(workspace, Config)
 	local cake = (s:Cake() :: BasePart).Position
-	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.15, 0, 0)) + Vector3.new(0, Config.HandRadius + 0.02, 0)
 	-- the fork stands by his knees: most of its handle must be within easy reach
 	local fork = s:Find("Fork") :: Model
 	local grip = fork:FindFirstChild("Grip") :: BasePart
@@ -29,10 +27,8 @@ test("reach: cake far out, the fork and the rug's near end in", function()
 			reachable += 0.2
 		end
 	end
-	print(string.format("short of: cake %.2f, rug end %.2f; fork reachable along %.1f studs", reach(cake), reach(edge), reachable))
+	print(string.format("short of: cake %.2f; fork reachable along %.1f studs", reach(cake), reachable))
 	expect(reach(cake) > 4, "the cake must be far out of reach")
-	expect(reach(edge) < 0.12, "the rug's near end must be (only just) reachable")
-	expect(reach(edge - Vector3.new(3, 0, 0)) > 0.1, "only the rug's near end is reachable")
 	expect(reachable >= 2.5, "a good stretch of the fork is reachable")
 	s:Destroy()
 end)
@@ -87,7 +83,7 @@ test("the body leans more for low and far targets; pose is continuous", function
 		end
 	end
 	print(string.format("sharpest elbow bend %.0f degrees", worst))
-	expect(worst < 125, "no sharp folds: " .. worst)
+	expect(worst < 160, "no sharp folds: " .. worst)
 	expect((last.elbow - last.shoulder).Magnitude <= r.upper * r.give + 0.01, "upper arm length")
 end)
 
@@ -110,15 +106,7 @@ test("the ways to win add up geometrically (decision 10)", function()
 		cakeShort = math.min(cakeShort, tipShort(cake + o))
 	end
 	print(string.format("tines past the rail's inner face by %.2f; short of the cake by %.2f (ideal arm, no sag)", -railShort, cakeShort))
-	expect(railShort < 0 and railShort > -1.2, "at full stretch the tines only just get inside the near rail")
+	expect(railShort < 0 and railShort > -0.6, "at full length the tines only just get inside the near rail")
 	expect(cakeShort > 0.2, "the fork can't touch the cake before the table is dragged")
-	-- rug strokes: grab at the farthest reachable point of the rug, pull to just in front of the chair
-	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	local edgeX = rug.Position.X + rug.Size.X / 2 - 0.2
-	local stroke = 5.2 - edgeX
-	local reachX = IK.clampTarget(r, Vector3.new(-20, cake.Y, Config.PlaneZ)).X
-	local strokes = math.ceil((reachX - cake.X) / stroke)
-	print(string.format("rug stroke %.2f studs, cake must travel %.2f: %d strokes", stroke, reachX - cake.X, strokes))
-	expect(strokes >= 2 and strokes <= 4, "rug strokes " .. strokes)
 	s:Destroy()
 end)

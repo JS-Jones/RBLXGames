@@ -61,12 +61,10 @@ class Body:
 def build(c, level=1):
     GAP = 0.02
     Z = c["PlaneZ"]
-    RUG_TOP = 0.2 + GAP
+    RUG_TOP = GAP
     TX = c["TableX"]
     on_floor = level in (4, 6, 9, 10)  # the castor table stands on bare boards
-    rug_on = level not in (4, 5, 6, 8, 9, 10)
-    if on_floor:
-        RUG_TOP = GAP
+    rug_on = False  # no carpet (owner)
     TOP = RUG_TOP + c["TableTopY"] + GAP
     PX = TX + (c.get("StandOnTable", -0.4) if level in (3, 6, 10) else c["CakeOnTable"])
     bodies = []

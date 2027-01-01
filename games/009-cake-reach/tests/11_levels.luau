@@ -142,10 +142,13 @@ test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", 
 	local s = Session.new(workspace, Config)
 	s:LoadLevel(Levels.Find("Ring Ring"))
 	expect(s:Goal() == "ear" and s:Cake() == (s:Find("Handset") :: Model).PrimaryPart, "the handset is the goal")
-	expect(((s:Find("Phone") :: Model).PrimaryPart :: BasePart):FindFirstChild("Cord") ~= nil, "on its cord")
+	expect(((s:Find("PhoneHook") :: Model).PrimaryPart :: BasePart):FindFirstChild("Cord") ~= nil, "on its cord")
 	local hp = (s:Find("Handset") :: Model).PrimaryPart :: BasePart
-	s.rig.hand.CFrame = CFrame.new(hp.Position + Vector3.new(0.9, 0.3, 0))
-	expect(s.rig:Candidate() == s:Find("Handset"), "the hand takes the handset, not the table")
+	s.going = "there" -- (the way there is tested in 18_shimmy)
+	s.rig:Place(Config.ChairStop, 1)
+	s.rig.hand.CFrame = CFrame.new(hp.Position - Vector3.new(0.9, 0, 0))
+	expect(s.rig:Candidate() == s:Find("Handset"), "the hand takes the handset")
+	s.rig.onGrab(s:Find("Handset") :: Model)
 	local seen = { ring = 0, missed = 0, lost = 0, won = 0 }
 	s.onEvent = function(k: string)
 		if seen[k] then
@@ -332,11 +335,11 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 end)
 
 test("medals", function()
-	local a = { pulls = 3, catches = 2, smashes = 0, cupGrabs = 0, tiltMax = 5, tableStartX = -7.6, tableX = -1, tableMoved = 6.6 }
+	local a: any = { wobbles = 2, pulls = 3, catches = 2, smashes = 0, cupGrabs = 0, tiltMax = 5, tableStartX = -7.6, tableX = -1, tableMoved = 6.6 }
 	local m = Levels.Medals(1, a, Config)
 	expect(m.served and m.tidy and m.steady and not m.sneaky, "level 1 by the hook")
-	a.catches = 0
-	expect(Levels.Medals(1, a, Config).sneaky, "level 1 by the rug is sneaky")
+	a.wobbles = 0
+	expect(Levels.Medals(1, a, Config).sneaky, "level 1 without a wobble")
 	a.smashes = 1
 	expect(not Levels.Medals(Levels.Find("The Good China"), a, Config).tidy and not Levels.Medals(Levels.Find("The Good China"), a, Config).sneaky, "a smash: not tidy")
 	a.smashes, a.pulls = 0, 9

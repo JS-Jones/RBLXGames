@@ -61,6 +61,7 @@ local card: StoryCard.Card? = nil
 local setSpeaker: (string) -> ()
 local storyIntro: (number) -> ()
 local storyHook: (number) -> ()
+local storyOf: (number) -> any
 local levelsApi: any = nil -- App (LoadLevel, progress, onProgress)
 local levelCount = #Content.Levels
 local glint: Highlight? = nil
@@ -428,6 +429,17 @@ function Show.event(kind: string, data: any)
 		after(1.0, function()
 			say("Win", true)
 		end)
+		local st = storyOf(Show.state.level)
+		if st and st.Flow and levelsApi and type(levelsApi.LoadLevel) == "function" then
+			-- no card, no button: the scene carries straight on to the next one
+			after(3.4, function()
+				local ss = session()
+				if ss and ss.state == "won" then
+					levelsApi.LoadLevel(Show.state.level + 1)
+				end
+			end)
+			return
+		end
 		after(3.6, function()
 			local ss = session()
 			if ss and ss.state == "won" then
@@ -477,6 +489,47 @@ function Show.event(kind: string, data: any)
 	elseif kind == "softhit" then
 		Sound.Play("ForkTap")
 		say("SoftHit")
+	elseif kind == "shimmy" then
+		if data == "turn" then
+			voice("Sigh")
+			for i = 0, 2 do
+				after(i * 0.36, function()
+					Sound.Play("HookCatch", { speed = 0.7, volume = 0.5 })
+				end)
+			end
+		elseif data == "go" then
+			hud:Hint(Content.Hud.Shimmy, 7)
+		elseif data == "lift" then
+			Sound.Play("HatSqueak", { speed = 0.8, volume = 0.3 })
+			setFace("Strain", 0.7)
+		elseif data == "land" then
+			Sound.Play("HookCatch", { speed = 0.8 + math.random() * 0.15, volume = 0.6 })
+			shake(0.06)
+		elseif data == "bonk" then
+			Sound.Play("BookThud", { speed = 1.2, volume = 0.6 })
+			setFace("NearMiss", 0.8)
+			say("Bonk")
+		elseif data == "save" then
+			voice("Ooh")
+			setFace("NearMiss", 1)
+			hud:Hint(Content.Hud.Save, 1)
+			say("Saved")
+		elseif data == "fell" then
+			Sound.Play("TableThud")
+			Sound.Play("CakeFall", { speed = 1.4, volume = 0.5 })
+			shake(0.3)
+			setFace("Floor", 2)
+			after(0.4, function()
+				say("Fell")
+			end)
+		elseif data == "up" then
+			Sound.Play("ResetWhoosh", { speed = 1.3, volume = 0.5 })
+			say("Upright")
+		elseif data == "arrived" then
+			Sound.Play("KeepsakeChime")
+			setFace("Win", 1.5)
+			say("Arrived", true)
+		end
 	elseif kind == "splash" then
 		Sound.Play("CakeSplat", { speed = 1.4, volume = 0.6 })
 		hud:Hint(string.format(Content.Hud.Splash, data, Config.TossCount), 1.6)
@@ -841,7 +894,7 @@ function Show.picker(): any
 	return picker2
 end
 
-local function storyOf(n: number): any
+function storyOf(n: number): any
 	return (Content.Story :: any)[n]
 end
 

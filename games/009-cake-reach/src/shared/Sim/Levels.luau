@@ -3,7 +3,7 @@
 	Levels: the level chain as data (gameplay engineer; gdd.md section 2, "A Week of Cake"). Same cottage, same plane,
 	same physics: only the furniture moves. Level 1 is Layout.Items (the prototype room).
 
-	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, gusts: boolean?, who: string?, goal: string? }
+	Levels.List: { Level }        Level = { id, name, par, items: { { name, cf } }, sneaky: string, stamp: string, gusts: boolean?, who: string?, goal: string?, shimmy: boolean? }
 	Levels.Count: number
 	Levels.Items(n): { { name: string, cf: CFrame } }     the props of level n (clamped to 1..Count)
 	Levels.Medals(n, attempt, cfg): Medals               what a win earned (Session calls it on "won")
@@ -11,7 +11,8 @@
 	attempt (Session.attempt) = { pulls, smashes, tiltMax, catches, cupGrabs, spears, catPokes, trips, gusts, tableStartX, tableX, tableMoved }
 	Levels.Find(name): number
 	Sneaky rules (the detectable second way of each level), by Level.sneaky:
-	  rug         the fork never caught the table (the rug carried it in)
+	  nowobble    the table never came fast enough to make the cake wobble
+	  upright     the whole way to the telephone without tipping over
 	  china       the table came 4.5 in with nothing smashed and no cup grabbed
 	  spear       the cake reached him with the table moved less than 2 studs
 	  onepull     served in one pull (or none)
@@ -36,7 +37,7 @@ export type Medals = { served: boolean, tidy: boolean, steady: boolean, sneaky: 
 
 local GAP = Layout.Gap
 local Z = Config.PlaneZ
-local RUG_TOP = 0.2 + GAP
+local RUG_TOP = GAP -- the floor: no carpet (owner)
 local TABLE_TOP = RUG_TOP + Config.TableTopY + GAP
 
 local function at(x: number, y: number, yaw: number?): CFrame
@@ -71,8 +72,6 @@ tower(L2, 1.5, RUG_TOP)
 
 -- Tall Order: a short rug by the wall (no help), the cake high on a wobbly glass stand instead of the plate.
 local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-local shortLen = 5.3
-table.insert(L3, 3, { name = "Rug", cf = at(-10 + 0.2 + shortLen / 2, GAP), opts = { len = shortLen } })
 table.insert(L3, 4, { name = "Table", cf = at(Config.TableX, RUG_TOP) })
 local standX = Config.TableX - 0.4 -- nearer the table's middle than the plate: three pulls bring it within the hand's reach
 table.insert(L3, { name = "CakeStand", cf = at(standX, TABLE_TOP) })
@@ -131,14 +130,18 @@ table.insert(L10, { name = "CakeStand", cf = at(standX, floorTable) })
 table.insert(L10, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
 table.insert(L10, { name = "Cat", cf = at(CAT_X, FLOOR_TOP) })
 
--- Ring Ring: the table again, nearer, with the telephone on it. The handset goes to his ear.
-local PHONE_TABLE = -5.0
+-- Ring Ring: the telephone hangs on the far right wall. He shimmies his whole chair there, past what lies on the floor.
+-- The table stands where the cake left it, so this scene carries straight on from the last one.
 local LP = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
-table.insert(LP, { name = "Table", cf = at(PHONE_TABLE, RUG_TOP) })
-table.insert(LP, { name = "Phone", cf = at(PHONE_TABLE - 0.5, TABLE_TOP) })
-table.insert(LP, { name = "Handset", cf = at(PHONE_TABLE - 0.5, TABLE_TOP + 0.55 + GAP) })
-table.insert(LP, { name = "Saucer", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP) })
-table.insert(LP, { name = "Teacup", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP + 0.14 + GAP, 30) })
+table.insert(LP, { name = "Table", cf = at(-1.2, RUG_TOP) })
+table.insert(LP, { name = "Plate", cf = at(-2.2, TABLE_TOP) })
+table.insert(LP, { name = "PhoneHook", cf = at(Config.PhoneX, Config.PhoneY) })
+table.insert(LP, { name = "Handset", cf = at(Config.PhoneX - 0.1, Config.PhoneY - 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+-- on the way: a book, then the cat. need = how far the chair must be tipped to step over it (degrees)
+Levels.Blocks = { { x = 14.5, need = 12, name = "Book" }, { x = 21, need = 17, name = "Cat" } }
+for _, b in Levels.Blocks do
+	table.insert(LP, { name = b.name, cf = at(b.x, GAP) })
+end
 
 -- Whistle Stop: Prudence's kettle screams on the table. Poke its switch with the tines.
 local KETTLE_TABLE = -5.4
@@ -177,8 +180,8 @@ end
 -- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the
 -- telephone (otherwise the cake goes to the mouth).
 Levels.List = {
-	{ id = 1, name = "Tuesday Tea", par = 4, items = L1, sneaky = "rug", stamp = "The table came without the fork" },
-	{ id = 2, name = "Ring Ring", par = 3, items = LP, sneaky = "quick", stamp = "Before the sixth ring", goal = "ear" },
+	{ id = 1, name = "Tuesday Tea", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
+	{ id = 2, name = "Ring Ring", par = 3, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
 	{ id = 3, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched", who = "Prudence" },
 	{ id = 4, name = "Whistle Stop", par = 1, items = LK, sneaky = "quiet", stamp = "Both cups still standing", who = "Prudence", goal = "switch" },
 	{ id = 5, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
@@ -214,8 +217,8 @@ end
 function Levels.Medals(n: number, a: any, _cfg: any): Medals
 	local lv = Levels.List[math.clamp(math.floor(n), 1, Levels.Count)]
 	local sneaky = false
-	if lv.sneaky == "rug" then
-		sneaky = a.catches == 0
+	if lv.sneaky == "nowobble" then
+		sneaky = a.wobbles == 0
 	elseif lv.sneaky == "china" then
 		sneaky = a.smashes == 0 and a.cupGrabs == 0 and a.tableMoved >= 4.5
 	elseif lv.sneaky == "spear" then
@@ -232,6 +235,8 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 		sneaky = a.gusts <= 2
 	elseif lv.sneaky == "quick" then
 		sneaky = a.rings <= 6
+	elseif lv.sneaky == "upright" then
+		sneaky = a.falls == 0
 	elseif lv.sneaky == "quiet" then
 		sneaky = a.smashes == 0
 	elseif lv.sneaky == "threetoss" then

@@ -250,6 +250,15 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	s:Reset()
 	run(0.5)
 	expect(Show.state.tries == tries + 1, "a quiet safety-net reset is not a try")
+	-- the first scene flows straight into the next one, no card
+	AppStub.progress.unlocked = 3
+	s.state = "won"
+	s.onEvent("won", nil)
+	run(2.5)
+	expect(Show.state.face == "Win" and Show.state.win ~= true, "win face, no card")
+	run(1.5)
+	expect(s.level == 2, "on to the telephone by itself")
+	s:LoadLevel(3)
 	s.state = "won"
 	s.onEvent("won", nil)
 	run(2.5)

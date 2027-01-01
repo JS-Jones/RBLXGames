@@ -443,6 +443,7 @@ function App.Start()
 	local tipOffset: Vector3? = nil
 	local wasGrabbing = false
 	local pushT = 0
+	local shift = 0 -- the camera along the long room
 
 	RunService.RenderStepped:Connect(function(dt: number)
 		local vp = cam.ViewportSize
@@ -454,6 +455,15 @@ function App.Start()
 			local dd = (cake.Position - session:Mouth()).Magnitude
 			want = math.clamp(1 - dd / Config.CamPushDist, 0, 1) * Config.CamPushIn
 		end
+		if session.shimmy and session.going == "look" then
+			-- the look from the left of the room to the ringing telephone on the far right wall, and back to him
+			want = 0
+			shift = CamMath.look(Config.ShimmyIntro - (session.goAt - session.now), CamMath.farShift())
+		else
+			local to = if session.shimmy then CamMath.roomShift(session.shimmy.x, Config.HipX) else 0
+			shift += (to - shift) * (1 - math.exp(-(if session.shimmy then 2.6 else 1.6) * dt))
+		end
+		cf += Vector3.new(shift, 0, 0)
 		pushT += (want - pushT) * (1 - math.exp(-1.2 * dt))
 		cam.CFrame = CamMath.pushIn(cf, session:Mouth(), pushT)
 		cam.FieldOfView = fov
@@ -475,6 +485,30 @@ function App.Start()
 		local held = session.rig:Held()
 		local p = InputMap.rayPlaneZ(ray.Origin, ray.Direction, Config.PlaneZ)
 		local tip = session.rig:TipPosition()
+		if session:Travelling() then
+			-- in the chair: hold right or left of him to lean that way; A / D, the arrows or a stick do the same
+			tipOffset = nil
+			local at = cam:WorldToViewportPoint(session.rig.ik.hip)
+			local lean = 0
+			if input:Grabbing() then
+				lean = if input.cursor.X >= at.X then 1 else -1
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+				lean = 1
+			elseif UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+				lean = -1
+			end
+			for _, io in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+				if io.KeyCode == Enum.KeyCode.Thumbstick1 and math.abs(io.Position.X) > 0.3 then
+					lean = math.sign(io.Position.X)
+				end
+			end
+			session.leanInput = lean
+			session.rig.hand.Anchored = true
+			hl.Enabled = false
+			wasGrabbing = input:Grabbing()
+			return
+		end
 		if p and tip then
 			-- holding the fork: the cursor steers its tines (relative to where they were at the grab, so it
 			-- never jumps); the arm and body follow

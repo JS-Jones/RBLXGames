@@ -14,6 +14,7 @@
 local IK = {}
 
 export type Rig = {
+	face: number,
 	hip: Vector3,
 	torsoLen: number,
 	upper: number,
@@ -32,6 +33,7 @@ export type Rig = {
 }
 
 export type Pose = {
+	face: number,
 	hip: Vector3,
 	belly: Vector3,
 	torsoDir: Vector3,
@@ -48,9 +50,13 @@ export type Pose = {
 local UP = Vector3.new(0, 1, 0)
 local HEAD_UP = 1.6 -- head centre above the shoulder line
 
-function IK.rig(cfg: any): Rig
+-- x = where the hip is (Config.HipX if nil); face = -1 (left, toward the table) or 1 (right). Everything below works
+-- facing left; facing right is the same, mirrored about the hip.
+function IK.rig(cfg: any, x: number?, face: number?): Rig
+	local hx = x or cfg.HipX
 	return {
-		hip = Vector3.new(cfg.HipX, cfg.HipY, cfg.HipZ),
+		face = face or -1,
+		hip = Vector3.new(hx, cfg.HipY, cfg.HipZ),
 		torsoLen = cfg.TorsoLen,
 		upper = cfg.UpperArm,
 		fore = cfg.ForeArm,
@@ -59,9 +65,9 @@ function IK.rig(cfg: any): Rig
 		maxLean = math.rad(cfg.MaxLean),
 		give = cfg.ArmStretch or 1,
 		tuck = cfg.ArmTuck or 1,
-		belly = Vector3.new(cfg.HipX - cfg.BellyForward, cfg.HipY + cfg.BellyUp, cfg.HipZ),
-		pivot = Vector3.new(cfg.HipX - cfg.LeanPivotForward, cfg.LeanPivotY, cfg.HipZ),
-		mouth = Vector3.new(cfg.HipX - cfg.MouthForward, cfg.HipY + cfg.MouthUp, cfg.HipZ),
+		belly = Vector3.new(hx - cfg.BellyForward, cfg.HipY + cfg.BellyUp, cfg.HipZ),
+		pivot = Vector3.new(hx - cfg.LeanPivotForward, cfg.LeanPivotY, cfg.HipZ),
+		mouth = Vector3.new(hx - cfg.MouthForward, cfg.HipY + cfg.MouthUp, cfg.HipZ),
 		bellyR = cfg.BellyR,
 		handR = cfg.HandRadius,
 		slack = cfg.ReachSlack,
@@ -127,7 +133,7 @@ local function backLimit(r: Rig, y: number): number
 	return r.hip.X - 2.2 + 2.2 * smooth(0.7, 2.4, y)
 end
 
-function IK.clampTarget(r: Rig, target: Vector3): Vector3
+local function clampLeft(r: Rig, target: Vector3): Vector3
 	local t = target
 	-- never behind the chair or through the back wall, never far toward the camera
 	t = Vector3.new(math.min(t.X, backLimit(r, t.Y)), t.Y, math.clamp(t.Z, -4.3, 3.8))
@@ -196,12 +202,20 @@ local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	local lift = Vector3.new(-0.25, 1, 0)
 	local up = lift - dir * lift:Dot(dir)
 	up = if up.Magnitude > 1e-3 then up.Unit else out
-	local ang = math.rad(-22 * smooth(1, 3.5, h.Y))
+	local ang = math.rad(-12 * smooth(1, 3.5, h.Y))
 	local bend = out * math.cos(ang) + up * math.sin(ang)
 	return s + dir * x + bend.Unit * y, math.clamp(len / rest, 0, 1)
 end
 
-function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
+local function mirror(r: Rig, v: Vector3): Vector3
+	return Vector3.new(2 * r.hip.X - v.X, v.Y, v.Z)
+end
+
+function IK.clampTarget(r: Rig, target: Vector3): Vector3
+	return if r.face > 0 then mirror(r, clampLeft(r, mirror(r, target))) else clampLeft(r, target)
+end
+
+local function solveLeft(r: Rig, hand: Vector3, look: Vector3): Pose
 	local a, flat = leanFor(r, hand)
 	local s = shoulderAt(r, flat, a)
 	local e, stretch = elbowOf(r, s, hand)
@@ -218,6 +232,7 @@ function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
 		f = (f + fwd * (0.2 - f:Dot(fwd)) * 2).Unit
 	end
 	return {
+		face = -1,
 		hip = hip,
 		torsoDir = dir,
 		shoulder = s,
@@ -230,6 +245,22 @@ function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
 		lean = math.deg(a),
 		stretch = stretch,
 	}
+end
+
+function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
+	if r.face <= 0 then
+		return solveLeft(r, hand, look)
+	end
+	local p = solveLeft(r, mirror(r, hand), mirror(r, look))
+	local out: any = table.clone(p :: any)
+	for _, k in { "hip", "shoulder", "elbow", "hand", "head", "mouth", "belly" } do
+		out[k] = mirror(r, out[k])
+	end
+	for _, k in { "torsoDir", "headLook" } do
+		out[k] = Vector3.new(-out[k].X, out[k].Y, out[k].Z)
+	end
+	out.face = 1
+	return out
 end
 
 return IK

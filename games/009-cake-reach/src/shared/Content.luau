@@ -46,6 +46,8 @@ Content.Buttons = {
 
 Content.Hud = {
 	Incoming = "Here it comes!",
+	Shimmy = "Hold right to tip the chair. Let go to land.",
+	Save = "Saved!",
 	Caught = "Caught %d of %d!",
 	Splash = "%d of %d in the bath!",
 	Log = "Log %d", -- %d = tries on this level (a joke tally, never a penalty)
@@ -57,8 +59,8 @@ Content.Hud = {
 
 -- Level names and their luggage-tag line (<= 40 chars). Par = pulls for the Steady Hand medal (mirrors gdd.md).
 Content.Levels = {
-	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 4 },
-	{ Name = "Ring Ring", Tag = "Somebody get that. Anybody.", Par = 3 },
+	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 5 },
+	{ Name = "Ring Ring", Tag = "Somebody get that. Sitting down.", Par = 3 },
 	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
 	{ Name = "Whistle Stop", Tag = "Make it stop.", Par = 1 },
 	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
@@ -79,8 +81,8 @@ Content.Levels = {
 -- it (Caller = whose voice it is). Keep every line under 90 characters.
 Content.Story = {
 	{ Time = "8 o'clock", Place = "Mortimer's cottage", Intro = "It's Mortimer's birthday. He has decided not to get up. At all.",
-		Hook = "Mouth full, feet up. Perfect. And then the telephone rings.", Ring = true },
-	{ Time = "5 past 8", Place = "Mortimer's cottage", Intro = "The telephone is over there. Mortimer is over here. Get it to his ear!",
+		Hook = "", Flow = true }, -- the camera carries straight on to the telephone
+	{ Time = "5 past 8", Place = "Mortimer's cottage", Intro = "The telephone. All the way over there. He is NOT getting up.",
 		Hook = "Happy birthday, dear! I baked. But I'm sitting down, and I can't possibly get up.", Caller = "Prudence" },
 	{ Time = "Half past 8", Place = "Prudence's parlour", Intro = "Prudence can't send a cake she hasn't tasted. Mind her good china!",
 		Hook = "Adequate. He may have some. Oh, for heaven's sake, the kettle!", Caller = "Prudence" },
@@ -262,6 +264,12 @@ Content.Errors = {
 
 -- Mortimer's subtitles. Dry, proud, deadpan; blames anything but himself; never mean to the player.
 Content.Lines = {
+	-- the chair shimmy: tipped over, upright again, nearly over, bumped into something, made it
+	Fell = { "This is fine. I'm still sitting.", "I meant to lie down.", "The floor has always been here for me.", "Technically, I did not get up." },
+	Upright = { "Nobody saw that.", "And we're back.", "I did not stand. Write that down." },
+	Saved = { "Whoa. Whoa. Whoa.", "Entirely under control.", "I felt that in my tusks." },
+	Bonk = { "Something's in the way. Typical.", "Higher, then. Ugh.", "Who leaves a floor lying around?" },
+	Arrived = { "Sat the whole way.", "And that's how it's done. Sitting." },
 	-- Catch!: a parcel caught, a parcel dropped
 	Caught = { "Got it. Obviously.", "Reflexes of a younger walrus.", "Mine. Next." },
 	Dropped = { "I was letting that one go.", "Throw it TO me.", "The floor signed for it." },

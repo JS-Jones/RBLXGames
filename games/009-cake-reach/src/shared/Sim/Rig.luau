@@ -37,6 +37,8 @@ Rig.__index = Rig
 export type Rig = typeof(setmetatable({} :: {
 	cfg: any,
 	ik: IK.Rig,
+	atX: number?, -- where the chair is, if it has moved
+	face: number, -- -1 left, 1 right
 	hand: BasePart,
 	handAtt: Attachment,
 	align: AlignPosition,
@@ -116,6 +118,8 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 	local self = setmetatable({
 		cfg = cfg,
 		ik = ik,
+		atX = nil,
+		face = -1,
 		hand = hand,
 		handAtt = att,
 		align = align,
@@ -143,8 +147,20 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 	return self
 end
 
+-- The chair has moved or turned: the arm works from there. The hand goes to rest in front of him.
+function Rig.Place(self: Rig, x: number, face: number)
+	self.atX, self.face = x, face
+	self.ik = IK.rig(self.cfg, x, face)
+	local rest = IK.clampTarget(self.ik, Vector3.new(x + face * 2.2, self.ik.hip.Y + 0.6, self.cfg.PlaneZ))
+	rest = Vector3.new(rest.X, rest.Y, self.cfg.PlaneZ)
+	self.target = rest
+	self.align.Position = rest
+	self.hand.CFrame = CFrame.new(rest)
+	self.hand.AssemblyLinearVelocity = Vector3.zero
+end
+
 function Rig.SetTarget(self: Rig, pos: Vector3)
-	self.ik = IK.rig(self.cfg)
+	self.ik = IK.rig(self.cfg, self.atX, self.face)
 	local t = IK.clampTarget(self.ik, pos)
 	if self.cfg.PlaneLock then
 		t = Vector3.new(t.X, t.Y, self.cfg.PlaneZ)

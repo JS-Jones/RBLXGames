@@ -222,7 +222,7 @@ class Check:
 
     def hook(self):
         s, lines = self.s, []
-        for i in range(1, 5):
+        for i in range(1, 9):
             note, _ = self.hook_once(i)
             lines.append(note)
             if s.state != "play":

@@ -82,14 +82,6 @@ test("things on a pulled table come along; a yank leaves them", function()
 	tbl.AssemblyLinearVelocity = Vector3.new(Config.PullFlingSpeed + 2, 0, 0)
 	s:StepCarry(1 / 60)
 	expect(cake.AssemblyLinearVelocity.X == 0, "a yank leaves it behind")
-	-- the rug under a pulled table doesn't hold the cake back
-	tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0);
-	((s:Find("Rug") :: Model).PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0.5, 0, 0)
-	for _ = 1, 10 do
-		tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0)
-		s:StepCarry(1 / 60)
-	end
-	expect(cake.AssemblyLinearVelocity.X > 1.8, "rides the table, not the rug under it")
 	-- hauling: the fork and hand pass what stands on the table, then touch it again
 	local PS = game:GetService("PhysicsService")
 	local grip = (s:Find("Fork") :: Model):FindFirstChild("Grip") :: BasePart
@@ -165,27 +157,24 @@ test("the fork is easy to take from its stand in every level, and stays in it ti
 	s:Destroy()
 end)
 
-test("the fork always wins the grab over the rug or a cup under it", function()
+test("the fork wins the grab over a cup lying nearer", function()
 	local s = Session.new(workspace, Config)
 	local fork = s:Find("Fork") :: Model
-	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	-- the fork lying on the rug's near end, the hand touching both (the rug nearer)
-	local top = rug.Position.Y + rug.Size.Y / 2
-	fork:PivotTo(CFrame.new(rug.Position.X + rug.Size.X / 2 + 2, top + 0.02, Config.PlaneZ) * CFrame.Angles(0, math.pi, 0))
+	fork:PivotTo(CFrame.new(6, 0.05, Config.PlaneZ) * CFrame.Angles(0, math.pi, 0))
 	local shaft = fork:FindFirstChild("Shaft") :: BasePart
-	handAt(s, Vector3.new(shaft.Position.X, top + Config.HandRadius + 0.05, Config.PlaneZ + 0.25))
-	local m = s.rig:Candidate()
-	expect(m == fork, "the fork is the candidate, got " .. tostring(m and m.Name))
+	local cup = s:Find("Teacup") :: Model
+	cup:PivotTo(CFrame.new(shaft.Position.X + 0.9, 0.05, Config.PlaneZ))
+	handAt(s, shaft.Position + Vector3.new(0.25, 0.7, 0))
+	expect(s.rig:Candidate() == fork, "the fork is the candidate, got " .. tostring(s.rig:Candidate()))
 	s:Destroy()
 end)
 
-test("the rug and trolley drag on a pivot", function()
+test("a table drags on a pivot", function()
 	local s = Session.new(workspace, Config)
-	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.3, 0.1, 0))
-	handAt(s, edge + Vector3.new(0, 0.5, 0))
+	local tbl = (s:Find("Table") :: Model).PrimaryPart :: BasePart
+	handAt(s, tbl.Position + Vector3.new(tbl.Size.X / 2 + 0.3, 0, 0))
 	local m = s.rig:Candidate()
-	expect(m ~= nil and m:GetAttribute("Kind") == "Rug", "rug edge is the candidate, got " .. tostring(m and m.Name))
+	expect(m ~= nil and m:GetAttribute("Kind") == "Table", "the table's edge is the candidate, got " .. tostring(m and m.Name))
 	expect(s.rig:Grab(), "grabbed")
 	expect(count(s.rig.hand, "BallSocketConstraint") == 1 and count(s.rig.hand, "WeldConstraint") == 0, "pivot, no weld")
 	s.rig:Release()

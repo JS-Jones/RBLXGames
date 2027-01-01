@@ -6,6 +6,8 @@
 	CamMath.frame(aspect, fovDeg): (CFrame, number) the camera CFrame and vertical FOV that fit the box for a screen
 	                                                 aspect (width / height): wide monitors and phones in landscape
 	CamMath.fits(cf, fovDeg, aspect, point): boolean is a world point inside the view (tests)
+	CamMath.roomShift(x, home): number                how far the camera stands right of its usual place to follow him
+	CamMath.look(t, far): number                      the look along the wall: left, glide right to `far`, stay, come back
 	CamMath.pushIn(cf, toward, t): CFrame             a slow push toward a point (0 = none, 1 = all the way)
 ]]
 
@@ -36,6 +38,26 @@ function CamMath.fits(cf: CFrame, fovDeg: number, aspect: number, point: Vector3
 	local depth = -lp.Z
 	local tv = math.tan(math.rad(fovDeg) / 2)
 	return math.abs(lp.Y) <= depth * tv + 1e-6 and math.abs(lp.X) <= depth * tv * aspect + 1e-6
+end
+
+CamMath.RightWall = 33 -- the long room's far end
+
+function CamMath.farShift(): number
+	return CamMath.RightWall + 0.6 - CamMath.Box.max.X
+end
+
+-- He sits right of the middle facing left, and left of the middle once he faces right: the way ahead is in shot.
+function CamMath.roomShift(x: number, home: number): number
+	return math.clamp(x - home + 6, 0, CamMath.farShift())
+end
+
+local function ease(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * t * (t * (6 * t - 15) + 10)
+end
+
+function CamMath.look(t: number, far: number): number
+	return far * (ease((t - 0.5) / 2.4) - ease((t - 4.2) / 1.8))
 end
 
 function CamMath.pushIn(cf: CFrame, toward: Vector3, t: number): CFrame

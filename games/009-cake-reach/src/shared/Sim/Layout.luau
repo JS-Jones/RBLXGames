@@ -26,16 +26,15 @@ local Z = Config.PlaneZ
 -- the chair sits behind the play plane, so his arm works in front of his lap and never through it
 Layout.Chair = at(Config.HipX, 0, Config.HipZ)
 
-local RUG_TOP = 0.2 + GAP
+local FLOOR = GAP -- no carpet (owner)
 local TABLE_X = Config.TableX
-local TABLE_TOP = RUG_TOP + Config.TableTopY + GAP
+local TABLE_TOP = FLOOR + Config.TableTopY + GAP
 local PLATE_X = TABLE_X + Config.CakeOnTable
 
 Layout.Items = {
 	{ name = "Room", cf = at(0, 0, 0) },
 	{ name = "Chair", cf = Layout.Chair },
-	{ name = "Rug", cf = at(Config.RugNearX - Config.RugLen / 2, GAP, Z) },
-	{ name = "Table", cf = at(TABLE_X, RUG_TOP, Z) },
+	{ name = "Table", cf = at(TABLE_X, FLOOR, Z) },
 	{ name = "Plate", cf = at(PLATE_X, TABLE_TOP, Z) },
 	{ name = "Cake", cf = at(PLATE_X, TABLE_TOP + 0.2 + GAP, Z, 20) },
 	-- a cup on its saucer on the table's near side (china: a yank that topples it smashes it)

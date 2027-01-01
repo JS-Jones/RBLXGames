@@ -19,7 +19,7 @@
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed", "switch", "whistle", "windup", "thrown", "caught", "dropped", "shut", "softhit", "bookback", "splash", "knock", "dooropen",
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed", "switch", "whistle", "windup", "thrown", "caught", "dropped", "shut", "softhit", "bookback", "splash", "knock", "dooropen", "shimmy" ("turn", "go", "lift", "land", "bonk", "save", "fell", "up", "arrived"),
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -31,6 +31,7 @@
 ]]
 
 local Props = require(script.Parent.Props)
+local Shimmy = require(script.Parent.Shimmy)
 local Levels = require(script.Parent.Levels)
 local Rig = require(script.Parent.Rig)
 local Smash = require(script.Parent.Smash)
@@ -84,6 +85,12 @@ export type Session = typeof(setmetatable({} :: {
 	trainWait: number,
 	ghost: boolean,
 	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
+	shimmy: Shimmy.State?, -- the chair on the move (Ring Ring)
+	leanInput: number, -- -1..1, from the player
+	going: string, -- "" | "look" | "turn" | "go" | "there"
+	goAt: number,
+	fresh: boolean, -- just arrived at this level (not a reset): the camera shows the way first
+	chairRest: CFrame,
 	ringAt: number,
 	goalDone: boolean, -- switched off, caught enough, window shut
 	nextAt: number,
@@ -119,6 +126,8 @@ export type Attempt = {
 	trips: number, -- the toy train's arrivals at the near end
 	gusts: number,
 	rings: number,
+	falls: number,
+	wobbles: number,
 	missed: number,
 	caught: number,
 	thrown: number,
@@ -201,6 +210,12 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		catAt = -math.huge,
 		ghost = false,
 		who = bodyName or "StandIn",
+		shimmy = nil,
+		leanInput = 0,
+		going = "",
+		goAt = 0,
+		fresh = true,
+		chairRest = CFrame.identity,
 		ringAt = 0,
 		goalDone = false,
 		nextAt = 0,
@@ -260,7 +275,7 @@ end
 -- Where the goal thing has to come, on the play plane.
 function Session.GoalSpot(self: Session): Vector3
 	local m = self:PlaneMouth()
-	return if self:Goal() == "ear" then m + Vector3.new(self.cfg.EarBack, self.cfg.EarUp, 0) else m
+	return if self:Goal() == "ear" then m + Vector3.new(-self.rig.face * self.cfg.EarBack, self.cfg.EarUp, 0) else m
 end
 
 function Session.Mouth(self: Session): Vector3
@@ -759,6 +774,22 @@ function Session.Build(self: Session)
 		table.insert(self.floorParts, rug.PrimaryPart :: BasePart)
 	end
 	self.rig = Rig.new(f, self.cfg, { chair })
+	self.chairRest = chair:GetPivot()
+	self.shimmy = nil
+	self.leanInput = 0
+	self.going = ""
+	local lvl = Levels.List[self.level]
+	if lvl and lvl.shimmy then
+		local blocks = {}
+		for _, b in Levels.Blocks do
+			table.insert(blocks, { x = b.x, need = math.rad(b.need) })
+		end
+		self.shimmy = Shimmy.new(self.cfg, self.cfg.HipX, self.cfg.HipX, self.cfg.ChairStop, blocks)
+		self.going = "look"
+		self.goAt = self.now + (if self.fresh then self.cfg.ShimmyIntro else 0.6)
+		self.rig.hand.Anchored = true -- his hands are busy holding on
+	end
+	self.fresh = false
 	Plane.Lock(self.rig.hand, anchor, self.cfg)
 	-- the hand passes through the rug (it can't pin it to the floor by pressing on it) but still grabs it
 	for _, rp in if rug then rug:GetDescendants() else {} do
@@ -771,6 +802,13 @@ function Session.Build(self: Session)
 	end
 	self.rig.onGrab = function(m: Model)
 		local kind = m:GetAttribute("Kind")
+		if kind == "Handset" then
+			local hook = self:Find("PhoneHook")
+			local hol = hook and hook.PrimaryPart and hook.PrimaryPart:FindFirstChild("Holster")
+			if hol then
+				hol:Destroy()
+			end
+		end
 		if kind == "Fork" then
 			local pot = self:Find("ForkStand")
 			local hol = pot and pot.PrimaryPart and pot.PrimaryPart:FindFirstChild("Holster")
@@ -802,7 +840,7 @@ function Session.Build(self: Session)
 		self.onEvent("grab", m)
 	end
 	-- the telephone's cord
-	local phone, handset = self:Find("Phone"), self:Find("Handset")
+	local phone, handset = self:Find("Phone") or self:Find("PhoneHook"), self:Find("Handset")
 	if phone and phone.PrimaryPart and handset and handset.PrimaryPart then
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Position = Vector3.new(-0.6, 0, 0)
@@ -818,6 +856,15 @@ function Session.Build(self: Session)
 		cord.Thickness = 0.09
 		cord.Color = BrickColor.new("Black")
 		cord.Parent = phone.PrimaryPart
+		if self:Find("PhoneHook") then
+			-- it hangs on its hook until it's taken
+			a0.Position = Vector3.new(0.5, -0.9, 0)
+			local w = Instance.new("WeldConstraint")
+			w.Name = "Holster"
+			w.Part0 = phone.PrimaryPart
+			w.Part1 = handset.PrimaryPart
+			w.Parent = phone.PrimaryPart
+		end
 	end
 	self.smash = Smash.new(f, self.cfg, Props)
 	self.smash.born = self.now
@@ -908,7 +955,7 @@ function Session.Build(self: Session)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, missed = 0, caught = 0, thrown = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, falls = 0, wobbles = 0, missed = 0, caught = 0, thrown = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
 	local lv = Levels.List[self.level]
@@ -928,6 +975,7 @@ end
 -- Play level n (1..Levels.Count) from a fresh room.
 function Session.LoadLevel(self: Session, n: number)
 	self.level = math.clamp(math.floor(n), 1, Levels.Count)
+	self.fresh = true
 	self:Reset()
 	self.onEvent("level", self.level)
 end
@@ -1006,9 +1054,87 @@ function Session.PoseBody(self: Session)
 		self.look = want
 	end
 	self.look = self.look:Lerp(want, 0.15)
+	local sh = self.shimmy
+	if sh then
+		self:PoseChair(sh)
+		return
+	end
 	local pose = self.rig:Pose(self.look)
 	self.body:Pose(pose)
 	self.body.mouth = pose.mouth
+end
+
+-- The chair and him in it, as one: where it stands, which way it faces (yaw: 0 left, pi right), how far it tips.
+function Session.PoseChair(self: Session, sh: Shimmy.State)
+	local cfg = self.cfg
+	local yaw = 0
+	if self.going == "turn" then
+		local t = math.clamp(1 - (self.goAt - self.now) / cfg.ShimmyTurn, 0, 1)
+		yaw = math.pi * t
+	elseif self.going == "go" or self.going == "there" then
+		yaw = math.pi
+	end
+	local face = if yaw > math.pi / 2 then 1 else -1
+	if self.going ~= "there" and (self.rig.atX ~= sh.x or self.rig.face ~= face) then
+		self.rig:Place(sh.x, face)
+	end
+	local pose = self.rig:Pose(if self.going == "there" then self.look else self.rig.hand.Position + Vector3.new(face * 6, 2, -1))
+	self.body:Pose(pose)
+	-- three little hops while he turns it round
+	local hop = if self.going == "turn" then math.abs(math.sin(yaw * 3)) * 0.35 else 0
+	local foot = sh.x + math.sign(sh.angle) * cfg.ShimmyBase
+	local tip = CFrame.new(foot, hop, cfg.HipZ) * CFrame.Angles(0, 0, -sh.angle) * CFrame.new(-foot, 0, -cfg.HipZ)
+	local spin = yaw - (if face == 1 then math.pi else 0)
+	local move = tip * CFrame.new(sh.x, 0, cfg.HipZ) * CFrame.Angles(0, spin, 0) * CFrame.new(-sh.x, 0, -cfg.HipZ)
+	local chair = self:Find("Chair")
+	if chair then
+		chair:PivotTo(tip * CFrame.new(sh.x - cfg.HipX, 0, 0) * CFrame.new(cfg.HipX, 0, cfg.HipZ) * CFrame.Angles(0, yaw, 0) * CFrame.new(-cfg.HipX, 0, -cfg.HipZ) * self.chairRest)
+	end
+	if move ~= CFrame.identity then
+		for _, p in self.body.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CFrame = move * p.CFrame
+			end
+		end
+	end
+	self.body.mouth = move * pose.mouth
+	if self.going ~= "there" then
+		self.rig.hand.CFrame = CFrame.new((move * self.rig.ik.hip) + Vector3.new(face * 2.2, 0.6, 0) * 1) -- unseen, along for the ride
+	end
+end
+
+-- Is he still on his way in the chair (no arm to use yet)?
+function Session.Travelling(self: Session): boolean
+	return self.shimmy ~= nil and self.going ~= "there"
+end
+
+function Session.StepShimmy(self: Session, dt: number)
+	local sh = self.shimmy
+	if not sh then
+		return
+	end
+	if self.going == "look" and self.now >= self.goAt then
+		self.going = "turn"
+		self.goAt = self.now + self.cfg.ShimmyTurn
+		self.onEvent("shimmy", "turn")
+	elseif self.going == "turn" and self.now >= self.goAt then
+		self.going = "go"
+		self.onEvent("shimmy", "go")
+	elseif self.going == "go" then
+		for _, e in Shimmy.step(sh, math.clamp(self.leanInput, -1, 1), dt) do
+			if e == "fell" then
+				self.attempt.falls += 1
+			elseif e == "land" or e == "bonk" then
+				self.attempt.pulls += 1 -- effort
+			elseif e == "arrived" then
+				self.going = "there"
+				self.rig:Place(sh.goalX, 1)
+				sh.x = sh.goalX
+				self.rig.hand.Anchored = false
+			end
+			self.onEvent("shimmy", e)
+		end
+	end
 end
 
 -- Which way the fork's tip is going (+1 away from him, -1 toward him, 0 still), from its motion this frame.
@@ -1167,6 +1293,7 @@ function Session.StepYank(self: Session, dt: number)
 		cake.AssemblyAngularVelocity = Vector3.new(0, 0, w)
 		if self.now - self.wobbleAt > 0.6 then
 			self.wobbleAt = self.now
+			self.attempt.wobbles += 1
 			self.onEvent("wobble", speed)
 		end
 	end
@@ -1291,6 +1418,7 @@ function Session.Step(self: Session, dt: number)
 		self:StepTrain(dt)
 		self:StepGust(dt)
 		self:StepRing()
+		self:StepShimmy(dt)
 		self:StepWhistle()
 		self:StepCatch()
 		self:StepThrow()
@@ -1315,7 +1443,7 @@ function Session.Step(self: Session, dt: number)
 			self.drops += 1
 			self.rig:Release()
 			self.onEvent("lost", nil)
-		elseif self.goalDone or cake and (self:Goal() == "mouth" or self:Goal() == "ear") and (cake.Position - self:GoalSpot()).Magnitude
+		elseif self.goalDone or cake and not self:Travelling() and (self:Goal() == "mouth" or self:Goal() == "ear") and (cake.Position - self:GoalSpot()).Magnitude
 			<= (if self:Goal() == "ear" then self.cfg.EarReach elseif self.spearJoint then self.cfg.MouthReachFork else self.cfg.MouthReach) then
 			self.winSince = self.winSince or self.now
 			if self.now - (self.winSince :: number) >= self.cfg.WinHold then
