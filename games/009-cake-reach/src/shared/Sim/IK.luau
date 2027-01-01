@@ -115,10 +115,20 @@ local function leanFor(r: Rig, hand: Vector3): (number, Vector3)
 	return a, flat
 end
 
+local function smooth(e0: number, e1: number, x: number): number
+	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- How far back the hand may go at a height: over his lap and head, but never down beside or behind the chair.
+local function backLimit(r: Rig, y: number): number
+	return r.hip.X - 2.2 + 2.2 * smooth(0.7, 2.4, y)
+end
+
 function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	local t = target
 	-- never behind the chair or through the back wall, never far toward the camera
-	t = Vector3.new(math.min(t.X, r.hip.X + 0.6), t.Y, math.clamp(t.Z, -4.3, 3.8))
+	t = Vector3.new(math.min(t.X, backLimit(r, t.Y)), t.Y, math.clamp(t.Z, -4.3, 3.8))
 	-- inside reach: lean as far as allowed, then keep within the arm
 	for _ = 1, 2 do
 		local la0, lf0 = leanFor(r, t)
@@ -141,7 +151,7 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 		t = Vector3.new(t.X, r.handR + 0.02, t.Z)
 	end
 	-- outside the belly, and never behind the chair (resolved together: push over or under the belly)
-	local limitX = r.hip.X + 0.6
+	local limitX = backLimit(r, t.Y)
 	local minB = r.bellyR + r.handR + 0.05
 	local la, lf = leanFor(r, t)
 	local belly = lean(r, r.belly, lf, la)
@@ -160,14 +170,10 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	return t
 end
 
-local function smooth(e0: number, e1: number, x: number): number
-	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-
 -- Two-bone IK. The arm keeps one length (both bones give together, at most r.give, only near full reach). The elbow
--- swings OUT to his side, a little up, and higher the lower the hand: over his own knee, like a person reaching down
--- from a chair. Measured against the body, lap and shins over the whole reach: the arm stays outside them.
+-- hangs down and out to his side (the forearm on his lap at rest, never across his face); for a hand near the floor it
+-- swings level, so a low reach is one natural line past his knee. Measured against the body, lap and shins over the
+-- whole reach: the arm stays outside them.
 local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	local d = h - s
 	local len = d.Magnitude
@@ -185,7 +191,7 @@ local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	end
 	out = out.Unit
 	local up = dir:Cross(out) * (if r.side >= 0 then 1 else -1)
-	local ang = math.rad(15 + 40 * (1 - smooth(2.5, 4.5, h.Y)))
+	local ang = math.rad(-45 + 50 * (1 - smooth(1, 3.5, h.Y)))
 	return s + dir * x + (out * math.cos(ang) + up * math.sin(ang)) * y, math.clamp(len / rest, 0, 1)
 end
 

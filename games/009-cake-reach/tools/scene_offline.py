@@ -150,9 +150,9 @@ def build(c, level=1):
     if level == 6:
         for i in range(3):
             y = GAP + i * (0.14 + GAP + 0.62 + GAP)
-            sa = Body("Saucer", (1.6, y, Z), grab="Rigid", breakable=True)
+            sa = Body("Saucer", (1.3, y, Z), grab="Rigid", breakable=True)
             sa.part("Saucer", (0.14, 1.0, 1.0), (0, 0.07, 0), "Cylinder", CYL_UP, 0.9)
-            cu = Body("Teacup", (1.6, y + 0.14 + GAP, Z), 30, grab="Rigid", breakable=True)
+            cu = Body("Teacup", (1.3, y + 0.14 + GAP, Z), 30, grab="Rigid", breakable=True)
             cu.part("Cup", (0.6, 0.62, 0.62), (0, 0.3, 0), "Cylinder", CYL_UP, 0.9)
             cu.part("Handle", (0.12, 0.3, 0.2), (0.38, 0.32, 0), density=0.9)
             bodies += [sa, cu]
@@ -169,7 +169,7 @@ def build(c, level=1):
         bodies.append(ck)
         cups = [(TX + c["TableW"] / 2 - 0.65, TOP)]
         if level == 2:
-            for tx in (0.2, 1.6):
+            for tx in (0.2, 1.5):
                 y = RUG_TOP
                 for _ in range(3):
                     cups.append((tx, y))
@@ -188,7 +188,8 @@ def build(c, level=1):
     lp.rope = {"length": 3.6, "a": [-1.6, 11.0, Z], "b": [-1.6, 11.0 - 4.1 + 0.5, Z], "bPart": "Shade"}
     if level not in (5, 8):
         bodies.append(lp)
-    f = Body("Fork", (c["ForkRestX"], GAP, Z), 180, grab="Long")
+    f = Body("Fork", (c["ForkStandX"], c["ForkStandY"] + c["ForkLen"], Z), 0, grab="Long")
+    f.R = rot_z(-90)  # upright in its stand, handle up
     L, hw, hl, tt, hd = c["ForkLen"], c["ForkHeadW"], c["ForkHeadL"], c["ForkTineThick"], c["ForkHeadDensity"]
     y = 0.17
     se = L - hl

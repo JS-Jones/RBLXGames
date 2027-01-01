@@ -86,8 +86,12 @@ class IK:
         extra = min(max((dist - self.arm * 0.6) / self.arm, 0), 1) * math.radians(12)
         return min(self.maxLean, a + extra), flat
 
+    def back(self, y):
+        u = min(max((y - 0.7) / 1.7, 0), 1)
+        return self.hip[0] - 2.2 + 2.2 * u * u * (3 - 2 * u)
+
     def clamp(self, t):
-        t = np.array([min(t[0], self.hip[0] + 0.6), t[1], min(max(t[2], -4.3), 3.8)], dtype=float)
+        t = np.array([min(t[0], self.back(t[1])), t[1], min(max(t[2], -4.3), 3.8)], dtype=float)
         for _ in range(2):
             a, f = self.lean_for(t)
             s = self.shoulder_at(f, a)
@@ -102,7 +106,7 @@ class IK:
                 t = s + flat + np.array([0, 0, dz])
         if t[1] < self.handR + 0.02:
             t[1] = self.handR + 0.02
-        limitX = self.hip[0] + 0.6
+        limitX = self.back(t[1])
         minB = self.bellyR + self.handR + 0.05
         a, f = self.lean_for(t)
         belly = self.lean(self.belly, f, a)
@@ -418,7 +422,7 @@ class Mirror:
             if host not in self.bodies:
                 continue
             hv, hp = self.vel(host)[0], self.pos(host)
-            go = not (abs(hv) < 0.15 or abs(hv) > c["PullFlingSpeed"] or self.R(host)[1, 1] < 0.94)
+            go = not (abs(hv) < 0.15 or abs(hv) > c["PullFlingSpeed"] * (1.7 if self.held == "Rug" else 1) or self.R(host)[1, 1] < 0.94)
             p0 = self.bodies[host]["parts"][0]["size"]
             top = hp[1] + p0[1] / 2
             for n, info in self.bodies.items():
@@ -451,7 +455,7 @@ class Mirror:
             if self.plane:
                 self.d.qvel[da + 2] = math.sin(self.t * 22) * (2 + 6 * k)
             self.wobble_t = self.t
-        if speed > c["PullFlingSpeed"]:
+        if speed > c["PullFlingSpeed"] * (1.7 if self.held == "Rug" else 1):
             self.fast_for += fdt
             if self.fast_for >= c["PullFlingTime"]:
                 self.fast_for = 0.0
@@ -666,7 +670,7 @@ class Mirror:
             return
         fork_held = self.held == "Fork"
         ghost = getattr(self, "ghost", False)  # hooked: the fork and the hand pass the things on the table
-        riders = ("Cake", "Plate", "Saucer", "Teacup")
+        riders = ("Cake", "Plate", "Saucer", "Teacup", "Basket")
         for n in self.bodies:
             for g in self.geoms_of[n]:
                 name = self.gname(g)
@@ -679,11 +683,13 @@ class Mirror:
                     else:
                         ct, ca = 64, 1 | hand_bit
                 elif n == "Rug":
-                    ct, ca = 32, 1 | (4 | 64 if fork_held else 0)  # the hand passes through the rug
+                    ct, ca = 32, 1 | 4 | 64  # the hand passes through the rug
                 elif n == "Table" and ("Rail" in name or "Lip" in name):
                     ct, ca = 16, 1 | hand_bit | 64
                 else:
                     ct, ca = 1, 1 | hand_bit | 32 | (4 if True else 0) | 64
+                if n == "Fork" and not getattr(self, "fork_taken", False):
+                    ct, ca = 0, 0  # in its stand
                 if ghost:
                     if n in ("Fork", "Hand"):
                         ca &= ~1
@@ -745,7 +751,7 @@ class Mirror:
                 self.long_local = frame0
                 cur_axis = oR @ axis_body
                 mid = self.com(n)
-                self.long_sign = 1 if cur_axis.dot(mid - pt) >= 0 else -1
+                self.long_sign = 1 if n == "Fork" or cur_axis.dot(mid - pt) >= 0 else -1
                 # the length from the grab point to the far end (the tip) along the axis
                 ext, back = [], []
                 for g in self.geoms_of[n]:
@@ -840,6 +846,10 @@ class Mirror:
 
     def _frame(self, fdt):
         c = self.cfg
+        if self.held == "Fork" and not getattr(self, "fork_taken", False):
+            self.fork_taken = True
+            self.ghost_t = self.t + 0.6
+            self._collide_bits()
         if getattr(self, "latch", None):
             self.ghost_t = self.t
         want = self.t - getattr(self, "ghost_t", -9) < c.get("GhostAfter", 0.5)
@@ -928,8 +938,17 @@ class Mirror:
             self.m.geom_contype[g] = 0
             self.m.geom_conaffinity[g] = 0
 
+    def _holster(self):
+        """The fork waits in its stand until it's taken."""
+        if getattr(self, "fork_taken", False) or self.held == "Fork":
+            return
+        qa, da = self.jadr("Fork")
+        self.d.qpos[qa:qa + 3] = 0
+        self.d.qvel[da:da + 3] = 0
+
     def step(self, n=1):
         for _ in range(n):
+            self._holster()
             self._apply_controls()
             mujoco.mj_step(self.m, self.d)
             self.t += self.dt

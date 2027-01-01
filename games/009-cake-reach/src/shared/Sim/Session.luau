@@ -72,7 +72,6 @@ export type Session = typeof(setmetatable({} :: {
 	latch: RopeConstraint?,
 	latchPart: BasePart?,
 	railNC: { NoCollisionConstraint },
-	forkRugNC: { NoCollisionConstraint },
 	lastTip: Vector3?,
 	latchAt: number,
 	fastFor: number,
@@ -181,7 +180,6 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latch = nil,
 		latchPart = nil,
 		railNC = {},
-		forkRugNC = {},
 		lastTip = nil,
 		latchAt = 0,
 		fastFor = 0,
@@ -330,6 +328,12 @@ function Session.StepGhost(self: Session)
 	end
 end
 
+-- How fast a table may come before it counts as a yank: pulled by the rug it starts harder, so it gets more.
+function Session.FlingSpeed(self: Session): number
+	local held = self.rig:Held()
+	return self.cfg.PullFlingSpeed * (if held and held:GetAttribute("Kind") == "Rug" then 1.7 else 1)
+end
+
 -- Things ride what they stand on: while a table, rug or train moves, whatever rests on it (directly or stacked) is
 -- eased to the same speed along the floor, so a pull brings the cake and the cups along instead of sliding out from
 -- under them. Not while it's held or speared, falling, or on a table tipped past 20 degrees; a yank past
@@ -348,7 +352,7 @@ function Session.StepCarry(self: Session, dt: number)
 			continue
 		end
 		local hv = hp.AssemblyLinearVelocity
-		local go = math.abs(hv.X) >= 0.15 and math.abs(hv.X) <= self.cfg.PullFlingSpeed and hp.CFrame.UpVector.Y >= 0.94
+		local go = math.abs(hv.X) >= 0.15 and math.abs(hv.X) <= self:FlingSpeed() and hp.CFrame.UpVector.Y >= 0.94
 		local top = hp.Position.Y + hp.Size.Y / 2
 		local half = hp.Size.X / 2
 		for _, m in self.folder:GetChildren() do
@@ -502,6 +506,17 @@ function Session.Build(self: Session)
 	self.rig.onGrab = function(m: Model)
 		local kind = m:GetAttribute("Kind")
 		if kind == "Fork" then
+			local pot = self:Find("ForkStand")
+			local hol = pot and pot.PrimaryPart and pot.PrimaryPart:FindFirstChild("Holster")
+			if hol then
+				hol:Destroy()
+				for _, p in m:GetChildren() do
+					if p:IsA("BasePart") and p.Name ~= "Look" then
+						p.CanCollide = true
+					end
+				end
+				self.ghostAt = self.now + 0.6 -- drawing it out doesn't knock the cake or the cups over
+			end
 			self.stats.forkGrabs += 1
 			if not self:Find("Table") then
 				self.attempt.pulls += 1 -- no table to pull: each go with the fork counts
@@ -578,17 +593,18 @@ function Session.Build(self: Session)
 			end
 		end
 	end
-	-- a fork lying on the floor lets the rug slide through it (a dragged rug never shoves the fork out of reach);
-	-- in the hand it rests on the rug like anything else (its tines ride the rug up to the rails)
-	self.forkRugNC = {}
-	if fork and rug then
-		for _, fp in fork:GetChildren() do
-			if fp:IsA("BasePart") then
-				local nc = Instance.new("NoCollisionConstraint")
-				nc.Part0 = fp
-				nc.Part1 = rug.PrimaryPart
-				nc.Parent = fp
-				table.insert(self.forkRugNC, nc)
+	-- the fork waits in its stand until it's taken
+	local stand = self:Find("ForkStand")
+	if fork and fork.PrimaryPart and stand and stand.PrimaryPart then
+		local w = Instance.new("WeldConstraint")
+		w.Name = "Holster"
+		w.Part0 = stand.PrimaryPart
+		w.Part1 = fork.PrimaryPart
+		w.Parent = stand.PrimaryPart
+		-- in its stand it's in nobody's way: the hand and the table pass it
+		for _, p in fork:GetChildren() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
 			end
 		end
 	end
@@ -748,9 +764,6 @@ function Session.StepHook(self: Session, dt: number)
 	for _, nc in self.railNC do
 		nc.Enabled = holdingFork and heading > 0 and self.latch == nil
 	end
-	for _, nc in self.forkRugNC do
-		nc.Enabled = not holdingFork
-	end
 	-- a new catch needs a fresh reach: let go of the fork, or move the tines out again for a moment
 	if not holdingFork then
 		self.armed = true
@@ -873,7 +886,7 @@ function Session.StepYank(self: Session, dt: number)
 			self.onEvent("wobble", speed)
 		end
 	end
-	if speed > cfg.PullFlingSpeed then
+	if speed > self:FlingSpeed() then
 		self.fastFor += dt
 		if self.fastFor >= cfg.PullFlingTime then
 			self.fastFor = 0

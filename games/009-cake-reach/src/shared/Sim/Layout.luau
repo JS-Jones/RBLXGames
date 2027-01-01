@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Layout: where every prop starts (gameplay engineer). Our own set, all on the one play plane: the character in a
-	wooden captain's chair on the right, facing left; the fork lying on the floor in front of and under him; the table with the cake and a cup by the left wall, on the rug's far end; a lamp hangs over the
+	wooden captain's chair on the right, facing left; the fork in an umbrella stand by his knees; the table with the cake and a cup by the left wall, on the rug's far end; a lamp hangs over the
 	gap.
 
 	Layout.Items: { { name: string, cf: CFrame, id: string? } }  in build order (things below before things on top)
@@ -42,9 +42,9 @@ Layout.Items = {
 	{ name = "Saucer", cf = at(TABLE_X + Config.TableW / 2 - 0.65, TABLE_TOP, Z) },
 	{ name = "Teacup", cf = at(TABLE_X + Config.TableW / 2 - 0.65, TABLE_TOP + 0.14 + GAP, Z, 30) },
 	{ name = "Lamp", cf = at(-1.6, 11.0, Z) },
-	-- the fork lies on the floor along the plane, its handle under the chair, its tines toward the table just short
-	-- of the rug (the rug slides through it while it lies there; see Session)
-	{ name = "Fork", cf = at(Config.ForkRestX, GAP, Z, 180) },
+	-- the fork stands in an umbrella stand in front of his knees, handle up (Session holds it there until it's taken)
+	{ name = "ForkStand", cf = at(Config.ForkStandX, 0, Z) },
+	{ name = "Fork", cf = at(Config.ForkStandX, Config.ForkStandY + Config.ForkLen, Z) * CFrame.Angles(0, 0, math.rad(-90)) },
 }
 
 return Layout

@@ -378,7 +378,7 @@ function Rig.Grab(self: Rig): boolean
 			local mid = m:GetBoundingBox().Position
 			local axis = host.CFrame.XVector
 			local gp = host.CFrame:PointToWorldSpace(a1.Position)
-			self.longSign = if axis:Dot(mid - gp) >= 0 then 1 else -1
+			self.longSign = if m:GetAttribute("Kind") == "Fork" or axis:Dot(mid - gp) >= 0 then 1 else -1 -- a fork always points its tines
 			-- the far end (the tip) along the axis, in the host's space (fixed while the grip slides)
 			local len, back = 0, 0
 			for _, d in m:GetDescendants() do

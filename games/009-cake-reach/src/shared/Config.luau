@@ -61,7 +61,7 @@ local Config = {
 	RugLen = 12.1, -- its far end just short of the wall, past the table's far feet
 	RugNearX = 2.3,
 	StandH = 1.87, -- level 3's glass cake stand: base, stem and dish (the cake sits on top)
-	ForkRestX = 10.8, -- the fork lies on the floor, handle end under the chair here, tines toward the table (clear of the rug)
+	ForkStandX = 3.3, ForkStandY = 0.35, -- the fork waits upright in an umbrella stand by his knees, handle up: no reaching down or back
 
 	-- World
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects

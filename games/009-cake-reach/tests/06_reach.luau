@@ -19,12 +19,12 @@ test("reach: cake far out, the fork and the rug's near end in", function()
 	local cake = (s:Cake() :: BasePart).Position
 	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
 	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.15, 0, 0)) + Vector3.new(0, Config.HandRadius + 0.02, 0)
-	-- the fork lies partly under the chair: some stretch of it must be reachable from above
+	-- the fork stands by his knees: most of its handle must be within easy reach
 	local fork = s:Find("Fork") :: Model
 	local grip = fork:FindFirstChild("Grip") :: BasePart
 	local reachable = 0
 	for k = 0, math.floor(Config.ForkLen / 0.2) do
-		local p = grip.CFrame:PointToWorldSpace(Vector3.new(-grip.Size.X / 2 + 0.2 * k, 0, 0)) + Vector3.new(0, 0.55, 0)
+		local p = grip.CFrame:PointToWorldSpace(Vector3.new(-grip.Size.X / 2 + 0.2 * k, 0, 0)) + Vector3.new(0.5, 0, 0)
 		if reach(p) < 0.1 then
 			reachable += 0.2
 		end
@@ -43,7 +43,7 @@ test("hand never in the belly, under the floor, or behind the chair", function()
 		local pose = IK.solve(r, t, Vector3.zero)
 		expect((t - pose.belly).Magnitude >= r.bellyR + r.handR - 0.05, "in the belly: " .. tostring(t))
 		expect(t.Y >= r.handR, "under the floor: " .. tostring(t))
-		expect(t.X <= r.hip.X + 0.61, "behind the chair: " .. tostring(t))
+		expect(t.X <= r.hip.X + 0.01, "behind the chair: " .. tostring(t))
 	end
 end)
 
@@ -68,6 +68,7 @@ test("the body leans more for low and far targets; pose is continuous", function
 		expect((cur.elbow - last.elbow).Magnitude < 0.5, "elbow jump at step " .. i)
 		last = cur
 	end
+	expect(IK.clampTarget(r, Vector3.new(9, 0.6, Config.PlaneZ)).X < r.hip.X - 2, "no reaching down behind his knees")
 	-- one length everywhere: full only near the end of his reach, and never more than the give
 	for x = 1, 8 do
 		for y = 1, 9, 2 do
@@ -75,6 +76,7 @@ test("the body leans more for low and far targets; pose is continuous", function
 			local p = IK.solve(r, h, Vector3.zero)
 			local total = (p.elbow - p.shoulder).Magnitude + (p.hand - p.elbow).Magnitude
 			expect(total <= (r.upper + r.fore) * r.give + 0.05 and total >= (r.upper + r.fore) - 0.05, string.format("arm length %.2f at %d,%d", total, x, y))
+			expect(p.elbow.Y < p.mouth.Y + 0.6, string.format("the elbow never crosses his face at %d,%d", x, y))
 			expect(p.elbow.Z >= p.shoulder.Z - 0.4, string.format("the elbow bends out to his side at %d,%d", x, y))
 		end
 	end

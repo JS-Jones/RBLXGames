@@ -64,7 +64,7 @@ local L1 = copy(Layout.Items)
 
 local L2 = copy(Layout.Items)
 tower(L2, 0.2, RUG_TOP) -- near enough that the hand can lift the top cups off (gdd: lift them away first)
-tower(L2, 1.6, RUG_TOP)
+tower(L2, 1.5, RUG_TOP)
 
 -- Tall Order: a short rug by the wall (no help), the cake high on a wobbly glass stand instead of the plate.
 local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
@@ -103,7 +103,7 @@ local floorTable = FLOOR_TOP + Config.TableTopY + GAP
 table.insert(L6, { name = "Table", cf = at(Config.TableX, FLOOR_TOP), opts = { castors = true } })
 table.insert(L6, { name = "CakeStand", cf = at(standX, floorTable) })
 table.insert(L6, { name = "Cake", cf = at(standX, floorTable + Config.StandH + GAP, 20) })
-tower(L6, 1.6, FLOOR_TOP)
+tower(L6, 1.3, FLOOR_TOP)
 
 -- Biscuit: the cat asleep on the rug, right in front of the low rail. Poke it and it hops along, still asleep.
 local L7 = copy(Layout.Items)

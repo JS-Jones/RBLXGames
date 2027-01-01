@@ -109,7 +109,7 @@ test("the fork is held where grabbed, on a pivot, pointing along the arm", funct
 	local fork = s:Find("Fork") :: Model
 	local grip = fork:FindFirstChild("Grip") :: BasePart
 	local at = grip.CFrame:PointToWorldSpace(Vector3.new(0.4, 0, 0))
-	handAt(s, at + Vector3.new(0, 0.4, 0))
+	handAt(s, at + Vector3.new(0.4, 0, 0))
 	local cm = s.rig:Candidate()
 	print("fork candidate " .. tostring(cm and cm:GetFullName()))
 	expect(s.rig:Grab(), "grabbed the fork")
@@ -132,29 +132,32 @@ test("the fork is held where grabbed, on a pivot, pointing along the arm", funct
 	s:Destroy()
 end)
 
-test("the mouse can bring the hand onto the fork lying where each level starts it", function()
+test("the fork is easy to take from its stand in every level, and stays in it till then", function()
 	-- test servers don't step physics, so the hand is put exactly where the reach limits let the mouse send it
 	local s = Session.new(workspace, Config)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
 		s:LoadLevel(n)
 		local fork = s:Find("Fork") :: Model
-		local grip = fork:FindFirstChild("Grip") :: BasePart
-		local y = grip.Position.Y
-		local hits, low, first, last = 0, math.huge, nil :: number?, nil :: number?
-		for i = 0, 60 do
-			local x = Config.ForkRestX - Config.ForkLen - 0.5 + i * (Config.ForkLen + 1) / 60
-			s.rig:SetTarget(Vector3.new(x, y, Config.PlaneZ))
+		local root = fork.PrimaryPart :: BasePart
+		local stand = (s:Find("ForkStand") :: Model).PrimaryPart :: BasePart
+		expect(stand:FindFirstChild("Holster") ~= nil and not root.CanCollide, "held in its stand, in nobody's way")
+		local hits = 0
+		for i = 0, 30 do
+			local y = 2.5 + i * 5 / 30
+			s.rig:SetTarget(Vector3.new(Config.ForkStandX, y, Config.PlaneZ))
 			local t = s.rig:Target()
 			handAt(s, t)
-			if s.rig:Candidate() == fork and math.abs(t.X - x) < 0.3 then
+			if s.rig:Candidate() == fork and (t - Vector3.new(Config.ForkStandX, y, Config.PlaneZ)).Magnitude < 0.3 then
 				hits += 1
-				low = math.min(low, t.Y - y)
-				first = first or x
-				last = x
 			end
 		end
-		print(("fork level %d: %d/61 cursor spots grab it, x %s..%s, closest %.2f above"):format(n, hits, tostring(first), tostring(last), low))
-		expect(hits >= 15, "level " .. n .. " only " .. hits .. " spots grab the fork")
+		expect(hits >= 25, "level " .. n .. " only " .. hits .. " of 31 spots take the fork")
+		if n == 1 then
+			handAt(s, Vector3.new(Config.ForkStandX, 3, Config.PlaneZ)) -- low on the shaft: still tines first
+			expect(s.rig:Grab() and s.rig:Held() == fork, "taken")
+			expect(s.rig.longSign == 1, "the tines point away from him wherever he takes it")
+			expect(stand:FindFirstChild("Holster") == nil and root.Anchored == false and root.CanCollide, "free of the stand, solid again")
+		end
 	end
 	s:Destroy()
 end)
