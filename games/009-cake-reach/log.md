@@ -16,3 +16,4 @@
 - 2027-01-01 01:54Z Show (sound, talk, pokes, subtitles, HUD) done; difficulty set to 3 pulls with wobble and fling.
 - 2027-01-01 02:17Z Lamp moved clear of the cake, phones locked to landscape, fork grab proven on levels 1-3 (43/61 spots), v209 is the owner's build.
 - 2027-01-01 03:38Z Levels 4 On Castors, 5 Hanging Basket, 6 Sunday Best added (Top Shelf dropped: the fork can't reach behind a cake that high). Mirror win rates: L1 3/4, L2 2/4, L3 6/8, L4 6/8, L5 8/8, L6 6/8, spear 6/8.
+- 2027-01-01 04:05Z Prudence half done on wip/009-prudence (1cd58fa); wound down at 80%.
