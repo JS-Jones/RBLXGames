@@ -213,6 +213,17 @@ Content.Lines = {
 		"The tip of a flipper. Nearly.",
 		"The air in here is too thick.",
 	},
+	-- a hard yank throws the cake
+	Fling = {
+		"It wanted to see the world.",
+		"I have seen gulls fly worse.",
+		"Man overboard.",
+		"The cake resigned.",
+		"Too much enthusiasm. From the table.",
+		"A fine arc. Wrong direction.",
+		"Steady hands, they used to call me.",
+		"That was the wind.",
+	},
 	-- something breaks
 	Smash = {
 		"That cup was already cracked.",

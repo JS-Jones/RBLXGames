@@ -679,7 +679,7 @@ function Show.Start(a: any)
 	Sound.Init(AudioIds)
 	talker = Talk.new(Sound, body, rng)
 	local all = table.clone(Content.Lines)
-	all.Fling = Content.Lines.NearMiss -- "The cake flinched first." and friends fit a flung cake too
+	all.Fling = Content.Lines.Fling or Content.Lines.NearMiss
 	picker = Lines.new(all, rng)
 	-- our own ScreenGui: below Roblox's top bar and inside the safe area (HudLayout measures this)
 	local player = Players.LocalPlayer
