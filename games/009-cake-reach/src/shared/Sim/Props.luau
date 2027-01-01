@@ -238,7 +238,7 @@ local function sock(m: Model, pv: CFrame, w: number, h: number)
 end
 builders.Sock = function(m, pv)
 	m:SetAttribute("Variant", (opts and opts.variant) or 1)
-	sock(m, pv, 1.0, 0.55)
+	sock(m, pv, 0.8, 0.55)
 end
 builders.TinySock = function(m, pv)
 	sock(m, pv, 0.6, 0.45)

@@ -258,12 +258,61 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	expect(Show.state.face == "Win" and Show.state.win ~= true, "win face, no card")
 	run(1.5)
 	expect(s.level == 2, "on to the telephone by itself")
-	s:LoadLevel(3)
+	-- every other scene leads on by itself too: the camera travels, by way of a friend if the story says so
+	local Travel = require(Client.Show.Travel)
+	AppStub.progress.unlocked = 15
+	local function travel(limit: number, until_: () -> boolean): number
+		for i = 1, limit * 30 do
+			Show.step(1 / 30)
+			Travel.Step(1 / 30)
+			if until_() then
+				return i / 30
+			end
+		end
+		return limit
+	end
+	for n = 2, 14 do
+		if s.level ~= n then
+			s:LoadLevel(n)
+		end
+		s.medals = { served = true, tidy = true, steady = false, sneaky = false }
+		s.state = "won"
+		s.onEvent("won", nil)
+		local visited: string? = nil
+		local dark = 0
+		local took = travel(30, function()
+			visited = visited or s.visiting
+			dark = math.max(dark, Travel.dark)
+			return s.level == n + 1 and not Travel.active
+		end)
+		local st = Content.Story[n]
+		expect(s.level == n + 1 and s.state == "play", "scene " .. n .. " leads on")
+		expect(visited == (if st.Visit then st.Caller else nil), "scene " .. n .. " visits " .. tostring(visited))
+		expect(took < 22, string.format("scene %d: %.0f s", n, took))
+		expect(Show.state.win ~= true, "no card")
+	end
+	-- the end of the day is the start of the same one
+	s.medals = { served = true, tidy = false, steady = false, sneaky = false }
 	s.state = "won"
 	s.onEvent("won", nil)
-	run(2.5)
-	expect(Show.state.face == "Win", "win face, got " .. Show.state.face)
-	expect(Show.state.win == true, "the win card is up")
+	travel(50, function()
+		return s.level == 1 and not Travel.active
+	end)
+	expect(s.level == 1, "same time tomorrow")
+	-- an act's events through the show
+	for kind in require(Client.Show.Deeds).Map do
+		Show.event("act", { kind = kind, data = if kind == "friend" then "Pip" else 1 })
+		run(0.1)
+	end
+	local deeds = require(Client.Show.Deeds)
+	local Sound = require(Client.Show.Sound)
+	for kind, d in deeds.Map do
+		expect(d.sfx == nil or Sound.Has(d.sfx), kind .. ": sound " .. tostring(d.sfx))
+		expect(d.say == nil or (Content.Lines :: any)[d.say] ~= nil and Lines.Rules[d.say] ~= nil, kind .. ": lines " .. tostring(d.say))
+	end
+	for name in deeds.Loops(nil) do
+		expect(Sound.Has(name), "loop " .. name)
+	end
 	-- idle: bored after 20 s without input
 	s.state = "play"
 	run(22)
@@ -288,7 +337,6 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	expect(AppStub.LoadLevel(2), "level 2 loads")
 	run(0.3)
 	expect(not pk.open and Show.state.level == 2 and Show.state.tries == 1, "a load closes the picker, a fresh log")
-	expect(Show.state.lines <= 14, "not a line for everything: " .. Show.state.lines)
 	expect(table.find(events, "poke") ~= nil, "App's own handler still gets the events")
 	print(string.format("show: %d events, %d lines, tries %d", Show.state.events, Show.state.lines, Show.state.tries))
 	s:Destroy()

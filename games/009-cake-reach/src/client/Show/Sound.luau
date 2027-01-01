@@ -5,7 +5,7 @@
 	All sounds are 2D and go through one SoundGroup, so the sound button mutes everything at once.
 
 	Sound.Init(AudioIds)
-	Sound.Play(name, opts?): Sound?     name from Sfx / Voice.Mortimer / Poke / Room (arrays: a random variant).
+	Sound.Play(name, opts?): Sound?     name from Sfx / Voice.Mortimer / Poke / Room / Lore / Music (arrays: a random variant).
 	                                    opts = { volume?, speed? } (defaults: AudioIds.Volume and a random pitch in
 	                                    AudioIds.Pitch). Returns the playing Sound, or nil.
 	Sound.Syllable(index, speed)        one talking syllable (Voice.Mortimer.Syllables[index])
@@ -34,7 +34,7 @@ local syllables: { Sound } = {}
 local musicLevel = 0.35
 
 local function lookup(name: string): any
-	for _, t in { ids.Sfx, ids.Voice and ids.Voice.Mortimer, ids.Poke, ids.Room } do
+	for _, t in { ids.Sfx, ids.Voice and ids.Voice.Mortimer, ids.Poke, ids.Room, ids.Lore, ids.Music } do
 		if type(t) == "table" and t[name] ~= nil then
 			return t[name]
 		end
@@ -134,7 +134,7 @@ function Sound.Play(name: string, opts: { volume: number?, speed: number? }?): S
 	s.Ended:Once(function()
 		s:Destroy()
 	end)
-	task.delay(12, function()
+	task.delay(if name == "Dawn" then 45 else 20, function()
 		if s.Parent then
 			s:Destroy()
 		end

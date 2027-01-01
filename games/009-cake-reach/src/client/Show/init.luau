@@ -649,7 +649,7 @@ function Show.deed(kind: string, data: any)
 		return
 	end
 	if d.sfx then
-		Sound.Play(d.sfx, { volume = d.volume, speed = d.speed })
+		Sound.Play(if kind == "note" then "HighNote" .. ((data or 0) % 3 + 1) else d.sfx, { volume = d.volume, speed = d.speed })
 	end
 	if d.voice then
 		voice(d.voice)
@@ -672,6 +672,8 @@ function Show.deed(kind: string, data: any)
 		hud:Hint(string.format(Content.Hud.Cups, data, act.o.need), 1.2)
 	elseif kind == "friend" then
 		hud:Hint(string.format(Content.Hud.Friend, (Content.Cast :: any)[data].Name), 1.2)
+	elseif kind == "topple" then
+		Sound.Play("BookTopple", { speed = 0.9 + 0.06 * data })
 	elseif kind == "note" then
 		-- her high note: the fog outside flinches
 		Mood.Fog(0.05)

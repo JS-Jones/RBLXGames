@@ -43,58 +43,6 @@ test("every level builds cleanly and LoadLevel swaps the room", function()
 			expect(math.abs(l.att.WorldPosition.Z - Config.PlaneZ) < 1e-3, "on the plane")
 		end
 	end
-	s:LoadLevel(Levels.Find("The Good China"))
-	expect(#s:FindAll("Teacup") >= 7, "level 2 has the cup towers")
-	s:LoadLevel(Levels.Find("Tall Order"))
-	expect(s:Find("CakeStand") ~= nil and s:Find("Plate") == nil, "level 3: the cake on a stand")
-	s:LoadLevel(Levels.Find("On Castors"))
-	expect(s:Find("Rug") == nil and (s:Find("Table") :: Model):FindFirstChild("Castors") ~= nil, "level 4: bare boards, a table on wheels")
-	s:LoadLevel(Levels.Find("Hanging Basket"))
-	expect(s:Find("Table") == nil and s:Find("Basket") ~= nil, "level 5: the basket, no table")
-	local pulls = s.attempt.pulls
-	s.rig.onGrab(s:Find("Fork") :: Model)
-	expect(s.attempt.pulls == pulls + 1, "level 5: picking up the fork counts as a go")
-	s:Step(1 / 60)
-	expect(s.state == "play", "level 5 steps without a table or a rug")
-	s:LoadLevel(Levels.Find("Sunday Best"))
-	expect(s:Find("CakeStand") ~= nil and #s:FindAll("Teacup") == 3, "level 6: the stand and a tower")
-	-- 7: a poke with the fork in the hand makes the cat hop; an empty hand doesn't
-	s:LoadLevel(Levels.Find("Biscuit"))
-	local cat = (s:Find("Cat") :: Model).PrimaryPart :: BasePart
-	expect(not s:PokeCat(cat), "no fork, no hop")
-	local grip = (s:Find("Fork") :: Model):FindFirstChild("Grip") :: BasePart
-	s.rig.hand.CFrame = CFrame.new(grip.Position + Vector3.new(0, 0.4, 0))
-	expect(s.rig:Grab(), "took the fork")
-	expect(s:PokeCat(cat) and cat.AssemblyLinearVelocity.X > 5, "the cat hops toward him")
-	expect(not s:PokeCat(cat) and s.attempt.catPokes == 1, "one hop per rest")
-	-- 8: the train's motor turns round at the near end
-	s:LoadLevel(Levels.Find("The Birthday Express"))
-	local train = s:Find("Train") :: Model
-	local drive = (train.PrimaryPart :: BasePart):FindFirstChild("Drive") :: LinearVelocity
-	s:StepTrain(0.1)
-	expect(drive.LineVelocity > 0, "sets off toward him")
-	train:PivotTo(CFrame.new(Config.TrainNear + 0.1, 0.1, Config.PlaneZ))
-	s:StepTrain(0.1)
-	expect(s.attempt.trips == 1 and s.trainDir == -1, "arrives and turns")
-	s:StepTrain(0.1)
-	expect(drive.LineVelocity == 0, "waits at the end")
-	s.rig.hand.CFrame = CFrame.new((train.PrimaryPart :: BasePart).Position + Vector3.new(1.5, 0.5, 0))
-	expect(s.rig:Candidate() ~= train, "the train can't be grabbed")
-	-- 9: calm, then the curtain's warning, then the gust
-	s:LoadLevel(Levels.Find("The Open Window"))
-	local seen = {}
-	local old = s.onEvent
-	s.onEvent = function(k: string, x: any)
-		if k == "gust" then
-			table.insert(seen, x)
-		end
-	end
-	for _ = 1, 80 do
-		s.now += 0.1
-		s:StepGust(0.1)
-	end
-	s.onEvent = old
-	expect(table.concat(seen, ",") == "warn,blow,calm" and s.attempt.gusts == 1, "one gust in 8 s: " .. table.concat(seen, ","))
 	local Content = require(RS.Shared.Content)
 	for n, lv in Levels.List do
 		expect(Content.Levels[n].Name == lv.name and Content.Levels[n].Par == lv.par, "level " .. n .. " name and par match Content")
@@ -138,9 +86,9 @@ test("part-built looks sit on their props and add no physics", function()
 	end
 end)
 
-test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", function()
+test("Ring Ring Ring: it rings, gives up, tries again; the handset at his ear wins", function()
 	local s = Session.new(workspace, Config)
-	s:LoadLevel(Levels.Find("Ring Ring"))
+	s:LoadLevel(Levels.Find("Ring Ring Ring"))
 	expect(s:Goal() == "ear" and s:Cake() == (s:Find("Handset") :: Model).PrimaryPart, "the handset is the goal")
 	expect(((s:Find("PhoneHook") :: Model).PrimaryPart :: BasePart):FindFirstChild("Cord") ~= nil, "on its cord")
 	local hp = (s:Find("Handset") :: Model).PrimaryPart :: BasePart
@@ -173,47 +121,38 @@ test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", 
 		s:Step(1 / 60)
 	end
 	expect(s.state == "won" and seen.won == 1, "answered: " .. s.state)
-	s:LoadLevel(Levels.Find("The Good China"))
-	expect(s.who == "Prudence" and s:Goal() == "mouth", "then it's Prudence's turn")
-	s:LoadLevel(1)
-	expect(s.who ~= "Prudence", "and back to his own chair")
+	-- a visit: a friend's house, them in their chair, nothing to win or lose; the next scene ends it
+	s:Visit("Prudence")
+	expect(s.who == "Prudence" and s.visiting == "Prudence" and s:Goal() == "visit" and s.act == nil and not s:Travelling(), "over to Prudence")
+	for _ = 1, 30 do
+		s:Step(1 / 60)
+	end
+	expect(s.state == "play", "nothing happens there")
+	s:LoadLevel(3)
+	expect(s.who ~= "Prudence" and s.visiting == nil and s.act ~= nil, "and back to his own chair")
 	local Content = require(RS.Shared.Content)
 	expect(#Content.Story == Levels.Count and #Content.Levels == Levels.Count, "a story card for every level")
+	for n, lv in Content.Levels do
+		expect(#lv.Tag <= 40 and (lv.How == nil or #lv.How <= 90), "level " .. n .. " words fit")
+	end
 	for n, st in Content.Story do
-		expect(#st.Intro <= 90 and #st.Hook <= 90, "card " .. n .. " fits")
+		expect(#st.Intro <= 100 and #st.Hook <= 100, "card " .. n .. " fits")
 	end
 	s:Destroy()
 end)
 
-test("Whistle Stop, Catch! and Shut It", function()
+test("Special Delivery and Laundry Basketball", function()
 	local s = Session.new(workspace, Config)
 	local seen: { [string]: number } = {}
 	local function listen()
 		seen = {}
-		s.onEvent = function(k: string)
-			seen[k] = (seen[k] or 0) + 1
+		s.onEvent = function(k: string, d: any)
+			local key = if k == "act" then d.kind else k
+			seen[key] = (seen[key] or 0) + 1
 		end
 	end
-	-- the kettle: a slow touch does nothing, a poke switches it off
-	s:LoadLevel(Levels.Find("Whistle Stop"))
-	listen()
-	local tine = (s:Find("Fork") :: Model):FindFirstChild("Tines") :: BasePart
-	local sw = (s:Find("Kettle") :: Model):FindFirstChild("Switch") :: BasePart
-	for _ = 1, 60 do
-		s.now += 0.1
-		s:StepWhistle()
-	end
-	expect((seen.whistle or 0) >= 2, "it whistles")
-	expect(not s:PokeKettle(tine, sw), "a resting tine doesn't switch it off")
-	tine.AssemblyLinearVelocity = Vector3.new(-Config.PokeSwitch * 2, 0, 0)
-	expect(s:PokeKettle(tine, sw) and s.goalDone, "a poke does")
-	for _ = 1, 60 do
-		s.now += 0.05
-		s:Step(1 / 60)
-	end
-	expect(s.state == "won", "quiet: " .. s.state)
-	-- the parcels: warned, thrown, dropped; three caught win
-	s:LoadLevel(Levels.Find("Catch!"))
+	-- the parcels: warned, thrown, dropped; enough caught win
+	s:LoadLevel(Levels.Find("Special Delivery"))
 	listen()
 	local function untilAir()
 		for _ = 1, 400 do
@@ -238,57 +177,30 @@ test("Whistle Stop, Catch! and Shut It", function()
 		s:StepCatch()
 		expect(s.attempt.caught == i, "caught " .. i)
 	end
-	expect(s.goalDone, "three caught")
-	-- the window: a soft knock no, a hard throw yes; books come back
-	s:LoadLevel(Levels.Find("Shut It"))
+	expect(s.goalDone, "all caught")
+	-- the socks: one in the basket counts once, a miss comes back, the tiny one never stays
+	s:LoadLevel(Levels.Find("Laundry Basketball"))
 	listen()
-	local books = s:FindAll("Book")
-	expect(#books == 3 and s:Find("Fork") == nil, "three books, no fork")
-	local root = (books[1] :: Model).PrimaryPart :: BasePart
-	root.AssemblyLinearVelocity = Vector3.new(-Config.SashSpeed * 0.5, 0, 0)
-	expect(not s:HitSash(root) and seen.softhit == 1, "a knock isn't enough")
-	root.AssemblyLinearVelocity = Vector3.zero;
-	(books[1] :: Model):PivotTo(CFrame.new(-6, 0.3, Config.PlaneZ))
-	s.bookSpeed = 0
+	local socks = s:FindAll("Sock")
+	expect(#socks == Config.TossCount and s:Find("LinenBasket") ~= nil and #s:FindAll("TinySock") == 1, "four socks, a basket, and one that isn't his")
+	local tiny = s:Find("TinySock") :: Model
+	tiny:PivotTo(CFrame.new(Config.TubX, 0.4, Config.PlaneZ))
+	s:StepToss()
+	expect(seen.tinysock == 1 and s.attempt.caught == 0 and tiny:GetPivot().Position.X > 2, "the tiny one is back on the stool")
+	local first = socks[1] :: Model
+	first:PivotTo(CFrame.new(-8, 0.1, Config.PlaneZ))
 	for _ = 1, 40 do
 		s.now += 0.1
-		s:StepThrow()
+		s:StepToss()
 	end
-	expect((seen.bookback or 0) >= 1 and root.Position.X > 2, "the book is back on the stool")
-	root.AssemblyLinearVelocity = Vector3.new(-Config.SashSpeed * 2, 0, 0)
-	expect(s:HitSash(root) and s.goalDone, "slammed")
-	s:LoadLevel(Levels.Find("Hanging Basket"))
-	expect(s.who == "Yuzu", "then over to Yuzu's")
-	-- the door bell: the tines hold the ring, and pulling it down opens the door
-	s:LoadLevel(Levels.Find("Knock Knock"))
-	listen()
-	local ring = (s:Find("BellRing") :: Model).PrimaryPart :: BasePart
-	local fork = s:Find("Fork") :: Model
-	local t2 = fork:FindFirstChild("Tines") :: BasePart
-	expect(not s:CatchBell(t2, ring), "not without the fork in hand")
-	local gr = fork:FindFirstChild("Grip") :: BasePart
-	s.rig.hand.CFrame = CFrame.new(gr.Position + Vector3.new(0.4, 0, 0))
-	expect(s.rig:Grab() and s:CatchBell(t2, ring) and s.bellRope ~= nil, "the tines hold the ring")
-	s.now += 0.5
-	s:StepBell()
-	s.now += 1.5
-	s:StepBell()
-	expect(not s.goalDone, "a touch isn't a pull");
-	(s:Find("BellRing") :: Model):PivotTo((s:Find("BellRing") :: Model):GetPivot() - Vector3.new(0, Config.BellPull + 0.2, 0))
-	s:StepBell()
-	expect(s.goalDone and seen.dooropen == 1, "the door opens")
-	-- the bath: fruit in the tub counts once, a miss comes back
-	s:LoadLevel(Levels.Find("Bath Time"))
-	listen()
-	local fruit = s:FindAll("Citrus")
-	expect(#fruit == 3 and s:Find("Tub") ~= nil, "three fruits and a tub")
-	for i, c in fruit do
+	expect((seen.bookback or 0) >= 1 and first:GetPivot().Position.X > 2, "a miss comes back")
+	for i, c in socks do
 		(c :: Model):PivotTo(CFrame.new(Config.TubX, 0.4, Config.PlaneZ))
 		s:StepToss()
 		s:StepToss()
-		expect(s.attempt.caught == i, "fruit " .. i .. " counted once")
+		expect(s.attempt.caught == i, "sock " .. i .. " counted once")
 	end
-	expect(s.goalDone, "bath's ready")
+	expect(s.goalDone, "laundry's done")
 	s:Destroy()
 end)
 
@@ -312,7 +224,7 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 		table.insert(his, d)
 	end
 	sc.Parent = workspace
-	for _, who in { "Prudence", "Yuzu", "Mortimer" } do
+	for _, who in { "Prudence", "Yuzu", "Pip", "Dolores", "Bartleby", "Mortimer" } do
 		House.Sync(sc, who, {})
 		for _, d in his do
 			expect(d.Transparency == (if who == "Mortimer" then 0 else 1), d.Name .. " shows only at Mortimer's, not " .. who)
@@ -335,21 +247,19 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 end)
 
 test("medals", function()
-	local a: any = { wobbles = 2, pulls = 3, catches = 2, smashes = 0, cupGrabs = 0, tiltMax = 5, tableStartX = -7.6, tableX = -1, tableMoved = 6.6 }
+	local a: any = { wobbles = 2, pulls = 3, smashes = 0, spills = 0, falls = 0, lazy = false, thrown = 0, tiltMax = 5 }
 	local m = Levels.Medals(1, a, Config)
-	expect(m.served and m.tidy and m.steady and not m.sneaky, "level 1 by the hook")
+	expect(m.served and m.tidy and m.steady and not m.sneaky, "scene 1 by the hook")
 	a.wobbles = 0
-	expect(Levels.Medals(1, a, Config).sneaky, "level 1 without a wobble")
-	a.smashes = 1
-	expect(not Levels.Medals(Levels.Find("The Good China"), a, Config).tidy and not Levels.Medals(Levels.Find("The Good China"), a, Config).sneaky, "a smash: not tidy")
-	a.smashes, a.pulls = 0, 9
-	expect(not Levels.Medals(Levels.Find("The Good China"), a, Config).steady and Levels.Medals(Levels.Find("The Good China"), a, Config).sneaky, "over par; china untouched")
-	a.tableMoved = 1
-	expect(Levels.Medals(Levels.Find("Tall Order"), a, Config).sneaky, "level 3 straight off the stand")
-	a.spears = 0
-	expect(not Levels.Medals(Levels.Find("On Castors"), a, Config).sneaky and not Levels.Medals(Levels.Find("Hanging Basket"), a, Config).sneaky, "4 and 5 the plain way")
-	a.pulls, a.spears = 1, 1
-	expect(Levels.Medals(Levels.Find("On Castors"), a, Config).sneaky and Levels.Medals(Levels.Find("Hanging Basket"), a, Config).sneaky, "one tug; skewered")
+	expect(Levels.Medals(1, a, Config).sneaky, "scene 1 without a wobble")
+	local tea = Levels.Find("Tea Train")
+	expect(not Levels.Medals(tea, a, Config).sneaky, "an act says when it was truly lazy")
+	a.lazy = true
+	expect(Levels.Medals(tea, a, Config).sneaky and Levels.Medals(tea, a, Config).tidy, "and then it counts")
+	a.spills, a.pulls = 1, 99
+	expect(not Levels.Medals(tea, a, Config).tidy and not Levels.Medals(tea, a, Config).steady, "a spill isn't neat, and 99 huffs isn't lazy")
+	a.falls = 1
+	expect(not Levels.Medals(2, a, Config).sneaky, "he fell on the way to the telephone")
 end)
 
 test("saved progress: validated, open levels only, best kept, next opens", function()

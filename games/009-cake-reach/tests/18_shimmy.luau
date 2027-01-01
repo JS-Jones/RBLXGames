@@ -91,7 +91,7 @@ end)
 
 test("the scene: the look, the turn, the way, the telephone at his ear", function()
 	local s = Session.new(workspace, Config, "Mortimer")
-	s:LoadLevel(Levels.Find("Ring Ring"))
+	s:LoadLevel(Levels.Find("Ring Ring Ring"))
 	local seen: { [string]: number } = {}
 	local more = 0
 	s.onEvent = function(k: string, d: any)

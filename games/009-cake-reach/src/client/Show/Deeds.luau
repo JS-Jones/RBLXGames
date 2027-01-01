@@ -54,7 +54,7 @@ Deeds.Map = {
 	pop = { sfx = "CorkPop", shake = 0.05, face = "Win", secs = 0.5, say = "Pop" },
 	bounce = { sfx = "ForkTap", volume = 0.25 },
 	switch = { sfx = "SwitchClick", say = "Dark", shake = 0.03 },
-	topple = { sfx = "BookTopple" },
+	topple = { say = "Topple" },
 	-- the candles
 	candle = { sfx = "CandlePuff", face = "NearMiss", secs = 1, say = "CandleOut" },
 	out = { sfx = "CandlePuff", face = "Floor", secs = 1.5, say = "AllOut" },

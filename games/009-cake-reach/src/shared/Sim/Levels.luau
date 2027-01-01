@@ -74,7 +74,7 @@ Levels.StoolX = 3.0
 local LS = bare()
 table.insert(LS, { name = "Stool", cf = at(Levels.StoolX, 0) })
 table.insert(LS, { name = "LinenBasket", cf = at(Config.TubX, 0) })
-for i, v in { Vector2.new(-0.5, 0), Vector2.new(0.5, 0), Vector2.new(-0.45, 0.6), Vector2.new(0.45, 0.6) } do
+for i, v in { Vector2.new(-0.41, 0), Vector2.new(0.41, 0), Vector2.new(-0.41, 0.6), Vector2.new(0.41, 0.6) } do
 	table.insert(LS, { name = "Sock", cf = at(Levels.StoolX + v.X, 2.2 + GAP + v.Y), opts = { variant = i } })
 end
 table.insert(LS, { name = "TinySock", cf = at(Levels.StoolX, 2.2 + GAP + 1.25) })
