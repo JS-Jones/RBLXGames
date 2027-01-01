@@ -22,7 +22,7 @@ from kit import C  # noqa: E402
 
 SKIP = {"FrontWall", "WindowView"}          # the shell part and the SurfaceGui picture replace these
 COLOUR_512 = {"Curtains", "LampStand", "Foreground", "Fire", "WallDecor", "MantelDecor"}
-BUDGET_TRIS = 40000
+BUDGET_TRIS = 46000
 
 
 def u8map(a, fill):

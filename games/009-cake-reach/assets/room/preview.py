@@ -26,7 +26,7 @@ SHELL = {"WallBack", "WallLeft", "WallRight", "WainBack", "WainLeft", "WainRight
          "WindowView", "Floor", "FloorGaps"}
 
 CHAIR = V(9.4, 0, 0.3)               # Sim/Layout.luau
-TABLE = V(-5.8, 0.22, 0.2)           # on the rug
+TABLE = V(-5.8, 0.0, 0.2)            # no rug any more
 PLATE = TABLE + V(0.3, WP.TBL.TOP_Y + 0.02, 0.05)
 CAKE_YAW = -18.0
 
@@ -45,7 +45,7 @@ def room_insts(skip=()):
     for name, nd in ROOM.items():
         if name in skip:
             continue
-        if name in ("CakeSlice", "Plate"):
+        if name in ("CakeSlice", "Plate", "Foreground"):      # Foreground: hidden in the game (Room.luau)
             continue
         p = place(nd)
         if name == "FrontWall":
@@ -113,18 +113,18 @@ HEMI = ((0.5, 0.53, 0.58), (0.42, 0.35, 0.27))
 RENDER = dict(exposure=1.0, bloom=0.08, vignette=0.08, hemi=HEMI)
 
 
-def lights(nodes, sun_center=V(3, 3, 2)):
+def lights(nodes, sun_center=V(11, 4, 0)):
     casters_all = [n for n in nodes if n.get("render", True)]
     casters_props = [n for n in nodes if not n.get("shadow_room") and not n.get("emissive")]
-    sun_dir = unit(V(-0.75, 0.6, -0.28))   # Room.ApplyLighting: afternoon sun in the west, in by the window
+    sun_dir = unit(V(-0.3, 0.62, -0.72))   # Room.ApplyLighting: afternoon sun behind the house, in by the back window
     soft_dir = unit(V(-0.2, 0.85, 0.55))
-    sun_sm = KT.ShadowMap([n for n in casters_all if not n.get("emissive")], sun_dir, sun_center, 24, 3072, bias=0.04,
+    sun_sm = KT.ShadowMap([n for n in casters_all if not n.get("emissive")], sun_dir, sun_center, 30, 4096, bias=0.04,
                           soft=3)
     soft_sm = KT.ShadowMap(casters_props, soft_dir, V(3, 3, 0), 16, 2048, bias=0.03, soft=8)
     return [
         {"kind": "dir", "toward": sun_dir, "col": V(2.3, 2.05, 1.7), "shadow": sun_sm, "wrap": 0.15},
         {"kind": "dir", "toward": soft_dir, "col": V(1.0, 0.94, 0.84), "shadow": soft_sm, "wrap": 0.5},
-        {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(0.8, 0.5, 0.22), "range": 6.0},
+        {"kind": "point", "pos": V(16.0, 1.0, -4.9), "col": V(0.8, 0.5, 0.22), "range": 6.0},
         {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(0.6, 0.55, 0.45), "range": 10.0},
         {"kind": "point", "pos": V(6.5, 7.5, 5.5), "col": V(1.5, 1.4, 1.25), "range": 11.0},      # fill on Mortimer (Room.luau MortFill)
         {"kind": "point", "pos": PLATE + V(0.3, 1.6, 1.6), "col": V(0.4, 0.38, 0.36), "range": 3.5},
@@ -162,6 +162,22 @@ def playcam(W=1600, H=900):
                    dof=(np.linalg.norm(tgt - eye), 3.0, 2), grade=grade, **RENDER)
     im.save(os.path.join(C.REN, "room_playcam.png"))
     im.resize((W // 4, H // 4)).save(os.path.join(C.REN, "room_phone.png"))
+
+
+def long(W=960, H=540):
+    """The long room: the play view and the same camera moved +22 in x (the phone end), stacked."""
+    from PIL import Image
+    nodes = scene()
+    lt = lights(nodes)
+    eye, tgt = frame_cam(W / H)
+    ims = []
+    for dx in (0.0, 22.0):
+        d = V(dx, 0, 0)
+        ims.append(KT.render(nodes, eye + d, tgt + d, W, H, fov=34, lights=lt, ss=2, dof=None, grade=grade, **RENDER))
+    out = Image.new("RGB", (W, 2 * H))
+    out.paste(ims[0], (0, 0))
+    out.paste(ims[1], (0, H))
+    out.save(os.path.join(C.REN, "long_room.png"))
 
 
 def wide(W=1600, H=900):

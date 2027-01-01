@@ -20,7 +20,7 @@ test("room builds once", function()
 end)
 
 test("budgets: parts and triangles", function()
-	expect(RoomNodes.Tris <= 40000, "room tris " .. RoomNodes.Tris)
+	expect(RoomNodes.Tris <= 46000, "room tris " .. RoomNodes.Tris)
 	local s = World.Build():FindFirstChild("Scenery") :: Model
 	local st = Room.Stats(s)
 	print(("ROOM parts=%d meshTris=%d nodeTris=%d"):format(st.parts, st.tris, RoomNodes.Tris))
@@ -77,9 +77,9 @@ test("meshes load and swap in", function()
 	print(("ROOM meshes=%d worstSizeErr=%.3f"):format(n, worst))
 	expect(n >= 15, "mesh nodes " .. n)
 	expect(worst < 0.2, "imported sizes match the art (" .. worst .. ")")
-	local skin = Room.Skin("Rug", CFrame.new(-1.9, 0.02, 0.2))
-	local sp = skin and skin.PrimaryPart
-	expect(sp ~= nil and math.abs(sp.Size.X - Config.RugLen) < 0.2, "rug skin matches Config.RugLen")
+	expect(Room.Skin("Rug", CFrame.new(-1.9, 0.02, 0.2)) == nil, "no rug any more (owner): no rug skin")
+	expect(Room.Skin("CakeSlice", CFrame.new(0, 3, 0)) ~= nil, "the cake slice skin")
+	expect(RoomNodes.Nodes.WallPhone ~= nil, "the wall telephone node")
 end)
 
 test("phones are locked to landscape", function()
@@ -138,11 +138,29 @@ test("nothing in the room stands between the camera and the play, on any screen"
 	expect(#bad == 0, table.concat(bad, "; "))
 end)
 
-test("the sun comes in through the window, never through the open front", function()
+test("the sun comes in through the back window, never through the open front", function()
 	local Lighting = game:GetService("Lighting")
 	local d = Lighting:GetSunDirection()
 	print(("SUN %.2f %.2f %.2f"):format(d.X, d.Y, d.Z))
-	expect(d.Y > 0.05 and d.Y < 0.7, "low evening sun")
-	expect(d.X < -0.3, "in the west (the window wall)")
-	expect(d.Z < 0, "behind the room, away from the open front")
+	expect(d.Y > 0.3 and d.Y < 0.9, "an afternoon sun, well up")
+	expect(d.Z < -0.3, "behind the house (the back window's side), away from the open front")
 end)
+
+test("the floor stays clear for the chair's travel", function()
+	-- owner: he shimmies his chair from the table to the phone; nothing of the scenery may stand on the floor from
+	-- x -9 to 32, z -4.6 to 4 (walls, floor, trim and the shell excepted)
+	local s = World.Build():FindFirstChild("Scenery") :: Model
+	local zone = { min = Vector3.new(-9, 0.05, -4.6), max = Vector3.new(32, 4, 4) }
+	local skip = { Floor = true, FloorGaps = true, Trim = true, Ceiling = true, WallBack = true, WallLeft = true,
+		WallRight = true, WainBack = true, WainLeft = true, WainRight = true, DustShaft = true }
+	for _, d in s:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and not skip[d.Name] and string.find(d:GetFullName(), "Shell") == nil
+			and not d:GetAttribute("Fallback") then
+			local p, h = d.Position, d.Size / 2
+			local inside = p.X + h.X > zone.min.X and p.X - h.X < zone.max.X and p.Y + h.Y > zone.min.Y
+				and p.Y - h.Y < zone.max.Y and p.Z + h.Z > zone.min.Z and p.Z - h.Z < zone.max.Z
+			expect(not inside, d:GetFullName() .. " stands in the chair's path")
+		end
+	end
+end)
+

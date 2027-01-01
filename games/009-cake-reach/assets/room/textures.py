@@ -167,37 +167,35 @@ def knit(w=512, hgt=1024, cols_u=10, rows=24, seed=11):
 
 # ------------------------------------------------------------------ the bright day outside
 def window_view(n=512, seed=13):
+    """Seen through the back window (roughly u 0.37..0.63, v 0.29..0.59 of the picture): sky, the sun, a cloud, the
+    sea, a headland with his little lighthouse, green hills in front."""
     ys, xs = np.mgrid[0:n, 0:n].astype(float) / n
-    sky = rgb(86, 168, 240) + (rgb(196, 234, 255) - rgb(86, 168, 240)) * ss(0.0, 0.75, ys)[..., None]
+    hz = 0.47
+    sky = rgb(96, 170, 236) + (rgb(200, 232, 250) - rgb(96, 170, 236)) * ss(0.2, hz, ys)[..., None]
     col = sky.copy()
-    # round cartoon sun with a soft halo (upper right)
-    r = np.hypot(xs - 0.72, ys - 0.22)
-    col = col + rgb(255, 250, 200) * (np.exp(-(r / 0.16) ** 2) * 0.35)[..., None]
-    col = np.where((r < 0.09)[..., None], rgb(255, 222, 80), col)
-    col = np.where(((r < 0.09) & (r > 0.075) & (ys > 0.22))[..., None], rgb(255, 196, 60), col)
-    # a puffy two-tone cloud (upper left)
+    r = np.hypot(xs - 0.56, ys - 0.34)
+    col = col + rgb(255, 246, 210) * (np.exp(-(r / 0.06) ** 2) * 0.35)[..., None]
+    col = np.where((r < 0.026)[..., None], rgb(255, 236, 170), col)
     im = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(im)
-    _cloud(ImageDraw.Draw(im), 0.3 * n, 0.3 * n, 0.32 * n, 255)
+    _cloud(ImageDraw.Draw(im), 0.43 * n, 0.37 * n, 0.08 * n, 255)
     lo = np.asarray(im, float) / 255
     im2 = Image.new("L", (n, n), 0)
-    _cloud(ImageDraw.Draw(im2), 0.3 * n, 0.3 * n - 0.03 * n, 0.31 * n, 255)
+    _cloud(ImageDraw.Draw(im2), 0.43 * n, 0.37 * n - 0.008 * n, 0.078 * n, 255)
     hi = np.asarray(im2, float) / 255
-    col = col + (rgb(214, 234, 250) - col) * lo[..., None]
-    col = col + (rgb(255, 255, 255) - col) * (hi * lo)[..., None]
-    # rolling green hills, the far one paler
-    far = 0.66 + 0.05 * np.sin(xs * 7.0 + 1.0)
-    near = 0.76 + 0.06 * np.sin(xs * 4.5 + 2.2)
-    col = np.where((ys > far)[..., None], rgb(150, 214, 110), col)
-    col = np.where((ys > near)[..., None], rgb(104, 190, 86), col)
-    # his little lighthouse on the far hill (white and red stripes, a yellow lamp)
-    lx, top = 0.22, 0.5
-    base = 0.66 + 0.05 * np.sin(lx * 7.0 + 1.0)
-    tw = 0.022 + (ys - top) * 0.05
-    tower = (np.abs(xs - lx) < tw) & (ys > top) & (ys < base + 0.01)
-    band = ((ys - top) / 0.035).astype(int) % 2 == 0
-    col[tower & band] = rgb(250, 250, 246)
-    col[tower & ~band] = rgb(226, 70, 60)
-    lamp = np.hypot(xs - lx, (ys - top + 0.02) * 1.2) < 0.022
-    col[lamp] = rgb(255, 220, 90)
+    col = col + (rgb(222, 236, 246) - col) * lo[..., None]
+    col = col + (rgb(250, 250, 246) - col) * (hi * lo)[..., None]
+    sea = (ys > hz)
+    col = np.where(sea[..., None], rgb(64, 128, 160) + (rgb(90, 150, 176) - rgb(64, 128, 160)) * ss(hz, 0.56, ys)[..., None], col)
+    head = (ys > hz - 0.025 * ss(0.66, 0.58, xs) - 0.004) & (xs > 0.55)
+    col = np.where((head & (ys < hz + 0.03))[..., None], rgb(112, 140, 92), col)
+    lx, top = 0.61, hz - 0.06
+    tower = (np.abs(xs - lx) < 0.006 + (ys - top) * 0.05) & (ys > top) & (ys < hz)
+    band = ((ys - top) / 0.012).astype(int) % 2 == 0
+    col[tower & band] = rgb(240, 232, 212)
+    col[tower & ~band] = rgb(168, 72, 54)
+    col[np.hypot(xs - lx, ys - top + 0.004) < 0.006] = rgb(236, 200, 110)
+    far = 0.53 + 0.015 * np.sin(xs * 22 + 1.0)
+    near = 0.57 + 0.02 * np.sin(xs * 14 + 2.2)
+    col = np.where((ys > far)[..., None], rgb(140, 184, 104), col)
+    col = np.where((ys > near)[..., None], rgb(104, 160, 84), col)
     return np.clip(col, 0, 1)

@@ -3,19 +3,20 @@
 	Models/Room: Mortimer's cottage living room, the scenery behind and around the play area (owner: world-builder).
 	Art: assets/room/build.py (our own textured meshes). Frame = world studs, floor top y = 0, camera looks toward -Z;
 	the engineer's Room shell (Sim/Props) has its back wall face at z = -5 and left wall face at x = -10, so every
-	visible surface here sits a hair in front of those. The play plane (z about 0.2, decision 9) stays clear: all
-	scenery is behind z = -3.8, far right of the chair, or in front of the camera's near plane side.
+	visible surface here sits a hair in front of those. The room is long (x -10 .. 33): the play view sees the left
+	part, the finish pan shows the right end, where the WallPhone hangs on the end wall (x 33) in the play plane.
+	The floor from x -9 to 32, z -4.6 to 4 stays clear for the chair's travel: all scenery there is behind z -4.62.
 
 	Room.Build(parent: Instance?): Model
 		Idempotent: returns parent.Scenery if it exists. Builds at once with plain parts (the fallback), then (server)
 		loads the meshes in the background and swaps them in; the fallback parts are hidden when the meshes land.
-		Always built: the outer shell (so the sun only comes in through the window), the window view, the fire's
+		Always built: the outer shell (so the sun only comes in through the back window), the window view, the fire's
 		light and flames (flicker), the floor lamp's glow, the pendulum clock (swings), dust in the window light.
-	Room.ApplyLighting()          bright, even afternoon daylight (sun in the west through the window, high ambient)
+	Room.ApplyLighting()          bright, even afternoon daylight (sun behind the house, in by the back window, high ambient)
 	Room.LoadMeshes(): boolean    YIELDS (server only): InsertService:LoadAsset(RoomIds.Room) into ReplicatedStorage
 	                              .Assets.Room (flat Model, one MeshPart per node). true when the meshes are there.
 	Room.Skin(name, pivot): Model?
-		A Model holding a clone of a play-prop skin ("Rug", "CakeSlice", "Plate") placed for a prop whose Layout pivot is `pivot`
+		A Model holding a clone of a play-prop skin ("CakeSlice", "Plate"; "Rug" is gone: nil) placed for a prop whose Layout pivot is `pivot`
 		(weld it to the prop; it is unanchored, massless, no collision). nil until the meshes have loaded.
 	Room.Nodes                    node name -> { c = centre, s = size } (from assets/out/room.json)
 	Room.Stats(model): { parts: number, tris: number }
@@ -33,15 +34,17 @@ local Room = {}
 Room.Nodes = RoomNodes.Nodes
 
 local rgb = Color3.fromRGB
-local X0, X1, Z0, Z1 = -10, 19.5, -5, 27
+local X0, X1, Z0, Z1 = -10, 33, -5, 27
 local CEIL, WAIN = 11.8, 3.6
 local FX = 16
-local WIN_Z0, WIN_Z1, WIN_Y0, WIN_Y1 = -0.4, 3.6, 3.9, 9.3
+local WIN_X0, WIN_X1, WIN_Y0, WIN_Y1 = -5.5, -0.5, 5.6, 9.2 -- the big window in the back wall
+local BZ = Z0 - 2 -- the shell's back wall (behind the recessed firebox), the view further back still
+local PHONE = Vector3.new(32.4, 6.6, 1.6)
 -- the floor lamp, front left: clear of the table and the cake from every camera distance. The mesh was sculpted at
 -- LAMP_ART, so its two nodes are shifted by the difference.
 local LAMP = Vector3.new(-8.9, 0, 8)
 local LAMP_ART = Vector3.new(-8.1, 0, 5.4)
-local CLOCK = Vector3.new(2.3, 8.7, Z0)
+local CLOCK = Vector3.new(3.1, 8.9, Z0)
 local SKINS = { Rug = Vector3.new(-1.9, 0, 0.2), CakeSlice = Vector3.new(0, 0, 0), Plate = Vector3.new(0, 0, 0) }
 local EMISSIVE = { Fire = true, WindowView = true }
 -- nodes never shown: the foreground side table stood in the camera's way on narrow screens (tests/09_room)
@@ -94,31 +97,32 @@ local DEEP = 160 -- the shell runs this far toward the camera: CamMath's camera 
 
 local function buildShell(m: Model)
 	-- No front wall: the camera must always see in (it stands at z 27 on 16:9 and far further back on narrow
-	-- screens). The sun is kept out instead by its direction: low in the north-west (ApplyLighting), so it travels
-	-- toward +X and +Z and only enters through the window; the open front faces away from it.
+	-- screens). The sun is kept out instead by its direction: high behind the house (ApplyLighting), so it travels
+	-- toward +Z and only enters through the back window; the open front faces away from it.
 	local f = Instance.new("Folder")
 	f.Name = "Shell"
 	f.Parent = m
 	local w, h = X1 - X0, CEIL
 	local cx = (X0 + X1) / 2
-	local d = DEEP - Z0 + 2
-	local cz = (Z0 - 1 + DEEP) / 2
+	local d = DEEP - BZ + 2
+	local cz = (BZ - 1 + DEEP) / 2
 	part(f, "Roof", Vector3.new(w + 6, 1, d), at(cx, CEIL + 0.55, cz), C.Oak)
-	part(f, "Back", Vector3.new(w + 6, h + 2, 1), at(cx, h / 2, Z0 - 0.75), C.Sage)
 	part(f, "Right", Vector3.new(1, h + 2, d), at(X1 + 0.6, h / 2, cz), C.Sage)
+	part(f, "Left", Vector3.new(1, h + 2, d), at(X0 - 0.75, h / 2, cz), C.Sage)
 	part(f, "Under", Vector3.new(w + 6, 1, d), at(cx, -0.75, cz), C.Walnut)
-	-- the left wall, with the window opening
-	local lx = X0 - 0.75
-	part(f, "LeftA", Vector3.new(1, h + 2, WIN_Z0 - Z0 + 1), at(lx, h / 2, (Z0 - 1 + WIN_Z0) / 2), C.Sage)
-	part(f, "LeftB", Vector3.new(1, h + 2, DEEP - WIN_Z1), at(lx, h / 2, (WIN_Z1 + DEEP) / 2), C.Sage)
-	part(f, "LeftC", Vector3.new(1, WIN_Y0 + 1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y0 - 1) / 2, (WIN_Z0 + WIN_Z1) / 2), C.Sage)
-	part(f, "LeftD", Vector3.new(1, h + 1 - WIN_Y1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y1 + h + 1) / 2, (WIN_Z0 + WIN_Z1) / 2),
+	-- the back, with the window opening
+	local bz = BZ - 0.5
+	local lw, rw = WIN_X0 - (X0 - 3), (X1 + 3) - WIN_X1
+	part(f, "BackA", Vector3.new(lw, h + 2, 1), at(X0 - 3 + lw / 2, h / 2, bz), C.Sage)
+	part(f, "BackB", Vector3.new(rw, h + 2, 1), at(WIN_X1 + rw / 2, h / 2, bz), C.Sage)
+	part(f, "BackC", Vector3.new(WIN_X1 - WIN_X0, WIN_Y0 + 1, 1), at((WIN_X0 + WIN_X1) / 2, (WIN_Y0 - 1) / 2, bz), C.Sage)
+	part(f, "BackD", Vector3.new(WIN_X1 - WIN_X0, h + 1 - WIN_Y1, 1), at((WIN_X0 + WIN_X1) / 2, (WIN_Y1 + h + 1) / 2, bz),
 		C.Sage)
 	-- past the meshes' end (z 27) the room carries on in plain parts, seen only at the edges of narrow screens
 	local e = DEEP - Z1
 	local ez = (Z1 + DEEP) / 2
 	part(f, "FloorOn", Vector3.new(w, 0.2, e), at(cx, -0.1, ez), C.Walnut, Enum.Material.WoodPlanks)
-	part(f, "CeilingOn", Vector3.new(w, 0.2, e), at(cx, CEIL + 0.1, ez), rgb(170, 150, 120), Enum.Material.Wood)
+	part(f, "CeilingOn", Vector3.new(w, 0.2, e), at(cx, CEIL + 0.1, ez), rgb(236, 226, 200), Enum.Material.Wood)
 	part(f, "WallLOn", Vector3.new(0.2, CEIL, e), at(X0 - 0.1, CEIL / 2, ez), C.Sage, Enum.Material.Fabric)
 	part(f, "WallROn", Vector3.new(0.2, CEIL, e), at(X1 + 0.1, CEIL / 2, ez), C.Sage, Enum.Material.Fabric)
 end
@@ -143,18 +147,19 @@ local function buildFallback(m: Model)
 		part(f, "Beam" .. i, Vector3.new(w, 0.8, 1.0), at(cx, CEIL - 0.4, zb), C.Oak, Enum.Material.Wood, true)
 	end
 	-- fireplace, mantel, hearth
-	part(f, "Chimney", Vector3.new(6, 5, 1), at(FX, 2.5, Z0 + 0.5), C.Stone, Enum.Material.Cobblestone, true)
-	part(f, "Firebox", Vector3.new(2.9, 2.5, 0.2), at(FX, 1.25, Z0 + 1.0), C.Soot, nil, true)
-	part(f, "Mantel", Vector3.new(7.1, 0.5, 1.36), at(FX, 5.25, Z0 + 0.68), C.Oak, Enum.Material.Wood, true)
-	part(f, "Hearth", Vector3.new(7.2, 0.2, 2.1), at(FX, 0.1, Z0 + 1.05), C.Stone, Enum.Material.Slate, true)
+	-- fireplace, set into the wall (nothing in front of z -4.62)
+	part(f, "Chimney", Vector3.new(6, 5, 0.36), at(FX, 2.5, Z0 + 0.19), C.Stone, Enum.Material.Cobblestone, true)
+	part(f, "Firebox", Vector3.new(2.9, 2.5, 0.2), at(FX, 1.25, Z0 + 0.4), C.Soot, nil, true)
+	part(f, "Mantel", Vector3.new(6.8, 0.5, 0.36), at(FX, 5.25, Z0 + 0.19), C.Oak, Enum.Material.Wood, true)
+	part(f, "PhoneBox", Vector3.new(0.56, 1.44, 0.88), CFrame.new(PHONE), rgb(168, 72, 54), nil, true)
 	-- bookshelf in the back-left corner, curtains, the lamp stand, the pictures
-	part(f, "Shelf", Vector3.new(3.0, 8.2, 1.13), at(-8.41, 4.1, Z0 + 0.58), C.Duck, Enum.Material.Wood, true)
-	for _, z in { WIN_Z0 - 0.9, WIN_Z1 + 0.9 } do
-		part(f, "Curtain", Vector3.new(0.2, 9.5, 1.6), at(X0 + 0.45, 5.4, z), C.Navy, Enum.Material.Fabric, true)
+	part(f, "Shelf", Vector3.new(3.0, 8.2, 0.36), at(-8.41, 4.1, Z0 + 0.19), C.Duck, Enum.Material.Wood, true)
+	for _, x in { WIN_X0 - 0.2, WIN_X1 + 0.2 } do
+		part(f, "Curtain", Vector3.new(1.4, 3.4, 0.1), at(x, 7.9, Z0 + 0.24), rgb(212, 160, 62), Enum.Material.Fabric, true)
 	end
 	part(f, "LampPole", Vector3.new(0.12, 6.2, 0.12), at(LAMP.X, 3.1, LAMP.Z), C.Brass, Enum.Material.Metal, true)
-	part(f, "Picture1", Vector3.new(3.0, 2.3, 0.14), at(-6.3, 7.9, Z0 + 0.07), rgb(70, 110, 120), nil, true)
-	part(f, "Picture2", Vector3.new(1.6, 1.9, 0.14), at(-3.75, 8.55, Z0 + 0.07), rgb(196, 116, 92), nil, true)
+	part(f, "Picture1", Vector3.new(3.1, 2.4, 0.14), at(29, 7.7, Z0 + 0.07), rgb(70, 110, 120), nil, true)
+	part(f, "Picture2", Vector3.new(1.7, 2.0, 0.14), at(25.9, 7.9, Z0 + 0.07), rgb(196, 116, 92), nil, true)
 	part(f, "ClockCase", Vector3.new(1.24, 2.9, 0.4), at(CLOCK.X, CLOCK.Y, Z0 + 0.2), C.Oak, Enum.Material.Wood, true)
 	local rug = part(f, "RugLook", Vector3.new(0.01, 0.01, 0.01), at(0, -5, 0), C.Cream, nil, true)
 	rug.Transparency = 1
@@ -165,12 +170,12 @@ local function buildLife(m: Model)
 	local f = Instance.new("Folder")
 	f.Name = "Life"
 	f.Parent = m
-	-- the bright day outside: an unlit picture behind the window
-	local view = part(f, "View", Vector3.new(0.2, 12.4, 22), at(X0 - 2.5, 6.6, (WIN_Z0 + WIN_Z1) / 2), C.Sky,
+	-- the bright day outside: an unlit picture behind the back window (assets: WindowView, x -12.5 .. 6.5)
+	local view = part(f, "View", Vector3.new(19, 12.1, 0.2), at((WIN_X0 + WIN_X1) / 2, 6.65, BZ - 1.2), C.Sky,
 		Enum.Material.SmoothPlastic)
 	view.CastShadow = false
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Right
+	gui.Face = Enum.NormalId.Back
 	gui.LightInfluence = 0
 	gui.Brightness = 1.15
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -199,10 +204,10 @@ local function buildLife(m: Model)
 		img.Parent = gui
 	end
 	-- fire: flames (Neon; the mesh replaces them), a flickering light, embers
-	local fire = part(f, "FireGlow", Vector3.new(1.6, 0.3, 0.6), at(FX, 0.75, Z0 + 0.7), C.Fire, Enum.Material.Neon)
+	local fire = part(f, "FireGlow", Vector3.new(1.6, 0.3, 0.6), at(FX, 0.45, Z0 - 0.55), C.Fire, Enum.Material.Neon)
 	fire.CastShadow = false
 	for i, o in { -0.45, 0, 0.4 } do
-		local fl = part(f, "Flame" .. i, Vector3.new(0.5, 0.9 + (i % 2) * 0.5, 0.4), at(FX + o, 1.3, Z0 + 0.65),
+		local fl = part(f, "Flame" .. i, Vector3.new(0.5, 0.9 + (i % 2) * 0.5, 0.4), at(FX + o, 1.0, Z0 - 0.55),
 			rgb(255, 170 - i * 20, 60), Enum.Material.Neon, true)
 		fl.CastShadow = false
 		fl.Transparency = 0.2
@@ -255,7 +260,7 @@ local function buildLife(m: Model)
 	bob.CFrame = at(CLOCK.X, CLOCK.Y - 0.95, Z0 + 0.43) * CFrame.Angles(0, math.rad(90), 0)
 	pend:SetAttribute("Pivot", Vector3.new(CLOCK.X, CLOCK.Y, Z0 + 0.43))
 	-- dust drifting in the window light
-	local shaft = part(f, "DustShaft", Vector3.new(9, 5, 4), at(-5.5, 5.2, 0.6), C.Sun)
+	local shaft = part(f, "DustShaft", Vector3.new(6, 4, 4), at((WIN_X0 + WIN_X1) / 2, 6, -2.6), C.Sun)
 	shaft.Transparency = 1
 	shaft.CastShadow = false
 	local dust = Instance.new("ParticleEmitter")
@@ -452,8 +457,8 @@ end
 function Room.ApplyLighting()
 	-- bright, happy, even daylight: an afternoon sun in the west (in by the window only), high ambient, soft
 	-- shadows, a light warm key, no orange gloom
-	Lighting.ClockTime = 15.6
-	Lighting.GeographicLatitude = 5 -- sun about (-0.75, 0.6, -0.3): the window wall, away from the open front
+	Lighting.ClockTime = 13.6
+	Lighting.GeographicLatitude = 40 -- afternoon sun high behind the house (-Z, a little west): in by the back window
 	Lighting.Brightness = 2.4
 	Lighting.Ambient = rgb(120, 114, 106)
 	Lighting.OutdoorAmbient = rgb(140, 138, 136)
