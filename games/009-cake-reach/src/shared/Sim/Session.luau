@@ -18,11 +18,12 @@
 	s.attempt, s.medals                              this try's counts; on "won" the medals it earned (Levels.Medals)
 	s:SetInput(at, down)                             the cursor on the play plane and the button, for s.act (Sim/Acts)
 	s:Visit(who) / s:Stage(act, opts)                a friend's house / an act outside the list; LoadLevel ends either
+	s:StartBridge(): boolean                         after a win: set up the next scene in view (Sim/Stage); s.hurry = faster
 	s:Guest(who, x)                                  a friend in their own chair by the back wall (s.guests)
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "gust", "ring", "missed", "windup", "thrown", "caught", "dropped", "bookback", "splash", "act" ({ kind, data }: Sim/Acts), "shimmy" ("turn", "go", "lift", "land", "bonk", "save", "fell", "up", "arrived"),
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "gust", "ring", "missed", "windup", "bridged" (everything is in place for the next scene), "thrown", "caught", "dropped", "bookback", "splash", "act" ({ kind, data }: Sim/Acts), "shimmy" ("turn", "go", "lift", "land", "bonk", "save", "fell", "up", "arrived"),
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -43,6 +44,7 @@ local Plane = require(script.Parent.Plane)
 local Looks = require(script.Parent.Looks)
 local IK = require(script.Parent.IK)
 local Acts = script.Parent.Acts
+local Stage = require(script.Parent.Stage)
 
 local Session = {}
 Session.__index = Session
@@ -92,6 +94,11 @@ export type Session = typeof(setmetatable({} :: {
 	act: any, -- this scene's own model (Sim/Acts), if it has one
 	input: any, -- { at, down, pressed, released }: the cursor on the plane, for the act
 	guests: { any },
+	left: { any }, -- what lies about in this scene (Sim/Stage)
+	bridge: any, -- on the way to the next scene (Sim/Stage.Bridges)
+	seat: any, -- where the chair stands in this scene, if not at home
+	hurry: boolean,
+	carry: any,
 	shimmy: Shimmy.State?, -- the chair on the move (Ring Ring)
 	leanInput: number, -- -1..1, from the player
 	going: string, -- "" | "look" | "turn" | "go" | "there"
@@ -218,6 +225,11 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		act = nil,
 		input = { at = Vector3.new(0, 4, 0), down = false, pressed = false, released = false },
 		guests = {},
+		left = {},
+		bridge = nil,
+		seat = nil,
+		hurry = false,
+		carry = nil,
 		shimmy = nil,
 		leanInput = 0,
 		going = "",
@@ -408,8 +420,13 @@ end
 function Session.ThrowParcel(self: Session): Model
 	local cfg = self.cfg
 	local from = Vector3.new(-8.6, 4.6, cfg.PlaneZ)
+	local right = self.seat ~= nil -- by the telephone: out of the hatch in the end wall
 	-- a landing spot within easy reach, a different one each time
 	local spots = { Vector3.new(3.4, 4.6, 0), Vector3.new(1.6, 5.6, 0), Vector3.new(4.2, 6.4, 0), Vector3.new(2.4, 3.6, 0) }
+	if right then
+		from = Vector3.new(32.2, 3.3, cfg.PlaneZ)
+		spots = { Vector3.new(30.6, 4.6, 0), Vector3.new(29.4, 5.6, 0), Vector3.new(31.0, 6.2, 0), Vector3.new(29.8, 3.8, 0), Vector3.new(30.2, 6.6, 0) }
+	end
 	local to = spots[self.attempt.thrown % #spots + 1]
 	local g = cfg.Gravity * (1 - cfg.ParcelFloat)
 	local t = cfg.ParcelAir
@@ -723,6 +740,10 @@ function Session.Build(self: Session)
 		self.rig.hand.Anchored = true -- his hands are busy holding on
 	end
 	self.fresh = false
+	self.seat = if lvl and not visiting then Stage.Seats[self.level] else nil
+	if self.seat then
+		self.rig:Place(self.seat.x, self.seat.face)
+	end
 	Plane.Lock(self.rig.hand, anchor, self.cfg)
 	-- the hand passes through the rug (it can't pin it to the floor by pressing on it) but still grabs it
 	for _, rp in if rug then rug:GetDescendants() else {} do
@@ -879,31 +900,167 @@ function Session.Build(self: Session)
 	self.who = visiting or self.bodyName
 	self.body = if lb then lb(self.who, f) else Bodies.Build(self.who, f)
 	f.Parent = self.parent
+	self.bridge = nil
+	self:LayOut(f)
 	self.state = "play"
 	self.stateAt = self.now
 	self.winSince = nil
 	self.touched = false
 	self.hooked = nil
 	self.spearJoint = nil
-	self.look = Vector3.zero
+	self.look = if self.carry then self.carry.look else Vector3.zero
 	self.act = nil
 	self.guests = {}
 	self.input = { at = self.input.at, down = self.input.down, pressed = false, released = false }
 	local play: any = if visiting then self.staged else lv
 	if play and play.act then
 		self.act = (require(Acts:FindFirstChild(play.act) :: ModuleScript) :: any).new(self, play.opts or {})
+		if self.carry and not self.act.seat then
+			self.rig.hand.CFrame = CFrame.new(self.carry.hand)
+		end
 		self:StepAct(1 / 60)
 	end
 	self:PoseBody()
 end
 
+-- The day's things lying about: scenery, out of the way, never part of the play.
+function Session.LayOut(self: Session, f: Folder)
+	self.left = {}
+	if self.visiting then
+		return
+	end
+	for _, l in Stage.LeftAt(self.level) do
+		local m = Stage.Make(l.kind, l.variant)
+		m.Name = "Left" .. l.kind
+		m:SetAttribute("Kind", nil)
+		m:PivotTo(l.cf)
+		m.Parent = f
+		if l.pose then
+			Stage.Pose(m, l.pose, 0, -1)
+		end
+		table.insert(self.left, { kind = l.kind, variant = l.variant, model = m })
+	end
+	local bn = Levels.Find("Up the Bunting")
+	if self.level > bn and self.level < Levels.Count then
+		(require(Acts.Bunting) :: any).Hung(self, Levels.List[bn].opts)
+	end
+end
+
+-- On to the next scene, in view (Stage.Bridges): everything it needs comes from somewhere, everything it doesn't goes
+-- somewhere. onEvent("bridged", level) when it's all in place.
+function Session.StartBridge(self: Session): boolean
+	local b = Stage.Bridges[self.level]
+	if not b or self.visiting then
+		return false
+	end
+	self.rig:Release()
+	local moves = {}
+	for _, m in b.moves do
+		local model: Model? = nil
+		if m.live then
+			local nth = m.nth or 1
+			if m.left then
+				for _, l in self.left do
+					if l.kind == m.kind then
+						nth -= 1
+						if nth == 0 then
+							model = l.model
+							break
+						end
+					end
+				end
+			else
+				for _, c in self:FindAll(m.kind) do
+					if m.kind ~= "Cup" or (c:GetAttribute("Variant") == 2) == (m.old == true) then
+						nth -= 1
+						if nth == 0 then
+							model = c
+							break
+						end
+					end
+				end
+			end
+		else
+			model = Stage.Make(m.kind, m.variant)
+			;(model :: Model):SetAttribute("Kind", nil)
+		end
+		if model then
+			table.insert(moves, { m = m, model = model, from = m.from })
+		end
+	end
+	self.bridge = { b = b, t = 0, moves = moves, light = if self.act then self.act.light else nil }
+	return true
+end
+
+function Session.StepBridge(self: Session, dt: number)
+	local br = self.bridge
+	dt *= if self.hurry then 2.5 else 1
+	br.t += dt
+	local k = math.clamp(br.t / br.b.time, 0, 1)
+	local act = self.act
+	if act and act.Leave then
+		act:Leave(k, dt)
+	end
+	if br.b.dark and br.t > br.b.dark.at then
+		br.light = br.b.dark.to
+	end
+	-- his hand comes to rest
+	local rig = self.rig
+	if act and act.castor then
+		rig:Place(act.castor.x, act.castor.face)
+	end
+	local rest = IK.clampTarget(rig.ik, Vector3.new(rig.ik.hip.X + rig.face * 2.8, rig.ik.hip.Y + 1.7, self.cfg.PlaneZ))
+	rig.hand.Anchored = true
+	rig.hand.CFrame = CFrame.new(rig.hand.Position:Lerp(Vector3.new(rest.X, rest.Y, self.cfg.PlaneZ), 1 - math.exp(-3 * dt)))
+	for _, mv in br.moves do
+		local m = mv.m
+		local t = (br.t - (m.at or 0)) / (m.dur or 1)
+		if t < 0 or mv.done then
+			continue
+		end
+		if not mv.going then
+			mv.going = true
+			mv.from = mv.from or mv.model:GetPivot()
+			for _, d in mv.model:GetDescendants() do
+				if d:IsA("BasePart") and not d:FindFirstAncestor("Look") then
+					d.Anchored = true
+					d.CanCollide = false
+				end
+			end
+			if not mv.model.Parent then
+				mv.model.Parent = self.folder
+			end
+		end
+		local e = math.clamp(t, 0, 1)
+		e = e * e * (3 - 2 * e)
+		local p = mv.from:Lerp(m.to, e) + Vector3.new(0, (m.arc or 0) * math.sin(e * math.pi), 0)
+		mv.model:PivotTo(p * CFrame.Angles(0, 0, (m.spin or 0) * 2 * math.pi * e))
+		if m.pose then
+			Stage.Pose(mv.model, if t >= 1 and m.pose ~= "nap" then "sit" elseif t < 1 and m.pose == "nap" and m.arc then "leap" else m.pose, br.t, if m.to.X >= mv.from.X then 1 else -1)
+		end
+		if t >= 1 then
+			mv.done = true
+			if m.gone then
+				mv.model.Parent = nil
+			end
+		end
+	end
+	if br.t >= br.b.time and not br.over then
+		br.over = true
+		self.onEvent("bridged", self.level)
+	end
+end
+
 -- Play level n (1..Levels.Count) from a fresh room.
-function Session.LoadLevel(self: Session, n: number)
+-- carry: straight on from the scene before (he keeps looking where he looked, his hand stays where it was).
+function Session.LoadLevel(self: Session, n: number, carry: boolean?)
+	self.carry = if carry and self.rig then { look = self.look, hand = self.rig.hand.Position } else nil
 	self.visiting = nil
 	self.staged = nil
 	self.level = math.clamp(math.floor(n), 1, Levels.Count)
 	self.fresh = true
 	self:Reset()
+	self.carry = nil
 	self.onEvent("level", self.level)
 end
 
@@ -988,6 +1145,9 @@ function Session.PoseBody(self: Session)
 	end
 	if self.act and self.act.seat then
 		self:Seat(self.act.seat, self.look)
+		return
+	elseif self.seat then
+		self:Seat({ x = self.seat.x, yaw = if self.seat.face == 1 then math.pi else 0, angle = 0, hop = 0 }, self.look)
 		return
 	end
 	local pose = self.rig:Pose(self.look)
@@ -1405,7 +1565,11 @@ function Session.Step(self: Session, dt: number)
 			self.winSince = nil
 		end
 	elseif self.state == "won" then
-		self:StepAct(dt)
+		if self.bridge then
+			self:StepBridge(dt)
+		else
+			self:StepAct(dt)
+		end
 	elseif self.state == "lost" then
 		self.smash:Step(dt, self.now, self.rig:Held())
 		if self.now - self.stateAt >= self.cfg.LoseBeat then

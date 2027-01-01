@@ -10,6 +10,7 @@
 	  seat: Kit.Seat?           where the chair is and how it stands (nil: at home, facing left)
 	  rig: boolean?             true: the real hand and its physics stay in charge (the fork scenes)
 	  light: number?            0..1: how bright the room is (Show/Mood)
+	  Leave(self, k)?           0..1: the act packs its own rigging away while the next scene is set up (Session.StepBridge)
 
 	Kit.Prop(session, kind, variant, at: CFrame): Model       a DayProps model in this room (gone with it)
 	Kit.Cord(session, color, thick): Part / Kit.Stretch(cord, a, b)      a thin line from a to b
@@ -17,6 +18,7 @@
 	Kit.Huff(session, n)                                      effort (attempt.pulls)
 	Kit.Hand(session): Vector3                                where the hand is
 	Kit.Tip(x, angle): CFrame                                 a tipped chair's move, for what he holds
+	Kit.Ease(k) / Kit.Shift(x, d)                            slow at both ends / move a model or part along
 	Kit.OnPlane(p): Vector3                                   the play-plane point that covers p for the camera at home
 ]]
 local Shared = script.Parent.Parent.Parent
@@ -48,6 +50,7 @@ function Kit.Prop(s: any, kind: string, variant: number?, at: CFrame): Model
 	end
 	m.Name = kind
 	m:SetAttribute("Kind", kind)
+	m:SetAttribute("Variant", variant)
 	m:PivotTo(at)
 	m.Parent = s.folder
 	return m
@@ -113,6 +116,21 @@ end
 function Kit.Tip(x: number, angle: number): CFrame
 	local foot = x + math.sign(angle) * Config.ShimmyBase
 	return CFrame.new(foot, 0, 0) * CFrame.Angles(0, 0, -angle) * CFrame.new(-foot, 0, 0)
+end
+
+-- 0..1, slow at both ends
+function Kit.Ease(k: number): number
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+-- Moves a whole model or part along by d.
+function Kit.Shift(x: Instance, d: Vector3)
+	if x:IsA("Model") then
+		x:PivotTo(x:GetPivot() + d)
+	elseif x:IsA("BasePart") then
+		x.CFrame += d
+	end
 end
 
 function Kit.Near(a: number, b: number, k: number, dt: number): number

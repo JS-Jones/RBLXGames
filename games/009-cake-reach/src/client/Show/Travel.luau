@@ -1,9 +1,10 @@
 --!strict
 --[[
-	Travel: the camera's journeys between scenes (ui-engineer). Never a cut: it glides to something, dives into it, and comes
-	out the other side, where the next scene is already waiting.
+	Travel: the camera's moves between scenes (ui-engineer). Never a cut: it leans in while one scene sets up the next (Sim/Stage),
+	and only at the end of the day does it go further.
 
-	Travel.Go(steps)                 steps = { Step }, played one after another; a new Go replaces an unfinished one
+	Travel.keep: boolean             this journey carries on through a scene change (the end of the day)
+	Travel.Go(steps, keep?)                 steps = { Step }, played one after another; a new Go replaces an unfinished one
 	Step = { t: number, to: Vector3?, push: number?, shift: number?, dark: number?, hold: number?, fn: (() -> ())? }
 	       t seconds to get there (then `hold`, then fn). to = what it looks at, push = how far it goes toward it (0..0.97),
 	       shift = where the camera stands along the room, dark = 0..1 (the inside of things)
@@ -11,7 +12,7 @@
 	Travel.active: boolean           App leaves the camera to Travel while this is true
 	Travel.Camera(base: CFrame): CFrame      the camera now, from the usual frame (before any shift)
 	Travel.dark: number              how dark the inside is now
-	Travel.hurry: boolean            the player is pressing: go three times as fast
+	Travel.hurry: boolean            the player is pressing: go faster
 	Travel.Shift(): number           where it stands now (so App carries on from there)
 	Travel.Start(shift)              where the camera stands as the journey begins
 ]]
@@ -25,6 +26,7 @@ type Pose = { to: Vector3, push: number, shift: number, dark: number }
 Travel.active = false
 Travel.dark = 0
 Travel.hurry = false
+Travel.keep = false
 
 local now: Pose = { to = Vector3.new(1.3, 5, 0), push = 0, shift = 0, dark = 0 }
 local from: Pose = table.clone(now)
@@ -40,7 +42,8 @@ function Travel.Start(shift: number)
 	now = { to = now.to, push = 0, shift = shift, dark = 0 }
 end
 
-function Travel.Go(s: { Step })
+function Travel.Go(s: { Step }, keep: boolean?)
+	Travel.keep = keep == true
 	steps = s
 	i, t, fired = 1, 0, false
 	from = table.clone(now)
@@ -48,6 +51,7 @@ function Travel.Go(s: { Step })
 end
 
 function Travel.Stop()
+	Travel.keep = false
 	steps = {}
 	Travel.active = false
 	Travel.dark = 0
@@ -62,7 +66,7 @@ function Travel.Step(dt: number)
 	if not Travel.active then
 		return
 	end
-	t += dt * (if Travel.hurry then 3 else 1)
+	t += dt * (if Travel.hurry then 2.5 else 1)
 	local s = steps[i]
 	if not s then
 		Travel.active = false

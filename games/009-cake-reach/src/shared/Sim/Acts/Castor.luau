@@ -18,14 +18,14 @@ Castor.Drag = 0.12 -- and to the air, per second
 Castor.Lift = 21 -- degrees per second the chair tips while he blows
 Castor.Tip = 28
 
-function Castor.new(s: any, x: number, limits: { number }): any
+function Castor.new(s: any, x: number, limits: { number }, face: number?): any
 	local self = setmetatable({
-		s = s, x = x, v = 0, angle = 0, yaw = 0, face = -1, blowing = 0, puffs = 0, mode = "roll", t = 0, limits = limits, clock = 0,
-		seat = { x = x, yaw = 0, angle = 0, hop = 0 },
+		s = s, x = x, v = 0, angle = 0, yaw = if face == 1 then math.pi else 0, face = face or -1, blowing = 0, puffs = 0, mode = "roll", t = 0, limits = limits, clock = 0,
+		seat = { x = x, yaw = if face == 1 then math.pi else 0, angle = 0, hop = 0 },
 	}, Castor)
 	self.feet = Kit.Prop(s, "Castors", nil, CFrame.new(x, 0, Config.HipZ))
 	self.blower = Kit.Prop(s, "Blower", nil, CFrame.new(x, 5, Kit.Z))
-	self.hand = Vector3.new(x - 3, 4.6, Kit.Z)
+	self.hand = Vector3.new(x + (face or -1) * 2.6, 4.7, Kit.Z)
 	self.air = {}
 	for i = 1, 6 do
 		local p = Instance.new("Part")
@@ -113,25 +113,49 @@ function Castor.Step(self: any, dt: number, input: Kit.Input)
 			Kit.Tell(s, "up")
 		end
 	end
-	local d = Vector3.new(self.face, -0.12, 0).Unit
+	self:Draw()
+end
+
+function Castor.Draw(self: any, leaving: boolean?)
+	local s = self.s
+	local facing = if self.yaw > math.pi / 2 then 1 else -1
+	local d = Vector3.new(facing, -0.12, 0).Unit
 	self.seat.x, self.seat.yaw, self.seat.angle = self.x, self.yaw, math.rad(self.angle)
 	local tip = Kit.Tip(self.x, math.rad(self.angle))
 	self.feet:PivotTo(tip * CFrame.new(self.x, 0, Config.HipZ) * CFrame.Angles(0, self.yaw, 0))
 	local at = self.hand
-	self.hand = Vector3.new(self.x + self.face * 2.6, 4.7, Kit.Z)
+	self.hand = Vector3.new(self.x - math.cos(self.yaw) * 2.6, 4.7, Kit.Z) -- it swings round with the chair
 	local hand = tip * (Kit.Hand(s) + Vector3.new(self.hand.X - (self.wasHand or at.X), 0, 0)) -- where it will be this frame
 	self.wasHand = self.hand.X
 	d = tip:VectorToWorldSpace(d)
 	if self.blowing ~= 0 then
 		hand += Vector3.new(0, math.sin(self.clock * 70) * 0.03, 0)
 	end
-	self.blower:PivotTo(Kit.Held(hand, d))
+	if not leaving then
+		self.blower:PivotTo(Kit.Held(hand, d))
+	end
 	for i, p in self.air do
 		local k = (self.clock * 1.8 + i / #self.air) % 1
 		p.Transparency = if self.blowing ~= 0 then 0.45 + 0.55 * k else 1
 		p.Size = Vector3.one * (0.3 + 0.9 * k)
 		p.CFrame = CFrame.new(hand + d * (2.3 + 5 * k) + Vector3.new(0, math.sin(i * 2.4 + k * 5) * 0.35 * k, 0))
 	end
+end
+
+-- The scene is over: he rolls to a stop at home, facing the room.
+function Castor.Leave(self: any, dt: number)
+	self.blowing, self.mode, self.v = 0, "roll", 0
+	self.x = Kit.Near(self.x, Config.HipX, 2.4, dt)
+	if math.abs(self.x - Config.HipX) < 0.02 then
+		self.x = Config.HipX
+	end
+	self.yaw = Kit.Near(self.yaw, 0, 4, dt)
+	if self.yaw < 0.01 then
+		self.yaw = 0
+	end
+	self.face = if self.yaw > math.pi / 2 then 1 else -1
+	self.angle = Kit.Near(self.angle, 0, 7, dt)
+	self:Draw(true)
 end
 
 return Castor

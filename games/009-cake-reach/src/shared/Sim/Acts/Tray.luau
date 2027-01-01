@@ -30,6 +30,8 @@ function Tray.new(s: any, o: any): any
 	self.tray = Kit.Prop(s, "Tray", nil, CFrame.new(3, Tray.Y, Kit.Z))
 	self.old = Kit.Prop(s, "Cup", 2, CFrame.new(3, Tray.Y, Kit.Z))
 	self.riding = Kit.Prop(s, "Cup", 1, CFrame.new(-12, o.shelfY + 0.9, Kit.Z - 0.6))
+	self.riding:SetAttribute("Kind", "RidingCup")
+	self.riding.Name = "RidingCup"
 	return self
 end
 
@@ -133,16 +135,33 @@ function Tray.Step(self: any, dt: number, input: Kit.Input)
 		self.full = 0
 	end
 	-- the picture
+	self:Shelf(6 * (1 - Kit.Ease(self.clock / 1.1)))
 	local cf = CFrame.new(self.x, Tray.Y, Kit.Z) * CFrame.Angles(0, 0, self.tilt)
 	self.tray:PivotTo(cf)
 	self.old:PivotTo(cf * CFrame.new(oldAt, 0, 0))
 	for _, c in self.cups do
 		c.model:PivotTo(cf * CFrame.new(c.off, 0, 0))
 	end
-	self.train:PivotTo(CFrame.new(self.trainX, o.shelfY, Kit.Z - 0.6))
 	local near = math.abs(wagon - dropX) < 2.4 and wagon < dropX -- the next cup shakes before it goes
 	self.riding:PivotTo(CFrame.new(wagon, o.shelfY + 0.9, Kit.Z - 0.6) * CFrame.Angles(0, 0, if near then math.sin(self.clock * 30) * 0.25 else 0))
 	self.hand = Vector3.new(self.x + Tray.Half - 0.2, Tray.Y - 0.3, Kit.Z)
+end
+
+-- the shelf and the train on it, `lift` above their places
+function Tray.Shelf(self: any, lift: number)
+	local y = self.o.shelfY + lift
+	Kit.Stretch(self.shelf, Vector3.new(-10, y - 0.12, Kit.Z - 0.6), Vector3.new(13, y - 0.12, Kit.Z - 0.6))
+	self.train:PivotTo(CFrame.new(self.trainX, y, Kit.Z - 0.6))
+end
+
+function Tray.Leave(self: any, k: number, dt: number)
+	self.trainX += Tray.Speed * dt
+	self:Shelf(6 * Kit.Ease(k * 1.4))
+	self.riding:PivotTo(CFrame.new(self.trainX - 1, self.o.shelfY + 0.9 + 6 * Kit.Ease(k * 1.4), Kit.Z - 0.6))
+	if self.falling then
+		self.falling.model:Destroy()
+		self.falling = nil
+	end
 end
 
 return Tray

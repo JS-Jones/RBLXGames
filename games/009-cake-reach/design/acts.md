@@ -102,3 +102,28 @@ tune on a music box, 16 s loops; each has one more note missing than the last), 
 - `tests/20_acts.luau` plays every act with a little bot and prints how long it took; use it after changing any number.
 - Lore not built yet: the clock's minute hand, the slice already missing, the music box losing notes, glances at the window,
   the feather and logbook under the sofa, the group photo, the draught hum.
+
+# The chain (Producer, 2027-01-01, after the owner played it; replaces the order, the dives and the visits above)
+Rule: **nothing starts by itself.** Something the player just did causes the next scene, in view, and the chair starts where it stopped.
+What was used stays in the room (along the back wall), so the mess grows all day, until the clock spins it all away.
+
+| # | Scene | Chair | What the last scene caused |
+|---|---|---|---|
+| 1 | Cake Too Far | 7.6, left | |
+| 2 | Ring Ring Ring | 7.6 to 26.6 | the cake is eaten, the phone rings |
+| 3 | Special Delivery | 26.6, right | Prudence, on the phone: "That'll be Pip with my parcels." The hatch under the phone bangs open |
+| 4 | Full Blast | 26.6 to 16 to 7.6 | the last parcel bursts: castors and a leaf blower. That's how he gets home |
+| 5 | Laundry Basketball | 7.6, left | the blower blew the socks off the mantel (they hang there from scene 1) |
+| 6 | Biscuit Tidies Up | | the last sock wakes the cat in the basket; he knocks the toys off the bookcase |
+| 7 | Let the Light In | | the cat jumps at the dot and pulls the curtains shut: dark |
+| 8 | The Washing Line | | the curtains fly open and so does the window: Prudence's line blows in. Same rod, harder |
+| 9 | Up the Bunting | | the bunting was in the basket |
+| 10 | Tea Train | | the bunting's last tug starts Pip's train on the shelf |
+| 11 | Yuzu's Nap | | the smell of tea brings Yuzu, who falls asleep on the way |
+| 12 | Dolores's Present | | the draught goes up through the ceiling: "Darling!" |
+| 13 | Bartleby's Crown | | the crown was in the present; it rolls under the sofa |
+| 14 | Lights Down | | everyone's coming: lights! The fizzy bottle was in there too |
+| 15 | Many Happy Returns | 7.6 to 25 | it's dark, and the candles are lit |
+
+Built as `Show/Bridges.luau` (data: what moves from where to where, what it sounds like, where the camera leans) and `Levels.Left`
+(what lies about in each scene). A bridge ends exactly where the next scene begins, so the swap can't be seen.

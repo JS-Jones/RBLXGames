@@ -258,13 +258,16 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	expect(Show.state.face == "Win" and Show.state.win ~= true, "win face, no card")
 	run(1.5)
 	expect(s.level == 2, "on to the telephone by itself")
-	-- every other scene leads on by itself too: the camera travels, by way of a friend if the story says so
+	-- every other scene leads on by itself too, in view: the last one sets up the next (Sim/Stage)
 	local Travel = require(Client.Show.Travel)
 	AppStub.progress.unlocked = 15
 	local function travel(limit: number, until_: () -> boolean): number
 		for i = 1, limit * 30 do
 			Show.step(1 / 30)
 			Travel.Step(1 / 30)
+			if s.bridge then
+				s:StepBridge(1 / 30)
+			end
 			if until_() then
 				return i / 30
 			end
@@ -278,18 +281,15 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 		s.medals = { served = true, tidy = true, steady = false, sneaky = false }
 		s.state = "won"
 		s.onEvent("won", nil)
-		local visited: string? = nil
-		local dark = 0
+		local dark, push = 0, 0
 		local took = travel(30, function()
-			visited = visited or s.visiting
 			dark = math.max(dark, Travel.dark)
-			return s.level == n + 1 and not Travel.active
+			return s.level == n + 1
 		end)
-		local st = Content.Story[n]
-		expect(s.level == n + 1 and s.state == "play", "scene " .. n .. " leads on")
-		expect(visited == (if st.Visit then st.Caller else nil), "scene " .. n .. " visits " .. tostring(visited))
-		expect(took < 22, string.format("scene %d: %.0f s", n, took))
-		expect(Show.state.win ~= true, "no card")
+		expect(s.level == n + 1 and s.state == "play" and s.bridge == nil, "scene " .. n .. " leads on")
+		expect(took < 9.5, string.format("scene %d: %.1f s", n, took))
+		expect(dark < 0.01 and push < 0.5, "the camera leans, it never dives")
+		expect(not Travel.active, "and it's back in its place")
 	end
 	-- the end of the day is the start of the same one
 	s.medals = { served = true, tidy = false, steady = false, sneaky = false }

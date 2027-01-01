@@ -103,7 +103,7 @@ function Mood.Step(s: any, dt: number)
 	end
 	local b = base :: any
 	local act = s and s.act
-	local want = if act and act.light then act.light else 1
+	local want = if s and s.bridge and s.bridge.light then s.bridge.light elseif act and act.light then act.light else 1
 	local was = Mood.light
 	Mood.light += (want - Mood.light) * (1 - math.exp(-5 * dt))
 	if math.abs(Mood.light - was) > 1e-4 then
@@ -118,7 +118,7 @@ function Mood.Step(s: any, dt: number)
 		return
 	end
 	-- only at Mortimer's: elsewhere the window is somebody else's
-	local home = s.visiting == nil
+	local home = s.visiting == nil and s.bodyName == "Mortimer"
 	f.Parent = if home then workspace else nil
 	local k = if fogSet then fogSet else Mood.FogAt(s.level)
 	fogNow += (k - fogNow) * (1 - math.exp(-0.8 * dt))

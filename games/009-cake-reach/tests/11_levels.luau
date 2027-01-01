@@ -128,7 +128,7 @@ test("Ring Ring Ring: it rings, gives up, tries again; the handset at his ear wi
 		s:Step(1 / 60)
 	end
 	expect(s.state == "play", "nothing happens there")
-	s:LoadLevel(3)
+	s:LoadLevel(Levels.Find("Let the Light In"))
 	expect(s.who ~= "Prudence" and s.visiting == nil and s.act ~= nil, "and back to his own chair")
 	local Content = require(RS.Shared.Content)
 	expect(#Content.Story == Levels.Count and #Content.Levels == Levels.Count, "a story card for every level")
@@ -165,8 +165,8 @@ test("Special Delivery and Laundry Basketball", function()
 	end
 	untilAir()
 	local p = s.parcel :: Model
-	expect(seen.windup == 1 and seen.thrown == 1 and (p.PrimaryPart :: BasePart).AssemblyLinearVelocity.X > 5, "thrown toward him after a warning")
-	p:PivotTo(CFrame.new(2, 0.4, Config.PlaneZ))
+	expect(seen.windup == 1 and seen.thrown == 1 and (p.PrimaryPart :: BasePart).AssemblyLinearVelocity.X < -0.5, "thrown toward him after a warning")
+	p:PivotTo(CFrame.new(30, 0.4, Config.PlaneZ))
 	s:StepCatch()
 	expect(seen.dropped == 1 and s.attempt.caught == 0, "on the floor: not caught")
 	for i = 1, Config.CatchCount do

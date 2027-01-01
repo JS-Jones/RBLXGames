@@ -220,6 +220,18 @@ end
 
 
 -- Catch!: one of Pip's soft parcels. Light and floaty (Session gives it some lift), never breaks.
+-- The parcel hatch in the end wall, under the telephone: a brass frame and a flap that Pip bangs open.
+builders.Hatch = function(m, pv)
+	local brass = Color3.fromRGB(206, 160, 76)
+	part(m, { name = "Dark", size = Vector3.new(0.06, 1.7, 1.9), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(40, 34, 34) }, pv)
+	for _, sy in { -1, 1 } do
+		part(m, { name = "Frame", size = Vector3.new(0.22, 0.2, 2.3), at = Vector3.new(-0.05, sy * 0.95, 0), color = brass, material = Enum.Material.Metal }, pv)
+		part(m, { name = "Frame", size = Vector3.new(0.22, 2.1, 0.2), at = Vector3.new(-0.05, 0, sy * 1.05), color = brass, material = Enum.Material.Metal }, pv)
+	end
+	part(m, { name = "Flap", size = Vector3.new(0.12, 1.7, 1.9), at = Vector3.new(-0.9, 0.85, 0), rot = CFrame.Angles(0, 0, math.rad(78)), color = Color3.fromRGB(150, 176, 142), material = Enum.Material.Wood }, pv)
+	anchorAll(m)
+end
+
 builders.LinenBasket = function(m, pv)
 	local w = Color3.fromRGB(196, 148, 88)
 	part(m, { name = "Bottom", size = Vector3.new(2.8, 0.2, 2.2), at = Vector3.new(0, 0.1, 0), color = w, friction = 1 }, pv)

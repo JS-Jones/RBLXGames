@@ -119,3 +119,8 @@ What it means: the next big step after single player is finished. Not now. Two p
 
 ## 2027-01-01: approval
 Owner, on `design/lore.md` and the 15-scene plan in `design/story.md`: "Build lore and scenes".
+
+## 2027-01-01: after playing the lazy day
+Owner: "i REALLY LIKE THE PROGRESSION AND THE MECHANICS FROM THE FIRST FORK TO THE PHONE AND TILITING THE CHAIR, BUT THE REST OF THE
+STORY NEEDS THAT SAME SORT OF SMOOTH PROGRESSION."
+Binding reading: each scene is caused by the last one, in the same room, in view, with the chair where it was left. No camera dives.

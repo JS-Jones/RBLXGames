@@ -399,7 +399,7 @@ local function parcels(d: any): (boolean, string)
 			if s.parcelWas ~= "held" then
 				d:release()
 			end
-			d:moveTo(V(3, 5, s.cfg.PlaneZ), 12, 0.1)
+			d:moveTo(V(if s.seat then 30 else 3, 5, s.cfg.PlaneZ), 12, 0.1)
 		end
 	end
 	return s.state == "won", string.format("caught %d of %d thrown", s.attempt.caught, s.attempt.thrown)

@@ -8,13 +8,14 @@
 	  Subtitles  lines from Content.Lines at the right moments, with silence between them
 	  Faces      strain, near miss, smash, cake on the floor, win, boredom, a glance when the cake comes close
 	  Hud        try tag, scene tag, Reset, sound on / off, hints
-	  Travel     the camera's journeys between scenes (Journeys), visits to friends, the end of the day
+	  Travel     the camera leaning in as a scene sets up the next one, and the end of the day
 	  Mood       how bright the room is, and the things nobody explains
 
 	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)?, App?, seed? }  (after App sets
 	                  onEvent). App = LoadLevel / progress / onProgress for the level picker (default: the App module)
 	Show.nextLevel(): number?   the next open level (the win card's Next level); Show.picker() for tests
 	Show.step(dt)     every Heartbeat right after session:Step
+	  Bridges     Sim/Stage: each scene sets up the next one in view; the camera only leans (Travel)
 	Show.event(kind, data)   what the session's onEvent also calls (tests call it directly)
 	Show.deed(kind, data)    an act's own event (Deeds)
 	Show.winHold      App's auto-reset delay after a win: never (the win card's button resets)
@@ -42,10 +43,10 @@ local Picker = require(script.Picker)
 local Weather = require(script.Weather)
 local StoryCard = require(script.StoryCard)
 local Travel = require(script.Travel)
-local Journeys = require(script.Journeys)
 local Mood = require(script.Mood)
 local Deeds = require(script.Deeds)
 local Ending = require(script.Ending)
+local Stage = require(Shared:WaitForChild("Sim"):WaitForChild("Stage")) :: any
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
@@ -71,6 +72,7 @@ local storyIntro: (number) -> ()
 local storyHook: (number) -> ()
 local secret: () -> ()
 local journey: (number) -> ()
+local onward: (number) -> ()
 local howTo: (number) -> ()
 local finale: () -> ()
 local storyOf: (number) -> any
@@ -456,12 +458,14 @@ function Show.event(kind: string, data: any)
 			hud:Hint(string.format(Content.Hud.Result, cushions, n) .. (if m.sneaky then "  " .. Content.Results.StampNew else ""), 3.2)
 		end)
 		-- no card, no button: the day carries straight on
-		after(if Show.state.level == 1 then 3.4 else 4.2, function()
+		after(if Show.state.level == 1 then 3.4 else 2.4, function()
 			local ss = session()
 			if ss and ss.state == "won" then
 				journey(Show.state.level)
 			end
 		end)
+	elseif kind == "bridged" then
+		onward(data)
 	elseif kind == "act" then
 		if type(data) == "table" then
 			Show.deed(data.kind, data.data)
@@ -581,7 +585,8 @@ function Show.event(kind: string, data: any)
 		local n = if type(data) == "number" then data else 1
 		Show.state.tries = 1
 		Show.state.level = n
-		if not Show.state.journey then
+		Show.state.journey = nil
+		if not (Travel.keep and n == 1) then
 			Travel.Stop()
 		end
 		hud:SetLog(1)
@@ -1000,68 +1005,77 @@ function howTo(n: number)
 	end
 end
 
--- the scene's closing words: what happens next, said by whoever is calling or being visited
+-- while the next scene is being set up, somebody says something about it (on the telephone, through the hatch, upstairs)
 function storyHook(n: number)
 	local st = storyOf(n)
-	if not (card and st) or st.Hook == "" then
+	if not st or st.Hook == "" then
 		return
 	end
-	local who = st.Caller and (Content.Cast :: any)[st.Caller]
-	if strip then
-		strip:Hide()
-	end
-	Sound.Play("CardFlip")
-	card:Show(if who then who.Name .. (if st.Visit then ", " .. Content.Visits[st.Caller] else "") else "And then...", st.Hook, 5)
-	if who and talker then
-		talker.pitch = who.Pitch or 1
-		talker:Say(st.Hook, "Happy", true)
-	end
+	local who = (Content.Cast :: any)[st.Caller or "Mortimer"]
+	strip:SetSpeaker(who.Name)
+	strip:Show(st.Hook, 4.2)
+	talker.pitch = who.Pitch or 1
+	talker.offstage = true
+	talker:Say(st.Hook, "Happy", true)
+	after(4.3, function()
+		local me = (Content.Cast :: any)[Show.state.character or "Mortimer"]
+		strip:SetSpeaker(me.Name)
+		talker.pitch = me.Pitch or 1
+		talker.offstage = false
+	end)
 end
 
--- out of scene n and into the next, without a cut (Journeys); by way of a friend's house if the story says so
+-- out of scene n and into the next, in view: the last thing he did sets it up (Sim/Stage.Bridges)
 function journey(n: number)
 	local ss = session()
-	local function load()
-		local to = if n < levelCount then n + 1 else 1
-		if levelsApi and type(levelsApi.LoadLevel) == "function" and levelsApi.LoadLevel(to) then
-			return
-		end
-		ss:LoadLevel(if n < levelCount then n else 1)
-	end
 	if n == 1 then
-		load() -- the telephone's own look along the wall does the rest
+		onward(n) -- the telephone's own look along the wall does the rest
 		return
 	elseif n == levelCount then
 		finale()
 		return
 	end
-	local st = storyOf(n)
-	local who = if st and st.Visit then st.Caller else nil
-	if not who then
-		storyHook(n)
+	if not ss:StartBridge() then
+		onward(n)
+		return
 	end
+	local b = Stage.Bridges[n]
 	Show.state.journey = n
+	hud:Hint(nil)
 	Travel.Start(Show.camera or 0)
-	Travel.Go(Journeys.Steps(n, who, 3.6, {
-		visit = function()
-			ss:Visit(who)
-			if levelsApi and levelsApi.SyncHouse then
-				levelsApi.SyncHouse()
+	Travel.Go(b.cam)
+	local bridge = ss.bridge
+	for _, c in b.cues do
+		after(c.t, function()
+			if ss.bridge ~= bridge then
+				return -- he didn't wait for it
 			end
-		end,
-		words = function()
+			if c.sfx then
+				Sound.Play(c.sfx, { volume = c.volume, speed = c.speed })
+			end
+			if c.shake then
+				shake(c.shake)
+			end
+			if c.face then
+				setFace(c.face, c.secs or 1)
+			end
+		end)
+	end
+	if b.say then
+		after(0.3, function()
 			storyHook(n)
-		end,
-		swap = function()
-			load()
-			if levelsApi and levelsApi.SyncHouse then
-				levelsApi.SyncHouse()
-			end
-		end,
-		arrive = function()
-			Show.state.journey = nil
-		end,
-	}))
+		end)
+	end
+end
+
+-- the scene after n, straight on
+function onward(n: number)
+	local ss = session()
+	local to = if n < levelCount then n + 1 else 1
+	Show.state.journey = nil
+	if not (levelsApi and type(levelsApi.LoadLevel) == "function" and levelsApi.LoadLevel(to, true)) then
+		ss:LoadLevel(to, true)
+	end
 end
 
 -- the day he got up (Ending): every True Lazy stamp, and scene 1 again. Studio: the L key shows it
@@ -1128,10 +1142,8 @@ function finale()
 			card:Show(Content.Cast.Mortimer.Name, Content.Lore.Tomorrow, 4)
 			talker:Say(Content.Lore.Tomorrow, "Happy", true)
 		end },
-		{ t = 2, to = V(3.1, 8.9, -4.8), push = 0, shift = 0, fn = function()
-			Show.state.journey = nil
-		end },
-	})
+		{ t = 2, to = V(3.1, 8.9, -4.8), push = 0, shift = 0 },
+	}, true)
 end
 
 -- the "who sits in the chair" row (only characters whose model is in the game)

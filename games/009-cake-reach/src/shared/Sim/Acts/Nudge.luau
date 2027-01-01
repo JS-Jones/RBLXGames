@@ -82,4 +82,8 @@ function Nudge.Step(self: any, dt: number, input: Kit.Input)
 	end
 end
 
+function Nudge.Leave(self: any, _k: number, dt: number)
+	self.castor:Leave(dt)
+end
+
 return Nudge

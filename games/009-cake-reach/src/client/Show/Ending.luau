@@ -79,7 +79,7 @@ function Ending.Play(ctx: any)
 				ctx.hint(lore.GotUp, 5)
 			end },
 			{ t = 2, to = V(10.9, 8.3, -4.8), push = 0, shift = 0 },
-		})
+		}, true)
 		for i = 0, 80 do -- a small boat with a light on it goes by, and somebody waves
 			after(12.5 + i * 0.1, function()
 				Mood.Boat(-5.2 + i * 0.05)
@@ -118,7 +118,7 @@ function Ending.Play(ctx: any)
 		end },
 		-- it waits here for him, for as long as he likes
 		{ t = 0.1, to = V(26, 7.4, 0), push = 0.5, shift = 21, hold = 600 },
-	})
+	}, true)
 end
 
 return Ending

@@ -72,6 +72,7 @@ end
 -- Laundry Basketball: the socks wait on a stool, the basket is across the room.
 Levels.StoolX = 3.0
 local LS = bare()
+-- (Sim/Stage has the same places: the socks land there)
 table.insert(LS, { name = "Stool", cf = at(Levels.StoolX, 0) })
 table.insert(LS, { name = "LinenBasket", cf = at(Config.TubX, 0) })
 for i, v in { Vector2.new(-0.41, 0), Vector2.new(0.41, 0), Vector2.new(-0.41, 0.6), Vector2.new(0.41, 0.6) } do
@@ -92,12 +93,12 @@ local LAZY = "lazy"
 Levels.List = {
 	{ id = 1, name = "Cake Too Far", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
 	{ id = 2, name = "Ring Ring Ring", par = 24, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
-	{ id = 3, name = "Let the Light In", par = 8, items = LL, sneaky = LAZY, stamp = "Hooked both first time", goal = "act", act = "Line", opts = {
-		drapes = true, decoys = { { x = -1.6, y = 6.8, r = 0.95 } },
-		targets = { { kind = "cord", x = -0.3, y = 5.0, r = 0.8, drape = 2 }, { kind = "cord", x = -6.1, y = 5.8, r = 0.72, drape = 1 } },
+	{ id = 3, name = "Special Delivery", par = 5, items = bare(), sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
+	{ id = 4, name = "Full Blast", par = 7, items = bare(), sneaky = LAZY, stamp = "Two puffs a stop", goal = "act", act = "Ride", opts = {
+		from = Config.ChairStop, stops = { 16.5, Config.HipX }, slack = 1.0, hold = 0.7, left = 4.6, right = 28,
 	} },
-	{ id = 4, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
-	{ id = 5, name = "Biscuit Tidies Up", par = 8, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger", goal = "act", act = "Laser", opts = {
+	{ id = 5, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
+	{ id = 6, name = "Biscuit Tidies Up", par = 8, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger", goal = "act", act = "Laser", opts = {
 		goalX = 1.5, box = true, nap = 3, lazy = 90, photo = Vector3.new(-1.2, 5.65, -4.5), catX = 0.2,
 		toys = {
 			{ kind = "Toy", variant = 1, x = -1.3, half = 0.5, drag = 4, round = true },
@@ -106,16 +107,16 @@ Levels.List = {
 			{ kind = "Toy", variant = 4, x = -7.0, half = 0.5, drag = 4, round = true },
 		},
 	} },
-	{ id = 6, name = "Special Delivery", par = 5, items = bare(), sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
-	{ id = 7, name = "Full Blast", par = 7, items = bare(), sneaky = LAZY, stamp = "Two puffs a stop", goal = "act", act = "Ride", opts = {
-		from = 7.6, stops = { 24.5, 15.8 }, slack = 1.0, hold = 0.7, left = 4, right = 27.5,
+	{ id = 7, name = "Let the Light In", par = 8, items = LL, sneaky = LAZY, stamp = "Hooked both first time", goal = "act", act = "Line", opts = {
+		drapes = true, decoys = { { x = -1.6, y = 6.8, r = 0.95 } },
+		targets = { { kind = "cord", x = -0.3, y = 5.0, r = 0.8, drape = 2 }, { kind = "cord", x = -6.1, y = 5.8, r = 0.72, drape = 1 } },
 	} },
-	{ id = 8, name = "Up the Bunting", par = 4, items = LB, sneaky = LAZY, stamp = "Not one dropped", goal = "act", act = "Bunting", opts = {
-		nails = { { x = 3.4, y = 8.9 }, { x = -0.6, y = 8.7 }, { x = -4.6, y = 7.7 } }, stool = { x = STOOL_B, y = 2.3 }, text = "HAPPYBIRTHDAY*",
-	} },
-	{ id = 9, name = "The Washing Line", par = 10, items = bare(), sneaky = LAZY, stamp = "Two casts, two baskets", goal = "act", act = "Line", opts = {
+	{ id = 8, name = "The Washing Line", par = 10, items = bare(), sneaky = LAZY, stamp = "Two casts, two baskets", goal = "act", act = "Line", opts = {
 		gusts = true,
 		targets = { { kind = "hamper", x = -3.0, y = 8.0, r = 0.85, swing = 2.6, period = 5 }, { kind = "hamper", x = -4.0, y = 8.0, r = 0.75, swing = 3.6, period = 4.2 } },
+	} },
+	{ id = 9, name = "Up the Bunting", par = 4, items = LB, sneaky = LAZY, stamp = "Not one dropped", goal = "act", act = "Bunting", opts = {
+		nails = { { x = 3.4, y = 8.9 }, { x = -0.6, y = 8.7 }, { x = -4.6, y = 7.7 } }, stool = { x = STOOL_B, y = 2.3 }, text = "HAPPYBIRTHDAY*",
 	} },
 	{ id = 10, name = "Tea Train", par = 6, items = bare(), sneaky = LAZY, stamp = "Not a drop spilled", goal = "act", act = "Tray", opts = {
 		need = 5, shelfY = 9.2, drops = { 1.5, -1.8, 3.6, 0.2, 4.6, -2.2, 2.6 },

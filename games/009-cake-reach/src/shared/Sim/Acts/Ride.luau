@@ -11,21 +11,21 @@ local Ride = {}
 Ride.__index = Ride
 
 function Ride.new(s: any, o: any): any
-	local c = Castor.new(s, o.from, { o.left, o.right })
+	local c = Castor.new(s, o.from, { o.left, o.right }, if o.from > 20 then 1 else nil)
 	local self = setmetatable({ s = s, o = o, castor = c, seat = c.seat, hand = c.hand, n = 1, still = 0, done = false, rings = {}, puffsAt = 0, lazy = true }, Ride)
 	for i, x in o.stops do
 		self.rings[i] = Kit.Prop(s, "Chalk", nil, CFrame.new(x, 0.03, -1.1))
 	end
-	Kit.Prop(s, "Scuttle", nil, CFrame.new(o.right + 3.3, 0, 0.6))
 	self:Show()
 	return self
 end
 
 function Ride.Show(self: any)
+	local faint = 1 - Kit.Ease((self.age or 0) / 0.8) -- somebody chalks them on as the scene begins
 	for i, m in self.rings do
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
-				p.Transparency = if i == self.n then 0 elseif i > self.n then 0.75 else 1
+				p.Transparency = if p.Name == "Root" or i < self.n then 1 elseif i == self.n then faint else math.max(0.75, faint)
 			end
 		end
 	end
@@ -33,6 +33,10 @@ end
 
 function Ride.Step(self: any, dt: number, input: Kit.Input)
 	local c = self.castor
+	if (self.age or 0) < 1 then
+		self.age = (self.age or 0) + dt
+		self:Show()
+	end
 	c:Step(dt, input)
 	self.hand = c.hand
 	if self.done then
@@ -56,6 +60,17 @@ function Ride.Step(self: any, dt: number, input: Kit.Input)
 		end
 	else
 		self.still = 0
+	end
+end
+
+function Ride.Leave(self: any, k: number, dt: number)
+	self.castor:Leave(dt)
+	for _, m in self.rings do
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Transparency = math.max(p.Transparency, k) -- scuffed away
+			end
+		end
 	end
 end
 

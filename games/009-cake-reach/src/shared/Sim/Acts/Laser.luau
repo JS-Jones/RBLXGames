@@ -50,7 +50,7 @@ function Laser.new(s: any, o: any): any
 		Kit.Prop(s, "Sofa", nil, CFrame.new((o.sofa.x0 + o.sofa.x1) / 2, 0, Kit.Z - 1.2))
 	end
 	if o.photo then
-		Kit.Prop(s, "Photo", nil, CFrame.new(o.photo))
+		-- (the photograph itself is always there: Sim/Stage)
 		self.photoAt = Kit.OnPlane(o.photo + Vector3.new(0, 0.4, 0))
 	end
 	self.catProp = Kit.Prop(s, "Biscuit", nil, CFrame.new(self.cat.x, 0, Kit.Z))
@@ -299,6 +299,10 @@ function Laser.Step(self: any, dt: number, input: Kit.Input)
 	self.pen:PivotTo(Kit.Held(hand, dir))
 	self.dotProp:PivotTo(CFrame.new(self.dot))
 	Kit.Stretch(self.beam, hand + dir * 0.9, self.dot)
+end
+
+function Laser.Leave(self: any, _k: number)
+	self.beam.Transparency = 1
 end
 
 return Laser

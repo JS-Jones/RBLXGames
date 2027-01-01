@@ -59,7 +59,9 @@ function Line.Where(self: any, i: number): Vector3
 		if i > self.n then
 			return Vector3.new(-14, t.y, Kit.Z) -- waiting outside
 		end
-		return Vector3.new(t.x + math.sin(self.clock * 2 * math.pi / t.period) * t.swing, t.y + 0.25 * math.sin(self.clock * 3), Kit.Z)
+		-- the first one blows in from outside
+		local come = if i == 1 then 12 * (1 - Kit.Ease(self.clock / 2.2)) else 0
+		return Vector3.new(t.x - come + math.sin(self.clock * 2 * math.pi / t.period) * t.swing, t.y + 0.25 * math.sin(self.clock * 3), Kit.Z)
 	end
 	return Vector3.new(t.x + math.sin(self.clock * 1.3 + i) * 0.12, t.y, Kit.Z)
 end
@@ -108,6 +110,7 @@ end
 function Line.Step(self: any, dt: number, input: Kit.Input)
 	local s = self.s
 	self.clock += dt
+	self.lift = 7 * (1 - Kit.Ease(self.clock / 1.1)) -- it all comes down on its cords as the scene begins
 	self:StepGust()
 	local target = self.o.targets[self.n]
 	local aimDir = Vector3.new(-0.86, 0.5, 0)
@@ -223,17 +226,39 @@ function Line.Step(self: any, dt: number, input: Kit.Input)
 	self.hookProp:PivotTo(CFrame.new(self.hook))
 	Kit.Stretch(self.line, self.tip, self.hook)
 	self.line.Color = Color3.fromRGB(250, 246, 236):Lerp(Color3.fromRGB(214, 60, 44), if self.mode == "reel" then self.tension else 0)
+	self:Hanging()
+end
+
+function Line.Hanging(self: any)
+	local up = Vector3.new(0, self.lift or 0, 0)
 	for i, m in self.rings do
 		local at = self:Where(i)
 		local t = self.o.targets[i]
 		if t.kind == "hamper" and (i < self.n or self.mode == "over") then
-			at = Vector3.new(2.4 - 1.6 * i, 1.4, Kit.Z - 1.5) -- on the floor by his feet
+			at = Vector3.new(2.6 - 2.1 * i, 1.4, Kit.Z - 1.5) -- on the floor by his feet
 		end
-		m:PivotTo(CFrame.new(at))
 		if t.kind == "hamper" then
-			Kit.Stretch(self.cords[i], Vector3.new(-9.8, t.y + 0.25, Kit.Z), Vector3.new(12.5, t.y + 0.75, Kit.Z))
+			if not self.left then
+				m:PivotTo(CFrame.new(at))
+			end
+			Kit.Stretch(self.cords[i], Vector3.new(-9.8, t.y + 0.25, Kit.Z) + up, Vector3.new(12.5, t.y + 0.75, Kit.Z) + up)
 		else
-			Kit.Stretch(self.cords[i], at + Vector3.new(0, 0.5, 0), Vector3.new(t.x, 11.4, Kit.Z))
+			m:PivotTo(CFrame.new(at + up))
+			Kit.Stretch(self.cords[i], at + up + Vector3.new(0, 0.5, 0), Vector3.new(t.x, 11.4, Kit.Z) + up)
+		end
+	end
+end
+
+function Line.Leave(self: any, k: number)
+	self.left = true
+	self.lift = 7 * Kit.Ease(k)
+	self:Hanging()
+	self.line.Transparency = 1
+	for _, d in self.drapes do
+		for _, p in d.model:GetDescendants() do
+			if p:IsA("BasePart") and p.Name ~= "Root" then
+				p.Transparency = math.max(p.Transparency, k) -- the room's own curtains are behind them
+			end
 		end
 	end
 end

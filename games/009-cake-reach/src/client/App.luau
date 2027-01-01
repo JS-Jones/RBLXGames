@@ -197,12 +197,12 @@ App.progress = { unlocked = if TRY_ALL then Levels.Count else 1, levels = {} } :
 App.session = nil :: any
 App.onProgress = nil :: ((any) -> ())?
 
-function App.LoadLevel(n: number): boolean
+function App.LoadLevel(n: number, carry: boolean?): boolean
 	local s = App.session
 	if not s or n < 1 or n > Levels.Count or n > App.progress.unlocked then
 		return false
 	end
-	s:LoadLevel(n)
+	s:LoadLevel(n, carry)
 	return true
 end
 
@@ -284,7 +284,7 @@ function App.Start()
 		local world = workspace:FindFirstChild("World")
 		local scenery = world and world:FindFirstChild("Scenery")
 		if scenery then
-			House.Sync(scenery, session.visiting or "Mortimer", App.progress)
+			House.Sync(scenery, session.visiting or session.bodyName, App.progress) -- played as a friend, it's their house
 		end
 	end
 	task.spawn(function()
@@ -482,13 +482,17 @@ function App.Start()
 			elseif act and act.sh then
 				to = CamMath.roomShift(act.sh.x, Config.HipX)
 			elseif act and act.seat then
-				to = CamMath.roomShift(act.seat.x - 3.5, Config.HipX)
+				-- all the way right at the telephone, and back to the usual place by the time he is home
+				to = math.clamp((act.seat.x - Config.HipX - 1.5) * 1.2, 0, CamMath.farShift())
+			elseif session.seat then
+				to = CamMath.roomShift(session.seat.x, Config.HipX)
 			end
 			shift += (to - shift) * (1 - math.exp(-(if session.shimmy or act then 2.6 else 1.6) * dt))
 		end
 		local home = cf
 		if Travel.active then
 			Travel.hurry = input:Grabbing() and not (session.visiting and session.act)
+			session.hurry = Travel.hurry
 			Travel.Step(dt)
 			shift = Travel.Shift()
 		end
@@ -520,7 +524,7 @@ function App.Start()
 			session:SetInput(vp2, input:Grabbing() or UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
 				or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadUp))
 		end
-		if session.visiting or Travel.active then
+		if session.visiting or Travel.active or session.bridge then
 			dot.Visible = false
 			hl.Enabled = false
 			session.leanInput = 0

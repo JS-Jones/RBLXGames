@@ -16,11 +16,12 @@ Bunting.Hang = 0.85
 Bunting.Jerk = 17 -- studs/s: faster than this the loop flies off
 
 function Bunting.new(s: any, o: any): any
-	local self = setmetatable({ s = s, o = o, rig = true, hung = 0, carrying = false, done = false, clock = 0, drops = 0, flags = {}, loops = {}, air = nil }, Bunting)
+	local self = setmetatable({ s = s, o = o, rig = true, hung = 0, carrying = false, done = false, clock = 0, drops = 0, flags = {}, loops = {}, up = {}, air = nil }, Bunting)
 	for i, n in o.nails do
-		Kit.Prop(s, "Nail", nil, CFrame.new(n.x, n.y, Kit.Z))
+		table.insert(self.up, Kit.Prop(s, "Nail", nil, CFrame.new(n.x, n.y, Kit.Z)))
 		local c = Kit.Cord(s, Color3.fromRGB(150, 110, 70), 0.07)
 		Kit.Stretch(c, Vector3.new(n.x, n.y, Kit.Z), Vector3.new(n.x, 11.4, Kit.Z))
+		table.insert(self.up, c)
 		self.loops[i] = Kit.Prop(s, "Loop", nil, CFrame.new(self:Stool(i)))
 		for _, p in self.loops[i]:GetDescendants() do
 			if p:IsA("BasePart") then
@@ -52,10 +53,14 @@ function Bunting.String(self: any, i: number)
 		if last then
 			local c = Kit.Cord(self.s, Color3.fromRGB(244, 236, 214), 0.06)
 			Kit.Stretch(c, last, p)
+			Kit.Shift(c, self.off or Vector3.zero)
+			table.insert(self.up, c)
 			local letter = string.sub(text, (i - 1) * per + k, (i - 1) * per + k)
 			local ghost = letter == "*"
 			if letter ~= "" and letter ~= " " then
 				local f = Kit.Prop(self.s, "Flag", if ghost then 5 else (k + i) % 4 + 1, CFrame.new((last + p) / 2))
+				Kit.Shift(f, self.off or Vector3.zero)
+				table.insert(self.up, f)
 				if DayProps and not ghost then
 					(require(DayProps) :: any).Letter(f, letter)
 				end
@@ -68,6 +73,7 @@ end
 function Bunting.Step(self: any, dt: number, _input: Kit.Input)
 	local s = self.s
 	self.clock += dt
+	self:Lift(Vector3.new(0, 5 * (1 - Kit.Ease(self.clock / 1.1)), 0))
 	local tip = s.rig:TipPosition()
 	local held = s.rig:Held()
 	if not (held and held:GetAttribute("Kind") == "Fork") then
@@ -118,6 +124,43 @@ function Bunting.Step(self: any, dt: number, _input: Kit.Input)
 			Kit.Tell(s, "loop")
 		end
 	end
+end
+
+-- Everything that hangs, moved together: `off` from where it belongs.
+function Bunting.Lift(self: any, off: Vector3)
+	local was = self.off or Vector3.zero
+	if (off - was).Magnitude < 1e-4 then
+		return
+	end
+	self.off = off
+	for _, x in self.up do
+		Kit.Shift(x, off - was)
+	end
+end
+
+Bunting.Away = Vector3.new(0, 1.5, -5.6) -- for the rest of the day it hangs along the back wall, under the beams
+
+function Bunting.Leave(self: any, k: number)
+	if not self.packed then
+		self.packed = true
+		for _, l in self.loops do
+			table.insert(self.up, l)
+		end
+	end
+	self:Lift(Bunting.Away * Kit.Ease(k * 1.5 - 0.3))
+end
+
+-- The bunting as it hangs in the scenes after its own.
+function Bunting.Hung(s: any, o: any): any
+	local self = Bunting.new(s, o)
+	for i in o.nails do
+		self.loops[i]:PivotTo(CFrame.new(self:Nail(i) - Vector3.new(0, 0.25, 0)))
+		if i > 1 then
+			self:String(i - 1)
+		end
+	end
+	self:Leave(1)
+	return self
 end
 
 return Bunting

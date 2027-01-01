@@ -21,7 +21,7 @@ local REST = Vector3.new(4.8, 4.6, Kit.Z)
 
 function Rope.new(s: any, o: any): any
 	local self = setmetatable({
-		s = s, o = o, len = o.len, a = 0.34, w = 0, grip = 1, holding = false, note = "calm", clock = 0, done = false, yanks = 0, singes = 0, notes = 0,
+		s = s, o = o, len = -1.5, a = 0.34, w = 0, grip = 1, holding = false, note = "calm", clock = 0, done = false, yanks = 0, singes = 0, notes = 0,
 		hand = REST,
 	}, Rope)
 	self.cord = Kit.Cord(s, Color3.fromRGB(214, 190, 140), 0.12)
@@ -37,6 +37,10 @@ end
 function Rope.Step(self: any, dt: number, input: Kit.Input)
 	local s, o = self.s, self.o
 	self.clock += dt
+	if self.len < o.len then
+		self.len = math.min(o.len, self.len + 3.4 * dt) -- down through the ceiling
+		self.clock = 0
+	end
 	local p = self.clock % o.every
 	local was = self.note
 	self.note = if p > o.every - 0.75 then "note" elseif p > o.every - 1.75 then "breath" else "calm"
@@ -116,6 +120,12 @@ function Rope.Step(self: any, dt: number, input: Kit.Input)
 	self.hand = if self.holding or self.done then hold elseif input.down then Vector3.new(input.at.X, input.at.Y, Kit.Z) else REST
 	self.gift:PivotTo(CFrame.new(at) * CFrame.Angles(0, 0, self.a * 0.8 + (if self.note == "note" then math.sin(self.clock * 60) * 0.03 else 0)))
 	Kit.Stretch(self.cord, Vector3.new(o.x, o.top, Kit.Z), at)
+end
+
+function Rope.Leave(self: any, k: number)
+	local top = Vector3.new(self.o.x, self.o.top, Kit.Z)
+	Kit.Stretch(self.cord, top, top - Vector3.new(0, self.len * (1 - Kit.Ease(k * 2)), 0))
+	self.cord.Transparency = if k > 0.45 then 1 else 0
 end
 
 return Rope

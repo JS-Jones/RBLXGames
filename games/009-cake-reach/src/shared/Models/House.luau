@@ -292,11 +292,15 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		add(f, Vector3.new(0.06, 0.24, 0.24), cf * CFrame.new(0, 0.16, 0.22) * FACE, GOLD, cyl)
 		add(f, Vector3.new(0.72, 0.13, 0.17), cf * CFrame.new(0, 0.36, 0), rgb(150, 30, 36), cyl)
 	end,
-	function(f, cf) -- a curtain ring
-		for i = 0, 7 do
-			local a = i * math.pi / 4
-			add(f, Vector3.new(0.24, 0.09, 0.09), cf * CFrame.new(math.cos(a) * 0.24, 0.3 + math.sin(a) * 0.24, 0) * CFrame.Angles(0, 0, a + math.pi / 2), GOLD, cyl, Enum.Material.Metal)
-		end
+	function(f, cf) -- one of Pip's parcels
+		add(f, Vector3.new(0.5, 0.42, 0.46), cf * CFrame.new(0, 0.21, 0), rgb(206, 164, 112))
+		add(f, Vector3.new(0.52, 0.44, 0.08), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
+		add(f, Vector3.new(0.08, 0.44, 0.48), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
+	end,
+	function(f, cf) -- a brass castor
+		add(f, Vector3.new(0.14, 0.46, 0.46), cf * CFrame.new(0, 0.23, 0) * FACE, GOLD, cyl, Enum.Material.Metal)
+		add(f, Vector3.new(0.16, 0.16, 0.16), cf * CFrame.new(0, 0.23, 0.03) * FACE, DARK, cyl)
+		add(f, Vector3.new(0.3, 0.1, 0.2), cf * CFrame.new(0, 0.5, 0), DARK)
 	end,
 	function(f, cf) -- one navy sock, rolled up
 		add(f, Vector3.new(0.5, 0.46, 0.46), cf * CFrame.new(0, 0.23, 0), rgb(44, 62, 104), cyl, Enum.Material.Fabric)
@@ -309,20 +313,10 @@ local KEEP: { (Instance, CFrame) -> () } = {
 			add(f, Vector3.new(0.1, 0.1, 0.06), cf * CFrame.new(sx * 0.1, 0.71, 0.02) * CFrame.Angles(0, 0, math.rad(45)), rgb(178, 98, 44))
 		end
 	end,
-	function(f, cf) -- one of Pip's parcels
-		add(f, Vector3.new(0.5, 0.42, 0.46), cf * CFrame.new(0, 0.21, 0), rgb(206, 164, 112))
-		add(f, Vector3.new(0.52, 0.44, 0.08), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
-		add(f, Vector3.new(0.08, 0.44, 0.48), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
-	end,
-	function(f, cf) -- a brass castor
-		add(f, Vector3.new(0.14, 0.46, 0.46), cf * CFrame.new(0, 0.23, 0) * FACE, GOLD, cyl, Enum.Material.Metal)
-		add(f, Vector3.new(0.16, 0.16, 0.16), cf * CFrame.new(0, 0.23, 0.03) * FACE, DARK, cyl)
-		add(f, Vector3.new(0.3, 0.1, 0.2), cf * CFrame.new(0, 0.5, 0), DARK)
-	end,
-	function(f, cf) -- a spare flag
-		add(f, Vector3.new(0.05, 0.8, 0.05), cf * CFrame.new(-0.2, 0.4, 0), DARK)
-		for i = 0, 3 do
-			add(f, Vector3.new(0.13, 0.4 - i * 0.1, 0.04), cf * CFrame.new(-0.1 + i * 0.12, 0.6, 0), rgb(190, 60, 48), nil, Enum.Material.Fabric)
+	function(f, cf) -- a curtain ring
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			add(f, Vector3.new(0.24, 0.09, 0.09), cf * CFrame.new(math.cos(a) * 0.24, 0.3 + math.sin(a) * 0.24, 0) * CFrame.Angles(0, 0, a + math.pi / 2), GOLD, cyl, Enum.Material.Metal)
 		end
 	end,
 	function(f, cf) -- a little basket
@@ -331,6 +325,12 @@ local KEEP: { (Instance, CFrame) -> () } = {
 			add(f, Vector3.new(0.05, 0.36, 0.05), cf * CFrame.new(sx * 0.22, 0.38, 0), rgb(150, 104, 58))
 		end
 		add(f, Vector3.new(0.5, 0.05, 0.05), cf * CFrame.new(0, 0.56, 0), rgb(150, 104, 58))
+	end,
+	function(f, cf) -- a spare flag
+		add(f, Vector3.new(0.05, 0.8, 0.05), cf * CFrame.new(-0.2, 0.4, 0), DARK)
+		for i = 0, 3 do
+			add(f, Vector3.new(0.13, 0.4 - i * 0.1, 0.04), cf * CFrame.new(-0.1 + i * 0.12, 0.6, 0), rgb(190, 60, 48), nil, Enum.Material.Fabric)
+		end
 	end,
 	function(f, cf) -- the best cup
 		still(China.Skin("Teacup", cf), f)

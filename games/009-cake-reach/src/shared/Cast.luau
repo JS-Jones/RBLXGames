@@ -14,7 +14,7 @@ local Cast = {}
 Cast.List = {
 	{ id = "Mortimer", need = "served", count = 0 },
 	{ id = "Prudence", need = "served", count = 2 },
-	{ id = "Pip", need = "served", count = 6 },
+	{ id = "Pip", need = "served", count = 3 },
 	{ id = "Yuzu", need = "served", count = 11 },
 	{ id = "Dolores", need = "served", count = 12 },
 	{ id = "Bartleby", need = "served", count = 13 },
