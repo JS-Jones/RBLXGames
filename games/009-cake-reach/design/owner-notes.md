@@ -20,6 +20,7 @@
 - MUST BE OURS: the character; the room and its props; the level layouts and puzzle setups (never rebuild the reference's sequences beat for beat); the UI, title, name, music, sound and lines; the colour palette and specific look. A viewer must never mistake it for La Madriguera (2026-12-31)
 - NEVER upload, trace or commit the reference's frames, screenshots or audio. The art-director and the combined review both check this (2026-12-31)
 - No Robux products without a go-ahead
+- The studio decides everything until about 85% of the 5-hour usage limit is used, then pauses. Publishing live and Robux still need the owner (2027-01-01)
 
 ## Log
 ### 2026-12-31 (in chat)
@@ -74,3 +75,8 @@ What it means: Mortimer is approved apart from the spikes, the ridged arms and t
 > One thing to note is that there is a 3d depth to this game. I think its good that the game is 3d, i like the camera angle. But I dont like how the cake can move in like the z axis or wahtever because the mouse is hard to direct that way.
 
 What it means: the look is right. Gameplay moves onto one flat plane inside the 3D room. The fork gets shorter. The check's results go to the engineer as the first real Roblox physics data.
+
+### 2027-01-01, full control for now (in chat)
+> continue developing, using your best decision until you hit around 85% of your 5 hour limit. then pause. Use your best decision for everything until then
+
+What it means: no questions back to the owner for now. Pause at about 85% of the 5-hour limit that started after the 01:10 UTC reset.
