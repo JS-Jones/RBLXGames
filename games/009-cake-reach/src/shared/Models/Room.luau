@@ -41,6 +41,8 @@ local LAMP = Vector3.new(-8.1, 0, 5.4)
 local CLOCK = Vector3.new(2.3, 8.7, Z0)
 local SKINS = { Rug = Vector3.new(-1.9, 0, 0.2), CakeSlice = Vector3.new(0, 0, 0), Plate = Vector3.new(0, 0, 0) }
 local EMISSIVE = { Fire = true, WindowView = true }
+-- nodes never shown: the foreground side table stood in the camera's way on narrow screens (tests/09_room)
+local HIDDEN = { Foreground = true }
 
 local C = {
 	Sage = rgb(140, 156, 126),
@@ -362,7 +364,7 @@ local function swapIn(m: Model)
 	local f = Instance.new("Folder")
 	f.Name = "Meshes"
 	for _, p in src:GetChildren() do
-		if p:IsA("MeshPart") and not SKINS[p.Name] then
+		if p:IsA("MeshPart") and not SKINS[p.Name] and not HIDDEN[p.Name] then
 			local c = p:Clone()
 			if EMISSIVE[c.Name] then
 				local sa = c:FindFirstChildOfClass("SurfaceAppearance")
@@ -432,8 +434,8 @@ end
 
 -- ------------------------------------------------------------------ lighting
 function Room.ApplyLighting()
-	Lighting.ClockTime = 17.6
-	Lighting.GeographicLatitude = -40 -- the sun in the north-west: through the window, never in at the open front
+	Lighting.ClockTime = 16.4
+	Lighting.GeographicLatitude = 5 -- sun about (-0.8, 0.4, -0.35): low in the west-north-west, in by the window only
 	Lighting.Brightness = 2.6
 	Lighting.Ambient = rgb(70, 56, 44)
 	Lighting.OutdoorAmbient = rgb(96, 84, 74)
