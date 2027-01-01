@@ -120,6 +120,7 @@ builders.Room = function(m, pv)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CollisionGroup = Plane.ROOM -- shards bounce off the room only
+			d.Transparency = 1 -- physics only: the cottage scenery (Models/Room) is what's seen
 		end
 	end
 end

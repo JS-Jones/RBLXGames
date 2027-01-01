@@ -14,7 +14,10 @@
 	s:Cake(): BasePart?                              the cake's part
 	s:Mouth(): Vector3
 	s:CakeOnFloor(): boolean                         the cake touches the floor or the rug
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab",
+	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
+	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
+	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke",
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
 	                                                 anything puts the room back quietly (noted in s.notes)
@@ -30,6 +33,7 @@ local Rig = require(script.Parent.Rig)
 local Smash = require(script.Parent.Smash)
 local Bodies = require(script.Parent.Bodies)
 local Plane = require(script.Parent.Plane)
+local Looks = require(script.Parent.Looks)
 
 local Session = {}
 Session.__index = Session
@@ -65,6 +69,7 @@ export type Session = typeof(setmetatable({} :: {
 	latch: RopeConstraint?,
 	latchPart: BasePart?,
 	railNC: { NoCollisionConstraint },
+	forkRugNC: { NoCollisionConstraint },
 	lastTip: Vector3?,
 	latchAt: number,
 	latchX: number,
@@ -101,6 +106,7 @@ export type Diag = {
 	lastHold: number,
 	lastPullMoved: number, -- how far the table came in during the last catch (studs, + toward him)
 	lossCause: string,
+	spearAlong: number, -- the fastest tine poke into the cake along the fork (studs/s)
 }
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
@@ -135,6 +141,7 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latch = nil,
 		latchPart = nil,
 		railNC = {},
+		forkRugNC = {},
 		lastTip = nil,
 		latchAt = 0,
 		latchX = 0,
@@ -190,6 +197,7 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 	local rel = (tine.AssemblyLinearVelocity - other.AssemblyLinearVelocity)
 	-- only a poke along the fork (tines first) spears: a sideways brush doesn't
 	local along = math.abs(rel:Dot(tine.CFrame.XVector))
+	self.diag.spearAlong = math.max(self.diag.spearAlong, along)
 	if along < self.cfg.SpearSpeed then
 		return false
 	end
@@ -211,7 +219,7 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 end
 
 function Session.ResetDiag(self: Session)
-	self.diag = { cakeJerkMax = 0, offPlane = 0, offWho = "", tiltMax = 0, latchHeldMax = 0, latchCount = 0, lastRelease = "", lastHold = 0, lastPullMoved = 0, lossCause = "" }
+	self.diag = { cakeJerkMax = 0, offPlane = 0, offWho = "", tiltMax = 0, latchHeldMax = 0, latchCount = 0, lastRelease = "", lastHold = 0, lastPullMoved = 0, lossCause = "", spearAlong = 0 }
 end
 
 function Session.Build(self: Session)
@@ -220,7 +228,7 @@ function Session.Build(self: Session)
 	f.Name = "Play"
 	self.folder = f
 	for _, it in Layout.Items do
-		Props.Build(it.name, it.cf, f)
+		Looks.Dress(Props.Build(it.name, it.cf, f), it.cf)
 	end
 	-- the one play plane: every loose prop (and the hand, below) moves only in it
 	local anchor = Plane.Anchor(f, self.cfg)
@@ -303,13 +311,28 @@ function Session.Build(self: Session)
 			end
 		end
 	end
+	-- a fork lying on the floor lets the rug slide through it (a dragged rug never shoves the fork out of reach);
+	-- in the hand it rests on the rug like anything else (its tines ride the rug up to the rails)
+	self.forkRugNC = {}
+	if fork then
+		for _, fp in fork:GetChildren() do
+			if fp:IsA("BasePart") then
+				local nc = Instance.new("NoCollisionConstraint")
+				nc.Part0 = fp
+				nc.Part1 = rug.PrimaryPart
+				nc.Parent = fp
+				table.insert(self.forkRugNC, nc)
+			end
+		end
+	end
 	self.latch = nil
 	self.latchPart = nil
 	self.lastTip = nil
 	self.cakeV = nil
 	table.clear(self.jerks)
 	self.stats.rooms += 1
-	self.body = Bodies.Build(self.bodyName, f)
+	local lb = Looks.body
+	self.body = if lb then lb(self.bodyName, f) else Bodies.Build(self.bodyName, f)
 	f.Parent = self.parent
 	self.state = "play"
 	self.stateAt = self.now
@@ -319,6 +342,12 @@ function Session.Build(self: Session)
 	self.spearJoint = nil
 	self.look = Vector3.zero
 	self:PoseBody()
+end
+
+-- A tap that didn't grab anything landed on the character (part = the body part's name): a poke. It never touches
+-- the physics or the rules; the client plays the noise and the face (decision 11).
+function Session.Poke(self: Session, partName: string, pos: Vector3)
+	self.onEvent("poke", { part = partName, pos = pos })
 end
 
 function Session.Reset(self: Session)
@@ -427,6 +456,9 @@ function Session.StepHook(self: Session, dt: number)
 	local heading = tipHeading(self, dt)
 	for _, nc in self.railNC do
 		nc.Enabled = holdingFork and heading > 0 and self.latch == nil
+	end
+	for _, nc in self.forkRugNC do
+		nc.Enabled = not holdingFork
 	end
 	local latch = self.latch
 	if latch then

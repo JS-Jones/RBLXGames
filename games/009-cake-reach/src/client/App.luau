@@ -23,6 +23,7 @@ local Sim = Shared:WaitForChild("Sim")
 local Session = require(Sim:WaitForChild("Session"))
 local Driver = require(Sim:WaitForChild("Driver"))
 local Proofs = require(Sim:WaitForChild("Proofs"))
+local Looks = require(Sim:WaitForChild("Looks"))
 local Sfx = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Sfx"))
 
 local Input = require(script.Parent.Input)
@@ -123,8 +124,42 @@ local function makeGui(player: Player)
 	return gui, dot, line, fade, reset, grab, tune, check
 end
 
+-- The artists' looks, plugged into Sim/Looks (physics never changes): the room's skins for the rug, cake and
+-- plate, and the prop packs (chair, table, fork) when their module is in the build.
+local function registerLooks()
+	local models = Shared:FindFirstChild("Models")
+	if not models then
+		return
+	end
+	local function load(name: string): any
+		local m = models:FindFirstChild(name)
+		if not (m and m:IsA("ModuleScript")) then
+			return nil
+		end
+		local ok, mod = pcall(require, m)
+		return if ok then mod else nil
+	end
+	local Room = load("Room")
+	if Room and Room.Skin then
+		for kind, skin in { Rug = "Rug", Cake = "CakeSlice", Plate = "Plate" } do
+			Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
+				return Room.Skin(skin, pivot)
+			end
+		end
+	end
+	local PropSkin = load("PropSkin")
+	if PropSkin and PropSkin.Skin then
+		for _, kind in { "Chair", "Table", "Fork" } do
+			Looks.props[kind] = function(m: Model, _pivot: CFrame): Instance?
+				return PropSkin.Skin(kind, m)
+			end
+		end
+	end
+end
+
 function App.Start()
 	local player = Players.LocalPlayer
+	registerLooks()
 	hideDefaults()
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
@@ -232,15 +267,28 @@ function App.Start()
 		end
 		proofs = true
 		checkPanel.Visible = true
-		local header = "Running the physics check (about 1.5 minutes). Please don't touch anything...\n"
+		local header = "Running the physics check (under 2 minutes). Please don't touch anything...\n"
 		checkText.Text = header
+		-- the player's own attempts so far (the check's scripted hands don't count toward them)
+		local play = Proofs.PlayNote(session.stats, session.now)
+		local saved = session.stats
+		session.stats = table.clone(saved)
+		session.stats.losses = table.clone(saved.losses)
+		local fpsN, fpsT = 0, 0
+		local fpsConn = RunService.Heartbeat:Connect(function(dt: number)
+			fpsN += 1
+			fpsT += dt
+		end)
 		local d = Driver.new(session)
 		local results = Proofs.RunAll(d, function(r)
 			checkText.Text ..= string.format("%s  %s\n      %s\n", if r.ok then "PASS" else "FAIL", Proofs.Titles[r.name] or r.name, r.note)
 		end)
 		d:stop()
+		fpsConn:Disconnect()
+		session.stats = saved
 		session:Reset()
-		local report = Proofs.Report(results, session, string.format("(build %s, config %s, %d fps)", buildId, tostring(Config.Id), math.floor(1 / math.max(RunService.Heartbeat:Wait(), 1e-3))))
+		local extra = string.format("(build %s, config %s, fork %.1f, plane z %.1f, %.0f fps)", buildId, tostring(Config.Id), Config.ForkLen, Config.PlaneZ, fpsN / math.max(fpsT, 1e-3))
+		local report = Proofs.Report(results, session, extra, play)
 		checkText.Text = report .. "\n\nSelect this text (click it, Ctrl+A, Ctrl+C) and send it to the studio."
 		proofs = false
 	end
@@ -265,6 +313,7 @@ function App.Start()
 	hl.Parent = workspace
 
 	local tipOffset: Vector3? = nil
+	local wasGrabbing = false
 	local pushT = 0
 
 	RunService.RenderStepped:Connect(function(dt: number)
@@ -311,13 +360,25 @@ function App.Start()
 		end
 		-- grab while held (sweep into something to catch it), release when let go
 		if session.state == "play" then
-			if input:Grabbing() then
+			local grabbing = input:Grabbing()
+			if grabbing then
 				if not held then
-					session.rig:Grab()
+					local got = session.rig:Grab()
+					if not got and not wasGrabbing then
+						-- a tap that grabbed nothing: did it land on him? (a poke: noises and faces, no physics)
+						local bp = RaycastParams.new()
+						bp.FilterType = Enum.RaycastFilterType.Include
+						bp.FilterDescendantsInstances = { session.body.model }
+						local hit = workspace:Raycast(ray.Origin, ray.Direction * 200, bp)
+						if hit then
+							session:Poke(hit.Instance.Name, hit.Position)
+						end
+					end
 				end
 			elseif held then
 				session.rig:Release()
 			end
+			wasGrabbing = grabbing
 		end
 		local target = session.rig:Held() or (session.rig:Candidate())
 		if session.hooked then

@@ -29,7 +29,7 @@ local function vis(model: Model, name: string, size: Vector3, shape: Enum.PartTy
 	p.Material = Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = false
-	p.CanQuery = false
+	p.CanQuery = true -- taps find the body part (pokes); nothing else queries bodies
 	p.CanTouch = false
 	p.CastShadow = true
 	p.TopSurface = Enum.SurfaceType.Smooth

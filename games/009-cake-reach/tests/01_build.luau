@@ -98,3 +98,30 @@ test("table, chair and fork are built from the Config sizes, and the fork fits t
 	expect(Config.ChairW - 0.8 > 2 * Config.BellyR, "the belly fits between the arms")
 	s:Destroy()
 end)
+
+test("the one play plane: every loose prop and the hand are locked to it, their middles on it", function()
+	local s = Session.new(workspace, Config)
+	local kinds = {}
+	for _, l in s.locks do
+		kinds[tostring(l.model:GetAttribute("Kind"))] = true
+		local root = l.model.PrimaryPart :: BasePart
+		expect(math.abs(l.att.WorldPosition.Z - Config.PlaneZ) < 1e-3, "lock on the plane")
+		expect(math.abs(root:GetPivot().Position.Z - Config.PlaneZ) < 0.05 or l.model:GetAttribute("Kind") == "Lamp", l.model.Name .. " middle on the plane")
+		local pc = root:FindFirstChildOfClass("PlaneConstraint")
+		local ao = root:FindFirstChild("InPlane") :: AlignOrientation?
+		expect(pc ~= nil and pc.Attachment1 == l.att, l.model.Name .. " plane constraint")
+		expect(ao ~= nil and ao.AlignType == Enum.AlignType.PrimaryAxisParallel and ao.RigidityEnabled, l.model.Name .. " turn lock")
+		expect((l.att.WorldCFrame.XVector - Vector3.zAxis).Magnitude < 1e-3, "lock axis along world Z")
+	end
+	for _, k in { "Rug", "Table", "Plate", "Cake", "Fork", "Crate", "Teacup", "Saucer", "Book", "Lamp" } do
+		expect(kinds[k] == true, k .. " locked to the plane")
+	end
+	expect(s.rig.hand:FindFirstChildOfClass("PlaneConstraint") ~= nil, "hand on the plane")
+	s.rig:SetTarget(Vector3.new(3, 4, -2))
+	expect(math.abs(s.rig:Target().Z - Config.PlaneZ) < 1e-6, "hand target on the plane")
+	-- shards are for show: not grabbable, off the plane allowed, touching only the room
+	local shard = Props.Build("Shard", CFrame.new(0, 3, 0), s.folder)
+	expect(shard:GetAttribute("Grab") == nil, "shards aren't grabbable")
+	expect((shard.PrimaryPart :: BasePart).CollisionGroup == "CakeShard", "shard group")
+	s:Destroy()
+end)
