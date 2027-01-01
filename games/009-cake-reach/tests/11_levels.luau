@@ -271,7 +271,20 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 	local sa = Instance.new("SurfaceAppearance")
 	sa.Parent = wall
 	wall.Parent = meshes
+	local his = {}
+	for _, n in { "WallDecor", "MantelDecor" } do
+		local d = Instance.new("MeshPart")
+		d.Name = n
+		d.Parent = meshes
+		table.insert(his, d)
+	end
 	sc.Parent = workspace
+	for _, who in { "Prudence", "Yuzu", "Mortimer" } do
+		House.Sync(sc, who, {})
+		for _, d in his do
+			expect(d.Transparency == (if who == "Mortimer" then 0 else 1), d.Name .. " shows only at Mortimer's, not " .. who)
+		end
+	end
 	House.Sync(sc, "Prudence", {})
 	print("wall tint " .. tostring((sa :: any).Color))
 	expect((sa :: any).Color ~= Color3.new(1, 1, 1), "the wall is tinted")

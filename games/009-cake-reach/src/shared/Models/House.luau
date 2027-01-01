@@ -324,7 +324,7 @@ function House.Sync(scenery: Model, who: string, progress: any)
 					(sa :: any).Color = tint
 				end)
 			end
-			if p.Name == "WallDecor" then
+			if p.Name == "WallDecor" or p.Name == "MantelDecor" then
 				p.Transparency = if (HIDE[home] or {})[p.Name] then 1 else 0
 			end
 		end
