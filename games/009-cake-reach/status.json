@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T07:43Z",
+  "updated": "2027-01-01T08:33Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build is f80b178: 14 story scenes in the approved cottage, 4 characters (Mortimer, Prudence, Pip, Yuzu), three houses, 83 cute sounds, soft elbow. 66/66 tests. The three new scenes' physics (kettle poke, parcels, book throws) have never been simulated or seen.",
-  "next": "Owner's play notes + red check text. Bartleby being sculpted (wip/009-bartleby), then Dolores. Scenes still to build from story.md: Knock Knock, Fill the Tub. Then board polish, daily letter, store page; 2-player mode last."
+  "now": "Owner's build is 743fa89 (v281): the whole 16-scene story, full cast of six, three houses, approved cottage, cute sounds. 72/72 tests. Toss and throws checked in the mirror; the bell pull (spring + catch) only by logic tests. Real physics: owner's play only.",
+  "next": "Owner's play notes + red check text, then tune. Then: fuller party finale, daily letter, store page (icon, thumbnails, text), Studio check for the 6 new scenes. 2-player mode after single player is done."
 }
