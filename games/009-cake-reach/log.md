@@ -12,3 +12,4 @@
 - 2026-12-31 22:08Z Owner: walrus approved minus the spikes; smoother arms and fork, actual legs, cosy house instead of tiles and stone.
 - 2026-12-31 22:28Z Offline physics results in; decided: hook-and-drag must be the main way to win (sliding grip, forgiving catch). v169 set as the owner's build.
 - 2027-01-01 01:12Z First real Roblox physics data from the owner (1/5). Decisions 9-10: one play plane, shorter fork.
+- 2027-01-01 01:26Z Room meshes uploaded (fbb2bbc). Uploads blocked: 'Server is busy' (place open in Studio).
