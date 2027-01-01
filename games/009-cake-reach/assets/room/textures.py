@@ -1,11 +1,15 @@
-"""Image textures for Mortimer's room (game 009). Owner: world-builder. All painted here from noise and shapes.
+"""Image textures for Mortimer's room (game 009). Owner: world-builder. All painted here from shapes (no photo noise).
 
-  floor_atlas()   1024: 8 worn walnut floorboards (1.6 x 12.8 studs each), grain, knots, scratches, dirty edges, sheen
-  wallpaper()     1024 tile = 3 x 3 studs: dusty sage paper, hand-printed little sailboats, scallop shells and starfish
-                  (half-drop repeat, slightly crooked stamps, misregistered coral ink, faded ink coverage), paper seams
-  beadboard()     512 x 1024 tile = 1.6 x 3.2 studs: cream-painted tongue-and-groove, brush strokes, scuffed foot
-  knit()          512 x 1024: chunky knit rug, 1.2 studs along u (wraps) x the rug's 3-stud width (cream, navy, saffron)
-  window_view()   512: the evening outside (golden low sky, the sea, a headland with his old lighthouse)
+Saturday-morning-cartoon look (owner, 2027-01-01: "more cartoony and a happier mood"): flat, clean, saturated
+colours with a soft two-tone shade, rounded edges in the height maps and hardly any other normal detail.
+
+  floor_atlas()   1024: 8 wide honey-yellow planks (one atlas column per board), a painted highlight and shade edge,
+                  two or three big cartoon grain swooshes each
+  wallpaper()     1024 tile = 6 x 6 studs: calm sky-blue paper with chunky white clouds (two-tone) and little dots
+  beadboard()     512 x 1024 tile = 1.6 x 3.2 studs: clean cream boards, soft grooves
+  knit()          512 x 1024: chunky knit rug, 1.2 studs along u (wraps) x the rug's 3-stud width (blue, white, sun
+                  yellow, mint)
+  window_view()   512: a bright day outside (blue sky, a puffy cloud, a round sun, green hills, his little lighthouse)
 Each returns (col 0..1 HxWx3, height studs HxW, rough HxW[, metal]).
 """
 import numpy as np
@@ -35,175 +39,111 @@ def rgb(*c):
 
 
 # ------------------------------------------------------------------ floor
+HONEY = rgb(236, 168, 78)
+HONEY_HI = rgb(250, 196, 110)
+HONEY_LO = rgb(206, 134, 58)
+
+
 def floor_atlas(n=1024, boards=8, seed=3):
     rng = RNG(seed)
     bw = n // boards
     ys, xs = np.mgrid[0:n, 0:n].astype(float)
     col_i = (xs // bw).astype(int)
-    lx = xs - col_i * bw                       # 0..bw within the board
-    big = pnoise(n, n, 6, 220, seed)           # long wavy grain warp
-    mid = pnoise(n, n, 2.5, 40, seed + 1)
-    fine = pnoise(n, n, 0.8, 9, seed + 2)
-    fig = pnoise(n, n, 40, 160, seed + 3)
-    tone = rng.uniform(0, 1, boards)
-    period = rng.uniform(7, 14, boards)
-    phase = rng.uniform(0, 1, boards)
-    t = lx / period[col_i] + phase[col_i] + big * 1.6 + mid * 0.25 + 0.012 * ys * np.sin(col_i * 1.7)
-    # knots: distort the grain round them and darken
-    knot = np.zeros((n, n))
+    lx = xs - col_i * bw
+    tone = 1 + rng.uniform(-0.05, 0.05, boards)[col_i]
+    col = HONEY * tone[..., None]
+    # painted two-tone bevel: a light stripe on the left edge, a shade on the right
+    hi = ss(14, 4, lx)
+    lo = ss(bw - 16, bw - 3, lx)
+    col = col + (HONEY_HI - HONEY) * hi[..., None] * 0.9
+    col = col + (HONEY_LO - HONEY) * lo[..., None]
+    # a few big cartoon grain swooshes per board (soft darker lines)
+    line = np.zeros((n, n))
     for b in range(boards):
-        for _ in range(rng.integers(0, 3)):
-            kx, ky = b * bw + rng.uniform(25, bw - 25), rng.uniform(40, n - 40)
-            rx, ry = rng.uniform(5, 10), rng.uniform(10, 22)
-            d2 = ((xs - kx) / rx) ** 2 + ((ys - ky) / ry) ** 2
-            inb = col_i == b
-            t = t + np.where(inb, 2.2 * np.exp(-d2 * 0.25) * np.sign(xs - kx), 0)
-            knot = np.maximum(knot, np.where(inb, np.exp(-d2 * 1.5), 0))
-    fr = t % 1.0
-    grain = ss(0.62, 0.9, fr) * (1 - ss(0.9, 1.0, fr))
-    grain = np.clip(grain * 0.85 + np.abs(fine) * 0.18, 0, 1)
-    lo, hi = rgb(78, 48, 30), rgb(126, 84, 52)
-    base = lo + (hi - lo) * (tone[col_i][..., None] * 0.7 + 0.3 * (fig[..., None] * 0.35 + 0.5))
-    colr = base * (1 - 0.3 * grain[..., None]) * (1 - 0.55 * knot[..., None])
-    # wear: paler, smoother lanes down the middle of some boards
-    wear = np.clip(pnoise(n, n, 30, 260, seed + 9) * 0.6 + 0.1, 0, 1) * ss(0, 30, lx) * ss(0, 30, bw - lx)
-    colr = colr * (1 + 0.16 * wear[..., None])
-    # scratches and dents
-    img = Image.new("L", (n, n), 0)
-    dr = ImageDraw.Draw(img)
-    for _ in range(420):
-        x0, y0 = rng.uniform(0, n), rng.uniform(0, n)
-        ang = rng.normal(np.pi / 2, 0.5) if rng.random() < 0.7 else rng.uniform(0, np.pi)
-        ln = rng.uniform(8, 70)
-        dr.line([(x0, y0), (x0 + np.cos(ang) * ln, y0 + np.sin(ang) * ln)], fill=int(rng.uniform(90, 220)), width=1)
-    for _ in range(160):
-        x0, y0, r = rng.uniform(0, n), rng.uniform(0, n), rng.uniform(1, 2.5)
-        dr.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=255)
-    scr = np.asarray(img, float) / 255
-    colr = colr * (1 + 0.22 * scr[..., None])
-    # dirty, darkened board edges and the gap shadow
-    edge = 1 - ss(0, 7, lx) * ss(0, 7, bw - 1 - lx)
-    colr = colr * (1 - 0.45 * edge[..., None])
-    h = -0.0045 * grain - 0.003 * scr - 0.03 * (1 - ss(0, 6, lx) * ss(0, 6, bw - 1 - lx)) - 0.006 * knot
-    h += 0.002 * fig
-    rough = np.clip(0.36 + 0.22 * grain + 0.25 * edge + 0.18 * scr - 0.1 * wear, 0.2, 0.95)
-    return np.clip(colr, 0, 1), h, rough
+        for k in range(rng.integers(2, 4)):
+            y0 = rng.uniform(0, n)
+            ln = rng.uniform(160, 340)
+            x0 = rng.uniform(bw * 0.3, bw * 0.7)
+            amp = rng.uniform(6, 14)
+            sel = col_i == b
+            t = (ys - y0) / ln
+            xc = x0 + amp * np.sin(np.clip(t, 0, 1) * np.pi * 2)
+            m = sel & (t > 0) & (t < 1) & (np.abs(lx - xc) < 1.8 + 1.2 * np.sin(np.clip(t, 0, 1) * np.pi))
+            line[m] = 1
+    line = np.asarray(Image.fromarray((line * 255).astype(np.uint8)).resize((n, n)), float) / 255
+    col = col * (1 - 0.13 * line[..., None])
+    edge = 1 - ss(0, 9, lx) * ss(0, 9, bw - 1 - lx)
+    h = -0.03 * edge ** 2
+    rough = np.full((n, n), 0.55)
+    return np.clip(col, 0, 1), h, rough
 
 
 # ------------------------------------------------------------------ wallpaper
-SAGE = rgb(140, 156, 126)
-INK = rgb(184, 190, 162)
-CORAL = rgb(170, 132, 110)
-TEAL = rgb(92, 118, 112)
+SKY = rgb(176, 222, 242)
+CLOUD = rgb(250, 253, 255)
+CLOUD_LO = rgb(218, 238, 250)
+DOT = rgb(204, 234, 248)
 
 
-def _boat(d, cx, cy, s, ang, fill, accent):
-    def P(pts):
-        c, sn = np.cos(ang), np.sin(ang)
-        return [(cx + (x * c - y * sn) * s, cy + (x * sn + y * c) * s) for x, y in pts]
-    d.polygon(P([(-0.5, 0.18), (0.5, 0.18), (0.36, 0.36), (-0.34, 0.36)]), fill=accent)       # hull
-    d.polygon(P([(0.02, -0.55), (0.02, 0.12), (0.42, 0.12)]), fill=fill)                       # mainsail
-    d.polygon(P([(-0.04, -0.42), (-0.04, 0.12), (-0.36, 0.12)]), fill=fill)                    # jib
-    d.line(P([(0.0, -0.6), (0.0, 0.18)]), fill=accent, width=max(1, int(s * 0.05)))
-    d.polygon(P([(0.0, -0.62), (0.16, -0.57), (0.0, -0.52)]), fill=accent)                     # pennant
-    for k, ox in enumerate((-0.35, 0.05)):
-        d.arc([cx + (ox - 0.18) * s, cy + 0.38 * s, cx + (ox + 0.18) * s, cy + 0.56 * s], 200, 340, fill=fill,
-              width=max(1, int(s * 0.045)))
+def _cloud(d, cx, cy, s, fill):
+    for (ox, oy, r) in ((-0.42, 0.06, 0.26), (-0.12, -0.14, 0.34), (0.24, -0.06, 0.3), (0.5, 0.1, 0.2)):
+        d.ellipse([cx + (ox - r) * s, cy + (oy - r) * s, cx + (ox + r) * s, cy + (oy + r) * s], fill=fill)
+    d.rounded_rectangle([cx - 0.62 * s, cy + 0.0 * s, cx + 0.68 * s, cy + 0.3 * s], radius=0.15 * s, fill=fill)
 
 
-def _shell(d, cx, cy, s, ang, fill, line):
-    a0 = np.degrees(ang)
-    d.pieslice([cx - 0.42 * s, cy - 0.4 * s, cx + 0.42 * s, cy + 0.44 * s], 200 + a0, 340 + a0, fill=fill)
-    for k in range(7):
-        a = np.radians(205 + a0 + k * 21.6)
-        d.line([(cx, cy + 0.02 * s), (cx + np.cos(a) * 0.4 * s, cy + 0.02 * s + np.sin(a) * 0.42 * s)], fill=line,
-               width=max(1, int(s * 0.035)))
-    d.polygon([(cx - 0.14 * s, cy + 0.02 * s), (cx + 0.14 * s, cy + 0.02 * s), (cx + 0.1 * s, cy + 0.16 * s),
-               (cx - 0.1 * s, cy + 0.16 * s)], fill=fill)
-
-
-def _star(d, cx, cy, s, ang, fill):
-    pts = []
-    for k in range(10):
-        r = 0.3 if k % 2 == 0 else 0.12
-        a = ang + k * np.pi / 5 - np.pi / 2
-        pts.append((cx + np.cos(a) * r * s, cy + np.sin(a) * r * s))
-    d.polygon(pts, fill=fill)
-
-
-def wallpaper(n=1024, studs=3.0, seed=5):
-    rng = RNG(seed)
+def wallpaper(n=1024, studs=6.0, seed=5):
     up = 2
     N = n * up
-    px = N / studs                              # px per stud at the drawing scale
-    main = Image.new("L", (N, N), 0)
-    acc = Image.new("L", (N, N), 0)
-    dm, da = ImageDraw.Draw(main), ImageDraw.Draw(acc)
-    # half-drop grid: 2 x 2 cells per tile, odd columns dropped by half a cell
+    px = N / studs
+    cl = Image.new("L", (N, N), 0)
+    lo = Image.new("L", (N, N), 0)
+    dt = Image.new("L", (N, N), 0)
+    dc, dl, dd = ImageDraw.Draw(cl), ImageDraw.Draw(lo), ImageDraw.Draw(dt)
     cell = studs / 2
     motifs = []
     for i in range(2):
         for j in range(2):
             x = (i + 0.5) * cell
             y = (j + 0.5 + 0.5 * (i % 2)) * cell
-            motifs.append(("boat" if (i + j) % 2 == 0 else "shell", x, y))
-            motifs.append(("star", x + cell * 0.5, y + cell * 0.02))
+            motifs.append(("cloud" if (i + j) % 2 == 0 else "dots", x, y))
     for kind, x, y in motifs:
-        for ox in (-studs, 0, studs):          # draw wrapped copies so the tile repeats seamlessly
+        for ox in (-studs, 0, studs):
             for oy in (-studs, 0, studs):
                 cx, cy = (x + ox) * px, (y + oy) * px
-                if not (-px < cx < N + px and -px < cy < N + px):
+                if not (-2 * px < cx < N + 2 * px and -2 * px < cy < N + 2 * px):
                     continue
-                r2 = np.random.default_rng(int((x * 13 + y * 7) * 100))
-                ang = r2.normal(0, 0.09)
-                if kind == "boat":
-                    _boat(dm, cx, cy, 0.72 * px, ang, 255, 0)
-                    _boat(da, cx + 3, cy + 2, 0.72 * px, ang, 0, 255)
-                elif kind == "shell":
-                    _shell(dm, cx, cy, 0.62 * px, ang, 255, 0)
+                if kind == "cloud":
+                    s = 1.55 * px
+                    _cloud(dl, cx, cy, s, 255)
+                    _cloud(dc, cx, cy - 0.09 * s, s * 0.97, 255)
                 else:
-                    _star(da, cx, cy, 0.34 * px, ang + 0.3, 255)
-    main = np.asarray(main.resize((n, n), Image.LANCZOS), float) / 255
-    acc = np.asarray(acc.resize((n, n), Image.LANCZOS), float) / 255
-    # hand-printed: patchy ink coverage
-    cov = np.clip(0.75 + 0.35 * pnoise(n, n, 6, seed=seed + 1) + 0.15 * pnoise(n, n, 1.2, seed=seed + 2), 0.25, 1)
-    main, acc = main * cov, acc * np.clip(cov + 0.1, 0, 1)
-    ys, xs = np.mgrid[0:n, 0:n].astype(float)
-    strip = (xs >= n / 2).astype(float)
-    paper = SAGE * (1 + 0.025 * (strip[..., None] - 0.5)) * (1 + 0.018 * pnoise(n, n, 60, seed=seed + 3)[..., None])
-    fib = pnoise(n, n, 0.7, 3.0, seed + 4)
-    paper = paper * (1 + 0.025 * fib[..., None])
-    col = paper * (1 - main[..., None]) + INK * main[..., None]
-    col = col * (1 - acc[..., None]) + CORAL * acc[..., None]
-    seam = np.exp(-((xs % (n / 2)) / 1.5) ** 2) + np.exp(-(((n / 2) - (xs % (n / 2))) / 1.5) ** 2)
-    col = col * (1 - 0.08 * seam[..., None])
-    h = 0.0015 * main + 0.0012 * acc + 0.0006 * fib + 0.002 * seam
-    rough = np.clip(0.82 - 0.14 * main - 0.1 * acc, 0, 1)
+                    for (ax, ay, r) in ((0, 0, 0.16), (-0.75, 0.55, 0.1), (0.7, -0.6, 0.1), (0.8, 0.7, 0.07),
+                                        (-0.7, -0.75, 0.07)):
+                        dd.ellipse([cx + (ax - r) * px, cy + (ay - r) * px, cx + (ax + r) * px, cy + (ay + r) * px],
+                                   fill=255)
+    f = lambda im: np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255  # noqa: E731
+    cl, lo, dt = f(cl), f(lo), f(dt)
+    col = SKY + (DOT - SKY) * dt[..., None]
+    col = col + (CLOUD_LO - col) * lo[..., None]
+    col = col + (CLOUD - col) * (cl * lo)[..., None]
+    h = 0.004 * lo
+    rough = np.full((n, n), 0.8)
     return np.clip(col, 0, 1), h, rough
 
 
 # ------------------------------------------------------------------ beadboard (cream wainscoting)
-CREAM = rgb(206, 186, 150)
+CREAM = rgb(252, 242, 216)
 
 
 def beadboard(w=512, hgt=1024, boards=4, seed=8):
     ys, xs = np.mgrid[0:hgt, 0:w].astype(float)
     bw = w / boards
     lx = xs % bw
-    bi = (xs // bw).astype(int)
-    groove = np.exp(-(lx / 2.2) ** 2) + np.exp(-((bw - lx) / 2.2) ** 2)
-    bead = np.exp(-((lx - bw * 0.5) / 2.0) ** 2) * 0.6
-    brush = pnoise(hgt, w, 0.6, 30, seed)
-    blot = pnoise(hgt, w, 50, seed=seed + 1)
-    tone = 1 + 0.03 * np.sin(bi * 2.3)[..., None] if False else (1 + 0.025 * np.sin(bi * 2.3))
-    col = CREAM * (tone * (1 + 0.025 * brush + 0.03 * blot))[..., None]
-    col = col * (1 - 0.35 * groove[..., None])
-    # scuffs and grime toward the floor (v = 1 at the bottom)
-    foot = ss(0.75, 1.0, ys / hgt)
-    grime = np.clip(pnoise(hgt, w, 14, seed=seed + 2) * 0.5 + 0.4, 0, 1) * foot
-    col = col * (1 - 0.18 * grime[..., None])
-    h = -0.012 * groove - 0.004 * bead + 0.0008 * brush
-    rough = np.clip(0.5 + 0.06 * brush + 0.25 * groove + 0.2 * grime, 0, 1)
+    groove = np.exp(-(lx / 3.0) ** 2) + np.exp(-((bw - lx) / 3.0) ** 2)
+    shade = ss(bw * 0.55, bw, lx) * 0.05
+    col = CREAM * (1 - shade - 0.22 * groove)[..., None]
+    h = -0.01 * groove
+    rough = np.full(h.shape, 0.55)
     return np.clip(col, 0, 1), h, rough
 
 
@@ -211,61 +151,64 @@ def beadboard(w=512, hgt=1024, boards=4, seed=8):
 def knit(w=512, hgt=1024, cols_u=10, rows=24, seed=11):
     """Chunky stockinette: columns of V stitches along the rug's length (u); colour stripes across its width (v)."""
     ys, xs = np.mgrid[0:hgt, 0:w].astype(float)
-    # stitch grid: stitch columns run along u (the rug's length); each stitch is a pair of slanted loops
     su = w / cols_u
     sv = hgt / rows
-    cu = (xs % su) / su                         # 0..1 inside a stitch (along the length)
-    cv = (ys % sv) / sv                         # across: two legs of the V
-    leg = np.where(cv < 0.5, cv * 2, (1 - cv) * 2)   # 0 at the V's edge, 1 at its spine
-    # each leg is a slanted, puffy loop
+    cu = (xs % su) / su
+    cv = (ys % sv) / sv
+    leg = np.where(cv < 0.5, cv * 2, (1 - cv) * 2)
     slant = (cu + (leg - 0.5) * 0.6) % 1.0
     loop = np.sin(np.pi * slant) ** 1.6 * np.sin(np.pi * np.clip(leg * 1.02, 0, 1)) ** 0.5
-    fuzz = pnoise(hgt, w, 0.7, seed=seed)
-    ply = 0.5 + 0.5 * np.sin((slant * 6 + leg * 2) * np.pi)
     row = (ys // sv).astype(int)
     v = (row + 0.5) / rows
-    navy, cream, saffron, sage, rose = rgb(44, 58, 92), rgb(196, 176, 142), rgb(222, 160, 52), rgb(122, 142, 112), rgb(196, 122, 112)
-    stripe = np.zeros(v.shape + (3,)) + cream
+    blue, white, sun, mint = rgb(78, 146, 232), rgb(252, 248, 236), rgb(255, 204, 64), rgb(118, 212, 172)
+    stripe = np.zeros(v.shape + (3,)) + white
+
     def band(a, b, c):
         m = ((v > a) & (v < b)) | ((v > 1 - b) & (v < 1 - a))
         stripe[m] = c
-    band(0.0, 0.13, navy)
-    band(0.17, 0.21, saffron)
-    band(0.25, 0.3, navy)
-    band(0.46, 0.54, rose)
-    band(0.49, 0.51, cream)
-    col = stripe * (0.55 + 0.45 * loop)[..., None] * (1 + 0.06 * fuzz + 0.05 * ply)[..., None]
-    h = 0.07 * loop + 0.006 * ply + 0.003 * fuzz
+    band(0.0, 0.14, blue)
+    band(0.19, 0.25, sun)
+    band(0.3, 0.36, blue)
+    band(0.44, 0.56, mint)
+    col = stripe * (0.8 + 0.2 * loop)[..., None]
+    h = 0.03 * loop
     rough = np.full(h.shape, 0.95)
     return np.clip(col, 0, 1), h, rough
 
 
-# ------------------------------------------------------------------ the evening outside
+# ------------------------------------------------------------------ the bright day outside
 def window_view(n=512, seed=13):
     ys, xs = np.mgrid[0:n, 0:n].astype(float) / n
-    hz = 0.6
-    sky_hi, sky_mid, sky_lo = rgb(120, 118, 150), rgb(236, 150, 104), rgb(255, 206, 132)
-    t = np.clip(ys / hz, 0, 1)
-    sky = sky_hi + (sky_mid - sky_hi) * ss(0.0, 0.75, t)[..., None]
-    sky = sky + (sky_lo - sky) * ss(0.7, 1.0, t)[..., None]
-    sun = np.exp(-(((xs - 0.62) ** 2 + (ys - 0.53) ** 2) / 0.0025))
-    sky = sky + sun[..., None] * rgb(255, 240, 200) * 1.2
-    cloud = np.clip(pnoise(n, n, 40, 8, seed) * 0.6 - 0.2, 0, 1) * ss(0.1, 0.5, t) * (1 - ss(0.75, 0.95, t))
-    sky = sky * (1 - cloud[..., None] * 0.25) + cloud[..., None] * rgb(250, 170, 130) * 0.25
-    sea_d, sea_l = rgb(46, 70, 92), rgb(96, 110, 126)
-    st = np.clip((ys - hz) / (1 - hz), 0, 1)
-    sea = sea_l + (sea_d - sea_l) * st[..., None]
-    glit = np.clip(pnoise(n, n, 6, 1.2, seed + 1), 0, None) * np.exp(-((xs - 0.62) / (0.05 + 0.2 * st)) ** 2)
-    sea = sea + glit[..., None] * rgb(255, 200, 120) * 0.7
-    col = np.where((ys < hz)[..., None], sky, sea)
-    # a headland on the left with his old lighthouse
-    land = hz - 0.08 * ss(0.4, 0.0, xs) - 0.01 * np.sin(xs * 40) * (xs < 0.4)
-    m = (ys > land) & (ys < hz + 0.02) & (xs < 0.42)
-    col[m] = rgb(70, 64, 80)
-    lh = (np.abs(xs - 0.16) < 0.012 + (ys - 0.42) * 0.03) & (ys > 0.42) & (ys < land + 0.01)
-    col[lh] = rgb(96, 88, 104)
-    beam = np.exp(-((ys - 0.43) / 0.006) ** 2) * ss(0.16, 0.5, xs) * (1 - ss(0.3, 0.55, xs))
-    col = col + beam[..., None] * rgb(255, 230, 170) * 0.5
-    lamp = np.exp(-(((xs - 0.16) ** 2 + (ys - 0.425) ** 2) / 0.00006))
-    col = col + lamp[..., None] * rgb(255, 240, 190)
-    return np.clip(col, 0, 1.4)
+    sky = rgb(86, 168, 240) + (rgb(196, 234, 255) - rgb(86, 168, 240)) * ss(0.0, 0.75, ys)[..., None]
+    col = sky.copy()
+    # round cartoon sun with a soft halo (upper right)
+    r = np.hypot(xs - 0.72, ys - 0.22)
+    col = col + rgb(255, 250, 200) * (np.exp(-(r / 0.16) ** 2) * 0.35)[..., None]
+    col = np.where((r < 0.09)[..., None], rgb(255, 222, 80), col)
+    col = np.where(((r < 0.09) & (r > 0.075) & (ys > 0.22))[..., None], rgb(255, 196, 60), col)
+    # a puffy two-tone cloud (upper left)
+    im = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(im)
+    _cloud(ImageDraw.Draw(im), 0.3 * n, 0.3 * n, 0.32 * n, 255)
+    lo = np.asarray(im, float) / 255
+    im2 = Image.new("L", (n, n), 0)
+    _cloud(ImageDraw.Draw(im2), 0.3 * n, 0.3 * n - 0.03 * n, 0.31 * n, 255)
+    hi = np.asarray(im2, float) / 255
+    col = col + (rgb(214, 234, 250) - col) * lo[..., None]
+    col = col + (rgb(255, 255, 255) - col) * (hi * lo)[..., None]
+    # rolling green hills, the far one paler
+    far = 0.66 + 0.05 * np.sin(xs * 7.0 + 1.0)
+    near = 0.76 + 0.06 * np.sin(xs * 4.5 + 2.2)
+    col = np.where((ys > far)[..., None], rgb(150, 214, 110), col)
+    col = np.where((ys > near)[..., None], rgb(104, 190, 86), col)
+    # his little lighthouse on the far hill (white and red stripes, a yellow lamp)
+    lx, top = 0.22, 0.5
+    base = 0.66 + 0.05 * np.sin(lx * 7.0 + 1.0)
+    tw = 0.022 + (ys - top) * 0.05
+    tower = (np.abs(xs - lx) < tw) & (ys > top) & (ys < base + 0.01)
+    band = ((ys - top) / 0.035).astype(int) % 2 == 0
+    col[tower & band] = rgb(250, 250, 246)
+    col[tower & ~band] = rgb(226, 70, 60)
+    lamp = np.hypot(xs - lx, (ys - top + 0.02) * 1.2) < 0.022
+    col[lamp] = rgb(255, 220, 90)
+    return np.clip(col, 0, 1)
