@@ -112,7 +112,7 @@ def gull(k: int) -> np.ndarray:
 # ================================================================ the list
 # name: (file, kind, bus, build). kind: sfx | loop | music.
 TARGET = {"win": -11.0, "syll": -14.0, "voice": -14.0, "key": -15.0, "sfx": -16.5, "soft": -20.0,
-          "music": -22.0, "amb": -27.0, "far": -31.0}   # the voice sits above effects, below the win fanfare
+          "music": -22.0, "lore": -19.0, "amb": -27.0, "far": -31.0, "draught": -36.0}   # the voice sits above effects, below the win fanfare
 
 C = cute
 SOUNDS = {
@@ -174,6 +174,45 @@ try:  # the music lives in music.py (composed last)
 except ImportError:
     pass
 
+# ================================================================ the lazy day (design/acts.md "New sounds": day.py)
+import day as D  # noqa: E402
+
+SOUNDS.update({
+    "LineCast": ("day_line_cast.ogg", "sfx", "sfx", D.line_cast),
+    "LineReel": ("day_line_reel_loop.ogg", "loop", "soft", D.line_reel),
+    "LineSnap": ("day_line_snap.ogg", "sfx", "sfx", D.line_snap),
+    "HookSet": ("day_hook_set.ogg", "sfx", "sfx", D.hook_set),
+    "CurtainSwish": ("day_curtain_swish.ogg", "sfx", "sfx", D.curtain_swish),
+    "CatPatter": ("day_cat_patter_loop.ogg", "loop", "soft", D.cat_patter),
+    "CatPounce": ("day_cat_pounce.ogg", "sfx", "sfx", D.cat_pounce),
+    "CatPurr": ("day_cat_purr_loop.ogg", "loop", "soft", D.cat_purr),
+    "ToyIn": ("day_toy_in.ogg", "sfx", "sfx", D.toy_in),
+    "Blower": ("day_blower_loop.ogg", "loop", "soft", D.blower),
+    "CastorRoll": ("day_castor_roll_loop.ogg", "loop", "soft", D.castor_roll),
+    "CupRattle": ("day_cup_rattle.ogg", "sfx", "soft", D.cup_rattle),
+    "Snore": ("day_snore_loop.ogg", "loop", "amb", D.snore),
+    "RopeCreak": ("day_rope_creak.ogg", "sfx", "soft", D.rope_creak),
+    **{f"HighNote{k + 1}": (f"day_high_note_{k + 1}.ogg", "sfx", "voice", (lambda k=k: D.high_note(k))) for k in range(3)},
+    "CorkPop": ("day_cork_pop.ogg", "sfx", "sfx", D.cork_pop),
+    "BookTopple": ("day_book_topple.ogg", "sfx", "soft", D.book_topple),
+    "SwitchClick": ("day_switch_click.ogg", "sfx", "sfx", D.switch_click),
+    "CandlePuff": ("day_candle_puff.ogg", "sfx", "sfx", D.candle_puff),
+    "PartyBlower": ("day_party_blower.ogg", "sfx", "sfx", D.party_blower),
+    "ClockWind": ("day_clock_wind.ogg", "sfx", "key", D.clock_wind),
+    "StandUp": ("day_stand_up.ogg", "sfx", "key", D.stand_up),
+    "DoorOpen": ("day_door_open.ogg", "sfx", "sfx", D.door_open),
+    # the lore (design/lore.md)
+    "OldRing": ("lore_old_ring.ogg", "sfx", "lore", D.old_ring),
+    "Crackle": ("lore_crackle.ogg", "sfx", "lore", D.crackle),
+    "Foghorn": ("lore_foghorn.ogg", "sfx", "lore", D.foghorn),
+    "Marigold": ("lore_marigold.ogg", "sfx", "lore", D.marigold),
+    "DraughtHum": ("lore_draught_hum_loop.ogg", "loop", "draught", D.draught_hum),
+    # music
+    "BirthdayTune": ("music_birthday_tune.ogg", "sting", "music", D.birthday_tune),
+    **{f"MusicBox{k}": (f"music_box_{k}.ogg", "music", "music", (lambda k=k: D.music_box(k))) for k in range(1, 6)},
+    "Dawn": ("music_dawn.ogg", "sting", "music", D.dawn),
+})
+
 
 def seam_db(y: np.ndarray) -> float:
     """Loop seam jump vs the signal's typical sample step (dB; <= ~6 dB is inaudible)."""
@@ -187,7 +226,7 @@ def render(name: str, arr: dict | None = None) -> dict:
     looped = kind in ("music", "loop")
     if not looped:
         x = trim(x, -60)
-    y, info = level(x, TARGET[bus], "integrated" if (looped or bus == "syll") else "short",
+    y, info = level(x, TARGET[bus], "integrated" if (looped or bus in ("syll", "music")) else "short",
                     max_limit_db=2.0 if looped else 4.0)
     if not looped:
         y = fade(y, 0.001, 0.005)
