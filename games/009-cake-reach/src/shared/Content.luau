@@ -1,0 +1,319 @@
+--!strict
+--[[
+	Content: every player-facing word in Cake Too Far (game designer). Nothing on screen is written anywhere else.
+	Placeholders use string.format and are documented beside each key (%d = a whole number, %s = text).
+	Subtitles: Content.Lines[Category] is a list; pick one at random, never the same line twice in a row.
+	Lines are Mortimer's. Other characters use Content.Cast[key].Lines where they have that category, and stay
+	silent otherwise. Every line is short enough to read at a glance (about 40 characters at most).
+]]
+
+local Content = {}
+
+Content.Title = "CAKE TOO FAR"
+Content.Tagline = "So close. So, so far."
+
+-- The store page (name and description for store_page.py)
+Content.Store = {
+	Name = "Cake Too Far",
+	Description = "Mortimer the walrus, retired lighthouse keeper, will not get up. The cake is across the room. "
+		.. "Grab the long fork, hook the table and drag it in, pull by pull, without dropping a crumb. "
+		.. "Ten cosy levels, sneaky second solutions, six chubby characters to unlock, and a walrus "
+		.. "who blames everything but himself.",
+}
+
+-- Shown only if the player does nothing at all for 15 s on level 1 (a wordless mime plays first).
+Content.Intro = {
+	"Get the cake to Mortimer.",
+	"Grab the fork. Hook the table.",
+	"Don't let the cake hit the floor.",
+}
+
+Content.Buttons = {
+	Play = "Play",
+	Continue = "Continue",
+	Levels = "Levels",
+	Characters = "Characters",
+	Daily = "Cake of the Day",
+	Back = "Back",
+	Reset = "Reset",
+	Grab = "Grab",
+	Next = "Next level",
+	Again = "Once more",
+	Equip = "Sit here",
+	Equipped = "Seated",
+	Close = "Close",
+}
+
+Content.Hud = {
+	Log = "Log %d", -- %d = tries on this level (a joke tally, never a penalty)
+	Pulls = "Pulls %d", -- %d = pulls so far this try
+	Par = "Par %d", -- %d = the level's par pulls
+	LevelTag = "%d. %s", -- %d = level number, %s = level name
+	Speaker = "%s:", -- %s = speaker name in capitals, before a subtitle
+}
+
+-- Level names and their luggage-tag line (<= 40 chars). Par = pulls for the Steady Hand medal (mirrors gdd.md).
+Content.Levels = {
+	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 4 },
+	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
+	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
+	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 5 },
+	{ Name = "On Castors", Tag = "The trolley wants to travel.", Par = 5 },
+	{ Name = "Top Shelf", Tag = "Who put it up there?", Par = 4 },
+	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 3 },
+	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 5 },
+	{ Name = "The Plank", Tag = "Two tables. One plank.", Par = 6 },
+	{ Name = "Many Happy Returns", Tag = "Someone left the window open.", Par = 7 },
+}
+
+Content.LevelSelect = {
+	Title = "A Week of Cake",
+	Locked = "Serve level %d first", -- %d = the level before
+	Stamps = "Sneaky stamps %d/%d", -- %d = found, %d = total
+	Medals = "Medals %d/%d", -- %d = earned, %d = total
+}
+
+Content.Medals = {
+	Served = { Name = "Served", Hint = "Get the cake to Mortimer." },
+	Tidy = { Name = "Tidy", Hint = "Win with nothing smashed or tipped." },
+	Steady = { Name = "Steady Hand", Hint = "Win in %d pulls or fewer." }, -- %d = par
+	Sneaky = { Name = "Sneaky", Hint = "There's another way." },
+}
+
+Content.Results = {
+	Win = "Served!",
+	MedalNew = "New medal: %s", -- %s = medal name
+	StampNew = "Sneaky stamp!",
+	BestPulls = "Best: %d pulls", -- %d = best pull count on this level
+	AllDone = "Every cake in the week. Served.",
+}
+
+Content.Toasts = {
+	Unlocked = "%s wants a turn!", -- %s = character name
+	CapFound = "A bottle cap. How regal.",
+	StreakDay = "Cake of the Day: day %d", -- %d = streak length
+}
+
+Content.Characters = {
+	Title = "Who's hungry?",
+	Locked = "Locked",
+	Progress = "%d / %d", -- %d = current count, %d = needed
+}
+
+-- The cast: names, the unlock text (<= 40 chars) and the few lines each newcomer says.
+Content.Cast = {
+	Mortimer = {
+		Name = "Mortimer",
+		Who = "Retired lighthouse keeper. Won't get up.",
+		Unlock = "Here from the start.",
+	},
+	Prudence = {
+		Name = "Prudence",
+		Who = "Hedgehog. Has standards. Many of them.",
+		Unlock = "Serve 3 levels.",
+		Lines = {
+			Win = { "Adequate. Barely.", "A lady always gets her slice." },
+			Floor = { "Well, I never.", "How thoroughly ordinary." },
+			Idle = { "I do hope someone's timing this." },
+		},
+	},
+	Pip = {
+		Name = "Pip",
+		Who = "Penguin chick. Stamps when impatient.",
+		Unlock = "Smash 50 things.",
+		Lines = {
+			Win = { "MINE! Mine mine mine.", "Best day ever. Again." },
+			Floor = { "Nooo! Again! Again!", "The floor's cheating." },
+			Idle = { "Is it cake time yet? Is it now?" },
+		},
+	},
+	Yuzu = {
+		Name = "Yuzu",
+		Who = "Capybara. Has never once hurried.",
+		Unlock = "Drop 25 cakes. It's fine.",
+		Lines = {
+			Win = { "Oh. Nice.", "Cake arrives. As it does." },
+			Floor = { "Oh well.", "The floor looks happy." },
+			Idle = { "No rush. Ever." },
+		},
+	},
+	Bartleby = {
+		Name = "Bartleby",
+		Who = "Toad. Crowned himself. Nobody objected.",
+		Unlock = "Find the hidden bottle cap.",
+		Lines = {
+			Win = { "The crown is pleased.", "As is my royal due." },
+			Floor = { "Treason, by furniture.", "Strike that from the record." },
+			Idle = { "The king awaits his pudding." },
+		},
+	},
+	Dolores = {
+		Name = "Dolores",
+		Who = "Hippo. Every moment is a finale.",
+		Unlock = "Win with a cake caught mid-air.",
+		Lines = {
+			Win = { "Bravo! Encore! For me!", "And the crowd goes wild." },
+			Floor = { "A tragedy in one act.", "Curtain. Close the curtain." },
+			Idle = { "I'm waiting for my cue, darling." },
+		},
+	},
+}
+
+Content.Board = {
+	Title = "Fewest Pulls",
+	Sub = "All ten levels, best pulls added up",
+	Row = "%d. %s  %d", -- %d = rank, %s = display name, %d = total pulls
+	Empty = "Serve all ten to sign the board.",
+	You = "You: %d pulls", -- %d = the player's total
+}
+
+Content.Daily = {
+	Title = "Cake of the Day",
+	Tag = "Today: %s, with extras", -- %s = level name
+	Done = "Today's cake: served.",
+	Locked = "Serve level 1 first",
+}
+
+Content.Errors = {
+	SaveFailed = "The log got wet. Trying again.",
+}
+
+-- Mortimer's subtitles. Dry, proud, deadpan; blames anything but himself; never mean to the player.
+Content.Lines = {
+	-- nothing happens for a while
+	Idle = {
+		"The cake isn't coming to me. Rude.",
+		"Forty years of waiting. I can wait.",
+		"I'm resting my arm. Tactically.",
+		"That table is further than it was.",
+		"Somebody keeps moving this room.",
+		"Any time now. Any time at all.",
+		"Rougher seas than this rug, I.ve seen.",
+		"I kept a light lit for forty years.",
+	},
+	-- the first grab of a session (anything)
+	FirstGrab = {
+		"A firm grip. As always.",
+		"Got it. Never in question.",
+		"Keeper's hands. Steady as rock.",
+		"This is mine now.",
+		"I'll take that, thank you.",
+		"Now we're getting somewhere.",
+		"Held fast, like a rope in a gale.",
+		"Textbook. Someone write it down.",
+	},
+	-- the cake came within a stud of the mouth, then got away
+	NearMiss = {
+		"I brushed it. That counts.",
+		"The cake flinched first.",
+		"It leaned away. I saw it.",
+		"Close enough to smell the icing.",
+		"The table did that on purpose.",
+		"Almost. Tell nobody.",
+		"The tip of a flipper. Nearly.",
+		"The air in here is too thick.",
+	},
+	-- something breaks
+	Smash = {
+		"That cup was already cracked.",
+		"Never liked that one.",
+		"The floor came up too fast.",
+		"Gravity. Very unprofessional.",
+		"A gift. From nobody I liked.",
+		"Someone will sweep that. Later.",
+		"It wanted to be a puzzle.",
+		"Crash. Moving on.",
+	},
+	-- the table (or trolley, or stand) falls over
+	Tipped = {
+		"The table panicked.",
+		"Built it myself. Bad wood.",
+		"That leg was always short.",
+		"Tables aren't meant to lie down.",
+		"The table has had enough, it seems.",
+		"It capsized. Tables do that.",
+		"I'll right it. Someday.",
+		"All hands. Well. One hand.",
+	},
+	-- the cake touches the floor or the rug
+	Floor = {
+		"That one's for the mice.",
+		"The floor wins this round.",
+		"We'll call that a sample.",
+		"It was a fine cake, once.",
+		"I'll have the next one.",
+		"The rug is having dessert.",
+		"Cake overboard.",
+		"Lost at sea. Rest well, sponge.",
+	},
+	-- the fork catches a rail, lip or handle
+	Hooked = {
+		"Hooked. Like a mackerel.",
+		"Caught. Haul away.",
+		"Got the rail. Steady now.",
+		"She's on the line.",
+		"Fast to the table. Pull.",
+		"There we are. Gently, gently.",
+		"Secured. Reel her in.",
+		"That's proper seamanship, that.",
+	},
+	-- the fourth pull or more in one try without a drop
+	LongDrag = {
+		"Heave. And heave.",
+		"Forty years of rope work, this.",
+		"Nearly in harbour.",
+		"Slow seas, steady hands.",
+		"Come along, furniture.",
+		"My arm's fine. Don't ask.",
+		"The table's enjoying the trip.",
+		"Pull. Breathe. Pull.",
+	},
+	-- the cake reaches the mouth
+	Win = {
+		"As planned. Entirely.",
+		"Worth every crumb.",
+		"The keeper is fed.",
+		"Lemon sponge. Probably.",
+		"Never in doubt.",
+		"Lighthouse standards. Met.",
+		"That goes in the log.",
+		"Delicious. And earned.",
+	},
+	-- three resets within a second of each other
+	ResetSpam = {
+		"Again? Already?",
+		"The room is getting dizzy.",
+		"Let's pretend that one didn't start.",
+		"Fresh table. Fresh hope.",
+		"Steady. The cake can wait.",
+		"Patience is a keeper's trade.",
+		"Someone keeps shuffling the furniture.",
+		"Slowly. We're not a storm.",
+	},
+	-- first reset of a session after a day or more away
+	Returning = {
+		"Back again. The cake missed you.",
+		"Ah. You. Good. I'm peckish.",
+		"I kept the lamp on for you.",
+		"Same chair. Same cake. New luck.",
+		"You were away. I didn't move.",
+		"Welcome aboard. Again.",
+		"The log noted your absence.",
+		"Fresh cake. Fresh tea. Let's go.",
+	},
+}
+
+-- One-off lines for new objects (said the first time it happens in a try).
+Content.Moments = {
+	CatPoked = "Biscuit. Shift. Please.",
+	CatRolled = "Thank you, Biscuit.",
+	StandRings = "Hear that? That's the stand worrying.",
+	TrolleyRuns = "Brakes! Who sold me this?",
+	TrainStops = "End of the line. Good.",
+	BasketBop = "The basket started it.",
+	Gust = "Shut that window. Someone.",
+	Catch = "Caught it. Obviously.",
+	FirstTry = "Right. Fork. Table. Cake.",
+}
+
+return Content
