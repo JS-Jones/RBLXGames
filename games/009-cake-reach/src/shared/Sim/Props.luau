@@ -114,7 +114,7 @@ local opts: { [string]: any }? = nil -- per-item options for the builder being r
 -- The room shell: floor (polished planks, slippery), back wall, left wall, and a ceiling beam for the lamp.
 builders.Room = function(m, pv)
 	part(m, { name = "Floor", size = Vector3.new(90, 2, 16), at = Vector3.new(20, -1, -1), color = Color3.fromRGB(178, 130, 88), material = Enum.Material.WoodPlanks, friction = 0.22, frictionWeight = 2 }, pv)
-	part(m, { name = "BackWall", size = Vector3.new(44, 16, 1), at = Vector3.new(1, 8, -5.5), color = Color3.fromRGB(196, 214, 190) }, pv)
+	part(m, { name = "BackWall", size = Vector3.new(60, 16, 1), at = Vector3.new(11, 8, -5.5), color = Color3.fromRGB(196, 214, 190) }, pv)
 	part(m, { name = "LeftWall", size = Vector3.new(1, 16, 16), at = Vector3.new(-10.5, 8, -1), color = Color3.fromRGB(186, 204, 180) }, pv)
 	part(m, { name = "Skirting", size = Vector3.new(44, 0.6, 0.2), at = Vector3.new(1, 0.3, -4.95), color = DARKWOOD }, pv)
 	part(m, { name = "Beam", size = Vector3.new(24, 0.8, 1), at = Vector3.new(-1, 11.4, Config.PlaneZ), color = DARKWOOD }, pv)

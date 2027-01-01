@@ -44,7 +44,7 @@ local Config = {
 	-- leans, how hard the weight pulls back, damping, studs moved per radian tipped; seconds on the floor after a fall, studs lost
 	ShimmyBase = 2.3, ShimmyTip = 28, ShimmyPush = 2.75, ShimmyWeight = 2.2, ShimmyDamp = 3, ShimmyStride = 4.5, ShimmyDown = 1.8, ShimmyLose = 2,
 	ShimmyIntro = 6, ShimmyTurn = 1.1, -- the camera's look at the far wall and back, then he hops the chair round
-	PhoneX = 31.6, PhoneY = 6.7, -- the telephone's hook on the right end wall
+	PhoneX = 31.6, PhoneY = 7, -- the telephone's hook on the right end wall
 	ChairStop = 26.3, -- where the chair is near enough to take the receiver
 	CordLen = 7, -- the telephone's curly cord
 	EarBack = 0.9, EarUp = 1.1, EarReach = 1.6, -- the ear from his mouth, and how near the handset must come

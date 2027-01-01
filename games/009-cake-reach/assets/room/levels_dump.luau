@@ -83,7 +83,7 @@ test("every level dump", function()
 	local s = Session.new(workspace, Config, "StandIn")
 	task.wait(6)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
-		if not (n == 6 or n == 13) then
+		if not (n == 1 or n == 2) then
 			continue
 		end
 		s:LoadLevel(n)
@@ -102,5 +102,24 @@ test("every level dump", function()
 			pm:PivotTo(CFrame.new(-1, 7.5, Config.PlaneZ) * CFrame.Angles(0, 0, 0.4))
 		end
 		dump("L" .. n)
+		if n == 2 then -- halfway along, tipped; then at the telephone
+			s.going = "go"
+			s.fresh = false
+			s:StepShimmy(1 / 60)
+			s.shimmy.x, s.shimmy.goalX, s.shimmy.angle = 17.5, 17.5, 0.3
+			s.leanInput = 1
+			for _ = 1, 4 do
+				s:StepShimmy(1 / 60)
+				s:PoseBody()
+			end
+			dump("S1")
+			s.leanInput = 0
+			s.shimmy.x, s.shimmy.goalX, s.shimmy.angle, s.shimmy.speed = Config.ChairStop, Config.ChairStop, 0.02, 0
+			for _ = 1, 60 do
+				s:StepShimmy(1 / 60)
+				s:PoseBody()
+			end
+			dump("S2")
+		end
 	end
 end)
