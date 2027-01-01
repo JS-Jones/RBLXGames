@@ -16,6 +16,8 @@ Cast.List = {
 	{ id = "Prudence", need = "served", count = 2 },
 	{ id = "Pip", need = "served", count = 6 },
 	{ id = "Yuzu", need = "served", count = 10 },
+	{ id = "Bartleby", need = "served", count = 12 },
+	{ id = "Dolores", need = "served", count = 13 },
 }
 
 local function find(id: any): { id: string, need: string, count: number }?
