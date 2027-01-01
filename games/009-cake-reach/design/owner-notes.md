@@ -3,7 +3,7 @@
 ## Current binding rules
 - Play like La Madriguera: same mechanics, same kind of handmade clay look (2026-12-31)
 - The game is called "Cake Too Far" (2026-12-31)
-- Single player, server size 1 (2026-12-31)
+- Single player first, server size 1 (2026-12-31). AFTER it's done: a 2-player mode where each player controls one arm of the same character, with its own levels (2027-01-01)
 - The character is a grumpy walrus (2026-12-31)
 - The character sits in an ACTUAL CHAIR, not a bathtub (2026-12-31)
 - The stomach must never clip into the seat, in any pose (2026-12-31)
@@ -86,3 +86,8 @@ What it means: no questions back to the owner for now. Pause at about 85% of the
 > please also add a talking thing like in talking tom where it just makes weird noises.
 
 What it means: gibberish babble plays with his subtitles, and poking him gets silly noises and a reaction. No microphone and no repeating the player's voice. Each character gets their own voice later.
+
+### 2027-01-01, two players, one arm each (in chat)
+> when you are done with the singleplayer, we can actually have a multiplayer function for 2 people where each player controls 1 arm. this woudl require different levels
+
+What it means: the next big step after single player is finished. Not now. Two players share one body; the levels are built around needing both arms.
