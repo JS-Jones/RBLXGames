@@ -31,7 +31,7 @@ local PREFIX: { { string } } = {
 	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
 	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Chair", "Sizes" },
-	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "Catch", "Grab" }, { "Pull", "Grab" },
+	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
 	{ "Plane", "World" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
 }
 

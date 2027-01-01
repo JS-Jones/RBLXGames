@@ -6,7 +6,20 @@ body builders for real models without touching anything else.
 ## Architecture
 - **The room lives on the player's client.** `Shared.Sim.Session` builds every prop locally in `workspace.Play`, so the
   player's machine owns and simulates every body (Roblox rigid-body physics, full 3D tumbling, no network lag).
-  The server only sets gravity and turns the avatar off. No remotes in the prototype.
+  The server sets gravity, turns the avatar off, registers the collision groups and saves progress.
+- **Remotes** (`ReplicatedStorage.Remotes`, made by `Server/Game/Progress`): `LevelResult` client -> server
+  `(level: int 1..Levels.Count, medals: { served=true, tidy, steady, sneaky: boolean }, pulls: int 0..500)`, refused
+  unless the player is loaded, the level is open, and 2 s have passed since the last report; `Progress` server -> client
+  `{ unlocked, levels = { ["n"] = { served, tidy, steady, sneaky, bestPulls } } }` on load and after each result
+  (client -> server with no args asks again). Saved with the kit's `Store` (session lock) under `game.progress`.
+- **One play plane** (decision 9, `Sim/Plane`): every playable body has a PlaneConstraint to z = `Config.PlaneZ` and a
+  rigid PrimaryAxisParallel AlignOrientation; the hand too; the cursor ray meets that plane. Shards: group `CakeShard`,
+  collide with the room (`CakeRoom`) only, not grabbable.
+- **Levels** (`Sim/Levels`): `Levels.List` = `{ id, name, par, items, sneaky, stamp }`; `Session:LoadLevel(n)`;
+  `Levels.Medals(n, attempt)` on a win (`s.medals`). Winning opens and loads the next level (`App.LoadLevel(n)` for the
+  picker, `App.progress`, `App.onProgress`).
+- **Looks** (`Sim/Looks`): the one plug-in slot for visible models. `Looks.props[kind](model, pivot)` returns a welded
+  skin; `Looks.body(name, parent)` replaces Bodies. Physics shapes never change. Pokes: `onEvent("poke", { part, pos })`.
 - **Headless test servers do not step physics** (`RunService:IsRunning()` is false and `workspace:StepPhysics` needs
   plugin capability). Tests cover logic and geometry on real servers; physics behaviour is proven in Studio with
   the tune panel's **Run proofs** button (scripted hands, `Shared.Sim.Proofs`).
