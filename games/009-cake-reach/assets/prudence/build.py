@@ -210,6 +210,7 @@ def quills_sdf(p):
         dq[m] = sdf.cap(p[m], a, b, r, 0.05)
         d = smin(d, dq, 0.07)
     d = smax(d, -(head_sdf(p, False) - 0.04), 0.05)          # never inside the face
+    d = smax(d, -(W.body_sdf(p) - 0.08), 0.06)               # nor in the collar (head turns stay clear)
     return d + 0.004 * sdf.fbm(p, 0.25, 2, 351)
 
 
@@ -266,19 +267,19 @@ def glasses_sdf(p):
 def _chain_pts():
     """One unbroken drooping curve per side: from the hinge down the cheek, round to the back of the neck,
     kept 0.09 off the head (the two sides meet at the nape)."""
-    hf = lambda x: np.asarray(head_sdf(np.asarray(x, F32), False), np.float64)  # noqa: E731
+    hf = lambda x: np.asarray(np.minimum(head_sdf(np.asarray(x, F32), False), W.body_sdf(np.asarray(x, F32))), np.float64)  # noqa: E731
     pts = []
     for s in (1, -1):
         ctrl = [EYE_C[s] + V(0.62 * s, 0.2, 0.3 - 0.0), V(1.5 * s, 7.0, -0.9), V(1.45 * s, 6.55, 0.2),
-                V(0.8 * s, 6.5, 1.05), V(0.0, 6.55, 1.25)]
+                V(0.8 * s, 7.0, 1.0), V(0.0, 7.15, 1.2)]
         for i in range(len(ctrl) - 1):
             for t in np.linspace(0, 1, 7, endpoint=False):
                 q = (1 - t) * ctrl[i] + t * ctrl[i + 1]
                 for _ in range(6):
                     g = C.grad3(hf, q[None], 0.01)[0]
-                    q = q - g / max(np.linalg.norm(g), 1e-6) * (hf(q[None])[0] - 0.09)
+                    q = q - g / max(np.linalg.norm(g), 1e-6) * (hf(q[None])[0] - 0.12)
                 pts.append(q)
-        pts.append(ctrl[-1])
+
     return np.array(pts, F32)
 
 
@@ -339,6 +340,9 @@ def build_body():
         t = tweed_h(p[sk])
         r["col"][sk] = check_col(p[sk]) * 0.9 + 0.0 * t[:, None]
         r["rough"][sk] = 0.95
+        arm = np.min(np.stack([np.linalg.norm(p - W.SHOULDERS[t], axis=1) for t in (1, -1)]), 0) < 1.35
+        r["col"][arm] = PLUM_D * 1.1                                            # the armholes: no pale gap
+        r["rough"][arm] = 0.93
         return r
     return C.bake_hi("Body", part, 512, paint, W.body_sdf, height=lambda q: pr.height(q, 0.5, (0, 1, 0), scrape=0.3))
 
