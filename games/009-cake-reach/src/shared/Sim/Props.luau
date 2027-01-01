@@ -359,6 +359,13 @@ builders.Tub = function(m, pv)
 	part(m, { name = "Back", size = Vector3.new(3.4, 1.7, 0.25), at = Vector3.new(0, 0.85, -1.3), color = wood, material = Enum.Material.Wood }, pv)
 	local front = part(m, { name = "Front", size = Vector3.new(3.4, 1.1, 0.25), at = Vector3.new(0, 0.55, 1.3), color = wood, material = Enum.Material.Wood }, pv)
 	front.CanCollide = true
+	-- a folding screen behind it: the backboard, so a long throw drops in
+	for i = 0, 2 do
+		part(m, { name = "Screen", size = Vector3.new(0.2, 7, 1.05), at = Vector3.new(-1.95 - (i % 2) * 0.12, 3.5, (i - 1) * 1.05), color = if i == 1 then Color3.fromRGB(244, 238, 224) else Color3.fromRGB(226, 218, 196), material = Enum.Material.Fabric, elasticity = 0 }, pv)
+	end
+	for _, y in { 0.1, 7 } do
+		part(m, { name = "ScreenRail", size = Vector3.new(0.34, 0.16, 3.2), at = Vector3.new(-2.0, y, 0), color = DARKWOOD, material = Enum.Material.Wood }, pv)
+	end
 	part(m, { name = "Water", size = Vector3.new(3.1, 0.1, 2.4), at = Vector3.new(0, 0.95, 0), color = Color3.fromRGB(150, 214, 224), material = Enum.Material.Glass, transparency = 0.35 }, pv).CanCollide = false
 	anchorAll(m)
 end

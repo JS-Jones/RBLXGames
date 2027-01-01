@@ -29,7 +29,7 @@ end)
 
 test("lifetime counts and the Fewest Pulls score", function()
 	expect(Cast.Have("smashes", { smashes = 12 }) == 12 and Cast.Have("drops", {}) == 0, "counts")
-	expect(not Cast.Open("Pip", served(7)), "six scenes: not yet")
+	expect(not Cast.Open("Pip", served(6)), "six scenes: not yet")
 	expect(Cast.Open("Pip", served(7)) == Cast.Ready("Pip"), "Pip's delivery served")
 	expect(Cast.Open("Yuzu", served(11)) == Cast.Ready("Yuzu"), "the window shut")
 	local Progress = require(game.ServerScriptService.Server.Game.Progress)
