@@ -188,7 +188,7 @@ Content.Lines = {
 		"That table is further than it was.",
 		"Somebody keeps moving this room.",
 		"Any time now. Any time at all.",
-		"Rougher seas than this rug, I.ve seen.",
+		"Rougher seas than this rug, I've seen.",
 		"I kept a light lit for forty years.",
 	},
 	-- the first grab of a session (anything)
