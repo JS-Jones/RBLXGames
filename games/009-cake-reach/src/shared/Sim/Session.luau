@@ -606,12 +606,25 @@ function Session.Guest(self: Session, who: string, x: number)
 	hold.Name = "Guest" .. who
 	hold.Parent = self.folder
 	local b = Looks.body(who, hold)
-	b:Pose(IK.solve(ik, IK.clampTarget(ik, Vector3.new(ik.hip.X - 3, ik.hip.Y + 0.4, self.cfg.PlaneZ)), Vector3.new(-6, 5, 0)))
+	b:Pose(IK.solve(ik, Vector3.new(ik.hip.X - 3.1, ik.hip.Y + 0.35, self.cfg.HipZ + 1.5), Vector3.new(-6, 5, 0)))
 	local spot = CFrame.new(x, 0, -2.3) * CFrame.Angles(0, math.rad(68), 0) * CFrame.new(-self.cfg.HipX, 0, -self.cfg.HipZ)
 	for _, p in b.model:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CFrame = spot * p.CFrame
 		end
+	end
+	-- a round velvet pouf under each of them
+	for i, v in { Vector3.new(1.75, 3.9, 0.9), Vector3.new(0.3, 4.1, 1.92), Vector3.new(0.24, 4.1, 0.14) } do
+		local p = Instance.new("Part")
+		p.Name = "Pouf"
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(v.X, v.Y, v.Y)
+		p.CFrame = CFrame.new(x, v.Z, -2.3) * CFrame.Angles(0, 0, math.rad(90))
+		p.Color = if i == 1 then Color3.fromRGB(176, 72, 60) else Color3.fromRGB(214, 168, 84)
+		p.Material = Enum.Material.Fabric
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		p.Parent = hold
 	end
 	table.insert(self.guests, { who = who, body = b, x = x })
 end
