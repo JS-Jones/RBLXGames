@@ -172,10 +172,14 @@ class Mirror:
         self.cfg = dict(self.scene["config"])
         if cfg_over:
             self.cfg.update(cfg_over)
+        self.plane = bool(self.cfg.get("PlaneLock"))
         self.cfg["HandForce"] *= force
         self.cfg["LongTorque"] *= force
         self.rng = np.random.default_rng(seed)
         self.ik = IK(self.cfg)
+        if "TableFootFriction" in self.cfg and "GripReachMin" in self.cfg:
+            # Roblox's weighted mean for the rug (0.75, weight 1) against the table's felt feet (weight 3)
+            PRIORITY["Rug"] = (2, (self.cfg["TableFootFriction"] * 3 + 0.75) / 4)
         self._build(friction, mass)
         self.dt = self.m.opt.timestep
         self.t = 0.0
@@ -196,6 +200,15 @@ class Mirror:
         self.smashed = []
         self.look = self.cake_pos()
         self.frame_ctr = 0
+        self.slide_t = 0.0
+        self.long_total = 0.0
+        self.tip_body = np.zeros(3)
+        self.axis_body = np.array([1.0, 0, 0])
+        self.latch = None  # (tine geom, local pt on tine body, rail geom, local pt on table body, length, t0, x0)
+        self.last_tip = None
+        self.rails_pass = False
+        self.diag = {"jerk": 0.0, "hold": 0.0, "release": "", "moved": 0.0, "latches": 0, "tilt": 0.0, "spear_along": 0.0}
+        self.cake_v = None
         self.hooked = None
         self.hooks = 0
 
@@ -229,7 +242,13 @@ class Mirror:
                 sp = np.array(r["b"]) - bp
                 site = f'<site name="{name}_ropeB" pos="{sp[0]} {sp[1]} {sp[2]}"/>'
                 xml.append(f'<site name="{name}_ropeA" pos="{r["a"][0]} {r["a"][1]} {r["a"][2]}"/>')
-            xml_b.append(f'<body name="{name}" pos="{bp[0]} {bp[1]} {bp[2]}"><freejoint name="{name}_j"/>{"".join(gs)}{site}</body>')
+            if self.plane:
+                # the one play plane (Plane.luau): slide in x and y, turn about z only
+                joints = (f'<joint name="{name}_j" type="slide" axis="1 0 0"/><joint name="{name}_jy" type="slide" axis="0 1 0"/>'
+                          f'<joint name="{name}_jr" type="hinge" axis="0 0 1"/>')
+            else:
+                joints = f'<freejoint name="{name}_j"/>'
+            xml_b.append(f'<body name="{name}" pos="{bp[0]} {bp[1]} {bp[2]}">{joints}{"".join(gs)}{site}</body>')
             self.bodies[name] = {"kind": b["kind"], "grab": b.get("grab"), "breakable": b.get("breakable"), "parts": moving, "rope": b.get("rope")}
         xml += xml_b
         xml.append("</worldbody><tendon>")
@@ -255,6 +274,11 @@ class Mirror:
         self.cake_geoms = set(self.geoms_of["Cake"])
         self.tine_geoms = {g for g in self.geoms_of["Fork"] if "Tines" in gname(g)}
         self.hand_geom = self.geoms_of["Hand"][0]
+        self.gname = gname
+        self.new_rules = "GripReachMin" in self.cfg
+        self.rails_pass = False
+        self.held = None
+        self._collide_bits()
         # rest frames of each body's first part (for the long axis)
         self.part0_R = {n: rb_quat(info["parts"][0]["cf"])[1] for n, info in self.bodies.items()}
 
@@ -273,8 +297,21 @@ class Mirror:
         return self.d.xmat[self.bid[n]].reshape(3, 3).copy()
 
     def vel(self, n):
+        v = np.zeros(6)
+        mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, self.bid[n], v, 0)
+        return v[3:].copy()
+
+    def angvel(self, n):
+        v = np.zeros(6)
+        mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, self.bid[n], v, 0)
+        return v[:3].copy()
+
+    def set_vel(self, n, v):
         _, da = self.jadr(n)
-        return self.d.qvel[da:da + 3].copy()
+        if self.plane:
+            self.d.qvel[da:da + 2] = v[:2]
+        else:
+            self.d.qvel[da:da + 3] = v
 
     def hand_pos(self):
         return self.pos("Hand")
@@ -286,12 +323,104 @@ class Mirror:
     def mouth(self):
         return self.ik.mouth(self.hand_pos(), self.look)
 
+    def plane_mouth(self):
+        m = self.mouth()
+        if self.plane:
+            m[2] = self.cfg["PlaneZ"]
+        return m
+
+    # --- the forgiving catch (a port of Session.StepHook): tines touching a rail or the lip from behind latch on
+    # with a rope (pull only); it lets go on a push (slack), a lift, or a let-go. Moving away, tines pass rails.
+    def fork_tip(self):
+        if self.held != "Fork":
+            return None
+        return self.pos("Fork") + self.R("Fork") @ self.tip_body
+
+    def _step_hook(self, fdt):
+        c = self.cfg
+        holding = self.held == "Fork"
+        tip = self.fork_tip()
+        heading = 0
+        if tip is not None and self.last_tip is not None:
+            out = np.sign(tip[0] - self.ik.hip[0]) or -1.0
+            vx = (tip[0] - self.last_tip[0]) / fdt * out
+            heading = 1 if vx > 0.6 else (-1 if vx < -0.6 else 0)
+        self.last_tip = tip
+        passing = holding and heading > 0 and self.latch is None
+        if passing != self.rails_pass:
+            self.rails_pass = passing
+            self._collide_bits()
+        tb = self.bid["Table"]
+        if self.latch:
+            tg, tl, rg, rl, L, t0, x0 = self.latch
+            a = self.d.geom_xpos[tg] + self.d.geom_xmat[tg].reshape(3, 3) @ tl
+            b = self.pos("Table") + self.R("Table") @ rl
+            gap = float(np.linalg.norm(a - b))
+            rtop = self.d.geom_xpos[rg][1] + self.m.geom_size[rg][1]
+            lifted = a[1] > rtop + c["CatchLift"]
+            if not holding or lifted or gap < L - c["CatchSlack"]:
+                self.diag["release"] = "let go" if not holding else ("lift" if lifted else "push")
+                self.diag["hold"] = self.t - t0
+                self.diag["moved"] = self.pos("Table")[0] - x0
+                if self.diag["moved"] >= 0.3:
+                    self.pulls = getattr(self, "pulls", 0) + 1
+                self.latch = None
+        hk = None
+        if holding:
+            for i in range(self.d.ncon):
+                ct = self.d.contact[i]
+                for g1, g2 in ((ct.geom1, ct.geom2), (ct.geom2, ct.geom1)):
+                    nm = self.gname(g2)
+                    if g1 in self.tine_geoms and nm.startswith("Table_") and ("Rail" in nm or "Lip" in nm):
+                        rp = self.d.geom_xpos[g2]
+                        tpos = self.d.geom_xpos[g1]
+                        Rr = self.d.geom_xmat[g2].reshape(3, 3)
+                        half = self.m.geom_size[g2]
+                        thin = Rr[:, 0] if half[0] < half[2] else Rr[:, 2]
+                        inward = thin if (self.pos("Table") - rp).dot(thin) >= 0 else -thin
+                        if (tpos - rp).dot(inward) > 0:
+                            hk = "rail" if "Rail" in nm else (hk or "lip")
+                            if self.latch is None and heading <= 0:
+                                cp = np.array(ct.pos)
+                                tl = self.d.geom_xmat[g1].reshape(3, 3).T @ (cp - tpos)
+                                rl = self.R("Table").T @ (cp - self.pos("Table"))
+                                self.latch = (g1, tl, g2, rl, 0.05, self.t, self.pos("Table")[0])
+                                self.diag["latches"] += 1
+        if self.latch:
+            hk = hk or "rail"
+        return hk
+
+    def _latch_force(self):
+        if not self.latch:
+            return
+        tg, tl, rg, rl, L, _, _ = self.latch
+        a = self.d.geom_xpos[tg] + self.d.geom_xmat[tg].reshape(3, 3) @ tl
+        b = self.pos("Table") + self.R("Table") @ rl
+        dvec = b - a
+        dist = float(np.linalg.norm(dvec))
+        if dist <= L:
+            return
+        u = dvec / dist
+        fb, tb = self.bid["Fork"], self.bid["Table"]
+        va = np.zeros(6)
+        vb = np.zeros(6)
+        # rope: stiff spring plus damping along the rope, only when taut
+        mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, fb, va, 0)
+        mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, tb, vb, 0)
+        rel = float((vb[3:] - va[3:]).dot(u))
+        F = max(0.0, 6000 * (dist - L) + 60 * rel) * u
+        for bid, pt, f in ((fb, a, F), (tb, b, -F)):
+            self.d.xfrc_applied[bid, :3] += f
+            self.d.xfrc_applied[bid, 3:] += np.cross(pt - self.d.xipos[bid], f)
+
     def mass(self, n):
         return float(self.m.body_mass[self.bid[n]])
 
     # --- control
     def set_target(self, p):
         self.target = self.ik.clamp(np.array(p, dtype=float))
+        if self.plane:
+            self.target[2] = self.cfg["PlaneZ"]
 
     def tip_len(self):
         """Distance from the hand to the held long object's far end along its axis (Rig.TipLength)."""
@@ -305,8 +434,36 @@ class Mirror:
         piv[2] = p[2]
         d = p - piv
         dist = float(np.linalg.norm(d))
-        r = max(dist - self.long_len, 0.8)
-        self.set_target(piv + (d / max(dist, 1e-6)) * r)
+        u = d / max(dist, 1e-6)
+        c = self.cfg
+        if "GripReachMin" not in c:  # v169: no sliding grip
+            r = max(dist - self.long_len, 0.8)
+            self.set_target(piv + u * r)
+            return
+        rmin = c["GripReachMin"]
+        far = self.ik.clamp(piv + u * 30)
+        if self.plane:
+            far[2] = c["PlaneZ"]
+        rmax = max(rmin + 0.5, float(np.linalg.norm(far - piv)) - 0.3)
+        step_dt = min(max(self.t - self.slide_t, 0), 0.1)
+        self.slide_t = self.t
+        if self.long_total > 0:
+            want = self.long_len
+            r = dist - self.long_len
+            if r < rmin:
+                want = dist - rmin
+            elif r > rmax:
+                want = dist - rmax
+            want = min(max(want, c["ForkHeadL"] + 0.5), self.long_total - 0.2)
+            stp = c["GripSlideSpeed"] * step_dt
+            new = self.long_len + min(max(want - self.long_len, -stp), stp)
+            if abs(new - self.long_len) > 1e-4:
+                self.long_len = new
+                # the grab point moves along the body's long axis, the tip stays put
+                eid = self.held_eq
+                self.m.eq_data[eid][3:6] = self.tip_body - self.axis_body * self.long_sign * new
+        r = min(max(dist - self.long_len, 0.8), rmax)
+        self.set_target(piv + u * r)
 
     def _apply_controls(self):
         c = self.cfg
@@ -328,8 +485,19 @@ class Mirror:
         self.d.xfrc_applied[h, :3] = F
         # keep the hand upright (AlignOrientation, responsiveness 30)
         self._orient(h, np.eye(3), self.R("Hand"), 30, c["HandTorque"], extra=self.held if self.held_mode == "Rigid" else None)
+        if self.new_rules:
+            self._latch_force()
         if self.held and self.held_mode == "Long":
-            want = self._frame_along(self.long_dir())
+            if self.plane:
+                # in the plane (Rig.frameAlong with a normal): long axis in the plane, depth axis kept on +-Z
+                x = self.long_dir().copy()
+                x[2] = 0
+                x = unit(x) if np.linalg.norm(x) > 1e-4 else np.array([-1.0, 0, 0])
+                zc = (self.R(self.held) @ self.long_local)[:, 2]
+                n = np.array([0, 0, 1.0 if zc[2] >= 0 else -1.0])
+                want = np.column_stack([x, unit(np.cross(n, x)), n])
+            else:
+                want = self._frame_along(self.long_dir())
             cur = self.R(self.held) @ self.long_local
             self._orient(self.bid[self.held], want, cur, c["LongResponse"], c["LongTorque"], about=self.hand_pos())
 
@@ -368,10 +536,9 @@ class Mirror:
             q = -q
         ang = 2 * math.acos(min(1.0, q[0]))
         axis = unit(q[1:]) if ang > 1e-6 else np.zeros(3)
-        dof = self.m.body_dofadr[bid]
-        w_local = self.d.qvel[dof + 3:dof + 6]
-        Rb = self.d.xmat[bid].reshape(3, 3)
-        w = Rb @ w_local
+        vv = np.zeros(6)
+        mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, bid, vv, 0)
+        w = vv[:3]
 
         def tensor(b, about):
             Ri = self.d.ximat[b].reshape(3, 3)
@@ -391,20 +558,50 @@ class Mirror:
 
     # --- grabbing
     def _set_hand_collide(self, n, on):
-        for g in self.geoms_of[n]:
-            self.m.geom_conaffinity[g] = 3 if on else 1
+        self._collide_bits()
+
+    def _collide_bits(self):
+        """Who touches whom, as the client's NoCollisionConstraints and collision groups decide (contype/conaffinity
+        bits: 1 props, 2 hand, 4 tines, 16 table rails and lip, 32 rug, 64 the rest of the fork)."""
+        if not self.new_rules:
+            for n in self.bodies:
+                if n != "Hand":
+                    for g in self.geoms_of[n]:
+                        self.m.geom_conaffinity[g] = 1 if n == self.held else 3
+            return
+        fork_held = self.held == "Fork"
+        for n in self.bodies:
+            for g in self.geoms_of[n]:
+                name = self.gname(g)
+                hand_bit = 0 if (n == self.held) else 2
+                if n == "Hand":
+                    ct, ca = 2, 2
+                elif n == "Fork":
+                    if g in self.tine_geoms:
+                        ct, ca = 4, 1 | hand_bit | (0 if self.rails_pass else 16)
+                    else:
+                        ct, ca = 64, 1 | hand_bit
+                elif n == "Rug":
+                    ct, ca = 32, 1 | (4 | 64 if fork_held else 0)  # the hand passes through the rug
+                elif n == "Table" and ("Rail" in name or "Lip" in name):
+                    ct, ca = 16, 1 | hand_bit | 64
+                else:
+                    ct, ca = 1, 1 | hand_bit | 32 | (4 if True else 0) | 64
+                self.m.geom_contype[g], self.m.geom_conaffinity[g] = ct, ca
 
     def candidate(self):
         if self.held:
             return None, None, None
         best = (None, None, None)
         bd = self.cfg["GrabRadius"]
+        bonus = self.cfg.get("LongGrabBonus", 0.0)
         ft = np.zeros(6)
         for n, info in self.bodies.items():
             if not info["grab"] or n == "Hand" or not self._alive(n):
                 continue
+            b = bonus if info["grab"] == "Long" else 0.0
             for g in self.geoms_of[n]:
-                dist = mujoco.mj_geomDistance(self.m, self.d, self.hand_geom, g, bd + 0.01, ft)
+                dist = mujoco.mj_geomDistance(self.m, self.d, self.hand_geom, g, bd + b + 0.01, ft) - b
                 if dist <= bd:
                     bd = dist
                     best = (n, g, ft[3:6].copy())
@@ -448,10 +645,16 @@ class Mirror:
                 mid = self.com(n)
                 self.long_sign = 1 if cur_axis.dot(mid - pt) >= 0 else -1
                 # the length from the grab point to the far end (the tip) along the axis
-                ext = []
+                ext, back = [], []
                 for g in self.geoms_of[n]:
-                    ext.append(float((self.d.geom_xpos[g] - pt).dot(cur_axis * self.long_sign)) + float(np.max(self.m.geom_size[g])))
+                    al = float((self.d.geom_xpos[g] - pt).dot(cur_axis * self.long_sign))
+                    ext.append(al + float(np.max(self.m.geom_size[g])))
+                    back.append(-al + float(np.max(self.m.geom_size[g])))
                 self.long_len = max(ext)
+                self.axis_body = axis_body
+                grab_body = oR.T @ (pt - op)
+                self.tip_body = grab_body + axis_body * self.long_sign * self.long_len
+                self.long_total = (self.long_len + max(back)) if "GripReachMin" in self.cfg else 0.0
         self.d.eq_active[eid] = 1
         self.held, self.held_mode, self.held_eq = n, mode, eid
         self._set_hand_collide(n, False)
@@ -467,8 +670,7 @@ class Mirror:
         self.d.eq_active[self.held_eq] = 0
         self._set_hand_collide(n, True)
         if self.held_mode == "Rigid" and self._alive(n):
-            _, da = self.jadr(n)
-            self.d.qvel[da:da + 3] = self.vel("Hand") * self.cfg["ThrowBoost"]
+            self.set_vel(n, self.vel("Hand") * self.cfg["ThrowBoost"])
         self.held = self.held_mode = self.held_eq = None
 
     def _alive(self, n):
@@ -489,6 +691,7 @@ class Mirror:
                 mujoco.mj_objectVelocity(self.m, self.d, mujoco.mjtObj.mjOBJ_BODY, self.bid["Cake"], vc, 0)
                 axis = self.R("Fork") @ self.part0_R["Fork"][:, 0]
                 along = abs((v[3:] - vc[3:]).dot(axis))
+                self.diag["spear_along"] = max(self.diag.get("spear_along", 0.0), along)
                 if along >= self.cfg["SpearSpeed"]:
                     eid = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_EQUALITY, "spear")
                     fR, fp = self.R("Fork"), self.pos("Fork")
@@ -554,13 +757,22 @@ class Mirror:
                 self._unspear()
             self.spear_v = v
         hk = None
-        if self.held == "Fork":
-            gname = lambda g: mujoco.mj_id2name(self.m, mujoco.mjtObj.mjOBJ_GEOM, g)
+        if self.new_rules:
+            hk = self._step_hook(fdt)
+        elif self.held == "Fork":
+            gname = self.gname
             for i in range(self.d.ncon):
                 ct = self.d.contact[i]
                 for a, b in ((ct.geom1, ct.geom2), (ct.geom2, ct.geom1)):
                     if a in self.tine_geoms and gname(b).startswith("Table_") and ("Rail" in gname(b) or "Lip" in gname(b)):
                         hk = "rail" if "Rail" in gname(b) else "lip"
+        # diagnostics (as Session.StepDiag)
+        v = self.vel("Cake")
+        if self.cake_v is not None:
+            self.diag["jerk"] = max(self.diag["jerk"], float(np.linalg.norm(v - self.cake_v)) / fdt)
+        self.cake_v = v
+        up = self.R("Table")[:, 1]
+        self.diag["tilt"] = max(self.diag["tilt"], math.degrees(math.acos(min(1.0, max(-1.0, up[1])))))
         if hk and not self.hooked:
             self.hooks += 1
             self.events.append(("hook", hk, self.t))
@@ -570,7 +782,7 @@ class Mirror:
                 self.state = "lost"
                 self.events.append(("lost", self.t))
                 self.release()
-            elif np.linalg.norm(self.cake_pos() - self.mouth()) <= c["MouthReach"]:
+            elif np.linalg.norm(self.cake_pos() - self.plane_mouth()) <= c["MouthReach"]:
                 self.state = "won"
                 self.events.append(("won", self.t))
 
@@ -581,8 +793,12 @@ class Mirror:
         self.events.append(("smash", n, self.t))
         # park it out of the way (shards are not simulated)
         qa, da = self.jadr(n)
-        self.d.qpos[qa:qa + 3] = [60 + 3 * len(self.smashed), 5, 40]
-        self.d.qvel[da:da + 6] = 0
+        if self.plane:
+            self.d.qpos[qa:qa + 2] = [60 + 3 * len(self.smashed) - self.m.body_pos[self.bid[n]][0], 5]
+            self.d.qvel[da:da + 3] = 0
+        else:
+            self.d.qpos[qa:qa + 3] = [60 + 3 * len(self.smashed), 5, 40]
+            self.d.qvel[da:da + 6] = 0
         for g in self.geoms_of[n]:
             self.m.geom_contype[g] = 0
             self.m.geom_conaffinity[g] = 0

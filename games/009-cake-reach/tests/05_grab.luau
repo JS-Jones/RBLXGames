@@ -4,6 +4,7 @@
 -- only on a fast poke and the hand pulls the cake off the fork.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Props = require(RS.Shared.Sim.Props)
 local Session = require(RS.Shared.Sim.Session)
 
 local function handAt(s: any, p: Vector3)
@@ -26,7 +27,7 @@ test("candidate, rigid grab, release and throw", function()
 	local m0 = s.rig:Candidate()
 	expect(m0 == nil, "nothing to grab in mid-air")
 	expect(not s.rig:Grab(), "grabbed air")
-	local book = s:Find("Book") :: Model
+	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(4.5, 0.02, Config.PlaneZ), s.folder)) :: Model
 	handAt(s, (book.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
 	local m = s.rig:Candidate()
 	expect(m ~= nil and m:GetAttribute("Kind") == "Book", "the book is the candidate")
@@ -53,12 +54,12 @@ test("the fork is held where grabbed, on a pivot, pointing along the arm", funct
 	expect(s.rig:Grab(), "grabbed the fork")
 	expect(s.rig:Held() == fork, "holding the fork")
 	expect(count(s.rig.hand, "BallSocketConstraint") == 1, "pivot joint")
-	expect(count(fork, "AlignOrientation") == 1, "steered")
+	expect(count(fork, "AlignOrientation") == 2, "steered (plus the plane's turn lock)")
 	expect(s.rig.longSign == 1, "tines point away from the body")
 	s.rig:Step(0)
 	local al: AlignOrientation = nil :: any
 	for _, d in fork:GetDescendants() do
-		if d:IsA("AlignOrientation") then
+		if d:IsA("AlignOrientation") and d.Name ~= "InPlane" then
 			al = d
 		end
 	end
@@ -66,7 +67,21 @@ test("the fork is held where grabbed, on a pivot, pointing along the arm", funct
 	print("fork steer dir " .. tostring(dir) .. " arm " .. tostring(s.rig:ArmDir()))
 	expect(dir:Dot(s.rig:ArmDir()) > 0.99, "steered along the arm")
 	s.rig:Release()
-	expect(count(fork, "AlignOrientation") == 0 and count(fork, "Attachment") == 0, "joints cleared")
+	expect(count(fork, "AlignOrientation") == 1 and count(fork, "Attachment") == 1, "joints cleared (the plane lock stays)")
+	s:Destroy()
+end)
+
+test("the fork always wins the grab over the rug or a cup under it", function()
+	local s = Session.new(workspace, Config)
+	local fork = s:Find("Fork") :: Model
+	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
+	-- the fork lying on the rug's near end, the hand touching both (the rug nearer)
+	local top = rug.Position.Y + rug.Size.Y / 2
+	fork:PivotTo(CFrame.new(rug.Position.X + rug.Size.X / 2 + 2, top + 0.02, Config.PlaneZ) * CFrame.Angles(0, math.pi, 0))
+	local shaft = fork:FindFirstChild("Shaft") :: BasePart
+	handAt(s, Vector3.new(shaft.Position.X, top + Config.HandRadius + 0.05, Config.PlaneZ + 0.25))
+	local m = s.rig:Candidate()
+	expect(m == fork, "the fork is the candidate, got " .. tostring(m and m.Name))
 	s:Destroy()
 end)
 

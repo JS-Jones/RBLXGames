@@ -1,6 +1,6 @@
 --!strict
--- 06_reach: the shared rig's reach. The cake is far outside it; the rug's near edge, the fork's grip and the crate
--- are inside it; the hand never goes into the belly or under the floor; the body leans further for lower and
+-- 06_reach: the shared rig's reach. The cake is far outside it; the rug's near end and a stretch of the fork are
+-- inside it; the hand never goes into the belly or under the floor; the body leans further for lower and
 -- farther targets; and the geometry of each way to win adds up (fork from full reach passes the trolley handle and
 -- the cake; a few rug strokes bring the cake in).
 local RS = game:GetService("ReplicatedStorage")
@@ -14,18 +14,26 @@ local function reach(p: Vector3): number
 	return (IK.clampTarget(r, p) - p).Magnitude
 end
 
-test("reach: cake far out, tools and rug in", function()
+test("reach: cake far out, the fork and the rug's near end in", function()
 	local s = Session.new(workspace, Config)
 	local cake = (s:Cake() :: BasePart).Position
 	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.3, 0, 0)) + Vector3.new(0, Config.HandRadius + 0.1, 0)
-	local grip = ((s:Find("Fork") :: Model):FindFirstChild("Grip") :: BasePart).CFrame:PointToWorldSpace(Vector3.new(0.4, 0, 0)) + Vector3.new(0, 0.5, 0)
-	local crate = ((s:Find("Crate") :: Model).PrimaryPart :: BasePart).Position + Vector3.new(0, 1.3, -0.6)
-	print(string.format("short of: cake %.2f, rug edge %.2f, fork grip %.2f, crate top %.2f", reach(cake), reach(edge), reach(grip), reach(crate)))
+	local edge = rug.CFrame:PointToWorldSpace(Vector3.new(rug.Size.X / 2 - 0.15, 0, 0)) + Vector3.new(0, Config.HandRadius + 0.02, 0)
+	-- the fork lies partly under the chair: some stretch of it must be reachable from above
+	local fork = s:Find("Fork") :: Model
+	local grip = fork:FindFirstChild("Grip") :: BasePart
+	local reachable = 0
+	for k = 0, math.floor(Config.ForkLen / 0.2) do
+		local p = grip.CFrame:PointToWorldSpace(Vector3.new(-grip.Size.X / 2 + 0.2 * k, 0, 0)) + Vector3.new(0, 0.55, 0)
+		if reach(p) < 0.1 then
+			reachable += 0.2
+		end
+	end
+	print(string.format("short of: cake %.2f, rug end %.2f; fork reachable along %.1f studs", reach(cake), reach(edge), reachable))
 	expect(reach(cake) > 4, "the cake must be far out of reach")
-	expect(reach(edge) < 0.15, "the rug edge must be reachable")
-	expect(reach(grip) < 0.15, "the fork grip must be reachable")
-	expect(reach(crate) < 0.15, "the crate top must be reachable")
+	expect(reach(edge) < 0.12, "the rug's near end must be (only just) reachable")
+	expect(reach(edge - Vector3.new(0.8, 0, 0)) > 0.1, "only the rug's very end is reachable")
+	expect(reachable >= 2.5, "a good stretch of the fork is reachable")
 	s:Destroy()
 end)
 
@@ -40,9 +48,9 @@ test("hand never in the belly, under the floor, or behind the chair", function()
 end)
 
 test("the body leans more for low and far targets; pose is continuous", function()
-	local near = IK.solve(r, IK.clampTarget(r, Vector3.new(6, 4.5, 0.8)), Vector3.zero)
-	local far = IK.solve(r, IK.clampTarget(r, Vector3.new(2, 4, 0.8)), Vector3.zero)
-	local floor = IK.solve(r, IK.clampTarget(r, Vector3.new(3, 0.5, 0.8)), Vector3.zero)
+	local near = IK.solve(r, IK.clampTarget(r, Vector3.new(6, 4.5, Config.PlaneZ)), Vector3.zero)
+	local far = IK.solve(r, IK.clampTarget(r, Vector3.new(2, 4, Config.PlaneZ)), Vector3.zero)
+	local floor = IK.solve(r, IK.clampTarget(r, Vector3.new(3, 0.5, Config.PlaneZ)), Vector3.zero)
 	print(string.format("lean near %.0f far %.0f floor %.0f; stretch far %.2f", near.lean, far.lean, floor.lean, far.stretch))
 	expect(near.lean < far.lean and far.lean <= floor.lean + 1, "lean order")
 	expect(floor.lean > 45, "bends down to the floor")
@@ -59,24 +67,34 @@ test("the body leans more for low and far targets; pose is continuous", function
 	expect((last.elbow - last.shoulder).Magnitude <= r.upper + 0.01, "upper arm length")
 end)
 
-test("the ways to win add up geometrically", function()
+test("the ways to win add up geometrically (decision 10)", function()
 	local s = Session.new(workspace, Config)
 	local rail = ((s:Find("Table") :: Model):FindFirstChild("RailNear") :: BasePart).Position
 	local cake = (s:Cake() :: BasePart).Position
-	-- hook: the fork held 3.5 from its end; the hand that puts the tip just inside the near low rail is reachable
-	local L = Config.ForkLen - 3.5
-	local tip = Vector3.new(rail.X - 0.7, 0.3, rail.Z)
-	local pivot = Vector3.new(r.hip.X, r.hip.Y + r.torsoLen + 0.4, tip.Z)
-	local hand = pivot + (tip - pivot).Unit * ((tip - pivot).Magnitude - L)
-	print(string.format("hook: hand needed %s, short of it by %.2f", tostring(hand), (IK.clampTarget(r, hand) - hand).Magnitude))
-	expect((IK.clampTarget(r, hand) - hand).Magnitude < 0.3, "the hook hand must be reachable")
+	local pivot = Vector3.new(r.hip.X, r.hip.Y + r.torsoLen + 0.4, Config.PlaneZ)
+	-- the tip's farthest reach toward a point: the hand as far as it goes that way, plus the fork held at its end
+	local function tipShort(p: Vector3): number
+		local d = p - pivot
+		local far = IK.clampTarget(r, pivot + d.Unit * 30)
+		far = Vector3.new(far.X, far.Y, Config.PlaneZ)
+		return d.Magnitude - ((far - pivot).Magnitude - 0.3 + Config.ForkLen - 0.2)
+	end
+	local inner = rail.X - Config.RailThick / 2
+	local railShort = tipShort(Vector3.new(inner - 0.3, 0.25, Config.PlaneZ))
+	local cakeShort = math.huge
+	for _, o in { Vector3.new(0.5, 0, 0), Vector3.new(0.5, 0.5, 0), Vector3.new(0, 0.7, 0), Vector3.new(0.45, -0.3, 0) } do
+		cakeShort = math.min(cakeShort, tipShort(cake + o))
+	end
+	print(string.format("tines past the rail's inner face by %.2f; short of the cake by %.2f (ideal arm, no sag)", -railShort, cakeShort))
+	expect(railShort < 0 and railShort > -1.2, "at full stretch the tines only just get inside the near rail")
+	expect(cakeShort > 0.2, "the fork can't touch the cake before the table is dragged")
 	-- rug strokes: grab at the farthest reachable point of the rug, pull to just in front of the chair
 	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
-	local edgeX = rug.Position.X + rug.Size.X / 2 - 0.4
-	local stroke = 7.0 - edgeX
-	local reachX = IK.clampTarget(r, Vector3.new(-20, cake.Y, cake.Z)).X
+	local edgeX = rug.Position.X + rug.Size.X / 2 - 0.2
+	local stroke = 6.3 - edgeX
+	local reachX = IK.clampTarget(r, Vector3.new(-20, cake.Y, Config.PlaneZ)).X
 	local strokes = math.ceil((reachX - cake.X) / stroke)
 	print(string.format("rug stroke %.2f studs, cake must travel %.2f: %d strokes", stroke, reachX - cake.X, strokes))
-	expect(strokes >= 2 and strokes <= 3, "rug strokes " .. strokes)
+	expect(strokes >= 2 and strokes <= 4, "rug strokes " .. strokes)
 	s:Destroy()
 end)

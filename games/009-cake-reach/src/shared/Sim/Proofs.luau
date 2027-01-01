@@ -122,7 +122,16 @@ local function grabFork(d: any, along: number): (boolean, string)
 	if not fork or not grip then
 		return false, "no fork"
 	end
+	-- the first point from `along` toward the tines that the hand can reach (the fork may lie under the chair)
 	local p = grip.CFrame:PointToWorldSpace(V(-grip.Size.X / 2 + along, 0, 0))
+	for k = 0, 40 do
+		local q = grip.CFrame:PointToWorldSpace(V(-grip.Size.X / 2 + along + 0.2 * k, 0, 0))
+		local want = plane(s, q + V(0, 0.55, 0))
+		if (IK.clampTarget(s.rig.ik, want) - want).Magnitude < 0.1 then
+			p = q
+			break
+		end
+	end
 	d:moveTo(plane(s, p + V(0, 2, 0)), 12, 4)
 	d:moveTo(plane(s, p + V(0, 0.55, 0)), 5, 3)
 	if not d:grab() then
@@ -277,6 +286,7 @@ local function hookOnce(d: any, n: number): (string, boolean)
 	end
 	d:moveTo(plane(s, V(5.5, 5.6, 0)), 6, 4)
 	local x0, c0 = tableX(s), cakePos(s).X
+	local latch0 = s.diag.latchCount
 	local rail = near()
 	local inner = rail.X - s.cfg.RailThick / 2
 	d:tipTo(function()
@@ -289,10 +299,12 @@ local function hookOnce(d: any, n: number): (string, boolean)
 		return plane(s, V(near().X - 0.6, 0.25, 0))
 	end, 2.5, 2.5)
 	local tip = s.rig:TipPosition() or Vector3.zero
-	local latch0 = s.diag.latchCount
+	-- draw it in, steadily, until the cake is within reach (or the catch is lost for long)
 	d:tipTo(function()
 		return plane(s, V(near().X + 3.5, 0.3, 0))
-	end, 1.8, 4.5, 0.01)
+	end, 1.8, 8, 0.01, function()
+		return within(s)
+	end)
 	local caught = s.diag.latchCount > latch0
 	d:release()
 	d:wait(0.4)
@@ -351,7 +363,7 @@ local function spear(d: any): (boolean, string)
 		return false, "fork: " .. why
 	end
 	d:moveTo(plane(s, V(5.5, 5.8, 0)), 6, 4)
-	stage(s, 3.0)
+	stage(s, 4.5)
 	d:wait(0.8)
 	local speared = false
 	local old = s.onEvent
@@ -374,7 +386,7 @@ local function spear(d: any): (boolean, string)
 		return false, string.format("no stick: tip from %s to cake %s, fastest poke %.1f (needs %.1f)", xy(at), xy(cakePos(s)), s.diag.spearAlong or 0, s.cfg.SpearSpeed)
 	end
 	d:tipTo(function()
-		return plane(s, cakePos(s) + V(0.5, 2, 0))
+		return plane(s, cakePos(s) + V(0.5, 3.5, 0))
 	end, 2, 3)
 	if not s.spearJoint then
 		return false, "fell off the fork while lifting"

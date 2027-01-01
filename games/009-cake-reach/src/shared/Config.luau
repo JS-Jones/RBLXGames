@@ -20,7 +20,7 @@ local Config = {
 	-- Sizes the sculptor builds the real models from (studs). The fork's head must fit the table's rails with room:
 	-- tines resting on the floor or rug stand ForkTineRise tall, taller than RailGap, so they catch the low rail
 	-- instead of slipping under it; the tine gaps are wider than the rail so a rail can sit between tines.
-	TableW = 3.6, -- along X (toward the chair)
+	TableW = 4.2, -- along X (toward the chair): wide, so the cake on its far half is well beyond the near rail
 	TableD = 3.0, -- along Z (depth); the gap between the legs leaves the fork head room on both sides
 	TableTopY = 2.6, -- top surface above the floor it stands on
 	TableTopThick = 0.3,
@@ -30,7 +30,7 @@ local Config = {
 	RailGap = 0.1, -- clear gap between the floor and the bottom of the low rail (tines can't slip under it)
 	RailThick = 0.35, -- the low rail's height (and depth): taller than a tine, so tines catch instead of riding over
 	TableDensity = 0.9,
-	TableFootFriction = 0.5, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip
+	TableFootFriction = 0.7, -- felt feet: about 0.56 on the rug, 0.4 on the floor; dragged low it slides smoothly, yanked by the lip it can tip
 	ChairSeatY = 2.1, -- the captain's chair: seat top above the floor
 	ChairW = 7.4, -- outside width across the arms (Mortimer's belly is 6.4 wide)
 	ChairD = 5.4,
@@ -47,11 +47,10 @@ local Config = {
 	-- The layout along the play plane (x; the chair is at HipX): the table stands on the far end of the rug by the
 	-- left wall (x = -10), the cake on its far half, so only a dragged table brings it in; the rug's near end is
 	-- only just within reach of a fully leaning hand.
-	TableX = -7.8,
-	CakeOnTable = -0.75, -- the plate's centre from the table's centre (negative = away from him)
-	RugLen = 11.8,
+	TableX = -7.7,
+	CakeOnTable = -1.1, -- the plate's centre from the table's centre (negative = away from him)
+	RugLen = 12.1, -- its far end just short of the wall, past the table's far feet
 	RugNearX = 2.3,
-	CrateX = -3.4, -- a crate of china standing on the rug, between him and the table
 	ForkRestX = 10.8, -- the fork lies on the floor, handle end under the chair here, tines toward the table (clear of the rug)
 
 	-- World

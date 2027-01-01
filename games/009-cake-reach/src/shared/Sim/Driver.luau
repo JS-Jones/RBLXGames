@@ -6,7 +6,8 @@
 	Driver.new(session): Driver           starts stepping (Heartbeat)
 	d:wait(seconds)                       let the room run
 	d:waitUntil(pred, timeout): boolean
-	d:tipTo(where, speed, timeout, tol?)   holding the fork: glide its tip to where() (a live point)
+	d:tipTo(where, speed, timeout, tol?, stop?)  holding the fork: glide its tip to where() (a live point); stop()
+	                                      true ends it early
 	d:moveTo(pos, speed?, timeout?): boolean   glide the hand's target to pos (clamped to reach) at speed studs/s;
 	                                      true when the real hand got within 0.6 of the clamped target
 	d:path(points, speed?)                moveTo each point in turn
@@ -56,7 +57,7 @@ end
 
 -- Holding the fork: glide its TIP to where() (re-read every frame, so it can follow a moving table), correcting
 -- by eye for sag like a person; true when the tip got within tol.
-function Driver.tipTo(self: Driver, where: () -> Vector3, speed: number, timeout: number, tol: number?): boolean
+function Driver.tipTo(self: Driver, where: () -> Vector3, speed: number, timeout: number, tol: number?, stop: (() -> boolean)?): boolean
 	local s = self.session
 	local start = s.rig:TipPosition()
 	if not start then
@@ -83,6 +84,10 @@ function Driver.tipTo(self: Driver, where: () -> Vector3, speed: number, timeout
 		local e = want - tip
 		corr += Vector3.new(math.clamp(e.X, -0.3, 0.3), math.clamp(e.Y, -0.3, 0.3), math.clamp(e.Z, -0.3, 0.3)) * 0.1
 		if travel >= dist and (p - tip).Magnitude < (tol or 0.25) then
+			ok = true
+			break
+		end
+		if stop and stop() then
 			ok = true
 			break
 		end

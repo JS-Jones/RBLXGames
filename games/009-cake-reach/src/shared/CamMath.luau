@@ -11,7 +11,7 @@
 
 local CamMath = {}
 
-CamMath.Box = { min = Vector3.new(-9.0, 0, -1.5), max = Vector3.new(12.6, 9.6, 3.0) }
+CamMath.Box = { min = Vector3.new(-10.0, 0, -1.5), max = Vector3.new(12.6, 9.6, 3.2) } -- the table now stands by the left wall
 
 local MARGIN = 1.06
 local LIFT = 1.4 -- the camera sits a little above the box centre, looking slightly down

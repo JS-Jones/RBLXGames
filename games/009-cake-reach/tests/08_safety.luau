@@ -3,6 +3,7 @@
 -- quietly (no drop, a note for the playtest report); once the player has touched something, a fall is a drop.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Props = require(RS.Shared.Sim.Props)
 local Session = require(RS.Shared.Sim.Session)
 
 test("untouched fall is put back quietly; touched fall is a drop", function()
@@ -26,7 +27,7 @@ end)
 
 test("a grab marks the room as touched; a reset clears it", function()
 	local s = Session.new(workspace, Config)
-	local book = s:Find("Book") :: Model
+	local book = (s:Find("Book") or Props.Build("Book", CFrame.new(4.5, 0.02, Config.PlaneZ), s.folder)) :: Model
 	s.rig.hand.CFrame = CFrame.new((book.PrimaryPart :: BasePart).Position + Vector3.new(0, 0.5, 0))
 	expect(s.rig:Grab(), "grabbed")
 	expect(s.touched, "touched")
