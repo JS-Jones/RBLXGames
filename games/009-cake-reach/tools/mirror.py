@@ -208,6 +208,8 @@ class Mirror:
         self.fast_for = 0.0
         self.wobble_t = -10.0
         self.flings = 0
+        self.cat_t, self.cat_hops = -9.0, 0
+        self.train_dir, self.train_wait = 1, 0.0
         self.latch = None  # (tine geom, local pt on tine body, rail geom, local pt on table body, length, t0, x0)
         self.last_tip = None
         self.rails_pass = False
@@ -518,6 +520,24 @@ class Mirror:
         c = self.cfg
         h = self.bid["Hand"]
         self.d.xfrc_applied[:] = 0
+        if "Train" in self.bodies:  # a motor with a limited pull: to and fro, a pause at each end
+            x = self.pos("Train")[0]
+            far, near = c.get("TrainFar", -7.5), c.get("TrainNear", -2.0)
+            if self.train_wait > 0:
+                self.train_wait -= self.dt
+                want = 0.0
+            else:
+                want = self.train_dir * c.get("TrainSpeed", 1.5)
+                if (self.train_dir > 0 and x >= near) or (self.train_dir < 0 and x <= far):
+                    self.train_dir = -self.train_dir
+                    self.train_wait = c.get("TrainPause", 1.5)
+            m = self.mass("Train")
+            f = m * (want - self.vel("Train")[0]) * 30
+            lim = c.get("TrainForce", 250)
+            self.d.xfrc_applied[self.bid["Train"], 0] += max(-lim, min(lim, f))
+        if c.get("Gust") and "Table" in self.bodies:
+            if self.t % c.get("GustEvery", 7) > c.get("GustEvery", 7) - c.get("GustLen", 1.5):
+                self.d.xfrc_applied[self.bid["Table"], 0] -= self.mass("Table") * c["Gust"]
         R_ = c["HandResponse"]
         p = self.hand_pos()
         v = self.vel("Hand")
@@ -783,6 +803,15 @@ class Mirror:
 
     def _frame(self, fdt):
         c = self.cfg
+        if "Cat" in self.bodies and self.held == "Fork" and self.t - self.cat_t > c.get("CatRest", 0.8):
+            cg = set(self.geoms_of["Cat"])
+            for i in range(self.d.ncon):
+                ct = self.d.contact[i]
+                if (ct.geom1 in self.tine_geoms and ct.geom2 in cg) or (ct.geom2 in self.tine_geoms and ct.geom1 in cg):
+                    self.cat_t = self.t
+                    self.cat_hops += 1
+                    self.set_vel("Cat", np.array([c.get("CatHopX", 8), c.get("CatHopY", 13), 0]))
+                    break
         # look at the hand while working, at the cake when resting
         hand = self.hand_pos()
         want = hand if (self.held or np.linalg.norm(hand - self.ik.hip) >= 3.6) else self.cake_pos()
@@ -822,7 +851,7 @@ class Mirror:
         if self.cake_v is not None:
             self.diag["jerk"] = max(self.diag["jerk"], float(np.linalg.norm(v - self.cake_v)) / fdt)
         self.cake_v = v
-        up = self.R("Table" if "Table" in self.bodies else "Basket")[:, 1]
+        up = self.R("Table" if "Table" in self.bodies else ("Basket" if "Basket" in self.bodies else "Train"))[:, 1]
         self.diag["tilt"] = max(self.diag["tilt"], math.degrees(math.acos(min(1.0, max(-1.0, up[1])))))
         if hk and not self.hooked:
             self.hooks += 1

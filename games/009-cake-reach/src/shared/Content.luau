@@ -60,10 +60,10 @@ Content.Levels = {
 	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
 	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
 	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
-	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 5 },
-	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 5 },
-	{ Name = "The Plank", Tag = "Two tables. One plank.", Par = 6 },
-	{ Name = "Many Happy Returns", Tag = "Someone left the window open.", Par = 7 },
+	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
+	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 2 },
+	{ Name = "The Open Window", Tag = "Hold on to your table.", Par = 4 },
+	{ Name = "Many Happy Returns", Tag = "Everyone came. Even the weather.", Par = 5 },
 }
 
 Content.LevelSelect = {

@@ -63,7 +63,7 @@ export type Rig = typeof(setmetatable({} :: {
 local function propOf(p: Instance): Model?
 	local cur: Instance? = p
 	while cur and cur ~= workspace do
-		if cur:IsA("Model") and cur:GetAttribute("Grab") ~= nil then
+		if cur:IsA("Model") and cur:GetAttribute("Grab") ~= nil and cur:GetAttribute("Grab") ~= "None" then
 			return cur
 		end
 		cur = cur.Parent

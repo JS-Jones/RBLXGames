@@ -262,8 +262,12 @@ function Picker.Toggle(self: Picker)
 	self.panel.Visible = true
 	local sc = self.panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	sc.Parent = self.panel
-	sc.Scale = 0.8
-	TweenService:Create(sc, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	-- shrink to fit a small screen (ten levels on a phone)
+	local cam = workspace.CurrentCamera
+	local room = (if cam then cam.ViewportSize.Y else 720) - self.panel.AbsolutePosition.Y - 8
+	local fit = math.clamp(room / self.panel.Size.Y.Offset, 0.6, 1)
+	sc.Scale = 0.8 * fit
+	TweenService:Create(sc, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
 end
 
 function Picker.Close(self: Picker)

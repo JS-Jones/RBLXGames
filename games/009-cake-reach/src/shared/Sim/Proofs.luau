@@ -2,7 +2,7 @@
 --[[
 	Proofs: the Studio physics check (gameplay engineer). Headless test servers never step physics, so the owner's
 	Studio is the only place real Roblox physics can be seen. One button runs every check below on the live room
-	with scripted hands (the same moves the offline mirror in tools/ runs), in about four minutes, and returns one
+	with scripted hands (the same moves the offline mirror in tools/ runs), in about seven minutes, and returns one
 	short text block to copy back: for each check where and why it failed (positions on the play plane, speeds, how
 	long a catch held, the cake's biggest jerk, anything that left the plane), the fork's length and the frame rate,
 	then a note of the player's own attempts before the check.
@@ -20,7 +20,7 @@ local IK = require(script.Parent.IK)
 
 local Proofs = {}
 
-Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "tall", "castors", "basket", "best" }
+Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "tall", "castors", "basket", "best", "cat", "train", "window", "returns" }
 Proofs.Titles = {
 	settle = "Room settles (cake stays on its plate)",
 	holds = "Hand holds a cup, and picks up the fork anywhere",
@@ -31,6 +31,10 @@ Proofs.Titles = {
 	castors = "Level 4, On Castors: haul the rolling table",
 	basket = "Level 5, Hanging Basket: push it, catch the cake on the swing",
 	best = "Level 6, Sunday Best: the stand on the rolling table",
+	cat = "Level 7, Biscuit: poke the cat along, then haul the table",
+	train = "Level 8, The Birthday Express: spear the cake off the train",
+	window = "Level 9, The Open Window: haul the table between gusts",
+	returns = "Level 10, Many Happy Returns: cat, gusts, castors and stand",
 }
 
 local V = Vector3.new
@@ -470,10 +474,88 @@ local function basket(d: any): (boolean, string)
 	return s.state == "won", note .. ", " .. s.state
 end
 
--- the level each check runs on (1 unless listed)
-local ON_LEVEL: { [string]: number } = { tall = 3, castors = 4, basket = 5, best = 6 }
+-- Levels 7 and 10: poke the cat until it has hopped out of the way, then haul the table.
+local function cat(d: any): (boolean, string)
+	local s = d.session
+	local ok, why = grabFork(d, 1.0)
+	if not ok then
+		return false, "fork: " .. why
+	end
+	local body = (s:Find("Cat") :: Model).PrimaryPart :: BasePart
+	d:moveTo(plane(s, V(5.5, 5.6, 0)), 6, 4)
+	for _ = 1, 8 do
+		if body.Position.X > 2 or s.state ~= "play" or not s.rig:Held() then
+			break
+		end
+		local n0 = s.attempt.catPokes
+		d:tipTo(function()
+			return plane(s, body.Position + V(-0.2, 2.0, 0))
+		end, 7, 2)
+		d:tipTo(function()
+			return plane(s, body.Position + V(-0.2, 0.2, 0))
+		end, 6, 1, nil, function()
+			return s.attempt.catPokes > n0
+		end)
+		d:tipTo(function()
+			return plane(s, body.Position + V(0, 2.4, 0))
+		end, 7, 0.6)
+	end
+	d:release()
+	d:wait(0.5)
+	local note = string.format("%d pokes, cat at x %.1f, %s", s.attempt.catPokes, body.Position.X, s.state)
+	if s.state ~= "play" then
+		return false, note
+	end
+	local won, rest = hook(d)
+	return won, note .. "; " .. rest
+end
 
-local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, tall = hook, castors = hook, basket = basket, best = hook }
+-- Level 8: wait over the near end of the track, poke the cake as the wagon arrives, lift it, bring it in.
+local function train(d: any): (boolean, string)
+	local s = d.session
+	local ok, why = grabFork(d, 1.0)
+	if not ok then
+		return false, "fork: " .. why
+	end
+	local wagon = (s:Find("Train") :: Model).PrimaryPart :: BasePart
+	d:moveTo(plane(s, V(5.5, 5.8, 0)), 6, 4)
+	local near = s.cfg.TrainNear
+	local far = -math.huge
+	for _ = 1, 3 do
+		d:tipTo(function()
+			return plane(s, V(near + 2.2, 2.0, 0))
+		end, 4, 4)
+		d:waitUntil(function()
+			far = math.max(far, wagon.Position.X)
+			return wagon.Position.X > near - 0.6 or s.state ~= "play"
+		end, 14)
+		d:tipTo(function()
+			return plane(s, cakePos(s) + V(-0.5, 0.1, 0))
+		end, 14, 1)
+		if s.spearJoint or s.state ~= "play" then
+			break
+		end
+	end
+	local note = string.format("train got to x %.1f, fastest poke %.1f, arrivals %d", far, s.diag.spearAlong, s.attempt.trips)
+	if not s.spearJoint then
+		return false, note .. ", no stick, " .. s.state
+	end
+	d:tipTo(function()
+		return plane(s, cakePos(s) + V(0.5, 3.0, 0))
+	end, 2, 3)
+	local t0 = os.clock()
+	while os.clock() - t0 < 12 and s.state == "play" and s.spearJoint do
+		d:tipTo(function()
+			return s:PlaneMouth() + V(-1.5, 0.3, 0)
+		end, 3, 0.5)
+	end
+	return s.state == "won", note .. ", " .. s.state
+end
+
+-- the level each check runs on (1 unless listed)
+local ON_LEVEL: { [string]: number } = { tall = 3, castors = 4, basket = 5, best = 6, cat = 7, train = 8, window = 9, returns = 10 }
+
+local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, tall = hook, castors = hook, basket = basket, best = hook, cat = cat, train = train, window = hook, returns = cat }
 
 export type Result = { name: string, ok: boolean, note: string, seconds: number, offPlane: number, offWho: string }
 

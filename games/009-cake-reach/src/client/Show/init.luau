@@ -36,6 +36,7 @@ local Poke = require(script.Poke)
 local Subtitles = require(script.Subtitles)
 local Hud = require(script.Hud)
 local Picker = require(script.Picker)
+local Weather = require(script.Weather)
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
@@ -421,10 +422,21 @@ function Show.event(kind: string, data: any)
 		end)
 		after(1.5, function()
 			local ss = session()
-			local pulls = if ss and ss.stats then ss.stats.pulls - try.pullsBase else 0
+			local pulls = if ss and ss.attempt then ss.attempt.pulls else 0
 			Show.state.pulls = pulls
 			hud:ShowWin(pulls, if Show.nextLevel() then Content.Buttons.Next else Content.Buttons.Again)
 		end)
+	elseif kind == "cat" then
+		Sound.Play("HatSqueak", { speed = 1.7, volume = 0.5 }) -- an indignant mew
+		setFace("NearMiss", 0.8)
+	elseif kind == "train" then
+		Sound.Play("TuskTing", { speed = 1.5, volume = 0.35 })
+	elseif kind == "gust" then
+		if data == "warn" then
+			Sound.Play("ResetWhoosh", { speed = 0.7, volume = 0.25 })
+		elseif data == "blow" then
+			Sound.Play("ResetWhoosh", { speed = 0.45, volume = 0.6 })
+		end
 	elseif kind == "level" then
 		local n = if type(data) == "number" then data else 1
 		Show.state.tries = 1
@@ -897,6 +909,7 @@ function Show.step(dt: number)
 		return
 	end
 	now += dt
+	Weather.Step(session(), dt)
 	local i = 1
 	while i <= #schedule do
 		local e = schedule[i]

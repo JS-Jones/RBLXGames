@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket.
+	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train.
 	China.Kinds: { string }                                   the prop kinds this file dresses
 	China.Skin(kind: string, pivot: CFrame): Model            a visual-only model at the prop's pivot (base centre);
 	                                                        Sim/Looks welds it on and hides the plain parts
@@ -13,7 +13,7 @@ local GLASS = rgb(206, 232, 238)
 local WICKER, WICKER_DARK, NAVY = rgb(196, 148, 88), rgb(150, 104, 58), rgb(40, 58, 104)
 local UP = CFrame.Angles(0, 0, math.rad(90))
 
-China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket" }
+China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train" }
 
 local function add(m: Model, pv: CFrame, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
 	local p = Instance.new("Part")
@@ -101,6 +101,67 @@ build.Basket = function(m, pv)
 		add(m, pv, "Ribbon", Vector3.new(0.24, 0.2, 0.24), CFrame.new(sx * 1.13, 1.0, -0.9), NAVY, Enum.Material.Fabric)
 	end
 	add(m, pv, "Bar", Vector3.new(2.5, 0.18, 0.18), CFrame.new(0, 2.8, -0.9), WICKER_DARK, W, Enum.PartType.Cylinder)
+end
+
+build.Cat = function(m, pv)
+	local F = Enum.Material.Fabric
+	local GINGER, DARK, PALE, NOSE = rgb(222, 142, 70), rgb(178, 98, 44), rgb(250, 226, 192), rgb(120, 66, 52)
+	local ball = Enum.PartType.Ball
+	-- a curled loaf: three overlapping balls, a pale chest, stripes over the back
+	add(m, pv, "Body", Vector3.one * 0.98, CFrame.new(-0.1, 0.48, 0), GINGER, F, ball)
+	add(m, pv, "Rump", Vector3.one * 1.0, CFrame.new(-0.6, 0.5, 0), GINGER, F, ball)
+	add(m, pv, "Side", Vector3.one * 0.86, CFrame.new(-0.35, 0.43, 0.42), GINGER, F, ball)
+	add(m, pv, "Shoulder", Vector3.one * 0.84, CFrame.new(0.42, 0.42, 0.1), GINGER, F, ball)
+	add(m, pv, "Chest", Vector3.one * 0.5, CFrame.new(0.75, 0.26, 0.28), PALE, F, ball)
+	for i, x in { -0.85, -0.55, -0.25 } do
+		add(m, pv, "Stripe", Vector3.new(0.1, 1.03 - math.abs(i - 2) * 0.06, 1.03 - math.abs(i - 2) * 0.06), CFrame.new(x, 0.49, 0), DARK, F, Enum.PartType.Cylinder)
+	end
+	-- the head, turned to the camera, asleep
+	add(m, pv, "Head", Vector3.one * 0.86, CFrame.new(0.98, 0.5, 0.12), GINGER, F, ball)
+	add(m, pv, "Muzzle", Vector3.one * 0.38, CFrame.new(1.1, 0.38, 0.45), PALE, F, ball)
+	add(m, pv, "Nose", Vector3.one * 0.09, CFrame.new(1.13, 0.47, 0.63), NOSE, nil, ball)
+	for _, sx in { -1, 1 } do
+		add(m, pv, "Ear", Vector3.new(0.24, 0.24, 0.1), CFrame.new(0.98 + sx * 0.25, 0.86, 0.14) * CFrame.Angles(0, 0, math.rad(45 + sx * 12)), DARK, F)
+		add(m, pv, "Eye", Vector3.new(0.17, 0.035, 0.04), CFrame.new(1.05 + sx * 0.18, 0.58, 0.5) * CFrame.Angles(0, math.rad(sx * 14), math.rad(sx * -14)), NOSE)
+		add(m, pv, "Paw", Vector3.one * 0.26, CFrame.new(0.85 + sx * 0.16, 0.13, 0.55), PALE, F, ball)
+	end
+	-- the tail wrapped along the front
+	for i = 0, 6 do
+		local a = math.rad(200 - i * 20)
+		add(m, pv, "Tail", Vector3.one * (0.26 - i * 0.012), CFrame.new(-0.2 + math.cos(a) * 0.95, 0.14, 0.2 + math.abs(math.sin(a)) * 0.58), if i % 2 == 0 then GINGER else DARK, F, ball)
+	end
+end
+
+build.Train = function(m, pv)
+	local W, M = Enum.Material.Wood, Enum.Material.Metal
+	local RED, CREAMY, DARK = rgb(168, 48, 42), rgb(240, 222, 184), rgb(70, 46, 34)
+	local cyl, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
+	-- the wagon: navy planks, cream trim, birthday bunting on the side
+	add(m, pv, "Deck", Vector3.new(2.2, 0.28, 1.6), CFrame.new(0, 0.55, 0), NAVY, W)
+	for _, sx in { -1, 1 } do
+		add(m, pv, "End", Vector3.new(0.14, 0.32, 1.6), CFrame.new(sx * 1.04, 0.8, 0), CREAMY, W)
+	end
+	for i = -3, 3 do
+		local tone = if i % 3 == 0 then GOLD elseif i % 2 == 0 then CREAMY else rgb(96, 150, 140)
+		add(m, pv, "Flag", Vector3.new(0.19, 0.19, 0.03), CFrame.new(i * 0.3, 0.56, 0.82) * CFrame.Angles(0, 0, math.rad(45)), tone, Enum.Material.Fabric)
+	end
+	-- the engine
+	add(m, pv, "Boiler", Vector3.new(1.1, 0.72, 0.72), CFrame.new(-2.2, 0.8, 0), RED, W, cyl)
+	add(m, pv, "Cab", Vector3.new(0.5, 0.9, 0.95), CFrame.new(-1.58, 0.88, 0), RED, W)
+	add(m, pv, "Window", Vector3.new(0.26, 0.28, 0.98), CFrame.new(-1.58, 1.05, 0), CREAMY, W)
+	add(m, pv, "Roof", Vector3.new(0.66, 0.08, 1.08), CFrame.new(-1.58, 1.36, 0), NAVY, W)
+	add(m, pv, "Band", Vector3.new(0.08, 0.77, 0.77), CFrame.new(-2.3, 0.8, 0), GOLD, M, cyl)
+	add(m, pv, "Smokebox", Vector3.new(0.12, 0.8, 0.8), CFrame.new(-2.76, 0.8, 0), DARK, W, cyl)
+	add(m, pv, "Funnel", Vector3.new(0.42, 0.22, 0.22), CFrame.new(-2.5, 1.22, 0) * UP, DARK, W, cyl)
+	add(m, pv, "Dome", Vector3.one * 0.26, CFrame.new(-2.02, 1.17, 0), GOLD, M, ball)
+	add(m, pv, "Key", Vector3.new(0.08, 0.34, 0.34), CFrame.new(-1.95, 0.8, 0.42) * CFrame.Angles(0, math.rad(90), 0), GOLD, M, cyl)
+	add(m, pv, "Chassis", Vector3.new(3.5, 0.14, 0.9), CFrame.new(-0.9, 0.36, 0), DARK, W)
+	for _, x in { -2.45, -1.75, -0.7, 0.7 } do
+		for _, sz in { -1, 1 } do
+			add(m, pv, "Tyre", Vector3.new(0.14, 0.46, 0.46), CFrame.new(x, 0.25, sz * 0.62) * CFrame.Angles(0, math.rad(90), 0), CREAMY, W, cyl)
+			add(m, pv, "Hub", Vector3.new(0.18, 0.18, 0.18), CFrame.new(x, 0.25, sz * 0.62) * CFrame.Angles(0, math.rad(90), 0), GOLD, M, cyl)
+		end
+	end
 end
 
 function China.Skin(kind: string, pivot: CFrame): Model

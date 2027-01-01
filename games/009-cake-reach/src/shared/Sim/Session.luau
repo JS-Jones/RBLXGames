@@ -19,7 +19,7 @@
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke",
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust",
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -80,6 +80,10 @@ export type Session = typeof(setmetatable({} :: {
 	armed: boolean,
 	wobbleAt: number,
 	latchX: number,
+	catAt: number,
+	trainDir: number,
+	trainWait: number,
+	gust: string, -- "calm" | "warn" | "blow"
 	locks: { { model: Model, att: Attachment } },
 	cakeV: Vector3?,
 	jerks: { { t: number, a: number } },
@@ -98,6 +102,9 @@ export type Attempt = {
 	smashes: number,
 	cupGrabs: number,
 	spears: number,
+	catPokes: number,
+	trips: number, -- the toy train's arrivals at the near end
+	gusts: number,
 	tiltMax: number,
 	tableStartX: number,
 	tableX: number,
@@ -172,6 +179,10 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		armed = true,
 		wobbleAt = -10,
 		latchX = 0,
+		catAt = -math.huge,
+		trainDir = 1,
+		trainWait = 0,
+		gust = "calm",
 		locks = {},
 		cakeV = nil,
 		jerks = {},
@@ -247,6 +258,76 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 	self.attempt.spears += 1
 	self.onEvent("spear", other)
 	return true
+end
+
+-- The tines touched the sleeping cat: it hops toward him and sleeps on (at most once per Config.CatRest).
+function Session.PokeCat(self: Session, o: BasePart): boolean
+	local cat = o.Parent
+	local held = self.rig:Held()
+	if self.state ~= "play" or not (cat and cat:IsA("Model") and cat:GetAttribute("Kind") == "Cat" and cat.PrimaryPart) then
+		return false
+	end
+	if not held or held:GetAttribute("Kind") ~= "Fork" or self.now - self.catAt < self.cfg.CatRest then
+		return false
+	end
+	self.catAt = self.now
+	self.attempt.catPokes += 1;
+	(cat.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(self.cfg.CatHopX, self.cfg.CatHopY, 0)
+	self.onEvent("cat", cat)
+	return true
+end
+
+-- The toy train goes to and fro between Config.TrainFar and TrainNear, waiting a little at each end.
+function Session.StepTrain(self: Session, dt: number)
+	local m = self:Find("Train")
+	local wagon = m and m.PrimaryPart
+	local drive = wagon and wagon:FindFirstChild("Drive") :: LinearVelocity?
+	if not (wagon and drive) then
+		return
+	end
+	local x = wagon.Position.X
+	if self.trainWait > 0 then
+		self.trainWait -= dt
+		drive.LineVelocity = 0
+		return
+	end
+	drive.LineVelocity = self.trainDir * self.cfg.TrainSpeed
+	local atNear = self.trainDir > 0 and x >= self.cfg.TrainNear
+	local atFar = self.trainDir < 0 and x <= self.cfg.TrainFar
+	if atNear or atFar then
+		self.trainDir = -self.trainDir
+		self.trainWait = self.cfg.TrainPause
+		if atNear then
+			self.attempt.trips += 1
+		end
+		self.onEvent("train", if atNear then "near" else "far")
+	end
+end
+
+-- The draught (levels with gusts): every Config.GustEvery seconds the table is pushed back toward the window.
+-- self.gust = "calm" | "warn" | "blow" (the curtains show it first).
+function Session.StepGust(self: Session, dt: number)
+	local lv = Levels.List[self.level]
+	if not (lv and lv.gusts) then
+		self.gust = "calm"
+		return
+	end
+	local cfg = self.cfg
+	local phase = (self.now - self.stateAt) % cfg.GustEvery
+	local left = cfg.GustEvery - phase
+	local was = self.gust
+	self.gust = if left <= cfg.GustLen then "blow" elseif left <= cfg.GustLen + cfg.GustWarn then "warn" else "calm"
+	if self.gust ~= was then
+		if self.gust == "blow" then
+			self.attempt.gusts += 1
+		end
+		self.onEvent("gust", self.gust)
+	end
+	local t = self:Find("Table")
+	local tp = t and t.PrimaryPart
+	if self.gust == "blow" and tp then
+		tp:ApplyImpulse(Vector3.new(-tp.AssemblyMass * cfg.GustPush * math.min(dt, 0.1), 0, 0))
+	end
 end
 
 function Session.ResetDiag(self: Session)
@@ -329,6 +410,7 @@ function Session.Build(self: Session)
 				table.insert(self.tines, t)
 				table.insert(self.conns, t.Touched:Connect(function(o: BasePart)
 					self:TrySpear(t, o)
+					self:PokeCat(o)
 				end))
 			end
 		end
@@ -367,13 +449,17 @@ function Session.Build(self: Session)
 	end
 	self.latch = nil
 	self.latchPart = nil
+	self.catAt = -math.huge
+	self.trainDir = 1
+	self.trainWait = 0
+	self.gust = "calm"
 	self.lastTip = nil
 	self.cakeV = nil
 	table.clear(self.jerks)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
 	self.body = if lb then lb(self.bodyName, f) else Bodies.Build(self.bodyName, f)
@@ -749,6 +835,8 @@ function Session.Step(self: Session, dt: number)
 		-- the fork's tines caught behind the table's low rail or under its lip
 		self:StepHook(dt)
 		self:StepYank(dt)
+		self:StepTrain(dt)
+		self:StepGust(dt)
 		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back

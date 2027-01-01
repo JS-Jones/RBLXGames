@@ -235,6 +235,48 @@ class Check:
         ok, why = self.eat()
         return ok, "; ".join(lines + [why])
 
+    def cat(self):
+        """Levels 7 and 10: the poke the sleeping cat until it has hopped out of the way, then the table."""
+        s, lines = self.s, []
+        ok, why = self.grab_fork(1.0)
+        if not ok:
+            return False, "fork: " + why
+        self.go(V(5.5, 5.6), 6, 4)
+        for i in range(8):
+            if s.pos("Cat")[0] > s.cfg.get("CatClear", 3.0) or s.state != "play" or not s.held:
+                break
+            n0 = s.cat_hops
+            self.tip_to(lambda: s.pos("Cat") + V(-0.2, 2.0), 7, 2)
+            self.tip_to(lambda: s.pos("Cat") + V(-0.2, 0.2), 6, 1, stop=lambda: s.cat_hops > n0)
+            self.tip_to(lambda: s.pos("Cat") + V(0, 2.4), 7, 0.6)
+        s.release()
+        s.run(0.5)
+        lines.append(f"{s.cat_hops} pokes, cat at x {s.pos('Cat')[0]:.1f}, {s.state}")
+        ok, why = self.hook()
+        return ok, "; ".join(lines + [why])
+
+    def express(self):
+        """Level 8: wait over the near end of the track, poke the cake as the wagon comes in, lift it, bring it in."""
+        s = self.s
+        ok, why = self.grab_fork(1.0)
+        if not ok:
+            return False, "fork: " + why
+        self.go(V(5.5, 5.8), 6, 4)
+        near = s.cfg.get("TrainNear", -2.0)
+        for _ in range(4):
+            self.tip_to(lambda: V(near + 2.2, 2.0), 4, 4)
+            s.wait_until(lambda: s.pos("Train")[0] > near - 0.6 or s.state != "play", 14)
+            self.tip_to(lambda: s.cake_pos() + V(-0.5, 0.1), 14, 1)
+            if s.spear_on:
+                break
+        if not s.spear_on:
+            return False, f"no stick, fastest poke {s.diag['spear_along']:.1f}, {s.state}"
+        self.tip_to(lambda: s.cake_pos() + V(0.5, 3.0), 2, 3)
+        t0 = s.t
+        while s.t - t0 < 12 and s.state == "play" and s.spear_on:
+            self.tip_to(lambda: s.plane_mouth() + V(-1.5, 0.3), 3, 0.5)
+        return s.state == "won", f"poke {s.diag['spear_along']:.1f}, {s.state}, spear {s.spear_on}"
+
     def swing(self):
         """Level 5: push the basket with the fork, let go, take the cake in the hand as it swings in."""
         s = self.s
@@ -312,6 +354,9 @@ def run(name, human=False, seed=0, over=None):
         c = scene_offline.config()
         c.update(over)
         scene = {"bodies": scene_offline.build(c), "config": c, "offline": True}
+    over = dict(over or {})
+    if LEVEL in (9, 10):
+        over.setdefault("Gust", 11.0)
     if LEVEL != 1:
         import scene_offline
         c = scene_offline.config()
@@ -341,7 +386,7 @@ def main():
     for n in names:
         ok, note, s = run(n, over=over)
         print(f"{'PASS' if ok else 'FAIL'} {n} ({s.t:.0f}s): {note}", flush=True)
-        if nh and n in ("rug", "hook", "spear", "swing"):
+        if nh and n in ("rug", "hook", "spear", "swing", "cat", "express"):
             wins = sum(run(n, True, 100 + i, over)[0] for i in range(nh))
             print(f"  human {wins}/{nh}", flush=True)
 

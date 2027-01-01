@@ -58,6 +58,43 @@ test("every level builds cleanly and LoadLevel swaps the room", function()
 	expect(s.state == "play", "level 5 steps without a table or a rug")
 	s:LoadLevel(6)
 	expect(s:Find("CakeStand") ~= nil and #s:FindAll("Teacup") == 3, "level 6: the stand and a tower")
+	-- 7: a poke with the fork in the hand makes the cat hop; an empty hand doesn't
+	s:LoadLevel(7)
+	local cat = (s:Find("Cat") :: Model).PrimaryPart :: BasePart
+	expect(not s:PokeCat(cat), "no fork, no hop")
+	local grip = (s:Find("Fork") :: Model):FindFirstChild("Grip") :: BasePart
+	s.rig.hand.CFrame = CFrame.new(grip.Position + Vector3.new(0, 0.4, 0))
+	expect(s.rig:Grab(), "took the fork")
+	expect(s:PokeCat(cat) and cat.AssemblyLinearVelocity.X > 5, "the cat hops toward him")
+	expect(not s:PokeCat(cat) and s.attempt.catPokes == 1, "one hop per rest")
+	-- 8: the train's motor turns round at the near end
+	s:LoadLevel(8)
+	local train = s:Find("Train") :: Model
+	local drive = (train.PrimaryPart :: BasePart):FindFirstChild("Drive") :: LinearVelocity
+	s:StepTrain(0.1)
+	expect(drive.LineVelocity > 0, "sets off toward him")
+	train:PivotTo(CFrame.new(Config.TrainNear + 0.1, 0.1, Config.PlaneZ))
+	s:StepTrain(0.1)
+	expect(s.attempt.trips == 1 and s.trainDir == -1, "arrives and turns")
+	s:StepTrain(0.1)
+	expect(drive.LineVelocity == 0, "waits at the end")
+	s.rig.hand.CFrame = CFrame.new((train.PrimaryPart :: BasePart).Position + Vector3.new(1.5, 0.5, 0))
+	expect(s.rig:Candidate() ~= train, "the train can't be grabbed")
+	-- 9: calm, then the curtain's warning, then the gust
+	s:LoadLevel(9)
+	local seen = {}
+	local old = s.onEvent
+	s.onEvent = function(k: string, x: any)
+		if k == "gust" then
+			table.insert(seen, x)
+		end
+	end
+	for _ = 1, 80 do
+		s.now += 0.1
+		s:StepGust(0.1)
+	end
+	s.onEvent = old
+	expect(table.concat(seen, ",") == "warn,blow,calm" and s.attempt.gusts == 1, "one gust in 8 s: " .. table.concat(seen, ","))
 	local Content = require(RS.Shared.Content)
 	for n, lv in Levels.List do
 		expect(Content.Levels[n].Name == lv.name and Content.Levels[n].Par == lv.par, "level " .. n .. " name and par match Content")

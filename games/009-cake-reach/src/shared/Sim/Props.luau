@@ -257,6 +257,42 @@ builders.Basket = function(m, pv)
 	m:SetAttribute("Grab", "Drag")
 end
 
+-- Biscuit, asleep. Poked with the tines it hops toward him and sleeps on (Session.StepCat). Soft, light, shoveable.
+builders.Cat = function(m, pv)
+	local ginger = Color3.fromRGB(214, 132, 62)
+	part(m, { name = "Loaf", size = Vector3.new(2.0, 0.8, 1.5), at = Vector3.new(0, 0.4, 0), color = ginger, material = Enum.Material.Fabric, density = 0.5, friction = 0.4 }, pv)
+	part(m, { name = "Rump", size = Vector3.new(1, 1, 1), at = Vector3.new(-0.6, 0.5, 0), shape = "Ball", color = ginger, material = Enum.Material.Fabric, density = 0.5, friction = 0.4 }, pv)
+	part(m, { name = "Head", size = Vector3.new(0.9, 0.9, 0.9), at = Vector3.new(0.95, 0.5, 0), shape = "Ball", color = ginger, material = Enum.Material.Fabric, density = 0.5, friction = 0.4 }, pv)
+	m:SetAttribute("Grab", "Drag")
+	weldAll(m)
+end
+
+-- The Birthday Express: a toy engine and a flat wagon with low ends, driven along the floor by a motor with a
+-- limited pull (Session.StepTrain sets its speed). The pivot is the wagon's middle, on the floor. Not grabbable.
+builders.Train = function(m, pv)
+	local red, navy = Color3.fromRGB(176, 52, 44), Color3.fromRGB(44, 62, 104)
+	local wagon = part(m, { name = "Wagon", size = Vector3.new(2.2, 0.3, 1.6), at = Vector3.new(0, 0.55, 0), color = navy, material = Enum.Material.Wood, density = 1.5, friction = 0.9, frictionWeight = 2 }, pv)
+	for _, sx in { -1, 1 } do
+		part(m, { name = "End", size = Vector3.new(0.12, 0.3, 1.6), at = Vector3.new(sx * 1.04, 0.8, 0), color = navy, material = Enum.Material.Wood, density = 0.8 }, pv)
+	end
+	part(m, { name = "Boiler", size = Vector3.new(1.4, 1.0, 1.0), at = Vector3.new(-2.1, 0.9, 0), color = red, material = Enum.Material.Wood, density = 0.8 }, pv)
+	part(m, { name = "Chassis", size = Vector3.new(3.6, 0.35, 1.2), at = Vector3.new(-0.9, 0.2, 0), color = DARKWOOD, density = 2.0, friction = 0.02, frictionWeight = 100 }, pv)
+	weldAll(m)
+	local a = Instance.new("Attachment")
+	a.Name = "Motor"
+	a.Parent = wagon
+	local lv = Instance.new("LinearVelocity")
+	lv.Name = "Drive"
+	lv.Attachment0 = a
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+	lv.LineDirection = Vector3.xAxis
+	lv.LineVelocity = 0
+	lv.MaxForce = Config.TrainForce
+	lv.Parent = wagon
+	m:SetAttribute("Grab", "None") -- on the play plane, but the hand can't take hold of it
+end
+
 -- A heavy wooden crate (crockery stands on it). Too heavy to lift far; drags.
 builders.Crate = function(m, pv)
 	part(m, { name = "Crate", size = Vector3.new(2.2, 1.5, 2.2), at = Vector3.new(0, 0.75, 0), color = Color3.fromRGB(150, 118, 74), material = Enum.Material.Wood, density = 1.4, friction = 0.6 }, pv)

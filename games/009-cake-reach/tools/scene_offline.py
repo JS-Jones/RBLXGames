@@ -63,12 +63,12 @@ def build(c, level=1):
     Z = c["PlaneZ"]
     RUG_TOP = 0.2 + GAP
     TX = c["TableX"]
-    on_floor = level in (4, 6)  # the castor table stands on bare boards
-    rug_on = level not in (4, 5, 6)
+    on_floor = level in (4, 6, 9, 10)  # the castor table stands on bare boards
+    rug_on = level not in (4, 5, 6, 8, 9, 10)
     if on_floor:
         RUG_TOP = GAP
     TOP = RUG_TOP + c["TableTopY"] + GAP
-    PX = TX + (c.get("StandOnTable", -0.4) if level in (3, 6) else c["CakeOnTable"])
+    PX = TX + (c.get("StandOnTable", -0.4) if level in (3, 6, 10) else c["CakeOnTable"])
     bodies = []
     room = Body("Room", (0, 0, 0))
     room.part("Floor", (44, 2, 16), (1, -1, -1), friction=0.22, anchored=True)
@@ -102,9 +102,27 @@ def build(c, level=1):
     t.part("RailFar", (rt, rt, 2 * lz - ls), (-lx - ls / 2 + rt / 2, ry, 0), density=dens)
     t.part("RailBack", (2 * lx - ls, rt, rt), (0, ry, -lz - ls / 2 + rt / 2), density=dens)
     t.part("RailFront", (2 * lx - ls, rt, rt), (0, ry, lz + ls / 2 - rt / 2), density=dens)
-    if level != 5:
+    if level not in (5, 8):
         bodies.append(t)
-    if level in (3, 6):
+    if level in (7, 10):  # Biscuit: asleep in front of the low rail
+        cat = Body("Cat", (TX + c["TableW"] / 2 + c.get("CatGap", 0.9) + 1.2, RUG_TOP, Z), grab="Drag")
+        cat.part("Loaf", (2.0, 0.8, 1.5), (0, 0.4, 0), density=0.5, friction=0.4)
+        cat.part("Rump", (0.8, 1.0, 1.0), (-0.6, 0.5, 0), "Ball", density=0.5, friction=0.4)
+        cat.part("Head", (0.9, 0.9, 0.9), (0.95, 0.5, 0), "Ball", density=0.5, friction=0.4)
+        bodies.append(cat)
+    if level == 8:  # The Birthday Express: the cake rides a wagon on a floor track
+        tr = Body("Train", (c.get("TrainFar", -7.5), GAP, Z))
+        tr.part("Wagon", (2.2, 0.3, 1.6), (0, 0.55, 0), density=1.5, friction=0.9)
+        for sx in (-1, 1):
+            tr.part("Lip", (0.12, 0.3, 1.6), (sx * 1.04, 0.8, 0), density=0.8)
+        tr.part("Boiler", (1.4, 1.0, 1.0), (-2.1, 0.9, 0), density=0.8)
+        tr.part("Wheels", (3.6, 0.35, 1.2), (-0.9, 0.2, 0), density=2.0, friction=0.05)
+        bodies.append(tr)
+        ck = Body("Cake", (c.get("TrainFar", -7.5), GAP + 0.7 + GAP, Z), 0, grab="Rigid")
+        ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
+        ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
+        bodies.append(ck)
+    if level in (3, 6, 10):
         st = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)  # the glass stand, named Plate for the mirror
         h = c["StandH"]
         st.part("Foot", (0.15, 1.2, 1.2), (0, 0.075, 0), "Cylinder", CYL_UP, 1.6, 0.6)
@@ -138,7 +156,7 @@ def build(c, level=1):
             cu.part("Cup", (0.6, 0.62, 0.62), (0, 0.3, 0), "Cylinder", CYL_UP, 0.9)
             cu.part("Handle", (0.12, 0.3, 0.2), (0.38, 0.32, 0), density=0.9)
             bodies += [sa, cu]
-    if level not in (3, 5, 6):
+    if level not in (3, 5, 6, 8, 10):
         pl = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)
         pl.part("Plate", (0.2, 1.9, 1.9), (0, 0.1, 0), "Cylinder", CYL_UP, 1.0, 0.9)
         for i in range(8):
@@ -168,7 +186,7 @@ def build(c, level=1):
     lp.part("Shade", (1.0, 1.4, 1.4), (0, -4.1, 0), "Cylinder", CYL_UP, 0.5)
     lp.part("Bulb", (0.5, 0.5, 0.5), (0, -4.7, 0), "Ball", density=0.5)
     lp.rope = {"length": 3.6, "a": [-1.6, 11.0, Z], "b": [-1.6, 11.0 - 4.1 + 0.5, Z], "bPart": "Shade"}
-    if level != 5:
+    if level not in (5, 8):
         bodies.append(lp)
     f = Body("Fork", (c["ForkRestX"], GAP, Z), 180, grab="Long")
     L, hw, hl, tt, hd = c["ForkLen"], c["ForkHeadW"], c["ForkHeadL"], c["ForkTineThick"], c["ForkHeadDensity"]
