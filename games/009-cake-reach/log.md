@@ -25,3 +25,4 @@
 - 2027-01-01 15:58Z Shimmy to the telephone built and tested; story draft 2 and the lore are ready for the owner.
 - 2027-01-01 16:10Z Long room merged and promoted with the shimmy (e605d00).
 - 2027-01-01 19:38Z Lazy day built and promoted: acts, journeys, visits, lore, secret ending; 44 props, 36 sounds.
+- 2027-01-01 19:56Z Chain rework promoted after the owner asked for the fork-to-phone smoothness everywhere.
