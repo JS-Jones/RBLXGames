@@ -143,8 +143,8 @@ table.insert(LP, { name = "Teacup", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.
 local KETTLE_TABLE = -5.4
 local LK = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
 table.insert(LK, { name = "Table", cf = at(KETTLE_TABLE, RUG_TOP) })
-table.insert(LK, { name = "Kettle", cf = at(KETTLE_TABLE - 0.9, TABLE_TOP) })
-for _, x in { 0.55, 1.65 } do -- two cups guard the switch
+table.insert(LK, { name = "Kettle", cf = at(KETTLE_TABLE - 1.25, TABLE_TOP) })
+for _, x in { 0.65, 1.75 } do -- two cups guard the switch
 	table.insert(LK, { name = "Saucer", cf = at(KETTLE_TABLE + x, TABLE_TOP) })
 	table.insert(LK, { name = "Teacup", cf = at(KETTLE_TABLE + x, TABLE_TOP + 0.14 + GAP, 30) })
 end
