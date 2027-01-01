@@ -37,6 +37,8 @@ local Config = {
 	RingEvery = 2, RingCount = 20, RingPause = 4, -- Ring Ring: seconds between rings, rings before the caller gives up, seconds until they try again
 	WhistleEvery = 1.5, PokeSwitch = 2.5, -- Whistle Stop: seconds between whistles; the tines must touch the switch at least this fast (studs/s)
 	ParcelEvery = 3.2, ParcelWarn = 0.9, ParcelAir = 1.05, ParcelFloat = 0.62, CatchCount = 3, -- Catch!: seconds between throws, the wind-up, flight time, how much of gravity a parcel shrugs off, catches needed
+	BellPull = 1.2, BellSpring = 60, -- Knock Knock: how far down the bell ring must be pulled (studs), and how stiff its cord is
+	TossCount = 3, TubX = -4.6, -- Bath Time: fruits needed in the tub, and where it stands
 	SashSpeed = 12, BookBack = 1.2, -- Shut It: how hard a book must hit the window; seconds until a thrown book is replaced
 	CordLen = 7, -- the telephone's curly cord
 	EarBack = 0.9, EarUp = 1.1, EarReach = 1.6, -- the ear from his mouth, and how near the handset must come

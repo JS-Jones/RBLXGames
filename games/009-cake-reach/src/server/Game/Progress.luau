@@ -185,7 +185,7 @@ function Progress.Choose(h: any, id: any): (boolean, string)
 end
 
 function Progress.Start()
-	Store.Start("CakeTooFar_v3", { progress = DEFAULTS }, { sessionLock = true, loadFail = "kick" })
+	Store.Start("CakeTooFar_v4", { progress = DEFAULTS }, { sessionLock = true, loadFail = "kick" })
 	local folder = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
 	folder.Name = "Remotes"
 	folder.Parent = ReplicatedStorage
@@ -196,7 +196,7 @@ function Progress.Start()
 	prog.Name = "Progress"
 	prog.Parent = folder
 	progressEvent = prog :: RemoteEvent
-	Boards.Start({ boards = { { id = "Pulls", store = "CakeTooFar_Pulls_v3", mode = "min", value = function(h: any): number
+	Boards.Start({ boards = { { id = "Pulls", store = "CakeTooFar_Pulls_v4", mode = "min", value = function(h: any): number
 		return Progress.PullsTotal(gameOf(h), Levels.Count)
 	end } }, size = 10, refresh = 90, writeEvery = 30 })
 	game:GetService("RunService").Heartbeat:Connect(function(dt: number)

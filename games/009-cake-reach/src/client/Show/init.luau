@@ -477,6 +477,19 @@ function Show.event(kind: string, data: any)
 	elseif kind == "softhit" then
 		Sound.Play("ForkTap")
 		say("SoftHit")
+	elseif kind == "splash" then
+		Sound.Play("CakeSplat", { speed = 1.4, volume = 0.6 })
+		hud:Hint(string.format(Content.Hud.Splash, data, Config.TossCount), 1.6)
+		setFace("Grab", 0.8)
+	elseif kind == "knock" then
+		for i = 0, 2 do
+			after(i * 0.2, function()
+				Sound.Play("BookThud", { speed = 1.7, volume = 0.5 })
+			end)
+		end
+	elseif kind == "dooropen" then
+		Sound.Play("KeepsakeChime")
+		Sound.Play("TableThud", { speed = 1.2, volume = 0.5 })
 	elseif kind == "shut" then
 		Sound.Play("TableThud")
 		shake(0.25)
@@ -747,6 +760,12 @@ local function stepHints()
 	if goal == "throw" then
 		-- what to hit: the window while a book is in the hand, the books otherwise
 		target = if s.rig and s.rig:Held() then s:Find("Sash") else s:Find("Book")
+		period = 1.6
+	elseif goal == "toss" then
+		target = if s.rig and s.rig:Held() then s:Find("Tub") else nil
+		period = 1.6
+	elseif goal == "bell" and s.rig and s.rig:Held() then
+		target = s:Find("BellRing")
 		period = 1.6
 	elseif goal == "catch" then
 		target = s.parcel

@@ -256,6 +256,36 @@ test("Whistle Stop, Catch! and Shut It", function()
 	expect(s:HitSash(root) and s.goalDone, "slammed")
 	s:LoadLevel(Levels.Find("Hanging Basket"))
 	expect(s.who == "Yuzu", "then over to Yuzu's")
+	-- the door bell: the tines hold the ring, and pulling it down opens the door
+	s:LoadLevel(Levels.Find("Knock Knock"))
+	listen()
+	local ring = (s:Find("BellRing") :: Model).PrimaryPart :: BasePart
+	local fork = s:Find("Fork") :: Model
+	local t2 = fork:FindFirstChild("Tines") :: BasePart
+	expect(not s:CatchBell(t2, ring), "not without the fork in hand")
+	local gr = fork:FindFirstChild("Grip") :: BasePart
+	s.rig.hand.CFrame = CFrame.new(gr.Position + Vector3.new(0.4, 0, 0))
+	expect(s.rig:Grab() and s:CatchBell(t2, ring) and s.bellRope ~= nil, "the tines hold the ring")
+	s.now += 0.5
+	s:StepBell()
+	s.now += 1.5
+	s:StepBell()
+	expect(not s.goalDone, "a touch isn't a pull");
+	(s:Find("BellRing") :: Model):PivotTo((s:Find("BellRing") :: Model):GetPivot() - Vector3.new(0, Config.BellPull + 0.2, 0))
+	s:StepBell()
+	expect(s.goalDone and seen.dooropen == 1, "the door opens")
+	-- the bath: fruit in the tub counts once, a miss comes back
+	s:LoadLevel(Levels.Find("Bath Time"))
+	listen()
+	local fruit = s:FindAll("Citrus")
+	expect(#fruit == 3 and s:Find("Tub") ~= nil, "three fruits and a tub")
+	for i, c in fruit do
+		(c :: Model):PivotTo(CFrame.new(Config.TubX, 0.4, Config.PlaneZ))
+		s:StepToss()
+		s:StepToss()
+		expect(s.attempt.caught == i, "fruit " .. i .. " counted once")
+	end
+	expect(s.goalDone, "bath's ready")
 	s:Destroy()
 end)
 
@@ -297,7 +327,7 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 	House.Sync(sc, "Mortimer", all)
 	local n = #(sc:FindFirstChild("HouseThings") :: Instance):GetDescendants()
 	print("keepsake parts " .. n)
-	expect(n > 30 and n < 140, "the shelf fills up")
+	expect(n > 30 and n < 160, "the shelf fills up")
 	sc:Destroy()
 end)
 

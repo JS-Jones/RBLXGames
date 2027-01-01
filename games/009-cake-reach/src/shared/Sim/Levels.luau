@@ -21,6 +21,7 @@
 	  calm        served before the third gust
 	  quick       the telephone answered by its sixth ring
 	  quiet       the kettle switched off with no china broken
+	  threetoss   three fruits, three throws
 	  allcaught   the first parcels thrown were all caught
 ]]
 
@@ -161,6 +162,18 @@ for n = 0, 2 do
 	table.insert(LW, { name = "Book", cf = at(Levels.StoolX, 2.2 + GAP + n * (0.35 + GAP), 8 * n) })
 end
 
+-- Knock Knock: pull the door bell's ring down with the fork.
+local LB = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true })
+table.insert(LB, { name = "BellRing", cf = at(-2.6, 5.4) })
+
+-- Bath Time: toss Yuzu's citrus into her footbath.
+local LT = copy(LC)
+table.insert(LT, { name = "Stool", cf = at(Levels.StoolX, 0) })
+table.insert(LT, { name = "Tub", cf = at(Config.TubX, 0) })
+for n = 0, 2 do
+	table.insert(LT, { name = "Citrus", cf = at(Levels.StoolX, 2.2 + GAP + n * 0.84) })
+end
+
 -- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the
 -- telephone (otherwise the cake goes to the mouth).
 Levels.List = {
@@ -169,15 +182,17 @@ Levels.List = {
 	{ id = 3, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched", who = "Prudence" },
 	{ id = 4, name = "Whistle Stop", par = 1, items = LK, sneaky = "quiet", stamp = "Both cups still standing", who = "Prudence", goal = "switch" },
 	{ id = 5, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
-	{ id = 6, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
-	{ id = 7, name = "Catch!", par = 4, items = LC, sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
-	{ id = 8, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
-	{ id = 9, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
-	{ id = 10, name = "Shut It", par = 3, items = LW, sneaky = "onepull", stamp = "First throw", goal = "throw", gusts = true },
-	{ id = 11, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air", who = "Yuzu" },
-	{ id = 12, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
-	{ id = 13, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
-	{ id = 14, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
+	{ id = 6, name = "Knock Knock", par = 1, items = LB, sneaky = "quick", stamp = "Before the sixth knock", goal = "bell" },
+	{ id = 7, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
+	{ id = 8, name = "Catch!", par = 4, items = LC, sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
+	{ id = 9, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
+	{ id = 10, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
+	{ id = 11, name = "Shut It", par = 3, items = LW, sneaky = "onepull", stamp = "First throw", goal = "throw", gusts = true },
+	{ id = 12, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air", who = "Yuzu" },
+	{ id = 13, name = "Bath Time", par = 4, items = LT, sneaky = "threetoss", stamp = "Three for three", who = "Yuzu", goal = "toss" },
+	{ id = 14, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
+	{ id = 15, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
+	{ id = 16, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
 } :: { Level }
 
 Levels.Count = #Levels.List
@@ -219,6 +234,8 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 		sneaky = a.rings <= 6
 	elseif lv.sneaky == "quiet" then
 		sneaky = a.smashes == 0
+	elseif lv.sneaky == "threetoss" then
+		sneaky = a.pulls <= Config.TossCount
 	elseif lv.sneaky == "allcaught" then
 		sneaky = a.thrown <= Config.CatchCount
 	end

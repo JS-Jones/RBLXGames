@@ -223,6 +223,11 @@ local KEEP: { (Instance, CFrame) -> () } = {
 			add(f, Vector3.new(0.1, 0.1, 0.06), cf * CFrame.new(sx * 0.1, 0.71, 0.02) * CFrame.Angles(0, 0, math.rad(45)), rgb(178, 98, 44))
 		end
 	end,
+	function(f, cf) -- the door bell
+		add(f, Vector3.one * 0.46, cf * CFrame.new(0, 0.3, 0), GOLD, ball, Enum.Material.Metal)
+		add(f, Vector3.new(0.1, 0.56, 0.56), cf * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), GOLD, cyl, Enum.Material.Metal)
+		add(f, Vector3.one * 0.14, cf * CFrame.new(0, 0.03, 0), DARK, ball)
+	end,
 	function(f, cf) -- a toy engine
 		add(f, Vector3.new(0.42, 0.26, 0.26), cf * CFrame.new(-0.08, 0.26, 0), rgb(168, 48, 42), cyl)
 		add(f, Vector3.new(0.2, 0.38, 0.3), cf * CFrame.new(0.2, 0.3, 0), rgb(168, 48, 42))
@@ -257,6 +262,10 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		end
 		add(f, Vector3.new(0.5, 0.05, 0.05), cf * CFrame.new(0, 0.56, 0), rgb(150, 104, 58))
 	end,
+	function(f, cf) -- a citrus in a little tub
+		add(f, Vector3.new(0.3, 0.6, 0.6), cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(196, 148, 96), cyl)
+		add(f, Vector3.one * 0.36, cf * CFrame.new(0, 0.36, 0), rgb(246, 206, 70), ball)
+	end,
 	function(f, cf) -- the cherry, under glass
 		add(f, Vector3.new(0.06, 0.56, 0.56), cf * CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.rad(90)), CREAM, cyl)
 		add(f, Vector3.one * 0.24, cf * CFrame.new(0, 0.18, 0), rgb(190, 30, 50), ball)
@@ -281,10 +290,10 @@ local function keepsakes(f: Instance, progress: any)
 		local l = levels[tostring(n)]
 		if type(l) == "table" and l.served then
 			any = true
-			upper = upper or n > 7
-			local row = if n <= 7 then 0 else 1
-			local i = if row == 0 then n - 1 else n - 8
-			make(f, CFrame.new(-1.7 + i * 0.74, 4.57 - row * 0.0 + row * 1.05, Z + 0.42))
+			upper = upper or n > 8
+			local row = if n <= 8 then 0 else 1
+			local i = if row == 0 then n - 1 else n - 9
+			make(f, CFrame.new(-1.75 + i * 0.65, 4.57 - row * 0.0 + row * 1.05, Z + 0.42))
 		end
 	end
 	if any then

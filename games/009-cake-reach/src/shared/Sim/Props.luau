@@ -315,6 +315,61 @@ builders.Stool = function(m, pv)
 	anchorAll(m)
 end
 
+-- Knock Knock: the door pull, a big brass ring on a springy cord from the beam. Pivot = the ring's middle at rest.
+builders.BellRing = function(m, pv)
+	local brass = Color3.fromRGB(214, 168, 84)
+	local top = part(m, { name = "Ring", size = Vector3.new(1.5, 0.2, 0.3), at = Vector3.new(0, 0.6, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
+	part(m, { name = "Ring", size = Vector3.new(1.5, 0.24, 0.3), at = Vector3.new(0, -0.6, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
+	for _, sx in { -1, 1 } do
+		part(m, { name = "Ring", size = Vector3.new(0.2, 1.1, 0.3), at = Vector3.new(sx * 0.7, 0, 0), color = brass, material = Enum.Material.Metal, density = 0.5 }, pv)
+	end
+	weldAll(m)
+	local hook = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, BEAM_Y - pv.Position.Y, 0), color = DARKWOOD }, pv)
+	hook.Anchored = true
+	hook.CanCollide = false
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent = hook
+	a1.Position = Vector3.new(0, 0.1, 0)
+	a1.Parent = top
+	local mass = top.AssemblyMass
+	local sp = Instance.new("SpringConstraint")
+	sp.Name = "Cord"
+	sp.Attachment0 = a0
+	sp.Attachment1 = a1
+	sp.Stiffness = Config.BellSpring
+	sp.Damping = 6
+	sp.FreeLength = BEAM_Y - pv.Position.Y - 0.7 - mass * Config.Gravity / Config.BellSpring -- hangs still at the pivot
+	sp.Visible = true
+	sp.Thickness = 0.07
+	sp.Radius = 0.1
+	sp.Coils = 14
+	sp.Color = BrickColor.new("Crimson")
+	sp.Parent = hook
+	m:SetAttribute("Grab", "Drag")
+end
+
+-- Bath Time: a round footbath (open at the top) and the citrus that goes in it.
+builders.Tub = function(m, pv)
+	local wood, hoop = Color3.fromRGB(196, 148, 96), Color3.fromRGB(110, 150, 156)
+	part(m, { name = "Bottom", size = Vector3.new(3.4, 0.2, 2.8), at = Vector3.new(0, 0.1, 0), color = wood, material = Enum.Material.Wood, friction = 1 }, pv)
+	for _, sx in { -1, 1 } do
+		part(m, { name = "Wall", size = Vector3.new(0.25, 1.7, 2.8), at = Vector3.new(sx * 1.68, 0.85, 0), color = wood, material = Enum.Material.Wood }, pv)
+		part(m, { name = "Hoop", size = Vector3.new(0.32, 0.18, 2.9), at = Vector3.new(sx * 1.68, 1.35, 0), color = hoop, material = Enum.Material.Metal }, pv)
+	end
+	part(m, { name = "Back", size = Vector3.new(3.4, 1.7, 0.25), at = Vector3.new(0, 0.85, -1.3), color = wood, material = Enum.Material.Wood }, pv)
+	local front = part(m, { name = "Front", size = Vector3.new(3.4, 1.1, 0.25), at = Vector3.new(0, 0.55, 1.3), color = wood, material = Enum.Material.Wood }, pv)
+	front.CanCollide = true
+	part(m, { name = "Water", size = Vector3.new(3.1, 0.1, 2.4), at = Vector3.new(0, 0.95, 0), color = Color3.fromRGB(150, 214, 224), material = Enum.Material.Glass, transparency = 0.35 }, pv).CanCollide = false
+	anchorAll(m)
+end
+builders.Citrus = function(m, pv)
+	part(m, { name = "Fruit", size = Vector3.one * 0.8, at = Vector3.new(0, 0.4, 0), shape = "Ball", color = Color3.fromRGB(246, 206, 70), density = 0.6, friction = 0.8, elasticity = 0.15 }, pv)
+	local leaf = part(m, { name = "Leaf", size = Vector3.new(0.3, 0.05, 0.16), at = Vector3.new(0.1, 0.8, 0), color = Color3.fromRGB(92, 140, 84), density = 0.1 }, pv)
+	leaf.CanCollide = false
+	m:SetAttribute("Grab", "Rigid")
+	weldAll(m)
+end
+
 -- Biscuit, asleep. Poked with the tines it hops toward him and sleeps on (Session.StepCat). Soft, light, shoveable.
 builders.Cat = function(m, pv)
 	local ginger = Color3.fromRGB(214, 132, 62)

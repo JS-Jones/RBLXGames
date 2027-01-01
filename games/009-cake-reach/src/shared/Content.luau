@@ -47,6 +47,7 @@ Content.Buttons = {
 Content.Hud = {
 	Incoming = "Here it comes!",
 	Caught = "Caught %d of %d!",
+	Splash = "%d of %d in the bath!",
 	Log = "Log %d", -- %d = tries on this level (a joke tally, never a penalty)
 	Pulls = "Pulls %d", -- %d = pulls so far this try
 	Par = "Par %d", -- %d = the level's par pulls
@@ -61,12 +62,14 @@ Content.Levels = {
 	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
 	{ Name = "Whistle Stop", Tag = "Make it stop.", Par = 1 },
 	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
+	{ Name = "Knock Knock", Tag = "It's open! It isn't.", Par = 1 },
 	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 2 },
 	{ Name = "Catch!", Tag = "Incoming. Sort of.", Par = 4 },
 	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
 	{ Name = "The Open Window", Tag = "Hold on to your table.", Par = 4 },
 	{ Name = "Shut It", Tag = "Read a book. At the window.", Par = 3 },
 	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
+	{ Name = "Bath Time", Tag = "Fruit goes in. Feet follow.", Par = 4 },
 	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
 	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
 	{ Name = "Many Happy Returns", Tag = "Everyone came. Even the weather.", Par = 5 },
@@ -85,6 +88,8 @@ Content.Story = {
 		Hook = "Peace. Now, who put the cat there?", Caller = "Prudence" },
 	{ Time = "9 o'clock", Place = "Prudence's parlour", Intro = "One more slice, to be certain. Biscuit is asleep in the way. Poke him kindly.",
 		Hook = "Pip! Take the rest to Mortimer's. By rail, if you must.", Caller = "Prudence" },
+	{ Time = "Half past 9", Place = "Mortimer's cottage", Intro = "Somebody's knocking. Hook the big brass ring with the fork, and pull it down.",
+		Hook = "It's Pip! He takes one look at that face and stays by the door." },
 	{ Time = "10 o'clock", Place = "Mortimer's cottage", Intro = "Special delivery! Pip has sent the cake on his train. It isn't stopping.",
 		Hook = "More post! Pip is at the door, and he's winding up to throw." },
 	{ Time = "11 o'clock", Place = "Mortimer's cottage", Intro = "Pip won't come any closer. Catch three parcels before they hit the floor!",
@@ -96,7 +101,9 @@ Content.Story = {
 	{ Time = "3 o'clock", Place = "Mortimer's cottage", Intro = "Grab a book, swing your arm and let go. Hit the window hard enough to shut it!",
 		Hook = "Oh, hello. It's Yuzu. Is it raining at yours? Mine's raining inside.", Caller = "Yuzu" },
 	{ Time = "4 o'clock", Place = "Yuzu's den", Intro = "Yuzu hung her cake out of the drips. Give it a push, and take it as it swings in.",
-		Hook = "Mmm. No hurry. But I think the party's tonight.", Caller = "Yuzu" },
+		Hook = "Mmm. Nice. Now for a warm footbath.", Caller = "Yuzu" },
+	{ Time = "5 o'clock", Place = "Yuzu's den", Intro = "A proper footbath needs three fruits in it. Toss them in. No hurry.",
+		Hook = "Ahh. Oh. I think the party's tonight.", Caller = "Yuzu" },
 	{ Time = "6 o'clock", Place = "Mortimer's cottage", Intro = "A cake on a glass stand on a table. What could go wrong? Gently.",
 		Hook = "Bartleby has arrived. He crowned himself on the way in." },
 	{ Time = "7 o'clock", Place = "Mortimer's cottage", Intro = "Best cups, tall stand, and the table with wheels. Everyone's watching.",

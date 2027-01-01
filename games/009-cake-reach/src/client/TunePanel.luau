@@ -28,11 +28,11 @@ local PREFIX: { { string } } = {
 	{ "Hand", "Hand" }, { "Grab", "Grab" }, { "Long", "Grab" }, { "Throw", "Grab" }, { "Drag", "Grab" },
 	{ "Spear", "Grab" }, { "Grip", "Grab" }, { "Smash", "Smash" }, { "Shards", "Smash" }, { "MaxShards", "Smash" },
 	{ "Hip", "Body" }, { "Torso", "Body" }, { "Upper", "Body" }, { "Fore", "Body" }, { "Shoulder", "Body" },
-	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
+	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Bell", "World" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
 	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Castor", "Sizes" }, { "Train", "World" }, { "Gust", "World" }, { "Chair", "Sizes" },
 	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "CatchCount", "Rules" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
-	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Whistle", "World" }, { "Poke", "Rules" }, { "Parcel", "World" }, { "Sash", "Rules" }, { "Book", "World" }, { "Cord", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
+	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Whistle", "World" }, { "Poke", "Rules" }, { "Parcel", "World" }, { "Sash", "Rules" }, { "Toss", "Rules" }, { "Tub", "Sizes" }, { "Book", "World" }, { "Cord", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
 }
 
 function TunePanel.groupOf(key: string): string
