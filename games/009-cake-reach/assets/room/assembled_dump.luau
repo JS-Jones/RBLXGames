@@ -101,8 +101,16 @@ test("assembled scene dump", function()
 		end
 	end
 	d:moveTo(plane(p + Vector3.new(0, 2, 0)), 12, 4)
-	d:moveTo(plane(p + Vector3.new(0, 0.55, 0)), 5, 3)
-	local got = d:grab()
+	local got = false
+	for _, dy in { 0.55, 0.35, 0.2, 0.75 } do
+		d:moveTo(plane(p + Vector3.new(0, dy, 0)), 5, 3)
+		d:wait(0.3)
+		got = d:grab() and s.rig:Held() == fork
+		if got then
+			break
+		end
+		d:release()
+	end
 	print("HAND " .. tostring(s.rig:Target()) .. " grip " .. tostring(grip.Position) .. " p " .. tostring(p))
 	print("GRAB " .. tostring(got) .. " held=" .. tostring(s.rig:Held() and s.rig:Held():GetAttribute("Kind")))
 	d:moveTo(Vector3.new(-9, 4.6, Config.PlaneZ), 8, 5)

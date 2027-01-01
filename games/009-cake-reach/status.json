@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T01:26Z",
+  "updated": "2027-01-01T01:54Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Room done, uploaded and under budget (23k triangles), not yet tested on a real server: uploads are blocked while the owner has slot 3 open in Studio. Physics rework, Mortimer's builders and sounds in progress. GDD, 10 levels and all text written.",
-  "next": "Owner closes Studio; upload; put the room, Mortimer and furniture on the physics; talking noises; owner plays. Pause at about 85% of the 5-hour limit."
+  "now": "All parts on main: plane-locked physics (3 pulls in the mirror), real room, Mortimer, furniture, 75 sounds, talking, pokes, subtitles, HUD (40_show 6/6 on v189). Assembled-scene render and levels 2-3 in progress. Real Roblox physics of this build still unseen. Usage 56% at 01:53Z.",
+  "next": "Check the assembled render, full suite, make it the owner's build, ask for play notes and the red check. Stop at 80% usage."
 }
