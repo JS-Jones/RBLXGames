@@ -397,7 +397,7 @@ end
 builders.Lamp = function(m, pv)
 	local anchor = part(m, { name = "Hook", size = Vector3.new(0.3, 0.3, 0.3), at = Vector3.new(0, 0, 0), color = DARKWOOD }, pv)
 	anchor.Anchored = true
-	local shade = part(m, { name = "Shade", size = Vector3.new(1.0, 1.4, 1.4), at = Vector3.new(0, -4.1, 0), shape = "Cylinder", rot = CYL_UP, color = Color3.fromRGB(236, 200, 110), density = 0.5 }, pv)
+	local shade = part(m, { name = "Shade", size = Vector3.new(1.0, 1.4, 1.4), at = Vector3.new(0, -4.1, 0), shape = "Cylinder", rot = CYL_UP, color = Color3.fromRGB(186, 66, 50), density = 0.5 }, pv)
 	local bulb = part(m, { name = "Bulb", size = Vector3.new(0.5, 0.5, 0.5), at = Vector3.new(0, -4.7, 0), shape = "Ball", color = Color3.fromRGB(255, 244, 200), material = Enum.Material.Neon, density = 0.5 }, pv)
 	local w = Instance.new("WeldConstraint")
 	w.Part0 = shade

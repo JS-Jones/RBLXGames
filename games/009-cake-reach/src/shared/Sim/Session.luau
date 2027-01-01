@@ -587,8 +587,9 @@ function Session.StepAct(self: Session, dt: number)
 		self.rig.target = t
 		self.rig.align.Position = t
 		self.rig.hand.Anchored = true
+		self.rig.hand.Transparency = if Looks.body then 1 else 0 -- his own paw is there; the physical one is only in the way
 		local p = self.rig.hand.Position
-		self.rig.hand.CFrame = CFrame.new(if (p - t).Magnitude > 4 then t else p:Lerp(t, 1 - math.exp(-16 * dt)))
+		self.rig.hand.CFrame = CFrame.new(if seat or (p - t).Magnitude > 4 then t else p:Lerp(t, 1 - math.exp(-16 * dt)))
 	end
 	if act.done then
 		self.goalDone = true

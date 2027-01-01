@@ -93,7 +93,7 @@ Levels.List = {
 	{ id = 1, name = "Cake Too Far", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
 	{ id = 2, name = "Ring Ring Ring", par = 24, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
 	{ id = 3, name = "Let the Light In", par = 8, items = LL, sneaky = LAZY, stamp = "Hooked both first time", goal = "act", act = "Line", opts = {
-		drapes = true, decoys = { { x = -1.6, y = 7.2, r = 0.95 } },
+		drapes = true, decoys = { { x = -1.6, y = 6.8, r = 0.95 } },
 		targets = { { kind = "cord", x = -0.3, y = 5.0, r = 0.8, drape = 2 }, { kind = "cord", x = -6.1, y = 5.8, r = 0.72, drape = 1 } },
 	} },
 	{ id = 4, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
@@ -135,7 +135,7 @@ Levels.List = {
 		},
 	} },
 	{ id = 14, name = "Lights Down", par = 6, items = bare(), sneaky = LAZY, stamp = "One cork each", goal = "act", act = "Cork", opts = {
-		switches = { { x = -2.0, y = 8.8, r = 0.85 }, { x = -8.9, y = 6.2, r = 0.8 }, { x = -9.2, y = 1.2, r = 0.8 } },
+		switches = { { x = 1.3, y = 8.9, r = 0.85 }, { x = -8.9, y = 6.2, r = 0.8 }, { x = -9.2, y = 1.2, r = 0.8 } },
 		books = { x = -2.4, n = 6, gap = 1.12 }, cat = { x0 = -1.2, x1 = 3.2 },
 	} },
 	{ id = 15, name = "Many Happy Returns", par = 20, items = bare(), sneaky = LAZY, stamp = "Every candle, all the way", goal = "act", act = "Carry", opts = {

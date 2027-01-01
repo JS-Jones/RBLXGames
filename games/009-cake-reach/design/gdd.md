@@ -1,5 +1,8 @@
 # Game design: Cake Too Far (009), game designer, rev 1 (2027-01-01)
 
+> **Since 2027-01-01 the game is the lazy day.** `design/acts.md` (as built), `design/story.md` and `design/lore.md` replace
+> section 2 and everything about the old levels below. Section 1 still describes scene 1.
+
 Binding order: `owner-notes.md` (top block), then `decisions.md`, then this file. Single player, server size 1.
 Coordinates follow `Config.luau` / `Layout.luau`: floor top y = 0, x toward the chair (+), the play plane at z = 0.2.
 Hip x = 9.4; table centre x = -5.8 in level 1 (near rail about x = -4.2); left wall x = -10.5. Every string is in `src/shared/Content.luau`.

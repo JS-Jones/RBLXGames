@@ -92,3 +92,13 @@ Lore: OldRing (an older, thinner bell than PhoneRing, 2 s), Crackle (wind on a t
 Marigold (4 s of tender puffin babble that, **played backwards, hums the main tune's first phrase**), DraughtHum (loop, barely there).
 Music: BirthdayTune (our own birthday melody hummed by the friends, 12 s; NOT the well-known song), MusicBox1..MusicBox5 (the main
 tune on a music box, 16 s loops; each has one more note missing than the last), Dawn (the secret ending, 40 s, warm, the missing notes come back).
+
+## As built (gameplay engineer)
+- Each act is `src/shared/Sim/Acts/<Act>.luau`: a model of its own, stepped by `Session.StepAct`, no physics engine. Numbers are in
+  the act file and in `Levels.List[n].opts`. Scenes 1, 4, 6 and 8 still use real physics.
+- `Session.Visit(who)` is a friend's house between scenes; `Session.Stage(act, opts)` an act outside the list (the secret ending, `Rise`).
+- Client: `Show/Journeys` (where the camera goes after each scene), `Show/Travel` (moves it), `Show/Mood` (light, fog, lighthouse,
+  calendar), `Show/Deeds` (sound, face and line of every act event), `Show/Ending` (secret ending; the L key shows it in Studio on scene 1).
+- `tests/20_acts.luau` plays every act with a little bot and prints how long it took; use it after changing any number.
+- Lore not built yet: the clock's minute hand, the slice already missing, the music box losing notes, glances at the window,
+  the feather and logbook under the sofa, the group photo, the draught hum.
