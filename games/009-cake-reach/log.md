@@ -14,3 +14,4 @@
 - 2027-01-01 01:12Z First real Roblox physics data from the owner (1/5). Decisions 9-10: one play plane, shorter fork.
 - 2027-01-01 01:26Z Room meshes uploaded (fbb2bbc). Uploads blocked: 'Server is busy' (place open in Studio).
 - 2027-01-01 01:54Z Show (sound, talk, pokes, subtitles, HUD) done; difficulty set to 3 pulls with wobble and fling.
+- 2027-01-01 02:17Z Lamp moved clear of the cake, phones locked to landscape, fork grab proven on levels 1-3 (43/61 spots), v209 is the owner's build.
