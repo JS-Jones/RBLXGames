@@ -45,7 +45,7 @@ EYE_C = {s: V(0.74 * s, 8.5, -1.06) for s in (1, -1)}
 EYE_R, LID_R = 0.29, 0.31
 BROW_MID = {s: V(0.76 * s, 8.86, -1.02) for s in (1, -1)}
 JAW_ROOT = V(0, 7.3, -0.5)
-HAT_BASE = V(0.05, 8.62, -0.1)
+HAT_BASE = V(0.05, 8.58, 0.05)
 BUMPS = [V(0.9, 7.9, -0.9), V(-1.1, 7.7, -0.6), V(1.3, 7.6, -0.2), V(-0.5, 8.35, 0.4), V(0.4, 8.2, 0.7),
          V(-1.3, 7.9, 0.3), V(0.0, 8.4, -0.2)]
 
@@ -73,7 +73,7 @@ def head_sdf(p, eyes=True):
     d = ell(p, (0, 7.78, -0.42), (1.62, 0.82, 1.36))
     d = smin(d, ell(p, (0, 7.2, -0.3), (1.55, 0.55, 1.25)), 0.45)
     for s in (1, -1):
-        d = smin(d, ell(p, EYE_C[s] + V(0, -0.06, 0.08), (0.42, 0.36, 0.42)), 0.3)      # eye turrets on top
+        d = smin(d, ell(p, EYE_C[s] + V(0, -0.12, 0.22), (0.4, 0.34, 0.4)), 0.3)      # eye turrets on top
         d = smax(d, -sdf.sph(p, EYE_C[s].astype(F32), EYE_R + 0.02), 0.03)
     for b in BUMPS:
         d = smin(d, sdf.sph(p, b.astype(F32), 0.12) + 0.03, 0.08)
@@ -105,7 +105,7 @@ def build_head():
 
 
 def jaw_sdf(p):
-    d = ell(p, (0, 7.08, -1.0), (1.5, 0.42, 0.86))
+    d = ell(p, (0, 7.12, -0.95), (1.42, 0.4, 0.76))
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     d = d + 0.014 * gauss(y - 7.38 + 0.08 * x * x, 0.025) * (z < -1.2)                  # the long closed mouth line
     return d + 0.002 * sdf.fbm(p, 0.3, 2, 810)
@@ -131,15 +131,15 @@ def crown_sdf(p):
     q = p - CROWN_C
     th = np.arctan2(q[:, 2], q[:, 0])
     r = np.hypot(q[:, 0], q[:, 2])
-    rad = 0.5 + 0.035 * np.cos(21 * th)
-    top = 0.36 + 0.1 * np.maximum(np.cos(21 * th), 0) ** 3                              # crimped points up
+    rad = 0.58 + 0.035 * np.cos(21 * th)
+    top = 0.5 + 0.14 * np.maximum(np.cos(21 * th), 0) ** 3                              # crimped points up
     wall = np.maximum(np.abs(r - rad) - 0.035, np.maximum(-q[:, 1], q[:, 1] - top))
     base = np.maximum(r - rad, np.abs(q[:, 1] - 0.02) - 0.03)
     return (np.minimum(wall, base) * 0.9).astype(F32)
 
 
 def build_crown():
-    part = C.organic(crown_sdf, CROWN_C - V(0.7, 0.2, 0.7), CROWN_C + V(0.7, 0.6, 0.7), 0.012, 900, smooth=1)
+    part = C.organic(crown_sdf, CROWN_C - V(0.8, 0.2, 0.8), CROWN_C + V(0.8, 0.8, 0.8), 0.012, 900, smooth=1)
 
     def paint(p, n):
         col = np.tile(BRONZE, (len(p), 1)) * (0.85 + 0.25 * np.clip(n[:, 1], 0, 1))[:, None]
@@ -151,15 +151,22 @@ def build_crown():
 NECK_F = W._front_point(0.0, 6.35) + V(0, 0, -0.08)
 
 
+FALLS = [W._front_point(0.2 * k, 5.85) + V(0, 0, -0.12) for k in (-1, 1)]
+
+
 def cravat_sdf(p):
-    knot = ell(p, NECK_F, (0.26, 0.2, 0.16))
-    falls = np.minimum(rell(p, NECK_F + V(-0.14, -0.4, -0.04), (0.17, 0.34, 0.07), C.rot((0, 0, 1), -12)),
-                       rell(p, NECK_F + V(0.14, -0.42, -0.02), (0.17, 0.34, 0.07), C.rot((0, 0, 1), 12)))
-    return smin(knot, falls, 0.08)
+    knot = ell(p, NECK_F, (0.34, 0.26, 0.2))
+    d = knot
+    for k, f in zip((-1, 1), FALLS):
+        top = NECK_F + V(0.08 * k, -0.15, 0.02)
+        fall = cap(p, top, f, 0.2, 0.27)
+        fall = np.maximum(fall, np.abs((p - (top + f) / 2) @ np.array([0, 0.25, 1.0], F32) / 1.03) - 0.07)   # flat cloth
+        d = smin(d, fall.astype(F32), 0.08)
+    return d
 
 
 def build_cravat():
-    part = C.organic(cravat_sdf, NECK_F - V(0.6, 1.0, 0.5), NECK_F + V(0.6, 0.5, 0.5), 0.014, 500, smooth=2)
+    part = C.organic(cravat_sdf, NECK_F - V(0.8, 1.3, 0.9), NECK_F + V(0.8, 0.5, 0.5), 0.014, 500, smooth=2)
     return C.bake_hi("Cravat", part, 256, flat_paint(BRICK, cravat_sdf, 820), cravat_sdf, height=soft_h(821),
                      reach=0.03)
 
