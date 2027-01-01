@@ -67,6 +67,40 @@ test("every level builds cleanly and LoadLevel swaps the room", function()
 	s:Destroy()
 end)
 
+test("part-built looks sit on their props and add no physics", function()
+	local China = require(RS.Shared.Models.China)
+	local Props = require(RS.Shared.Sim.Props)
+	local Looks = require(RS.Shared.Sim.Looks)
+	for _, kind in China.Kinds do
+		local pv = CFrame.new(0, 40, Config.PlaneZ) * CFrame.Angles(0, math.rad(30), 0)
+		local m = Props.Build(kind, pv, workspace)
+		local root = m.PrimaryPart :: BasePart
+		local mass = root.AssemblyMass
+		local lo, hi = math.huge, -math.huge
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") and p.Name ~= "Hook" then
+				local _, s2 = p.CFrame, p.Size
+				local h = (math.abs(p.CFrame.XVector.Y) * s2.X + math.abs(p.CFrame.YVector.Y) * s2.Y + math.abs(p.CFrame.ZVector.Y) * s2.Z) / 2
+				lo, hi = math.min(lo, p.Position.Y - h), math.max(hi, p.Position.Y + h)
+			end
+		end
+		Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
+			return China.Skin(kind, pivot)
+		end
+		Looks.Dress(m, pv)
+		Looks.props[kind] = nil
+		local look = m:FindFirstChild("Look")
+		expect(look ~= nil, kind .. " dressed")
+		expect(math.abs(root.AssemblyMass - mass) < 1e-3, kind .. " mass unchanged")
+		for _, p in (look :: Instance):GetChildren() do
+			local b = p :: BasePart
+			expect(not b.CanCollide and b.Massless and not b.Anchored, kind .. " look is for show")
+			expect(b.Position.Y > lo - 0.1 and b.Position.Y < hi + 0.1, kind .. " look inside the prop's height: " .. b.Name)
+		end
+		m:Destroy()
+	end
+end)
+
 test("medals", function()
 	local a = { pulls = 3, catches = 2, smashes = 0, cupGrabs = 0, tiltMax = 5, tableStartX = -7.6, tableX = -1, tableMoved = 6.6 }
 	local m = Levels.Medals(1, a, Config)

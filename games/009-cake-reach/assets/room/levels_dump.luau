@@ -59,6 +59,12 @@ test("every level dump", function()
 			return mod.Skin(m)
 		end
 	end
+	local China = require(Models.China)
+	for _, kind in China.Kinds do
+		Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
+			return China.Skin(kind, pivot)
+		end
+	end
 	local Mortimer = require(Models.Mortimer) :: any
 	Looks.body = function(_name: string, parent: Instance): any
 		return Mortimer.Build(parent)

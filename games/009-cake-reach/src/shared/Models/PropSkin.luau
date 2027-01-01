@@ -162,7 +162,7 @@ end
 
 local function hideProp(prop: Model, skin: Model)
 	for _, d in prop:GetDescendants() do
-		if d:IsA("BasePart") and not d:IsDescendantOf(skin) then
+		if d:IsA("BasePart") and not d:IsDescendantOf(skin) and d.Name ~= "Wheel" then -- On Castors' wheels stay
 			d.Transparency = 1
 			d.CastShadow = false
 		end

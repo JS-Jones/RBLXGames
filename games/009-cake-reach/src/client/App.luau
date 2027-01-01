@@ -159,6 +159,14 @@ local function registerLooks()
 			end
 		end
 	end
+	local China = load("China")
+	if China and China.Skin then
+		for _, kind in China.Kinds do
+			Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
+				return China.Skin(kind, pivot)
+			end
+		end
+	end
 	local Mortimer = load("Mortimer")
 	if Mortimer and Mortimer.Build then
 		Looks.body = function(_name: string, parent: Instance): any
