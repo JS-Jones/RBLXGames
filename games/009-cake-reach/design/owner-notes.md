@@ -124,3 +124,6 @@ Owner, on `design/lore.md` and the 15-scene plan in `design/story.md`: "Build lo
 Owner: "i REALLY LIKE THE PROGRESSION AND THE MECHANICS FROM THE FIRST FORK TO THE PHONE AND TILITING THE CHAIR, BUT THE REST OF THE
 STORY NEEDS THAT SAME SORT OF SMOOTH PROGRESSION."
 Binding reading: each scene is caused by the last one, in the same room, in view, with the chair where it was left. No camera dives.
+
+## 2027-01-01
+Owner: "alright no more arm stretching at all, it distorts the arm in a wierd way. no need to adjust the distance of anything"

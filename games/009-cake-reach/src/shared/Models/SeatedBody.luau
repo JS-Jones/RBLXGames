@@ -19,6 +19,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 -- the same point the rig leans about (Config), in the model's frame
 local LEAN_PIVOT = Vector3.new(0, 3.6 + Config.LeanPivotY - Config.HipY, -Config.LeanPivotForward)
 local HAND_IN = 0.45 -- the paddle's grip point sits this far past the wrist (on the rig's hand sphere)
+-- the arm's two lengths (the rig's: Config), and the one size its pieces are drawn at
+local LEN_UP, LEN_LO = Config.UpperArm :: number, Config.ForeArm :: number
+local SIZE_UP, SIZE_LO = Vector3.one * (LEN_UP / ARM.Upper), Vector3.one * ((LEN_LO - HAND_IN) / ARM.Fore)
 
 export type Config = {
 	name: string, nodes: any, pivots: any, muzzle: string, poke: { [string]: string },
@@ -109,12 +112,8 @@ function SeatedBody.new(cfg: Config): Character
 	end
 
 	-- the resting flipper in the model's hip frame (right-side numbers; mirrored for the left): searched clear of the
-	-- body and the thighs. OFF = while he leans (tucked higher, rides over his lifted knee).
-	local REST = { up = Vector3.new(0.863, -0.165, -0.478), lo = Vector3.new(-0.451, -0.487, -0.748),
-		palm = Vector3.new(-0.006, -0.833, -0.553), curl = 13 }
-	local OFF = { up = Vector3.new(0.914, -0.268, -0.303), lo = Vector3.new(-0.008, -0.632, -0.775),
-		palm = Vector3.new(-0.075, -0.904, -0.421), curl = 15 }
-	local REST_UP, REST_LO = 2.1, 1.647 -- rest segment lengths (studs)
+	-- body and the thighs, on the armrest.
+	local REST_HAND, REST_BEND = Vector3.new(0.9, -1.75, -3.7), Vector3.new(0.75, -0.6, 0.3) -- from the shoulder (x outward, -z forward)
 
 	local function Build(parent: Instance): Body
 		local model = Instance.new("Model")
@@ -154,30 +153,36 @@ function SeatedBody.new(cfg: Config): Character
 			p.CFrame = F * CFrame.new(if S then off * S else off)
 		end
 
-		-- one arm function for both flippers: shoulder -> elbow -> hand in WORLD space, clay stretch, curl at the wrist
+		-- one arm function for both flippers. The arm is RIGID (owner: no stretching at all): its pieces have one size, always,
+		-- and only turn. If the hand is further off than the arm is long, the paw simply stops short of it.
+		-- el only says which way the elbow bends.
 		local function arm(s: number, sh: Vector3, el: Vector3, hand: Vector3, upHint: Vector3, curl: number)
 			local tag = tagOf(s)
-			local du = el - sh
-			local su = clampf(du.Magnitude / ARM.Upper, 0.3, 1.35)
+			local d = hand - sh
+			local len = clampf(d.Magnitude, math.abs(LEN_UP - LEN_LO) + 0.3, LEN_UP + LEN_LO - 0.01)
+			local dir = if d.Magnitude > 1e-3 then d.Unit else Vector3.new(-1, 0, 0)
+			local bend = (el - sh) - dir * (el - sh):Dot(dir)
+			if bend.Magnitude < 1e-3 then
+				bend = upHint - dir * upHint:Dot(dir)
+			end
+			local x = (LEN_UP * LEN_UP - LEN_LO * LEN_LO + len * len) / (2 * len)
+			el = sh + dir * x + bend.Unit * math.sqrt(math.max(0, LEN_UP * LEN_UP - x * x))
+			hand = sh + dir * len
 			local wr = hand - (hand - el).Unit * HAND_IN
-			local dl = wr - el
-			local sl = clampf(dl.Magnitude / ARM.Fore, 0.3, 1.35)
-			local Fu = frameAlong(sh, du * s, upHint)
-			local Fl = frameAlong(el, dl * s, upHint)
-			place("Upper" .. tag, Fu, PV["Shoulder" .. tag], Vector3.new(su, 1 + (1 - su) * 0.3, 1 + (1 - su) * 0.3))
-			place("Lower" .. tag, Fl, PV["Elbow" .. tag], Vector3.new(sl, 1 + (1 - sl) * 0.3, 1 + (1 - sl) * 0.3))
+			local Fu = frameAlong(sh, (el - sh) * s, upHint)
+			local Fl = frameAlong(el, (wr - el) * s, upHint)
+			place("Upper" .. tag, Fu, PV["Shoulder" .. tag], SIZE_UP)
+			place("Lower" .. tag, Fl, PV["Elbow" .. tag], SIZE_LO)
 			place("Tip" .. tag, CFrame.new(wr) * Fl.Rotation * CFrame.Angles(0, 0, math.rad(-curl * s)), PV["Wrist" .. tag])
 		end
 
-		local function restArm(s: number, a: any, hipF: CFrame)
-			local tag = tagOf(s)
-			local sh = hipF * (PV["Shoulder" .. tag] :: Vector3)
-			local up = hipF:VectorToWorldSpace(Vector3.new(a.up.X * s, a.up.Y, a.up.Z))
-			local lo = hipF:VectorToWorldSpace(Vector3.new(a.lo.X * s, a.lo.Y, a.lo.Z))
-			local palm = hipF:VectorToWorldSpace(Vector3.new(a.palm.X * s, a.palm.Y, a.palm.Z))
-			local el = sh + up * REST_UP
-			local wr = el + lo * REST_LO
-			arm(s, sh, el, wr + lo * HAND_IN, -palm, curlOverride[s] or a.curl)
+		-- the other arm lies along the chair's armrest
+		local function restArm(s: number, hipF: CFrame)
+			local sh = hipF * (PV["Shoulder" .. tagOf(s)] :: Vector3)
+			local function at(v: Vector3): Vector3
+				return hipF:VectorToWorldSpace(Vector3.new(v.X * s, v.Y, v.Z))
+			end
+			arm(s, sh, sh + at(REST_BEND), sh + at(REST_HAND), at(Vector3.new(0, 1, 0)), curlOverride[s] or 14)
 		end
 
 		local self: Body
@@ -282,7 +287,7 @@ function SeatedBody.new(cfg: Config): Character
 					elseif s == rs and pose.shoulder then
 						arm(s, pose.shoulder, pose.elbow, pose.hand, hipF.UpVector, curlOverride[s] or (if holding[s] then 80 else 12))
 					else
-						restArm(s, if lean > 12 then OFF else REST, hipF)
+						restArm(s, hipF)
 					end
 				end
 				self.mouth = headF * cfg.mouth
