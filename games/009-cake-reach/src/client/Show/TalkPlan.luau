@@ -8,6 +8,8 @@
 		Plan = { syl = { { t, index, speed, dur } }, total, mood, tail: string?, tailAt: number }
 		t = start time (s), index = 1..20 into voice.Syllables, speed = PlaybackSpeed, dur = clip length / speed.
 		The same line picks the same syllables every time (pitch wobble is random).
+	The babble is a little tune: each mood walks its major-pentatonic Steps (semitones) up and down on an even
+		Beat (some syllables hold 1.5 beats), plus a small Spread wobble, a Drift over the line and EndFall at the end.
 	TalkPlan.mouth(plan, t): number   0..1 how open the muzzle is at time t (open on each syllable, shut by 60%)
 	TalkPlan.Lengths                  clip length in seconds per syllable name (from audio/manifest.json)
 	TalkPlan.TailLen                  length of the tail clips (HmQuestion, MumbleTrail, MmHm)
@@ -16,12 +18,12 @@
 local TalkPlan = {}
 
 TalkPlan.Lengths = {
-	Buh = 0.09, Muh = 0.1, Hrm = 0.18, Woh = 0.12, Nuh = 0.09, Blub = 0.17, Wup = 0.13, Fweh = 0.175, Bah = 0.08,
-	Mop = 0.14, Hub = 0.17, Nnh = 0.12, Gluh = 0.124, Pff = 0.122, Wom = 0.15, Dah = 0.08, Bwa = 0.12, Mumf = 0.18,
-	Oof = 0.16, Hnn = 0.14,
+	Ba = 0.085, Mi = 0.095, Wo = 0.11, Nu = 0.09, Bwee = 0.135, Pa = 0.08, Mo = 0.105, Wi = 0.095, Nya = 0.12,
+	Bu = 0.085, Me = 0.09, Wa = 0.1, Nee = 0.115, Bo = 0.095, Mu = 0.1, Pi = 0.075, Yo = 0.11, Da = 0.08,
+	Moo = 0.13, Bi = 0.08,
 } :: { [string]: number }
 
-TalkPlan.TailLen = 0.6
+TalkPlan.TailLen = 0.46
 TalkPlan.MaxSyl = 24
 TalkPlan.Breath = 0.1
 
@@ -63,23 +65,38 @@ function TalkPlan.plan(line: string, moodName: string, voice: any, rng: Random, 
 			breaths[mid] = true
 		end
 	end
+	-- a little tune: walk the mood's major-pentatonic Steps (semitones) up and down, on an even Beat
+	local steps: { number } = mood.Steps or { 0 }
+	local pos = math.ceil(#steps / 2)
 	local syl: { Syl } = {}
 	local t = 0
 	for i = 1, count do
-		local pos = math.clamp(2 * i, 1, math.max(n, 1))
-		local b = if n > 0 then string.byte(letters, pos) else 98
+		local p = math.clamp(2 * i, 1, math.max(n, 1))
+		local b = if n > 0 then string.byte(letters, p) else 98
 		local index = (b * 7 + i) % nNames + 1
-		local semis = rng:NextNumber(-mood.Spread / 2, mood.Spread / 2) - 1.5 * i / count
+		if i > 1 and #steps > 1 then
+			local move = rng:NextInteger(-1, 1)
+			if move == 0 and rng:NextNumber() < 0.5 then
+				move = 1
+			end
+			if pos + move < 1 or pos + move > #steps then
+				move = -move
+			end
+			pos = math.clamp(pos + move, 1, #steps)
+		end
+		local semis = steps[pos] + rng:NextNumber(-mood.Spread / 2, mood.Spread / 2) + (mood.Drift or 0) * i / count
 		if i == count then
 			semis -= mood.EndFall or 0
 		end
 		local speed = base * mood.Speed * 2 ^ (semis / 12)
-		local len = TalkPlan.Lengths[names[index] or ""] or 0.13
+		local len = TalkPlan.Lengths[names[index] or ""] or 0.1
 		local dur = len / speed
 		table.insert(syl, { t = t, index = index, speed = speed, dur = dur })
-		t += dur
 		if i < count then
-			t += mood.Gap * rng:NextNumber(0.5, 1.5) + (if breaths[i] then TalkPlan.Breath else 0)
+			local slot = (mood.Beat or 0) * (if rng:NextNumber() < 0.18 then 1.5 else 1)
+			t += math.max(dur + mood.Gap * rng:NextNumber(0.5, 1.5), slot) + (if breaths[i] then TalkPlan.Breath else 0)
+		else
+			t += dur
 		end
 	end
 	local tail = if withTail then TalkPlan.Tails[moodName] else nil
