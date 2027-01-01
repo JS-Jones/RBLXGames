@@ -172,6 +172,8 @@ def main(path):
         print(tag, len(parts), "parts;", len(unknown), "unknown meshes", unknown[:6])
         if tag[0] == "L" and tag[1:].isdigit():     # levels_dump.luau: every level at its start
             shoot(nodes, 16 / 9, 960, 540, f"level_{tag[1:]}.png")
+        elif tag[0] == "P" and tag[1:].isdigit():     # poses_dump.luau: the arm in several places
+            shoot(nodes, 16 / 9, 640, 360, f"pose_{tag[1:]}.png")
         elif tag == "rest":
             shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:

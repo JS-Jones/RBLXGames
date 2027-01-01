@@ -64,14 +64,14 @@ local Config = {
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects
 
 	-- The shared rig (every character uses it; bodies are only visuals on top)
-	HipX = 8.6, HipY = 2.7, HipZ = -1.1, -- the hip (the chair's centre; Mortimer's rig origin)
-	LeanPivotForward = 2.6, LeanPivotY = 2.1, -- he leans about the seat's FRONT EDGE (belly rolls over it, never into it)
+	HipX = 7.6, HipY = 2.7, HipZ = -1.1, -- the hip (the chair's centre; Mortimer's rig origin)
+	LeanPivotForward = 0.3, LeanPivotY = 2.1, -- he bends at the hips: his bottom stays on the cushion (owner: never tip out of the chair)
 	TorsoLen = 2.5, -- hip to shoulder
 	UpperArm = 3.2,
 	ForeArm = 3.4,
 	ArmStretch = 1.12, -- the arm keeps one length, and gives at most this much at full reach (owner: "within realistic realms")
 	ShoulderSide = 2.55, -- the reaching shoulder sits this far toward the camera (+Z)
-	MaxLean = 32, -- degrees the torso may tip toward the hand (owner: 78 had him falling out of his chair; the longer arm keeps the reach)
+	MaxLean = 16, -- degrees the torso may tip toward the hand
 	BellyForward = 1.0, BellyUp = 0.7, BellyR = 3.0, -- the belly sphere (from the hip, leaning with him): the hand stays outside it
 	MouthForward = 1.6, MouthUp = 3.55, -- the mouth from the hip, leaning with him
 	ReachSlack = 0.97, -- the hand target stays inside this fraction of full reach

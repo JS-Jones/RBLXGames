@@ -14,6 +14,9 @@ local SeatedBody = {}
 local ARM = (MeshNodes :: any).Arm
 local UP = Vector3.new(0, 1, 0)
 local YAW = CFrame.Angles(0, math.rad(90), 0) -- the model faces -Z; the rig's character faces -X
+local Config = require(ReplicatedStorage.Shared.Config)
+-- the same point the rig leans about (Config), in the model's frame
+local LEAN_PIVOT = Vector3.new(0, 3.6 + Config.LeanPivotY - Config.HipY, -Config.LeanPivotForward)
 local HAND_IN = 0.45 -- the paddle's grip point sits this far past the wrist (on the rig's hand sphere)
 
 export type Config = {
@@ -191,7 +194,7 @@ function SeatedBody.new(cfg: Config): Character
 				local d: Vector3 = pose.torsoDir or UP
 				local axis = UP:Cross(d)
 				local ang = math.acos(clampf(UP:Dot(d), -1, 1))
-				local pivW = root * (PV.LeanPivot :: Vector3)
+				local pivW = root * LEAN_PIVOT
 				local leanW = if axis.Magnitude > 1e-5 then CFrame.fromAxisAngle(axis.Unit, ang) else CFrame.new()
 				local hipF = about(leanW, pivW) * root
 				-- head turns toward headLook (limited) plus the expression's pitch
@@ -249,8 +252,8 @@ function SeatedBody.new(cfg: Config): Character
 					local tag = tagOf(s)
 					place("Thigh" .. tag, root)
 					local swing = (1 - lift) * (6 + 6 * math.sin(now * 1.4 + (if s == 1 then 0 else 2.1)))
-						+ lift * (if s == 1 then 38 else 32)
-					local splay = lift * (if s == 1 then 20 else 24)
+						+ lift * (if s == 1 then 16 else 12)
+					local splay = lift * 8
 					place("Shin" .. tag, root * about(CFrame.Angles(0, 0, math.rad(splay * s)) * CFrame.Angles(math.rad(swing), 0, 0),
 						PV["Knee" .. tag]))
 				end

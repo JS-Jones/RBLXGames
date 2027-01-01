@@ -54,7 +54,11 @@ test("the body leans more for low and far targets; pose is continuous", function
 	print(string.format("lean near %.0f far %.0f floor %.0f; stretch far %.2f", near.lean, far.lean, floor.lean, far.stretch))
 	expect(near.lean < far.lean and far.lean <= floor.lean + 1, "lean order")
 	expect(far.lean <= Config.MaxLean + 0.01 and floor.lean <= Config.MaxLean + 0.01, "never tips out of the chair")
-	expect(floor.lean > 6, "still leans into a long reach")
+	-- his bottom stays on the cushion at the longest reach
+	for _, p in { Vector3.new(-20, 0.5, Config.PlaneZ), Vector3.new(-20, 6, Config.PlaneZ), Vector3.new(4, 20, Config.PlaneZ) } do
+		local pose = IK.solve(r, IK.clampTarget(r, p), Vector3.zero)
+		expect((pose.hip - r.hip).Magnitude < 0.35, "the hips stay put: " .. tostring(pose.hip - r.hip))
+	end
 	-- small hand moves give small pose changes
 	local last = IK.solve(r, IK.clampTarget(r, Vector3.new(5, 3, 0.5)), Vector3.zero)
 	for i = 1, 60 do
@@ -101,7 +105,7 @@ test("the ways to win add up geometrically (decision 10)", function()
 	-- rug strokes: grab at the farthest reachable point of the rug, pull to just in front of the chair
 	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
 	local edgeX = rug.Position.X + rug.Size.X / 2 - 0.2
-	local stroke = 5.9 - edgeX
+	local stroke = 5.2 - edgeX
 	local reachX = IK.clampTarget(r, Vector3.new(-20, cake.Y, Config.PlaneZ)).X
 	local strokes = math.ceil((reachX - cake.X) / stroke)
 	print(string.format("rug stroke %.2f studs, cake must travel %.2f: %d strokes", stroke, reachX - cake.X, strokes))

@@ -103,3 +103,5 @@ What it means: the next big step after single player is finished. Not now. Two p
 **Owner, about Prudence, verbatim:** "thats fine but the hands need to be better, and make sure the legs are attached to the body"
 
 **Owner, new direction, verbatim:** "we still need a better game loop mechanics, so think about ways were we can add a prgression system, like they have to unlock characters along the way. Or lets make this a story more. So first start off with the cake, and then the walrus gets a phone call that they have to answer, so on and so forth." (I promised: a short chapter plan shown to the owner BEFORE building it.)
+
+**Owner, verbatim:** "push the physics stuff and updated arm now so i can test"
