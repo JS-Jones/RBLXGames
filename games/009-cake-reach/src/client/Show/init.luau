@@ -1,17 +1,778 @@
 --!strict
 --[[
-	Show: everything Cake Too Far says, sounds and shows around the physics (ui-engineer).
-	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)? }
-	Show.step(dt)     call every Heartbeat right after session:Step
-	Show.winHold      seconds App waits on a win before its own auto-reset (math.huge: the win card's button resets)
+	Show: everything Cake Too Far says, sounds and shows around the physics (ui-engineer). It only listens: it reads
+	the session's events and state and never moves a physical body, so pokes, faces and sounds can't change a level.
+	  Sound      effects from the events, the drag loop following the table's speed, music and room underneath
+	  Talk       every subtitle spoken as gibberish syllables in the line's mood, muzzle and brows along
+	  Poke       taps on Mortimer that grab nothing: a wobble, a noise, a face; huffs, then the raspberry
+	  Subtitles  lines from Content.Lines at the right moments, with silence between them
+	  Faces      strain, near miss, smash, cake on the floor, win, boredom, a glance when the cake comes close
+	  Hud        Log tag, level tag, Reset, sound on / off, first-minute hints, the win card
+
+	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)? }  (after App sets onEvent)
+	Show.step(dt)     every Heartbeat right after session:Step
+	Show.event(kind, data)   what the session's onEvent also calls (tests call it directly)
+	Show.winHold      App's auto-reset delay after a win: never (the win card's button resets)
+	Show.state        for tests: { tries, pulls, face, lines, events }
 ]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Content: any = require(Shared:WaitForChild("Content"))
+local AudioIds: any = require(Shared:WaitForChild("AudioIds"))
+local Config: any = require(Shared:WaitForChild("Config"))
+local Theme: any = require(Shared:WaitForChild("Theme"))
+
+local Sound = require(script.Sound)
+local Talk = require(script.Talk)
+local Lines = require(script.Lines)
+local Poke = require(script.Poke)
+local Subtitles = require(script.Subtitles)
+local Hud = require(script.Hud)
+local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
 
-Show.winHold = 4
+Show.winHold = math.huge
+Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0 }
 
-function Show.Start(_app: any) end
+local app: any = nil
+local rng = Random.new()
+local now = 0
+local schedule: { { at: number, fn: () -> () } } = {}
+local talker: Talk.Talker = nil :: any
+local picker: Lines.Picker = nil :: any
+local poker: Poke.Poker = Poke.new()
+local strip: Subtitles.Strip = nil :: any
+local hud: Hud.Hud = nil :: any
+local glint: Highlight? = nil
+local flash: Frame? = nil
 
-function Show.step(_dt: number) end
+-- face
+local faceOverride: string? = nil
+local faceUntil = 0
+local faceShown: string? = nil
+
+-- voice one-shots
+local lastVoice = -10
+local winDuckUntil = 0
+
+-- session-wide
+local lastInput = 0
+local sighed = false
+local firstGrab = false
+local forkEverHeld = false
+local everHooked = false
+local everGrabbed = false
+local hinted = false
+local resetTimes: { number } = {}
+local skipReset = false
+local lostAt = -10
+
+-- per try
+local try = {
+	pullsBase = 0,
+	tipArmed = true,
+	tippedSaid = false,
+	ooh = false,
+	nearArmed = false,
+	longDrag = false,
+	strainT = 0,
+	strainCd = 0,
+	tableVy = 0,
+	lands = {} :: { [Model]: number },
+	landCd = {} :: { [Model]: number },
+	thudCd = 0,
+	stretch = 0,
+}
+
+-- drag loop
+local drag: Sound? = nil
+local dragVol = 0
+local dragSpeed = 0.7
+
+-- fork taps
+local tapFork: Model? = nil
+local tapConns: { RBXScriptConnection } = {}
+local tapCd = 0
+
+-- wobbles: { parts, pivot, t, amp }
+local wobbles: { { parts: { BasePart }, pivot: Vector3, t: number, amp: number } } = {}
+local applied: { [BasePart]: { base: CFrame, set: CFrame } } = {}
+
+local function after(sec: number, fn: () -> ())
+	table.insert(schedule, { at = now + sec, fn = fn })
+end
+
+local function session(): any
+	return app and app.session
+end
+
+local function body(): any
+	local s = session()
+	return s and s.body
+end
+
+local function isBusy(): boolean
+	return app ~= nil and app.busy ~= nil and app.busy()
+end
+
+local function setFace(name: string, secs: number)
+	faceOverride = name
+	faceUntil = now + secs
+end
+
+local function voice(name: string, force: boolean?)
+	if talker:Busy() and not force then
+		return
+	end
+	if now - lastVoice < 0.6 and not force then
+		return
+	end
+	lastVoice = now
+	Sound.Play(name)
+end
+
+local function speak(line: string, mood: string, interrupt: boolean?): boolean
+	local dur = talker:Say(line, mood, interrupt)
+	if not dur then
+		return false
+	end
+	picker:spoke(now, dur)
+	strip:Show(line, math.max((Theme.UI and Theme.UI.SubtitleSeconds) or 3, dur + 0.9))
+	Show.state.lines += 1
+	return true
+end
+
+local function say(cat: string, force: boolean?): boolean
+	if isBusy() then
+		return false
+	end
+	local rule = Lines.Rules[cat]
+	if talker:Busy() and not (rule and rule.priority) then
+		return false
+	end
+	local line, mood = picker:want(cat, now, force)
+	if not line then
+		return false
+	end
+	return speak(line, mood, rule and rule.priority)
+end
+
+local function shake(amount: number)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local t0 = os.clock()
+	local name = "CakeShowShake"
+	pcall(function()
+		RunService:UnbindFromRenderStep(name)
+	end)
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 5, function()
+		local k = os.clock() - t0
+		if k > 0.3 then
+			RunService:UnbindFromRenderStep(name)
+			return
+		end
+		local a = amount * (1 - k / 0.3)
+		cam.CFrame *= CFrame.new(math.noise(k * 40, 1) * a, math.noise(k * 40, 2) * a, 0)
+	end)
+end
+
+local function screenFlash(alpha: number)
+	local f = flash
+	if not f then
+		return
+	end
+	f.BackgroundTransparency = 1 - alpha
+end
+
+-- the poked body part(s) and their neighbours wobble together (pure visuals, put back by the next Pose)
+local GROUPS: { [string]: { string } } = {
+	Belly = { "Body", "Jumper", "Torso", "Belly" },
+	Hat = { "Hat", "Bobble" },
+	Head = { "Hat", "Bobble" },
+	Muzzle = { "Moustache", "Snout" },
+}
+
+local function wobble(kind: string, pos: Vector3?, amp: number)
+	local b = body()
+	if not b or not b.parts then
+		return
+	end
+	local list: { BasePart } = {}
+	local names = GROUPS[kind]
+	if names then
+		for _, n in names do
+			local p = b.parts[n]
+			if p then
+				table.insert(list, p)
+			end
+		end
+	else
+		-- a tusk or a foot: the nearest part of that kind
+		local best, bd = nil, math.huge
+		for n, p in b.parts do
+			if Poke.kindOf(n) == kind then
+				local d = if pos then (p.Position - pos).Magnitude else 0
+				if d < bd then
+					best, bd = p, d
+				end
+			end
+		end
+		if best then
+			table.insert(list, best)
+		end
+	end
+	if #list == 0 then
+		return
+	end
+	table.insert(wobbles, { parts = list, pivot = pos or list[1].Position, t = 0, amp = amp })
+end
+
+local function stepWobbles(dt: number)
+	-- undo last frame's offset if nothing re-posed the part
+	for p, a in applied do
+		if p.Parent and p.CFrame == a.set then
+			p.CFrame = a.base
+		end
+	end
+	table.clear(applied)
+	for i = #wobbles, 1, -1 do
+		local w = wobbles[i]
+		w.t += dt
+		if w.t > 0.9 then
+			table.remove(wobbles, i)
+			continue
+		end
+		local e = math.exp(-5 * w.t) * math.sin(w.t * 2 * math.pi * 7)
+		local rot = CFrame.new(w.pivot) * CFrame.Angles(0, 0, math.rad(7 * w.amp * e)) * CFrame.new(-w.pivot)
+		local bob = Vector3.new(0, 0.12 * w.amp * e, 0)
+		for _, p in w.parts do
+			if p.Parent then
+				local base = p.CFrame
+				local set = rot * base + bob
+				p.CFrame = set
+				applied[p] = { base = base, set = set }
+			end
+		end
+	end
+end
+
+local function onPoke(data: any)
+	local name = if type(data) == "table" then data.part else nil
+	if type(name) ~= "string" then
+		return
+	end
+	local r = poker:hit(name, now)
+	if not r then
+		return
+	end
+	wobble(r.kind, data.pos, r.wobble)
+	if r.ignored then
+		return
+	end
+	if r.raspberry then
+		talker:Stop()
+		Sound.Play("Raspberry")
+		talker.flap = 1
+		after(Poke.RaspberryLen, function()
+			talker.flap = 0
+		end)
+	else
+		if r.sound then
+			Sound.Play(r.sound)
+		end
+		if r.voice then
+			voice(r.voice, true)
+		end
+		if r.huff then
+			after(0.25, function()
+				Sound.Play("Huff" .. r.huff)
+			end)
+		end
+	end
+	setFace(r.face, r.faceFor)
+end
+
+local function newTry()
+	local s = session()
+	try.pullsBase = if s and s.stats then s.stats.pulls else 0
+	try.tipArmed = true
+	try.tippedSaid = false
+	try.ooh = false
+	try.nearArmed = false
+	try.longDrag = false
+	try.strainT = 0
+	try.lands = {}
+	try.landCd = {}
+	wobbles = {}
+	table.clear(applied)
+end
+
+function Show.event(kind: string, data: any)
+	Show.state.events += 1
+	if isBusy() then
+		return
+	end
+	if kind == "poke" then
+		onPoke(data)
+	elseif kind == "hook" then
+		Sound.Play("HookCatch")
+		voice("Grunt" .. rng:NextInteger(1, 3))
+		setFace("Grab", 0.8)
+		shake(0.05)
+		if not everHooked then
+			everHooked = true
+			say("Hooked", true)
+			hud:Hint(Content.Intro[3], 3.5)
+		else
+			say("Hooked")
+		end
+	elseif kind == "grab" then
+		everGrabbed = true
+		local k = if typeof(data) == "Instance" then data:GetAttribute("Kind") else nil
+		if k == "Fork" then
+			forkEverHeld = true
+			Sound.Play("ForkPickup")
+		elseif k == "Rug" then
+			Sound.Play("RugSlide")
+		elseif k == "Cake" then
+			voice("Ooh")
+		end
+		if hinted then
+			hud:Hint(nil)
+		end
+		if not firstGrab then
+			firstGrab = true
+			after(0.3, function()
+				say("FirstGrab", true)
+			end)
+		end
+	elseif kind == "smash" then
+		Sound.Play("ChinaSmash")
+		setFace("Smash", 1.3)
+		shake(0.25)
+		screenFlash(0.18)
+		after(0.45, function()
+			voice("Hmph")
+		end)
+		after(0.8, function()
+			say("Smash")
+		end)
+	elseif kind == "spear" then
+		Sound.Play("CakeSquish")
+		after(0.2, function()
+			voice("Ooh")
+		end)
+	elseif kind == "lost" then
+		lostAt = now
+		Sound.Play("CakeSplat")
+		shake(0.2)
+		setFace("Floor", 2.5)
+		after(0.45, function()
+			voice("Grumble")
+		end)
+		after(0.9, function()
+			say("Floor")
+		end)
+	elseif kind == "won" then
+		Sound.Play("Chomp")
+		setFace("Win", 30)
+		after(0.6, function()
+			Sound.Play("WinFanfare")
+			winDuckUntil = now + 4
+		end)
+		after(1.0, function()
+			say("Win", true)
+		end)
+		after(1.5, function()
+			local ss = session()
+			local pulls = if ss and ss.stats then ss.stats.pulls - try.pullsBase else 0
+			Show.state.pulls = pulls
+			hud:ShowWin(pulls)
+		end)
+	elseif kind == "autofix" then
+		skipReset = true
+	elseif kind == "reset" then
+		hud:HideWin()
+		faceOverride = nil
+		if skipReset then
+			skipReset = false
+			newTry()
+			return
+		end
+		Show.state.tries += 1
+		hud:SetLog(Show.state.tries)
+		Sound.Play("ResetWhoosh")
+		newTry()
+		-- three player resets in a row, each within a second of the last
+		if now - lostAt > 3 then
+			table.insert(resetTimes, now)
+			while #resetTimes > 3 do
+				table.remove(resetTimes, 1)
+			end
+			if #resetTimes == 3 and resetTimes[3] - resetTimes[1] <= 2 then
+				table.clear(resetTimes)
+				say("ResetSpam", true)
+			end
+		elseif rng:NextNumber() < 0.3 then
+			after(0.8, function()
+				voice("Sigh")
+			end)
+		end
+	end
+end
+
+-- tines brushing the table without catching: a light tick
+local function bindForkTaps(s: any)
+	local fork = s:Find("Fork")
+	if fork == tapFork then
+		return
+	end
+	for _, c in tapConns do
+		c:Disconnect()
+	end
+	table.clear(tapConns)
+	tapFork = fork
+	if not fork then
+		return
+	end
+	for _, t in fork:GetChildren() do
+		if t:IsA("BasePart") and t.Name == "Tines" then
+			table.insert(tapConns, t.Touched:Connect(function(o: BasePart)
+				local m = o:FindFirstAncestorOfClass("Model")
+				local ss = session()
+				if m and m:GetAttribute("Kind") == "Table" and ss and not ss.hooked and now > tapCd then
+					tapCd = now + 0.25
+					Sound.Play("ForkTap")
+				end
+			end))
+		end
+	end
+end
+
+local LANDS: { [string]: string } = { Plate = "CupSetDown", Saucer = "CupSetDown", Teacup = "CupSetDown", Book = "BookThud" }
+
+local function watch(dt: number)
+	local s = session()
+	if not s or not s.rig then
+		return
+	end
+	bindForkTaps(s)
+	local tblM = s:Find("Table")
+	local tbl = tblM and tblM.PrimaryPart
+	-- the drag loop follows the table's speed
+	local speed = 0
+	if tbl then
+		local v = tbl.AssemblyLinearVelocity
+		speed = Vector2.new(v.X, v.Z).Magnitude
+		-- tips and thuds
+		local tilt = math.deg(math.acos(math.clamp(tbl.CFrame.UpVector.Y, -1, 1)))
+		if tilt > 12 and try.tipArmed then
+			try.tipArmed = false
+			Sound.Play("TableTip")
+		elseif tilt < 6 then
+			try.tipArmed = true
+		end
+		if tilt > 60 and not try.tippedSaid and s.state == "play" then
+			try.tippedSaid = true
+			setFace("Tipped", 1.6)
+			after(0.6, function()
+				say("Tipped")
+			end)
+		end
+		if try.tableVy < -5 and v.Y > -1.5 and now > try.thudCd then
+			try.thudCd = now + 0.5
+			Sound.Play("TableThud")
+			shake(0.15)
+		end
+		try.tableVy = v.Y
+	end
+	local wantVol = if s.state == "play" then 0.6 * math.clamp((speed - 0.25) / 3, 0, 1) else 0
+	dragVol += (wantVol - dragVol) * math.min(1, dt * 10)
+	dragSpeed += ((0.7 + 0.65 * math.clamp(speed / 5, 0, 1)) - dragSpeed) * math.min(1, dt * 6)
+	if drag then
+		drag.Volume = if dragVol < 0.01 then 0 else dragVol
+		drag.PlaybackSpeed = dragSpeed
+	end
+	-- china and books landing
+	for kind, snd in LANDS do
+		for _, m in s:FindAll(kind) do
+			local pp = m.PrimaryPart
+			if pp then
+				local vy = pp.AssemblyLinearVelocity.Y
+				local last = try.lands[m] or 0
+				if last < -4 and vy > -1 and now > (try.landCd[m] or 0) then
+					try.landCd[m] = now + 0.3
+					Sound.Play(snd)
+				end
+				try.lands[m] = vy
+			end
+		end
+	end
+	if s.state ~= "play" then
+		return
+	end
+	-- pulls: the long haul
+	local pulls = if s.stats then s.stats.pulls - try.pullsBase else 0
+	Show.state.pulls = pulls
+	if pulls >= 4 and not try.longDrag then
+		try.longDrag = true
+		say("LongDrag")
+	end
+	-- the cake near his mouth: a glance when it comes close, a near miss when it gets away
+	local cake = s:Cake()
+	if cake then
+		local d = (cake.Position - s:PlaneMouth()).Magnitude
+		local reach = Config.MouthReach or 1.7
+		if d < 7 and not try.ooh then
+			try.ooh = true
+			setFace("NearMiss", 0.6)
+			voice("Ooh")
+		end
+		if d < reach + 1.2 then
+			try.nearArmed = true
+		elseif try.nearArmed and d > reach + 3 then
+			try.nearArmed = false
+			setFace("NearMiss", 1.6)
+			voice("Hmph")
+			after(0.7, function()
+				say("NearMiss")
+			end)
+		end
+	end
+	-- strain at full stretch
+	local ok, pose = pcall(function()
+		return s.rig:Pose(s.look)
+	end)
+	local stretch = if ok and pose then pose.stretch or 0 else 0
+	if stretch > 0.96 then
+		try.strainT += dt
+		if try.strainT > 0.5 and now > try.strainCd then
+			try.strainCd = now + 5
+			voice("Strain" .. rng:NextInteger(1, 2))
+		end
+	else
+		try.strainT = 0
+	end
+	try.stretch = stretch
+end
+
+local function baseFace(): string
+	local s = session()
+	if s and s.state == "won" then
+		return "Win"
+	elseif s and s.state == "lost" then
+		return "Floor"
+	end
+	if try.stretch > 0.9 then
+		return "Strain"
+	end
+	if now - lastInput > 20 then
+		return "Bored"
+	end
+	if s and s.rig and s.rig:Held() then
+		return if try.stretch > 0.75 then "Bend" else "Grab"
+	end
+	return "Idle"
+end
+
+local function stepFace()
+	local name = if faceOverride and now < faceUntil then faceOverride else baseFace()
+	if now >= faceUntil then
+		faceOverride = nil
+	end
+	Show.state.face = name
+	local b = body()
+	if name ~= faceShown and b and type(b.SetExpression) == "function" then
+		faceShown = name
+		pcall(b.SetExpression, b, name)
+	end
+end
+
+-- the first minute: a glint on the fork until it's held, then on the table until the first catch, and a few words
+-- only if nothing has been grabbed for 15 s
+local function stepHints()
+	local s = session()
+	local g = glint
+	if not s or not g then
+		return
+	end
+	local target: Instance? = nil
+	local period = 3
+	if not forkEverHeld then
+		target = s:Find("Fork")
+	elseif not everHooked then
+		local held = s.rig and s.rig:Held()
+		if held and held:GetAttribute("Kind") == "Fork" then
+			target = s:Find("Table")
+			period = 4
+		end
+	end
+	local phase = now % period
+	local pulse = if phase < 0.7 then math.sin(phase / 0.7 * math.pi) else 0
+	g.Adornee = target
+	g.Enabled = target ~= nil and pulse > 0.01 and s.state == "play"
+	g.FillTransparency = 1 - 0.45 * pulse
+	g.OutlineTransparency = 1 - pulse
+	if not everGrabbed and not hinted and now > 15 and now - lastInput < 60 then
+		hinted = true
+		hud:Hint(Content.Intro[2], 7)
+	end
+end
+
+local function stepIdle()
+	local idle = now - lastInput
+	if idle > 8 and not sighed then
+		sighed = true
+		voice("Sigh")
+	end
+	-- idle lines after 20 s without input; they stop after a minute (AFK)
+	if idle > 20 and idle < 60 then
+		say("Idle")
+	end
+end
+
+function Show.Start(a: any)
+	app = a
+	local s = a.session
+	Sound.Init(AudioIds)
+	talker = Talk.new(Sound, body, rng)
+	local all = table.clone(Content.Lines)
+	picker = Lines.new(all, rng)
+	-- our own ScreenGui: below Roblox's top bar and inside the safe area (HudLayout measures this)
+	local player = Players.LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CakeShow"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.DisplayOrder = 2
+	gui.Parent = if player then player:WaitForChild("PlayerGui") else nil
+	local f = Instance.new("Frame")
+	f.Name = "Flash"
+	f.BackgroundColor3 = Color3.new(1, 1, 1)
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.fromScale(1, 1)
+	f.Active = false
+	f.ZIndex = 0
+	f.Parent = gui
+	flash = f
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	strip = Subtitles.new(gui, HudSlots.slots, touch)
+	hud = Hud.new(gui, HudSlots.slots, {
+		onReset = function()
+			a.reset()
+		end,
+		onAgain = function()
+			a.reset()
+		end,
+		onSound = function(muted: boolean)
+			Sound.SetMuted(muted)
+		end,
+	})
+	-- the prototype's own line and Reset button give way to these
+	local proto = a.gui
+	if proto then
+		for _, n in { "Line", "Reset" } do
+			local o = proto:FindFirstChild(n)
+			if o and o:IsA("GuiObject") then
+				o.Visible = false
+			end
+		end
+	end
+	local g = Instance.new("Highlight")
+	g.Name = "ShowGlint"
+	g.DepthMode = Enum.HighlightDepthMode.Occluded
+	g.FillColor = Color3.fromRGB(255, 226, 150)
+	g.OutlineColor = Color3.fromRGB(255, 240, 200)
+	g.Enabled = false
+	g.Parent = workspace
+	glint = g
+	UserInputService.InputBegan:Connect(function()
+		lastInput = now
+		sighed = false
+	end)
+	UserInputService.InputChanged:Connect(function(io: InputObject)
+		if io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch
+			or io.UserInputType == Enum.UserInputType.Gamepad1 then
+			lastInput = now
+			sighed = false
+		end
+	end)
+	-- chain after App's own event handler
+	if s then
+		local prev = s.onEvent
+		s.onEvent = function(kind: string, data: any)
+			prev(kind, data)
+			Show.event(kind, data)
+		end
+		newTry()
+	end
+	-- the room and the music, quietly underneath
+	for _, n in { "Fire", "Clock", "Sea" } do
+		local l = Sound.Loop(n)
+		if l then
+			l.Volume = (AudioIds.Volume and AudioIds.Volume[n]) or 0.4
+		end
+	end
+	drag = Sound.Loop("TableDrag")
+	Sound.PlayMusic()
+	local nextGull = rng:NextNumber(25, 45)
+	after(nextGull, function()
+		local function gull()
+			Sound.Play("Gull")
+			after(rng:NextNumber(25, 45), gull)
+		end
+		gull()
+	end)
+	after(2.5, function()
+		speak(Content.Moments.FirstTry, "Grumpy")
+	end)
+end
+
+function Show.step(dt: number)
+	if not app then
+		return
+	end
+	now += dt
+	local i = 1
+	while i <= #schedule do
+		local e = schedule[i]
+		if now >= e.at then
+			table.remove(schedule, i)
+			local ok, err = pcall(e.fn)
+			if not ok then
+				warn("Show:", err)
+			end
+		else
+			i += 1
+		end
+	end
+	if isBusy() then
+		return
+	end
+	local ok, err = pcall(function()
+		watch(dt)
+		stepIdle()
+		stepHints()
+	end)
+	if not ok then
+		warn("Show:", err)
+	end
+	talker:Step(dt)
+	stepFace()
+	stepWobbles(dt)
+	Sound.SetMusicLevel(if now < winDuckUntil then 0.2 elseif talker:Busy() then 0.25 else 0.35)
+	if flash then
+		flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 3)
+	end
+end
 
 return Show
