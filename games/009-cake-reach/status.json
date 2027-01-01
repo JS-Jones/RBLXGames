@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T04:05Z",
+  "updated": "2027-01-01T06:06Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "PAUSED at the owner's 85% usage limit. Owner's build is commit fec380c (v220): 6 levels. main also has choosing a character (50/50 tests), hidden until a second character is in.",
-  "next": "Owner's play notes and red check text first. Then finish Prudence from branch wip/009-prudence (SeatedBody refactor unlinted; build, clip test, upload, review before merging), tune physics, levels 7-10, 2-player mode last."
+  "now": "Owner's build is 1eb4da7: all 10 levels, part-built cat and train, draught effect, red check covers all ten (about 7 min). Prudence in progress on wip/009-prudence. Real physics unseen.",
+  "next": "Finish and merge Prudence; owner's play notes and red check text first when they come; then Pip, Yuzu, Bartleby, Dolores; board; store page; 2-player mode last."
 }

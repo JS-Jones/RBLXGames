@@ -27,13 +27,13 @@ physics: they reuse Rug, Table, Plate, Cake, Teacup, Saucer, Book and one new ri
 | 4 ★ | On Castors | the table on brass wheels, bare boards: it rolls on after every pull | 3 |
 | 5 ★ | Hanging Basket | no table: the cake in a tray on a rope, push it and catch | 2 |
 | 6 ★ | Sunday Best | the nervous stand on the rolling table, a cup tower in the way | 4 |
-| 7 | Biscuit | a sleeping cat on the low rail | 3 |
-| 8 | The Birthday Express | the cake rides a wind-up toy train | 4 |
-| 9 | The Plank | the cake on a plank across two tables | 4 |
-| 10 | Many Happy Returns | the window draught, plus old friends | 5 |
+| 7 ★ | Biscuit | a sleeping cat in front of the rail: poke it and it hops along, still asleep | 3 |
+| 8 ★ | The Birthday Express | no table: the cake rides a toy train to and fro | 4 |
+| 9 ★ | The Open Window | the rolling table, and gusts that roll it back (the curtains warn first) | 4 |
+| 10 ★ | Many Happy Returns | stand, castors, gusts and the cat | 5 |
 
-★ = built (Levels.luau is the truth for their layouts, pars and sneaky rules; the texts below for 4-7 are the older plan
-with other numbers). "Top Shelf" was dropped: in the mirror the fork can't get behind a cake that high.
+★ = built (Levels.luau is the truth for their layouts, pars and sneaky rules; the texts below for 4-10 are the older plan
+with other numbers). "Top Shelf" was dropped: in the mirror the fork can't get behind a cake that high. "The Plank" became The Open Window.
 
 **1. Tuesday Tea.** Setup: Layout.luau as it is (rug x -7.8..4.0; table centre x -5.8 on the rug's far end; cake on a
 plate, top about y 3.9; fork on the floor by the chair, grip near x 6.4). Intended: hook the near rail, 3-4 pulls,
