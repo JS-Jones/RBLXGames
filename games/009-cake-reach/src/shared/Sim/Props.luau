@@ -275,6 +275,38 @@ builders.Handset = function(m, pv)
 	weldAll(m)
 end
 
+-- Whistle Stop: a fat kettle on its warmer, with a big switch on the near side (the part named Switch).
+builders.Kettle = function(m, pv)
+	local brick = Color3.fromRGB(172, 62, 48)
+	part(m, { name = "Warmer", size = Vector3.new(1.9, 0.4, 1.5), at = Vector3.new(0, 0.2, 0), color = Color3.fromRGB(60, 62, 70), density = 2.5, friction = 0.9, frictionWeight = 3 }, pv)
+	part(m, { name = "Pot", size = Vector3.new(1.2, 1.3, 1.3), at = Vector3.new(-0.15, 1.0, 0), shape = "Cylinder", rot = CYL_UP, color = brick, density = 0.8 }, pv)
+	part(m, { name = "Switch", size = Vector3.new(0.34, 0.62, 0.9), at = Vector3.new(1.12, 0.42, 0), color = Color3.fromRGB(214, 168, 84), density = 0.8 }, pv)
+	m:SetAttribute("Grab", "None")
+	weldAll(m)
+end
+
+-- Catch!: one of Pip's soft parcels. Light and floaty (Session gives it some lift), never breaks.
+builders.Parcel = function(m, pv)
+	local box = part(m, { name = "Box", size = Vector3.new(0.95, 0.8, 0.9), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(198, 156, 104), density = 0.35, friction = 0.9, elasticity = 0.3 }, pv)
+	box.Name = "Box"
+	m:SetAttribute("Grab", "Rigid")
+	weldAll(m)
+end
+
+-- Shut It: the open window sash high on the left wall, and the stool the books wait on.
+builders.Sash = function(m, pv)
+	part(m, { name = "Board", size = Vector3.new(0.35, 3.4, 3.6), at = Vector3.new(0, 0, 0), color = Color3.fromRGB(240, 232, 214), material = Enum.Material.Wood }, pv)
+	anchorAll(m)
+end
+builders.Stool = function(m, pv)
+	part(m, { name = "Seat", size = Vector3.new(0.3, 1.9, 1.9), at = Vector3.new(0, 2.05, 0), shape = "Cylinder", rot = CYL_UP, color = WOOD, material = Enum.Material.Wood, friction = 0.9 }, pv)
+	for i = 0, 2 do
+		local a = math.rad(i * 120 + 30)
+		part(m, { name = "Leg", size = Vector3.new(0.2, 1.95, 0.2), at = Vector3.new(math.cos(a) * 0.6, 0.97, math.sin(a) * 0.6), color = DARKWOOD, material = Enum.Material.Wood }, pv)
+	end
+	anchorAll(m)
+end
+
 -- Biscuit, asleep. Poked with the tines it hops toward him and sleeps on (Session.StepCat). Soft, light, shoveable.
 builders.Cat = function(m, pv)
 	local ginger = Color3.fromRGB(214, 132, 62)

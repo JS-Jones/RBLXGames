@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train, Phone, Handset.
+	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train, Phone, Handset, Kettle, Parcel, Book.
 	China.Kinds: { string }                                   the prop kinds this file dresses
 	China.Skin(kind: string, pivot: CFrame): Model            a visual-only model at the prop's pivot (base centre);
 	                                                        Sim/Looks welds it on and hides the plain parts
@@ -13,7 +13,7 @@ local GLASS = rgb(206, 232, 238)
 local WICKER, WICKER_DARK, NAVY = rgb(196, 148, 88), rgb(150, 104, 58), rgb(40, 58, 104)
 local UP = CFrame.Angles(0, 0, math.rad(90))
 
-China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train", "Phone", "Handset" }
+China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train", "Phone", "Handset", "Kettle", "Parcel", "Book" }
 
 local function add(m: Model, pv: CFrame, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
 	local p = Instance.new("Part")
@@ -188,6 +188,48 @@ build.Handset = function(m, pv)
 		add(m, pv, "Cup", Vector3.new(0.22, 0.38, 0.38), CFrame.new(sx * 0.57, 0.14, 0) * UP, PHONE, nil, Enum.PartType.Cylinder)
 		add(m, pv, "Ring", Vector3.new(0.05, 0.4, 0.4), CFrame.new(sx * 0.57, 0.05, 0) * UP, GOLD, Enum.Material.Metal, Enum.PartType.Cylinder)
 	end
+end
+
+build.Kettle = function(m, pv)
+	local RED, DARK, STEEL = rgb(172, 62, 48), rgb(58, 60, 68), rgb(206, 208, 204)
+	local cyl, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
+	add(m, pv, "Warmer", Vector3.new(1.9, 0.34, 1.5), CFrame.new(0, 0.17, 0), DARK)
+	disc(m, pv, "Plate", 1.3, 0.08, 0.34, STEEL, Enum.Material.Metal)
+	disc(m, pv, "Belly1", 1.24, 0.34, 0.42, RED)
+	disc(m, pv, "Belly2", 1.34, 0.36, 0.72, RED)
+	disc(m, pv, "Shoulder", 1.1, 0.24, 1.06, RED)
+	disc(m, pv, "Lid", 0.66, 0.12, 1.3, rgb(140, 46, 36))
+	add(m, pv, "Knob", Vector3.one * 0.2, CFrame.new(0, 1.5, 0), GOLD, Enum.Material.Metal, ball)
+	add(m, pv, "Spout", Vector3.new(0.62, 0.26, 0.26), CFrame.new(-0.78, 1.02, 0) * CFrame.Angles(0, 0, math.rad(-38)), RED, nil, cyl)
+	for _, sx in { -1, 1 } do
+		add(m, pv, "Arm", Vector3.new(0.08, 0.5, 0.1), CFrame.new(sx * 0.42, 1.5, 0) * CFrame.Angles(0, 0, math.rad(sx * 16)), DARK)
+	end
+	add(m, pv, "Handle", Vector3.new(0.84, 0.13, 0.16), CFrame.new(0, 1.76, 0), DARK, nil, cyl)
+	-- the switch: a big brass paddle on a cream plate
+	add(m, pv, "SwitchPlate", Vector3.new(0.1, 0.56, 0.8), CFrame.new(0.97, 0.4, 0), CREAM)
+	add(m, pv, "Paddle", Vector3.new(0.24, 0.3, 0.46), CFrame.new(1.12, 0.5, 0) * CFrame.Angles(0, 0, math.rad(18)), GOLD, Enum.Material.Metal)
+end
+
+build.Parcel = function(m, pv)
+	local PAPER, STRING = rgb(206, 164, 112), rgb(170, 52, 44)
+	local F = Enum.Material.Cardboard
+	add(m, pv, "Box", Vector3.new(0.93, 0.78, 0.88), CFrame.new(), PAPER, F)
+	add(m, pv, "Band", Vector3.new(0.96, 0.81, 0.14), CFrame.new(), STRING, Enum.Material.Fabric)
+	add(m, pv, "Band", Vector3.new(0.14, 0.81, 0.91), CFrame.new(), STRING, Enum.Material.Fabric)
+	for _, sx in { -1, 1 } do
+		add(m, pv, "Bow", Vector3.new(0.3, 0.16, 0.12), CFrame.new(sx * 0.15, 0.42, 0) * CFrame.Angles(0, 0, math.rad(sx * 24)), STRING, Enum.Material.Fabric)
+	end
+	add(m, pv, "Stamp", Vector3.new(0.2, 0.16, 0.02), CFrame.new(0.28, 0.2, 0.45), rgb(64, 124, 124))
+end
+
+build.Book = function(m, pv)
+	local COVERS = { rgb(150, 58, 46), rgb(44, 62, 104), rgb(64, 124, 118) }
+	local cover = COVERS[math.floor(math.abs(pv.Position.Y) * 2.7) % 3 + 1]
+	add(m, pv, "Cover", Vector3.new(1.1, 0.06, 0.8), CFrame.new(0, 0.03, 0), cover)
+	add(m, pv, "Pages", Vector3.new(1.02, 0.25, 0.74), CFrame.new(0.02, 0.175, 0), CREAM)
+	add(m, pv, "Cover", Vector3.new(1.1, 0.06, 0.8), CFrame.new(0, 0.32, 0), cover)
+	add(m, pv, "Spine", Vector3.new(0.07, 0.35, 0.8), CFrame.new(-0.53, 0.175, 0), cover)
+	add(m, pv, "Title", Vector3.new(0.5, 0.02, 0.1), CFrame.new(0.05, 0.355, 0.1), GOLD)
 end
 
 function China.Skin(kind: string, pivot: CFrame): Model

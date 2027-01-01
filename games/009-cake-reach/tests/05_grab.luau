@@ -137,6 +137,9 @@ test("the fork is easy to take from its stand in every level, and stays in it ti
 	local s = Session.new(workspace, Config)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
 		s:LoadLevel(n)
+		if not s:Find("Fork") then
+			continue -- the throwing and catching scenes are for the bare hand
+		end
 		local fork = s:Find("Fork") :: Model
 		local root = fork.PrimaryPart :: BasePart
 		local stand = (s:Find("ForkStand") :: Model).PrimaryPart :: BasePart

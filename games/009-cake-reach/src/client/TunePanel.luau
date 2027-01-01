@@ -31,8 +31,8 @@ local PREFIX: { { string } } = {
 	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },
 	{ "Touch", "Input" }, { "Pad", "Input" }, { "Gravity", "World" }, { "Table", "Sizes" }, { "Castor", "Sizes" }, { "Train", "World" }, { "Gust", "World" }, { "Chair", "Sizes" },
-	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
-	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Cord", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
+	{ "Lip", "Sizes" }, { "Leg", "Sizes" }, { "Rail", "Sizes" }, { "Fork", "Sizes" }, { "CatchCount", "Rules" }, { "Catch", "Grab" }, { "Pull", "Grab" }, { "Stand", "Sizes" },
+	{ "Plane", "World" }, { "Arm", "Body" }, { "Carry", "World" }, { "Cat", "World" }, { "Ring", "World" }, { "Whistle", "World" }, { "Poke", "Rules" }, { "Parcel", "World" }, { "Sash", "Rules" }, { "Book", "World" }, { "Cord", "World" }, { "Ear", "Rules" }, { "Rug", "Sizes" }, { "Cake", "Sizes" },
 }
 
 function TunePanel.groupOf(key: string): string

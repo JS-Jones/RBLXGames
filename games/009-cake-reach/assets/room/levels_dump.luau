@@ -71,7 +71,7 @@ test("every level dump", function()
 	end
 	local Mortimer = require(Models.Mortimer) :: any
 	Looks.body = function(name: string, parent: Instance): any
-		return if name == "Prudence" then (require(Models.Prudence) :: any).Build(parent) else Mortimer.Build(parent)
+		return if name ~= "Mortimer" and Models:FindFirstChild(name) then (require(Models:FindFirstChild(name) :: ModuleScript) :: any).Build(parent) else Mortimer.Build(parent)
 	end
 	-- load every mesh pack first (server LoadAsset), then build
 	local Mesh = require(Models.Mesh) :: any
@@ -83,18 +83,23 @@ test("every level dump", function()
 	local s = Session.new(workspace, Config, "StandIn")
 	task.wait(6)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
-		if not (n == 1 or n == 2 or n == 3) then
+		if not (n == 4 or n == 7 or n == 10 or n == 11) then
 			continue
 		end
 		s:LoadLevel(n)
 		local done = { levels = {} }
-		for i = 1, if n == 2 then 11 else n - 1 do
+		for i = 1, n - 1 do
 			done.levels[tostring(i)] = { served = true }
 		end
 		require(Models.House).Sync((workspace:FindFirstChild("World") :: Model):FindFirstChild("Scenery") :: Model, s.who, done)
 		for _ = 1, 20 do
 			s:Step(1 / 60)
 			task.wait(0.1)
+		end
+		if n == 7 then
+			s:ThrowParcel()
+			local pm = s:Find("Parcel") :: Model
+			pm:PivotTo(CFrame.new(-1, 7.5, Config.PlaneZ) * CFrame.Angles(0, 0, 0.4))
 		end
 		dump("L" .. n)
 	end

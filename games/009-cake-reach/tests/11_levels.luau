@@ -182,6 +182,83 @@ test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", 
 	s:Destroy()
 end)
 
+test("Whistle Stop, Catch! and Shut It", function()
+	local s = Session.new(workspace, Config)
+	local seen: { [string]: number } = {}
+	local function listen()
+		seen = {}
+		s.onEvent = function(k: string)
+			seen[k] = (seen[k] or 0) + 1
+		end
+	end
+	-- the kettle: a slow touch does nothing, a poke switches it off
+	s:LoadLevel(Levels.Find("Whistle Stop"))
+	listen()
+	local tine = (s:Find("Fork") :: Model):FindFirstChild("Tines") :: BasePart
+	local sw = (s:Find("Kettle") :: Model):FindFirstChild("Switch") :: BasePart
+	for _ = 1, 60 do
+		s.now += 0.1
+		s:StepWhistle()
+	end
+	expect((seen.whistle or 0) >= 2, "it whistles")
+	expect(not s:PokeKettle(tine, sw), "a resting tine doesn't switch it off")
+	tine.AssemblyLinearVelocity = Vector3.new(-Config.PokeSwitch * 2, 0, 0)
+	expect(s:PokeKettle(tine, sw) and s.goalDone, "a poke does")
+	for _ = 1, 60 do
+		s.now += 0.05
+		s:Step(1 / 60)
+	end
+	expect(s.state == "won", "quiet: " .. s.state)
+	-- the parcels: warned, thrown, dropped; three caught win
+	s:LoadLevel(Levels.Find("Catch!"))
+	listen()
+	local function untilAir()
+		for _ = 1, 400 do
+			s.now += 0.05
+			s:StepCatch()
+			if s.parcelWas == "air" then
+				return
+			end
+		end
+	end
+	untilAir()
+	local p = s.parcel :: Model
+	expect(seen.windup == 1 and seen.thrown == 1 and (p.PrimaryPart :: BasePart).AssemblyLinearVelocity.X > 5, "thrown toward him after a warning")
+	p:PivotTo(CFrame.new(2, 0.4, Config.PlaneZ))
+	s:StepCatch()
+	expect(seen.dropped == 1 and s.attempt.caught == 0, "on the floor: not caught")
+	for i = 1, Config.CatchCount do
+		untilAir()
+		local root = (s.parcel :: Model).PrimaryPart :: BasePart
+		s.rig.hand.CFrame = CFrame.new(root.Position + Vector3.new(0, 0.6, 0))
+		expect(s.rig:Grab() and s.rig:Held() == s.parcel, "took parcel " .. i)
+		s:StepCatch()
+		expect(s.attempt.caught == i, "caught " .. i)
+	end
+	expect(s.goalDone, "three caught")
+	-- the window: a soft knock no, a hard throw yes; books come back
+	s:LoadLevel(Levels.Find("Shut It"))
+	listen()
+	local books = s:FindAll("Book")
+	expect(#books == 3 and s:Find("Fork") == nil, "three books, no fork")
+	local root = (books[1] :: Model).PrimaryPart :: BasePart
+	root.AssemblyLinearVelocity = Vector3.new(-Config.SashSpeed * 0.5, 0, 0)
+	expect(not s:HitSash(root) and seen.softhit == 1, "a knock isn't enough")
+	root.AssemblyLinearVelocity = Vector3.zero;
+	(books[1] :: Model):PivotTo(CFrame.new(-6, 0.3, Config.PlaneZ))
+	s.bookSpeed = 0
+	for _ = 1, 40 do
+		s.now += 0.1
+		s:StepThrow()
+	end
+	expect((seen.bookback or 0) >= 1 and root.Position.X > 2, "the book is back on the stool")
+	root.AssemblyLinearVelocity = Vector3.new(-Config.SashSpeed * 2, 0, 0)
+	expect(s:HitSash(root) and s.goalDone, "slammed")
+	s:LoadLevel(Levels.Find("Hanging Basket"))
+	expect(s.who == "Yuzu", "then over to Yuzu's")
+	s:Destroy()
+end)
+
 test("the house: Prudence's walls, Mortimer's keepsakes", function()
 	local House = require(RS.Shared.Models.House)
 	expect(House.Keepsakes == Levels.Count, "one keepsake per level")
@@ -207,7 +284,7 @@ test("the house: Prudence's walls, Mortimer's keepsakes", function()
 	House.Sync(sc, "Mortimer", all)
 	local n = #(sc:FindFirstChild("HouseThings") :: Instance):GetDescendants()
 	print("keepsake parts " .. n)
-	expect(n > 30 and n < 120, "the shelf fills up")
+	expect(n > 30 and n < 140, "the shelf fills up")
 	sc:Destroy()
 end)
 

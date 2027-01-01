@@ -19,7 +19,7 @@
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
-	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed",
+	s.onEvent: (kind: string, data: any) -> ()       "won", "lost", "reset", "smash", "spear", "unspear", "grab", "poke", "cat", "train", "gust", "ring", "missed", "switch", "whistle", "windup", "thrown", "caught", "dropped", "shut", "softhit", "bookback",
 	                                                 "wobble" (pulled too fast: a warning), "fling" (a hard yank threw it),
 	                                                 "hook" (data "rail" | "lip": the fork's tines caught), "autofix"
 	s.touched, s.hooked, s.hooks, s.autoFixes, s.notes  safety net: the cake falling before the player touched
@@ -85,7 +85,14 @@ export type Session = typeof(setmetatable({} :: {
 	ghost: boolean,
 	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
 	ringAt: number,
+	goalDone: boolean, -- switched off, caught enough, window shut
+	nextAt: number,
+	parcel: Model?,
+	parcelWas: string, -- "" | "air" | "held" | "done"
 	ringN: number,
+	bookSpeed: number,
+	bookAt: { [Model]: number },
+	planeAnchor: Attachment,
 	ghostAt: number,
 	gust: string, -- "calm" | "warn" | "blow"
 	locks: { { model: Model, att: Attachment } },
@@ -111,6 +118,8 @@ export type Attempt = {
 	gusts: number,
 	rings: number,
 	missed: number,
+	caught: number,
+	thrown: number,
 	tiltMax: number,
 	tableStartX: number,
 	tableX: number,
@@ -191,7 +200,14 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		ghost = false,
 		who = bodyName or "StandIn",
 		ringAt = 0,
+		goalDone = false,
+		nextAt = 0,
+		parcel = nil,
+		parcelWas = "",
 		ringN = 0,
+		bookSpeed = 0,
+		bookAt = {},
+		planeAnchor = nil :: any,
 		ghostAt = -math.huge,
 		trainDir = 1,
 		trainWait = 0,
@@ -226,7 +242,8 @@ function Session.Find(self: Session, kind: string): Model?
 end
 
 function Session.Cake(self: Session): BasePart?
-	local m = self:Find(if self:Goal() == "ear" then "Handset" else "Cake")
+	local goal = self:Goal()
+	local m = self:Find(if goal == "ear" then "Handset" elseif goal == "switch" then "Kettle" else "Cake")
 	return if m then m.PrimaryPart else nil
 end
 
@@ -405,6 +422,151 @@ function Session.StepTrain(self: Session, dt: number)
 	end
 end
 
+-- Whistle Stop: the kettle whistles until the tines poke its switch.
+function Session.PokeKettle(self: Session, tine: BasePart, o: BasePart): boolean
+	if self.state ~= "play" or self.goalDone or o.Name ~= "Switch" or self:Goal() ~= "switch" then
+		return false
+	end
+	if (tine.AssemblyLinearVelocity - o.AssemblyLinearVelocity).Magnitude < self.cfg.PokeSwitch then
+		return false
+	end
+	self.goalDone = true
+	self.onEvent("switch", o)
+	return true
+end
+
+function Session.StepWhistle(self: Session)
+	if self:Goal() == "switch" and not self.goalDone and self.now >= self.nextAt then
+		self.nextAt = self.now + self.cfg.WhistleEvery
+		self.attempt.rings += 1
+		self.onEvent("whistle", self.attempt.rings)
+	end
+end
+
+-- Catch!: a parcel sails in from the left every few seconds (after a warning) and floats down past the hand. Held
+-- before it lands = caught; Config.CatchCount catches win.
+function Session.ThrowParcel(self: Session): Model
+	local cfg = self.cfg
+	local from = Vector3.new(-8.6, 4.6, cfg.PlaneZ)
+	-- a landing spot within easy reach, a different one each time
+	local spots = { Vector3.new(3.4, 4.6, 0), Vector3.new(1.6, 5.6, 0), Vector3.new(4.2, 6.4, 0), Vector3.new(2.4, 3.6, 0) }
+	local to = spots[self.attempt.thrown % #spots + 1]
+	local g = cfg.Gravity * (1 - cfg.ParcelFloat)
+	local t = cfg.ParcelAir
+	local cf = CFrame.new(from)
+	local m = Props.Build("Parcel", cf, self.folder)
+	local root = m.PrimaryPart :: BasePart
+	for _, l in Plane.Lock(root, self.planeAnchor, cfg) do
+		l:SetAttribute("Parcel", true)
+	end
+	local a = Instance.new("Attachment")
+	a.Parent = root
+	local lift = Instance.new("VectorForce")
+	lift.Name = "Lift"
+	lift.ApplyAtCenterOfMass = true
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.Attachment0 = a
+	lift.Force = Vector3.new(0, root.AssemblyMass * cfg.Gravity * cfg.ParcelFloat, 0)
+	lift.Parent = root
+	root.AssemblyLinearVelocity = Vector3.new((to.X - from.X) / t, (to.Y - from.Y) / t + g * t / 2, 0)
+	root.AssemblyAngularVelocity = Vector3.new(0, 0, -5)
+	Looks.Dress(m, cf)
+	self.attempt.thrown += 1
+	return m
+end
+
+function Session.StepCatch(self: Session)
+	if self:Goal() ~= "catch" or self.goalDone then
+		return
+	end
+	local p = self.parcel
+	local root = p and p.PrimaryPart
+	if p and root and self.parcelWas == "air" then
+		if self.rig:Held() == p then
+			self.parcelWas = "held"
+			self.attempt.caught += 1
+			self.onEvent("caught", self.attempt.caught)
+			if self.attempt.caught >= self.cfg.CatchCount then
+				self.goalDone = true
+				return
+			end
+			self.nextAt = self.now + 1.6
+		elseif root.Position.Y < 0.75 then
+			self.parcelWas = "done"
+			self.onEvent("dropped", p)
+			self.nextAt = self.now + 1.2
+		end
+	end
+	if self.now >= self.nextAt then
+		if self.parcelWas ~= "warn" and self.parcelWas ~= "air" then
+			if p then
+				if self.rig:Held() == p then
+					self.rig:Release()
+				end
+				p:Destroy()
+				self.parcel = nil
+			end
+			self.parcelWas = "warn"
+			self.nextAt = self.now + self.cfg.ParcelWarn
+			self.onEvent("windup", nil)
+		elseif self.parcelWas == "warn" then
+			self.parcel = self:ThrowParcel()
+			self.parcelWas = "air"
+			self.nextAt = self.now + self.cfg.ParcelEvery
+			self.onEvent("thrown", self.parcel)
+		else
+			self.parcelWas = "done" -- it got stuck somewhere: move on
+			self.nextAt = self.now + 0.5
+		end
+	end
+end
+
+-- Shut It: a book hitting the sash hard enough shuts it; a thrown book comes back to the stool after a moment.
+function Session.HitSash(self: Session, o: BasePart): boolean
+	local m = o.Parent
+	if self.state ~= "play" or self.goalDone or not (m and m:GetAttribute("Kind") == "Book") or self.rig:Held() == m then
+		return false
+	end
+	local v = math.max(o.AssemblyLinearVelocity.Magnitude, self.bookSpeed or 0)
+	if v < self.cfg.SashSpeed then
+		self.onEvent("softhit", v)
+		return false
+	end
+	self.goalDone = true
+	self.onEvent("shut", v)
+	return true
+end
+
+function Session.StepThrow(self: Session)
+	if self:Goal() ~= "throw" then
+		return
+	end
+	local top = 0
+	for _, b in self:FindAll("Book") do
+		local root = b.PrimaryPart
+		if not root or self.rig:Held() == b then
+			continue
+		end
+		top = math.max(top, root.AssemblyLinearVelocity.Magnitude) -- remembered: a bounce has already slowed it
+		local away = root.Position.X < 1 or root.Position.Y < 1 and math.abs(root.Position.X - Levels.StoolX) > 1.2
+		if away and root.AssemblyLinearVelocity.Magnitude < 1.5 then
+			local t0 = self.bookAt[b]
+			if not t0 then
+				self.bookAt[b] = self.now
+			elseif self.now - t0 > self.cfg.BookBack then
+				self.bookAt[b] = nil
+				b:PivotTo(CFrame.new(Levels.StoolX, 3.9, self.cfg.PlaneZ))
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				self.onEvent("bookback", b)
+			end
+		else
+			self.bookAt[b] = nil
+		end
+	end
+	self.bookSpeed = math.max(top, (self.bookSpeed or 0) * 0.9)
+end
+
 -- The telephone rings every Config.RingEvery seconds; after RingCount rings the caller gives up, and tries again a
 -- little later. Never a hard fail: a missed call only costs the stamp and some dignity.
 function Session.StepRing(self: Session)
@@ -413,6 +575,8 @@ function Session.StepRing(self: Session)
 	end
 	if self.ringN >= self.cfg.RingCount then
 		self.ringN = 0
+	self.bookSpeed = 0
+	self.bookAt = {}
 		self.attempt.missed += 1
 		self.ringAt = self.now + self.cfg.RingPause
 		self.onEvent("missed", self.attempt.missed)
@@ -475,6 +639,7 @@ function Session.Build(self: Session)
 	end
 	-- the one play plane: every loose prop (and the hand, below) moves only in it
 	local anchor = Plane.Anchor(f, self.cfg)
+	self.planeAnchor = anchor
 	self.locks = {}
 	for _, m in f:GetChildren() do
 		local root = if m:IsA("Model") then m.PrimaryPart else nil
@@ -518,11 +683,13 @@ function Session.Build(self: Session)
 				self.ghostAt = self.now + 0.6 -- drawing it out doesn't knock the cake or the cups over
 			end
 			self.stats.forkGrabs += 1
-			if not self:Find("Table") then
+			if not self:Find("Table") or self:Goal() == "switch" then
 				self.attempt.pulls += 1 -- no table to pull: each go with the fork counts
 			end
 		elseif kind == "Rug" then
 			self.stats.rugGrabs += 1
+		elseif kind == "Book" and self:Goal() == "throw" then
+			self.attempt.pulls += 1 -- each book taken up is a throw
 		elseif kind == "Teacup" or kind == "Saucer" then
 			self.attempt.cupGrabs += 1
 		end
@@ -571,6 +738,7 @@ function Session.Build(self: Session)
 				table.insert(self.conns, t.Touched:Connect(function(o: BasePart)
 					self:TrySpear(t, o)
 					self:PokeCat(o)
+					self:PokeKettle(t, o)
 				end))
 			end
 		end
@@ -593,6 +761,12 @@ function Session.Build(self: Session)
 			end
 		end
 	end
+	local sash = self:Find("Sash")
+	if sash and sash.PrimaryPart then
+		table.insert(self.conns, sash.PrimaryPart.Touched:Connect(function(o: BasePart)
+			self:HitSash(o)
+		end))
+	end
 	-- the fork waits in its stand until it's taken
 	local stand = self:Find("ForkStand")
 	if fork and fork.PrimaryPart and stand and stand.PrimaryPart then
@@ -613,6 +787,10 @@ function Session.Build(self: Session)
 	self.catAt = -math.huge
 	self.ghost = false
 	self.ringAt = self.now + 1.5
+	self.goalDone = false
+	self.nextAt = self.now + 2.5
+	self.parcel = nil
+	self.parcelWas = ""
 	self.ringN = 0
 	self.ghostAt = -math.huge
 	self.trainDir = 1
@@ -624,7 +802,7 @@ function Session.Build(self: Session)
 	self.stats.rooms += 1
 	local tm = self:Find("Table")
 	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
-	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, missed = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, spears = 0, catPokes = 0, trips = 0, gusts = 0, rings = 0, missed = 0, caught = 0, thrown = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
 	self.medals = nil
 	local lb = Looks.body
 	local lv = Levels.List[self.level]
@@ -1007,6 +1185,9 @@ function Session.Step(self: Session, dt: number)
 		self:StepTrain(dt)
 		self:StepGust(dt)
 		self:StepRing()
+		self:StepWhistle()
+		self:StepCatch()
+		self:StepThrow()
 		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back
@@ -1026,7 +1207,7 @@ function Session.Step(self: Session, dt: number)
 			self.drops += 1
 			self.rig:Release()
 			self.onEvent("lost", nil)
-		elseif cake and (cake.Position - self:GoalSpot()).Magnitude
+		elseif self.goalDone or cake and (self:Goal() == "mouth" or self:Goal() == "ear") and (cake.Position - self:GoalSpot()).Magnitude
 			<= (if self:Goal() == "ear" then self.cfg.EarReach elseif self.spearJoint then self.cfg.MouthReachFork else self.cfg.MouthReach) then
 			self.winSince = self.winSince or self.now
 			if self.now - (self.winSince :: number) >= self.cfg.WinHold then

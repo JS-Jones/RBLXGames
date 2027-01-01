@@ -27,7 +27,7 @@ import kit as KT  # noqa: E402
 from kit import C, K, V  # noqa: E402
 
 PK = {k: pickle.load(open(os.path.join(C.OUT, f"{k}_nodes.pkl"), "rb"))
-      for k in ("room", "walrus", "chair", "table", "fork", "prudence")
+      for k in ("room", "walrus", "chair", "table", "fork", "prudence", "yuzu", "pip")
       if os.path.exists(os.path.join(C.OUT, f"{k}_nodes.pkl"))}
 SRC = os.path.join(C.GAME, "src", "shared")
 
@@ -81,8 +81,9 @@ def pack_of(full):
             return k, leaf
     if ".Mortimer." in full:
         return "walrus", leaf
-    if "prudence" in PK and ".Prudence." in full:
-        return "prudence", leaf
+    for who in ("prudence", "yuzu", "pip"):
+        if who in PK and f".{who.capitalize()}." in full:
+            return who, leaf
     for k in PK:
         if leaf in PK[k]:
             return k, leaf

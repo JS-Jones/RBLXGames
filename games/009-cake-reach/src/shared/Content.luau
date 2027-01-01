@@ -45,6 +45,8 @@ Content.Buttons = {
 }
 
 Content.Hud = {
+	Incoming = "Here it comes!",
+	Caught = "Caught %d of %d!",
 	Log = "Log %d", -- %d = tries on this level (a joke tally, never a penalty)
 	Pulls = "Pulls %d", -- %d = pulls so far this try
 	Par = "Par %d", -- %d = the level's par pulls
@@ -57,10 +59,13 @@ Content.Levels = {
 	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 4 },
 	{ Name = "Ring Ring", Tag = "Somebody get that. Anybody.", Par = 3 },
 	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
+	{ Name = "Whistle Stop", Tag = "Make it stop.", Par = 1 },
 	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
 	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 2 },
+	{ Name = "Catch!", Tag = "Incoming. Sort of.", Par = 4 },
 	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
 	{ Name = "The Open Window", Tag = "Hold on to your table.", Par = 4 },
+	{ Name = "Shut It", Tag = "Read a book. At the window.", Par = 3 },
 	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
 	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
 	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
@@ -75,17 +80,23 @@ Content.Story = {
 	{ Time = "5 past 8", Place = "Mortimer's cottage", Intro = "The telephone is over there. Mortimer is over here. Get it to his ear!",
 		Hook = "Happy birthday, dear! I baked. But I'm sitting down, and I can't possibly get up.", Caller = "Prudence" },
 	{ Time = "Half past 8", Place = "Prudence's parlour", Intro = "Prudence can't send a cake she hasn't tasted. Mind her good china!",
-		Hook = "Adequate. He may have some. Now, who put the cat there?", Caller = "Prudence" },
+		Hook = "Adequate. He may have some. Oh, for heaven's sake, the kettle!", Caller = "Prudence" },
+	{ Time = "20 to 9", Place = "Prudence's parlour", Intro = "WHEEEE! The kettle won't stop. Poke its switch with the fork. Mind the cups.",
+		Hook = "Peace. Now, who put the cat there?", Caller = "Prudence" },
 	{ Time = "9 o'clock", Place = "Prudence's parlour", Intro = "One more slice, to be certain. Biscuit is asleep in the way. Poke him kindly.",
 		Hook = "Pip! Take the rest to Mortimer's. By rail, if you must.", Caller = "Prudence" },
 	{ Time = "10 o'clock", Place = "Mortimer's cottage", Intro = "Special delivery! Pip has sent the cake on his train. It isn't stopping.",
-		Hook = "To say sorry, Pip has put wheels on the table. Nobody asked him to." },
+		Hook = "More post! Pip is at the door, and he's winding up to throw." },
+	{ Time = "11 o'clock", Place = "Mortimer's cottage", Intro = "Pip won't come any closer. Catch three parcels before they hit the floor!",
+		Hook = "To help, Pip has put wheels on the table. Nobody asked him to." },
 	{ Time = "Noon", Place = "Mortimer's cottage", Intro = "Lunch is cake. The table has wheels now. It has opinions, too.",
 		Hook = "Pip left in a hurry. He also left the window open." },
 	{ Time = "2 o'clock", Place = "Mortimer's cottage", Intro = "A draught! Watch the curtains, and hold on to your table.",
-		Hook = "The roof starts to drip. Best hang the cake somewhere dry." },
-	{ Time = "4 o'clock", Place = "Mortimer's cottage", Intro = "The cake is safe and dry, and swinging. Give it a push.",
-		Hook = "The party's tonight, and someone has sent a very tall cake." },
+		Hook = "Brrr. That window has to shut, and he is not getting up." },
+	{ Time = "3 o'clock", Place = "Mortimer's cottage", Intro = "Grab a book, swing your arm and let go. Hit the window hard enough to shut it!",
+		Hook = "Oh, hello. It's Yuzu. Is it raining at yours? Mine's raining inside.", Caller = "Yuzu" },
+	{ Time = "4 o'clock", Place = "Yuzu's den", Intro = "Yuzu hung her cake out of the drips. Give it a push, and take it as it swings in.",
+		Hook = "Mmm. No hurry. But I think the party's tonight.", Caller = "Yuzu" },
 	{ Time = "6 o'clock", Place = "Mortimer's cottage", Intro = "A cake on a glass stand on a table. What could go wrong? Gently.",
 		Hook = "Guests are coming. Out with the best cups!" },
 	{ Time = "7 o'clock", Place = "Mortimer's cottage", Intro = "Best cups, tall stand, and the table with wheels. Everyone's watching.",
@@ -167,11 +178,20 @@ Content.Cast = {
 	Yuzu = {
 		Name = "Yuzu",
 		Who = "Capybara. Has never once hurried.",
-		Unlock = "Drop 25 cakes. It's fine.",
+		Unlock = "Shut the window.",
+		Pitch = 0.9,
 		Lines = {
-			Win = { "Oh. Nice.", "Cake arrives. As it does." },
-			Floor = { "Oh well.", "The floor looks happy." },
-			Idle = { "No rush. Ever." },
+			Win = { "Oh. Nice.", "Cake arrives. As it does.", "That was a good wait." },
+			Floor = { "Oh well.", "The floor looks happy.", "It had somewhere to be." },
+			Idle = { "No rush. Ever.", "The drips have a nice rhythm.", "I might nap. I might have napped." },
+			FirstGrab = { "Hello, you.", "There we are." },
+			Hooked = { "Gently does it.", "Like a leaf on a pond." },
+			LongDrag = { "We'll get there.", "The long way is also a way." },
+			NearMiss = { "Nearly is nice too.", "Almost. Lovely." },
+			Smash = { "Now it's many cups.", "That's a new sound." },
+			Tipped = { "The table's resting.", "Same." },
+			Fling = { "It wanted to fly.", "Bye for now." },
+			ResetSpam = { "Again? All right. Again." },
 		},
 	},
 	Bartleby = {
@@ -217,6 +237,11 @@ Content.Errors = {
 
 -- Mortimer's subtitles. Dry, proud, deadpan; blames anything but himself; never mean to the player.
 Content.Lines = {
+	-- Catch!: a parcel caught, a parcel dropped
+	Caught = { "Got it. Obviously.", "Reflexes of a younger walrus.", "Mine. Next." },
+	Dropped = { "I was letting that one go.", "Throw it TO me.", "The floor signed for it." },
+	-- Shut It: a book that hit too softly
+	SoftHit = { "Knocking isn't shutting.", "Put your flipper into it.", "A harder book, perhaps." },
 	-- the telephone stopped before he got to it
 	Missed = {
 		"Missed it. They'll ring again. They always do.",

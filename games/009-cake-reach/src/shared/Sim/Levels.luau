@@ -20,6 +20,8 @@
 	  firsttrain  served on the train's first arrival
 	  calm        served before the third gust
 	  quick       the telephone answered by its sixth ring
+	  quiet       the kettle switched off with no china broken
+	  allcaught   the first parcels thrown were all caught
 ]]
 
 local Config = require(script.Parent.Parent.Config)
@@ -137,20 +139,45 @@ table.insert(LP, { name = "Handset", cf = at(PHONE_TABLE - 0.5, TABLE_TOP + 0.55
 table.insert(LP, { name = "Saucer", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP) })
 table.insert(LP, { name = "Teacup", cf = at(PHONE_TABLE + Config.TableW / 2 - 0.65, TABLE_TOP + 0.14 + GAP, 30) })
 
+-- Whistle Stop: Prudence's kettle screams on the table. Poke its switch with the tines.
+local KETTLE_TABLE = -5.4
+local LK = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
+table.insert(LK, { name = "Table", cf = at(KETTLE_TABLE, RUG_TOP) })
+table.insert(LK, { name = "Kettle", cf = at(KETTLE_TABLE - 0.9, TABLE_TOP) })
+for _, x in { 0.55, 1.65 } do -- two cups guard the switch
+	table.insert(LK, { name = "Saucer", cf = at(KETTLE_TABLE + x, TABLE_TOP) })
+	table.insert(LK, { name = "Teacup", cf = at(KETTLE_TABLE + x, TABLE_TOP + 0.14 + GAP, 30) })
+end
+
+-- Catch!: Pip throws parcels across the room. No fork, no table: just the hand.
+local LC = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true, Fork = true, ForkStand = true })
+
+-- Shut It: throw the books at the open window.
+Levels.StoolX = 3.0
+local LW = copy(LC)
+table.insert(LW, { name = "Stool", cf = at(Levels.StoolX, 0) })
+table.insert(LW, { name = "Sash", cf = at(-9.7, 6.6) })
+for n = 0, 2 do
+	table.insert(LW, { name = "Book", cf = at(Levels.StoolX, 2.2 + GAP + n * (0.35 + GAP), 8 * n) })
+end
+
 -- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the
 -- telephone (otherwise the cake goes to the mouth).
 Levels.List = {
 	{ id = 1, name = "Tuesday Tea", par = 4, items = L1, sneaky = "rug", stamp = "The table came without the fork" },
 	{ id = 2, name = "Ring Ring", par = 3, items = LP, sneaky = "quick", stamp = "Before the sixth ring", goal = "ear" },
 	{ id = 3, name = "The Good China", par = 5, items = L2, sneaky = "china", stamp = "Not one cup touched", who = "Prudence" },
-	{ id = 4, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
-	{ id = 5, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
-	{ id = 6, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
-	{ id = 7, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
-	{ id = 8, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air" },
-	{ id = 9, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
-	{ id = 10, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
-	{ id = 11, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
+	{ id = 4, name = "Whistle Stop", par = 1, items = LK, sneaky = "quiet", stamp = "Both cups still standing", who = "Prudence", goal = "switch" },
+	{ id = 5, name = "Biscuit", par = 4, items = L7, sneaky = "letlie", stamp = "Let him lie", who = "Prudence" },
+	{ id = 6, name = "The Birthday Express", par = 2, items = L8, sneaky = "firsttrain", stamp = "Caught the first train" },
+	{ id = 7, name = "Catch!", par = 4, items = LC, sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
+	{ id = 8, name = "On Castors", par = 3, items = L4, sneaky = "onepull", stamp = "One good tug" },
+	{ id = 9, name = "The Open Window", par = 4, items = L9, sneaky = "calm", stamp = "Before the weather turned", gusts = true },
+	{ id = 10, name = "Shut It", par = 3, items = LW, sneaky = "onepull", stamp = "First throw", goal = "throw", gusts = true },
+	{ id = 11, name = "Hanging Basket", par = 2, items = L5, sneaky = "skewer", stamp = "Skewered in mid-air", who = "Yuzu" },
+	{ id = 12, name = "Tall Order", par = 4, items = L3, sneaky = "spear", stamp = "Straight off the stand" },
+	{ id = 13, name = "Sunday Best", par = 4, items = L6, sneaky = "china", stamp = "Nobody noticed a thing" },
+	{ id = 14, name = "Many Happy Returns", par = 5, items = L10, sneaky = "letlie", stamp = "Let him lie, again", gusts = true },
 } :: { Level }
 
 Levels.Count = #Levels.List
@@ -190,6 +217,10 @@ function Levels.Medals(n: number, a: any, _cfg: any): Medals
 		sneaky = a.gusts <= 2
 	elseif lv.sneaky == "quick" then
 		sneaky = a.rings <= 6
+	elseif lv.sneaky == "quiet" then
+		sneaky = a.smashes == 0
+	elseif lv.sneaky == "allcaught" then
+		sneaky = a.thrown <= Config.CatchCount
 	end
 	return {
 		served = true,

@@ -14,8 +14,8 @@ local Cast = {}
 Cast.List = {
 	{ id = "Mortimer", need = "served", count = 0 },
 	{ id = "Prudence", need = "served", count = 2 },
-	{ id = "Pip", need = "served", count = 5 },
-	{ id = "Yuzu", need = "drops", count = 25 },
+	{ id = "Pip", need = "served", count = 6 },
+	{ id = "Yuzu", need = "served", count = 10 },
 }
 
 local function find(id: any): { id: string, need: string, count: number }?

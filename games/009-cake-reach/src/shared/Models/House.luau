@@ -2,7 +2,7 @@
 --[[
 	Models/House: whose cottage it is, and the keepsake shelf (story). Only scenery: no physics, no collisions.
 	House.Sync(scenery: Model, who: string, progress: any)
-		Dresses the room for `who` ("Mortimer" | "Prudence"): wall, curtain and woodwork tints, and the things on the
+		Dresses the room for `who` ("Mortimer" | "Prudence" | "Yuzu"): wall, curtain and woodwork tints, and the things on the
 		wall. At Mortimer's, one small keepsake per served level stands on the shelf. Cheap when nothing changed.
 	House.Keepsakes: number      how many there are (one per level)
 ]]
@@ -22,7 +22,11 @@ local TINT: { [string]: { [string]: Color3 } } = {
 		Curtains = rgb(255, 196, 200), Shelf = rgb(255, 214, 190), WainBack = rgb(255, 244, 244),
 	},
 }
-local HIDE: { [string]: { [string]: boolean } } = { Prudence = { WallDecor = true } }
+TINT.Yuzu = {
+	WallBack = rgb(176, 226, 255), WallLeft = rgb(176, 226, 255), WallRight = rgb(176, 226, 255),
+	Curtains = rgb(214, 244, 236), Shelf = rgb(236, 226, 190), WainBack = rgb(246, 255, 248),
+}
+local HIDE: { [string]: { [string]: boolean } } = { Prudence = { WallDecor = true }, Yuzu = { WallDecor = true } }
 
 local function add(f: Instance, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -94,6 +98,31 @@ local function prudence(f: Instance)
 	end
 end
 
+-- Yuzu's den: paper lanterns, a bamboo scroll, buckets for the drips
+local function yuzu(f: Instance)
+	for i, at in { Vector3.new(-5.2, 8.4, -3.6), Vector3.new(1.8, 8.9, -3.4), Vector3.new(4.0, 8.0, -3.8) } do
+		local d = if i == 2 then 1.5 else 1.2
+		add(f, Vector3.one * d, CFrame.new(at), if i == 2 then rgb(244, 206, 120) else CREAM, ball, Enum.Material.Fabric)
+		add(f, Vector3.new(0.12, d * 0.4, d * 0.4), CFrame.new(at + Vector3.new(0, d * 0.48, 0)) * CFrame.Angles(0, 0, math.rad(90)), DARK, cyl)
+		add(f, Vector3.new(0.05, 11.4 - at.Y - d / 2, 0.05), CFrame.new(at.X, (11.4 + at.Y + d / 2) / 2, at.Z), DARK)
+	end
+	-- a hanging scroll: a citrus branch
+	add(f, Vector3.new(1.9, 3.2, 0.06), CFrame.new(-1.7, 7.4, Z + 0.06), CREAM, nil, Enum.Material.Fabric)
+	for _, sy in { -1, 1 } do
+		add(f, Vector3.new(2.2, 0.16, 0.16), CFrame.new(-1.7, 7.4 + sy * 1.6, Z + 0.12), DARK, cyl, Enum.Material.Wood)
+	end
+	add(f, Vector3.new(0.08, 2.0, 0.04), CFrame.new(-1.8, 7.5, Z + 0.11) * CFrame.Angles(0, 0, math.rad(-24)), DARK)
+	for i, v in { Vector2.new(-1.3, 7.9), Vector2.new(-2.0, 7.3), Vector2.new(-1.5, 6.8) } do
+		add(f, Vector3.new(0.06, 0.5, 0.5), CFrame.new(v.X, v.Y, Z + 0.13) * FACE, rgb(240, 200, 70), cyl)
+		add(f, Vector3.new(0.3, 0.14, 0.05), CFrame.new(v.X + 0.25, v.Y + 0.25, Z + 0.15) * CFrame.Angles(0, 0, math.rad(20 * i)), rgb(92, 140, 84))
+	end
+	-- buckets along the wall for the leaky roof
+	for i, x in { -5.6, -0.2, 3.4 } do
+		add(f, Vector3.new(0.9, 0.95, 0.95), CFrame.new(x, 0.45, -3.9) * CFrame.Angles(0, 0, math.rad(90)), if i == 2 then rgb(150, 58, 46) else rgb(110, 150, 156), cyl)
+		add(f, Vector3.new(0.04, 0.84, 0.84), CFrame.new(x, 0.89, -3.9) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 206, 220), cyl)
+	end
+end
+
 -- one small thing per level, in story order; each stands on the shelf at cf (its base centre), about 0.6 wide
 local KEEP: { (Instance, CFrame) -> () } = {
 	function(f, cf) -- the birthday candle, in a bun
@@ -112,6 +141,12 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		add(f, Vector3.new(0.1, 0.66, 0.66), cf * CFrame.new(0, 0.49, 0) * CFrame.Angles(0, 0, math.rad(90)), GOLD, cyl, Enum.Material.Metal)
 		add(f, Vector3.one * 0.12, cf * CFrame.new(0, 0.58, 0), GOLD, ball)
 	end,
+	function(f, cf) -- the kettle's whistle
+		add(f, Vector3.new(0.3, 0.4, 0.4), cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(172, 62, 48), cyl)
+		add(f, Vector3.one * 0.34, cf * CFrame.new(0, 0.34, 0), rgb(172, 62, 48), ball)
+		add(f, Vector3.new(0.3, 0.1, 0.1), cf * CFrame.new(-0.24, 0.32, 0) * CFrame.Angles(0, 0, math.rad(-35)), rgb(172, 62, 48), cyl)
+		add(f, Vector3.new(0.34, 0.06, 0.06), cf * CFrame.new(0, 0.62, 0), DARK)
+	end,
 	function(f, cf) -- a china cat
 		add(f, Vector3.one * 0.44, cf * CFrame.new(0, 0.22, 0), rgb(222, 142, 70), ball)
 		add(f, Vector3.one * 0.34, cf * CFrame.new(0, 0.54, 0.02), rgb(222, 142, 70), ball)
@@ -127,6 +162,11 @@ local KEEP: { (Instance, CFrame) -> () } = {
 			add(f, Vector3.new(0.08, 0.16, 0.16), cf * CFrame.new(x, 0.08, 0.14) * FACE, CREAM, cyl)
 		end
 	end,
+	function(f, cf) -- one of Pip's parcels
+		add(f, Vector3.new(0.5, 0.42, 0.46), cf * CFrame.new(0, 0.21, 0), rgb(206, 164, 112))
+		add(f, Vector3.new(0.52, 0.44, 0.08), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
+		add(f, Vector3.new(0.08, 0.44, 0.48), cf * CFrame.new(0, 0.21, 0), rgb(170, 52, 44))
+	end,
 	function(f, cf) -- a brass castor
 		add(f, Vector3.new(0.14, 0.46, 0.46), cf * CFrame.new(0, 0.23, 0) * FACE, GOLD, cyl, Enum.Material.Metal)
 		add(f, Vector3.new(0.16, 0.16, 0.16), cf * CFrame.new(0, 0.23, 0.03) * FACE, DARK, cyl)
@@ -136,6 +176,10 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		add(f, Vector3.new(0.05, 0.7, 0.05), cf * CFrame.new(0, 0.35, 0), DARK)
 		add(f, Vector3.new(0.56, 0.06, 0.05), cf * CFrame.new(0, 0.6, 0), GOLD, nil, Enum.Material.Metal)
 		add(f, Vector3.new(0.16, 0.16, 0.05), cf * CFrame.new(-0.28, 0.6, 0) * CFrame.Angles(0, 0, math.rad(45)), GOLD, nil, Enum.Material.Metal)
+	end,
+	function(f, cf) -- the book that shut the window
+		add(f, Vector3.new(0.16, 0.62, 0.44), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(12)), rgb(44, 62, 104))
+		add(f, Vector3.new(0.1, 0.56, 0.45), cf * CFrame.new(0.01, 0.3, 0.01) * CFrame.Angles(0, 0, math.rad(12)), CREAM)
 	end,
 	function(f, cf) -- a little basket
 		add(f, Vector3.new(0.5, 0.22, 0.36), cf * CFrame.new(0, 0.11, 0), rgb(196, 148, 88), nil, Enum.Material.WoodPlanks)
@@ -163,19 +207,20 @@ House.Keepsakes = #KEEP
 
 local function keepsakes(f: Instance, progress: any)
 	local levels = (progress and progress.levels) or {}
-	local any = false
+	local any, upper = false, false
 	for n, make in KEEP do
 		local l = levels[tostring(n)]
 		if type(l) == "table" and l.served then
 			any = true
-			local row = if n <= 6 then 0 else 1
-			local i = if row == 0 then n - 1 else n - 7
-			make(f, CFrame.new(-1.5 + i * 0.8, 4.57 - row * 0.0 + row * 1.05, Z + 0.42))
+			upper = upper or n > 7
+			local row = if n <= 7 then 0 else 1
+			local i = if row == 0 then n - 1 else n - 8
+			make(f, CFrame.new(-1.7 + i * 0.74, 4.57 - row * 0.0 + row * 1.05, Z + 0.42))
 		end
 	end
 	if any then
 		shelf(f, 0.5, 4.5, 5.0)
-		if levels["7"] or levels["8"] or levels["9"] or levels["10"] or levels["11"] then
+		if upper then
 			shelf(f, 0.5, 5.55, 5.0)
 		end
 	end
@@ -223,6 +268,8 @@ function House.Sync(scenery: Model, who: string, progress: any)
 	f.Name = "HouseThings"
 	if home == "Prudence" then
 		prudence(f)
+	elseif home == "Yuzu" then
+		yuzu(f)
 	else
 		keepsakes(f, progress)
 	end

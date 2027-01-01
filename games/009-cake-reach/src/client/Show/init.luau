@@ -418,7 +418,7 @@ function Show.event(kind: string, data: any)
 		end)
 	elseif kind == "won" then
 		local goal = if session() and session().Goal then session():Goal() else "mouth"
-		Sound.Play(if goal == "ear" then "PhonePickup" else "Chomp")
+		Sound.Play(if goal == "ear" then "PhonePickup" elseif goal == "mouth" then "Chomp" else "KeepsakeChime")
 		setFace("Win", 30)
 		after(0.6, function()
 			Sound.Play("WinFanfare")
@@ -451,6 +451,36 @@ function Show.event(kind: string, data: any)
 		if look and data == 1 then
 			setFace("Bored", 1.2)
 		end
+	elseif kind == "whistle" then
+		Sound.Play("TrainToot", { speed = 1.9, volume = 0.45 })
+		if data == 1 then
+			setFace("Tipped", 1.5)
+		end
+	elseif kind == "switch" then
+		Sound.Play("HookCatch")
+		voice("Sigh")
+	elseif kind == "windup" then
+		Sound.Play("HatSqueak", { speed = 1.3, volume = 0.5 })
+		hud:Hint(Content.Hud.Incoming, 1.2)
+	elseif kind == "thrown" then
+		Sound.Play("ResetWhoosh", { speed = 1.3, volume = 0.4 })
+	elseif kind == "caught" then
+		Sound.Play("KeepsakeChime")
+		hud:Hint(string.format(Content.Hud.Caught, data, Config.CatchCount), 1.6)
+		setFace("Grab", 0.8)
+		say("Caught")
+	elseif kind == "dropped" then
+		Sound.Play("BookThud", { speed = 1.5, volume = 0.5 })
+		setFace("NearMiss", 1)
+		say("Dropped")
+	elseif kind == "softhit" then
+		Sound.Play("ForkTap")
+		say("SoftHit")
+	elseif kind == "shut" then
+		Sound.Play("TableThud")
+		shake(0.25)
+	elseif kind == "bookback" then
+		Sound.Play("CupSetDown", { speed = 0.8, volume = 0.4 })
 	elseif kind == "missed" then
 		say("Missed", true)
 	elseif kind == "gust" then
