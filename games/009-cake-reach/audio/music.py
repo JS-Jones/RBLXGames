@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from dsp import SR, Add, Pluck, bandpass, circular, lp, noise, put_wrap, synth, wood
+from dsp import SR, Add, Mallet, Pluck, bandpass, circular, lp, noise, put_wrap, synth, wood
 
 BPM = 112
 BEAT = 60 / BPM
@@ -63,12 +63,32 @@ def tuba() -> Add:
                gain=0.6)
 
 
-def main() -> np.ndarray:
+def clarinet(gain: float = 0.3) -> Add:
+    """Soft clarinet-like lead: odd harmonics, a gentle vibrato."""
+    return Add([1, 0.04, 0.45, 0.03, 0.24, 0.02, 0.11, 0.01, 0.05], a=0.03, d=0.1, s=0.8, r=0.08,
+               vibrato=(5.2, 0.12), breath=0.008, cutoff=3200, gain=gain)
+
+
+def main_bright() -> np.ndarray:
+    """The owner's happier version (2027-01-01): same tune, 138 BPM, ukulele, glockenspiel, clarinet, bouncy bass."""
+    return main(bright=True)
+
+
+def main(bright: bool = False) -> np.ndarray:
+    global BEAT, BAR
+    BEAT = 60 / (138 if bright else BPM)
+    BAR = 3 * BEAT
     bars = 48
     out = np.zeros(int(round(bars * BAR * SR)))
-    acc, pad, tb = accordion(0.3), accordion(0.11), tuba()
-    mand = Pluck(bright=0.55, damp=0.994, gain=0.32, body=420, release=0.06)
-    strum = Pluck(bright=0.4, damp=0.992, gain=0.2, body=300, release=0.05, sustain_cap=0.3)
+    if bright:
+        acc, pad = clarinet(0.3), clarinet(0.08)
+        tb = Add([1, 0.35, 0.1], a=0.006, d=0.22, s=0.25, r=0.08, cutoff=900, gain=0.55)
+        mand = Mallet(decay=3.2, gain=0.26, kind="glock")
+        strum = Pluck(bright=0.6, damp=0.993, gain=0.2, body=540, release=0.04, sustain_cap=0.22)
+    else:
+        acc, pad, tb = accordion(0.3), accordion(0.11), tuba()
+        mand = Pluck(bright=0.55, damp=0.994, gain=0.32, body=420, release=0.06)
+        strum = Pluck(bright=0.4, damp=0.992, gain=0.2, body=300, release=0.05, sustain_cap=0.3)
 
     def hum(x=0.008):
         return rng.uniform(-x, x)
@@ -99,8 +119,8 @@ def main() -> np.ndarray:
             k = int(0.09 * SR)
             sw = bandpass(noise(k), 2500, 7000) * np.exp(-np.arange(k) / SR * 35) * 0.03
             put_wrap(out, sw, t0 + beat * BEAT + hum(0.004))
-        if b % 4 == 0:
-            put_wrap(out, wood(1050, 0.12, 45, 0.3) * 0.06, t0 + hum(0.004))
+        if b % 4 == 0 or bright:
+            put_wrap(out, wood(1050, 0.12, 45, 0.3) * (0.045 if bright else 0.06), t0 + hum(0.004))
         if mi is None:
             continue
         mel = (A_MEL if sec in ("A", "A2") else B_MEL)[mi]
@@ -126,6 +146,7 @@ def main() -> np.ndarray:
                          t0 + 0.01)
     # end of B / A': a small accordion wheeze as the bellows turn
     k = int(0.35 * SR)
-    put_wrap(out, bandpass(noise(k), 500, 2500) * np.sin(np.linspace(0, np.pi, k)) * 0.02, 36 * BAR - 0.3)
+    if not bright:
+        put_wrap(out, bandpass(noise(k), 500, 2500) * np.sin(np.linspace(0, np.pi, k)) * 0.02, 36 * BAR - 0.3)
     out = circular(lambda z: synth.reverb(z, 0.16, 0.7), out)
     return circular(lambda z: lp(z, 9000), out)
