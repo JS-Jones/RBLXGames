@@ -164,14 +164,14 @@ end
 
 -- Knock Knock: pull the door bell's ring down with the fork.
 local LB = copy(Layout.Items, { Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true, Lamp = true })
-table.insert(LB, { name = "BellRing", cf = at(-2.6, 5.4) })
+table.insert(LB, { name = "BellRing", cf = at(-1.3, 5.3) })
 
 -- Bath Time: toss Yuzu's citrus into her footbath.
 local LT = copy(LC)
 table.insert(LT, { name = "Stool", cf = at(Levels.StoolX, 0) })
 table.insert(LT, { name = "Tub", cf = at(Config.TubX, 0) })
-for n = 0, 2 do
-	table.insert(LT, { name = "Citrus", cf = at(Levels.StoolX, 2.2 + GAP + n * 0.84) })
+for _, v in { Vector2.new(-0.42, 0), Vector2.new(0.42, 0), Vector2.new(0, 0.72) } do -- a little pile
+	table.insert(LT, { name = "Citrus", cf = at(Levels.StoolX + v.X, 2.2 + GAP + v.Y) })
 end
 
 -- In story order (design/story.md). who = this scene is played as that character, at their house; goal = "ear" for the

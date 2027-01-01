@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train, Phone, Handset, Kettle, Parcel, Book.
+	Models/China: part-built looks for the small props (no meshes): Teacup, Saucer, CakeStand, Basket, Cat, Train, Phone, Handset, Kettle, Parcel, Book, BellRing.
 	China.Kinds: { string }                                   the prop kinds this file dresses
 	China.Skin(kind: string, pivot: CFrame): Model            a visual-only model at the prop's pivot (base centre);
 	                                                        Sim/Looks welds it on and hides the plain parts
@@ -13,7 +13,7 @@ local GLASS = rgb(206, 232, 238)
 local WICKER, WICKER_DARK, NAVY = rgb(196, 148, 88), rgb(150, 104, 58), rgb(40, 58, 104)
 local UP = CFrame.Angles(0, 0, math.rad(90))
 
-China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train", "Phone", "Handset", "Kettle", "Parcel", "Book" }
+China.Kinds = { "Teacup", "Saucer", "CakeStand", "Basket", "Cat", "Train", "Phone", "Handset", "Kettle", "Parcel", "Book", "BellRing" }
 
 local function add(m: Model, pv: CFrame, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
 	local p = Instance.new("Part")
@@ -230,6 +230,18 @@ build.Book = function(m, pv)
 	add(m, pv, "Cover", Vector3.new(1.1, 0.06, 0.8), CFrame.new(0, 0.32, 0), cover)
 	add(m, pv, "Spine", Vector3.new(0.07, 0.35, 0.8), CFrame.new(-0.53, 0.175, 0), cover)
 	add(m, pv, "Title", Vector3.new(0.5, 0.02, 0.1), CFrame.new(0.05, 0.355, 0.1), GOLD)
+end
+
+build.BellRing = function(m, pv)
+	-- a round brass ring from short pieces, with a red tassel cap where the cord ties on
+	for i = 0, 15 do
+		local a = math.rad(i * 22.5)
+		add(m, pv, "Ring", Vector3.new(0.2, 0.32, 0.26), CFrame.new(math.cos(a) * 0.66, math.sin(a) * 0.6, 0) * CFrame.Angles(0, 0, a), GOLD, Enum.Material.Metal)
+	end
+	add(m, pv, "Cap", Vector3.new(0.34, 0.34, 0.34), CFrame.new(0, 0.62, 0), rgb(170, 52, 44), Enum.Material.Fabric, Enum.PartType.Ball)
+	for i = -1, 1 do
+		add(m, pv, "Tassel", Vector3.new(0.1, 0.5, 0.1), CFrame.new(i * 0.13, 0.36, 0.16) * CFrame.Angles(0, 0, math.rad(i * 10)), rgb(170, 52, 44), Enum.Material.Fabric)
+	end
 end
 
 function China.Skin(kind: string, pivot: CFrame): Model

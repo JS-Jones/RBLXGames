@@ -308,6 +308,9 @@ builders.Sash = function(m, pv)
 end
 builders.Stool = function(m, pv)
 	part(m, { name = "Seat", size = Vector3.new(0.3, 1.9, 1.9), at = Vector3.new(0, 2.05, 0), shape = "Cylinder", rot = CYL_UP, color = WOOD, material = Enum.Material.Wood, friction = 0.9 }, pv)
+	for _, sx in { -1, 1 } do -- a low rim, so nothing rolls off
+		part(m, { name = "Rim", size = Vector3.new(0.14, 0.5, 1.2), at = Vector3.new(sx * 0.94, 2.35, 0), color = DARKWOOD, material = Enum.Material.Wood }, pv)
+	end
 	for i = 0, 2 do
 		local a = math.rad(i * 120 + 30)
 		part(m, { name = "Leg", size = Vector3.new(0.2, 1.95, 0.2), at = Vector3.new(math.cos(a) * 0.6, 0.97, math.sin(a) * 0.6), color = DARKWOOD, material = Enum.Material.Wood }, pv)
