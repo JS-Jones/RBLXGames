@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T06:46Z",
+  "updated": "2027-01-01T07:17Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build is c984ca1: stays seated (16 deg lean), one-length arm with outward elbow, things ride the table, stronger throws, eat off the fork, Prudence, unlock counts, board. Owner is testing it.",
-  "next": "Owner's play notes. Story plan design/story.md awaits the owner's OK, then build chapter 1 + phone call + Prudence's house. Prudence's hands/legs being redone (wip/009-prudence2), then Pip."
+  "now": "Owner's build is 0505bdb: story start (cake, phone, Prudence's parlour), soft elbow, fork stand, Pip, 83 cute sounds. 62/62 tests. The approved sage cottage is being exported on wip/009-cartoon-room.",
+  "next": "Merge the cottage, test, render Mortimer's and Prudence's rooms, promote. Then the new story scenes (Whistle Stop, Knock Knock, Catch!, Shut It, Fill the Tub), Yuzu, Bartleby, Dolores. 2-player mode last."
 }
