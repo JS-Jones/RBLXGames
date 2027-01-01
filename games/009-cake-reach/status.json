@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T06:06Z",
+  "updated": "2027-01-01T06:46Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build is 1eb4da7: all 10 levels, part-built cat and train, draught effect, red check covers all ten (about 7 min). Prudence in progress on wip/009-prudence. Real physics unseen.",
-  "next": "Finish and merge Prudence; owner's play notes and red check text first when they come; then Pip, Yuzu, Bartleby, Dolores; board; store page; 2-player mode last."
+  "now": "Owner's build is c984ca1: stays seated (16 deg lean), one-length arm with outward elbow, things ride the table, stronger throws, eat off the fork, Prudence, unlock counts, board. Owner is testing it.",
+  "next": "Owner's play notes. Story plan design/story.md awaits the owner's OK, then build chapter 1 + phone call + Prudence's house. Prudence's hands/legs being redone (wip/009-prudence2), then Pip."
 }

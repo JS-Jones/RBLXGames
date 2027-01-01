@@ -18,3 +18,4 @@
 - 2027-01-01 03:38Z Levels 4 On Castors, 5 Hanging Basket, 6 Sunday Best added (Top Shelf dropped: the fork can't reach behind a cake that high). Mirror win rates: L1 3/4, L2 2/4, L3 6/8, L4 6/8, L5 8/8, L6 6/8, spear 6/8.
 - 2027-01-01 04:05Z Prudence half done on wip/009-prudence (1cd58fa); wound down at 80%.
 - 2027-01-01 06:06Z Levels 7-10 built. Mirror human wins: L7 3-4/4, L8 4/4, L9 6/6, L10 3/4.
+- 2027-01-01 06:46Z Owner feedback round: lean, arm, throwing, table riders; story direction asked for.
