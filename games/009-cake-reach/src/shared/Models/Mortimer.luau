@@ -153,7 +153,7 @@ end
 
 -- the resting flipper in the model's hip frame (right-side numbers; mirrored for the left): searched clear of the
 -- body and the thighs. OFF = while he leans (tucked higher, rides over his lifted knee).
-local REST_HAND, REST_BEND = Vector3.new(0.9, -1.75, -3.7), Vector3.new(0.75, -0.6, 0.3) -- from the shoulder (x outward, -z forward)
+local REST_HAND, REST_BEND = Vector3.new(0.85, -1.72, -2.95), Vector3.new(0.75, -0.6, 0.3) -- from the shoulder (x outward, -z forward)
 
 function Mortimer.Build(parent: Instance): Body
 	local model = Instance.new("Model")

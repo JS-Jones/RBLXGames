@@ -26,9 +26,18 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import kit as KT  # noqa: E402
 from kit import C, K, V  # noqa: E402
 
-PK = {k: pickle.load(open(os.path.join(C.OUT, f"{k}_nodes.pkl"), "rb"))
-      for k in ("room", "walrus", "chair", "table", "fork", "prudence", "yuzu", "pip")
-      if os.path.exists(os.path.join(C.OUT, f"{k}_nodes.pkl"))}
+
+
+class Packs(dict):     # loaded when first needed: all of them at once is too much memory
+    def __contains__(self, k):
+        return os.path.exists(os.path.join(C.OUT, f"{k}_nodes.pkl"))
+
+    def __missing__(self, k):
+        self[k] = pickle.load(open(os.path.join(C.OUT, f"{k}_nodes.pkl"), "rb"))
+        return self[k]
+
+
+PK = Packs()
 SRC = os.path.join(C.GAME, "src", "shared")
 
 
@@ -81,7 +90,7 @@ def pack_of(full):
             return k, leaf
     if ".Mortimer." in full:
         return "walrus", leaf
-    for who in ("prudence", "yuzu", "pip"):
+    for who in ("prudence", "yuzu", "pip", "bartleby", "dolores"):
         if who in PK and f".{who.capitalize()}." in full:
             return who, leaf
     for k in PK:
@@ -184,6 +193,9 @@ def shoot(nodes, aspect, W, H, out, ss=int(os.environ.get("SS", 2)), shift=0.0):
     spec.loader.exec_module(PV)
     eye, tgt, fov = frame(aspect)
     eye, tgt = eye + V(shift, 0, 0), tgt + V(shift, 0, 0)     # CamMath.roomShift
+    if os.environ.get("LOOK"):     # a portrait: "x,y,fov"
+        lx, ly, fov = map(float, os.environ["LOOK"].split(","))
+        eye, tgt = V(lx - 6, ly + 1.2, eye[2]), V(lx, ly, 0)
     im = KT.render(nodes, eye, tgt, W, H, fov=fov, lights=PV.lights(nodes), ss=ss,
                    dof=(np.linalg.norm(tgt - eye), 3.0, 2), grade=PV.grade, near=1.0, **PV.RENDER)
     im.save(os.path.join(C.REN, out))
