@@ -12,10 +12,12 @@
 	input.cursor: Vector2      viewport pixels
 	input:Grabbing(): boolean
 	input.touchGrab: boolean   set by the GRAB button
+	input.direct: boolean      touch only: the finger itself is the cursor and the button (the acts)
 	input.device: "mouse" | "touch" | "pad"
 ]]
 
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -34,6 +36,8 @@ export type Input = typeof(setmetatable({} :: {
 	device: string,
 	touch: InputMap.Touch,
 	lastTouch: { [any]: Vector2 },
+	direct: boolean,
+	touching: boolean,
 }, Input))
 
 local function viewport(): Vector2
@@ -52,6 +56,8 @@ function Input.Start(opts: { onReset: () -> () }): Input
 		device = if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then "touch" else "mouse",
 		touch = InputMap.newTouch(),
 		lastTouch = {},
+		direct = false,
+		touching = false,
 	}, Input)
 
 	UserInputService.InputBegan:Connect(function(io: InputObject, gp: boolean)
@@ -61,7 +67,12 @@ function Input.Start(opts: { onReset: () -> () }): Input
 			self.device = "mouse"
 		elseif t == Enum.UserInputType.Touch then
 			self.device = "touch"
-			self.touch:began(io, gp)
+			if self.touch:began(io, gp) then
+				self.touching = true
+				if self.direct then
+					self.cursor = InputMap.clamp(InputMap.touchAt(io.Position, GuiService:GetGuiInset()), viewport())
+				end
+			end
 			self.lastTouch[io] = Vector2.new(io.Position.X, io.Position.Y)
 		elseif t == Enum.UserInputType.Keyboard and not gp then
 			if io.KeyCode == Enum.KeyCode.R then
@@ -81,6 +92,9 @@ function Input.Start(opts: { onReset: () -> () }): Input
 		if t == Enum.UserInputType.MouseButton1 then
 			self.mouseDown = false
 		elseif t == Enum.UserInputType.Touch then
+			if self.touch.id == io then
+				self.touching = false
+			end
 			self.touch:ended(io)
 			self.lastTouch[io] = nil
 		elseif string.sub(t.Name, 1, 7) == "Gamepad" then
@@ -100,7 +114,11 @@ function Input.Start(opts: { onReset: () -> () }): Input
 			local last = self.lastTouch[io] or now
 			self.lastTouch[io] = now
 			local d = self.touch:moved(io, now - last)
-			if d.Magnitude > 0 then
+			if self.direct then
+				if self.touch.id == io then
+					self.cursor = InputMap.clamp(InputMap.touchAt(io.Position, GuiService:GetGuiInset()), viewport())
+				end
+			elseif d.Magnitude > 0 then
 				self.cursor = InputMap.touchMove(self.cursor, d, Config.TouchGain, viewport())
 			end
 		elseif io.KeyCode == Enum.KeyCode.Thumbstick1 then
@@ -119,7 +137,7 @@ function Input.Update(self: Input, dt: number)
 end
 
 function Input.Grabbing(self: Input): boolean
-	return self.mouseDown or self.padDown or self.touchGrab
+	return self.mouseDown or self.padDown or self.touchGrab or self.direct and self.touching
 end
 
 return Input

@@ -86,6 +86,7 @@ export type Session = typeof(setmetatable({} :: {
 	latchX: number,
 	ghost: boolean,
 	who: string, -- who sits in the chair in this level (the level's own character, or bodyName)
+	visiting: string?, -- whose house this is, on a visit
 	act: any, -- this scene's own model (Sim/Acts), if it has one
 	input: any, -- { at, down, pressed, released }: the cursor on the plane, for the act
 	guests: { any },
@@ -210,6 +211,7 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latchX = 0,
 		ghost = false,
 		who = bodyName or "StandIn",
+		visiting = nil,
 		act = nil,
 		input = { at = Vector3.new(0, 4, 0), down = false, pressed = false, released = false },
 		guests = {},
@@ -267,6 +269,9 @@ end
 -- What this level wants: "mouth" (eat the cake) or "ear" (answer the telephone).
 function Session.Goal(self: Session): string
 	local lv = Levels.List[self.level]
+	if self.visiting then
+		return "visit"
+	end
 	return if lv and lv.goal then lv.goal else "mouth"
 end
 
@@ -629,12 +634,19 @@ function Session.ResetDiag(self: Session)
 	self.diag = { cakeJerkMax = 0, offPlane = 0, offWho = "", tiltMax = 0, latchHeldMax = 0, latchCount = 0, lastRelease = "", lastHold = 0, lastPullMoved = 0, lossCause = "", spearAlong = 0 }
 end
 
+-- A short look at a friend's house: their room, them in their chair, nothing to play. LoadLevel ends it.
+function Session.Visit(self: Session, who: string)
+	self.visiting = who
+	self:Reset()
+end
+
 function Session.Build(self: Session)
 	Plane.Groups()
 	local f = Instance.new("Folder")
 	f.Name = "Play"
 	self.folder = f
-	for _, it in Levels.Items(self.level) do
+	local visiting = self.visiting
+	for _, it in if visiting then Levels.Visit else Levels.Items(self.level) do
 		local m = Props.Build(it.name, it.cf, f, it.opts)
 		if RIDES[it.name] then
 			for _, p in m:GetChildren() do
@@ -674,7 +686,7 @@ function Session.Build(self: Session)
 	self.leanInput = 0
 	self.going = ""
 	local lvl = Levels.List[self.level]
-	if lvl and lvl.shimmy then
+	if lvl and lvl.shimmy and not visiting then
 		local blocks = {}
 		for _, b in Levels.Blocks do
 			table.insert(blocks, { x = b.x, need = math.rad(b.need) })
@@ -838,7 +850,7 @@ function Session.Build(self: Session)
 	self.medals = nil
 	local lb = Looks.body
 	local lv = Levels.List[self.level]
-	self.who = if lv and lv.who then lv.who else self.bodyName
+	self.who = visiting or self.bodyName
 	self.body = if lb then lb(self.who, f) else Bodies.Build(self.who, f)
 	f.Parent = self.parent
 	self.state = "play"
@@ -851,7 +863,7 @@ function Session.Build(self: Session)
 	self.act = nil
 	self.guests = {}
 	self.input = { at = self.input.at, down = self.input.down, pressed = false, released = false }
-	if lv and lv.act then
+	if lv and lv.act and not visiting then
 		self.act = (require(Acts:FindFirstChild(lv.act) :: ModuleScript) :: any).new(self, lv.opts or {})
 		self:StepAct(1 / 60)
 	end
@@ -860,6 +872,7 @@ end
 
 -- Play level n (1..Levels.Count) from a fresh room.
 function Session.LoadLevel(self: Session, n: number)
+	self.visiting = nil
 	self.level = math.clamp(math.floor(n), 1, Levels.Count)
 	self.fresh = true
 	self:Reset()

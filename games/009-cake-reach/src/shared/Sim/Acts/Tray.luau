@@ -16,7 +16,7 @@ Tray.Y = 3.9
 Tray.Min, Tray.Max = -0.6, 4.6
 Tray.Gravity = 34
 Tray.CupHalf = 0.36
-Tray.Speed = 3.2 -- the train
+Tray.Speed = 4.4 -- the train
 Tray.Grip = math.rad(5) -- below this tilt nothing slides
 
 function Tray.new(s: any, o: any): any
@@ -49,8 +49,8 @@ function Tray.Step(self: any, dt: number, input: Kit.Input)
 	self.x += self.v * dt
 	self.tilt = Kit.Near(self.tilt, math.clamp(-self.v * 0.034, -0.36, 0.36), 9, dt)
 	self.huff = (self.huff or 0) + math.abs(self.v) * dt
-	if self.huff > 8 then
-		self.huff -= 8
+	if self.huff > 4 then
+		self.huff -= 4
 		Kit.Huff(s)
 	end
 	-- the train, and the next cup off its back

@@ -2,7 +2,7 @@
 --[[
 	Models/House: whose cottage it is, and the keepsake shelf (story). Only scenery: no physics, no collisions.
 	House.Sync(scenery: Model, who: string, progress: any)
-		Dresses the room for `who` ("Mortimer" | "Prudence" | "Yuzu"): wall, curtain and woodwork tints, and the things on the
+		Dresses the room for `who` ("Mortimer" or any of the friends): wall, curtain and woodwork tints, and the things on the
 		wall. At Mortimer's, one small keepsake per served level stands on the shelf. Cheap when nothing changed.
 	House.Keepsakes: number      how many there are (one per level)
 ]]
@@ -26,10 +26,25 @@ TINT.Yuzu = {
 	WallBack = rgb(176, 226, 255), WallLeft = rgb(176, 226, 255), WallRight = rgb(176, 226, 255),
 	Curtains = rgb(214, 244, 236), Shelf = rgb(236, 226, 190), WainBack = rgb(246, 255, 248),
 }
+TINT.Pip = {
+	WallBack = rgb(255, 232, 150), WallLeft = rgb(255, 232, 150), WallRight = rgb(255, 232, 150),
+	Curtains = rgb(150, 200, 255), Shelf = rgb(255, 200, 190), WainBack = rgb(255, 236, 214),
+}
+TINT.Dolores = {
+	WallBack = rgb(255, 150, 170), WallLeft = rgb(255, 150, 170), WallRight = rgb(255, 150, 170),
+	Curtains = rgb(214, 120, 160), Shelf = rgb(255, 206, 160), WainBack = rgb(255, 226, 226),
+}
+TINT.Bartleby = {
+	WallBack = rgb(150, 214, 150), WallLeft = rgb(150, 214, 150), WallRight = rgb(150, 214, 150),
+	Curtains = rgb(150, 190, 120), Shelf = rgb(206, 226, 170), WainBack = rgb(226, 244, 214),
+}
 -- WallDecor and MantelDecor (lighthouse, photo, ship's wheel) are Mortimer's own things
 local HIDE: { [string]: { [string]: boolean } } = {
 	Prudence = { WallDecor = true, MantelDecor = true },
 	Yuzu = { WallDecor = true, MantelDecor = true },
+	Pip = { WallDecor = true, MantelDecor = true },
+	Dolores = { WallDecor = true, MantelDecor = true },
+	Bartleby = { WallDecor = true, MantelDecor = true },
 }
 -- the mantel (Room: fireplace set into the wall at x 16, mantel top y 5.5, its front z -4.62) and the wall above it.
 -- The big window is on the back wall at x -5.5 .. -0.5, y 5.6 .. 9.2; the floor from x -9 to 32, z -4.6 to 4 stays clear.
@@ -194,6 +209,76 @@ local function yuzu(f: Instance)
 	add(f, Vector3.new(0.1, 0.4, 0.4), fc * CFrame.new(0, 0, 0.13) * FACE, rgb(168, 72, 54), cyl)
 end
 
+-- Pip's shed: shelves of parcels, a wall of wheels, a kite
+local function pip(f: Instance)
+	for i = 0, 2 do
+		local y = 5.0 + i * 1.7
+		shelf(f, 4.2, y, 5.6)
+		for k = 0, 3 do
+			if (i + k) % 4 ~= 3 then
+				local w = 0.7 + ((i * 3 + k * 5) % 4) * 0.14
+				local cf = CFrame.new(2.3 + k * 1.25, y + 0.07, Z + 0.45) * CFrame.Angles(0, math.rad((i * 7 + k * 11) % 20 - 10), 0)
+				local c = ({ rgb(206, 164, 112), rgb(222, 184, 130), rgb(190, 146, 96) })[(i + k) % 3 + 1]
+				add(f, Vector3.new(w, w * 0.8, 0.6), cf * CFrame.new(0, w * 0.4, 0), c)
+				add(f, Vector3.new(w + 0.02, w * 0.8 + 0.02, 0.1), cf * CFrame.new(0, w * 0.4, 0), if k % 2 == 0 then rgb(190, 60, 48) else rgb(64, 110, 160))
+			end
+		end
+	end
+	for i, v in { Vector3.new(10.3, 8.6, 1.7), Vector3.new(11.9, 7.6, 1.1), Vector3.new(9.3, 6.9, 1.0) } do
+		local c = CFrame.new(v.X, v.Y, Z + 0.1)
+		add(f, Vector3.new(0.14, v.Z, v.Z), c * FACE, rgb(52, 48, 50), cyl)
+		add(f, Vector3.new(0.16, v.Z * 0.72, v.Z * 0.72), c * FACE, if i == 1 then rgb(226, 90, 60) else CREAM, cyl)
+		add(f, Vector3.new(0.18, v.Z * 0.2, v.Z * 0.2), c * FACE, GOLD, cyl, Enum.Material.Metal)
+	end
+	add(f, Vector3.new(1.5, 1.5, 0.05), CFrame.new(-8.6, 10, Z + 0.5) * CFrame.Angles(0, 0, math.rad(45)), rgb(84, 160, 200), nil, Enum.Material.Fabric)
+	for i = 1, 4 do
+		add(f, Vector3.new(0.4, 0.2, 0.04), CFrame.new(-8.6 + math.sin(i * 1.4) * 0.3, 8.9 - i * 0.45, Z + 0.5) * CFrame.Angles(0, 0, math.rad(i * 40)), if i % 2 == 0 then GOLD else rgb(226, 90, 60), nil, Enum.Material.Fabric)
+	end
+end
+
+-- Dolores, upstairs: a dressing mirror with bulbs, playbills, feathers
+local function dolores(f: Instance)
+	local c = CFrame.new(3.6, 7.8, Z)
+	oval(f, Vector3.new(3.0, 3.9, 0.14), c * CFrame.new(0, 0, 0.06), GOLD, Enum.Material.Metal)
+	oval(f, Vector3.new(2.5, 3.4, 0.16), c * CFrame.new(0, 0, 0.09), rgb(214, 224, 232), Enum.Material.Glass).Reflectance = 0.2
+	for i = 0, 11 do
+		local a = i * math.pi / 6
+		add(f, Vector3.one * 0.3, c * CFrame.new(math.cos(a) * 1.55, math.sin(a) * 2.0, 0.22), rgb(255, 236, 180), ball, Enum.Material.Neon)
+	end
+	for i, x in { 9.2, 11.6 } do
+		add(f, Vector3.new(1.7, 2.4, 0.06), CFrame.new(x, 8.0 - (i - 1) * 0.4, Z + 0.05) * CFrame.Angles(0, 0, math.rad(i * 5 - 7)), CREAM)
+		oval(f, Vector3.new(1.1, 1.2, 0.05), CFrame.new(x, 8.1 - (i - 1) * 0.4, Z + 0.09), if i == 1 then rgb(150, 90, 150) else rgb(200, 70, 90))
+		add(f, Vector3.new(1.3, 0.14, 0.05), CFrame.new(x, 7.2 - (i - 1) * 0.4, Z + 0.09) * CFrame.Angles(0, 0, math.rad(i * 5 - 7)), rgb(120, 40, 60))
+	end
+	for i = -3, 3 do -- a fan of plumes over the mantel
+		local a = math.rad(i * 17)
+		oval(f, Vector3.new(0.5, 2.4, 0.1), CFrame.new(MX, MY + 0.3, Z + 0.15) * CFrame.Angles(0, 0, -a) * CFrame.new(0, 1.4, 0), if i % 2 == 0 then rgb(236, 120, 150) else rgb(255, 214, 220), Enum.Material.Fabric)
+	end
+end
+
+-- Bartleby's: a throne room, by his own account. Reeds, lily pads, a painted crest
+local function bartleby(f: Instance)
+	for i, x in { -9.2, -8.7, 1.4, 2.0, 2.6, 11.0, 11.6 } do
+		local h = 4 + (i * 37 % 10) * 0.28
+		add(f, Vector3.new(0.14, h, 0.14), CFrame.new(x, h / 2, Z + 0.35) * CFrame.Angles(0, 0, math.rad((i % 3 - 1) * 4)), rgb(92, 140, 70))
+		add(f, Vector3.new(0.9, 0.34, 0.34), CFrame.new(x + (i % 3 - 1) * -0.14, h, Z + 0.35) * UP, rgb(120, 78, 46), cyl, Enum.Material.Fabric)
+	end
+	local c = CFrame.new(5.6, 8.2, Z)
+	add(f, Vector3.new(0.1, 2.6, 2.6), c * CFrame.new(0, 0, 0.06) * FACE, GOLD, cyl, Enum.Material.Metal)
+	add(f, Vector3.new(0.12, 2.3, 2.3), c * CFrame.new(0, 0, 0.07) * FACE, rgb(110, 60, 110), cyl, Enum.Material.Fabric)
+	for i = -1, 1 do
+		add(f, Vector3.new(0.34, 0.9, 0.06), c * CFrame.new(i * 0.46, 0.2, 0.16) * CFrame.Angles(0, 0, math.rad(-i * 12)), GOLD, nil, Enum.Material.Metal)
+		add(f, Vector3.one * 0.24, c * CFrame.new(i * 0.56, 0.72, 0.18), rgb(200, 50, 60), ball)
+	end
+	add(f, Vector3.new(1.5, 0.34, 0.08), c * CFrame.new(0, -0.32, 0.17), GOLD, nil, Enum.Material.Metal)
+	for i, v in { Vector2.new(9.2, 6.4), Vector2.new(10.1, 7.3), Vector2.new(8.6, 7.9) } do
+		add(f, Vector3.new(0.08, 1.1, 1.1), CFrame.new(v.X, v.Y, Z + 0.06) * FACE, rgb(100, 160, 84), cyl)
+		if i == 2 then
+			add(f, Vector3.one * 0.4, CFrame.new(v.X, v.Y, Z + 0.2), rgb(244, 190, 210), ball)
+		end
+	end
+end
+
 -- one small thing per level, in story order; each stands on the shelf at cf (its base centre), about 0.6 wide
 local KEEP: { (Instance, CFrame) -> () } = {
 	function(f, cf) -- the birthday candle, in a bun
@@ -207,35 +292,21 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		add(f, Vector3.new(0.06, 0.24, 0.24), cf * CFrame.new(0, 0.16, 0.22) * FACE, GOLD, cyl)
 		add(f, Vector3.new(0.72, 0.13, 0.17), cf * CFrame.new(0, 0.36, 0), rgb(150, 30, 36), cyl)
 	end,
-	function(f, cf) -- Prudence's cake tin
-		add(f, Vector3.new(0.44, 0.62, 0.62), cf * CFrame.new(0, 0.22, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(92, 52, 84), cyl, Enum.Material.Metal)
-		add(f, Vector3.new(0.1, 0.66, 0.66), cf * CFrame.new(0, 0.49, 0) * CFrame.Angles(0, 0, math.rad(90)), GOLD, cyl, Enum.Material.Metal)
-		add(f, Vector3.one * 0.12, cf * CFrame.new(0, 0.58, 0), GOLD, ball)
+	function(f, cf) -- a curtain ring
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			add(f, Vector3.new(0.24, 0.09, 0.09), cf * CFrame.new(math.cos(a) * 0.24, 0.3 + math.sin(a) * 0.24, 0) * CFrame.Angles(0, 0, a + math.pi / 2), GOLD, cyl, Enum.Material.Metal)
+		end
 	end,
-	function(f, cf) -- the kettle's whistle
-		add(f, Vector3.new(0.3, 0.4, 0.4), cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(172, 62, 48), cyl)
-		add(f, Vector3.one * 0.34, cf * CFrame.new(0, 0.34, 0), rgb(172, 62, 48), ball)
-		add(f, Vector3.new(0.3, 0.1, 0.1), cf * CFrame.new(-0.24, 0.32, 0) * CFrame.Angles(0, 0, math.rad(-35)), rgb(172, 62, 48), cyl)
-		add(f, Vector3.new(0.34, 0.06, 0.06), cf * CFrame.new(0, 0.62, 0), DARK)
+	function(f, cf) -- one navy sock, rolled up
+		add(f, Vector3.new(0.5, 0.46, 0.46), cf * CFrame.new(0, 0.23, 0), rgb(44, 62, 104), cyl, Enum.Material.Fabric)
+		add(f, Vector3.new(0.14, 0.48, 0.48), cf * CFrame.new(0.16, 0.23, 0), CREAM, cyl, Enum.Material.Fabric)
 	end,
 	function(f, cf) -- a china cat
 		add(f, Vector3.one * 0.44, cf * CFrame.new(0, 0.22, 0), rgb(222, 142, 70), ball)
 		add(f, Vector3.one * 0.34, cf * CFrame.new(0, 0.54, 0.02), rgb(222, 142, 70), ball)
 		for _, sx in { -1, 1 } do
 			add(f, Vector3.new(0.1, 0.1, 0.06), cf * CFrame.new(sx * 0.1, 0.71, 0.02) * CFrame.Angles(0, 0, math.rad(45)), rgb(178, 98, 44))
-		end
-	end,
-	function(f, cf) -- the door bell
-		add(f, Vector3.one * 0.46, cf * CFrame.new(0, 0.3, 0), GOLD, ball, Enum.Material.Metal)
-		add(f, Vector3.new(0.1, 0.56, 0.56), cf * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), GOLD, cyl, Enum.Material.Metal)
-		add(f, Vector3.one * 0.14, cf * CFrame.new(0, 0.03, 0), DARK, ball)
-	end,
-	function(f, cf) -- a toy engine
-		add(f, Vector3.new(0.42, 0.26, 0.26), cf * CFrame.new(-0.08, 0.26, 0), rgb(168, 48, 42), cyl)
-		add(f, Vector3.new(0.2, 0.38, 0.3), cf * CFrame.new(0.2, 0.3, 0), rgb(168, 48, 42))
-		add(f, Vector3.new(0.2, 0.09, 0.09), cf * CFrame.new(-0.2, 0.46, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK, cyl)
-		for _, x in { -0.2, 0.05, 0.25 } do
-			add(f, Vector3.new(0.08, 0.16, 0.16), cf * CFrame.new(x, 0.08, 0.14) * FACE, CREAM, cyl)
 		end
 	end,
 	function(f, cf) -- one of Pip's parcels
@@ -248,14 +319,11 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		add(f, Vector3.new(0.16, 0.16, 0.16), cf * CFrame.new(0, 0.23, 0.03) * FACE, DARK, cyl)
 		add(f, Vector3.new(0.3, 0.1, 0.2), cf * CFrame.new(0, 0.5, 0), DARK)
 	end,
-	function(f, cf) -- a weathercock's arrow
-		add(f, Vector3.new(0.05, 0.7, 0.05), cf * CFrame.new(0, 0.35, 0), DARK)
-		add(f, Vector3.new(0.56, 0.06, 0.05), cf * CFrame.new(0, 0.6, 0), GOLD, nil, Enum.Material.Metal)
-		add(f, Vector3.new(0.16, 0.16, 0.05), cf * CFrame.new(-0.28, 0.6, 0) * CFrame.Angles(0, 0, math.rad(45)), GOLD, nil, Enum.Material.Metal)
-	end,
-	function(f, cf) -- the book that shut the window
-		add(f, Vector3.new(0.16, 0.62, 0.44), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(12)), rgb(44, 62, 104))
-		add(f, Vector3.new(0.1, 0.56, 0.45), cf * CFrame.new(0.01, 0.3, 0.01) * CFrame.Angles(0, 0, math.rad(12)), CREAM)
+	function(f, cf) -- a spare flag
+		add(f, Vector3.new(0.05, 0.8, 0.05), cf * CFrame.new(-0.2, 0.4, 0), DARK)
+		for i = 0, 3 do
+			add(f, Vector3.new(0.13, 0.4 - i * 0.1, 0.04), cf * CFrame.new(-0.1 + i * 0.12, 0.6, 0), rgb(190, 60, 48), nil, Enum.Material.Fabric)
+		end
 	end,
 	function(f, cf) -- a little basket
 		add(f, Vector3.new(0.5, 0.22, 0.36), cf * CFrame.new(0, 0.11, 0), rgb(196, 148, 88), nil, Enum.Material.WoodPlanks)
@@ -264,17 +332,26 @@ local KEEP: { (Instance, CFrame) -> () } = {
 		end
 		add(f, Vector3.new(0.5, 0.05, 0.05), cf * CFrame.new(0, 0.56, 0), rgb(150, 104, 58))
 	end,
+	function(f, cf) -- the best cup
+		still(China.Skin("Teacup", cf), f)
+	end,
 	function(f, cf) -- a citrus in a little tub
 		add(f, Vector3.new(0.3, 0.6, 0.6), cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(196, 148, 96), cyl)
 		add(f, Vector3.one * 0.36, cf * CFrame.new(0, 0.36, 0), rgb(246, 206, 70), ball)
 	end,
-	function(f, cf) -- the cherry, under glass
-		add(f, Vector3.new(0.06, 0.56, 0.56), cf * CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.rad(90)), CREAM, cyl)
-		add(f, Vector3.one * 0.24, cf * CFrame.new(0, 0.18, 0), rgb(190, 30, 50), ball)
-		add(f, Vector3.one * 0.52, cf * CFrame.new(0, 0.26, 0), rgb(206, 232, 238), ball, Enum.Material.Glass).Transparency = 0.7
+	function(f, cf) -- a bow off the present
+		for _, sx in { -1, 1 } do
+			oval(f, Vector3.new(0.34, 0.26, 0.16), cf * CFrame.new(sx * 0.17, 0.3, 0) * CFrame.Angles(0, 0, math.rad(sx * 24)), rgb(200, 60, 80), Enum.Material.Fabric)
+		end
+		add(f, Vector3.one * 0.16, cf * CFrame.new(0, 0.28, 0.04), rgb(160, 40, 60), ball)
 	end,
-	function(f, cf) -- the best cup
-		still(China.Skin("Teacup", cf), f)
+	function(f, cf) -- a bottle cap
+		add(f, Vector3.new(0.18, 0.56, 0.56), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.rad(70), 0), GOLD, cyl, Enum.Material.Metal)
+		add(f, Vector3.new(0.2, 0.4, 0.4), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.rad(70), 0), rgb(190, 50, 50), cyl)
+	end,
+	function(f, cf) -- a cork
+		add(f, Vector3.new(0.5, 0.3, 0.3), cf * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(206, 164, 112), cyl)
+		add(f, Vector3.new(0.14, 0.42, 0.42), cf * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(190, 146, 96), cyl)
 	end,
 	function(f, cf) -- a party hat
 		for i = 0, 4 do
@@ -350,6 +427,12 @@ function House.Sync(scenery: Model, who: string, progress: any)
 		prudence(f)
 	elseif home == "Yuzu" then
 		yuzu(f)
+	elseif home == "Pip" then
+		pip(f)
+	elseif home == "Dolores" then
+		dolores(f)
+	elseif home == "Bartleby" then
+		bartleby(f)
 	else
 		keepsakes(f, progress)
 	end

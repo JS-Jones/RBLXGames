@@ -13,11 +13,11 @@ Nudge.__index = Nudge
 Nudge.Push = 13
 Nudge.Reach = 12
 Nudge.Roll = 3.2
-Nudge.Wake = 0.62 -- per second of air, close up
+Nudge.Wake = 2.1 -- per second of air, close up
 Nudge.Calm = 0.3
 
 function Nudge.new(s: any, o: any): any
-	local c = Castor.new(s, o.from, { 5.2, 15 })
+	local c = Castor.new(s, o.from, { -1, 15 })
 	local self = setmetatable({ s = s, o = o, castor = c, seat = c.seat, hand = c.hand, x = o.at, v = 0, wake = 0, still = 0, clock = 0, back = 0, woke = 0, done = false }, Nudge)
 	Kit.Prop(s, "Mat", nil, CFrame.new(o.mat, 0.05, Kit.Z))
 	self.bag = Kit.Prop(s, "Beanbag", nil, CFrame.new(o.at, 0, Kit.Z))
@@ -59,8 +59,8 @@ function Nudge.Step(self: any, dt: number, input: Kit.Input)
 			c.x = self.x + 4.6
 			c.v = math.max(c.v, 0)
 		end
-		if self.x < -8 then
-			self:Rouse("wall")
+		if self.x < -8 or self.x < o.mat - o.slack and math.abs(self.v) < 0.05 then
+			self:Rouse("past") -- bare floorboards: she wriggles back to where it was warm
 		elseif self.wake >= 1 then
 			self:Rouse("air")
 		end

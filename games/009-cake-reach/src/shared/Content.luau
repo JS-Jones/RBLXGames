@@ -15,10 +15,10 @@ Content.Tagline = "So close. So, so far."
 -- The store page (name and description for store_page.py)
 Content.Store = {
 	Name = "Cake Too Far",
-	Description = "Mortimer the walrus, retired lighthouse keeper, will not get up. The cake is across the room. "
-		.. "Grab the long fork, hook the table and drag it in, pull by pull, without dropping a crumb. "
-		.. "Ten cosy levels, sneaky second solutions, six chubby characters to unlock, and a walrus "
-		.. "who blames everything but himself.",
+	Description = "It's Mortimer's birthday, and he has decided not to get up. At all. Hook the cake with a very long fork, waddle his chair "
+		.. "to the telephone, fish for the curtains, steer the cat with a laser dot, and ride a leaf blower across the cottage. "
+		.. "Fifteen absurd ways to do a chore without standing, one cosy day, six chubby friends. "
+		.. "Everyone stays in their seat. Nobody will say why.",
 }
 
 -- Shown only if the player does nothing at all for 15 s on level 1 (a wordless mime plays first).
@@ -37,7 +37,7 @@ Content.Buttons = {
 	Back = "Back",
 	Reset = "Reset",
 	Grab = "Grab",
-	Next = "Next level",
+	Next = "Next",
 	Again = "Once more",
 	Equip = "Sit here",
 	Equipped = "Seated",
@@ -49,91 +49,96 @@ Content.Hud = {
 	Shimmy = "Hold right to tip the chair. Let go to land.",
 	Save = "Saved!",
 	Caught = "Caught %d of %d!",
-	Splash = "%d of %d in the bath!",
-	Log = "Log %d", -- %d = tries on this level (a joke tally, never a penalty)
-	Pulls = "Pulls %d", -- %d = pulls so far this try
-	Par = "Par %d", -- %d = the level's par pulls
+	Splash = "%d of %d in the basket!",
+	Toys = "%d in!",
+	Cups = "%d of %d cups",
+	Friend = "%s!", -- a friend he passes
+	Log = "Try %d", -- %d = tries on this level (a joke tally, never a penalty)
+	Pulls = "%d huffs", -- %d = effort so far this try (one huff a pull, cast, throw, hop or puff)
+	Par = "Par %d", -- %d = the level's par huffs
+	Result = "%d of 3 cushions. %d huffs.", -- at the end of a scene
 	LevelTag = "%d. %s", -- %d = level number, %s = level name
 	Speaker = "%s:", -- %s = speaker name in capitals, before a subtitle
 }
 
--- Level names and their luggage-tag line (<= 40 chars). Par = pulls for the Steady Hand medal (mirrors gdd.md).
+-- Level names, their luggage-tag line (<= 40 chars), par in huffs (Sim/Levels has the same), and How: one short line the
+-- first time a scene is played.
 Content.Levels = {
-	{ Name = "Tuesday Tea", Tag = "A cake. A table. A fork.", Par = 5 },
-	{ Name = "Ring Ring", Tag = "Somebody get that. Sitting down.", Par = 3 },
-	{ Name = "The Good China", Tag = "Mind the teacups.", Par = 5 },
-	{ Name = "Whistle Stop", Tag = "Make it stop.", Par = 1 },
-	{ Name = "Biscuit", Tag = "Let sleeping cats lie.", Par = 4 },
-	{ Name = "Knock Knock", Tag = "It's open! It isn't.", Par = 1 },
-	{ Name = "The Birthday Express", Tag = "All aboard. Mind the gap.", Par = 2 },
-	{ Name = "Catch!", Tag = "Incoming. Sort of.", Par = 4 },
-	{ Name = "On Castors", Tag = "This table wants to travel.", Par = 3 },
-	{ Name = "The Open Window", Tag = "Hold on to your table.", Par = 4 },
-	{ Name = "Shut It", Tag = "Read a book. At the window.", Par = 3 },
-	{ Name = "Hanging Basket", Tag = "It swings both ways.", Par = 2 },
-	{ Name = "Bath Time", Tag = "Fruit goes in. Feet follow.", Par = 4 },
-	{ Name = "Tall Order", Tag = "A cake stand made of nerves.", Par = 4 },
-	{ Name = "Sunday Best", Tag = "Everything wobbles. Or rolls.", Par = 4 },
-	{ Name = "Many Happy Returns", Tag = "Everyone came. Even the weather.", Par = 5 },
+	{ Name = "Cake Too Far", Tag = "A cake. A table. A fork.", Par = 5 },
+	{ Name = "Ring Ring Ring", Tag = "Somebody get that. Sitting down.", Par = 24 },
+	{ Name = "Let the Light In", Tag = "Curtains. Fishing tackle. Obviously.", Par = 8, How = "Pull back and let go to cast. Then hold to reel, and ease off when it goes red." },
+	{ Name = "Laundry Basketball", Tag = "Four socks. He counted.", Par = 6, How = "Grab a sock, swing, and let go." },
+	{ Name = "Biscuit Tidies Up", Tag = "The cat does the work.", Par = 8, How = "Move the red dot. Hold it up high and he leaps." },
+	{ Name = "Special Delivery", Tag = "Incoming. Sort of.", Par = 5, How = "Catch them before they land." },
+	{ Name = "Full Blast", Tag = "Blow left. Go right. Hope.", Par = 7, How = "Hold to blow. He rolls the other way. Stop on the chalk." },
+	{ Name = "Up the Bunting", Tag = "Three loops. Three hooks.", Par = 4, How = "Take the fork. Carry each loop up gently." },
+	{ Name = "The Washing Line", Tag = "Lunch swings both ways.", Par = 10, How = "Cast at the basket. Ease off when the wind blows." },
+	{ Name = "Tea Train", Tag = "Mind the gap. And the cups.", Par = 6, How = "Slide the tray under the cups. Gently!" },
+	{ Name = "Yuzu's Nap", Tag = "Shh.", Par = 8, How = "Short puffs. Blow her to the cushion, and don't wake her." },
+	{ Name = "Down Comes Dolores's Present", Tag = "Let go on the high notes.", Par = 6, How = "Hold the present to steady it. Let go when she breathes in!" },
+	{ Name = "Bartleby's Crown", Tag = "The cat does the work. Again.", Par = 9, How = "Move the red dot. He can't leap under the sofa." },
+	{ Name = "Lights Down", Tag = "Pop. Click. Dark.", Par = 6, How = "Pull back the bottle and let go." },
+	{ Name = "Many Happy Returns", Tag = "Don't blow them out yet.", Par = 20, How = "Small steps. Too high, and a candle goes out." },
 }
 
--- The story, one entry per level (design/story.md): Time and Place head the card, Intro opens the scene, Hook closes
--- it (Caller = whose voice it is). Keep every line under 90 characters.
+-- The story, one entry per scene (design/story.md): Time and Place head the card, Intro opens the scene, Hook closes it, said
+-- by Caller if there is one (Visit: the camera goes to see them). Keep every line under 100 characters.
 Content.Story = {
 	{ Time = "8 o'clock", Place = "Mortimer's cottage", Intro = "It's Mortimer's birthday. He has decided not to get up. At all.",
-		Hook = "", Flow = true }, -- the camera carries straight on to the telephone
+		Hook = "" },
 	{ Time = "5 past 8", Place = "Mortimer's cottage", Intro = "The telephone. All the way over there. He is NOT getting up.",
-		Hook = "Happy birthday, dear! I baked. But I'm sitting down, and I can't possibly get up.", Caller = "Prudence" },
-	{ Time = "Half past 8", Place = "Prudence's parlour", Intro = "Prudence can't send a cake she hasn't tasted. Mind her good china!",
-		Hook = "Adequate. He may have some. Oh, for heaven's sake, the kettle!", Caller = "Prudence" },
-	{ Time = "20 to 9", Place = "Prudence's parlour", Intro = "WHEEEE! The kettle won't stop. Poke its switch with the fork. Mind the cups.",
-		Hook = "Peace. Now, who put the cat there?", Caller = "Prudence" },
-	{ Time = "9 o'clock", Place = "Prudence's parlour", Intro = "One more slice, to be certain. Biscuit is asleep in the way. Poke him kindly.",
-		Hook = "Pip! Take the rest to Mortimer's. By rail, if you must.", Caller = "Prudence" },
-	{ Time = "Half past 9", Place = "Mortimer's cottage", Intro = "Somebody's knocking. Hook the big brass ring with the fork, and pull it down.",
-		Hook = "It's Pip! He takes one look at that face and stays by the door." },
-	{ Time = "10 o'clock", Place = "Mortimer's cottage", Intro = "Special delivery! Pip has sent the cake on his train. It isn't stopping.",
-		Hook = "More post! Pip is at the door, and he's winding up to throw." },
-	{ Time = "11 o'clock", Place = "Mortimer's cottage", Intro = "Pip won't come any closer. Catch three parcels before they hit the floor!",
-		Hook = "To help, Pip has put wheels on the table. Nobody asked him to." },
-	{ Time = "Noon", Place = "Mortimer's cottage", Intro = "Lunch is cake. The table has wheels now. It has opinions, too.",
-		Hook = "Pip left in a hurry. He also left the window open." },
-	{ Time = "2 o'clock", Place = "Mortimer's cottage", Intro = "A draught! Watch the curtains, and hold on to your table.",
-		Hook = "Brrr. That window has to shut, and he is not getting up." },
-	{ Time = "3 o'clock", Place = "Mortimer's cottage", Intro = "Grab a book, swing your arm and let go. Hit the window hard enough to shut it!",
-		Hook = "Oh, hello. It's Yuzu. Is it raining at yours? Mine's raining inside.", Caller = "Yuzu" },
-	{ Time = "4 o'clock", Place = "Yuzu's den", Intro = "Yuzu hung her cake out of the drips. Give it a push, and take it as it swings in.",
-		Hook = "Mmm. Nice. Now for a warm footbath.", Caller = "Yuzu" },
-	{ Time = "5 o'clock", Place = "Yuzu's den", Intro = "A proper footbath needs three fruits in it. Toss them in. No hurry.",
-		Hook = "Ahh. Oh. I think the party's tonight.", Caller = "Yuzu" },
-	{ Time = "6 o'clock", Place = "Mortimer's cottage", Intro = "A cake on a glass stand on a table. What could go wrong? Gently.",
-		Hook = "Bartleby has arrived. He crowned himself on the way in." },
-	{ Time = "7 o'clock", Place = "Mortimer's cottage", Intro = "Best cups, tall stand, and the table with wheels. Everyone's watching.",
-		Hook = "That was Dolores upstairs, warming up. She's coming down to sing." },
-	{ Time = "8 o'clock", Place = "Mortimer's cottage", Intro = "One last slice. Everything at once. Happy birthday, Mortimer.",
-		Hook = "He never got up. Not once. Best birthday yet." },
+		Hook = "Happy birthday, dear! Party at seven, like always. And do open your curtains.", Caller = "Prudence", Visit = true },
+	{ Time = "Half past 8", Place = "Mortimer's cottage", Intro = "He's back where he started. He did not stand. Don't ask. Now: the curtains.",
+		Hook = "Ah. Daylight. It shows the socks." },
+	{ Time = "9 o'clock", Place = "Mortimer's cottage", Intro = "Four socks on the stool, one basket over there. The tiny one isn't his.",
+		Hook = "Biscuit was asleep in that basket. He isn't now." },
+	{ Time = "10 o'clock", Place = "Mortimer's cottage", Intro = "Tidying up is a young cat's game. Point, and let him do the running.",
+		Hook = "Somebody's at the window. Somebody small, with a good throwing arm." },
+	{ Time = "11 o'clock", Place = "Mortimer's cottage", Intro = "Pip won't come in. Pip has parcels. Catch four of them!",
+		Hook = "I put WHEELS on your chair! You're welcome! There's a blower too!", Caller = "Pip", Visit = true },
+	{ Time = "Noon", Place = "Mortimer's cottage", Intro = "The chair has wheels now, and he has a leaf blower. Stop on the chalk marks.",
+		Hook = "Perfect parking. Now, who's going to put up the bunting?" },
+	{ Time = "1 o'clock", Place = "Mortimer's cottage", Intro = "He is. From here. Lift each loop onto its hook with the fork.",
+		Hook = "HAPPY BIRTHDAY. And one flag left over. Odd." },
+	{ Time = "2 o'clock", Place = "Mortimer's cottage", Intro = "Prudence is sending lunch along the washing line. She never stops it in time.",
+		Hook = "Six sandwiches. For all of you. For... well. Eat up, dear.", Caller = "Prudence", Visit = true },
+	{ Time = "3 o'clock", Place = "Mortimer's cottage", Intro = "Pip's tea train does not stop either. Catch the cups on the tray, and keep them there.",
+		Hook = "Mm. Is it party time? I'm on my way. Any minute. Zzz.", Caller = "Yuzu", Visit = true },
+	{ Time = "4 o'clock", Place = "Mortimer's cottage", Intro = "Yuzu came. Yuzu fell asleep in the middle of the floor. Blow her over to the cushion. Softly.",
+		Hook = "Darling! I have a gift! I'm not coming down, so IT is! Mi mi mi!", Caller = "Dolores", Visit = true },
+	{ Time = "5 o'clock", Place = "Mortimer's cottage", Intro = "Dolores lowers the present and sings. Steady it, but let go before the high notes.",
+		Hook = "My crown has rolled under your sofa. One does not bend. One has people for that.", Caller = "Bartleby", Visit = true },
+	{ Time = "6 o'clock", Place = "Mortimer's cottage", Intro = "Bartleby's crown is under there, and his pouffe is in the way. Biscuit! Fetch. Sort of.",
+		Hook = "Everyone's here. Somebody get the lights." },
+	{ Time = "Quarter to 7", Place = "Mortimer's cottage", Intro = "The switches are all the way over there. Corks fly. Dominoes fall.",
+		Hook = "Shh. Here it comes." },
+	{ Time = "7 o'clock", Place = "Mortimer's cottage", Intro = "Carry the cake to the end of the table, past everyone. Small steps, or the candles go out.",
+		Hook = "Same time tomorrow.", Caller = "Mortimer" },
 }
 
+Content.Visits = { Prudence = "Prudence's parlour", Pip = "Pip's shed", Yuzu = "Yuzu's den", Dolores = "Upstairs", Bartleby = "A throne, by a pond" }
+
 Content.LevelSelect = {
-	Title = "A Week of Cake",
-	Locked = "Serve level %d first", -- %d = the level before
+	Title = "One Lazy Day",
+	Locked = "Finish scene %d first", -- %d = the level before
 	Stamps = "Sneaky stamps %d/%d", -- %d = found, %d = total
 	Medals = "Medals %d/%d", -- %d = earned, %d = total
 }
 
+-- Three cushions a scene (Served, Tidy, Steady), and the secret stamp (Sneaky).
 Content.Medals = {
-	Served = { Name = "Served", Hint = "Get the cake to Mortimer." },
-	Tidy = { Name = "Tidy", Hint = "Win with nothing smashed or tipped." },
-	Steady = { Name = "Steady Hand", Hint = "Win in %d pulls or fewer." }, -- %d = par
-	Sneaky = { Name = "Sneaky", Hint = "There's another way." },
+	Served = { Name = "Done", Hint = "Finish without getting up." },
+	Tidy = { Name = "Neat", Hint = "Nothing broken, spilled or fallen over." },
+	Steady = { Name = "Lazy", Hint = "%d huffs or fewer." }, -- %d = par
+	Sneaky = { Name = "True Lazy", Hint = "There's a lazier way." },
 }
 
 Content.Results = {
-	Win = "Served!",
+	Win = "Done. Sitting.",
 	MedalNew = "New medal: %s", -- %s = medal name
-	StampNew = "Sneaky stamp!",
-	BestPulls = "Best: %d pulls", -- %d = best pull count on this level
-	AllDone = "Every cake in the week. Served.",
+	StampNew = "True Lazy!",
+	BestPulls = "Best: %d huffs", -- %d = least effort on this scene
+	AllDone = "The whole day. Sitting.",
 }
 
 Content.Toasts = {
@@ -177,7 +182,7 @@ Content.Cast = {
 	Pip = {
 		Name = "Pip",
 		Who = "Penguin chick. Stamps when impatient.",
-		Unlock = "Take in Pip's delivery.",
+		Unlock = "Catch the parcels.",
 		Lines = {
 			Win = { "MINE! Mine mine mine.", "Best day ever. Again." },
 			Floor = { "Nooo! Again! Again!", "The floor's cheating." },
@@ -187,7 +192,7 @@ Content.Cast = {
 	Yuzu = {
 		Name = "Yuzu",
 		Who = "Capybara. Has never once hurried.",
-		Unlock = "Shut the window.",
+		Unlock = "Let her nap.",
 		Pitch = 0.9,
 		Lines = {
 			Win = { "Oh. Nice.", "Cake arrives. As it does.", "That was a good wait." },
@@ -206,7 +211,7 @@ Content.Cast = {
 	Bartleby = {
 		Name = "Bartleby",
 		Who = "Toad. Crowned himself. Nobody objected.",
-		Unlock = "Serve the tall cake.",
+		Unlock = "Find the crown.",
 		Pitch = 0.82,
 		Lines = {
 			Win = { "The crown is pleased.", "As is my royal due.", "Let the bells ring. Quietly." },
@@ -225,7 +230,7 @@ Content.Cast = {
 	Dolores = {
 		Name = "Dolores",
 		Who = "Hippo. Every moment is a finale.",
-		Unlock = "Serve it in the best cups.",
+		Unlock = "Take the present.",
 		Pitch = 1.12,
 		Lines = {
 			Win = { "Bravo! Encore! For me!", "And the crowd goes wild.", "Flowers, please. Any flowers." },
@@ -244,11 +249,11 @@ Content.Cast = {
 }
 
 Content.Board = {
-	Title = "Fewest Pulls",
-	Sub = "All the scenes, best pulls added up",
+	Title = "Least Effort",
+	Sub = "The whole day, fewest huffs",
 	Row = "%d. %s  %d", -- %d = rank, %s = display name, %d = total pulls
-	Empty = "Serve every scene to sign the board.",
-	You = "You: %d pulls", -- %d = the player's total
+	Empty = "Finish the whole day to sign the board.",
+	You = "You: %d huffs", -- %d = the player's total
 }
 
 Content.Daily = {
@@ -273,8 +278,40 @@ Content.Lines = {
 	-- Catch!: a parcel caught, a parcel dropped
 	Caught = { "Got it. Obviously.", "Reflexes of a younger walrus.", "Mine. Next." },
 	Dropped = { "I was letting that one go.", "Throw it TO me.", "The floor signed for it." },
-	-- Shut It: a book that hit too softly
-	SoftHit = { "Knocking isn't shutting.", "Put your flipper into it.", "A harder book, perhaps." },
+	-- the acts (Sim/Acts)
+	Cast = { "Keeper's wrist, that.", "Forty years of fishing. Two fish.", "And away she goes." },
+	Missed2 = { "It moved.", "I was testing the floor.", "That was a practice one.", "The wind. Indoors." },
+	Decoy = { "I have caught a lamp.", "Not that. The other thing.", "Well, now that's swinging." },
+	Snap = { "They don't make string like they used to.", "Too much enthusiasm. From the string.", "It let go first." },
+	Reeled = { "Landed.", "There. Nobody stood.", "That's how you open things." },
+	Light = { "Bright. Too bright. Fine." },
+	CatNap = { "Biscuit. Biscuit? He's off duty.", "Union rules, I expect.", "I know how he feels." },
+	CatStare = { "He always stops at that one.", "Leave it, Biscuit." },
+	CatStuck = { "One at a time, lad.", "He's jammed. He's blaming the book." },
+	CatBonk = { "Mind your head. Too late.", "There's a sofa there. There always was." },
+	ToyIn = { "Good lad.", "Tidy. I did that.", "We make a fine team. He runs." },
+	TinySock = { "Not mine. Never was mine.", "That one always comes back.", "Leave it. It likes it there." },
+	Puff = { "Full steam!", "Wheee. I mean: hm.", "This is hardly any effort at all." },
+	Bump = { "That wall is new.", "Docked.", "I meant to stop there." },
+	Parked = { "Textbook mooring.", "Parked. Sitting. As ever." },
+	LoopDrop = { "Slippery stuff, string.", "Slower. It's a party, not a race." },
+	Hung = { "Up she goes.", "Very festive. Hm." },
+	Gust = { "Hold her there. Let it blow.", "Every door in the house is open." },
+	Spill = { "That cup had it coming.", "The floor was thirsty.", "We have other cups." },
+	Cup = { "Got it. Warm.", "Steady as she goes." },
+	OldCup = { "Nobody fills that one. Leave it be." },
+	Woke = { "Shh. Shhhh. Back to sleep.", "Nobody saw that. Nobody's awake." },
+	Tucked = { "Out like a lamp." },
+	Breath = { "She's breathing in. Brace." },
+	Yanked = { "She has the lungs of a foghorn.", "My arm is now longer. It isn't." },
+	Singed = { "That's toasted. Gifts like that.", "Less fire, Dolores!" },
+	Present = { "For me? She shouldn't have. She really shouldn't." },
+	Pop = { "Bang. Delicious.", "Mind your eyes." },
+	Topple = { "Wait for it." },
+	Dark = { "One down.", "Cosy.", "I can't see a thing. Lovely." },
+	CandleOut = { "Mind the flames!", "One fewer birthday. Good.", "Smaller steps. Small." },
+	AllOut = { "We light them again. We always do." },
+	Friend = { "Evening.", "You came. You always come." },
 	-- the telephone stopped before he got to it
 	Missed = {
 		"Missed it. They'll ring again. They always do.",
@@ -289,7 +326,7 @@ Content.Lines = {
 		"That table is further than it was.",
 		"Somebody keeps moving this room.",
 		"Any time now. Any time at all.",
-		"Rougher seas than this rug, I've seen.",
+		"Rougher seas than this floor, I've seen.",
 		"I kept a light lit for forty years.",
 	},
 	-- the first grab of a session (anything)
@@ -354,7 +391,7 @@ Content.Lines = {
 		"We'll call that a sample.",
 		"It was a fine cake, once.",
 		"I'll have the next one.",
-		"The rug is having dessert.",
+		"The floor is having dessert.",
 		"Cake overboard.",
 		"Lost at sea. Rest well, sponge.",
 	},
@@ -417,15 +454,24 @@ Content.Lines = {
 
 -- One-off lines for new objects (said the first time it happens in a try).
 Content.Moments = {
-	CatPoked = "Biscuit. Shift. Please.",
-	CatRolled = "Thank you, Biscuit.",
-	StandRings = "Hear that? That's the stand worrying.",
-	TrolleyRuns = "Brakes! Who sold me this?",
-	TrainStops = "End of the line. Good.",
-	BasketBop = "The basket started it.",
-	Gust = "Shut that window. Someone.",
 	Catch = "Caught it. Obviously.",
 	FirstTry = "Right. Fork. Table. Cake.",
+}
+
+-- What nobody explains (design/lore.md).
+Content.Lore = {
+	Day = "TUESDAY",
+	Number = "13",
+	Crackle = "(a crackle, like wind)",
+	Returned = "M., THE LIGHTHOUSE\nRETURN TO SENDER\nNO SUCH ADDRESS",
+	YuzuAsleep = "...is the boat gone yet?",
+	SixCups = "For all of you.",
+	Tomorrow = "Same time tomorrow.",
+	Marigold = "You can get up now.",
+	HoldUp = "Hold UP",
+	Next = "WEDNESDAY",
+	NextNumber = "14",
+	GotUp = "Got Up",
 }
 
 return Content

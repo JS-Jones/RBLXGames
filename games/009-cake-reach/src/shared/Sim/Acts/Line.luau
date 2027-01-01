@@ -21,7 +21,7 @@ Line.GustStrain = 1.25
 Line.Ease = 0.85
 Line.RodLen = 3.4
 
-local REST = Vector3.new(4.6, 5.2, Kit.Z) -- where he holds the rod
+local REST = Vector3.new(5.4, 4.4, Kit.Z) -- where he holds the rod
 
 function Line.new(s: any, o: any): any
 	local self = setmetatable({

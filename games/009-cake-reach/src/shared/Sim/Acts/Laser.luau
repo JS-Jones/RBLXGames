@@ -2,7 +2,7 @@
 --[[
 	Acts/Laser: Biscuit and the red dot (scenes 5 and 13). The cat does the work: he runs after the dot and shoves along
 	whatever is in his way, overshoots, leaps when the dot is high (that's how to get behind things), and naps when it
-	rests. Things shoved past opts.goalX are in.
+	rests. He can only shove one thing at a time: if it meets another he is stuck, so the order matters. Things shoved past opts.goalX are in.
 	opts = { toys: { { kind, variant, x, half, drag, heavy } }, goalX, box: boolean?, nap: number, sofa: { x0, x1 }?,
 	         tempt: number? (index of the toy the cat can't resist), photo: Vector3? }
 	Act: cat { x, v, y, vy, dir, state }, toys[i] { x, v, done }, count
@@ -67,17 +67,19 @@ function Laser.UnderSofa(self: any, x: number): boolean
 	return f ~= nil and x > f.x0 - 0.6 and x < f.x1 + 0.6
 end
 
--- move a toy by d, pushing the next one along; returns how far it really went
-function Laser.Shove(self: any, i: number, d: number, depth: number?): number
+-- move a toy by d, as far as the next one; returns how far it really went
+function Laser.Shove(self: any, i: number, d: number): number
 	local t = self.toys[i]
-	local want = math.max(t.x + d, Laser.Wall + t.half)
+	local want = math.max(t.x + d, math.min(t.x, Laser.Wall + 1.6 + t.half)) -- always room for him behind it
 	for j, u in self.toys do
-		if j ~= i and not u.done and (depth or 0) < 4 then
+		if j ~= i and not u.done and j ~= self.o.tempt and i ~= self.o.tempt then -- the wool rolls about in front of it all
 			local gap = t.half + u.half
 			if d > 0 and u.x > t.x and want + gap > u.x then
-				want = u.x + self:Shove(j, want + gap - u.x, (depth or 0) + 1) - gap
+				want = math.max(t.x, u.x - gap)
+				self.met = self.clock
 			elseif d < 0 and u.x < t.x and want - gap < u.x then
-				want = u.x + self:Shove(j, want - gap - u.x, (depth or 0) + 1) + gap
+				want = math.min(t.x, u.x + gap)
+				self.met = self.clock
 			end
 		end
 	end
@@ -151,6 +153,14 @@ function Laser.StepCat(self: any, dt: number)
 			c.v *= 0.35
 			c.state = "sit"
 			c.t = 0
+			if self:UnderSofa(c.x) then
+				-- on top of the sofa: he slides off the side he was going to, or back if that's too far
+				local f = self.o.sofa
+				local side = if c.x < (f.x0 + f.x1) / 2 then -1 else 1
+				c.v, c.vy, c.dir = side * 9, 16, side
+				c.y = 0.01
+				return
+			end
 			Kit.Tell(s, "pounce")
 			-- landing on a toy squirts it out sideways
 			for i, t in self.toys do
@@ -178,7 +188,7 @@ function Laser.StepCat(self: any, dt: number)
 		aim = Vector3.new(w.x, 0.5, Kit.Z)
 	end
 	local dx = aim.X - c.x
-	if aim.Y > Laser.High and c.t > 0.35 and math.abs(dx) < 9 then
+	if aim.Y > Laser.High and c.t > 0.35 then
 		if self:UnderSofa(c.x) then
 			c.stun = 0.7
 			c.t = 0
@@ -220,6 +230,10 @@ function Laser.StepCat(self: any, dt: number)
 			d = moved
 			if math.abs(moved) < 1e-4 then
 				c.v = 0
+				if self.met == self.clock and self.clock > (self.stuckAt or 0) then
+					self.stuckAt = self.clock + 2
+					Kit.Tell(s, "stuck") -- it's against the next one: he looks round for help
+				end
 			end
 		end
 	end
@@ -264,7 +278,7 @@ function Laser.Step(self: any, dt: number, input: Kit.Input)
 		t.spin -= t.v * dt / math.max(t.half, 0.2)
 		local cf = CFrame.new(t.x, 0, Kit.Z)
 		if t.round then
-			cf = CFrame.new(t.x, t.half, Kit.Z) * CFrame.Angles(0, 0, t.spin) * CFrame.new(0, -t.half, 0)
+			cf = CFrame.new(t.x, t.half, Kit.Z + (if i == self.o.tempt then 0.9 else 0)) * CFrame.Angles(0, 0, t.spin) * CFrame.new(0, -t.half, 0)
 		end
 		if t.done then
 			local k = math.clamp(t.doneT / 0.45, 0, 1)

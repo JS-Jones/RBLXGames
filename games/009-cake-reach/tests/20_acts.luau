@@ -71,7 +71,9 @@ local function lineBot(err: number, seed: number): (any, number) -> (Vector3, bo
 		clock += DT
 		if a.mode == "aim" then
 			if not pull then
-				pull = aim(a.tip, function(t: number)
+				local from = Vector3.new(5.4, 4.4, Kit.Z)
+				for _ = 1, 2 do
+				pull = aim(from + (if pull then (pull :: Vector3).Unit * 3.4 - (pull :: Vector3) * 0.45 else Vector3.new(-2.9, 1.7, 0)), function(t: number)
 					local now = a:Where(a.n)
 					local tg = a.o.targets[a.n]
 					if tg.kind == "hamper" then
@@ -79,6 +81,7 @@ local function lineBot(err: number, seed: number): (any, number) -> (Vector3, bo
 					end
 					return now
 				end, require(RS.Shared.Sim.Acts.Line).Power, require(RS.Shared.Sim.Acts.Line).Gravity, err, rng)
+				end
 				clock = 0
 			end
 			local p = pull :: Vector3
@@ -144,13 +147,23 @@ test("Laser: the cat can be steered behind each toy and back; resting puts him t
 			end
 			local jig = math.sin(now * 9) * 0.25
 			local behind = goal.x - goal.half - 1.3
-			if c.x < goal.x - goal.half - 0.6 then
+			local blocked = false
+			for _, u in act.toys do
+				blocked = blocked or u ~= goal and not u.done and u.x > c.x and u.x < goal.x
+			end
+			if blocked then
+				behind = goal.x - 0.5
+			end
+			if c.x < goal.x - 0.3 and not blocked then
 				settle += 1
 				return Vector3.new(math.min(c.x + 3.5, 5), 0.8 + jig, 0), false -- shove it home
 			end
 			if act:UnderSofa(c.x) or act:UnderSofa(behind) then
-				-- no leaping under there: run round behind by pushing past is impossible, so leap from the open side
-				return Vector3.new(behind, 0.8 + jig, 0), false
+				-- no leaping under there: come out to the right, then jump right over the sofa
+				if c.x > -7.4 and c.x < -1.8 then
+					return Vector3.new(c.x + 3, 0.8 + jig, 0), false
+				end
+				return Vector3.new(-8, 5.5 + jig, 0), false
 			end
 			return Vector3.new(behind, 5.5 + jig, 0), false
 		end)
@@ -214,7 +227,7 @@ test("Nudge: short puffs bring Yuzu to the mat; a long one wakes her", function(
 			return Vector3.new(c.x - 6, 4, 0), false
 		end
 		if dist > 6.2 and math.abs(c.v) < 3.2 and c.v > -2.5 then
-			return Vector3.new(c.x + 6, 4, 0), c.face == 1 and c.angle < 15 -- blow right: roll left, after her
+			return Vector3.new(c.x + 6, 4, 0), c.face == 1 and math.abs(c.angle) < 15 -- blow right: roll left, after her
 		end
 		local want = math.sqrt(math.max(0, d) * 2 * 3.2) * 0.9
 		local go = dist < 7.5 and -a.v < math.min(want, 3.2) and d > 0.5 and a.wake < 0.55 and c.face == -1 and math.abs(c.angle) < 16

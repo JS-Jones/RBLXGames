@@ -10,7 +10,7 @@ local Kit = require(script.Parent.Kit)
 local Rope = {}
 Rope.__index = Rope
 
-Rope.Lower = 0.62 -- studs/s
+Rope.Lower = 0.4 -- studs/s
 Rope.Pull = 5.5 -- the swing's stiffness
 Rope.Steady = 3.4 -- how fast a hand stills it
 Rope.Tire = 0.42
@@ -52,7 +52,7 @@ function Rope.Step(self: any, dt: number, input: Kit.Input)
 				s.attempt.spills += 1
 				Kit.Tell(s, "yanked")
 			else
-				self.w += way * (1.0 + 0.1 * self.notes)
+				self.w += way * (0.9 + 0.12 * self.notes)
 			end
 		end
 	end
@@ -82,9 +82,9 @@ function Rope.Step(self: any, dt: number, input: Kit.Input)
 		self.a *= math.exp(-6 * dt)
 	else
 		self.w += -Rope.Pull * math.sin(self.a) * dt
-		self.w *= math.exp(-(if self.holding then Rope.Steady else 0.16) * dt)
+		self.w *= math.exp(-(if self.holding then Rope.Steady else 0.07) * dt)
 		self.a = math.clamp(self.a + self.w * dt, -1.1, 1.1)
-		if math.abs(self.a) < 0.2 and self.note ~= "note" then
+		if math.abs(self.a) < 0.17 and self.note ~= "note" then
 			self.len += Rope.Lower * dt
 		end
 	end

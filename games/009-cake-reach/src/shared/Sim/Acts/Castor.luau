@@ -57,7 +57,11 @@ function Castor.Step(self: any, dt: number, input: Kit.Input)
 		local goal = if self.face == 1 then math.pi else 0
 		self.yaw = Kit.Near(self.yaw, goal, 9, dt)
 		local settled = math.abs(self.yaw - goal) < 0.5
-		if input.down and settled then
+		if input.down then
+			self.least = 0.22 -- a puff is never shorter than this
+		end
+		self.least = math.max(0, (self.least or 0) - dt)
+		if self.least > 0 and settled then
 			self.blowing = self.face
 			self.v -= self.face * Castor.Push * dt
 			self.angle -= self.face * Castor.Lift * dt

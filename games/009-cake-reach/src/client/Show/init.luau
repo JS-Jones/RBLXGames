@@ -7,20 +7,22 @@
 	  Poke       taps on Mortimer that grab nothing: a wobble, a noise, a face; huffs, then the raspberry
 	  Subtitles  lines from Content.Lines at the right moments, with silence between them
 	  Faces      strain, near miss, smash, cake on the floor, win, boredom, a glance when the cake comes close
-	  Hud        Log tag, level tag, Reset, sound on / off, first-minute hints, the win card
+	  Hud        try tag, scene tag, Reset, sound on / off, hints
+	  Travel     the camera's journeys between scenes (Journeys), visits to friends, the end of the day
+	  Mood       how bright the room is, and the things nobody explains
 
 	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)?, App?, seed? }  (after App sets
 	                  onEvent). App = LoadLevel / progress / onProgress for the level picker (default: the App module)
 	Show.nextLevel(): number?   the next open level (the win card's Next level); Show.picker() for tests
 	Show.step(dt)     every Heartbeat right after session:Step
 	Show.event(kind, data)   what the session's onEvent also calls (tests call it directly)
+	Show.deed(kind, data)    an act's own event (Deeds)
 	Show.winHold      App's auto-reset delay after a win: never (the win card's button resets)
 	Show.state        for tests: { tries, pulls, face, lines, events, win }
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,11 +41,16 @@ local Hud = require(script.Hud)
 local Picker = require(script.Picker)
 local Weather = require(script.Weather)
 local StoryCard = require(script.StoryCard)
+local Travel = require(script.Travel)
+local Journeys = require(script.Journeys)
+local Mood = require(script.Mood)
+local Deeds = require(script.Deeds)
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
 
 Show.winHold = math.huge
+Show.camera = 0 -- where the camera stands along the room (App)
 Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0, win = false, level = 1 }
 
 local app: any = nil
@@ -61,6 +68,9 @@ local card: StoryCard.Card? = nil
 local setSpeaker: (string) -> ()
 local storyIntro: (number) -> ()
 local storyHook: (number) -> ()
+local journey: (number) -> ()
+local howTo: (number) -> ()
+local finale: () -> ()
 local storyOf: (number) -> any
 local levelsApi: any = nil -- App (LoadLevel, progress, onProgress)
 local levelCount = #Content.Levels
@@ -109,6 +119,9 @@ local try = {
 local drag: Sound? = nil
 local dragVol = 0
 local dragSpeed = 0.7
+
+-- the acts' loops (Deeds.Loops): reel, blower, castors, paws
+local loops: { [string]: Sound } = {}
 
 -- fork taps
 local tapFork: Model? = nil
@@ -429,54 +442,74 @@ function Show.event(kind: string, data: any)
 		after(1.0, function()
 			say("Win", true)
 		end)
-		local st = storyOf(Show.state.level)
-		if st and st.Flow and levelsApi and type(levelsApi.LoadLevel) == "function" then
-			-- no card, no button: the scene carries straight on to the next one
-			after(3.4, function()
-				local ss = session()
-				if ss and ss.state == "won" then
-					levelsApi.LoadLevel(Show.state.level + 1)
-				end
-			end)
-			return
-		end
-		after(3.6, function()
-			local ss = session()
-			if ss and ss.state == "won" then
-				storyHook(Show.state.level) -- not if they have already moved on
-			end
-		end)
 		after(1.5, function()
 			local ss = session()
-			local pulls = if ss and ss.attempt then ss.attempt.pulls else 0
-			Show.state.pulls = pulls
-			hud:ShowWin(pulls, if Show.nextLevel() then Content.Buttons.Next else Content.Buttons.Again)
+			if not ss then
+				return
+			end
+			local n = ss.attempt.pulls
+			local m = ss.medals or {}
+			local cushions = (if m.served then 1 else 0) + (if m.tidy then 1 else 0) + (if m.steady then 1 else 0)
+			Show.state.pulls = n
+			hud:Hint(string.format(Content.Hud.Result, cushions, n) .. (if m.sneaky then "  " .. Content.Results.StampNew else ""), 3.2)
 		end)
-	elseif kind == "cat" then
-		Sound.Play("CatMew")
-		setFace("NearMiss", 0.8)
-	elseif kind == "train" then
-		Sound.Play("TrainToot")
+		-- no card, no button: the day carries straight on
+		after(if Show.state.level == 1 then 3.4 else 4.2, function()
+			local ss = session()
+			if ss and ss.state == "won" then
+				journey(Show.state.level)
+			end
+		end)
+	elseif kind == "act" then
+		if type(data) == "table" then
+			Show.deed(data.kind, data.data)
+		end
 	elseif kind == "ring" then
-		Sound.Play("PhoneRing")
+		-- the first ring of the day is another bell, from another line (lore)
+		if data == 1 then
+			Sound.Play("OldRing")
+			strip:Show(Content.Lore.Crackle, 2)
+			Sound.Play("Crackle", { volume = 0.25 })
+		else
+			Sound.Play("PhoneRing")
+		end
 		local ph = session() and session():Find("Handset")
 		local look = ph and ph:FindFirstChild("Look")
 		if look and data == 1 then
 			setFace("Bored", 1.2)
 		end
-	elseif kind == "whistle" then
-		Sound.Play("TrainToot", { speed = 1.9, volume = 0.45 })
-		if data == 1 then
-			setFace("Tipped", 1.5)
-		end
-	elseif kind == "switch" then
-		Sound.Play("HookCatch")
-		voice("Sigh")
 	elseif kind == "windup" then
 		Sound.Play("HatSqueak", { speed = 1.3, volume = 0.5 })
 		hud:Hint(Content.Hud.Incoming, 1.2)
 	elseif kind == "thrown" then
 		Sound.Play("ResetWhoosh", { speed = 1.3, volume = 0.4 })
+		local ss = session()
+		if ss and ss.attempt.thrown == 3 and typeof(data) == "Instance" and data.PrimaryPart then
+			-- this one was sent before, and came back (lore)
+			local root = data.PrimaryPart :: BasePart
+			local tag = Instance.new("Part")
+			tag.Name = "Stamp"
+			tag.Size = Vector3.new(0.84, 0.5, 0.04)
+			tag.Color = Color3.fromRGB(246, 238, 220)
+			tag.CanCollide, tag.CanQuery, tag.CanTouch, tag.Massless = false, false, false, true
+			tag.CFrame = root.CFrame * CFrame.new(0, 0, root.Size.Z / 2 + 0.06) * CFrame.Angles(0, 0, math.rad(-8))
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = root, tag
+			w.Parent = tag
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = Enum.NormalId.Back
+			sg.CanvasSize = Vector2.new(210, 125)
+			sg.Parent = tag
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Font = Enum.Font.SpecialElite
+			l.TextScaled = true
+			l.TextColor3 = Color3.fromRGB(176, 44, 44)
+			l.Text = Content.Lore.Returned
+			l.Parent = sg
+			tag.Parent = data
+		end
 	elseif kind == "caught" then
 		Sound.Play("KeepsakeChime")
 		hud:Hint(string.format(Content.Hud.Caught, data, Config.CatchCount), 1.6)
@@ -486,9 +519,6 @@ function Show.event(kind: string, data: any)
 		Sound.Play("BookThud", { speed = 1.5, volume = 0.5 })
 		setFace("NearMiss", 1)
 		say("Dropped")
-	elseif kind == "softhit" then
-		Sound.Play("ForkTap")
-		say("SoftHit")
 	elseif kind == "shimmy" then
 		if data == "turn" then
 			voice("Sigh")
@@ -531,27 +561,9 @@ function Show.event(kind: string, data: any)
 			say("Arrived", true)
 		end
 	elseif kind == "splash" then
-		Sound.Play("CakeSplat", { speed = 1.4, volume = 0.6 })
+		Sound.Play("ToyIn")
 		hud:Hint(string.format(Content.Hud.Splash, data, Config.TossCount), 1.6)
 		setFace("Grab", 0.8)
-	elseif kind == "knock" then
-		for i = 0, 2 do
-			after(i * 0.2, function()
-				Sound.Play("BookThud", { speed = 1.7, volume = 0.5 })
-			end)
-		end
-	elseif kind == "dooropen" then
-		Sound.Play("KeepsakeChime")
-		Sound.Play("TableThud", { speed = 1.2, volume = 0.5 })
-	elseif kind == "shut" then
-		Sound.Play("TableThud")
-		shake(0.25)
-		local sash = session() and session():Find("Sash")
-		for _, b in if sash then sash:GetChildren() else {} do
-			if b:IsA("BasePart") then
-				TweenService:Create(b, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = b.CFrame - Vector3.new(0, 2.2, 0) }):Play()
-			end
-		end
 	elseif kind == "bookback" then
 		Sound.Play("CupSetDown", { speed = 0.8, volume = 0.4 })
 	elseif kind == "missed" then
@@ -561,11 +573,15 @@ function Show.event(kind: string, data: any)
 			Sound.Play("WindWhoosh", { speed = 1.3, volume = 0.25 })
 		elseif data == "blow" then
 			Sound.Play("WindWhoosh")
+			say("Gust")
 		end
 	elseif kind == "level" then
 		local n = if type(data) == "number" then data else 1
 		Show.state.tries = 1
 		Show.state.level = n
+		if not Show.state.journey then
+			Travel.Stop()
+		end
 		hud:SetLog(1)
 		hud:SetLevel(n)
 		hud:HideWin()
@@ -578,7 +594,7 @@ function Show.event(kind: string, data: any)
 			setSpeaker(sitting.who)
 		end
 		storyIntro(n)
-		hud:Hint(string.format(Content.Hud.LevelTag, n, (Content.Levels[n] or Content.Levels[1]).Name), 2)
+		howTo(n)
 		if picker2 then
 			picker2:SetCurrent(n)
 			picker2:Close()
@@ -588,6 +604,10 @@ function Show.event(kind: string, data: any)
 	elseif kind == "reset" then
 		hud:HideWin()
 		faceOverride = nil
+		if session() and session().visiting then
+			newTry()
+			return
+		end
 		if skipReset then
 			skipReset = false
 			newTry()
@@ -612,6 +632,60 @@ function Show.event(kind: string, data: any)
 				voice("Sigh")
 			end)
 		end
+	end
+end
+
+-- an act's own events: a sound, a face, a line, a shake (Deeds), and the few that need more
+function Show.deed(kind: string, data: any)
+	local d = Deeds.Map[kind]
+	if kind == "miss" and data == "snap" then
+		d = { sfx = "LineSnap", face = "Smash", secs = 1.2, say = "Snap", shake = 0.1 }
+	elseif kind == "miss" and data == "decoy" then
+		d = { sfx = "HookSet", speed = 0.8, face = "NearMiss", secs = 1.2, say = "Decoy" }
+	elseif kind == "yanked" and rng:NextNumber() < 0.5 then
+		Sound.Play("Foghorn", { volume = 0.2 })
+	end
+	if not d then
+		return
+	end
+	if d.sfx then
+		Sound.Play(d.sfx, { volume = d.volume, speed = d.speed })
+	end
+	if d.voice then
+		voice(d.voice)
+	end
+	if d.face then
+		setFace(d.face, d.secs or 1)
+	end
+	if d.shake then
+		shake(d.shake)
+	end
+	if d.say then
+		after(0.35, function()
+			say(d.say, d.force)
+		end)
+	end
+	local act = session() and session().act
+	if kind == "toyin" then
+		hud:Hint(string.format(Content.Hud.Toys, data), 1.2)
+	elseif kind == "cup" and act then
+		hud:Hint(string.format(Content.Hud.Cups, data, act.o.need), 1.2)
+	elseif kind == "friend" then
+		hud:Hint(string.format(Content.Hud.Friend, (Content.Cast :: any)[data].Name), 1.2)
+	elseif kind == "note" then
+		-- her high note: the fog outside flinches
+		Mood.Fog(0.05)
+		after(1.2, function()
+			Mood.Fog(nil)
+		end)
+	elseif kind == "tucked" then
+		after(1.6, function()
+			strip:SetSpeaker(Content.Cast.Yuzu.Name)
+			strip:Show(Content.Lore.YuzuAsleep, 2.6)
+			after(2.7, function()
+				strip:SetSpeaker((Content.Cast :: any)[Show.state.character or "Mortimer"].Name)
+			end)
+		end)
 	end
 end
 
@@ -698,6 +772,12 @@ local function watch(dt: number)
 	if drag then
 		drag.Volume = if dragVol < 0.01 then 0 else dragVol
 		drag.PlaybackSpeed = dragSpeed
+	end
+	for name, v in Deeds.Loops(if s.state == "play" then s.act else nil) do
+		local l = loops[name]
+		if l then
+			l.Volume += (v * ((AudioIds.Volume and AudioIds.Volume[name]) or 1) - l.Volume) * math.min(1, dt * 12)
+		end
 	end
 	-- china and books landing
 	for kind, snd in LANDS do
@@ -810,22 +890,15 @@ local function stepHints()
 	local target: Instance? = nil
 	local period = 3
 	local goal = if s.Goal then s:Goal() else "mouth"
-	if goal == "throw" then
-		-- what to hit: the window while a book is in the hand, the books otherwise
-		target = if s.rig and s.rig:Held() then s:Find("Sash") else s:Find("Book")
-		period = 1.6
-	elseif goal == "toss" then
-		target = if s.rig and s.rig:Held() then s:Find("Tub") else nil
-		period = 1.6
-	elseif goal == "bell" and s.rig and s.rig:Held() then
-		target = s:Find("BellRing")
+	if goal == "toss" then
+		-- where to throw: the basket while a sock is in the hand, the socks otherwise
+		target = if s.rig and s.rig:Held() then s:Find("LinenBasket") else s:Find("Sock")
 		period = 1.6
 	elseif goal == "catch" then
 		target = s.parcel
 		period = 0.9
-	elseif goal == "switch" and s.rig and s.rig:Held() then
-		target = s:Find("Kettle")
-		period = 1.6
+	elseif goal == "act" and not (s.act and s.act.rig) then
+		target = nil
 	elseif not forkEverHeld then
 		target = s:Find("Fork")
 	elseif not everHooked then
@@ -907,10 +980,23 @@ function storyIntro(n: number)
 	end
 end
 
--- the scene's closing card: what happens next, in the caller's own voice if somebody is calling
+-- how this scene is played, in one line, a moment after it opens
+function howTo(n: number)
+	local lv = Content.Levels[n] or Content.Levels[1]
+	hud:Hint(string.format(Content.Hud.LevelTag, n, lv.Name), 2)
+	if lv.How then
+		after(2.4, function()
+			if Show.state.level == n and session() and not session().visiting then
+				hud:Hint(lv.How, 6)
+			end
+		end)
+	end
+end
+
+-- the scene's closing words: what happens next, said by whoever is calling or being visited
 function storyHook(n: number)
 	local st = storyOf(n)
-	if not (card and st) then
+	if not (card and st) or st.Hook == "" then
 		return
 	end
 	local who = st.Caller and (Content.Cast :: any)[st.Caller]
@@ -918,23 +1004,99 @@ function storyHook(n: number)
 		strip:Hide()
 	end
 	Sound.Play("CardFlip")
-	after(2, function()
-		Sound.Play("KeepsakeChime")
-	end)
-	card:Show(if who then who.Name .. (if n == 2 then ", on the telephone" else "") else "And then...", st.Hook, 9)
+	card:Show(if who then who.Name .. (if st.Visit then ", " .. Content.Visits[st.Caller] else "") else "And then...", st.Hook, 5)
 	if who and talker then
-		local ss = session()
 		talker.pitch = who.Pitch or 1
-		talker.offstage = not (ss and ss.who == st.Caller)
 		talker:Say(st.Hook, "Happy", true)
 	end
-	if st.Ring then
-		for i = 0, 2 do
-			after(0.6 + i * 1.6, function()
-				Sound.Play("PhoneRing")
-			end)
+end
+
+-- out of scene n and into the next, without a cut (Journeys); by way of a friend's house if the story says so
+function journey(n: number)
+	local ss = session()
+	local function load()
+		local to = if n < levelCount then n + 1 else 1
+		if levelsApi and type(levelsApi.LoadLevel) == "function" and levelsApi.LoadLevel(to) then
+			return
 		end
+		ss:LoadLevel(if n < levelCount then n else 1)
 	end
+	if n == 1 then
+		load() -- the telephone's own look along the wall does the rest
+		return
+	elseif n == levelCount then
+		finale()
+		return
+	end
+	local st = storyOf(n)
+	local who = if st and st.Visit then st.Caller else nil
+	if not who then
+		storyHook(n)
+	end
+	Show.state.journey = n
+	Travel.Start(Show.camera or 0)
+	Travel.Go(Journeys.Steps(n, who, 3.6, {
+		visit = function()
+			ss:Visit(who)
+			if levelsApi and levelsApi.SyncHouse then
+				levelsApi.SyncHouse()
+			end
+		end,
+		words = function()
+			storyHook(n)
+		end,
+		swap = function()
+			load()
+			if levelsApi and levelsApi.SyncHouse then
+				levelsApi.SyncHouse()
+			end
+		end,
+		arrive = function()
+			Show.state.journey = nil
+		end,
+	}))
+end
+
+-- the end of the day, and the start of the same one (design/lore.md: the quiet reveal)
+function finale()
+	local ss = session()
+	Show.state.journey = levelCount
+	hud:Hint(nil)
+	Sound.Play("BirthdayTune")
+	Travel.Start(Show.camera or 0)
+	local function out()
+		if ss.act and ss.act.Flames then
+			ss.act.lit = 0
+			ss.act:Flames()
+		end
+		Sound.Play("CandlePuff")
+	end
+	local V = Vector3.new
+	Travel.Go({
+		{ t = 2.2, to = V(24, 4.6, 0), push = 0.35, hold = 3, fn = out },
+		{ t = 8, to = V(9.5, 5, 0), push = 0.35, shift = 4, hold = 0.4 } :: any, -- along every face
+		{ t = 2.4, to = V(-2.4, 7.3, -5), push = 0.66, shift = 0, hold = 1.6, fn = function()
+			Mood.Lamp(true) -- once, for the first time
+			Sound.Play("Foghorn", { volume = 0.35 })
+			after(0.5, function()
+				Mood.Lamp(false)
+			end)
+		end },
+		{ t = 0.1, to = V(-2.4, 7.3, -5), push = 0.66, shift = 0, hold = 1.6, fn = function()
+			Sound.Play("ClockWind")
+		end },
+		{ t = 2.2, to = V(3.1, 8.9, -4.8), push = 0.9, shift = 0, hold = 0.9, dark = 1, fn = function()
+			if not (levelsApi and levelsApi.LoadLevel and levelsApi.LoadLevel(1)) then
+				ss:LoadLevel(1)
+			end
+			Show.state.days = (Show.state.days or 1) + 1
+			card:Show(Content.Cast.Mortimer.Name, Content.Lore.Tomorrow, 4)
+			talker:Say(Content.Lore.Tomorrow, "Happy", true)
+		end },
+		{ t = 2, to = V(3.1, 8.9, -4.8), push = 0, shift = 0, fn = function()
+			Show.state.journey = nil
+		end },
+	})
 end
 
 -- the "who sits in the chair" row (only characters whose model is in the game)
@@ -1044,7 +1206,7 @@ function Show.Start(a: any)
 		picker2:SetCurrent(startLevel)
 	end
 	storyIntro(startLevel)
-	hud:Hint(string.format(Content.Hud.LevelTag, startLevel, (Content.Levels[startLevel] or Content.Levels[1]).Name), 2)
+	howTo(startLevel)
 	-- the prototype's own line and Reset button give way to these
 	local proto = a.gui
 	if proto then
@@ -1091,6 +1253,13 @@ function Show.Start(a: any)
 		end
 	end
 	drag = Sound.Loop("TableDrag")
+	for name in Deeds.Loops(nil) do
+		local l = Sound.Loop(name)
+		if l then
+			l.Volume = 0
+			loops[name] = l
+		end
+	end
 	Sound.PlayMusic()
 	local nextGull = rng:NextNumber(25, 45)
 	after(nextGull, function()

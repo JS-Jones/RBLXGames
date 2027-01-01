@@ -5,6 +5,7 @@
 
 	InputMap.clamp(cursor, viewport): Vector2
 	InputMap.touchMove(cursor, delta, gain, viewport): Vector2       relative drag (no jump on touch-down)
+	InputMap.touchAt(pos, inset): Vector2                            a touch as a viewport point
 	InputMap.padMove(cursor, stick, dt, speed, viewport): Vector2    stick in -1..1 (y up), speed in screen heights/s
 	InputMap.rayPlaneZ(origin, dir, z): Vector3?                     where a ray meets the plane at depth z
 	InputMap.depthStep(cur, want, rate, dt): number                  the hand's depth easing toward what's under the cursor
@@ -24,6 +25,11 @@ end
 
 function InputMap.touchMove(c: Vector2, delta: Vector2, gain: number, vp: Vector2): Vector2
 	return InputMap.clamp(c + delta * gain, vp)
+end
+
+-- A touch's place in the viewport: touches are measured from under the top bar, the viewport from the very top.
+function InputMap.touchAt(pos: Vector3, inset: Vector2): Vector2
+	return Vector2.new(pos.X + inset.X, pos.Y + inset.Y)
 end
 
 function InputMap.padMove(c: Vector2, stick: Vector2, dt: number, speed: number, vp: Vector2): Vector2

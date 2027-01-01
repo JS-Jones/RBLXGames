@@ -93,16 +93,17 @@ Levels.List = {
 	{ id = 1, name = "Cake Too Far", par = 5, items = L1, sneaky = "nowobble", stamp = "The cake never wobbled" },
 	{ id = 2, name = "Ring Ring Ring", par = 24, items = LP, sneaky = "upright", stamp = "Never fell over", goal = "ear", shimmy = true },
 	{ id = 3, name = "Let the Light In", par = 8, items = LL, sneaky = LAZY, stamp = "Hooked both first time", goal = "act", act = "Line", opts = {
-		drapes = true, decoys = { { x = -1.6, y = 7.0, r = 0.95 } },
-		targets = { { kind = "cord", x = 0.4, y = 6.4, r = 0.8, drape = 2 }, { kind = "cord", x = -5.6, y = 5.4, r = 0.72, drape = 1 } },
+		drapes = true, decoys = { { x = -1.6, y = 7.2, r = 0.95 } },
+		targets = { { kind = "cord", x = -0.3, y = 5.0, r = 0.8, drape = 2 }, { kind = "cord", x = -6.1, y = 5.8, r = 0.72, drape = 1 } },
 	} },
 	{ id = 4, name = "Laundry Basketball", par = 6, items = LS, sneaky = "fewthrows", stamp = "Four socks, four throws", goal = "toss" },
 	{ id = 5, name = "Biscuit Tidies Up", par = 8, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger", goal = "act", act = "Laser", opts = {
 		goalX = 2.6, box = true, nap = 3, lazy = 90, photo = Vector3.new(-1.2, 5.65, -4.5), catX = 1,
 		toys = {
-			{ kind = "Toy", variant = 1, x = -2.0, half = 0.5, drag = 4, round = true },
-			{ kind = "Toy", variant = 2, x = -4.2, half = 0.5, drag = 26, heavy = 2.5 },
-			{ kind = "Toy", variant = 3, x = -6.6, half = 0.5, drag = 9 },
+			{ kind = "Toy", variant = 1, x = -1.3, half = 0.5, drag = 4, round = true },
+			{ kind = "Toy", variant = 2, x = -3.3, half = 0.5, drag = 26, heavy = 2.5 },
+			{ kind = "Toy", variant = 3, x = -5.2, half = 0.5, drag = 9 },
+			{ kind = "Toy", variant = 4, x = -7.0, half = 0.5, drag = 4, round = true },
 		},
 	} },
 	{ id = 6, name = "Special Delivery", par = 5, items = bare(), sneaky = "allcaught", stamp = "Never dropped a parcel", goal = "catch" },
@@ -117,20 +118,20 @@ Levels.List = {
 		targets = { { kind = "hamper", x = -3.0, y = 8.0, r = 0.85, swing = 2.6, period = 5 }, { kind = "hamper", x = -4.0, y = 8.0, r = 0.75, swing = 3.6, period = 4.2 } },
 	} },
 	{ id = 10, name = "Tea Train", par = 6, items = bare(), sneaky = LAZY, stamp = "Not a drop spilled", goal = "act", act = "Tray", opts = {
-		need = 4, shelfY = 9.2, drops = { 1.5, -1.8, 3.6, 0.2, 4.6, -2.2, 2.6 },
+		need = 5, shelfY = 9.2, drops = { 1.5, -1.8, 3.6, 0.2, 4.6, -2.2, 2.6 },
 	} },
 	{ id = 11, name = "Yuzu's Nap", par = 8, items = bare(), sneaky = LAZY, stamp = "She never stirred", goal = "act", act = "Nudge", opts = {
 		from = 7.6, at = 1.2, mat = -5.0, slack = 1.0,
 	} },
 	{ id = 12, name = "Down Comes Dolores's Present", par = 6, items = bare(), sneaky = LAZY, stamp = "Never yanked once", goal = "act", act = "Rope", opts = {
-		x = 1.6, top = 11.4, len = 2.2, down = 6.6, every = 5.2,
+		x = 1.6, top = 11.4, len = 2.2, down = 6.6, every = 4.6,
 	} },
 	{ id = 13, name = "Bartleby's Crown", par = 9, items = bare(), sneaky = LAZY, stamp = "Hardly moved a finger, again", goal = "act", act = "Laser", opts = {
-		goalX = 2.4, nap = 2.1, lazy = 110, catX = 1, sofa = { x0 = -8.4, x1 = -2.6 }, tempt = 3,
+		goalX = 2.4, nap = 2.1, lazy = 110, catX = 1, sofa = { x0 = -7.2, x1 = -2.4 }, tempt = 3,
 		toys = {
-			{ kind = "Crown", x = -7.0, half = 0.5, drag = 12 },
-			{ kind = "Pouffe", x = -4.4, half = 0.85, drag = 30, heavy = 4 },
-			{ kind = "Toy", variant = 4, x = -0.9, half = 0.5, drag = 3.5, round = true },
+			{ kind = "Crown", x = -5.4, half = 0.5, drag = 12 },
+			{ kind = "Pouffe", x = -0.4, half = 0.85, drag = 30, heavy = 4 },
+			{ kind = "Toy", variant = 4, x = 1.5, half = 0.5, drag = 3.5, round = true },
 		},
 	} },
 	{ id = 14, name = "Lights Down", par = 6, items = bare(), sneaky = LAZY, stamp = "One cork each", goal = "act", act = "Cork", opts = {
@@ -138,10 +139,12 @@ Levels.List = {
 		books = { x = -2.4, n = 6, gap = 1.12 }, cat = { x0 = -1.2, x1 = 3.2 },
 	} },
 	{ id = 15, name = "Many Happy Returns", par = 20, items = bare(), sneaky = LAZY, stamp = "Every candle, all the way", goal = "act", act = "Carry", opts = {
-		from = 7.6, to = 25, puff = 17, feet = { { x = 13.4, need = 10 }, { x = 18.2, need = 11.5 }, { x = 23.0, need = 12.5 } },
+		from = 7.6, to = 25, puff = 15.8, feet = { { x = 13.4, need = 11 }, { x = 18.2, need = 12 }, { x = 23.0, need = 12.8 } },
 		friends = { { who = "Prudence", x = 9.2 }, { who = "Pip", x = 13.6 }, { who = "Yuzu", x = 18.2 }, { who = "Bartleby", x = 23.0 }, { who = "Dolores", x = 28 } },
 	} },
 } :: { Level }
+
+Levels.Visit = bare() -- a friend at home
 
 Levels.Count = #Levels.List
 

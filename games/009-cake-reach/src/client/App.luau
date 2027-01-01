@@ -29,6 +29,8 @@ local Sfx = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Sfx"))
 local Input = require(script.Parent.Input)
 local TunePanel = require(script.Parent.TunePanel)
 local Show = require(script.Parent.Show)
+local Travel = require(script.Parent.Show.Travel)
+local Mood = require(script.Parent.Show.Mood)
 local Levels = require(Sim:WaitForChild("Levels"))
 local Cast = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cast"))
 
@@ -168,6 +170,16 @@ local function registerLooks()
 			end
 		end
 	end
+	local DayProps = load("DayProps")
+	if DayProps then
+		for _, kind in { "Sock", "TinySock", "LinenBasket" } do
+			Looks.props[kind] = function(m: Model, pivot: CFrame): Instance?
+				local skin = DayProps.Build(kind, m:GetAttribute("Variant"))
+				skin:PivotTo(pivot)
+				return skin
+			end
+		end
+	end
 	local Mortimer = load("Mortimer")
 	if Mortimer and Mortimer.Build then
 		Looks.body = function(name: string, parent: Instance): any
@@ -265,16 +277,19 @@ function App.Start()
 		ev:FireServer()
 	end)
 
-	-- whose house it is, and the keepsakes on Mortimer's shelf
+	-- whose house it is, and the keepsakes on Mortimer's shelf (App.SyncHouse: now, as a visit begins or ends)
+	local models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
+	local House = require(models:WaitForChild("House")) :: any
+	function App.SyncHouse()
+		local world = workspace:FindFirstChild("World")
+		local scenery = world and world:FindFirstChild("Scenery")
+		if scenery then
+			House.Sync(scenery, session.visiting or "Mortimer", App.progress)
+		end
+	end
 	task.spawn(function()
-		local models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
-		local House = require(models:WaitForChild("House")) :: any
 		while session == App.session do
-			local world = workspace:FindFirstChild("World")
-			local scenery = world and world:FindFirstChild("Scenery")
-			if scenery then
-				House.Sync(scenery, session.who, App.progress)
-			end
+			App.SyncHouse()
 			task.wait(0.4)
 		end
 	end)
@@ -460,15 +475,31 @@ function App.Start()
 			want = 0
 			shift = CamMath.look(Config.ShimmyIntro - (session.goAt - session.now), CamMath.farShift())
 		else
-			local to = if session.shimmy then CamMath.roomShift(session.shimmy.x, Config.HipX) else 0
-			shift += (to - shift) * (1 - math.exp(-(if session.shimmy then 2.6 else 1.6) * dt))
+			local act = session.act
+			local to = 0
+			if session.shimmy then
+				to = CamMath.roomShift(session.shimmy.x, Config.HipX)
+			elseif act and act.sh then
+				to = CamMath.roomShift(act.sh.x, Config.HipX)
+			elseif act and act.seat then
+				to = CamMath.roomShift(act.seat.x - 3.5, Config.HipX)
+			end
+			shift += (to - shift) * (1 - math.exp(-(if session.shimmy or act then 2.6 else 1.6) * dt))
+		end
+		local home = cf
+		if Travel.active then
+			Travel.hurry = input:Grabbing()
+			Travel.Step(dt)
+			shift = Travel.Shift()
 		end
 		cf += Vector3.new(shift, 0, 0)
 		pushT += (want - pushT) * (1 - math.exp(-1.2 * dt))
-		cam.CFrame = CamMath.pushIn(cf, session:Mouth(), pushT)
+		cam.CFrame = if Travel.active then Travel.Camera(home) else CamMath.pushIn(cf, session:Mouth(), pushT)
 		cam.FieldOfView = fov
 		-- the reset fade: dark over the end of the beat, clearing as the room is back
-		if session.state == "lost" then
+		if Travel.dark > 0.01 then
+			fade.BackgroundTransparency = 1 - math.clamp(Travel.dark * 1.6 - 0.6, 0, 1)
+		elseif session.state == "lost" then
 			local t = (session.now - session.stateAt) / Config.LoseBeat
 			fade.BackgroundTransparency = 1 - math.clamp((t - 0.6) / 0.4, 0, 1)
 		else
@@ -477,8 +508,19 @@ function App.Start()
 		if proofs then
 			return
 		end
+		Show.camera = shift
+		local act = session.act
+		input.direct = act ~= nil and not act.rig or session:Travelling()
+		grabBtn.Visible = UserInputService.TouchEnabled and not input.direct and session.visiting == nil
 		input:Update(dt)
-		dot.Visible = input.device ~= "mouse"
+		if session.visiting or Travel.active then
+			dot.Visible = false
+			hl.Enabled = false
+			session.leanInput = 0
+			wasGrabbing = input:Grabbing()
+			return
+		end
+		dot.Visible = input.device ~= "mouse" and not (input.direct and input.device == "touch")
 		dot.Position = UDim2.fromOffset(input.cursor.X, input.cursor.Y)
 		-- the hand target: the cursor's ray on the one play plane (exact aiming: nothing moves in depth)
 		local ray = cam:ViewportPointToRay(input.cursor.X, input.cursor.Y)
@@ -508,6 +550,16 @@ function App.Start()
 			hl.Enabled = false
 			wasGrabbing = input:Grabbing()
 			return
+		end
+		if act and p then
+			session:SetInput(p, input:Grabbing() and session.state == "play")
+			if not act.rig then
+				-- the act has the hand; a tap on him is still a poke
+				tipOffset = nil
+				hl.Enabled = false
+				wasGrabbing = input:Grabbing()
+				return
+			end
 		end
 		if p and tip then
 			-- holding the fork: the cursor steers its tines (relative to where they were at the grab, so it
@@ -562,6 +614,7 @@ function App.Start()
 		end
 		session:Step(math.min(dt, 0.1))
 		Show.step(dt)
+		Mood.Step(session, dt)
 		if session.state == "won" and os.clock() - endAt > Show.winHold then
 			-- a win opens the next level and goes straight on to it
 			if session.level < Levels.Count and App.progress.unlocked > session.level then
