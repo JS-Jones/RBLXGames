@@ -15,6 +15,7 @@
 - The fork is a bit SHORTER, so reaching the cake and the table is a challenge (2027-01-01)
 - The game stays 3D with this camera angle, but the action must NOT drift in depth: the cake, the hand and the props stay on one plane, left-right and up-down, because the mouse can't steer depth (2027-01-01)
 - The setting is a COSY HOUSE, with the feeling of the clips. The orange tiles, teal tiles and stone wall are out (2026-12-31)
+- Characters make weird talking noises, like Talking Tom (2027-01-01)
 - Players can unlock different characters, and every character is on the chubbier side. The grumpy walrus is the first (2026-12-31)
 - SHARED with the genre: the core mechanics (seated character, arm or tool reach, dragging a treat with physics, don't drop it) and a broad handmade clay or stop-motion style (Producer and lead, 2026-12-31)
 - MUST BE OURS: the character; the room and its props; the level layouts and puzzle setups (never rebuild the reference's sequences beat for beat); the UI, title, name, music, sound and lines; the colour palette and specific look. A viewer must never mistake it for La Madriguera (2026-12-31)
@@ -80,3 +81,8 @@ What it means: the look is right. Gameplay moves onto one flat plane inside the 
 > continue developing, using your best decision until you hit around 85% of your 5 hour limit. then pause. Use your best decision for everything until then
 
 What it means: no questions back to the owner for now. Pause at about 85% of the 5-hour limit that started after the 01:10 UTC reset.
+
+### 2027-01-01, talking noises (in chat)
+> please also add a talking thing like in talking tom where it just makes weird noises.
+
+What it means: gibberish babble plays with his subtitles, and poking him gets silly noises and a reaction. No microphone and no repeating the player's voice. Each character gets their own voice later.
