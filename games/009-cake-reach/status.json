@@ -1,10 +1,10 @@
 {
   "phase": "4B",
   "round": 0,
-  "updated": "2027-01-01T19:56Z",
+  "updated": "2027-01-01T21:50Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build = 6d4bfa4: one unbroken day, each scene set up in view by the last one (Sim/Stage), no dives, no visits; the mess stays. 95/95 tests, client run ok.",
-  "next": "Owner plays it. Then difficulty, remaining lore hints, guests' faces at the party, store page and art, maturity questionnaire, 2-player mode last."
+  "now": "Owner's build = 899e470: rigid arms for every character (no stretching at all), on top of the unbroken day. 96/96 tests.",
+  "next": "Owner plays it; difficulty, remaining lore hints, store page and art, maturity questionnaire, 2-player mode last."
 }

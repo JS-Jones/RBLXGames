@@ -26,3 +26,4 @@
 - 2027-01-01 16:10Z Long room merged and promoted with the shimmy (e605d00).
 - 2027-01-01 19:38Z Lazy day built and promoted: acts, journeys, visits, lore, secret ending; 44 props, 36 sounds.
 - 2027-01-01 19:56Z Chain rework promoted after the owner asked for the fork-to-phone smoothness everywhere.
+- 2027-01-01 21:50Z Arm pieces no longer resize (they did, up to 35%); tests/22_arms.
