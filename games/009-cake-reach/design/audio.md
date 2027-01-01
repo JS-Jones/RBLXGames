@@ -95,5 +95,5 @@ Fire (12 s loop, 0.5), Clock (4 s loop, 0.45), Sea (20 s loop, 0.45), one Gull e
 
 ## Upload log
 All group-owned, uploaded 2027-01-01 with `audio/upload.py` (ids and states in `audio/uploads.json`, ids in
-`src/shared/AudioIds.luau`). Rev 1: 74 sounds + music, all Approved. Rev 2 (the cute set): 79 new or changed
-files uploaded (room loops unchanged, same ids); all 83 ids **Approved** at the check on 2027-01-01, music included.
+`src/shared/AudioIds.luau`). Rev 1: 74 sounds + music, all Approved. Rev 2 (the cute set): 78 new or changed
+files uploaded (room loops and gulls unchanged, same ids); all 83 ids **Approved** at the check on 2027-01-01, music included.
