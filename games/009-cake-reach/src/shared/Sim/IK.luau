@@ -190,9 +190,13 @@ local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 		out = UP - dir * UP:Dot(dir)
 	end
 	out = out.Unit
-	local up = dir:Cross(out) * (if r.side >= 0 then 1 else -1)
+	-- "up" across the arm, always the world's up (a little forward, so it never flips as the hand passes overhead)
+	local lift = Vector3.new(-0.25, 1, 0)
+	local up = lift - dir * lift:Dot(dir)
+	up = if up.Magnitude > 1e-3 then up.Unit else out
 	local ang = math.rad(-45 + 50 * (1 - smooth(1, 3.5, h.Y)))
-	return s + dir * x + (out * math.cos(ang) + up * math.sin(ang)) * y, math.clamp(len / rest, 0, 1)
+	local bend = out * math.cos(ang) + up * math.sin(ang)
+	return s + dir * x + bend.Unit * y, math.clamp(len / rest, 0, 1)
 end
 
 function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose
