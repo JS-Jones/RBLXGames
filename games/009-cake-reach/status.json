@@ -1,10 +1,10 @@
 {
   "phase": "4A",
   "round": 0,
-  "updated": "2027-01-01T08:33Z",
+  "updated": "2027-01-01T15:58Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build is 743fa89 (v281): the whole 16-scene story, full cast of six, three houses, approved cottage, cute sounds. 72/72 tests. Toss and throws checked in the mirror; the bell pull (spring + catch) only by logic tests. Real physics: owner's play only.",
-  "next": "Owner's play notes + red check text, then tune. Then: fuller party finale, daily letter, store page (icon, thumbnails, text), Studio check for the 6 new scenes. 2-player mode after single player is done."
+  "now": "Lazy rework on main and tested (no stretch, no carpet, table at the edge of reach, camera glide, chair shimmy). Waiting for the room artist's long room before it becomes the owner's build.",
+  "next": "Merge the long room, render the phone end, promote. Owner approves design/lore.md and the 15-scene plan before either is built."
 }
