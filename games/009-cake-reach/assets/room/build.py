@@ -11,18 +11,24 @@ grain, stains or stone noise. Pink is
 reserved for the cake. The wall behind the play plane stays calm and lighter than the characters.
 
 Layout, left to right as the camera sees it:
-  left wall   a muted-teal bookshelf with chunky books (brick, mustard, teal, navy) in the back corner, a leafy plant
-              on top; a deep cottage window with navy-striped linen curtains and a bright day outside (blue sky, a
-              cloud, the sun, green hills, his little lighthouse)
-  back wall   warm sage wallpaper with a quiet tone-on-tone sprig over clean cream wainscoting; three framed sea
-              pictures over the table; a handsome simple pendulum clock in the middle
+  left wall   plain, one framed lighthouse picture; a shallow muted-teal bookcase in the back corner (books brick,
+              mustard, teal, navy), a trailing plant on top
+  back wall   warm sage wallpaper with a quiet tone-on-tone sprig over clean cream wainscoting; ONE big window
+              (x -5.5 .. -0.5, y 5.6 .. 9.2, deep cream frame, six panes, a deep sill with a plant) with short mustard
+              cafe curtains (scalloped brick hem, tied back) on a wooden rod, a bright day outside (sky, sea, hills,
+              his little lighthouse); a handsome pendulum clock at (3.1, 8.9) over the keepsake shelf (House.luau)
   right       a brass floor lamp behind the chair; a rounded fireplace of big slate and sandstone blocks with a small
               friendly fire, a chunky oak mantel; MantelDecor (his own, hidden in the other houses): a striped
               lighthouse model, a photo and a ship's wheel above
+  right half  two framed sea pictures (x 26, 29); the Nook flat to the back wall between x 20 and 31: a brass
+              porthole, a wall coat rack with a mustard raincoat and a navy scarf, a tall plant, a narrow hall table
+              with a lamp
+  end wall    x 33: the WallPhone in profile (box centre (32.4, 6.6, 1.6), hook pointing left, empty)
   ceiling     low, cream boards, warm mid-brown beams (one is the lamp's beam at z 0.2, y 11.0 .. 11.8)
   floor       wide honey-yellow planks running toward the camera
   foreground  his little side table with a teacup and his knitting, by the camera on the left (out of focus)
-Also here: the knitted rug skin (the Rug prop's size), and the hero cake slice with its plate.
+Also here: the hero cake slice with its plate. No rug (owner, 2027-01-01). The floor from x -9 to 32, z -4.6 to 4
+stays clear for the chair's travel: every scenery piece stays behind z -4.62 (CLEAR).
 
 Writes out/room_nodes.pkl (render nodes) and out/room.glb + room.json (Roblox).
     python3 games/009-cake-reach/assets/room/build.py
@@ -40,11 +46,14 @@ import textures as TX  # noqa: E402
 from kit import C, K, sdf, V, F32, smoothstep, box, merge, rotm, cyl_y, organic  # noqa: E402
 
 RNG = np.random.default_rng(9)
-X0, X1, Z0, Z1 = -10.0, 19.5, -5.0, 27.0
+X0, X1, Z0, Z1 = -10.0, 33.0, -5.0, 27.0
 CEIL, WAIN = 11.8, 3.6
 FX = 16.0                      # fireplace centre x
-WIN_Z = (-0.4, 3.6)            # window opening on the left wall
-WIN_Y = (3.9, 9.3)
+WIN_X = (-5.5, -0.5)           # the big window opening on the back wall
+WIN_Y = (5.6, 9.2)
+WIN_D = 0.7                    # its depth (the wall's thickness at the window)
+PHONE = V(32.4, 6.6, 1.6)      # the wall telephone's box centre, on the right end wall (x 33), in the play plane
+CLEAR = (-9.0, 32.0, -4.6, 4.0)  # floor kept clear for the chair's travel (x0, x1, z0, z1): scenery stays behind z -4.62
 LAMP = V(-8.1, 0, 5.4)
 
 # material ids (mat = id * 1000 + piece * 4 + grain axis)
@@ -143,20 +152,23 @@ def wall_nodes():
     bb = TX.beadboard()
     S = 6.0
     nodes = []
-    nodes.append(wall_planar("WallBack", [quad((X0, WAIN, Z0), (X1 - X0, 0, 0), (0, CEIL - WAIN, 0))], wp, S, S,
-                             lambda p: (p[0] / S, -p[1] / S)))
-    zl, zr = WIN_Z
+    xl, xr = WIN_X
     yb, yt = WIN_Y
-    left = [quad((X0, WAIN, Z0), (0, 0, zl - Z0), (0, CEIL - WAIN, 0)),
-            quad((X0, WAIN, zr), (0, 0, Z1 - zr), (0, CEIL - WAIN, 0)),
-            quad((X0, WAIN, zl), (0, 0, zr - zl), (0, yb - WAIN, 0)),
-            quad((X0, yt, zl), (0, 0, zr - zl), (0, CEIL - yt, 0))]
-    nodes.append(wall_planar("WallLeft", left, wp, S, S, lambda p: (-p[2] / S, -p[1] / S)))
+    back = [quad((X0, WAIN, Z0), (xl - X0, 0, 0), (0, CEIL - WAIN, 0)),
+            quad((xr, WAIN, Z0), (X1 - xr, 0, 0), (0, CEIL - WAIN, 0)),
+            quad((xl, WAIN, Z0), (xr - xl, 0, 0), (0, yb - WAIN, 0)),
+            quad((xl, yt, Z0), (xr - xl, 0, 0), (0, CEIL - yt, 0))]
+    nodes.append(wall_planar("WallBack", back, wp, S, S, lambda p: (p[0] / S, -p[1] / S)))
+    nodes.append(wall_planar("WallLeft", [quad((X0, WAIN, Z0), (0, 0, Z1 - Z0), (0, CEIL - WAIN, 0))], wp, S, S,
+                             lambda p: (-p[2] / S, -p[1] / S)))
     nodes.append(wall_planar("WallRight", [quad((X1, WAIN, Z0), (0, 0, Z1 - Z0), (0, CEIL - WAIN, 0))], wp, S, S,
                              lambda p: (p[2] / S, -p[1] / S)))
     bw, bh = 1.6, 3.2
-    nodes.append(wall_planar("WainBack", [quad((X0, 0, Z0 + 0.08), (X1 - X0, 0, 0), (0, WAIN, 0))], bb, bw, bh,
-                             lambda p: (p[0] / bw, (WAIN - p[1]) / WAIN * 0.999)))
+    fa, fb = FX - FB_W / 2, FX + FB_W / 2          # the firebox opening (the fireplace is set into the wall)
+    zw = Z0 + 0.08
+    wain = [quad((X0, 0, zw), (fa - X0, 0, 0), (0, WAIN, 0)), quad((fb, 0, zw), (X1 - fb, 0, 0), (0, WAIN, 0)),
+            quad((fa, FB_H, zw), (FB_W, 0, 0), (0, WAIN - FB_H, 0))]
+    nodes.append(wall_planar("WainBack", wain, bb, bw, bh, lambda p: (p[0] / bw, (WAIN - p[1]) / WAIN * 0.999)))
     nodes.append(wall_planar("WainLeft", [quad((X0 + 0.08, 0, Z0), (0, 0, Z1 - Z0), (0, WAIN, 0))], bb, bw, bh,
                              lambda p: (-p[2] / bw, (WAIN - p[1]) / WAIN * 0.999)))
     nodes.append(wall_planar("WainRight", [quad((X1 - 0.08, 0, Z0), (0, 0, Z1 - Z0), (0, WAIN, 0))], bb, bw, bh,
@@ -165,9 +177,6 @@ def wall_nodes():
                        lambda p: (p[0] / bw, p[2] / bh))
     ceil["rgb"] = (ceil["rgb"].astype(float) * 0.96).astype(np.uint8)
     nodes.append(ceil)
-    for nd in nodes:
-        for nm in ("WainBack", "WainLeft", "WainRight", "Ceiling"):
-            pass
     return nodes
 
 
@@ -188,30 +197,47 @@ def trim_node():
         P.append(box((xw + sgn * 0.16, WAIN + 0.07, zc), (0.12, 0.09, zh), cr, r=0.04))
         P.append(box((xw + sgn * 0.14, 0.25, zc), (0.07, 0.25, zh), cr, r=0.03))
         P.append(box((xw + sgn * 0.12, CEIL - 0.16, zc), (0.12, 0.16, zh), cr, r=0.04))
-    # window: deep frame, sill, glazing bars (left wall)
-    zl, zr = WIN_Z
+    # the big window on the back wall: a deep cream frame, a deep sill, glazing bars (three by two panes)
+    xl, xr = WIN_X
     yb, yt = WIN_Y
-    zc, yc = (zl + zr) / 2, (yb + yt) / 2
-    depth = 0.7
-    P.append(box((X0 - depth / 2 + 0.12, yb - 0.06, zc), (depth / 2 + 0.28, 0.12, (zr - zl) / 2 + 0.35), cr, r=0.05))
-    P.append(box((X0 + 0.1, yb - 0.32, zc), (0.06, 0.14, (zr - zl) / 2 + 0.15), cr, r=0.03))
-    P.append(box((X0 - depth / 2 + 0.06, yt + 0.12, zc), (depth / 2 + 0.06, 0.12, (zr - zl) / 2 + 0.2), cr, r=0.04))
-    for zz in (zl - 0.12, zr + 0.12):
-        P.append(box((X0 - depth / 2 + 0.06, yc, zz), (depth / 2 + 0.06, (yt - yb) / 2 + 0.25, 0.14), cr, r=0.04))
-    xg = X0 - depth + 0.12
-    P.append(box((xg, yc, zc), (0.05, (yt - yb) / 2, 0.06), cr, r=0.02))
-    for yy in (yb + (yt - yb) * 0.36, yb + (yt - yb) * 0.7):
-        P.append(box((xg, yy, zc), (0.05, 0.05, (zr - zl) / 2), cr, r=0.02))
+    xc, yc = (xl + xr) / 2, (yb + yt) / 2
+    hw, hh = (xr - xl) / 2, (yt - yb) / 2
+    zb = Z0 - WIN_D
+    for sx in (-1, 1):                                    # jambs through the wall and a face frame
+        P.append(box((xc + sx * (hw + 0.09), yc, Z0 - WIN_D / 2 + 0.06), (0.1, hh + 0.1, WIN_D / 2 + 0.06), cr, r=0.04))
+        P.append(box((xc + sx * (hw + 0.22), yc, Z0 + 0.07), (0.2, hh + 0.32, 0.07), cr, r=0.06))
+    P.append(box((xc, yt + 0.1, Z0 - WIN_D / 2 + 0.06), (hw + 0.1, 0.1, WIN_D / 2 + 0.06), cr, r=0.04))
+    P.append(box((xc, yt + 0.32, Z0 + 0.07), (hw + 0.42, 0.2, 0.07), cr, r=0.06))
+    P.append(box((xc, yb - 0.08, Z0 - WIN_D / 2 + 0.1), (hw + 0.5, 0.1, WIN_D / 2 + 0.28), cr, r=0.05))   # deep sill
+    P.append(box((xc, yb - 0.32, Z0 + 0.1), (hw + 0.3, 0.14, 0.08), cr, r=0.04))
+    zg = zb + 0.12
+    for k in (1, 2):
+        P.append(box((xl + (xr - xl) * k / 3, yc, zg), (0.055, hh, 0.06), cr, r=0.02))
+    P.append(box((xc, yb + (yt - yb) * 0.55, zg), (hw, 0.055, 0.06), cr, r=0.02))
+    # a plant pot on the sill
+    px, pz = xc + 1.3, Z0 - 0.2
+    P.append(lathe([(0.0, 0), (0.24, 0), (0.3, 0.42), (0.34, 0.44), (0.34, 0.54), (0.0, 0.54)], (px, yb + 0.02, pz),
+                   M(POT), 16))
+
+    def sill_plant(pp):
+        q = pp.astype(np.float64)
+        d = np.full(len(q), 9.0)
+        for (ox, oy, oz, rx, ry) in ((0, 0.95, 0, 0.3, 0.42), (-0.32, 0.8, 0.02, 0.26, 0.3), (0.3, 0.78, -0.02, 0.24, 0.32),
+                                     (0.1, 1.25, 0.0, 0.2, 0.3)):
+            e = np.sqrt(((q[:, 0] - px - ox) / rx) ** 2 + ((q[:, 1] - yb - oy) / ry) ** 2 + ((q[:, 2] - pz - oz) / 0.2) ** 2)
+            d = np.minimum(d, (e - 1) * 0.2)
+        return d.astype(F32)
+    P.append(organic(sill_plant, (px - 0.7, yb + 0.4, pz - 0.3), (px + 0.6, yb + 1.6, pz + 0.3), 0.04, 900, M(LEAF), 2))
+    # the wooden curtain rod over the window, with ball finials
+    ry = yt + 0.7
+    P.append(cyl_y(V(xl - 0.95, ry, Z0 + 0.3), 0.07, (xr - xl) + 1.9, M(OAK, 2), seg=10, R=C.rot((0, 0, 1), -90)))
+    for xx in (xl - 1.0, xr + 1.0):
+        P.append(KT.setmat(C.M.sphere((xx, ry, Z0 + 0.3), 0.15, 10, 6), M(OAK, 2)))
+        P.append(box((xx - np.sign(xx - xc) * 0.2, ry, Z0 + 0.15), (0.05, 0.05, 0.15), M(OAK, 0), r=0.02))
     # dark oak ceiling beams (z 0.2 is the hanging lamp's beam)
-    for i, zb in enumerate((-4.3, 0.2, 6.2, 12.4, 18.6, 24.8)):
-        R = rotm(0, RNG.normal(0, 0.25), RNG.normal(0, 0.35))
-        P.append(box(((X0 + X1) / 2, CEIL - 0.4, zb), (L / 2 + 0.05, 0.4, 0.5), M(OAK, 0, i), r=0.16, R=R))
-    # curtain rod with ball finials over the window
-    P.append(cyl_y(V(X0 + 0.55, yt + 0.62, zl - 1.7), 0.07, (zr - zl) + 3.4, M(OAK, 2), seg=10,
-                   R=C.rot((1, 0, 0), 90)))
-    for zz in (zl - 1.8, zr + 1.8):
-        P.append(KT.setmat(C.M.sphere((X0 + 0.55, yt + 0.62, zz), 0.16, 10, 6), M(OAK, 2)))
-        P.append(box((X0 + 0.28, yt + 0.62, zz - np.sign(zz - zc) * 0.25), (0.28, 0.05, 0.05), M(OAK, 0), r=0.02))
+    for i, zbm in enumerate((-4.3, 0.2, 6.2, 12.4, 18.6, 24.8)):
+        R = rotm(0, RNG.normal(0, 0.15), RNG.normal(0, 0.2))
+        P.append(box(((X0 + X1) / 2, CEIL - 0.4, zbm), (L / 2 + 0.05, 0.4, 0.5), M(OAK, 0, i), r=0.16, R=R))
     part = merge(P)
 
     return KT.bake_mat("Trim", part, 1024, paint, height, hscale=1.0)
@@ -219,8 +245,10 @@ def trim_node():
 
 # ------------------------------------------------------------------ fireplace and mantel
 FIRE_C = V(FX, 0, Z0)
-FB_W, FB_H = 2.9, 2.5         # firebox opening
+FB_W, FB_H = 2.9, 2.5         # firebox opening (cut into the wainscot; the firebox sits behind the wall)
+FB_D = 1.1                    # firebox depth behind the wall face
 MANTEL_Y = 5.0
+FRONT = -4.62                 # nothing of the fireplace comes further forward (the chair's path)
 
 
 def lathe(profile, c, mat, seg=20):
@@ -229,33 +257,36 @@ def lathe(profile, c, mat, seg=20):
 
 
 def fireplace_node():
+    """Set into the wall: a shallow stone facing, the firebox recessed behind the wall, a thin hearth, a shallow
+    mantel. Nothing comes further forward than FRONT."""
     P = []
     st = M(STONE)
     z = Z0
-    # stone surround: two jambs, a lintel, a breast up to the mantel
+    fd = FRONT - z                                # facing depth in front of the wall (0.38)
     jw = (6.0 - FB_W) / 2
-    for s in (-1, 1):
-        cx = FX + s * (FB_W / 2 + jw / 2)
-        P.append(box((cx, (FB_H + 0.2) / 2 + 0.1, z + 0.5), (jw / 2, (FB_H + 0.2) / 2 + 0.1, 0.5), st, r=0.34, n=3,
-                     R=crook(0.6)))
-    P.append(box((FX, FB_H + 0.2 + (MANTEL_Y - FB_H - 0.2) / 2, z + 0.5), (3.0, (MANTEL_Y - FB_H - 0.2) / 2, 0.5), st,
-                 r=0.3, n=3))
-    # firebox: sooty back and sides, a little recessed
+    for sx in (-1, 1):
+        cx = FX + sx * (FB_W / 2 + jw / 2)
+        P.append(box((cx, (MANTEL_Y) / 2, z + fd / 2), (jw / 2, MANTEL_Y / 2, fd / 2), st, r=0.12, n=3))
+    P.append(box((FX, FB_H + (MANTEL_Y - FB_H) / 2, z + fd / 2), (FB_W / 2 + 0.05, (MANTEL_Y - FB_H) / 2, fd / 2), st,
+                 r=0.12, n=3))
+    # the firebox behind the wall: back, sides, top and its own hearth floor
     so = M(SOOT)
-    P.append(box((FX, FB_H / 2, z + 0.06), (FB_W / 2, FB_H / 2 + 0.1, 0.06), so, r=0.02))
-    for s in (-1, 1):
-        P.append(box((FX + s * (FB_W / 2 - 0.05), FB_H / 2, z + 0.5), (0.05, FB_H / 2, 0.45), so, r=0.02))
-    P.append(box((FX, FB_H + 0.05, z + 0.5), (FB_W / 2, 0.05, 0.45), so, r=0.02))
-    # hearth slab
-    P.append(box((FX, 0.1, z + 1.05), (3.6, 0.12, 1.05), M(HEARTH), r=0.1, n=2, R=crook(0.2)))
-    # chunky oak mantel beam with two corbels
-    P.append(box((FX, MANTEL_Y + 0.25, z + 0.68), (3.55, 0.27, 0.68), M(OAK, 0, 1), r=0.18, n=2, R=rotm(0, 0, 1.2)))
-    for s in (-1, 1):
-        P.append(box((FX + s * 2.6, MANTEL_Y - 0.35, z + 0.75), (0.22, 0.35, 0.3), M(OAK, 1, 2), r=0.05))
+    P.append(box((FX, FB_H / 2, z - FB_D), (FB_W / 2, FB_H / 2 + 0.05, 0.06), so, r=0.02))
+    for sx in (-1, 1):
+        P.append(box((FX + sx * FB_W / 2, FB_H / 2, z - FB_D / 2), (0.06, FB_H / 2, FB_D / 2), so, r=0.02))
+    P.append(box((FX, FB_H, z - FB_D / 2), (FB_W / 2, 0.06, FB_D / 2), so, r=0.02))
+    P.append(box((FX, 0.03, z - FB_D / 2), (FB_W / 2, 0.03, FB_D / 2), M(HEARTH), r=0.01, n=1))
+    # a thin hearth strip in front, flush with the facing
+    P.append(box((FX, 0.05, z + fd / 2), (3.3, 0.05, fd / 2), M(HEARTH), r=0.03, n=1))
+    # a shallow oak mantel shelf on two small corbels
+    P.append(box((FX, MANTEL_Y + 0.25, z + fd / 2), (3.4, 0.25, fd / 2), M(OAK, 0, 1), r=0.1, n=2))
+    for sx in (-1, 1):
+        P.append(box((FX + sx * 2.6, MANTEL_Y - 0.3, z + fd / 2), (0.2, 0.3, fd / 2 - 0.02), M(OAK, 1, 2), r=0.05))
     lg = M(LOG, 0)
-    for (dx, dy, dz, ang, ln, r) in ((-0.1, 0.5, 0.7, 8, 1.8, 0.2), (0.2, 0.52, 0.45, -12, 1.7, 0.18),
-                                     (0.0, 0.82, 0.6, 20, 1.5, 0.16)):
-        P.append(cyl_y(V(FX + dx - ln / 2 * np.cos(np.radians(ang)), dy, z + dz + ln / 2 * np.sin(np.radians(ang))),
+    zf = z - FB_D / 2
+    for (dx, dy, dz, ang, ln, r) in ((-0.1, 0.22, 0.1, 8, 1.8, 0.2), (0.2, 0.24, -0.15, -12, 1.7, 0.18),
+                                     (0.0, 0.52, 0.0, 20, 1.5, 0.16)):
+        P.append(cyl_y(V(FX + dx - ln / 2 * np.cos(np.radians(ang)), dy, zf + dz + ln / 2 * np.sin(np.radians(ang))),
                        r, ln, lg, seg=10, R=C.rot((0, 1, 0), ang) @ C.rot((0, 0, 1), -90)))
     part = merge(P)
     return KT.bake_mat("Fireplace", part, 1024, paint, height, hscale=1.0)
@@ -264,21 +295,19 @@ def fireplace_node():
 def mantel_decor_node():
     """Mortimer's own keepsakes (a node of their own so the other characters' houses can hide them)."""
     P = []
-    z = Z0
-    # keepsakes on the mantel (top y = MANTEL_Y + 0.5)
     top = MANTEL_Y + 0.5
-    mz = z + 0.65
-    # a big striped lighthouse model (white and red, a yellow lamp under a red cap)
-    lx = FX - 1.6
-    P.append(lathe([(0.0, 0), (0.5, 0), (0.5, 0.14), (0.4, 0.18), (0.26, 1.9), (0.0, 1.9)], (lx, top, mz),
-                   M(CERAMIC), 20))
-    P.append(lathe([(0.0, 0), (0.24, 0), (0.24, 0.32), (0.0, 0.32)], (lx, top + 1.9, mz), M(BRASS), 14))
-    P.append(lathe([(0.0, 0), (0.34, 0), (0.3, 0.08), (0.0, 0.5)], (lx, top + 2.22, mz), M(TOY, 0, 0), 16))
-    # a small framed photo leaning back
-    R = C.rot((1, 0, 0), -10) @ C.rot((0, 0, 1), -4)
-    P.append(box((FX + 1.4, top + 0.62, z + 0.42), (0.55, 0.62, 0.07), M(TOY, 0, 4), r=0.1, R=R))
-    P.append(box((FX + 1.4, top + 0.64, z + 0.48), (0.4, 0.46, 0.01), M(PAPER, 0, 1), r=0.005, n=1, R=R))
-    # ship's wheel on the chimney breast above the mantel
+    mz = Z0 + (FRONT - Z0) / 2
+    # a slim striped lighthouse model (white and red, a brass lamp under a red cap)
+    lx = FX - 1.8
+    P.append(lathe([(0.0, 0), (0.18, 0), (0.18, 0.1), (0.15, 0.13), (0.1, 1.4), (0.0, 1.4)], (lx, top, mz),
+                   M(CERAMIC), 18))
+    P.append(lathe([(0.0, 0), (0.12, 0), (0.12, 0.22), (0.0, 0.22)], (lx, top + 1.4, mz), M(BRASS), 12))
+    P.append(lathe([(0.0, 0), (0.17, 0), (0.15, 0.05), (0.0, 0.3)], (lx, top + 1.62, mz), M(TOY, 0, 0), 14))
+    # a framed photo leaning on the wall
+    Rp = C.rot((1, 0, 0), -8) @ C.rot((0, 0, 1), -4)
+    P.append(box((FX + 1.4, top + 0.62, Z0 + 0.14), (0.55, 0.62, 0.06), M(TOY, 0, 4), r=0.1, R=Rp))
+    P.append(box((FX + 1.4, top + 0.64, Z0 + 0.2), (0.4, 0.46, 0.01), M(PAPER, 0, 1), r=0.005, n=1, R=Rp))
+    # ship's wheel on the wall above the mantel
     wc = V(FX, 8.3, Z0 + 0.25)
     Rw = C.rot((1, 0, 0), 90)
     ring = np.array([(1.1 + 0.16 * np.cos(t), 0.16 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 9)])
@@ -295,7 +324,7 @@ def mantel_decor_node():
 def fire_node():
     def fn(p):
         q = p.astype(np.float64)
-        x, y, zz = q[:, 0] - FX, q[:, 1], q[:, 2] - (Z0 + 0.65)
+        x, y, zz = q[:, 0] - FX, q[:, 1] - 0.3, q[:, 2] - (Z0 - FB_D / 2)
         d = np.full(len(p), 9.0)
         for i, (ox, hgt, w) in enumerate(((-0.4, 0.8, 0.3), (0.0, 1.1, 0.38), (0.38, 0.85, 0.3))):
             t = np.clip((y - 0.7) / hgt, 0, 1)
@@ -305,10 +334,10 @@ def fire_node():
             di = np.maximum(di, np.maximum(0.7 - y, y - 0.7 - hgt))
             d = np.minimum(d, di)
         return d.astype(F32)
-    part = organic(fn, (FX - 1.0, 0.5, Z0 + 0.2), (FX + 1.0, 2.4, Z0 + 1.1), 0.035, 1400, 0, 2)
+    part = organic(fn, (FX - 1.0, 0.8, Z0 - FB_D / 2 - 0.45), (FX + 1.0, 2.4, Z0 - FB_D / 2 + 0.45), 0.035, 1400, 0, 2)
 
     def pf(p, n, mat):
-        t = np.clip((p[:, 1] - 0.7) / 1.3, 0, 1)
+        t = np.clip((p[:, 1] - 1.0) / 1.2, 0, 1)
         col = np.stack([np.ones(len(p)), 0.9 - 0.35 * t, 0.35 - 0.25 * t], 1)
         return dict(col=col)
     nd = KT.bake_mat("Fire", part, 128, pf)
@@ -316,7 +345,7 @@ def fire_node():
 
 
 # ------------------------------------------------------------------ bookshelf with books, the thirsty plant
-SH = dict(x0=-9.92, x1=-6.9, z0=Z0 + 0.02, z1=Z0 + 1.15, top=8.2)
+SH = dict(x0=-9.92, x1=-6.9, z0=Z0 + 0.02, z1=FRONT - 0.01, top=8.2)
 BOOKS = []
 
 
@@ -328,7 +357,7 @@ def shelf_node():
     xc, zc = (x0 + x1) / 2, (z0 + z1) / 2
     for xx in (x0 + t / 2, x1 - t / 2):
         P.append(box((xx, top / 2, zc), (t / 2, top / 2, (z1 - z0) / 2), du, r=0.03))
-    P.append(box((xc, top - 0.06, zc + 0.02), ((x1 - x0) / 2 + 0.1, 0.08, (z1 - z0) / 2 + 0.06), M(DUCK, 0), r=0.03))
+    P.append(box((xc, top - 0.06, zc), ((x1 - x0) / 2 + 0.1, 0.08, (z1 - z0) / 2), M(DUCK, 0), r=0.03))
     P.append(box((xc, top / 2, z0 + 0.04), ((x1 - x0) / 2, top / 2, 0.04), M(DUCK, 1, 1), r=0.01, n=1))
     shelves = [0.45, 2.3, 4.1, 5.95]
     for i, sy in enumerate(shelves):
@@ -349,9 +378,9 @@ def shelf_node():
                 for k in range(3):
                     hh = rng.uniform(0.15, 0.19)
                     w = rng.uniform(0.75, 0.9)
-                    c = V(xs + w / 2 + 0.02, yy + hh, zc + 0.05)
-                    P.append(box(c, (w / 2, hh, 0.38), M(BOOK, 0, bi), r=0.05, n=2, R=rotm(0, rng.normal(0, 6), 0)))
-                    BOOKS.append((bi, c, (w / 2, hh, 0.38), "stack"))
+                    c = V(xs + w / 2 + 0.02, yy + hh, zc)
+                    P.append(box(c, (w / 2, hh, 0.15), M(BOOK, 0, bi), r=0.05, n=2, R=rotm(0, rng.normal(0, 2), 0)))
+                    BOOKS.append((bi, c, (w / 2, hh, 0.15), "stack"))
                     yy += 2 * hh
                     bi += 1
                 xs += 1.0
@@ -360,25 +389,25 @@ def shelf_node():
                 break
             w = rng.uniform(0.24, 0.4)
             hh = rng.uniform(0.72, 0.92) * room_h
-            dpth = rng.uniform(0.32, 0.42)
+            dpth = rng.uniform(0.13, 0.16)
             lean = 0.0
             if rng.random() < 0.1 and xs < limit - 0.6:
                 lean = rng.uniform(8, 18)
             R = rotm(0, 0, -lean)
             c = V(xs + w / 2 + hh * np.sin(np.radians(lean)) * 0.5, ybase + hh / 2 * np.cos(np.radians(lean)),
-                  zc + 0.05 + rng.normal(0, 0.03))
+                  zc + rng.normal(0, 0.01))
             P.append(box(c, (w / 2, hh / 2, dpth), M(BOOK, 0, bi), r=0.05, n=2, R=R))
             BOOKS.append((bi, c, (w / 2, hh / 2, dpth), "up"))
             bi += 1
             xs += w + 0.004 + hh * np.sin(np.radians(lean)) + (rng.uniform(0.02, 0.06) if rng.random() < 0.15 else 0)
     # top shelf, right part: a jar of buttons and a little wooden boat
-    P.append(box((x0 + 2.0, shelves[3] + 0.26, zc), (0.5, 0.18, 0.2), M(TOY, 0, 0), r=0.15, n=2))
+    P.append(box((x0 + 2.0, shelves[3] + 0.26, zc), (0.5, 0.18, 0.13), M(TOY, 0, 0), r=0.1, n=2))
     P.append(cyl_y(V(x0 + 2.0, shelves[3] + 0.4, zc), 0.05, 0.9, M(TOY, 0, 1), seg=8))
     P.append(box((x0 + 2.2, shelves[3] + 0.95, zc), (0.22, 0.3, 0.03), M(WAX), r=0.03, n=1))
     # the plant: terracotta pot on top, a pothos trailing over the front and down the side
-    px, pz = xc - 0.35, zc + 0.08
+    px, pz = xc - 0.35, zc
     py = top + 0.02
-    P.append(lathe([(0.0, 0), (0.3, 0), (0.38, 0.5), (0.43, 0.52), (0.43, 0.64), (0.37, 0.64), (0.37, 0.58),
+    P.append(lathe([(0.0, 0), (0.12, 0), (0.15, 0.5), (0.17, 0.52), (0.17, 0.64), (0.14, 0.64), (0.14, 0.58),
                     (0.0, 0.58)], (px, py, pz), M(POT), 16))
     paths = [
         [(px, py + 0.6, pz), (px + 0.4, py + 0.5, pz + 0.5), (px + 0.6, py - 0.2, z1 + 0.12), (px + 0.7, py - 1.4, z1 + 0.18),
@@ -392,6 +421,7 @@ def shelf_node():
     pts, leaves = [], []
     for path in paths:
         Pp = np.array(path, float)
+        Pp[:, 2] = np.minimum(Pp[:, 2], z1 - 0.08)       # trails hug the shelf front (the chair's path)
         tt = np.linspace(0, 1, 40)
         seg = np.array([np.interp(tt * (len(Pp) - 1), np.arange(len(Pp)), Pp[:, k]) for k in range(3)]).T
         pts.append(seg)
@@ -412,53 +442,57 @@ def shelf_node():
         for (c, dd) in leaves:
             rel = q - c
             # droopy heart-ish leaf: flattened ellipsoid hanging below its stem point
-            dn = np.array([0.15, -1.0, 0.25])
+            dn = np.array([0.15, -1.0, 0.0])
             dn /= np.linalg.norm(dn)
             u = np.cross(dn, [0, 0, 1.0])
             u /= np.linalg.norm(u)
             w = np.cross(u, dn)
             lx, ly, lz = rel @ u, rel @ dn, rel @ w
-            e = np.sqrt((lx / 0.24) ** 2 + ((ly - 0.18) / 0.3) ** 2 + (lz / 0.05) ** 2) - 1
+            e = np.sqrt((lx / 0.24) ** 2 + ((ly - 0.18) / 0.3) ** 2 + (lz / 0.04) ** 2) - 1
             d = np.minimum(d, e * 0.03)
         return d.astype(F32)
     allp = np.vstack(pts + [c for c, _ in leaves])
     lo, hi = allp.min(0) - 0.4, allp.max(0) + 0.4
     P.append(organic(plant, lo, hi, 0.03, 3200, M(LEAF), 1))
-    P.append(cyl_y(V(px, py + 0.5, pz), 0.36, 0.06, M(SOIL), seg=14))
+    P.append(cyl_y(V(px, py + 0.5, pz), 0.14, 0.06, M(SOIL), seg=14))
     part = merge(P)
     return KT.bake_mat("Shelf", part, 1024, paint, height, hscale=1.0)
 
 
 # ------------------------------------------------------------------ curtains, floor lamp, wall pictures, clock
 def curtain_node():
-    zl, zr = WIN_Z
-    yt = WIN_Y[1] + 0.55
+    """Short cafe curtains on the back window: two mustard linen panels with a scalloped hem, tied back, hanging from
+    the wooden rod (Trim)."""
+    xl, xr = WIN_X
+    yb, yt = WIN_Y
+    top = yt + 0.7
+    bot = yb + 0.35
+    tie = yb + 1.3
 
-    def panel(p, z_out, z_in, tie_y):
+    def panel(p, x_out, x_in):
         q = p.astype(np.float64)
         x, y, z = q[:, 0], q[:, 1], q[:, 2]
-        # width: gathered at the tie-back, flaring to the floor and the rod
-        g = np.exp(-((y - tie_y) / 1.4) ** 2)
-        span = (z_in - z_out)
-        zin = z_out + span * (1 - 0.62 * g)
-        s = np.sign(span)
-        t = np.clip((z - z_out) / (zin - z_out + 1e-6), 0, 1)
-        folds = 0.13 * np.sin(t * 7.0 * np.pi + y * 0.15) * (0.6 + 0.4 * g) + 0.06 * np.sin(t * 17 + y * 0.6)
-        xc = X0 + 0.45 + folds
-        sheet = np.abs(x - xc) - 0.04
-        inside = np.maximum(s * (z_out - z), s * (z - zin))
-        vert = np.maximum(0.35 - y, y - yt)
+        g = np.exp(-((y - tie) / 0.9) ** 2)
+        span = x_in - x_out
+        xin = x_out + span * (1 - 0.6 * g)
+        sgn = np.sign(span)
+        t = np.clip((x - x_out) / (xin - x_out + 1e-6), 0, 1)
+        folds = 0.07 * np.sin(t * 5.0 * np.pi) * (0.5 + 0.5 * g)
+        sheet = np.abs(z - (Z0 + 0.24 + folds)) - 0.035
+        inside = np.maximum(sgn * (x_out - x), sgn * (x - xin))
+        # scalloped hem: little arcs along the bottom edge
+        u = (x - x_out) * sgn
+        hem = bot + 0.09 * np.abs(np.sin(u * np.pi / 0.38))
+        vert = np.maximum(hem - y, y - top)
         return np.maximum(sheet, np.maximum(inside, vert))
 
     def fn(p):
-        a = panel(p, zl - 1.5, zl + 0.6, 5.0)
-        b = panel(p, zr + 1.5, zr - 0.6, 5.0)
-        return np.minimum(a, b).astype(F32)
-    part = organic(fn, (X0 + 0.15, 0.25, zl - 1.7), (X0 + 0.8, yt + 0.1, zr + 1.7), 0.045, 3600, M(LINEN, 0, 1), 2)
-    # tie-backs (rope)
+        return np.minimum(panel(p, xl - 0.75, xl + 1.15), panel(p, xr + 0.75, xr - 1.15)).astype(F32)
+    part = organic(fn, (xl - 0.95, bot - 0.1, Z0 + 0.05), (xr + 0.95, top + 0.1, Z0 + 0.45), 0.04, 2600,
+                   M(LINEN, 0, 1), 2)
     P = [part]
-    for zz in (zl - 1.0, zr + 1.0):
-        P.append(cyl_y(V(X0 + 0.45, 5.0, zz - 0.6), 0.07, 1.2, M(ROPE, 2), seg=8, R=C.rot((1, 0, 0), 90)))
+    for xx in (xl - 0.3, xr + 0.3):                     # tie-backs
+        P.append(cyl_y(V(xx - 0.32, tie, Z0 + 0.3), 0.06, 0.64, M(ROPE, 2), seg=8, R=C.rot((0, 0, 1), -90)))
     return KT.bake_mat("Curtains", merge(P), 1024, paint, height, hscale=1.0)
 
 
@@ -486,24 +520,26 @@ def lamp_nodes():
 
 
 CANVASES = {}
+CLOCK_XY = (3.1, 8.9)          # Room.luau CLOCK (the pendulum swings there)
 
 
 def walldecor_node():
     P = []
     z = Z0 + 0.02
-    pics = [  # centre x, centre y, w, h, tilt (deg), kind
-        (-6.3, 7.9, 2.7, 2.0, -1.8, "sea"),
-        (-3.75, 8.55, 1.3, 1.6, 2.4, "boat"),
-        (-3.8, 6.55, 1.5, 1.0, -1.0, "tower"),
+    rl = C.rot((0, 1, 0), 90)                        # on the left wall, facing +X (local x runs toward -Z)
+    pics = [  # centre, w, h, base rotation, tilt (deg), kind
+        (V(29.0, 7.7, z), 2.7, 2.0, np.eye(3), -1.5, "sea"),
+        (V(25.9, 7.9, z), 1.3, 1.6, np.eye(3), 2.0, "boat"),
+        (V(X0 + 0.02, 7.4, 1.2), 1.6, 2.0, rl, -1.0, "tower"),
     ]
-    for i, (cx, cy, w, h, tilt, kind) in enumerate(pics):
-        R = C.rot((0, 0, 1), tilt)
+    for i, (c, w, h, Rb, tilt, kind) in enumerate(pics):
+        R = Rb @ C.rot((0, 0, 1), tilt)
         fw = 0.2
-        P.append(box((cx, cy, z + 0.08), (w / 2 + fw, h / 2 + fw, 0.08), M(TOY, 0, (4, 1, 4)[i]), r=0.1, R=R))
-        P.append(box((cx, cy, z + 0.15), (w / 2, h / 2, 0.03), M(CANVAS, 0, i), r=0.01, n=1, R=R))
-        CANVASES[i] = (V(cx, cy, z), w, h, R, kind)
-    # pendulum wall clock in the middle, above the action
-    cx, cy = 2.3, 8.7
+        P.append(box(c + R @ V(0, 0, 0.08), (w / 2 + fw, h / 2 + fw, 0.08), M(TOY, 0, (4, 1, 4)[i]), r=0.1, R=R))
+        P.append(box(c + R @ V(0, 0, 0.15), (w / 2, h / 2, 0.03), M(CANVAS, 0, i), r=0.01, n=1, R=R))
+        CANVASES[i] = (c, w, h, R, kind)
+    # a handsome simple pendulum clock over the keepsake shelf
+    cx, cy = CLOCK_XY
     P.append(box((cx, cy - 0.4, z + 0.2), (0.6, 1.15, 0.2), M(OAK, 1, 12), r=0.18, n=3))
     P.append(box((cx, cy - 1.6, z + 0.24), (0.7, 0.1, 0.24), M(OAK, 0, 13), r=0.08))
     body = cyl_y(V(0, 0, 0), 0.86, 0.4, M(OAK, 0, 13), seg=32)
@@ -514,8 +550,6 @@ def walldecor_node():
     P.append(KT.xform(face, C.rot((1, 0, 0), 90), (cx, cy + 0.72, z + 0.5)))
     P.append(KT.setmat(C.M.sphere((cx, cy + 1.62, z + 0.2), 0.14, 12, 8), M(BRASS)))      # finial
     P.append(box((cx, cy - 0.55, z + 0.4), (0.34, 0.6, 0.02), M(SOOT), r=0.01, n=1))           # pendulum window
-    P.append(cyl_y(V(cx, cy - 0.95, z + 0.43), 0.16, 0.03, M(BRASS), seg=16, R=C.rot((1, 0, 0), 90)))
-    P.append(box((cx, cy - 0.45, z + 0.43), (0.02, 0.45, 0.01), M(BRASS), r=0.005, n=1))
     CANVASES["clock"] = V(cx, cy + 0.72, z + 0.53)
     return KT.bake_mat("WallDecor", merge(P), 1024, paint, height, hscale=1.0)
 
@@ -655,18 +689,104 @@ def foreground_node(c=FG):
 
 
 def window_view_node():
+    """The bright day outside the back window: a picture on a plane behind the wall, facing the room (+Z)."""
     col = TX.window_view()
-    zl, zr = WIN_Z
+    xl, xr = WIN_X
     yb, yt = WIN_Y
-    xv = X0 - 2.4
-    v = [(xv, yb - 4.0, zl - 9.0), (xv, yb - 4.0, zr + 9.0), (xv, yt + 3.0, zl - 9.0), (xv, yt + 3.0, zr + 9.0)]
-    f = [(0, 2, 1), (1, 2, 3)]
+    zv = Z0 - 3.0
+    xa, xb, ya, yb2 = xl - 7.0, xr + 7.0, yb - 5.0, yt + 3.5
+    v = [(xa, ya, zv), (xb, ya, zv), (xa, yb2, zv), (xb, yb2, zv)]
+    f = [(0, 1, 2), (1, 3, 2)]
     nd = C.flat("WindowView", v, f, (1, 1, 1))
-    nd["uv"] = np.array([(1.0, 1.0), (0.0, 1.0), (1.0, 0.0), (0.0, 0.0)])
+    nd["uv"] = np.array([(0.0, 1.0), (1.0, 1.0), (0.0, 0.0), (1.0, 0.0)])
     nd["col"] = np.clip(col, 0, 1).astype(np.float32)
     nd["rgb"] = (np.clip(col, 0, 1) * 255).astype(np.uint8)
     nd["emissive"] = 1.15
     return nd
+
+
+# ------------------------------------------------------------------ the telephone on the right end wall
+def phone_node(c=PHONE):
+    """An old-fashioned wall telephone in profile on the end wall (x 33): wooden back plate, a brick-red box, two brass
+    bells on top, a mouthpiece, a crank, a little writing shelf. The cradle hook points left (-X) at about
+    (31.6, 7.0) and stays EMPTY: the handset is the engineer's physical prop."""
+    P = []
+    xw = X1
+    R90 = C.rot((0, 0, 1), 90)                       # cylinder axis +Y -> -X
+    P.append(box((xw - 0.05, c[1] - 0.2, c[2]), (0.05, 1.7, 0.62), M(OAK, 1, 20), r=0.04, n=2))      # back plate
+    P.append(box((c[0], c[1], c[2]), (0.28, 0.72, 0.44), M(TOY, 0, 0), r=0.1, n=3))                  # the box
+    P.append(box((c[0] - 0.27, c[1], c[2]), (0.03, 0.56, 0.32), M(OAK, 0, 21), r=0.03, n=1))         # front panel
+    for dz in (-0.22, 0.22):                                                                         # bells
+        P.append(lathe([(0.0, 0), (0.2, 0), (0.19, 0.08), (0.14, 0.2), (0.0, 0.24)], (c[0] + 0.02, c[1] + 0.72, c[2] + dz),
+                       M(BRASS), 16))
+    P.append(box((c[0] + 0.02, c[1] + 0.76, c[2]), (0.04, 0.04, 0.2), M(BRASS), r=0.02, n=1))
+    # mouthpiece: a short brass arm and a dark horn facing the room (-X)
+    P.append(KT.xform(cyl_y(V(0, 0, 0), 0.06, 0.3, M(BRASS), seg=10), R90, (c[0] - 0.28, c[1] - 0.12, c[2])))
+    horn = lathe([(0.0, 0), (0.08, 0), (0.18, 0.14), (0.16, 0.16), (0.0, 0.06)], (0, 0, 0), M(SOOT), 16)
+    P.append(KT.xform(horn, R90, (c[0] - 0.56, c[1] - 0.12, c[2])))
+    # the cradle hook: from the box's top front corner, pointing left, with a small upturned fork at its tip
+    hz = c[2] + 0.3
+    P.append(KT.xform(cyl_y(V(0, 0, 0), 0.04, 0.55, M(BRASS), seg=8), R90, (c[0] - 0.25, 7.0, hz)))
+    P.append(cyl_y(V(31.62, 7.0, hz), 0.04, 0.16, M(BRASS), seg=8))
+    # a crank on the back side
+    P.append(KT.xform(cyl_y(V(0, 0, 0), 0.04, 0.22, M(BRASS), seg=8), C.rot((1, 0, 0), -90), (c[0], c[1] + 0.1, c[2] - 0.44)))
+    P.append(box((c[0] - 0.1, c[1] - 0.05, c[2] - 0.68), (0.14, 0.03, 0.03), M(BRASS), r=0.015, n=1))
+    # a little slanted writing shelf under it
+    P.append(box((xw - 0.2, c[1] - 1.05, c[2]), (0.2, 0.05, 0.5), M(OAK, 0, 22), r=0.03, R=C.rot((0, 0, 1), 8)))
+    return KT.bake_mat("WallPhone", merge(P), 512, paint, height, hscale=1.0)
+
+
+# ------------------------------------------------------------------ the nook on the back wall (x 20 .. 31), flat to the wall
+def nook_node():
+    P = []
+    zf = FRONT - 0.01
+    # a brass porthole window (a painted view behind a thick ring)
+    pc = V(20.9, 7.9, Z0)
+    ring = np.array([(0.82 + 0.13 * np.cos(t), 0.13 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 10)])
+    P.append(KT.xform(K.lathe(ring, 32, origin=(0, 0, 0), axis=(0, 1, 0), mat=M(BRASS)), C.rot((1, 0, 0), 90),
+                      pc + V(0, 0, 0.16)))
+    for i in range(8):
+        a = np.radians(i * 45 + 22.5)
+        P.append(KT.setmat(C.M.sphere(tuple(pc + V(np.cos(a) * 0.82, np.sin(a) * 0.82, 0.3)), 0.05, 6, 4), M(BRASS)))
+    P.append(KT.xform(cyl_y(V(0, 0, 0), 0.8, 0.04, M(CANVAS, 0, 5), seg=32), C.rot((1, 0, 0), 90), pc + V(0, 0, 0.06)))
+    CANVASES[5] = (pc, 1.6, 1.6, np.eye(3), "port")
+    # a wall coat rack: a board with pegs, a mustard raincoat and a navy scarf hanging on it
+    rx, ry = 23.3, 7.3
+    P.append(box((rx, ry, Z0 + 0.06), (1.2, 0.18, 0.06), M(OAK, 0, 23), r=0.05))
+    for k in range(4):
+        P.append(cyl_y(V(rx - 0.9 + k * 0.6, ry, Z0 + 0.1), 0.05, 0.22, M(BRASS), seg=8, R=C.rot((1, 0, 0), 80)))
+    P.append(box((rx - 0.3, ry - 1.05, Z0 + 0.2), (0.42, 0.95, 0.14), M(TOY, 0, 1), r=0.14, n=2))
+    P.append(box((rx - 0.3, ry - 0.2, Z0 + 0.28), (0.18, 0.12, 0.06), M(TOY, 0, 1), r=0.05))
+    P.append(box((rx + 0.62, ry - 0.75, Z0 + 0.17), (0.12, 0.7, 0.07), M(TOY, 0, 2), r=0.06, R=C.rot((0, 0, 1), 3)))
+    # a tall plant in a slim pot, its big leaves spread flat along the wall
+    tx = 25.9
+    P.append(lathe([(0.0, 0), (0.24, 0), (0.3, 1.1), (0.0, 1.1)], (tx, 0, Z0 + 0.34), M(POT), 18))
+    P.append(cyl_y(V(tx, 1.08, Z0 + 0.34), 0.27, 0.04, M(SOIL), seg=14))
+
+    def plant(pp):
+        q = pp.astype(np.float64)
+        d = np.full(len(q), 9.0)
+        for (a, b) in (((tx, 1.1), (tx - 0.3, 3.3)), ((tx, 1.1), (tx + 0.35, 4.1)), ((tx, 1.1), (tx + 0.05, 2.5))):
+            d = np.minimum(d, sdf.cap(pp, V(a[0], a[1], Z0 + 0.34).astype(F32), V(b[0], b[1], Z0 + 0.34).astype(F32),
+                                      0.035).astype(np.float64))
+        for (lx, ly, rx_, ry_) in ((tx - 0.3, 3.4, 0.42, 0.55), (tx + 0.35, 4.2, 0.45, 0.6), (tx + 0.35, 2.7, 0.36, 0.45),
+                                   (tx - 0.45, 2.4, 0.34, 0.42), (tx + 0.05, 3.6, 0.3, 0.42)):
+            e = np.sqrt(((q[:, 0] - lx) / rx_) ** 2 + ((q[:, 1] - ly) / ry_) ** 2 + ((q[:, 2] - Z0 - 0.3) / 0.07) ** 2)
+            d = np.minimum(d, (e - 1) * 0.07)
+        return d.astype(F32)
+    P.append(organic(plant, (tx - 1.0, 1.0, Z0 + 0.1), (tx + 1.0, 4.9, zf), 0.035, 1500, M(LEAF), 2))
+    # a narrow hall table flat to the wall, a little lamp and a dish on it
+    hx, ht = 29.0, 2.9
+    P.append(box((hx, ht - 0.06, Z0 + 0.19), (1.1, 0.07, 0.18), M(OAK, 0, 24), r=0.04))
+    P.append(box((hx, ht - 0.3, Z0 + 0.2), (1.0, 0.16, 0.16), M(OAK, 1, 25), r=0.04))
+    P.append(box((hx + 0.55, ht - 0.3, Z0 + 0.37), (0.06, 0.06, 0.01), M(BRASS), r=0.02, n=1))
+    for sx in (-1, 1):
+        P.append(box((hx + sx * 0.92, (ht - 0.12) / 2, Z0 + 0.2), (0.06, (ht - 0.12) / 2, 0.06), M(OAK, 1, 26), r=0.03))
+    P.append(lathe([(0.0, 0), (0.18, 0), (0.18, 0.05), (0.08, 0.12), (0.07, 0.6), (0.0, 0.6)], (hx - 0.5, ht, Z0 + 0.19),
+                   M(CERAMIC, 0, 1), 14))
+    P.append(lathe([(0.0, 0.55), (0.2, 0.55), (0.14, 0.95), (0.0, 0.95)], (hx - 0.5, ht, Z0 + 0.2), M(LINEN, 0, 2), 18))
+    P.append(lathe([(0.0, 0), (0.26, 0), (0.3, 0.08), (0.0, 0.08)], (hx + 0.35, ht, Z0 + 0.2), M(TOY, 0, 3), 16))
+    return KT.bake_mat("Nook", merge(P), 1024, paint, height, hscale=1.0)
 
 
 # ------------------------------------------------------------------ painting (all baked nodes share these)
@@ -734,6 +854,13 @@ def paint_canvas(p, piece):
         col[mast] = C.rgb(60, 44, 34)
         waves = (t < 0.25) & (np.sin(s * 50 + np.sin(t * 40) * 2) > 0.3 + t * 2)
         col[waves] = C.rgb(76, 134, 152)
+    elif kind == "port":
+        r = np.hypot(s - 0.5, t - 0.5)
+        col = KT.mix(C.rgb(76, 134, 152), C.rgb(150, 200, 236), smoothstep(0.35, 0.75, t))
+        col[t < 0.36] = C.rgb(60, 118, 140)
+        cl = (np.hypot((s - 0.38) / 1.6, t - 0.7) < 0.08) | (np.hypot((s - 0.5) / 1.6, t - 0.74) < 0.08)
+        col[cl] = C.rgb(246, 244, 236)
+        col[r > 0.5] = C.rgb(60, 118, 140)
     elif kind == "tower":
         col = KT.mix(C.rgb(76, 134, 152), C.rgb(160, 196, 212), smoothstep(0.3, 0.9, t))
         rock = (t < 0.3 + 0.08 * np.sin(s * 9)) & (np.abs(s - 0.35) < 0.3)
@@ -861,12 +988,12 @@ def paint(p, n, mat):
             col[S] = C.rgb(120, 82, 60)
             rough[S] = 1.0
         elif m == LINEN:
-            # curtains: cream linen with navy stripes (vertical)
-            zz = q[:, 2]
-            stripe = (np.abs(((zz * 1.1) % 1.0) - 0.5) < 0.12) | (np.abs(((zz * 1.1 + 0.25) % 1.0) - 0.5) < 0.04)
-            c = np.tile(C.rgb(236, 226, 202), (len(q), 1))
-            c[stripe] = C.rgb(52, 68, 108)
-            c[q[:, 1] < 0.6] *= 0.94
+            pc = piece[S]
+            c = np.tile(C.rgb(212, 160, 62), (len(q), 1))            # the cafe curtains: mustard linen
+            weave = (np.sin(q[:, 0] * 70) * np.sin(q[:, 1] * 70)) > 0.6
+            c[weave] *= 0.96
+            c[(pc == 1) & (q[:, 1] < WIN_Y[0] + 0.62)] = C.rgb(168, 72, 54)   # a brick band along the scalloped hem
+            c[pc == 2] = C.rgb(240, 228, 200)                          # the nook lamp's shade
             col[S] = c
             rough[S] = 0.95
         elif m == ROPE:
@@ -922,8 +1049,9 @@ def build(only=None):
     steps = [("floor", floor_nodes), ("walls", wall_nodes), ("trim", lambda: [trim_node()]),
              ("fireplace", lambda: [fireplace_node(), fire_node(), mantel_decor_node()]), ("shelf", lambda: [shelf_node()]),
              ("curtains", lambda: [curtain_node()]), ("lamp", lamp_nodes), ("decor", lambda: [walldecor_node()]),
-             ("cake", cake_nodes), ("rug", lambda: [rug_node()]), ("foreground", lambda: [foreground_node()]),
-             ("view", lambda: [window_view_node()]), ("front", lambda: [shadow_only()])]
+             ("cake", cake_nodes), ("foreground", lambda: [foreground_node()]),
+             ("view", lambda: [window_view_node()]), ("front", lambda: [shadow_only()]),
+             ("phone", lambda: [phone_node()]), ("nook", lambda: [nook_node()])]
     path = os.path.join(C.OUT, "room_nodes.pkl")
     nodes = pickle.load(open(path, "rb")) if (only and os.path.exists(path)) else {}
     for key, fn in steps:

@@ -31,8 +31,9 @@ local HIDE: { [string]: { [string]: boolean } } = {
 	Prudence = { WallDecor = true, MantelDecor = true },
 	Yuzu = { WallDecor = true, MantelDecor = true },
 }
--- the mantel (Room: fireplace at x 16, mantel top y 5.5, its front z -3.64) and the wall above it
-local MX, MY, MZ = 16, 5.5, -4.3
+-- the mantel (Room: fireplace set into the wall at x 16, mantel top y 5.5, its front z -4.62) and the wall above it.
+-- The big window is on the back wall at x -5.5 .. -0.5, y 5.6 .. 9.2; the floor from x -9 to 32, z -4.6 to 4 stays clear.
+local MX, MY, MZ = 16, 5.5, -4.81
 local UP = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder standing upright
 
 
@@ -79,14 +80,14 @@ end
 
 local function prudence(f: Instance)
 	-- her best plates on the wall
-	for i, at in { Vector2.new(-4.4, 7.6), Vector2.new(-3.0, 8.5), Vector2.new(-1.6, 7.6) } do
+	for i, at in { Vector2.new(1.7, 8.2), Vector2.new(3.1, 9.0), Vector2.new(4.5, 8.2) } do
 		local d = if i == 2 then 1.35 else 1.15
 		add(f, Vector3.new(0.08, d, d), CFrame.new(at.X, at.Y, Z + 0.05) * FACE, BLUE, cyl)
 		add(f, Vector3.new(0.1, d * 0.84, d * 0.84), CFrame.new(at.X, at.Y, Z + 0.06) * FACE, CREAM, cyl)
 		add(f, Vector3.new(0.12, d * 0.36, d * 0.36), CFrame.new(at.X, at.Y, Z + 0.07) * FACE, if i == 2 then rgb(150, 74, 96) else BLUE, cyl)
 	end
 	-- a portrait of her mother, who also disapproved
-	local c = CFrame.new(2.4, 8.1, Z)
+	local c = CFrame.new(27.5, 8.0, Z)
 	add(f, Vector3.new(0.14, 2.3, 2.3), c * CFrame.new(0, 0, 0.07) * FACE, GOLD, cyl, Enum.Material.Metal)
 	add(f, Vector3.new(0.16, 1.95, 1.95), c * CFrame.new(0, 0, 0.08) * FACE, rgb(112, 130, 112), cyl)
 	for i = -4, 4 do
@@ -101,16 +102,16 @@ local function prudence(f: Instance)
 	end
 	add(f, Vector3.new(0.9, 0.3, 0.06), c * CFrame.new(0, -0.62, 0.2), rgb(92, 52, 84), nil, Enum.Material.Fabric)
 	-- a shelf with the second-best china and some flowers
-	shelf(f, -2.2, 5.2, 4.4)
-	for i, x in { -3.9, -3.0, -1.3 } do
+	shelf(f, 3.1, 5.2, 4.4)
+	for i, x in { 1.4, 2.3, 4.0 } do
 		local cf = CFrame.new(x, 5.27, Z + 0.42) * CFrame.Angles(0, math.rad(20 * i), 0)
 		still(China.Skin("Saucer", cf), f)
 		still(China.Skin("Teacup", cf * CFrame.new(0, 0.12, 0)), f)
 	end
-	add(f, Vector3.new(0.5, 0.36, 0.36), CFrame.new(-2.15, 5.52, Z + 0.42) * CFrame.Angles(0, 0, math.rad(90)), BLUE, cyl)
+	add(f, Vector3.new(0.5, 0.36, 0.36), CFrame.new(3.15, 5.52, Z + 0.42) * CFrame.Angles(0, 0, math.rad(90)), BLUE, cyl)
 	for i, v in { Vector2.new(-0.22, 0.72), Vector2.new(0.02, 0.9), Vector2.new(0.24, 0.7) } do
-		add(f, Vector3.new(0.05, 0.6, 0.05), CFrame.new(-2.15 + v.X * 0.6, 5.27 + v.Y * 0.75, Z + 0.42) * CFrame.Angles(0, 0, -v.X), rgb(86, 120, 70))
-		add(f, Vector3.one * 0.3, CFrame.new(-2.15 + v.X, 5.27 + v.Y, Z + 0.45), if i == 2 then rgb(236, 190, 90) else rgb(150, 110, 190), ball)
+		add(f, Vector3.new(0.05, 0.6, 0.05), CFrame.new(3.15 + v.X * 0.6, 5.27 + v.Y * 0.75, Z + 0.42) * CFrame.Angles(0, 0, -v.X), rgb(86, 120, 70))
+		add(f, Vector3.one * 0.3, CFrame.new(3.15 + v.X, 5.27 + v.Y, Z + 0.45), if i == 2 then rgb(236, 190, 90) else rgb(150, 110, 190), ball)
 	end
 	-- over the mantel: an oval mirror in a brass frame
 	oval(f, Vector3.new(2.0, 2.7, 0.12), CFrame.new(MX, 8.3, Z + 0.06), GOLD, Enum.Material.Metal)
@@ -119,7 +120,7 @@ local function prudence(f: Instance)
 	-- a pair of china dogs, facing each other at the mantel's ends
 	for _, sx in { -1, 1 } do
 		local cf = CFrame.new(MX + sx * 2.4, MY, MZ) * CFrame.Angles(0, math.rad(-sx * 35), 0)
-		add(f, Vector3.new(0.5, 0.12, 0.34), cf * CFrame.new(0, 0.06, 0), GOLD)
+		add(f, Vector3.new(0.5, 0.12, 0.3), cf * CFrame.new(0, 0.06, 0), GOLD)
 		add(f, Vector3.new(0.5, 0.56, 0.5), cf * CFrame.new(0, 0.38, 0), CREAM, ball)
 		add(f, Vector3.one * 0.42, cf * CFrame.new(-sx * 0.08, 0.8, 0.02), CREAM, ball)
 		add(f, Vector3.one * 0.18, cf * CFrame.new(-sx * 0.2, 0.76, 0.14), CREAM, ball)
@@ -131,55 +132,56 @@ local function prudence(f: Instance)
 	end
 	-- a mantel clock: a dark wood case with a round top and a cream dial
 	local mc = CFrame.new(MX, MY, MZ)
-	add(f, Vector3.new(1.3, 0.7, 0.5), mc * CFrame.new(0, 0.35, 0), DARK, nil, Enum.Material.Wood)
-	add(f, Vector3.new(0.5, 1.1, 1.1), mc * CFrame.new(0, 0.75, 0) * FACE, DARK, cyl, Enum.Material.Wood)
-	add(f, Vector3.new(0.06, 0.72, 0.72), mc * CFrame.new(0, 0.72, 0.27) * FACE, GOLD, cyl, Enum.Material.Metal)
-	add(f, Vector3.new(0.06, 0.6, 0.6), mc * CFrame.new(0, 0.72, 0.29) * FACE, CREAM, cyl)
-	add(f, Vector3.new(0.04, 0.22, 0.02), mc * CFrame.new(0, 0.8, 0.33), rgb(40, 30, 28))
-	add(f, Vector3.new(0.16, 0.04, 0.02), mc * CFrame.new(0.07, 0.72, 0.33), rgb(40, 30, 28))
-	add(f, Vector3.new(1.42, 0.08, 0.58), mc * CFrame.new(0, 0.04, 0), GOLD, nil, Enum.Material.Metal)
+	add(f, Vector3.new(1.3, 0.7, 0.34), mc * CFrame.new(0, 0.35, 0), DARK, nil, Enum.Material.Wood)
+	add(f, Vector3.new(0.34, 1.1, 1.1), mc * CFrame.new(0, 0.75, 0) * FACE, DARK, cyl, Enum.Material.Wood)
+	add(f, Vector3.new(0.06, 0.72, 0.72), mc * CFrame.new(0, 0.72, 0.18) * FACE, GOLD, cyl, Enum.Material.Metal)
+	add(f, Vector3.new(0.06, 0.6, 0.6), mc * CFrame.new(0, 0.72, 0.2) * FACE, CREAM, cyl)
+	add(f, Vector3.new(0.04, 0.22, 0.02), mc * CFrame.new(0, 0.8, 0.23), rgb(40, 30, 28))
+	add(f, Vector3.new(0.16, 0.04, 0.02), mc * CFrame.new(0.07, 0.72, 0.23), rgb(40, 30, 28))
+	add(f, Vector3.new(1.42, 0.08, 0.38), mc * CFrame.new(0, 0.04, 0), GOLD, nil, Enum.Material.Metal)
 end
 
 -- Yuzu's den: paper lanterns, a bamboo scroll, buckets for the drips
 local function yuzu(f: Instance)
-	for i, at in { Vector3.new(-5.2, 8.4, -3.6), Vector3.new(1.8, 8.9, -3.4), Vector3.new(4.0, 8.0, -3.8) } do
+	for i, at in { Vector3.new(-6.6, 8.4, -4.2), Vector3.new(6.2, 8.9, -4.1), Vector3.new(8.4, 8.0, -4.2) } do
 		local d = if i == 2 then 1.5 else 1.2
 		add(f, Vector3.one * d, CFrame.new(at), if i == 2 then rgb(244, 206, 120) else CREAM, ball, Enum.Material.Fabric)
 		add(f, Vector3.new(0.12, d * 0.4, d * 0.4), CFrame.new(at + Vector3.new(0, d * 0.48, 0)) * CFrame.Angles(0, 0, math.rad(90)), DARK, cyl)
 		add(f, Vector3.new(0.05, 11.4 - at.Y - d / 2, 0.05), CFrame.new(at.X, (11.4 + at.Y + d / 2) / 2, at.Z), DARK)
 	end
 	-- a hanging scroll: a citrus branch
-	add(f, Vector3.new(1.9, 3.2, 0.06), CFrame.new(-1.7, 7.4, Z + 0.06), CREAM, nil, Enum.Material.Fabric)
+	add(f, Vector3.new(1.9, 3.2, 0.06), CFrame.new(3.1, 7.4, Z + 0.06), CREAM, nil, Enum.Material.Fabric)
 	for _, sy in { -1, 1 } do
-		add(f, Vector3.new(2.2, 0.16, 0.16), CFrame.new(-1.7, 7.4 + sy * 1.6, Z + 0.12), DARK, cyl, Enum.Material.Wood)
+		add(f, Vector3.new(2.2, 0.16, 0.16), CFrame.new(3.1, 7.4 + sy * 1.6, Z + 0.12), DARK, cyl, Enum.Material.Wood)
 	end
-	add(f, Vector3.new(0.08, 2.0, 0.04), CFrame.new(-1.8, 7.5, Z + 0.11) * CFrame.Angles(0, 0, math.rad(-24)), DARK)
-	for i, v in { Vector2.new(-1.3, 7.9), Vector2.new(-2.0, 7.3), Vector2.new(-1.5, 6.8) } do
+	add(f, Vector3.new(0.08, 2.0, 0.04), CFrame.new(3.0, 7.5, Z + 0.11) * CFrame.Angles(0, 0, math.rad(-24)), DARK)
+	for i, v in { Vector2.new(3.5, 7.9), Vector2.new(2.8, 7.3), Vector2.new(3.3, 6.8) } do
 		add(f, Vector3.new(0.06, 0.5, 0.5), CFrame.new(v.X, v.Y, Z + 0.13) * FACE, rgb(240, 200, 70), cyl)
 		add(f, Vector3.new(0.3, 0.14, 0.05), CFrame.new(v.X + 0.25, v.Y + 0.25, Z + 0.15) * CFrame.Angles(0, 0, math.rad(20 * i)), rgb(92, 140, 84))
 	end
 	-- buckets along the wall for the leaky roof
-	for i, x in { -5.6, -0.2, 3.4 } do
-		add(f, Vector3.new(0.9, 0.95, 0.95), CFrame.new(x, 0.45, -3.9) * CFrame.Angles(0, 0, math.rad(90)), if i == 2 then rgb(150, 58, 46) else rgb(110, 150, 156), cyl)
-		add(f, Vector3.new(0.04, 0.84, 0.84), CFrame.new(x, 0.89, -3.9) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 206, 220), cyl)
+	-- (in the corners, out of the chair's path)
+	for i, v in { Vector2.new(-9.5, -3.9), Vector2.new(32.45, -3.9), Vector2.new(32.45, 4.6) } do
+		add(f, Vector3.new(0.9, 0.95, 0.95), CFrame.new(v.X, 0.45, v.Y) * CFrame.Angles(0, 0, math.rad(90)), if i == 2 then rgb(150, 58, 46) else rgb(110, 150, 156), cyl)
+		add(f, Vector3.new(0.04, 0.84, 0.84), CFrame.new(v.X, 0.89, v.Y) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 206, 220), cyl)
 	end
 	-- on the mantel: a shallow bowl of yellow citrus
 	local bx = MX - 1.7
-	add(f, Vector3.new(0.24, 1.4, 1.4), CFrame.new(bx, MY + 0.12, MZ) * UP, rgb(150, 74, 56), cyl)
-	add(f, Vector3.new(0.1, 1.5, 1.5), CFrame.new(bx, MY + 0.27, MZ) * UP, rgb(176, 92, 66), cyl)
-	for i, v in { Vector3.new(-0.32, 0, 0.1), Vector3.new(0.3, 0, -0.08), Vector3.new(0, 0, 0.32), Vector3.new(0.02, 0.28, 0.06) } do
-		add(f, Vector3.one * (if i == 4 then 0.44 else 0.48), CFrame.new(bx + v.X, MY + 0.46 + v.Y, MZ + v.Z), rgb(244, 204, 60), ball)
+	add(f, Vector3.new(0.24, 0.76, 0.76), CFrame.new(bx, MY + 0.12, MZ) * UP, rgb(150, 74, 56), cyl)
+	add(f, Vector3.new(0.1, 0.84, 0.84), CFrame.new(bx, MY + 0.27, MZ) * UP, rgb(176, 92, 66), cyl)
+	for i, v in { Vector3.new(-0.2, 0, 0.02), Vector3.new(0.2, 0, -0.04), Vector3.new(0.0, 0.02, 0.06), Vector3.new(0.02, 0.3, 0.0) } do
+		add(f, Vector3.one * (if i == 4 then 0.34 else 0.36), CFrame.new(bx + v.X, MY + 0.46 + v.Y, MZ + v.Z), rgb(244, 204, 60), ball)
 	end
-	add(f, Vector3.new(0.26, 0.08, 0.14), CFrame.new(bx + 0.1, MY + 0.92, MZ + 0.06) * CFrame.Angles(0, 0, math.rad(25)), rgb(92, 140, 84))
+	add(f, Vector3.new(0.26, 0.08, 0.14), CFrame.new(bx + 0.1, MY + 0.86, MZ) * CFrame.Angles(0, 0, math.rad(25)), rgb(92, 140, 84))
 	-- a small stone lantern
 	local lc = CFrame.new(MX + 1.9, MY, MZ)
 	local stone = rgb(160, 158, 150)
-	add(f, Vector3.new(0.7, 0.14, 0.7), lc * CFrame.new(0, 0.07, 0), stone, nil, Enum.Material.Slate)
-	add(f, Vector3.new(0.5, 0.28, 0.28), lc * CFrame.new(0, 0.39, 0) * UP, stone, cyl, Enum.Material.Slate)
-	add(f, Vector3.new(0.56, 0.46, 0.56), lc * CFrame.new(0, 0.76, 0), stone, nil, Enum.Material.Slate)
-	add(f, Vector3.new(0.26, 0.22, 0.04), lc * CFrame.new(0, 0.78, 0.27), rgb(255, 206, 120), nil, Enum.Material.Neon)
-	add(f, Vector3.new(0.9, 0.16, 0.9), lc * CFrame.new(0, 1.07, 0), stone, nil, Enum.Material.Slate)
-	add(f, Vector3.new(0.5, 0.14, 0.5), lc * CFrame.new(0, 1.2, 0), stone, nil, Enum.Material.Slate)
+	add(f, Vector3.new(0.34, 0.14, 0.34), lc * CFrame.new(0, 0.07, 0), stone, nil, Enum.Material.Slate)
+	add(f, Vector3.new(0.5, 0.2, 0.2), lc * CFrame.new(0, 0.39, 0) * UP, stone, cyl, Enum.Material.Slate)
+	add(f, Vector3.new(0.34, 0.46, 0.34), lc * CFrame.new(0, 0.76, 0), stone, nil, Enum.Material.Slate)
+	add(f, Vector3.new(0.26, 0.22, 0.04), lc * CFrame.new(0, 0.78, 0.17), rgb(255, 206, 120), nil, Enum.Material.Neon)
+	add(f, Vector3.new(0.6, 0.16, 0.36), lc * CFrame.new(0, 1.07, 0), stone, nil, Enum.Material.Slate)
+	add(f, Vector3.new(0.34, 0.14, 0.3), lc * CFrame.new(0, 1.2, 0), stone, nil, Enum.Material.Slate)
 	add(f, Vector3.one * 0.22, lc * CFrame.new(0, 1.34, 0), stone, ball, Enum.Material.Slate)
 	-- a round woven fan on the wall above the mantel
 	local fc = CFrame.new(MX, 8.5, Z)
@@ -293,13 +295,13 @@ local function keepsakes(f: Instance, progress: any)
 			upper = upper or n > 8
 			local row = if n <= 8 then 0 else 1
 			local i = if row == 0 then n - 1 else n - 9
-			make(f, CFrame.new(-1.75 + i * 0.65, 4.57 - row * 0.0 + row * 1.05, Z + 0.42))
+			make(f, CFrame.new(0.85 + i * 0.65, 4.57 + row * 1.05, Z + 0.42))
 		end
 	end
 	if any then
-		shelf(f, 0.5, 4.5, 5.0)
+		shelf(f, 3.1, 4.5, 5.0)
 		if upper then
-			shelf(f, 0.5, 5.55, 5.0)
+			shelf(f, 3.1, 5.55, 5.0)
 		end
 	end
 end
