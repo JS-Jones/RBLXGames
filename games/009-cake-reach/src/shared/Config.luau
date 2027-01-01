@@ -32,7 +32,7 @@ local Config = {
 	TableDensity = 0.9,
 	CatHopX = 16, CatHopY = 15, -- Biscuit: a poked cat hops this way (toward him, up), still asleep
 	CatRest = 0.8, -- ... at most once in this many seconds
-	TrainFar = -7.5, TrainNear = -2.0, -- The Birthday Express: the track's two ends (the wagon's middle)
+	TrainFar = -7.0, TrainNear = -2.0, -- The Birthday Express: the track's two ends (the wagon's middle)
 	TrainSpeed = 1.5, TrainPause = 1.5, TrainForce = 250, -- studs/s, seconds waiting at each end, the motor's pull
 	GustEvery = 7, GustLen = 1.5, GustWarn = 1.2, GustPush = 11, -- The Open Window: seconds between gusts, how long, the curtain's warning, studs/s^2 on the table
 	CastorFriction = 0.067, -- On Castors: with weight 100 against the floor this rolls on about 3 studs after a pull
