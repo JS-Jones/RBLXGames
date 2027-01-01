@@ -71,6 +71,33 @@ test("the fork is held where grabbed, on a pivot, pointing along the arm", funct
 	s:Destroy()
 end)
 
+test("the mouse can bring the hand onto the fork lying where each level starts it", function()
+	-- test servers don't step physics, so the hand is put exactly where the reach limits let the mouse send it
+	local s = Session.new(workspace, Config)
+	for n = 1, 3 do
+		s:LoadLevel(n)
+		local fork = s:Find("Fork") :: Model
+		local grip = fork:FindFirstChild("Grip") :: BasePart
+		local y = grip.Position.Y
+		local hits, low, first, last = 0, math.huge, nil :: number?, nil :: number?
+		for i = 0, 60 do
+			local x = Config.ForkRestX - Config.ForkLen - 0.5 + i * (Config.ForkLen + 1) / 60
+			s.rig:SetTarget(Vector3.new(x, y, Config.PlaneZ))
+			local t = s.rig:Target()
+			handAt(s, t)
+			if s.rig:Candidate() == fork and math.abs(t.X - x) < 0.3 then
+				hits += 1
+				low = math.min(low, t.Y - y)
+				first = first or x
+				last = x
+			end
+		end
+		print(("fork level %d: %d/61 cursor spots grab it, x %s..%s, closest %.2f above"):format(n, hits, tostring(first), tostring(last), low))
+		expect(hits >= 15, "level " .. n .. " only " .. hits .. " spots grab the fork")
+	end
+	s:Destroy()
+end)
+
 test("the fork always wins the grab over the rug or a cup under it", function()
 	local s = Session.new(workspace, Config)
 	local fork = s:Find("Fork") :: Model

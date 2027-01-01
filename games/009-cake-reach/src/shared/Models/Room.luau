@@ -37,7 +37,10 @@ local X0, X1, Z0, Z1 = -10, 19.5, -5, 27
 local CEIL, WAIN = 11.8, 3.6
 local FX = 16
 local WIN_Z0, WIN_Z1, WIN_Y0, WIN_Y1 = -0.4, 3.6, 3.9, 9.3
-local LAMP = Vector3.new(-8.1, 0, 5.4)
+-- the floor lamp, front left: clear of the table and the cake from every camera distance. The mesh was sculpted at
+-- LAMP_ART, so its two nodes are shifted by the difference.
+local LAMP = Vector3.new(-8.9, 0, 8)
+local LAMP_ART = Vector3.new(-8.1, 0, 5.4)
 local CLOCK = Vector3.new(2.3, 8.7, Z0)
 local SKINS = { Rug = Vector3.new(-1.9, 0, 0.2), CakeSlice = Vector3.new(0, 0, 0), Plate = Vector3.new(0, 0, 0) }
 local EMISSIVE = { Fire = true, WindowView = true }
@@ -379,6 +382,9 @@ local function swapIn(m: Model)
 			end
 			if c.Name == "LampShade" then
 				c.CastShadow = false
+			end
+			if c.Name == "LampShade" or c.Name == "LampStand" then
+				c.CFrame += LAMP - LAMP_ART
 			end
 			c.Parent = f
 		end

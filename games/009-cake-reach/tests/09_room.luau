@@ -91,6 +91,12 @@ test("nothing in the room stands between the camera and the play, on any screen"
 	local tbl = (s:Find("Table") :: Model):GetPivot().Position + Vector3.new(0, 1.5, 0)
 	local fork = ((s:Find("Fork") :: Model).PrimaryPart :: BasePart).Position
 	local targets = { cake = cake.Position, table = tbl, head = s:Mouth() + Vector3.new(0, 0.8, 0), fork = fork }
+	-- a grid over the cake and the table top, so a thin pole can't slip between the rays
+	for i = -4, 4 do
+		targets["cake" .. i] = cake.Position + Vector3.new(i * 0.25, 0, 0)
+		targets["cakeTop" .. i] = cake.Position + Vector3.new(i * 0.25, 1, 0)
+		targets["table" .. i] = tbl + Vector3.new(i * 0.55, 0, 0)
+	end
 	-- scenery is CanQuery false in play; switch it on here so the rays can see it
 	local saved = {}
 	for _, d in scenery:GetDescendants() do
