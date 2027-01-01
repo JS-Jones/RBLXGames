@@ -624,6 +624,11 @@ local function watch(dt: number)
 	-- the cake near his mouth: a glance when it comes close, a near miss when it gets away
 	local cake = s:Cake()
 	if cake then
+		-- a slide whistle as the cake drops
+		if cake.AssemblyLinearVelocity.Y < -9 and cake.Position.Y > 1 and s.state == "play" and not (s.rig and s.rig:Held() == cake.Parent) and now > (try.fallCd or 0) then
+			try.fallCd = now + 2
+			Sound.Play("CakeFall")
+		end
 		local d = (cake.Position - s:GoalSpot()).Magnitude
 		local reach = Config.MouthReach or 1.7
 		if d < 7 and not try.ooh then
