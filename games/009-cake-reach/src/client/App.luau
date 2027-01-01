@@ -30,6 +30,7 @@ local Input = require(script.Parent.Input)
 local TunePanel = require(script.Parent.TunePanel)
 local Show = require(script.Parent.Show)
 local Levels = require(Sim:WaitForChild("Levels"))
+local Cast = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cast"))
 
 local App = {}
 
@@ -169,8 +170,9 @@ local function registerLooks()
 	end
 	local Mortimer = load("Mortimer")
 	if Mortimer and Mortimer.Build then
-		Looks.body = function(_name: string, parent: Instance): any
-			return Mortimer.Build(parent)
+		Looks.body = function(name: string, parent: Instance): any
+			local who = if name ~= "Mortimer" and Cast.Ready(name) then load(name) else nil
+			return if who and who.Build then who.Build(parent) else Mortimer.Build(parent)
 		end
 	end
 end
@@ -192,6 +194,31 @@ function App.LoadLevel(n: number): boolean
 	return true
 end
 
+-- Sit another character in the chair (a fresh room; the server checks and remembers the pick).
+App.onCharacter = nil :: ((string) -> ())?
+function App.CanUse(id: string): boolean
+	return Cast.Ready(id) and (TRY_ALL or Cast.Open(id, App.progress))
+end
+function App.SetCharacter(id: string): boolean
+	local s = App.session
+	if not s or not App.CanUse(id) then
+		return false
+	end
+	if s.bodyName ~= id then
+		s.bodyName = id
+		s:LoadLevel(s.level)
+		if App.onCharacter then
+			App.onCharacter(id)
+		end
+	end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local ev = remotes and remotes:FindFirstChild("Character")
+	if ev and ev:IsA("RemoteEvent") then
+		ev:FireServer(id)
+	end
+	return true
+end
+
 function App.Start()
 	local player = Players.LocalPlayer
 	registerLooks()
@@ -204,7 +231,7 @@ function App.Start()
 	if old then
 		old:Destroy()
 	end
-	local session = Session.new(workspace, Config, "StandIn")
+	local session = Session.new(workspace, Config, "Mortimer")
 	local gui, dot, line, fade, resetBtn, grabBtn, tuneBtn, checkBtn = makeGui(player)
 	App.session = session
 	-- saved progress: on join, open the highest level reached (only if nothing has been touched yet)
@@ -221,8 +248,14 @@ function App.Start()
 			end
 			local reached = math.clamp(math.floor(p.unlocked), 1, Levels.Count)
 			App.progress = { unlocked = if TRY_ALL then Levels.Count else reached, levels = if type(p.levels) == "table" then p.levels else {} }
-			if first and not session.touched and session.state == "play" and reached > 1 then
+			local who = Cast.Of(p)
+			if first and not session.touched and session.state == "play" and (reached > 1 or who ~= session.bodyName) then
+				local changed = who ~= session.bodyName
+				session.bodyName = who
 				session:LoadLevel(reached)
+				if changed and App.onCharacter then
+					App.onCharacter(who)
+				end
 			end
 			first = false
 			if App.onProgress then

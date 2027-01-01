@@ -702,8 +702,43 @@ function Show.nextLevel(): number?
 	return nil
 end
 
+-- Whose turn it is in the chair: their lines, their name on the strip, their voice's pitch.
+local function setSpeaker(id: string)
+	local c = (Content.Cast :: any)[id] or Content.Cast.Mortimer
+	local all = if c.Lines then table.clone(c.Lines) else table.clone(Content.Lines)
+	if not c.Lines then
+		all.Fling = Content.Lines.Fling or Content.Lines.NearMiss
+	end
+	picker = Lines.new(all, rng)
+	if talker then
+		talker.pitch = c.Pitch or 1
+	end
+	if strip then
+		strip:SetSpeaker(c.Name)
+	end
+	if picker2 then
+		picker2:SetCharacter(id)
+	end
+	Show.state.character = id
+end
+
 function Show.picker(): any
 	return picker2
+end
+
+-- the "who sits in the chair" row (only characters whose model is in the game)
+local function castRow(): any?
+	if type(levelsApi.SetCharacter) ~= "function" then
+		return nil
+	end
+	local Cast = require(Shared:WaitForChild("Cast")) :: any
+	local list = {}
+	for _, c in Cast.List do
+		if Cast.Ready(c.id) then
+			table.insert(list, c.id)
+		end
+	end
+	return { list = list, can = levelsApi.CanUse, set = levelsApi.SetCharacter }
 end
 
 function Show.Start(a: any)
@@ -770,7 +805,7 @@ function Show.Start(a: any)
 		local lvTag = hud.levelButton.Parent :: GuiObject
 		local pk = Picker.new(lvTag, levelCount, function(n: number): boolean
 			return levelsApi.LoadLevel(n)
-		end)
+		end, castRow())
 		picker2 = pk
 		pk:SetProgress(levelsApi.progress)
 		local prevP = levelsApi.onProgress
@@ -779,6 +814,12 @@ function Show.Start(a: any)
 				prevP(p)
 			end
 			pk:SetProgress(p)
+		end
+		if type(levelsApi.SetCharacter) == "function" then
+			levelsApi.onCharacter = setSpeaker
+			if s and s.bodyName ~= "Mortimer" and (Content.Cast :: any)[s.bodyName] then
+				setSpeaker(s.bodyName)
+			end
 		end
 		hud.levelButton.Activated:Connect(function()
 			pk:Toggle()

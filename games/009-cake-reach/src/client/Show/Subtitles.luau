@@ -5,6 +5,7 @@
 
 	Subtitles.new(gui, slots, touch): Strip
 	strip:Show(text, seconds)      pops the strip in with the line; it fades out after `seconds`
+	strip:SetSpeaker(name)         whose lines these are
 	strip:Hide()
 	strip.frame: CanvasGroup
 ]]
@@ -162,6 +163,13 @@ function Subtitles.Hide(self: Strip)
 			self.frame.Visible = false
 		end
 	end)
+end
+
+function Subtitles.SetSpeaker(self: Strip, name: string)
+	local tag = self.frame:FindFirstChild("Speaker", true)
+	if tag and tag:IsA("TextLabel") then
+		tag.Text = string.format(Content.Hud.Speaker, string.upper(name))
+	end
 end
 
 return Subtitles

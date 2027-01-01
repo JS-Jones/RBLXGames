@@ -4,7 +4,7 @@
 	per level with its name (Content.Levels), a padlock while it's closed, and the medals earned (Served, Tidy,
 	Steady Hand, the sneaky stamp). It hangs from the top-left tag, never near GRAB, and closes itself on a load.
 
-	Picker.new(tag: GuiObject, count, load: (n) -> boolean): Picker
+	Picker.new(tag: GuiObject, count, load: (n) -> boolean, cast?): Picker   cast = { list: { id }, can: (id) -> boolean, set: (id) -> boolean }
 	picker:SetProgress(progress)    App.progress = { unlocked, levels = { ["n"] = { served, tidy, steady, sneaky } } }
 	picker:SetCurrent(n)
 	picker:Toggle() / picker:Close()   picker.open: boolean
@@ -44,6 +44,9 @@ export type Picker = typeof(setmetatable({} :: {
 	current: number,
 	open: boolean,
 	load: (number) -> boolean,
+	who: { { id: string, button: TextButton, label: TextLabel } },
+	cast: any,
+	character: string,
 }, Picker))
 
 local function corner(p: GuiObject, r: UDim)
@@ -75,7 +78,7 @@ local function text(parent: Instance, font: Enum.Font, t: string, size: number):
 	return l
 end
 
-function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): Picker
+function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean, cast: any?): Picker
 	local panel = Instance.new("Frame")
 	panel.Name = "Picker"
 	panel.BackgroundColor3 = PAPER
@@ -83,7 +86,8 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): P
 	-- more than four levels: two columns, so the list fits a phone held sideways
 	local cols = if count > 4 then 2 else 1
 	local per = math.ceil(count / cols)
-	panel.Size = UDim2.fromOffset(264 * cols + 6, 30 + per * (ROW + 4) + 6)
+	local who: { string } = if cast and #cast.list > 1 then cast.list else {}
+	panel.Size = UDim2.fromOffset(264 * cols + 6, 30 + per * (ROW + 4) + 6 + (if #who > 0 then ROW + 4 else 0))
 	panel.Visible = false
 	panel.ZIndex = 20
 	panel.Parent = tag
@@ -93,7 +97,7 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): P
 	title.Position = UDim2.fromOffset(10, 4)
 	title.Size = UDim2.new(1, -20, 0, 24)
 	title.ZIndex = 21
-	local self = setmetatable({ panel = panel, rows = {}, progress = { unlocked = 1, levels = {} }, current = 1, open = false, load = load }, Picker)
+	local self = setmetatable({ panel = panel, rows = {}, who = {}, cast = cast, character = "Mortimer", progress = { unlocked = 1, levels = {} }, current = 1, open = false, load = load }, Picker)
 	for n = 1, count do
 		local b = Instance.new("TextButton")
 		b.Name = "Level" .. n
@@ -170,11 +174,43 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean): P
 		end)
 		table.insert(self.rows, { button = b, name = name, lock = lock, num = num, dots = dots, note = note })
 	end
+	-- who sits in the chair: one button per character under the levels
+	for i, id in who do
+		local b = Instance.new("TextButton")
+		b.Name = "Who" .. id
+		b.Text = ""
+		b.BackgroundColor3 = PAPER
+		local w = math.floor((264 * cols - 6) / #who)
+		b.Position = UDim2.fromOffset(6 + (i - 1) * w, 30 + per * (ROW + 4))
+		b.Size = UDim2.fromOffset(w - 6, ROW)
+		b.ZIndex = 21
+		b.Parent = panel
+		corner(b, UDim.new(0, 8))
+		stroke(b, 1.5, 0.4)
+		local t = text(b, UI.FontBody or Enum.Font.PatrickHand, "", 22)
+		t.Size = UDim2.new(1, -12, 1, -8)
+		t.Position = UDim2.fromOffset(6, 4)
+		t.ZIndex = 22
+		b.Activated:Connect(function()
+			if cast.set(id) then
+				self:Close()
+			end
+		end)
+		table.insert(self.who, { id = id, button = b, label = t })
+	end
 	self:Refresh()
 	return self
 end
 
 function Picker.Refresh(self: Picker)
+	for _, w in self.who do
+		local can = self.cast.can(w.id)
+		local c = (Content.Cast :: any)[w.id]
+		w.label.Text = if can then c.Name else c.Name .. ": " .. c.Unlock
+		w.label.TextTransparency = if can then 0 else 0.4
+		w.button.AutoButtonColor = can
+		w.button.BackgroundColor3 = if w.id == self.character then Color3.new(1, 1, 1) else PAPER
+	end
 	local unlocked = self.progress.unlocked or 1
 	for n, r in self.rows do
 		local open = n <= unlocked
@@ -204,6 +240,11 @@ function Picker.SetProgress(self: Picker, p: any)
 		self.progress = p
 		self:Refresh()
 	end
+end
+
+function Picker.SetCharacter(self: Picker, id: string)
+	self.character = id
+	self:Refresh()
 end
 
 function Picker.SetCurrent(self: Picker, n: number)

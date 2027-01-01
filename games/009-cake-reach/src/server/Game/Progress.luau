@@ -8,10 +8,12 @@
 	  LevelResult  client -> server  (level: number, medals: { served, tidy, steady, sneaky: boolean }, pulls: number)
 	  Progress     server -> client  ({ unlocked: number, levels: { [string]: LevelSave } })   on load and after each
 	               result; client -> server (no args) asks for it again
+	  Character    client -> server  (id: string)   sit this character in the chair (must be unlocked); saved
 	LevelSave = { served, tidy, steady, sneaky: boolean, bestPulls: number }   (keys are level numbers as strings)
 
 	Progress.Start()
 	Progress.Report(h, level, medals, pulls): (boolean, string)   the validated update (tests call it with fakes)
+	Progress.Choose(h, id): (boolean, string)
 	Progress.Get(h): { unlocked, levels }?
 	Progress.Apply(save, level, medals, pulls, count): (boolean, string)   the pure rule on a save table
 ]]
@@ -22,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lib = ReplicatedStorage:WaitForChild("Lib")
 local Store = require(Lib:WaitForChild("Kit"):WaitForChild("Server"):WaitForChild("Store")) :: any
 local Handles = require(Lib:WaitForChild("Kit"):WaitForChild("Server"):WaitForChild("Handles")) :: any
+local Cast = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cast"))
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sim"):WaitForChild("Levels"))
 
 local Progress = {}
@@ -112,6 +115,23 @@ function Progress.Report(h: any, level: any, medals: any, pulls: any): (boolean,
 	return ok, why
 end
 
+function Progress.Choose(h: any, id: any): (boolean, string)
+	if not Store.isLoaded(h) then
+		return false, "not loaded"
+	end
+	if type(id) ~= "string" or not Cast.Open(id, gameOf(h)) then
+		return false, "locked"
+	end
+	if gameOf(h).character == id then
+		return true, "same"
+	end
+	-- no save here: the next win or the normal autosave writes it, so flicking between characters costs nothing
+	Store.update(h, function(d: any)
+		d.game.progress.character = id
+	end)
+	return true, "ok"
+end
+
 function Progress.Start()
 	Store.Start("CakeTooFar_v1", { progress = DEFAULTS }, { sessionLock = true, loadFail = "kick" })
 	local folder = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
@@ -124,6 +144,15 @@ function Progress.Start()
 	prog.Name = "Progress"
 	prog.Parent = folder
 	progressEvent = prog :: RemoteEvent
+	local char = folder:FindFirstChild("Character") or Instance.new("RemoteEvent")
+	char.Name = "Character"
+	char.Parent = folder;
+	(char :: RemoteEvent).OnServerEvent:Connect(function(player: Player, id: any)
+		local h = Handles.of(player)
+		if h then
+			Progress.Choose(h, id)
+		end
+	end)
 	Store.onLoaded(function(h: any, _d: any)
 		push(h)
 	end);

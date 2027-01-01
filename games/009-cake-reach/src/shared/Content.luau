@@ -111,10 +111,19 @@ Content.Cast = {
 		Name = "Prudence",
 		Who = "Hedgehog. Has standards. Many of them.",
 		Unlock = "Serve 3 levels.",
+		Pitch = 1.3, -- her gibberish sits this much higher than Mortimer's
 		Lines = {
-			Win = { "Adequate. Barely.", "A lady always gets her slice." },
-			Floor = { "Well, I never.", "How thoroughly ordinary." },
-			Idle = { "I do hope someone's timing this." },
+			Win = { "Adequate. Barely.", "A lady always gets her slice.", "I shall allow it.", "Finally. Some standards." },
+			Floor = { "Well, I never.", "How thoroughly ordinary.", "I saw that. We all saw that.", "Somebody will be hearing from me." },
+			Idle = { "I do hope someone's timing this.", "I have been waiting very politely.", "In my day, cake came to you.", "My tea is getting ideas." },
+			FirstGrab = { "Sleeves up. Gently.", "One does not snatch." },
+			Hooked = { "There. Technique.", "Elbow in. Chin up." },
+			LongDrag = { "Mind the floorboards.", "Steady. We are not animals." },
+			NearMiss = { "Do not test me, cake.", "My glasses saw everything." },
+			Smash = { "That was the good set.", "I shall need a dustpan. And a word." },
+			Tipped = { "Tables have legs. Use them.", "Most irregular." },
+			Fling = { "I did not approve that.", "Airborne. How vulgar." },
+			ResetSpam = { "Do make up your mind, dear." },
 		},
 	},
 	Pip = {

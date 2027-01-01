@@ -27,6 +27,7 @@ export type Talker = typeof(setmetatable({} :: {
 	tailDone: boolean,
 	flap: number,
 	shown: number,
+	pitch: number,
 }, Talk))
 
 function Talk.new(sound: any, getBody: () -> any, rng: Random): Talker
@@ -40,6 +41,7 @@ function Talk.new(sound: any, getBody: () -> any, rng: Random): Talker
 		tailDone = false,
 		flap = 0,
 		shown = 0,
+		pitch = 1,
 	}, Talk)
 end
 
@@ -72,7 +74,7 @@ function Talk.Step(self: Talker, dt: number)
 		self.t += dt
 		while self.nextSyl <= #plan.syl and plan.syl[self.nextSyl].t <= self.t do
 			local s = plan.syl[self.nextSyl]
-			self.sound.Syllable(s.index, s.speed)
+			self.sound.Syllable(s.index, s.speed * self.pitch)
 			self.nextSyl += 1
 		end
 		if plan.tail and not self.tailDone and self.t >= plan.tailAt then
