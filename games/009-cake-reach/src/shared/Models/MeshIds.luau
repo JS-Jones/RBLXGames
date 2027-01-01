@@ -7,4 +7,5 @@ return {
 	Table = 91518460878727, -- TableTop, TableFrame at Config.TableW 4.6 x TableD 3.0; 13k tris (PropSkin scales X to TableW if Config moves)
 	Fork = 122127793721969, -- Grip, Shaft, Neck, Tines; 6.8k tris (the shaft stretches to Config.ForkLen at runtime)
 	Prudence = 73464335038661, -- 19 nodes (Mortimer's rig: body, head, muzzle, quills, glasses, face, cardigan, arms, paws, lap skirt, shins), 18,999 tris
+	Pip = 96187236167450, -- 19 nodes (Mortimer's rig: body, head, beak, tufts, scarf, face, romper, sleeves, mittens, lap, shins), 18,218 tris
 }

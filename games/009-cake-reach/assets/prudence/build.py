@@ -452,6 +452,7 @@ def sleeve_paint(fn, seed, cuff_x=None, s=1):
 
 
 CLAW = C.rgb(40, 32, 30)
+MITTEN = False          # True: the fingers melt into one knitted mitten (the thumb stays free), no claws
 
 
 def _fingers():
@@ -496,9 +497,10 @@ def hand_sdf(s):
         for base, kn, tip, r in FINGERS5:
             f = smin(sdf.cap(q, base.astype(F32), kn.astype(F32), r, r * 0.92),
                      sdf.cap(q, kn.astype(F32), tip.astype(F32), r * 0.92, r * 0.8), 0.04)
-            fing = np.minimum(fing, f)                                     # separate: no blend between fingers
+            fing = smin(fing, f, 0.16) if MITTEN else np.minimum(fing, f)   # separate fingers (or one mitten)
         d = smin(d, fing, 0.06)
-        d = np.minimum(d, claw_sdf(q))
+        if not MITTEN:
+            d = np.minimum(d, claw_sdf(q))
         d = d - 0.012 * gauss(q[:, 0] - (A + 0.66), 0.03) * (q[:, 1] > 5.7)   # knuckle crease
         return d + 0.003 * sdf.fbm(p, 0.15, 2, 396)
     return fn
@@ -546,7 +548,7 @@ def build_arm(s):
         r = tp(p, n)
         q = p.copy()
         q[:, 0] *= s
-        m = claw_sdf(q.astype(F32)) < 0.01
+        m = (claw_sdf(q.astype(F32)) < 0.01) & (not MITTEN)
         r["col"][m] = CLAW
         r["rough"][m] = 0.3
         pad = (q[:, 1] < 5.52) & (np.abs(q[:, 0] - (A_WR + 0.42)) < 0.34) & (np.abs(q[:, 2]) < 0.34)
