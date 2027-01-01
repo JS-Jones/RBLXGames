@@ -1,10 +1,10 @@
 {
-  "phase": "4A",
+  "phase": "4B",
   "round": 0,
-  "updated": "2027-01-01T16:10Z",
+  "updated": "2027-01-01T19:38Z",
   "slot": 3,
   "lastGoodVersion": 169,
   "waivers": [],
-  "now": "Owner's build = e605d00: no stretch, no carpet, harder first scene, camera glide, chair shimmy to the wall phone in the longer room. 78/78 tests. Owner to play it.",
-  "next": "Apply the owner's feedback on the shimmy and difficulty. Owner decides on design/lore.md and the 15-scene plan before either is built."
+  "now": "Owner's build = 558dc0b (version 297): all 15 scenes of the lazy day, journeys without cuts, 5 visits, first lore layer, secret ending. 93/93 tests; a fake player drives the whole client.",
+  "next": "Owner plays it. Then: tune difficulty, remaining lore hints (acts.md, last list), store page and art, maturity questionnaire, 2-player mode last."
 }
