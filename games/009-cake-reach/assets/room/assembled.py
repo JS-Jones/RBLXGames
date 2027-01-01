@@ -89,9 +89,11 @@ def pack_of(full):
 def mesh_inst(nd, R, t, size, name):
     lo, hi = nd["v"].min(0), nd["v"].max(0)
     ca, sa = (lo + hi) / 2, np.maximum(hi - lo, 1e-6)
-    k = size / sa
+    k = np.where(sa < 1e-3, 1.0, size / sa)     # flat nodes (walls) report ~0 thickness: keep that axis as is
     v = ((nd["v"] - ca) * k) @ R.T + t
-    n = (nd["n"] / k) @ R.T
+    n0 = nd["n"].copy()
+    n0[np.linalg.norm(n0, axis=1) < 1e-6] = (0, 1, 0)     # a few degenerate vertices carry zero normals
+    n = (n0 / k) @ R.T
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     tan = (nd["tan"][:, :3] * k) @ R.T
     if "w" in nd:        # an already render-ready flat node (FloorGaps)
@@ -155,18 +157,21 @@ def shoot(nodes, aspect, W, H, out, ss=2):
     spec.loader.exec_module(PV)
     eye, tgt, fov = frame(aspect)
     im = KT.render(nodes, eye, tgt, W, H, fov=fov, lights=PV.lights(nodes), ss=ss, exposure=1.0,
-                   dof=(np.linalg.norm(tgt - eye), 14.0, 10), bloom=0.2, vignette=0.38, grade=PV.grade)
+                   dof=(np.linalg.norm(tgt - eye), 14.0, 10), bloom=0.2, vignette=0.38, grade=PV.grade, near=1.0)
     im.save(os.path.join(C.REN, out))
     print("wrote", out, "eye", eye.round(2), "fov", fov)
 
 
 def main(path):
     poses = parse(path)
+    only = os.environ.get("ONLY")
     for tag, parts in poses.items():
+        if only and tag != only:
+            continue
         nodes, unknown = scene(parts)
         print(tag, len(parts), "parts;", len(unknown), "unknown meshes", unknown[:6])
         if tag == "rest":
-            shoot(nodes, 16 / 9, 1600, 900, "assembled_rest.png")
+            shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:
             shoot(nodes, 16 / 9, 1600, 900, "assembled_reach.png")
             shoot(nodes, 19.5 / 9, 844, 390, "assembled_phone.png", ss=3)

@@ -280,7 +280,7 @@ class ShadowMap:
 
 
 def render(nodes, eye, tgt, W_=1600, H_=900, fov=34, lights=(), hemi=((0.10, 0.11, 0.13), (0.10, 0.06, 0.035)),
-           ss=2, exposure=1.0, vignette=0.4, dof=None, bloom=0.18, bg=(0.05, 0.04, 0.03), env_fn=env, grade=None):
+           ss=2, exposure=1.0, vignette=0.4, dof=None, bloom=0.18, bg=(0.05, 0.04, 0.03), env_fn=env, grade=None, near=0.1):
     """lights: dicts
          {"kind": "dir", "toward": vec, "col": rgb, "shadow": ShadowMap or None}
          {"kind": "point", "pos": vec, "col": rgb, "range": r, "shadow": None}
@@ -299,7 +299,7 @@ def render(nodes, eye, tgt, W_=1600, H_=900, fov=34, lights=(), hemi=((0.10, 0.1
     P, owner, base = [], [], []
     for i, nd in enumerate(vis):
         pp = proj(nd["v"])[nd["f"]]
-        pp[(pp[:, :, 2] < 0.1).any(1)] = np.nan
+        pp[(pp[:, :, 2] < near).any(1)] = np.nan   # no clipping: triangles crossing the near plane are dropped
         P.append(pp)
         owner.append(np.full(len(nd["f"]), i))
         base.append(np.arange(len(nd["f"])))
@@ -378,7 +378,7 @@ def render(nodes, eye, tgt, W_=1600, H_=900, fov=34, lights=(), hemi=((0.10, 0.1
         out[px] = col
     hit = ids >= 0
     out[~hit] = np.asarray(bg, float) ** 2.2
-    img = out.reshape(H_, W_, 3) * exposure
+    img = np.nan_to_num(out.reshape(H_, W_, 3) * exposure)
     depth = np.where(hit, zbuf, 1e4).reshape(H_, W_)
     if dof is not None:
         fz, k, mx = dof
