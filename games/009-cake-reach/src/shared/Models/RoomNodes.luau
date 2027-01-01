@@ -13,7 +13,7 @@ return {
 		WainRight = { c = Vector3.new(19.4200, 1.8000, 11.0000), s = Vector3.new(0.0000, 3.6000, 32.0000), t = 16 },
 		Ceiling = { c = Vector3.new(4.7500, 11.8000, 11.0000), s = Vector3.new(29.5000, 0.0000, 32.0000), t = 128 },
 		Trim = { c = Vector3.new(4.3450, 5.9893, 11.0000), s = Vector3.new(30.4100, 11.9787, 32.0000), t = 1488 },
-		Fireplace = { c = Vector3.new(16.0000, 4.8799, -3.9532), s = Vector3.new(7.2000, 9.9598, 2.1063), t = 1920 },
+		Fireplace = { c = Vector3.new(16.0000, 2.7290, -3.9525), s = Vector3.new(7.2000, 5.6580, 2.1050), t = 828 },
 		Fire = { c = Vector3.new(15.9866, 1.2284, -4.3501), s = Vector3.new(1.2085, 1.0571, 0.4221), t = 1400 },
 		Shelf = { c = Vector3.new(-8.3165, 4.7578, -4.2532), s = Vector3.new(4.0228, 9.5156, 1.5335), t = 5099 },
 		Curtains = { c = Vector3.new(-9.5554, 5.1029, 1.6000), s = Vector3.new(0.4241, 9.4816, 7.2000), t = 3664 },
@@ -24,5 +24,6 @@ return {
 		Plate = { c = Vector3.new(0.0000, 0.1000, 0.0000), s = Vector3.new(1.9000, 0.2000, 1.9000), t = 560 },
 		Rug = { c = Vector3.new(-1.9000, 0.1150, 0.2000), s = Vector3.new(11.8000, 0.1940, 3.0000), t = 1888 },
 		Foreground = { c = Vector3.new(-4.9251, 1.9107, 13.4000), s = Vector3.new(2.3501, 3.6614, 2.3000), t = 940 },
+		MantelDecor = { c = Vector3.new(15.9410, 7.6685, -4.3800), s = Vector3.new(4.0821, 4.3825, 1.0600), t = 1092 },
 	},
 }

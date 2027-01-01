@@ -21,7 +21,7 @@ import kit as KT  # noqa: E402,F401
 from kit import C  # noqa: E402
 
 SKIP = {"FrontWall", "WindowView"}          # the shell part and the SurfaceGui picture replace these
-COLOUR_512 = {"Curtains", "LampStand", "Foreground", "Fire", "WallDecor"}
+COLOUR_512 = {"Curtains", "LampStand", "Foreground", "Fire", "WallDecor", "MantelDecor"}
 BUDGET_TRIS = 40000
 
 

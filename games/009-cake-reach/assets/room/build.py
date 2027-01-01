@@ -17,7 +17,8 @@ Layout, left to right as the camera sees it:
   back wall   warm sage wallpaper with a quiet tone-on-tone sprig over clean cream wainscoting; three framed sea
               pictures over the table; a handsome simple pendulum clock in the middle
   right       a brass floor lamp behind the chair; a rounded fireplace of big slate and sandstone blocks with a small
-              friendly fire, a chunky oak mantel with a striped lighthouse model and a photo, a ship's wheel above
+              friendly fire, a chunky oak mantel; MantelDecor (his own, hidden in the other houses): a striped
+              lighthouse model, a photo and a ship's wheel above
   ceiling     low, cream boards, warm mid-brown beams (one is the lamp's beam at z 0.2, y 11.0 .. 11.8)
   floor       wide honey-yellow planks running toward the camera
   foreground  his little side table with a teacup and his knitting, by the camera on the left (out of focus)
@@ -256,6 +257,14 @@ def fireplace_node():
                                      (0.0, 0.82, 0.6, 20, 1.5, 0.16)):
         P.append(cyl_y(V(FX + dx - ln / 2 * np.cos(np.radians(ang)), dy, z + dz + ln / 2 * np.sin(np.radians(ang))),
                        r, ln, lg, seg=10, R=C.rot((0, 1, 0), ang) @ C.rot((0, 0, 1), -90)))
+    part = merge(P)
+    return KT.bake_mat("Fireplace", part, 1024, paint, height, hscale=1.0)
+
+
+def mantel_decor_node():
+    """Mortimer's own keepsakes (a node of their own so the other characters' houses can hide them)."""
+    P = []
+    z = Z0
     # keepsakes on the mantel (top y = MANTEL_Y + 0.5)
     top = MANTEL_Y + 0.5
     mz = z + 0.65
@@ -280,8 +289,7 @@ def fireplace_node():
         a = np.radians(i * 60 + 8)
         Rs = C.rot((0, 0, 1), np.degrees(a) - 90)
         P.append(KT.xform(cyl_y(V(0, 0.2, 0), 0.09, 1.45, M(OAK, 1, 6), seg=10, r_top=0.08), Rs @ np.eye(3), wc))
-    part = merge(P)
-    return KT.bake_mat("Fireplace", part, 1024, paint, height, hscale=1.0)
+    return KT.bake_mat("MantelDecor", merge(P), 512, paint, height, hscale=1.0)
 
 
 def fire_node():
@@ -912,7 +920,7 @@ def shadow_only():
 
 def build(only=None):
     steps = [("floor", floor_nodes), ("walls", wall_nodes), ("trim", lambda: [trim_node()]),
-             ("fireplace", lambda: [fireplace_node(), fire_node()]), ("shelf", lambda: [shelf_node()]),
+             ("fireplace", lambda: [fireplace_node(), fire_node(), mantel_decor_node()]), ("shelf", lambda: [shelf_node()]),
              ("curtains", lambda: [curtain_node()]), ("lamp", lamp_nodes), ("decor", lambda: [walldecor_node()]),
              ("cake", cake_nodes), ("rug", lambda: [rug_node()]), ("foreground", lambda: [foreground_node()]),
              ("view", lambda: [window_view_node()]), ("front", lambda: [shadow_only()])]
