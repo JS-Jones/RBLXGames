@@ -112,3 +112,5 @@ What it means: the next big step after single player is finished. Not now. Two p
 **Owner, on the elbow sketch and the first cartoon room, verbatim:** "the elbo is still bending weird in that photo. and the room looks like its for a baby, i like the better lighitng thoug and the floor"
 
 **Owner, on the second cottage render (sage, honey floor, stone fireplace):** approved ("Use this cottage").
+
+**Owner, 2027-01-01, after the 16-scene build, verbatim (BINDING, new direction):** "no arm stretching, no carpet, change up windows and curtains. Its too easy right now. The table should just barely be in reach of the fork at full lenght. When they complete it, the camera should span from the left to the right, with the phone on the wall, and no the walrus has to shimmy his chair to the phone without falling over. The game isnt centered around just the fork, its centered around being lazy."
