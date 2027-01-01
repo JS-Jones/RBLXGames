@@ -251,10 +251,23 @@ local function rug(d: any): (boolean, string)
 			return false, table.concat(lines, "; ")
 		end
 		local r0, t0, c0 = r.Position.X, tableX(s), cakePos(s).X
+		-- the rug theory (v169): the table slips on the rug when a stroke starts hard. Watch the rug's peak
+		-- acceleration, the table's slip on the rug, and how far its far feet stand from the rug's far end.
+		local peakA, lastV = 0, r.AssemblyLinearVelocity
+		local watch = game:GetService("RunService").Heartbeat:Connect(function(dt: number)
+			local v = r.AssemblyLinearVelocity
+			peakA = math.max(peakA, (v - lastV).Magnitude / math.max(dt, 1 / 240))
+			lastV = v
+		end)
 		d:moveTo(plane(s, V(x + 4.2, 0.4, 0)), 3.5, 5)
 		d:release()
 		d:wait(0.4)
-		table.insert(lines, string.format("s%d@%.1f rug +%.1f table +%.1f cake +%.1f", stroke, x, r.Position.X - r0, tableX(s) - t0, cakePos(s).X - c0))
+		watch:Disconnect()
+		local rugMove, tableMove = r.Position.X - r0, tableX(s) - t0
+		local farEnd = r.Position.X - r.Size.X / 2
+		local farFeet = tableX(s) - s.cfg.TableW / 2 + s.cfg.LipInset
+		table.insert(lines, string.format("s%d@%.1f rug +%.1f table +%.1f (slip %.1f, rug peak %.0f/s2, far feet %.1f in from the rug end) cake +%.1f",
+			stroke, x, rugMove, tableMove, rugMove - tableMove, peakA, farFeet - farEnd, cakePos(s).X - c0))
 		if s.state ~= "play" then
 			return false, table.concat(lines, "; ") .. "; lost: " .. s.diag.lossCause
 		end

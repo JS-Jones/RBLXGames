@@ -20,11 +20,12 @@ Lines.Gap = 3.0 -- seconds of silence after a line before an ordinary one
 
 Lines.Rules = {
 	FirstGrab = { chance = 1.0, cooldown = 0, mood = "Smug" },
-	Hooked = { chance = 0.3, cooldown = 18, mood = "Smug" },
+	Hooked = { chance = 0.4, cooldown = 18, mood = "Smug" },
 	LongDrag = { chance = 0.5, cooldown = 25, mood = "Grumpy" },
+	Fling = { chance = 0.5, cooldown = 12, mood = "Puzzled" },
 	NearMiss = { chance = 0.75, cooldown = 10, mood = "Puzzled" },
-	Smash = { chance = 0.5, cooldown = 8, mood = "Grumpy" },
-	Tipped = { chance = 0.6, cooldown = 12, mood = "Grumpy" },
+	Smash = { chance = 0.6, cooldown = 8, mood = "Grumpy" },
+	Tipped = { chance = 0.7, cooldown = 12, mood = "Grumpy" },
 	Floor = { chance = 0.7, cooldown = 0, mood = "Grumpy", priority = true },
 	Win = { chance = 1.0, cooldown = 0, mood = "Happy", priority = true },
 	Idle = { chance = 0.6, cooldown = 22, mood = "Grumpy" },

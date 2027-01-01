@@ -77,12 +77,12 @@ local Config = {
 	HandTorque = 4000,
 
 	-- Grabbing
-	GrabRadius = 0.75, -- how far past the hand surface a thing counts as touched
+	GrabRadius = 0.85, -- how far past the hand surface a thing counts as touched (generous: the mirror can't judge grabs)
 	LongTorque = 3500, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
 	LongResponse = 20,
 	GripReachMin = 2.8, -- holding the fork, the hand stays this far out from the shoulder; nearer, the grip slides
 	GripSlideSpeed = 5, -- studs/s the grip slides along the shaft (he takes the fork in hand over hand)
-	LongGrabBonus = 0.35, -- the fork counts as this much nearer the hand than it is (it wins over the rug under it)
+	LongGrabBonus = 0.5, -- the fork counts as this much nearer the hand than it is (it wins over the rug under it)
 	PullStroke = 3.0, -- while caught, the hand comes in at most this far (the grip can't slide): then let go, reach, catch again
 	PullWobbleSpeed = 3.5, -- the table pulled faster than this (studs/s) makes the cake wobble (a warning)
 	PullFlingSpeed = 6.0, -- ... faster than this for PullFlingTime flings the cake off (a hard yank: funny, never silent)

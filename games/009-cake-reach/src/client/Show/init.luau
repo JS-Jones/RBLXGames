@@ -99,6 +99,7 @@ local dragSpeed = 0.7
 local tapFork: Model? = nil
 local tapConns: { RBXScriptConnection } = {}
 local tapCd = 0
+local wasLatched = false
 
 -- wobbles: { parts, pivot, t, amp }
 local wobbles: { { parts: { BasePart }, pivot: Vector3, t: number, amp: number } } = {}
@@ -126,7 +127,7 @@ local function setFace(name: string, secs: number)
 	faceUntil = now + secs
 end
 
-local function voice(name: string, force: boolean?)
+local function voice(name: string, force: boolean?, opts: { volume: number?, speed: number? }?)
 	if talker:Busy() and not force then
 		return
 	end
@@ -134,7 +135,7 @@ local function voice(name: string, force: boolean?)
 		return
 	end
 	lastVoice = now
-	Sound.Play(name)
+	Sound.Play(name, opts)
 end
 
 local function speak(line: string, mood: string, interrupt: boolean?): boolean
@@ -325,6 +326,23 @@ function Show.event(kind: string, data: any)
 	end
 	if kind == "poke" then
 		onPoke(data)
+	elseif kind == "wobble" then
+		-- the player's warning: every time, a high china rattle and a worried face
+		Sound.Play("CupSetDown", { volume = 0.45, speed = 1.35 + rng:NextNumber(0, 0.15) })
+		after(0.09, function()
+			Sound.Play("CupSetDown", { volume = 0.35, speed = 1.5 + rng:NextNumber(0, 0.15) })
+		end)
+		if faceOverride ~= "NearMiss" then
+			setFace("Bend", 0.8)
+		end
+	elseif kind == "fling" then
+		Sound.Play("RugSlide", { volume = 0.7, speed = 1.6 })
+		voice("Ooh", true, { speed = 1.25 })
+		setFace("NearMiss", 1.8)
+		shake(0.12)
+		after(0.9, function()
+			say("Fling")
+		end)
 	elseif kind == "hook" then
 		Sound.Play("HookCatch")
 		voice("Grunt" .. rng:NextInteger(1, 3))
@@ -468,6 +486,18 @@ local function watch(dt: number)
 		return
 	end
 	bindForkTaps(s)
+	-- one stroke done: the tines slip off by themselves after a full pull (reach out and catch again)
+	local latched = s.latch ~= nil
+	if wasLatched and not latched and s.diag and s.diag.lastRelease == "stroke done" and s.state == "play" then
+		Sound.Play("ForkTap", { volume = 0.35, speed = 0.8 })
+		after(0.08, function()
+			voice("Grunt" .. rng:NextInteger(1, 3), false, { volume = 0.45, speed = 1.12 })
+		end)
+		if not faceOverride then
+			setFace("Grab", 0.6)
+		end
+	end
+	wasLatched = latched
 	local tblM = s:Find("Table")
 	local tbl = tblM and tblM.PrimaryPart
 	-- the drag loop follows the table's speed
@@ -648,6 +678,7 @@ function Show.Start(a: any)
 	Sound.Init(AudioIds)
 	talker = Talk.new(Sound, body, rng)
 	local all = table.clone(Content.Lines)
+	all.Fling = Content.Lines.NearMiss -- "The cake flinched first." and friends fit a flung cake too
 	picker = Lines.new(all, rng)
 	-- our own ScreenGui: below Roblox's top bar and inside the safe area (HudLayout measures this)
 	local player = Players.LocalPlayer
