@@ -454,10 +454,10 @@ function Room.ApplyLighting()
 	-- shadows, a light warm key, no orange gloom
 	Lighting.ClockTime = 15.6
 	Lighting.GeographicLatitude = 5 -- sun about (-0.75, 0.6, -0.3): the window wall, away from the open front
-	Lighting.Brightness = 3
-	Lighting.Ambient = rgb(150, 142, 132)
-	Lighting.OutdoorAmbient = rgb(170, 168, 166)
-	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.Brightness = 2.4
+	Lighting.Ambient = rgb(120, 114, 106)
+	Lighting.OutdoorAmbient = rgb(140, 138, 136)
+	Lighting.EnvironmentDiffuseScale = 0.5
 	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.ShadowSoftness = 0.6
 	Lighting.GlobalShadows = true
@@ -472,9 +472,9 @@ function Room.ApplyLighting()
 		return e :: Instance
 	end
 	local cc = fx("ColorCorrectionEffect", "RoomGrade") :: ColorCorrectionEffect
-	cc.Saturation = 0.1
-	cc.Contrast = 0.06
-	cc.Brightness = 0.02
+	cc.Saturation = 0.14
+	cc.Contrast = 0.1
+	cc.Brightness = 0
 	cc.TintColor = rgb(255, 252, 246)
 	local bl = fx("BloomEffect", "RoomBloom") :: BloomEffect
 	bl.Intensity = 0.15

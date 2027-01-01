@@ -27,7 +27,8 @@ import kit as KT  # noqa: E402
 from kit import C, K, V  # noqa: E402
 
 PK = {k: pickle.load(open(os.path.join(C.OUT, f"{k}_nodes.pkl"), "rb"))
-      for k in ("room", "walrus", "chair", "table", "fork")}
+      for k in ("room", "walrus", "chair", "table", "fork", "prudence")
+      if os.path.exists(os.path.join(C.OUT, f"{k}_nodes.pkl"))}
 SRC = os.path.join(C.GAME, "src", "shared")
 
 
