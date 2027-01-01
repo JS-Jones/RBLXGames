@@ -48,7 +48,7 @@ test("a good rhythm, tipping higher when something is in the way, gets there; gr
 	expect(s.arrived and s.falls == 0 and t > 12 and t < 70, "a good rhythm arrives in " .. t)
 	local g = play(5, 20)
 	expect(g.falls >= 3 and not g.arrived, "holding on tips him over: " .. g.falls)
-	local w, _, sw = play(0.08, 60)
+	local w, _, sw = play(0.2, 60)
 	expect(not w.arrived and (sw.bonk or 0) > 0 and w.x < Levels.Blocks[1].x, "tiny steps stop at the book")
 	expect((seen.lift or 0) >= s.steps, "every step starts with a lift")
 end)
