@@ -5,7 +5,7 @@ Owner: world-builder.
 FRAME = WORLD (floor y = 0), the chair centre at the origin, Mortimer faces -Z (the game turns the model to face -X).
 Config: ChairSeatY 2.1 (cushion top where he sits), ChairArmY 3.2, ChairBackY 6.0. Width and depth are sized for
 Mortimer's 6.4-stud belly: 7.4 x 5.4 outside (REQUEST for engineer: ChairW 7.4, ChairD 5.4).
-A comb-back windsor: turned splayed legs with H stretchers, a D-shaped seat board, a horseshoe arm bow on spindles,
+A comb-back windsor: turned splayed legs (no stretchers: a rug slides under it), a D-shaped seat board, a horseshoe arm bow on spindles,
 tall back spindles up to a carved comb. Slightly crooked on purpose (seeded jitter).
 
 Nodes: ChairLegs, ChairSeat, Cushion, ChairArms, ChairBack.
@@ -114,16 +114,7 @@ def legs_sdf(p):
     d = np.full(len(p), 9.0)
     for a, b in LEGS:
         d = np.minimum(d, turned(p, a, b, leg_r))
-    yS = 0.75
-    pts = []
-    for a, b in LEGS:
-        t = yS / b[1]
-        pts.append(a + (b - a) * t)
-    fl, bl, fr, br = pts[2], pts[3], pts[0], pts[1]
-    for a, b in ((fl, bl), (fr, br)):
-        d = sdf.smin(d, turned(p, a, b, lambda t: 0.085 + 0.03 * gauss(t - 0.5, 0.15)), 0.05)
-    ml, mr = (fl + bl) / 2, (fr + br) / 2
-    d = sdf.smin(d, turned(p, ml, mr, lambda t: 0.08 + 0.03 * gauss(t - 0.5, 0.12)), 0.05)
+    # no stretchers under the seat: the rug slides under the chair
     return d + 0.004 * sdf.fbm(p, 0.3, 2, 7)
 
 

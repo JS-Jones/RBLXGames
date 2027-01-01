@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The fork (game 009): a real dinner fork on a very long handle (Config: ForkLen 11.2, head 1.4 x 2.4, tines 0.14
-thick turning up 15 deg so a fork lying flat stands its tips 0.36 off the floor, taller than the table's RailGap).
-Old worn silver with dents and one slightly bent tine; a rope-wound grip ending in a cork ball a flipper can hold.
-The head is hard-surface (008's hs.plate approach: a thick 2D outline on an S-curve profile with a dished palm).
+"""The fork (game 009): a real dinner fork on a very long handle (Config: ForkLen 11.2, head 1.4 x 2.4, four even tines 0.14
+wide and thick with 0.28 gaps, turning up 15 deg so a fork lying flat stands its tips 0.36 off the floor, taller than the table's RailGap).
+Smooth, clean, polished silver with flowing curves and four even tines (owner: "the fork can look smoother"); a
+rope-wound grip ending in a cork ball a flipper can hold. The head is hard-surface (008's hs.plate approach: a thick
+2D outline on an S-curve profile with a dished palm); the neck is one flowing lathe swell from the shaft into it.
 Owner: world-builder.
 
 FRAME: the fork lies along +X, the cork ball's centre at x = 0.3, the tine tips at x = 11.2; +Y up. The hand grips
@@ -19,7 +20,6 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common as C  # noqa: E402
 from common import sdf, T, V, F32, smoothstep, mix  # noqa: E402
-from tub.build import brass_paint  # noqa: E402
 
 GRIP_X = 0.95
 BRASS, ROPE, CORK = T["Brass"], T["Rope"], T["Cork"]
@@ -45,34 +45,32 @@ def rope_sdf(p):
 
 LEN = 11.2
 HEAD_L, HEAD_W = 2.4, 1.4
-SILVER = C.rgb(232, 230, 222)      # bright old silver, a touch warm so it reads against the teal tiles
-TIP_X = (-0.6, -0.2, 0.2, 0.6)
-ROOT_X = (-0.62, -0.21, 0.21, 0.63)
+SILVER = C.rgb(226, 226, 222)      # polished silver, a touch warm
 TINE_L = 1.05
+
+
+TINE_W, TINE_GAP = 0.14, 0.28      # Config: 4 even tines 0.14 wide (and thick) with 0.28 gaps = 1.4
 
 
 def head_outline():
     from scipy.interpolate import PchipInterpolator
-    from shapely.geometry import LineString, Point, Polygon
+    from shapely.geometry import Point, Polygon, box
     from shapely.ops import unary_union
-    zs_k = [0.06, 0.6, 1.05, 1.25, 1.55, 1.85, 2.1, 2.4]
-    hw_k = [0.67, 0.69, 0.7, 0.69, 0.55, 0.3, 0.16, 0.14]
+    zs_k = [TINE_L - 0.05, 1.25, 1.55, 1.85, 2.1, 2.4]
+    hw_k = [0.7, 0.69, 0.55, 0.3, 0.16, 0.14]
     f = PchipInterpolator(zs_k, hw_k)
-    zs = np.linspace(0.06, HEAD_L, 120)
+    zs = np.linspace(TINE_L - 0.05, HEAD_L, 100)
     hw = f(zs)
-    sil = Polygon(list(zip(hw, zs)) + list(zip(-hw[::-1], zs[::-1])))
-    head = unary_union([sil] + [Point(x, 0.04).buffer(0.035, 32) for x in TIP_X])
-    for i in range(3):
-        # tapered slots: 0.34 wide at the tips, 0.24 at the root (Config: wider than the 0.2 rail everywhere), so the
-        # tines are thick at the root and come to sharp points
-        mt, mr = (TIP_X[i] + TIP_X[i + 1]) / 2, (ROOT_X[i] + ROOT_X[i + 1]) / 2
-        slot = Polygon([(mt - 0.17, -0.6), (mt + 0.17, -0.6), (mr + 0.12, TINE_L - 0.1), (mr - 0.12, TINE_L - 0.1)])
-        head = head.difference(slot.union(Point(mr, TINE_L - 0.1).buffer(0.12, 32)))
-    # sharpen the outer tines' outside edges toward the tips
-    head = head.difference(Polygon([(0.75, -0.2), (1.0, -0.2), (1.0, 0.7), (0.71, 0.7)]))
-    head = head.difference(Polygon([(-0.75, -0.2), (-1.0, -0.2), (-1.0, 0.7), (-0.71, 0.7)]))
-    head = head.buffer(0.025, join_style=1).buffer(-0.025, join_style=1)
-    return head.simplify(0.002)
+    palm = Polygon(list(zip(hw, zs)) + list(zip(-hw[::-1], zs[::-1])))
+    parts = [palm]
+    for i in range(4):
+        c = -0.7 + TINE_W / 2 + i * (TINE_W + TINE_GAP)
+        parts.append(box(c - TINE_W / 2, TINE_W / 2, c + TINE_W / 2, TINE_L + 0.05))
+        parts.append(Point(c, TINE_W / 2).buffer(TINE_W / 2, 32))            # rounded tips
+    head = unary_union(parts)
+    # round the inside corners where the gaps meet the palm
+    head = head.buffer(-0.04, join_style=1).buffer(0.08, join_style=1).buffer(-0.04, join_style=1)
+    return head.simplify(0.001)
 
 
 def head_y(x, z):
@@ -82,48 +80,87 @@ def head_y(x, z):
     return y(np.clip(z, 0, HEAD_L)) + dish
 
 
+_SD2 = None
+
+
+def _sd2_grid(res=0.004):
+    """Signed 2D distance to the head outline on a fine grid (negative inside), from an exact rasterisation."""
+    global _SD2
+    if _SD2 is None:
+        import shapely
+        from scipy.ndimage import distance_transform_edt, gaussian_filter
+        poly = head_outline()
+        x0, z0, x1, z1 = poly.bounds
+        x0, z0, x1, z1 = x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2
+        xs, zs = np.arange(x0, x1, res), np.arange(z0, z1, res)
+        X, Z = np.meshgrid(xs, zs, indexing="ij")
+        inside = shapely.contains_xy(poly, X.ravel(), Z.ravel()).reshape(X.shape)
+        sd = (distance_transform_edt(~inside) - distance_transform_edt(inside)) * res
+        sd = gaussian_filter(sd, 3.0)          # the raster's stair steps would show in a polished rim
+        _SD2 = (x0, z0, res, sd)
+    return _SD2
+
+
+def sd2(x, z):
+    x0, z0, res, g = _sd2_grid()
+    fx = np.clip((x - x0) / res, 0, g.shape[0] - 1.001)
+    fz = np.clip((z - z0) / res, 0, g.shape[1] - 1.001)
+    i, j = fx.astype(int), fz.astype(int)
+    u, v = fx - i, fz - j
+    return (g[i, j] * (1 - u) * (1 - v) + g[i + 1, j] * u * (1 - v) + g[i, j + 1] * (1 - u) * v
+            + g[i + 1, j + 1] * u * v)
+
+
+def head_sdf(p):
+    """The head as one smooth solid: the outline extruded along the S-curve profile with fully rounded edges."""
+    p = np.asarray(p, np.float64)
+    xo, yo, zo = p[:, 2], p[:, 1], LEN - p[:, 0]
+    top = 0.07 + 0.03 * smoothstep(1.6, 2.4, zo)
+    bot = 0.07 + 0.03 * smoothstep(1.6, 2.4, zo)
+    yc = head_y(xo, zo) + (top - bot) / 2
+    ht = (top + bot) / 2
+    r = np.minimum(0.06, ht * 0.95)
+    d2 = sd2(xo, zo)
+    dy = np.abs(yo - yc) - ht
+    qx, qy = d2 + r, dy + r
+    d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    d = np.maximum(d, zo - 2.27)
+    # the neck: one round tube that follows the head's own S-curve from the shaft and melts into the palm
+    zc = np.clip(zo, 1.55, 3.2)
+    t = np.clip((2.75 - zc) / 1.2, 0, 1)
+    rt = 0.135 + 0.025 * np.sin(np.pi * np.clip(t / 0.55, 0, 1)) - 0.075 * smoothstep(0.45, 1.0, t)
+    rt = rt - 0.033 * smoothstep(2.75, 3.15, zc)          # from the shaft's own radius, so the join is seamless
+    ytube = np.where(zc > 2.4, 0.18, head_y(0.0, zc) + (top - bot) / 2 * smoothstep(2.4, 2.0, zc))
+    tube = np.hypot(np.hypot(xo, yo - ytube), zo - zc) - rt
+    k = 0.09
+    h = np.clip(0.5 + 0.5 * (tube - d) / k, 0, 1)
+    d = tube * (1 - h) + d * h - k * h * (1 - h)
+    return d.astype(F32)
+
+
 def build_head():
+    part = C.organic(head_sdf, (LEN - HEAD_L - 0.85, -0.15, -0.85), (LEN + 0.1, 0.55, 0.85), 0.009, 4000, smooth=3)
+    return C.bake_hi("Tines", part, 512, polished, head_sdf, reach=0.03)
+
+
+def polished(p, n):
+    return dict(col=np.tile(SILVER, (len(p), 1)), rough=np.full(len(p), 0.14), metal=1.0)
+
+
+def neck_part():
+    """The last plain stretch of shaft (the swell into the head belongs to the Tines mesh, so the join is seamless)."""
     import hs
-    part = hs.plate(head_outline(), head_y, lambda x, z: 0.07 + 0.03 * smoothstep(1.6, 2.4, z),
-                    lambda x, z: 0.06 + 0.03 * smoothstep(1.6, 2.4, z), edge=0.03, grid=0.06)
-    v = part.v.copy()
-    # the bent tine (outer +x one) and a few dents
-    bend = (v[:, 0] > 0.42) & (v[:, 2] < 0.9)
-    k = np.clip(0.9 - v[:, 2], 0, 1)
-    v[bend, 0] += 0.06 * k[bend]
-    v[bend, 1] += 0.05 * k[bend]
-    rng = np.random.default_rng(4)
-    for _ in range(5):
-        c = np.array([rng.uniform(-0.5, 0.5), 0, rng.uniform(1.1, 1.9)])
-        d = np.hypot(v[:, 0] - c[0], v[:, 2] - c[2])
-        v[:, 1] -= 0.018 * np.exp(-(d / 0.09) ** 2)
-    part.v = v
-    R = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], np.float64)
-    part = hs.transform(part, R, (LEN, 0, 0))
-    part.n = C.K.vertex_normals(part.v, part.f)
-
-    def paint(p, n):
-        col = np.tile(SILVER, (len(p), 1))
-        v = sdf.fbm(p.astype(F32), 0.5, 2, 31).astype(np.float64)
-        tarnish = smoothstep(0.2, 0.9, v) * 0.25 + 0.2 * smoothstep(-0.3, -0.9, n[:, 1])
-        col = mix(col, col * C.rgb(150, 140, 120) / SILVER, np.clip(tarnish, 0, 1) * 0.5)
-        return dict(col=col, rough=0.22 + 0.2 * np.clip(tarnish, 0, 1), metal=1.0)
-
-    def height(q):
-        sc = np.abs(sdf.vnoise((q * [1, 1, 4]).astype(F32), 0.12, 33).astype(np.float64))
-        return -0.001 * (1 - smoothstep(0, 0.06, sc))
-
-    return C.bake("Tines", part, 512, paint, height=height)
-
-
-def neck_sdf(p):
-    return sdf.cap(p, V(8.7, 0.18, 0).astype(F32), V(8.95, 0.18, 0).astype(F32), 0.15, 0.13)
+    prof = [(0.0, 7.7), (0.1, 7.7), (0.1, 8.1), (0.0, 8.12)]
+    part = hs.lathe(prof, n=28, crease=60)
+    part = hs.transform(part, np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], np.float64), (0, 0.18, 0))
+    part.n = C.K.vertex_normals(part.v, part.f) if part.n is None else part.n
+    return part
 
 
 def build():
     out = []
     gfn = lambda p: np.minimum(cork_sdf(p - V(0, 0.18, 0).astype(F32)), rope_sdf(p - V(0, 0.18, 0).astype(F32)))  # noqa: E731
-    part = C.organic(gfn, (-0.1, -0.3, -0.45), (2.0, 0.65, 0.45), 0.011, 4000, smooth=2)
+    part = C.organic(gfn, (-0.1, -0.3, -0.45), (2.0, 0.65, 0.45), 0.011, 2400, smooth=2)
 
     def paint(p, n):
         q = p - V(0, 0.18, 0)
@@ -136,20 +173,15 @@ def build():
         cc = np.tile(CORK, (len(p), 1)) * np.where(pores < 0.18, 0.55, 1.0)[:, None]
         col[cork] = cc[cork]
         return dict(col=col * (1 + 0.1 * sdf.fbm(p.astype(F32), 0.04, 2, 6))[:, None], rough=0.93)
-    out.append(C.bake("Grip", part, 512, paint))
+    out.append(C.bake_hi("Grip", part, 512, paint, gfn, reach=0.04))
     import hs
-    prof = [(0.0, 1.9), (0.15, 1.9), (0.15, 2.1), (0.1, 2.2), (0.1, 8.3), (0.125, 8.8), (0.0, 8.85)]
-    shaft = hs.lathe(prof, n=28, crease=40)
+    prof = [(0.0, 1.9), (0.15, 1.9), (0.15, 2.0), (0.13, 2.1), (0.108, 2.22), (0.1, 2.4), (0.1, 7.75), (0.0, 7.77)]
+    shaft = hs.lathe(prof, n=24, crease=60)
     shaft = hs.transform(shaft, np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], np.float64), (0, 0.18, 0))
     shaft.n = C.K.vertex_normals(shaft.v, shaft.f) if shaft.n is None else shaft.n
 
-    def spaint(p, n):
-        v = sdf.fbm(p.astype(F32), 0.3, 3, 35).astype(np.float64)
-        col = np.tile(SILVER, (len(p), 1)) * (0.93 + 0.07 * v)[:, None]
-        return dict(col=col, rough=0.25 + 0.08 * v, metal=1.0)
-    out.append(C.bake("Shaft", shaft, 256, spaint))
-    part = C.organic(neck_sdf, (8.5, -0.05, -0.25), (9.1, 0.4, 0.25), 0.01, 800, smooth=2)
-    out.append(C.bake("Neck", part, 128, spaint))
+    out.append(C.bake("Shaft", shaft, 256, polished))
+    out.append(C.bake("Neck", neck_part(), 128, polished))
     out.append(build_head())
     return out
 

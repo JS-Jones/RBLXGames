@@ -6,9 +6,11 @@
   reviews/renders/mortimer_poses.png       resting, full lean, full stretch, bent to the floor + measured clearances
   reviews/renders/mortimer_faces.png       Bored, Strain, NearMiss, Floor (Theme.Walrus.Expressions)
   reviews/renders/mortimer_hook.png        the fork's tines hooked behind the table's low rail
+  reviews/renders/mortimer_fork.png        fork close-up: the polished head and neck, the rope grip and cork
   reviews/renders/mortimer_hero.png        three-quarter portrait, warm low side light
   reviews/renders/mortimer_bare.png        no hat, no chair: still a walrus
   reviews/renders/mortimer_silhouette.png  solid black
+Every shot stands on a plain warm neutral backdrop (the room is built separately in assets/room).
 
     python3 games/009-cake-reach/assets/walrus/preview.py [names]
 """
@@ -39,70 +41,52 @@ def unit(v):
 
 
 # ------------------------------------------------------------------ set dressing (preview only)
-def tex_floor(n=2048, size=48.0):
-    """Hexagonal terracotta tiles, hand-laid (each a little off in tone and angle), dark grout."""
-    ys, xs = np.mgrid[0:n, 0:n] / n * size
-    s = 0.95
-    qx = (xs * np.sqrt(3) / 3 - ys / 3) / s
-    qy = ys * 2 / 3 / s
-    # axial -> cube rounding
-    cx, cz = qx, qy
-    cy = -cx - cz
-    rx, ry, rz = np.round(cx), np.round(cy), np.round(cz)
-    dx, dy, dz = np.abs(rx - cx), np.abs(ry - cy), np.abs(rz - cz)
-    m1 = (dx > dy) & (dx > dz)
-    m2 = ~m1 & (dy > dz)
-    m3 = ~m1 & ~m2
-    rx = np.where(m1, -ry - rz, rx)
-    ry = np.where(m2, -rx - rz, ry)
-    rz = np.where(m3, -rx - ry, rz)
-    ex, ey, ez = cx - rx, cy - ry, cz - rz
-    edge = np.maximum(np.maximum(np.abs(ex - ey), np.abs(ey - ez)), np.abs(ez - ex))
-    h = (np.sin(rx * 12.9898 + rz * 78.233) * 43758.5453) % 1.0
-    base = T["Terracotta"] * (0.8 + 0.3 * h)[..., None]
-    base = base * (1 - 0.45 * smoothstep(0.88, 0.97, edge))[..., None]
-    grain = (np.sin(xs * 37 + np.sin(ys * 11) * 2) * 0.5 + 0.5) * 0.05
-    img = np.clip(base * (1 - grain[..., None]), 0, 1)
-    return img.astype(np.float32)
+# A plain warm neutral studio backdrop: the character is judged on his own, the room is another artist's job.
+BACK = C.rgb(170, 152, 132)
+FLOORC = C.rgb(150, 128, 106)
 
 
-def tex_wall(n=1024, w=48.0, h=24.0):
-    ys, xs = np.mgrid[0:n, 0:n * 2] / n
-    X, Y = xs * w / 2, (1 - ys) * h
-    tile = Y < 4.6
-    tx, ty = X / 0.9, Y / 0.9
-    ix, iy = np.floor(tx), np.floor(ty)
-    hh = (np.sin(ix * 12.9898 + iy * 78.233) * 43758.5453) % 1.0
-    fx, fy = tx - ix, ty - iy
-    grout = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)) < 0.05
-    teal = T["TileTeal"] * (0.8 + 0.4 * hh)[..., None]
-    teal[grout] = T["Plaster"] * 0.45
-    plaster = T["Plaster"] * C.rgb(150, 175, 190) * 0.5 * (0.92 + 0.08 * np.sin(X * 0.7 + np.sin(Y * 1.3) * 2))[..., None]
-    img = np.where(tile[..., None], teal, plaster)
-    img[(Y > 4.6) & (Y < 4.8)] = T["TileTealLight"] * 0.7
-    return np.clip(img, 0, 1).astype(np.float32)
+def studio_env(d):
+    """Reflections: a warm studio with a big bright soft box overhead on the key side, a dim horizon band and a warm
+    floor, so polished silver shows clean bright streaks instead of reading flat grey."""
+    y = d[:, 1]
+    sky = 0.35 + 1.6 * smoothstep(0.15, 0.75, y)
+    c = np.where(y[:, None] > 0, np.array([1.0, 0.92, 0.82]) * sky[:, None] * 0.55, np.array([0.34, 0.27, 0.2]))
+    c = c * (1 - 0.6 * np.exp(-(y / 0.08) ** 2))[:, None]                     # a dark horizon line
+    box = np.exp(-((y - 0.4) / 0.22) ** 2) * np.clip(-d[:, 0] * 0.9 + 0.1, 0, 1) ** 2
+    return c + box[:, None] * np.array([2.6, 2.3, 1.9])
 
 
-_FT = None
-_WT = None
+C.env = studio_env
+_render = C.render
+
+
+def _warm_render(*a, **k):
+    k.setdefault("bg", (0.62, 0.55, 0.48))
+    return _render(*a, **k)
+
+
+C.render = _warm_render
+
+
+def _grad_tex(c, n=256, top=1.08, bot=0.86):
+    t = np.linspace(0, 1, n)[:, None, None]
+    img = np.asarray(c, np.float32)[None, None] * (top * (1 - t) + bot * t)
+    return np.repeat(img, 4, 1).astype(np.float32)
 
 
 def floor_node(cx=0.0, cz=0.0, size=48.0):
-    global _FT
-    _FT = tex_floor() if _FT is None else _FT
     nd = C.quad_grid("_floor", (cx - size / 2, 0, cz - size / 2), (size, 0, 0), (0, 0, size), 16, (1, 1, 1),
-                     rough=0.7)
-    nd["uv"] = np.stack([(nd["v"][:, 0] - cx + size / 2) / size, (nd["v"][:, 2] - cz + size / 2) / size], 1)
-    nd["col"] = _FT
+                     rough=0.8)
+    nd["uv"] = np.stack([np.full(len(nd["v"]), 0.5), np.clip((nd["v"][:, 2] - cz + size / 2) / size, 0, 1)], 1)
+    nd["col"] = _grad_tex(FLOORC, top=0.85, bot=1.05)
     return nd
 
 
 def wall_node(z, cx=0.0, w=48.0, h=24.0, facing=-1):
-    global _WT
-    _WT = tex_wall() if _WT is None else _WT
-    nd = C.quad_grid("_wall", (cx - w / 2, 0, z), (w, 0, 0), (0, h, 0), 16, (1, 1, 1), rough=0.6)
-    nd["uv"] = np.stack([(nd["v"][:, 0] - cx + w / 2) / w, 1 - nd["v"][:, 1] / h], 1)
-    nd["col"] = _WT
+    nd = C.quad_grid("_wall", (cx - w / 2, 0, z), (w, 0, 0), (0, h, 0), 16, (1, 1, 1), rough=0.8)
+    nd["uv"] = np.stack([np.full(len(nd["v"]), 0.5), 1 - nd["v"][:, 1] / h], 1)
+    nd["col"] = _grad_tex(BACK, top=1.0, bot=0.8)[::-1]
     return nd
 
 
@@ -160,27 +144,34 @@ def u(v):
     return unit(v)
 
 
-REST_ARMS = {   # found by a clip search (walrus/cliptest.py): flippers folded on the belly, resting lightly
-    1: dict(up=(0.824, -0.202, -0.53), lo=(-0.595, -0.542, -0.593), palm=(0.075, -0.884, -0.461),
-            palm_up=(0.075, -0.884, -0.461), curl=12, stretch=(0.84, 0.61)),
-    -1: dict(up=(-0.824, -0.202, -0.53), lo=(0.595, -0.542, -0.593), palm=(0.075, -0.884, -0.461),
-             palm_up=(0.075, -0.884, -0.461), curl=12, stretch=(0.84, 0.61)),
+REST_STRETCH = (round(0.84 * 2.5 / B.UA, 3), round(0.61 * 2.7 / B.FA, 3))   # the same rest lengths for any Config
+REST_ARMS = {   # found by a clip search (walrus/cliptest.py): flippers folded on the belly above the thighs
+    1: dict(up=(0.863, -0.165, -0.478), lo=(-0.451, -0.487, -0.748), palm=(-0.006, -0.833, -0.553),
+            palm_up=(-0.006, -0.833, -0.553), curl=13, stretch=REST_STRETCH),
+    -1: dict(up=(-0.863, -0.165, -0.478), lo=(0.451, -0.487, -0.748), palm=(0.006, -0.833, -0.553),
+             palm_up=(0.006, -0.833, -0.553), curl=13, stretch=REST_STRETCH),
 }
+# the off flipper while he leans: tucked a little higher and further in, so it rides over his lifted knee
+OFF_ARM = dict(up=(0.914, -0.268, -0.303), lo=(-0.008, -0.632, -0.775), palm=(-0.075, -0.904, -0.421),
+               palm_up=(-0.075, -0.904, -0.421), curl=15, stretch=REST_STRETCH)
+IDLE_LEGS = {1: dict(swing=5), -1: dict(swing=12)}              # a little idle swing, out of phase
+STRAIN_LEGS = {1: dict(swing=38, splay=20), -1: dict(swing=32, splay=24)}   # lifted and splayed when he strains
 
 
 def reach_pose(deg, wdir, curl, lids=0.9, brow=-12, roll=(0.3, -0.9, 0.2)):
     lean = C.rot((1, 0, 0), -deg)
     L = lean.T
     arms = {-1: dict(up=L @ u(wdir), lo=L @ u(wdir), palm=L @ V(*roll), curl=curl, stretch=(1, 1)),
-            1: dict(REST_ARMS[1])}
-    return dict(lids=lids, brow=brow, moustache=0.6, lean=lean, arms=arms, tusks=6, hat=-8, bobble=-15)
+            1: dict(OFF_ARM)}
+    return dict(lids=lids, brow=brow, moustache=0.6, lean=lean, arms=arms, tusks=6, hat=-8, bobble=-15,
+                legs=STRAIN_LEGS)
 
 
 POSES = {
-    "Resting": dict(lids=0.35, brow=-10, moustache=-0.15, arms=REST_ARMS),
+    "Resting": dict(lids=0.35, brow=-10, moustache=-0.15, arms=REST_ARMS, legs=IDLE_LEGS),
     "Full lean (78)": reach_pose(78, (0, -0.35, -1), 25),
     "Full stretch": reach_pose(25, (-0.05, 0.3, -1), 15),
-    "Bent to the floor": reach_pose(78, (0, -0.85, -0.55), -35),
+    "Bent to the floor": reach_pose(78, (0, -0.72, -0.69), -35),
 }
 
 
@@ -272,6 +263,26 @@ def hook():
     C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_hook.png"))
 
 
+def fork():
+    """Close-ups of the fork alone: the polished head and its flowing neck, the rope grip and cork ball."""
+    Rf = C.rot((0, 1, 0), 0)
+    f = fork_at(Rf, V(0, 1.2, 0))
+    scene = f + [set_piece(floor_node(cx=6, size=30)), set_piece(wall_node(-4.0, cx=6, w=40))]
+    tiles = []
+    for eye, tgt, txt, fov in ((V(8.4, 3.6, 3.4), V(10.0, 1.3, 0.0), "Fork head: polished silver, even tines", 30),
+                               (V(-0.4, 2.6, 2.6), V(1.0, 1.35, 0.0), "Rope grip and cork ball", 30)):
+        im = C.render(scene, eye, tgt, 900, 700, fov=fov, ss=2, shadow_center=V(6, 1, 0), shadow_ext=8, exposure=0.95)
+        tiles.append(C.label(im, txt, size=24))
+    im = C.render(scene, V(5.6, 4.2, 9.5), V(5.6, 1.2, 0), 1800, 600, fov=40, ss=2, shadow_center=V(6, 1, 0),
+                  shadow_ext=8, exposure=0.95)
+    tiles2 = [C.label(im, "The whole fork (11.2 studs)", size=24)]
+    top = C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_fork.png"))
+    out = Image.new("RGB", (top.size[0], top.size[1] + tiles2[0].size[1]))
+    out.paste(top, (0, 0))
+    out.paste(tiles2[0], (0, top.size[1]))
+    out.save(os.path.join(C.REN, "mortimer_fork.png"))
+
+
 FACES = [
     ("Bored", dict(head=PZ.head_turn(16, 2, 5), lidL=0.66, lidR=0.58, hat=-3, bobble=-5)),
     ("Strain", dict(tusks=8, hat=-16, hatx=-8, bobble=-25, headscale=(1.05, 0.98, 1.0), head=PZ.head_turn(0, 8, -5))),
@@ -285,7 +296,7 @@ def faces():
     chair = (np.eye(3), np.zeros(3))
     for name, extra in FACES:
         P = PZ.expression(name)
-        P.update(arms=REST_ARMS)
+        P.update(arms=REST_ARMS, legs=IDLE_LEGS)
         P.update(extra)
         insts, _ = PZ.compose(W, P)
         out, bad = CT.report(W, P, verbose=False)
@@ -332,7 +343,7 @@ def silhouette():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["playcam", "poses", "faces", "hook", "hero", "bare", "silhouette"]
+    which = sys.argv[1:] or ["playcam", "poses", "faces", "fork", "hook", "hero", "bare", "silhouette"]
     for w in which:
         print(w, flush=True)
         globals()[w]()

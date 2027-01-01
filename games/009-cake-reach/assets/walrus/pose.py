@@ -5,7 +5,9 @@ pose dict keys (all optional):
   lids (closure 0..1, Theme.Walrus.Expressions; the left lid sits 0.08 lower), lidL / lidR override,
   brow (deg, < 0 = furrowed inner ends down), moustache (puff -1..1), tusks (deg forward), hat (slip deg), bobble (deg)
   arms: {1 or -1: dict(up=dir, lo=dir, palm=dir, curl=deg, stretch=(upper, lower))} directions in the hip frame
-        (+X = his right); stretch scales a segment along its length like clay (shorter = fatter), rest ~(0.75, 0.5)
+        (+X = his right); stretch scales a segment along its length like clay (shorter = fatter), rest ~(0.78, 0.57)
+  legs: {1 or -1: dict(swing=deg, splay=deg)} the shin about the knee (root frame): swing > 0 = foot forward and up
+        (about +X), splay > 0 = foot outward (about Z); the thighs never move
 Returns render instances (common.inst) plus world points of interest (grip, wrist).
 """
 import numpy as np
@@ -64,7 +66,14 @@ def compose(nodes, P, extra=()):
 
     put("Body", hip)
     put("Jumper", hip)
-    put("Hind", root)
+    legs = P.get("legs", {})
+    for s, tag in ((1, "R"), (-1, "L")):
+        put("Thigh" + tag, root)
+        lg = legs.get(s, {})
+        Rk = C.rot((0, 0, 1), lg.get("splay", 0.0) * s) @ C.rot((1, 0, 0), lg.get("swing", 0.0))
+        Mk = comp(root, about(Rk, B.KNEE[s]))
+        put("Shin" + tag, Mk)
+        pts["shin" + tag] = Mk
     hs = P.get("headscale")
     put("Head", comp(neck, about(np.diag(hs), B.NECK)) if hs is not None else neck)
     m = P.get("moustache", 0.0)

@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
 """Mortimer, the starter walrus (game 009). Owner: world-builder.
 
-FRAME = the shared seat frame (Theme.Rig): origin = the seat (tub) centre on the floor, +Y up, Mortimer faces -Z,
-studs. Sides: "L" = Mortimer's own left = -X, "R" = +X. Rig numbers (Config wins): hip pivot (0, 3.2, 0), torso 2.5 so
-shoulders (+-1.6, 5.7, 0), upper arm 2.5, forearm 2.7 (hand sphere at the wrist), head pivot height 7.4, rim top 3.0.
-Upper and Lower stretch like clay: the game scales them along X (rest about 0.72 / 0.5, full reach 1.0).
+FRAME = the shared seat frame (Theme.Rig): origin = the seat centre on the floor, +Y up, Mortimer faces -Z, studs.
+Sides: "L" = Mortimer's own left = -X, "R" = +X. Rig numbers are read from src/shared/Config.luau (Config wins):
+UpperArm / ForeArm set the flipper segment lengths, LeanPivotForward / LeanPivotY the lean pivot. Upper and Lower
+stretch like clay: the game scales them along X (rest about 0.78 / 0.57, full reach 1.0).
 
 Nodes (one MeshPart each; names are the Luau API). Every node is authored in the BIND pose (arms straight out to the
-sides at shoulder height, palms down, lids half closed):
-  Body            pear: hips in the tub, belly over the front rim, chest, a fat collar the head sits in
+sides at shoulder height, palms down, lids half closed, shins hanging straight down):
+  Body            pear: hips on the cushion, belly over the front edge resting on the thighs, chest, a fat collar
   Head            cranium, jowls, muzzle, nostrils, pouting lower lip, glossy bead eyes
-  Moustache       two-lobed whisker pad with pressed bristle dimples (puff = scale about its root)
+  Moustache       two-lobed pad with pressed bristle dimples, no whiskers (puff = scale about its root)
   TuskL / TuskR   ivory, TuskL chipped short
   BrowL / BrowR   clay sausages (rotate about their middle, along the face normal)
   LidL / LidR     heavy hooded lids (rotate about X through the eye centre)
   Hat, Bobble     too-small knitted felt hat (saffron, one navy stripe) and its bobble
-  UpperR/L, LowerR/L, TipR/L   flipper: thick stump grown from the body, ringed stretchy limb, webbed paddle
-                               (5 finger ridges, blunt claws, pale palm) hinged at the wrist
+  UpperR/L, LowerR/L, TipR/L   flipper: a soft round limb grown from the body (Upper), a smooth limb that thins like
+                               pulled clay toward the wrist (Lower), a webbed paddle with 5 soft nail bumps (Tip,
+                               hinged at the wrist). No ring folds: one gentle crease at the elbow and the wrist.
   Jumper          clothing slot (swappable per character): too-small navy fisherman's jumper, patch, big button
-  Hind            hind flippers resting on the seat's front corners (root frame: they do not lean)
-Pivots go to out/walrus.json "extra".
+  ThighR/L        brown corduroy trouser thighs lying on the cushion under the belly (root frame: they do not lean)
+  ShinR/L         corduroy shin with a turned-up cuff and a worn felt slipper, hinged at Knee (root frame).
+                  Animate: rotate about +X through KneeR/L. swing > 0 swings the foot forward (toward -Z) and up;
+                  never below 0 (the seat's front edge is behind the calf). Idle: swing 0..14 deg, slow, out of phase.
+                  Strain / leaning: lift 30..45 deg and splay (rotate about Z through the knee, foot outward) 15..25 deg,
+                  so the belly rolls over the front edge between the knees. Measured with cliptest in every pose.
+Pivots go to out/walrus.json "extra" (Knee*, Shoulder*, Elbow*, Wrist*, Grip*, Hip, Neck, LeanPivot, ...).
 
     python3 games/009-cake-reach/assets/walrus/build.py [node ...]     # build (all or some nodes) -> out/walrus_nodes.pkl
 """
 import os
 import pickle
+import re
 import sys
 
 import numpy as np
@@ -36,30 +43,44 @@ from common import sdf, T, V, F32, smoothstep, mix  # noqa: E402
 
 # walrus hide (grey-brown, darker back, pale muzzle). REQUEST for art-director: put these in Theme.Hide*.
 HIDE, HIDE_L, HIDE_D = C.rgb(124, 104, 92), C.rgb(184, 168, 150), C.rgb(72, 58, 52)
-WHISKER = C.rgb(206, 194, 172)
 STRIPE_A, STRIPE_B = T["Navy"], T["Paper"]
 IVORY, EYE, KNIT, NAVY = T["Ivory"], T["EyeBlack"], T["Knit"], T["Navy"]
 LIP = C.rgb(150, 82, 84)
 CINNAMON = np.array([0.95, 0.86, 0.78])
 
 # ------------------------------------------------------------------ rig numbers
+def _config():
+    src = open(os.path.join(C.GAME, "src", "shared", "Config.luau")).read()
+    out = {}
+    for k, v in re.findall(r"\b(\w+)\s*=\s*(-?\d+(?:\.\d+)?)\b", src):
+        out.setdefault(k, float(v))
+    return out
+
+
+CFG = _config()
+UA = CFG.get("UpperArm", 2.5)       # flipper segment lengths at full reach (Config wins)
+FA = CFG.get("ForeArm", 2.7)
 # Model frame: seat (cushion) top at y = 3.0. In the world the chair's seat is Config.ChairSeatY 2.1, so the
 # walrus is placed at OFFSET. Rig: hip pivot 3.6 here = Config.HipY 2.7 in the world; shoulders hip + 2.5.
-OFFSET = V(0, -0.9, 0)
-HIP = V(0, 3.6, 0)
-LEAN_PIVOT = V(0, 3.0, -2.55)   # the seat's front edge: leaning forward rolls the belly over it, never into it
+OFFSET = V(0, CFG.get("ChairSeatY", 2.1) - 3.0, 0)
+HIP = V(0, CFG.get("HipY", 2.7) - OFFSET[1], 0)
+# the seat's front edge: leaning forward rolls the belly over it, never into it
+LEAN_PIVOT = V(0, CFG.get("LeanPivotY", 2.1) - OFFSET[1], -CFG.get("LeanPivotForward", 2.55))
 NECK = V(0, 7.4, -0.1)
-# Config wins: torso 2.5 (hip -> shoulder), upper arm 2.5, forearm 2.7 (the hand sphere sits at the wrist)
 # The visual flipper root sits ON the body's side (the rig's shoulder is inside such a round body): the clay limb
 # stretches from here to the rig's hand. The flipper SDFs are authored with the root at (1.6, 5.7, 0), then moved.
+A_EL = 1.6 + UA                     # authored elbow and wrist x
+A_WR = A_EL + FA
+
+
 def ARM_D(s):
     return V(0.95 * s, 0.3, -0.2)
 
 
 SH = {s: V(2.55 * s, 6.0, -0.2) for s in (1, -1)}
-EL = {s: V(5.05 * s, 6.0, -0.2) for s in (1, -1)}
-WR = {s: V(7.75 * s, 6.0, -0.2) for s in (1, -1)}
-GRIP = {s: V(8.2 * s, 5.8, -0.2) for s in (1, -1)}
+EL = {s: V((2.55 + UA) * s, 6.0, -0.2) for s in (1, -1)}
+WR = {s: V((2.55 + UA + FA) * s, 6.0, -0.2) for s in (1, -1)}
+GRIP = {s: WR[s] + V(0.45 * s, -0.2, 0) for s in (1, -1)}
 EYE_C = {s: V(0.6 * s, 7.98, -1.35) for s in (1, -1)}
 EYE_R = 0.18
 LID_R = 0.212
@@ -243,17 +264,18 @@ def body_sdf(p):
     d = body_shape(p)
     d = smax(d, -(SEAT_L(p) - 0.02), 0.12)
     d = smax(d, -(ARMS_L(p) - 0.03), 0.16)
+    d = smax(d, -(thigh_sdf(p) - 0.03), 0.14)      # the belly rests on his thighs
     return d
 
 
 def build_body():
     lo, hi = (-3.6, 2.6, -3.2), (3.6, 7.45, 2.4)
-    part = C.organic(body_sdf, lo, hi, 0.04, 9000, smooth=4)
+    part = C.organic(body_sdf, lo, hi, 0.04, 2000, smooth=4)
     pr = Prints(part.v, 9, 21, warts=4)
     belly_light = lambda p, n: 0.25 * smoothstep(0.0, -2.0, p[:, 2]) * smoothstep(5.5, 3.4, p[:, 1])  # noqa: E731
     back = lambda p, n: 0.75 * smoothstep(-0.2, 1.2, p[:, 2]) + 0.25 * smoothstep(5.0, 7.0, p[:, 1])  # noqa: E731
     paint = clay_paint(body_sdf, HIDE, pr, light=HIDE_L, light_w=belly_light, seed=21, dark_w=back)
-    return C.bake("Body", part, 1024, paint, height=lambda q: pr.height(q, 1.0, (0, 1, 0)), hscale=1.0)
+    return C.bake_hi("Body", part, 1024, paint, body_sdf, height=lambda q: pr.height(q, 1.0, (0, 1, 0)))
 
 
 # ------------------------------------------------------------------ HEAD
@@ -283,7 +305,7 @@ def head_sdf(p, eyes=True):
 
 def build_head():
     lo, hi = (-1.85, 6.2, -2.1), (1.85, 8.85, 1.2)
-    part = C.organic(head_sdf, lo, hi, 0.028, 8000, smooth=3)
+    part = C.organic(head_sdf, lo, hi, 0.028, 2600, smooth=3)
     pr = Prints(part.v[(part.v[:, 2] > -1.0) | (part.v[:, 1] > 8.2)], 6, 33, r=(0.22, 0.4), warts=3)
 
     def muzzle_w(p, n):
@@ -316,7 +338,7 @@ def build_head():
             h = np.where(d < EYE_R + 0.01, 0.0, h)
         return h
 
-    return C.bake("Head", part, 1024, paint, height=height)
+    return C.bake_hi("Head", part, 1024, paint, head_sdf, height=height, reach=0.06)
 
 
 # ------------------------------------------------------------------ MOUSTACHE
@@ -332,30 +354,7 @@ def mous_sdf(p):
     x = p[:, 0]
     d = d + 0.05 * gauss(x, 0.05) * smoothstep(-1.6, -2.1, p[:, 2])
     d = d + 0.006 * sdf.fbm(p, 0.3, 2, 9)
-    return np.minimum(d, whisker_sdf(p))
-
-
-def _whiskers():
-    out = []
-    rng = np.random.default_rng(7)
-    for s in (1, -1):
-        for i, (x, y) in enumerate([(0.22, 6.6), (0.46, 6.55), (0.7, 6.46), (0.92, 6.34), (1.05, 6.2)]):
-            root = V(x * s, y, -2.06 + 0.12 * (x / 1.1) ** 2)
-            d = C.V(0.15 * s, -0.8, -0.6 - 0.25 * (x / 1.1))
-            d = d / np.linalg.norm(d)
-            L = rng.uniform(0.26, 0.34)
-            out.append((root - d * 0.08, root + d * L, root + d * L * 0.5 + C.V(0, 0, -0.03)))
-    return out
-
-
-WHISKERS = _whiskers()
-
-
-def whisker_sdf(p):
-    d = np.full(len(p), 9.0, np.float32)
-    for a, b, m in WHISKERS:
-        d = np.minimum(d, np.minimum(cap(p, a, m, 0.05, 0.042), cap(p, m, b, 0.042, 0.028)))
-    return d
+    return d          # no whiskers: the owner read the old ones as tiny teeth
 
 
 def bristle(p):
@@ -380,7 +379,7 @@ def bristle(p):
 
 def build_moustache():
     lo, hi = (-1.6, 5.4, -2.75), (1.6, 7.65, -1.0)
-    part = C.organic(mous_sdf, lo, hi, 0.014, 7000, smooth=2)
+    part = C.organic(mous_sdf, lo, hi, 0.018, 1300, smooth=2)
     base_c = HIDE_L * 0.98
 
     def paint(p, n):
@@ -392,15 +391,13 @@ def build_moustache():
         col = mix(col, col * 0.62, pit * 0.7 * front)
         occ = C.ao(mous_sdf, p, n)
         col = mix(col, col * HIDE_D / HIDE * 0.75, np.clip((1 - occ) * 1.4, 0, 0.8))
-        wk = whisker_sdf(p.astype(F32)) < 0.01
-        col[wk] = WHISKER
-        return dict(col=col, rough=np.where(wk, 0.45, 0.78 + 0.1 * pit))
+        return dict(col=col, rough=0.78 + 0.1 * pit)
 
     def height(q):
         front = smoothstep(-1.6, -1.95, q[:, 2])
         return bristle(q) * front + 0.006 * sdf.fbm(q.astype(F32), 0.12, 2, 45)
 
-    return C.bake("Moustache", part, 512, paint, height=height)
+    return C.bake_hi("Moustache", part, 512, paint, mous_sdf, height=height)
 
 
 # ------------------------------------------------------------------ TUSKS
@@ -432,7 +429,7 @@ def build_tusk(s):
     fn = tusk_sdf(s)
     r = TUSK_ROOT[s]
     lo, hi = r + V(-0.45, -2.1, -1.25), r + V(0.45, 0.25, 0.35)
-    part = C.organic(fn, lo, hi, 0.018, 1400, smooth=3)
+    part = C.organic(fn, lo, hi, 0.018, 320, smooth=3)
 
     def crack(p):
         a = np.abs(sdf.vnoise(p.astype(F32), 0.35, 50 + s).astype(np.float64))
@@ -451,7 +448,7 @@ def build_tusk(s):
             col = mix(col, col * C.rgb(230, 220, 200) / IVORY * 1.02, smoothstep(0.03, -0.01, -pl))
         return dict(col=col, rough=0.38 + 0.2 * crack(p))
 
-    return C.bake("Tusk" + ("R" if s == 1 else "L"), part, 256, paint,
+    return C.bake_hi("Tusk" + ("R" if s == 1 else "L"), part, 256, paint, fn,
                   height=lambda q: -0.006 * crack(q) + 0.002 * sdf.fbm(q.astype(F32), 0.15, 2, 54))
 
 
@@ -465,10 +462,10 @@ def build_brow(s):
     pts, rads = brow_pts(s)
     fn = lambda p: smax(chain(p, pts, rads, 0.08), head_sdf(p, False) - 0.17, 0.04) + 0.006 * sdf.fbm(p, 0.2, 2, 60 + s)  # noqa: E731
     m = BROW_MID[s]
-    part = C.organic(fn, m - 0.62, m + 0.62, 0.016, 900, smooth=3)
+    part = C.organic(fn, m - 0.62, m + 0.62, 0.016, 200, smooth=3)
     pr = Prints(part.v, 1, 61 + s, r=(0.12, 0.16))
     paint = clay_paint(fn, HIDE * 0.8, pr, seed=62 + s)
-    return C.bake("Brow" + ("R" if s == 1 else "L"), part, 256, paint,
+    return C.bake_hi("Brow" + ("R" if s == 1 else "L"), part, 256, paint, fn,
                   height=lambda q: pr.height(q, 0.7, (1, 0, 0)))
 
 
@@ -491,7 +488,7 @@ def lid_sdf(s):
 def build_lid(s):
     fn = lid_sdf(s)
     c = EYE_C[s]
-    part = C.organic(fn, c - 0.4, c + 0.4, 0.011, 1200, smooth=3)
+    part = C.organic(fn, c - 0.4, c + 0.4, 0.011, 260, smooth=3)
     paint = clay_paint(fn, HIDE * 0.9, None, seed=72 + s)
 
     def p2(p, n):
@@ -505,7 +502,7 @@ def build_lid(s):
         psi = np.arctan2(lq[:, 1], -lq[:, 2])            # 0 at the lid edge (front), up = positive
         return -0.012 * (1 - smoothstep(0.0, 0.35, np.abs(np.sin(psi * 4.0)))) * (psi > 0.15) \
             + 0.003 * sdf.fbm(q.astype(F32), 0.05, 2, 74)
-    return C.bake("Lid" + ("R" if s == 1 else "L"), part, 256, p2, height=height)
+    return C.bake_hi("Lid" + ("R" if s == 1 else "L"), part, 256, p2, fn, height=height, reach=0.03)
 
 
 # ------------------------------------------------------------------ HAT + BOBBLE (felt knit)
@@ -544,7 +541,7 @@ def knit_height(p):
 
 
 def build_hat():
-    part = C.organic(hat_sdf, HAT_BASE + V(-1.45, -0.6, -1.45), HAT_BASE + V(1.45, 1.1, 1.45), 0.03, 4000, smooth=3)
+    part = C.organic(hat_sdf, HAT_BASE + V(-1.45, -0.6, -1.45), HAT_BASE + V(1.45, 1.1, 1.45), 0.03, 1000, smooth=3)
 
     def paint(p, n):
         q = hat_local(p).astype(np.float64)
@@ -558,7 +555,7 @@ def build_hat():
         col *= (0.55 + 0.45 * occ)[:, None]
         return dict(col=col, rough=0.95)
 
-    return C.bake("Hat", part, 512, paint, height=knit_height, hscale=1.0)
+    return C.bake_hi("Hat", part, 512, paint, hat_sdf, height=knit_height)
 
 
 BOBBLE_C = HAT_BASE + HAT_TILT @ V(0.0, 0.94, 0.0)
@@ -570,7 +567,7 @@ def bobble_sdf(p):
 
 
 def build_bobble():
-    part = C.organic(bobble_sdf, BOBBLE_C - 0.55, BOBBLE_C + 0.55, 0.014, 1600, smooth=2)
+    part = C.organic(bobble_sdf, BOBBLE_C - 0.55, BOBBLE_C + 0.55, 0.014, 300, smooth=2)
 
     def paint(p, n):
         col = np.tile(KNIT * 1.04, (len(p), 1))
@@ -581,71 +578,101 @@ def build_bobble():
         col *= (0.5 + 0.5 * occ)[:, None]
         return dict(col=col, rough=0.97)
 
-    return C.bake("Bobble", part, 256, paint,
+    return C.bake_hi("Bobble", part, 256, paint, bobble_sdf,
                   height=lambda q: 0.012 * sdf.fbm(q.astype(F32), 0.03, 3, 95).astype(np.float64))
 
 
 # ------------------------------------------------------------------ FLIPPERS (bind: right arm along +X, palm -Y)
-# No human shoulder, elbow or wrist: a thick stump that grows out of the body (Upper), a ringed clay limb that
-# stretches (Lower: the game scales it along X, rest ~0.5, full reach 1.0) and a broad webbed paddle (Tip).
-def ring_folds(x, x0, x1, step, depth, w=0.045):
-    t = (x - x0) / step
-    f = depth * gauss((t - np.round(t)) * step, w)
-    return f * smoothstep(x0 - 0.1, x0 + 0.1, x) * smoothstep(x1 + 0.1, x1 - 0.1, x)
+# No human shoulder, elbow or wrist: a soft round limb that grows out of the body (Upper), a smooth limb that thins
+# like pulled clay toward the wrist (Lower: the game scales it along X, rest ~0.57, full reach 1.0) and a broad webbed
+# paddle (Tip). Clean curves only: one gentle crease at the elbow and one at the wrist, no ring folds.
+def _tube(q, x0, x1, r_of, ysq=None, zsq=None):
+    """A smooth tube along +X (y = 5.7, z = 0) whose radius follows r_of(x); ysq / zsq(x) flatten its section."""
+    x = q[:, 0].astype(np.float64)
+    xc = np.clip(x, x0, x1)
+    r = r_of(xc)
+    sy = 1.0 if ysq is None else ysq(xc)
+    sz = 1.0 if zsq is None else zsq(xc)
+    rad = np.hypot((q[:, 1] - 5.7) / sy, q[:, 2] / sz) * np.minimum(sy, sz)
+    side = rad - r
+    end = np.maximum(x0 - x, x - x1)
+    d = np.where(end > 0, np.hypot(np.maximum(side, 0), end) + np.minimum(np.maximum(side, end), 0), side)
+    return (d * 0.92).astype(F32)
+
+
+def _ease(a, b, t):
+    t = np.clip(t, 0, 1)
+    return a + (b - a) * t * t * (3 - 2 * t)
+
+
+def upper_r(x):
+    t = (x - 1.6) / UA
+    return _ease(1.1, 0.62, t) + 0.05 * np.sin(np.pi * np.clip(t, 0, 1))
 
 
 def upper_sdf(s):
     def fn(p):
         q = p.copy()
         q[:, 0] *= s
-        d = cap(q, (1.6, 5.7, 0), (4.1, 5.7, 0), 1.08, 0.66)
-        d = smin(d, sdf.sph(q, V(4.1, 5.7, 0).astype(F32), 0.64), 0.15)
-        # a fat underside that hangs (no armpit)
-        d = smin(d, ell(q, (2.7, 5.35, 0.05), (1.1, 0.55, 0.7)), 0.4)
-        d = d + ring_folds(q[:, 0], 2.9, 4.0, 0.33, 0.05)
-        return d + 0.01 * sdf.fbm(p, 0.4, 2, 100 + s)
+        d = _tube(q, 1.6, A_EL, upper_r)
+        d = smin(d, sdf.sph(q, V(A_EL, 5.7, 0).astype(F32), 0.61), 0.3)
+        # a soft, fat underside that hangs (no armpit), blended wide so it stays one clean curve
+        d = smin(d, ell(q, (1.6 + 0.42 * UA, 5.38, 0.05), (0.48 * UA, 0.5, 0.66)), 0.55)
+        d = d + 0.02 * gauss(q[:, 0] - (A_EL - 0.12), 0.1)            # the gentle elbow crease
+        return d + 0.004 * sdf.fbm(p, 0.6, 2, 100 + s)
     return fn
+
+
+def lower_r(x):
+    t = (x - A_EL) / FA
+    return _ease(0.6, 0.4, np.clip(t / 0.82, 0, 1)) + 0.05 * smoothstep(0.82, 1.0, t)
 
 
 def lower_sdf(s):
     def fn(p):
         q = p.copy()
         q[:, 0] *= s
-        d = sdf.sph(q, V(4.1, 5.7, 0).astype(F32), 0.62)
-        d = smin(d, cap(q, (4.1, 5.7, 0), (6.8, 5.68, 0), 0.62, 0.5), 0.1)
-        d = d + ring_folds(q[:, 0], 4.4, 6.6, 0.28, 0.055)
-        d = smax(d, q[:, 0] - 6.92, 0.06)
-        return d + 0.008 * sdf.fbm(p, 0.3, 2, 110 + s)
+        # round at the elbow, a little flatter toward the wrist (it becomes the paddle)
+        d = _tube(q, A_EL, A_WR + 0.05, lower_r, ysq=lambda x: _ease(1.0, 0.82, (x - A_EL) / FA),
+                  zsq=lambda x: _ease(1.0, 1.18, (x - A_EL) / FA))
+        d = smin(d, sdf.sph(q, V(A_EL, 5.7, 0).astype(F32), 0.6), 0.2)
+        d = d + 0.018 * gauss(q[:, 0] - (A_WR - 0.1), 0.08)           # the gentle wrist crease
+        d = smax(d, q[:, 0] - (A_WR + 0.14), 0.06)
+        return d + 0.003 * sdf.fbm(p, 0.5, 2, 110 + s)
     return fn
 
 
-FINGERS = (-38, -19, 0, 19, 38)     # fan angles of the 5 finger ridges
+FINGERS = (-38, -19, 0, 19, 38)     # fan angles of the 5 soft nail bumps
 
 
-def _finger_end(a, L=1.05):
+def _finger_end(a, L=1.02):
     r = np.radians(a)
-    return V(6.8 + L * np.cos(r), 5.66, L * np.sin(r))
+    return V(A_WR + L * np.cos(r), 5.66, L * np.sin(r))
+
+
+def _claw(a):
+    e = _finger_end(a)
+    return e + V(0.04 * np.cos(np.radians(a)), 0.02, 0.04 * np.sin(np.radians(a)))
 
 
 def tip_sdf(s):
     def fn(p):
         q = p.copy()
         q[:, 0] *= s
-        # the broad paddle: a flat fan from the wrist (wider than long)
-        d = ell(q, (7.25, 5.66, 0), (0.62, 0.2, 0.82))
-        d = smin(d, ell(q, (6.85, 5.68, 0), (0.42, 0.34, 0.6)), 0.2)
+        # the broad paddle: a soft flat fan from the wrist (wider than long)
+        d = ell(q, (A_WR + 0.45, 5.66, 0), (0.62, 0.2, 0.82))
+        d = smin(d, ell(q, (A_WR + 0.05, 5.68, 0), (0.44, 0.34, 0.6)), 0.25)
         for a in FINGERS:
             e = _finger_end(a)
-            d = smin(d, cap(q, (6.9, 5.72, 0), e + V(0, 0.03, 0), 0.11, 0.085), 0.05)      # finger ridges
-            d = smin(d, ell(q, e + V(0.05 * np.cos(np.radians(a)), 0.02, 0.05 * np.sin(np.radians(a))),
-                            (0.1, 0.07, 0.09)), 0.02)                                       # blunt claws
-        return d + 0.005 * sdf.fbm(p, 0.25, 2, 120 + s)
+            d = smin(d, cap(q, (A_WR + 0.15, 5.7, 0), e + V(0, 0.02, 0), 0.1, 0.085), 0.12)     # soft finger ridges
+            d = smin(d, ell(q, _claw(a), (0.1, 0.075, 0.09)), 0.05)                              # blunt nail bumps
+        return d + 0.002 * sdf.fbm(p, 0.4, 2, 120 + s)
     return fn
 
 
 def flipper_paint(fn, s, seed, claws=False):
     base = clay_paint(fn, HIDE, None, light=HIDE_L,
-                      light_w=lambda p, n: 0.7 * smoothstep(0.1, -0.5, n[:, 1]) * smoothstep(6.6, 6.9, p[:, 0] * s),
+                      light_w=lambda p, n: 0.7 * smoothstep(0.1, -0.5, n[:, 1]) * smoothstep(A_WR - 0.2, A_WR + 0.1, p[:, 0] * s),
                       seed=seed, dark_w=lambda p, n: 0.5 * smoothstep(0.0, 0.7, n[:, 1]))
 
     def paint(p, n):
@@ -654,101 +681,178 @@ def flipper_paint(fn, s, seed, claws=False):
             q = p.copy()
             q[:, 0] *= s
             for a in FINGERS:
-                e = _finger_end(a)
-                c = e + V(0.05 * np.cos(np.radians(a)), 0.02, 0.05 * np.sin(np.radians(a)))
-                m = ell(q.astype(F32), c, (0.11, 0.08, 0.1)) < 0.004
+                m = ell(q.astype(F32), _claw(a), (0.11, 0.085, 0.1)) < 0.004
                 r["col"][m] = C.rgb(70, 60, 54)
                 r["rough"][m] = 0.4
         return r
     return paint
 
 
+def soft_hide(seed, amp=0.55):
+    """The same hide as the body (leathery wrinkle network, a few thumbprints) but softer: no tool scrapes."""
+    def h(q, pr):
+        return pr.height(q, amp, (1, 0, 0), scrape=0.0)
+    return h
+
+
 def build_flipper(s):
     tag = "R" if s == 1 else "L"
     out = []
     fu = upper_sdf(s)
-    lo = V(min(0.3 * s, 5.1 * s), 4.3, -1.3)
-    hi = V(max(0.3 * s, 5.1 * s), 7.0, 1.3)
-    part = C.organic(fu, lo, hi, 0.035, 2400, smooth=3)
+    lo = V(min(0.3 * s, (A_EL + 1.0) * s), 4.3, -1.3)
+    hi = V(max(0.3 * s, (A_EL + 1.0) * s), 7.0, 1.3)
+    part = C.organic(fu, lo, hi, 0.035, 900, smooth=4)
     pr = Prints(part.v, 2, 130 + s)
-    out.append(C.bake("Upper" + tag, part, 512, clay_paint(fu, HIDE, pr, seed=131 + s,
-                                                           dark_w=lambda p, n: 0.5 * smoothstep(0, 0.7, n[:, 1])),
-                      height=lambda q: pr.height(q, 1.0, (1, 0, 0))))
+    out.append(C.bake_hi("Upper" + tag, part, 512, clay_paint(fu, HIDE, pr, seed=131 + s,
+                                                              dark_w=lambda p, n: 0.5 * smoothstep(0, 0.7, n[:, 1])),
+                         fu, height=lambda q: pr.height(q, 0.55, (1, 0, 0), scrape=0.0)))
     fl = lower_sdf(s)
-    lo = V(min(3.3 * s, 7.3 * s), 4.9, -0.8)
-    hi = V(max(3.3 * s, 7.3 * s), 6.5, 0.8)
-    part = C.organic(fl, lo, hi, 0.028, 2400, smooth=3)
+    lo = V(min((A_EL - 0.8) * s, (A_WR + 0.4) * s), 4.9, -0.85)
+    hi = V(max((A_EL - 0.8) * s, (A_WR + 0.4) * s), 6.5, 0.85)
+    part = C.organic(fl, lo, hi, 0.028, 700, smooth=4)
     pr2 = Prints(part.v, 2, 140 + s, r=(0.2, 0.32))
-    out.append(C.bake("Lower" + tag, part, 512, flipper_paint(fl, s, 141 + s),
-                      height=lambda q: pr2.height(q, 1.0, (1, 0, 0))))
+    out.append(C.bake_hi("Lower" + tag, part, 512, flipper_paint(fl, s, 141 + s), fl,
+                         height=lambda q: pr2.height(q, 0.5, (1, 0, 0), scrape=0.0)))
     ft = tip_sdf(s)
-    lo = V(min(6.2 * s, 8.2 * s), 5.2, -1.2)
-    hi = V(max(6.2 * s, 8.2 * s), 6.15, 1.2)
-    part = C.organic(ft, lo, hi, 0.016, 2400, smooth=2)
+    lo = V(min((A_WR - 0.6) * s, (A_WR + 1.4) * s), 5.2, -1.2)
+    hi = V(max((A_WR - 0.6) * s, (A_WR + 1.4) * s), 6.15, 1.2)
+    part = C.organic(ft, lo, hi, 0.016, 800, smooth=3)
 
     def tip_h(q):
         qq = q.copy()
         qq[:, 0] *= s
-        ang = np.degrees(np.arctan2(qq[:, 2], qq[:, 0] - 6.8))
-        web = 0.006 * np.cos(np.radians((ang + 9.5) * 360 / 19)) * smoothstep(0.35, 0.75, np.hypot(qq[:, 0] - 6.8, qq[:, 2]))        # webbing dips between the fingers
-        return web + leather(q, 150 + s, 0.6)
-    out.append(C.bake("Tip" + tag, part, 512, flipper_paint(ft, s, 151 + s, claws=True), height=tip_h))
+        ang = np.degrees(np.arctan2(qq[:, 2], qq[:, 0] - A_WR))
+        web = 0.006 * np.cos(np.radians((ang + 9.5) * 360 / 19)) * smoothstep(0.35, 0.75, np.hypot(qq[:, 0] - A_WR, qq[:, 2]))
+        return web + leather(q, 150 + s, 0.5)
+    out.append(C.bake_hi("Tip" + tag, part, 512, flipper_paint(ft, s, 151 + s, claws=True), ft, height=tip_h))
     for nd in out:
         nd["v"] = nd["v"] + ARM_D(s)
     return out
 
 
-# ------------------------------------------------------------------ HIND FLIPPERS (root frame: they rest on the seat)
-HIND_TOES = [(-40 + k * 20) for k in range(5)]
+# ------------------------------------------------------------------ LEGS (root frame: they do not lean)
+# Short, chubby legs in brown corduroy trousers, bent over the seat's front edge and dangling, in worn felt slippers.
+# Thigh: lies on the cushion under the belly (the belly rests on it). Shin: hinged at the knee (rig: KneeR / KneeL).
+CORD, CORD_D = C.rgb(118, 78, 48), C.rgb(78, 50, 32)          # REQUEST for art-director: Theme.Cord / CordDark
+SLIPPER, SLIPPER_L = C.rgb(124, 44, 46), C.rgb(232, 218, 190)  # burgundy felt, cream fleece collar (Theme.Slipper*)
+SOLE = C.rgb(64, 48, 40)
+THIGH_A = {s: V(2.02 * s, 3.52, -1.35) for s in (1, -1)}
+KNEE = {s: V(2.42 * s, 3.44, -3.08) for s in (1, -1)}
+ANKLE = {s: KNEE[s] + V(0.04 * s, -0.98, -0.05) for s in (1, -1)}
 
 
-def _hind_toe(k):
-    a = np.radians(HIND_TOES[k])
-    return V(2.45 + 0.7 * np.sin(a), 3.06 + 0.06 * np.cos(a * 2), -2.55 - 0.72 * np.cos(a))
+def thigh_sdf(p, s=None):
+    d = None
+    for t in ((1, -1) if s is None else (s,)):
+        dd = cap(p, THIGH_A[t], KNEE[t], 0.62, 0.52)
+        dd = smin(dd, ell(p, THIGH_A[t] + V(0.05 * t, 0.0, -0.75), (0.62, 0.55, 0.85)), 0.3)   # a plump thigh
+        d = dd if d is None else np.minimum(d, dd)
+    d = smax(d, -(SEAT_L(p) - 0.02), 0.1)        # the weight flattens them onto the cushion
+    return d
 
 
-def hind_sdf(p):
-    """Two hind flippers tucked on the seat's front corners: a fat ankle under the belly, a broad webbed fan of five
-    toes fanning over the seat's edge, the tips curled up a little, blunt dark claws."""
-    d = np.full(len(p), 9.0, np.float32)
-    for s in (1, -1):
-        q = p.copy()
-        q[:, 0] *= s
-        ankle = rell(q, (2.15, 3.24, -1.75), (0.58, 0.3, 0.8), C.rot((0, 1, 0), -16))
-        web = rell(q, (2.45, 3.08, -2.6), (0.74, 0.11, 0.62), C.rot((0, 1, 0), -12))
-        dd = smin(ankle, web, 0.3)
-        for k in range(5):
-            e = _hind_toe(k)
-            dd = smin(dd, cap(q, V(2.4, 3.12, -2.35), e, 0.1, 0.075), 0.05)            # toe ridges
-            dd = smin(dd, ell(q, e + V(0, 0.05, -0.04), (0.08, 0.06, 0.07)), 0.02)       # claws
-        d = np.minimum(d, dd)
-    d = smax(d, -(SEAT_L(p) - 0.02), 0.08)
-    return d + 0.006 * sdf.fbm(p, 0.25, 2, 170)
+def shin_sdf(p, s):
+    return smin(shin_sdf_no_slipper(p, s), slipper_sdf(p, s), 0.04)
 
 
-def build_hind():
-    part = C.organic(hind_sdf, (-3.8, 2.6, -3.6), (3.8, 3.7, -0.8), 0.02, 3600, smooth=2)
-    base = clay_paint(hind_sdf, HIDE, None, light=HIDE_L, light_w=lambda p, n: 0.75 * smoothstep(0.2, -0.6, n[:, 1]),
-                      seed=171, dark_w=lambda p, n: 0.45 * smoothstep(0.1, 0.8, n[:, 1]))
+def slipper_sdf(p, s):
+    a = ANKLE[s]
+    x, y, z = p[:, 0] - a[0], p[:, 1] - a[1], p[:, 2] - a[2]
+    q = np.stack([x, y, z], 1).astype(F32)
+    body = ell(q, (0.0, -0.3, -0.24), (0.42, 0.26, 0.66))
+    toe = rell(q, (0.0, -0.27, -0.66), (0.37, 0.23, 0.32), C.rot((1, 0, 0), -12))         # a plump, slightly upturned toe
+    d = smin(body, toe, 0.2)
+    d = smax(d, -0.54 - y, 0.04)                                                         # flat sole
+    # the heel is trodden down (a worn slip-on): lower behind the ankle
+    d = smax(d, y - (-0.08 - 0.18 * smoothstep(0.0, 0.35, z.astype(np.float64))).astype(F32), 0.06)
+    collar = np.hypot(np.hypot(x / 1.0, (z + 0.05) / 1.1) - 0.36, (y + 0.1) / 0.9) - 0.1  # fleece collar round the ankle
+    d = smin(d, collar.astype(F32), 0.05)
+    d = smin(d, ell(q, (0.0, -0.08, 0.0), (0.34, 0.22, 0.34)), 0.08)                        # the foot inside
+    return d
 
+
+def cord_height(q, axis):
+    """Corduroy wales running down the leg, a few knee creases and worn shiny patches."""
+    q = np.asarray(q, np.float64)
+    ax = np.asarray(axis, np.float64)
+    ax = ax / np.linalg.norm(ax)
+    u = np.cross(ax, [0.0, 0.0, 1.0]) if abs(ax[2]) < 0.9 else np.cross(ax, [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    w = np.cross(ax, u)
+    ang = np.arctan2(q @ w, q @ u)
+    wale = np.abs(np.sin(ang * 26)) ** 0.7
+    h = 0.006 * wale + 0.004 * sdf.fbm(q.astype(F32), 0.25, 2, 180).astype(np.float64)
+    return h
+
+
+def cord_paint(fn, axis, seed, slipper=None):
     def paint(p, n):
-        r = base(p, n)
-        q = p.copy()
-        q[:, 0] = np.abs(q[:, 0])
-        for k in range(5):
-            e = _hind_toe(k)
-            m = ell(q.astype(F32), e + V(0, 0.05, -0.04), (0.09, 0.07, 0.08)) < 0.006
-            r["col"][m] = C.rgb(58, 48, 44)
-            r["rough"][m] = 0.4
-        return r
+        p = np.asarray(p, np.float64)
+        h = cord_height(p, axis)
+        col = np.tile(CORD, (len(p), 1)) * (0.82 + 0.3 * h / 0.006)[:, None]
+        col *= (1 + 0.06 * sdf.fbm(p.astype(F32), 0.4, 3, seed)).astype(np.float64)[:, None]
+        occ = C.ao(fn, p, n)
+        col = mix(col, col * CORD_D / CORD * 0.8, np.clip((1 - occ) * 1.4, 0, 0.85))
+        worn = smoothstep(0.35, 0.75, sdf.fbm(p.astype(F32), 0.6, 2, seed + 3).astype(np.float64))
+        col = mix(col, col * 1.18, worn * 0.5)
+        rough = 0.92 - 0.15 * worn
+        if slipper is not None:
+            m, sole, fleece, felt_h = slipper(p)
+            felt = np.tile(SLIPPER, (len(p), 1)) * (1 + 0.1 * sdf.fbm(p.astype(F32), 0.12, 3, seed + 5)).astype(np.float64)[:, None]
+            felt = mix(felt, felt * 1.3, 0.5 * smoothstep(0.3, 0.8, sdf.fbm(p.astype(F32), 0.3, 2, seed + 6).astype(np.float64)))  # worn felt
+            felt = mix(felt, felt * 0.6, np.clip((1 - occ) * 1.5, 0, 0.8))
+            felt[sole] = SOLE
+            fl = np.tile(SLIPPER_L, (len(p), 1)) * (0.85 + 0.2 * sdf.cellular(p.astype(F32), 0.03, seed + 7).astype(np.float64))[:, None]
+            felt[fleece] = fl[fleece]
+            col[m] = felt[m]
+            rough = np.where(m, np.where(sole, 0.7, 0.97), rough)
+        return dict(col=col, rough=rough)
+    return paint
 
-    def h(q):
-        qq = q.copy()
-        qq[:, 0] = np.abs(qq[:, 0])
-        ang = np.degrees(np.arctan2(qq[:, 0] - 2.45, -(qq[:, 2] + 2.55)))
-        web = 0.007 * np.cos(np.radians((ang + 10) * 360 / 20))
-        return web * smoothstep(0.25, 0.6, np.hypot(qq[:, 0] - 2.45, qq[:, 2] + 2.55)) + leather(q, 172, 0.8)
-    return C.bake("Hind", part, 512, paint, height=h)
+
+def build_legs():
+    out = []
+    for s, tag in ((1, "R"), (-1, "L")):
+        fn = lambda p, s=s: thigh_sdf(p, s)  # noqa: E731
+        lo, hi = THIGH_A[s] - V(1.0, 1.0, 1.5), KNEE[s] + V(0.9, 0.9, -0.9)
+        lo, hi = np.minimum(lo, hi), np.maximum(lo, hi)
+        part = C.organic(fn, lo, hi, 0.03, 500, smooth=4)
+        ax = KNEE[s] - THIGH_A[s]
+        out.append(C.bake_hi("Thigh" + tag, part, 256, cord_paint(fn, ax, 181 + s), fn,
+                             height=lambda q, ax=ax: cord_height(q, ax)))
+        fn2 = lambda p, s=s: shin_sdf(p, s)  # noqa: E731
+        a = ANKLE[s]
+        lo, hi = a + V(-0.7, -0.75, -1.2), KNEE[s] + V(0.7, 0.65, 0.7)
+        part = C.organic(fn2, np.minimum(lo, hi), np.maximum(lo, hi), 0.022, 900, smooth=3)
+
+        def slip(p, s=s, a=a):
+            ps = p.astype(F32)
+            m = slipper_sdf(ps, s) < shin_sdf_no_slipper(ps, s) + 0.01
+            m &= p[:, 1] < a[1] + 0.02
+            sole = m & (p[:, 1] < a[1] - 0.47)
+            x, y, z = p[:, 0] - a[0], p[:, 1] - a[1], p[:, 2] - a[2]
+            fleece = m & (np.abs(np.hypot(x, (z + 0.05) / 1.1) - 0.36) < 0.16) & (y > -0.24)
+            return m, sole, fleece, None
+
+        def shin_h(q, s=s, a=a):
+            m = (slipper_sdf(q.astype(F32), s) < shin_sdf_no_slipper(q.astype(F32), s) + 0.01) & (q[:, 1] < a[1] + 0.02)
+            felt = 0.004 * sdf.fbm(q.astype(F32), 0.05, 3, 190).astype(np.float64) \
+                + 0.008 * sdf.fbm(q.astype(F32), 0.03, 2, 191).astype(np.float64) * (q[:, 1] > a[1] - 0.2)
+            return np.where(m, felt, cord_height(q, V(0, 1, 0)))
+        out.append(C.bake_hi("Shin" + tag, part, 512, cord_paint(fn2, V(0, 1, 0), 185 + s, slipper=slip), fn2,
+                             height=shin_h))
+    return out
+
+
+def shin_sdf_no_slipper(p, s):
+    k, a = KNEE[s], ANKLE[s]
+    d = sdf.sph(p, k.astype(F32), 0.5)
+    d = smin(d, cap(p, k, a, 0.48, 0.38), 0.15)
+    d = smin(d, ell(p, k + V(0.02 * s, -0.42, 0.06), (0.47, 0.42, 0.47)), 0.25)
+    q = p.astype(np.float64) - (a + V(0, 0.08, 0))
+    cuff = np.hypot(np.hypot(q[:, 0], q[:, 2]) - 0.38, q[:, 1] / 1.3) - 0.1
+    d = smin(d, cuff.astype(F32), 0.05)
+    return smax(d, (a[1] - 0.06) - p[:, 1], 0.03)
 
 
 # ------------------------------------------------------------------ JUMPER (swappable clothing slot)
@@ -797,6 +901,7 @@ def jumper_sdf(p):
     d = np.minimum(d, np.minimum(band, np.minimum(neck, cuffs)))
     d = smax(d, -(ARMS_L(p) - 0.012), 0.08)
     d = smax(d, -(SEAT_L(p) - 0.006), 0.06)
+    d = smax(d, -(thigh_sdf(p) - 0.012), 0.08)
     btn = sdf.cyl(p, BUTTON_C.astype(F32), (BUTTON_C + V(0, 0.04, -0.16)).astype(F32), 0.3) - 0.035
     for hx, hy in ((-0.08, 0.0), (0.08, 0.0)):
         btn = smax(btn, -sdf.cap(p, (BUTTON_C + V(hx, hy, -0.4)).astype(F32), (BUTTON_C + V(hx, hy, 0.1)).astype(F32),
@@ -822,7 +927,7 @@ def cable(p):
 
 
 def build_jumper():
-    part = C.organic(jumper_sdf, (-3.7, 3.4, -3.2), (3.7, 7.0, 2.6), 0.035, 10000, smooth=3)
+    part = C.organic(jumper_sdf, (-3.7, 3.4, -3.2), (3.7, 7.0, 2.6), 0.035, 2800, smooth=3)
     navy = T["Navy"] * 1.05
 
     def paint(p, n):
@@ -850,7 +955,7 @@ def build_jumper():
         rib = 0.008 * np.abs(np.sin(np.arctan2(q[:, 0], -q[:, 2]) * 70))
         return np.where(rib_zone, rib, cable(q)) + 0.002 * sdf.fbm(q.astype(F32), 0.05, 2, 161)
 
-    return C.bake("Jumper", part, 1024, paint, height=height)
+    return C.bake_hi("Jumper", part, 1024, paint, jumper_sdf, height=height, reach=0.06)
 
 
 # ------------------------------------------------------------------ main
@@ -864,7 +969,7 @@ BUILDERS = {
     "Hat": lambda: [build_hat(), build_bobble()],
     "Flippers": lambda: build_flipper(1) + build_flipper(-1),
     "Jumper": lambda: [build_jumper()],
-    "Hind": lambda: [build_hind()],
+    "Legs": build_legs,
 }
 
 PIVOTS = {
@@ -872,6 +977,7 @@ PIVOTS = {
     "BrowR": BROW_MID[1].tolist(), "BrowL": BROW_MID[-1].tolist(), "Moustache": MOUS_ROOT.tolist(),
     "TuskR": TUSK_ROOT[1].tolist(), "TuskL": TUSK_ROOT[-1].tolist(), "HatBase": HAT_BASE.tolist(),
     "Bobble": BOBBLE_C.tolist(),
+    "LeanPivot": LEAN_PIVOT.tolist(), "KneeR": KNEE[1].tolist(), "KneeL": KNEE[-1].tolist(),
     "ShoulderR": SH[1].tolist(), "ElbowR": EL[1].tolist(), "WristR": WR[1].tolist(), "GripR": GRIP[1].tolist(),
     "ShoulderL": SH[-1].tolist(), "ElbowL": EL[-1].tolist(), "WristL": WR[-1].tolist(), "GripL": GRIP[-1].tolist(),
 }
@@ -884,6 +990,8 @@ def main(which):
     if os.path.exists(PKL):
         nodes = pickle.load(open(PKL, "rb"))
     for k in which or BUILDERS:
+        if k == "Legs":
+            nodes.pop("Hind", None)
         print(k, flush=True)
         for nd in BUILDERS[k]():
             nodes[nd["name"]] = nd

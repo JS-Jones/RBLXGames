@@ -415,3 +415,47 @@ def sheet(tiles, cols, path):
         out.paste(t, ((i % cols) * w, (i // cols) * h))
     out.save(path)
     return out
+
+
+# ------------------------------------------------------------------ high-detail bake (added for the low-poly pass)
+def bake_hi(name, part, texres, paint, fn, height=None, hscale=1.0, padding=6, reach=0.12):
+    """Like bake(), for a decimated mesh: every texel is projected onto the full-resolution SDF `fn` (up to `reach`
+    studs away), paint and height are evaluated there, and the normal map carries fn's own gradient. So the creases,
+    folds and lumps that decimation flattens come back in the normal map (bake the detail, keep the triangles low)."""
+    p = K.unwrap(part, texres, padding)
+    p.tan = K.tangents(p.v, p.f, p.n, p.uv)
+    cov, pos, n, tg, w = _texels(p, texres)
+    f64 = lambda x: np.asarray(fn(np.asarray(x, F32)), np.float64)  # noqa: E731
+    q = pos.copy()
+    for _ in range(4):
+        g = grad3(f64, q, 0.005)
+        g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+        q = q - g * f64(q)[:, None]
+    far = np.linalg.norm(q - pos, axis=1) > reach
+    q[far] = pos[far]
+    hn = grad3(f64, q, 0.005)
+    hn /= np.maximum(np.linalg.norm(hn, axis=1, keepdims=True), 1e-9)
+    bad = far | (np.einsum("ij,ij->i", hn, n) < 0.25)
+    hn[bad] = n[bad]
+    res = paint(q, hn)
+    col = np.clip(res["col"], 0, 1)
+    rough = np.clip(np.broadcast_to(res.get("rough", 0.7), (len(q),)), 0.02, 1)
+    metal = np.clip(np.broadcast_to(res.get("metal", 0.0), (len(q),)), 0, 1)
+    nn = hn
+    if height is not None:
+        g = grad3(height, q) * hscale
+        gt = g - hn * np.einsum("ij,ij->i", g, hn)[:, None]
+        nn = hn - gt
+        nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    bt = np.cross(n, tg) * w[:, None]
+    ts = np.stack([np.einsum("ij,ij->i", nn, tg), np.einsum("ij,ij->i", nn, bt), np.einsum("ij,ij->i", nn, n)], 1)
+    ts[:, 2] = np.maximum(ts[:, 2], 0.05)
+    ts /= np.linalg.norm(ts, axis=1, keepdims=True)
+    ts = ts * 0.5 + 0.5
+    mr = np.stack([np.zeros(len(q)), rough, metal], 1)
+    img = M.dilate(cov, np.concatenate([col, ts, mr], 1), texres)
+    u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)  # noqa: E731
+    nd = dict(name=name, v=p.v, f=p.f, n=p.n, tan=p.tan, uv=p.uv, rgb=u8(img[..., 0:3]), nrm=u8(img[..., 3:6]),
+              mr=u8(img[..., 6:9]))
+    print(f"  {name}: {len(p.f)} tris, tex {texres} (hi bake)", flush=True)
+    return nd

@@ -2,10 +2,10 @@
 """The cake table (game 009): a sturdy handmade kitchen table with character. Owner: world-builder.
 
 FRAME = WORLD (floor y = 0), table centre at the origin, long side along X. Sizes are Config's:
-TableW 3.6 (X), TableD 2.6 (Z), TableTopY 2.6, TableTopThick 0.3, LegSize 0.3,
+TableW 3.6 (X), TableD 3.0 (Z), TableTopY 2.6, TableTopThick 0.3, LegSize 0.3,
 LipInset 0.15 + LipDepth 0.35: the apron sits 0.15 in from the top's edge and hangs 0.35 under the top, so the
-overhang is a real slot the tines catch under; RailGap 0.22 + RailThick 0.2: a low rail all round, its underside
-0.22 off the floor, a gap the tines slip into and hook.
+overhang is a real slot the tines catch under; RailGap 0.1 + RailThick 0.35: a low rail all round, 0.35 tall and deep, its underside
+0.1 off the floor (tines can't slip under it): the fork lies flat and its upturned tips hook behind it.
 Thick worn two-plank top (rounded rubbed edges, a knife-scarred, ring-stained surface), turned legs with square
 blocks where the apron and rail join, a beaded lip along the apron's lower edge. Slightly crooked on purpose.
 
@@ -23,12 +23,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import common as C  # noqa: E402
 from common import sdf, V, F32, smoothstep, mix  # noqa: E402
 
-W, D, TOP_Y, THICK = 3.6, 2.6, 2.6, 0.3
+W, D, TOP_Y, THICK = 3.6, 3.0, 2.6, 0.3
 LIP_INSET, LIP_DEPTH, LEG = 0.15, 0.35, 0.3
-RAIL_GAP, RAIL_T = 0.22, 0.2
+RAIL_GAP, RAIL_T = 0.1, 0.35
 UNDER = TOP_Y - THICK                      # 2.3
 APRON = (UNDER - LIP_DEPTH, UNDER)         # 1.95 .. 2.3
-LX, LZ = W / 2 - LIP_INSET - LEG / 2, D / 2 - LIP_INSET - LEG / 2    # leg centres 1.5, 1.0
+LX, LZ = W / 2 - LIP_INSET - LEG / 2, D / 2 - LIP_INSET - LEG / 2    # leg centres 1.5, 1.2
 WOOD = C.rgb(112, 74, 48)
 WOOD_WORN = C.rgb(170, 128, 86)
 

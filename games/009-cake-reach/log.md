@@ -11,3 +11,4 @@
 - 2026-12-31 22:06Z Mortimer sculpt v2 done and shown to the owner. Sizes: sculptor's chair wins, engineer decides the rail.
 - 2026-12-31 22:08Z Owner: walrus approved minus the spikes; smoother arms and fork, actual legs, cosy house instead of tiles and stone.
 - 2026-12-31 22:28Z Offline physics results in; decided: hook-and-drag must be the main way to win (sliding grip, forgiving catch). v169 set as the owner's build.
+- 2027-01-01 01:12Z First real Roblox physics data from the owner (1/5). Decisions 9-10: one play plane, shorter fork.

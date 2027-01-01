@@ -64,6 +64,10 @@ local Config = {
 	GrabRadius = 0.75, -- how far past the hand surface a thing counts as touched
 	LongTorque = 3500, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
 	LongResponse = 20,
+	GripReachMin = 2.8, -- holding the fork, the hand stays this far out from the shoulder; nearer, the grip slides
+	GripSlideSpeed = 5,
+	CatchSlack = 0.7, -- a caught fork lets go when pushed forward this much past the catch
+	CatchLift = 0.9, -- ... or lifted this far above the rail's top -- studs/s the grip slides along the fork shaft
 	LongDroop = 0, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
 	DragHold = true, -- big things (rug, trolley) are held on a pivot, not rigidly
 

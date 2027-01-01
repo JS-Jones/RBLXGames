@@ -6,7 +6,8 @@
 
 	Rig.new(parent, cfg, ignore): Rig     ignore = parts the hand passes through (the chair)
 	rig:SetTarget(worldPos)               where the player wants the hand (clamped to reach here)
-	rig:SetTipTarget(worldPos)            holding a long object: where the player wants its TIP (the hand follows)
+	rig:SetTipTarget(worldPos)            holding a long object: where the player wants its TIP (the hand follows,
+	                                      the grip slides along the shaft when the tip comes close or goes far)
 	rig:TipPosition(): Vector3?           the held long object's tip
 	rig:Target(): Vector3                 the clamped target
 	rig:Candidate(): (Model?, BasePart?)  what Grab would take right now (for the highlight)
@@ -47,6 +48,10 @@ export type Rig = typeof(setmetatable({} :: {
 	longAlign: AlignOrientation?,
 	longSign: number,
 	longLen: number,
+	longTotal: number,
+	tipLocal: Vector3,
+	grabAtt: Attachment?,
+	slideAt: number,
 	grabLocal: Vector3,
 	grabAt: number,
 	onGrab: ((Model) -> ())?,
@@ -117,6 +122,10 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 		longAlign = nil,
 		longSign = 1,
 		longLen = 0,
+		longTotal = 0,
+		tipLocal = Vector3.zero,
+		grabAtt = nil,
+		slideAt = 0,
 		grabLocal = Vector3.zero,
 		grabAt = 0,
 		onGrab = nil,
@@ -132,13 +141,42 @@ function Rig.SetTarget(self: Rig, pos: Vector3)
 end
 
 -- Aim mode for a held long object: p is where the TIP should go. The hand goes on the line from the shoulder
--- pivot to p, the object's length short of it (then the usual reach clamp).
+-- pivot to p, the object's length short of it (then the usual reach clamp). SLIDING GRIP: when the tip is wanted
+-- closer than the arm can bring it, the grip slides along the shaft toward the tip (he takes the fork in hand over
+-- hand), and slides back toward the handle when he reaches out again; no button. Config.GripSlideSpeed studs/s.
 function Rig.SetTipTarget(self: Rig, p: Vector3)
+	local cfg = self.cfg
 	local pivot = Vector3.new(self.ik.hip.X, self.ik.hip.Y + self.ik.torsoLen + 0.4, p.Z)
 	local d = p - pivot
 	local dist = d.Magnitude
-	local r = math.max(dist - self.longLen, 0.8)
-	self:SetTarget(pivot + (if dist > 1e-4 then d / dist else Vector3.new(-1, 0, 0)) * r)
+	local dir = if dist > 1e-4 then d / dist else Vector3.new(-1, 0, 0)
+	local rMin = cfg.GripReachMin
+	local far = IK.clampTarget(self.ik, pivot + dir * 30)
+	local rMax = math.max(rMin + 0.5, (far - pivot).Magnitude - 0.3)
+	local now = os.clock()
+	local dt = math.clamp(now - self.slideAt, 0, 0.1)
+	self.slideAt = now
+	if self.grabAtt and self.longTotal > 0 then
+		local want = self.longLen
+		local r = dist - self.longLen
+		if r < rMin then
+			want = dist - rMin
+		elseif r > rMax then
+			want = dist - rMax
+		end
+		local minL = cfg.ForkHeadL + 0.5
+		local maxL = self.longTotal - 0.2
+		want = math.clamp(want, minL, maxL)
+		local step = cfg.GripSlideSpeed * dt
+		local newL = self.longLen + math.clamp(want - self.longLen, -step, step)
+		if math.abs(newL - self.longLen) > 1e-4 then
+			self.longLen = newL
+			self.grabLocal = self.tipLocal - Vector3.new(self.longSign * newL, 0, 0)
+			;(self.grabAtt :: Attachment).Position = self.grabLocal
+		end
+	end
+	local r = math.clamp(dist - self.longLen, 0.8, rMax)
+	self:SetTarget(pivot + dir * r)
 end
 
 -- Where the held long object's tip is now (nil if not holding one).
@@ -275,10 +313,12 @@ function Rig.Grab(self: Rig): boolean
 			end
 		end
 	else
+		-- long things are held on the model's primary part (so the grip can slide anywhere along it)
+		local host = if mode == "Long" and m.PrimaryPart then m.PrimaryPart :: BasePart else p
 		local a1 = Instance.new("Attachment")
 		a1.Name = "GrabAtt"
-		a1.Position = holdPoint(p, c)
-		a1.Parent = p
+		a1.Position = host.CFrame:PointToObjectSpace(p.CFrame:PointToWorldSpace(holdPoint(p, c)))
+		a1.Parent = host
 		table.insert(self.joints, a1)
 		local a0 = Instance.new("Attachment")
 		a0.Name = "GrabHandAtt"
@@ -290,32 +330,38 @@ function Rig.Grab(self: Rig): boolean
 		bs.Parent = self.hand
 		table.insert(self.joints, bs)
 		if mode == "Long" then
-			-- steer the long axis (the part's X axis) along the arm
+			-- steer the long axis (the primary part's X axis) along the arm
 			local ax = Instance.new("Attachment")
 			ax.Name = "LongAtt"
-			ax.CFrame = CFrame.new(a1.Position)
-			ax.Parent = p
+			ax.Parent = host
 			table.insert(self.joints, ax)
 			local al = Instance.new("AlignOrientation")
 			al.Mode = Enum.OrientationAlignmentMode.OneAttachment
 			al.Attachment0 = ax
-			al.Parent = p
+			al.Parent = host
 			table.insert(self.joints, al)
 			self.longAlign = al
+			self.grabAtt = a1
 			-- the longer side (toward the middle of the object) points out along the arm
 			local mid = m:GetBoundingBox().Position
-			local axis = p.CFrame.XVector
-			local gp = p.CFrame:PointToWorldSpace(a1.Position)
+			local axis = host.CFrame.XVector
+			local gp = host.CFrame:PointToWorldSpace(a1.Position)
 			self.longSign = if axis:Dot(mid - gp) >= 0 then 1 else -1
-			-- the length from the grab point to the far end (the tip), along the axis
-			local len = 0
+			-- the far end (the tip) along the axis, in the host's space (fixed while the grip slides)
+			local len, back = 0, 0
 			for _, d in m:GetDescendants() do
 				if d:IsA("BasePart") then
-					len = math.max(len, (d.Position - gp):Dot(axis * self.longSign) + math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2)
+					local along = (d.Position - gp):Dot(axis * self.longSign)
+					local half = math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+					len = math.max(len, along + half)
+					back = math.max(back, -along + half)
 				end
 			end
 			self.longLen = len
+			self.longTotal = len + back
+			self.tipLocal = a1.Position + Vector3.new(self.longSign * len, 0, 0)
 			self.grabLocal = a1.Position
+			p = host
 		end
 	end
 	self.held = m
@@ -340,6 +386,8 @@ function Rig.Release(self: Rig)
 	end
 	table.clear(self.joints)
 	self.longAlign = nil
+	self.grabAtt = nil
+	self.longTotal = 0
 	self.held = nil
 	self.heldPart = nil
 	-- throw: small things keep the hand's speed, a touch more

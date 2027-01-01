@@ -11,6 +11,9 @@
 - The tool is an ACTUAL FORK: a proper head with four tines, not a two-pronged toasting stick (2026-12-31)
 - Mortimer: no tiny teeth (the little spikes under the muzzle), smoother arms, and actual legs (2026-12-31)
 - The fork should look smoother (2026-12-31)
+- The look is approved: "thats perfect" (Mortimer, the cosy room, the fork's style) (2027-01-01)
+- The fork is a bit SHORTER, so reaching the cake and the table is a challenge (2027-01-01)
+- The game stays 3D with this camera angle, but the action must NOT drift in depth: the cake, the hand and the props stay on one plane, left-right and up-down, because the mouse can't steer depth (2027-01-01)
 - The setting is a COSY HOUSE, with the feeling of the clips. The orange tiles, teal tiles and stone wall are out (2026-12-31)
 - Players can unlock different characters, and every character is on the chubbier side. The grumpy walrus is the first (2026-12-31)
 - SHARED with the genre: the core mechanics (seated character, arm or tool reach, dragging a treat with physics, don't drop it) and a broad handmade clay or stop-motion style (Producer and lead, 2026-12-31)
@@ -56,3 +59,18 @@ What it means: a real dinner fork on a very long handle, whose tines can hook th
 > the that looks fine - get rid of the tiny teeth it has. it needs a smoother arm and actual legs.  i think the fork can look smoother. Im not a fan of the floor or the background either. I want it to be cozy house setting like in the clips i showed.
 
 What it means: Mortimer is approved apart from the spikes, the ridged arms and the missing legs. The room becomes a warm, lived-in house. It should feel like the clips (warm light, wood, wallpaper, clutter) but stay our own room (see the originality rules above).
+
+### 2027-01-01, on the room picture and the first real physics check (in chat)
+> thats perfect, the fork needs to be a bit shorter in length so that it is challening to grab onto the cake and table
+
+> Cake Too Far physics check (build 2b4541d, config proto-1, 56 fps)
+> PASS settle: cake moved 0.00 studs in 5 s, 0 smashes, play (6s)
+> FAIL holds: Teacup: shake 0.00, drift 0.00; Book: shake 0.00, drift 0.00; Fork: no grab (11s)
+> FAIL rug: the cake is still out of reach (15s)
+> FAIL hook: dropped the cake on pull 3 (47s)
+> FAIL spear: the tines didn't stick (9s)
+> 1/5 passed; safety-net fixes 0
+
+> One thing to note is that there is a 3d depth to this game. I think its good that the game is 3d, i like the camera angle. But I dont like how the cake can move in like the z axis or wahtever because the mouse is hard to direct that way.
+
+What it means: the look is right. Gameplay moves onto one flat plane inside the 3D room. The fork gets shorter. The check's results go to the engineer as the first real Roblox physics data.

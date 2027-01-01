@@ -190,9 +190,14 @@ builders.Crate = function(m, pv)
 	weldAll(m)
 end
 
--- The plate under the cake (breakable china).
+-- The plate under the cake (breakable china): a shallow dish with a raised rim, grippy underneath, so steady pulls
+-- carry the cake safely and only jerks or tipping lose it.
 builders.Plate = function(m, pv)
-	part(m, { name = "Plate", size = Vector3.new(0.2, 1.9, 1.9), at = Vector3.new(0, 0.1, 0), shape = "Cylinder", rot = CYL_UP, color = CREAM, density = 1.0, friction = 0.6 }, pv)
+	part(m, { name = "Plate", size = Vector3.new(0.2, 1.9, 1.9), at = Vector3.new(0, 0.1, 0), shape = "Cylinder", rot = CYL_UP, color = CREAM, density = 1.0, friction = 0.9, frictionWeight = 2 }, pv)
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		part(m, { name = "Rim", size = Vector3.new(0.12, 0.14, 0.78), at = Vector3.new(math.cos(a) * 0.9, 0.27, math.sin(a) * 0.9), rot = CFrame.Angles(0, -a, 0), color = CREAM, density = 1.0, friction = 0.9 }, pv)
+	end
 	m:SetAttribute("Grab", "Rigid")
 	m:SetAttribute("Breakable", true)
 	weldAll(m)
@@ -200,7 +205,7 @@ end
 
 -- The cake slice: a tall wedge, sticky (high friction) so it never creeps off by itself.
 builders.Cake = function(m, pv)
-	part(m, { name = "Cake", size = Vector3.new(0.9, 1.0, 1.3), at = Vector3.new(0, 0.5, 0), color = Color3.fromRGB(238, 196, 150), density = 0.5, friction = 0.9, frictionWeight = 2, rot = CFrame.Angles(0, math.rad(90), 0) }, pv)
+	part(m, { name = "Cake", size = Vector3.new(0.9, 1.0, 1.3), at = Vector3.new(0, 0.5, 0), color = Color3.fromRGB(238, 196, 150), density = 0.5, friction = 1.0, frictionWeight = 3, rot = CFrame.Angles(0, math.rad(90), 0) }, pv)
 	part(m, { name = "Icing", size = Vector3.new(0.92, 0.18, 1.32), at = Vector3.new(0, 1.05, 0), color = Color3.fromRGB(120, 70, 150), density = 0.3, rot = CFrame.Angles(0, math.rad(90), 0) }, pv)
 	m:SetAttribute("Grab", "Rigid")
 	weldAll(m)

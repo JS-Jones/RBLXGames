@@ -26,7 +26,7 @@ TunePanel.Order = { "Hand", "Grab", "Body", "Smash", "Rules", "Camera", "Input",
 
 local PREFIX: { { string } } = {
 	{ "Hand", "Hand" }, { "Grab", "Grab" }, { "Long", "Grab" }, { "Throw", "Grab" }, { "Drag", "Grab" },
-	{ "Spear", "Grab" }, { "Smash", "Smash" }, { "Shards", "Smash" }, { "MaxShards", "Smash" },
+	{ "Spear", "Grab" }, { "Grip", "Grab" }, { "Smash", "Smash" }, { "Shards", "Smash" }, { "MaxShards", "Smash" },
 	{ "Hip", "Body" }, { "Torso", "Body" }, { "Upper", "Body" }, { "Fore", "Body" }, { "Shoulder", "Body" },
 	{ "MaxLean", "Body" }, { "Lean", "Body" }, { "Belly", "Body" }, { "Reach", "Body" }, { "Mouth", "Rules" }, { "Floor", "Rules" },
 	{ "Lose", "Rules" }, { "Reset", "Rules" }, { "Win", "Rules" }, { "Cam", "Camera" }, { "Mouse", "Input" },

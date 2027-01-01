@@ -61,6 +61,10 @@ export type Session = typeof(setmetatable({} :: {
 	autoFixes: number,
 	notes: { string },
 	tines: { BasePart },
+	latch: RopeConstraint?,
+	latchPart: BasePart?,
+	railNC: { NoCollisionConstraint },
+	lastTip: Vector3?,
 }, Session))
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
@@ -92,6 +96,10 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		autoFixes = 0,
 		notes = {},
 		tines = {},
+		latch = nil,
+		latchPart = nil,
+		railNC = {},
+		lastTip = nil,
 	}, Session)
 	self:Build()
 	return self
@@ -193,6 +201,27 @@ function Session.Build(self: Session)
 			end
 		end
 	end
+	-- one-way rails: while the fork's tip moves away from him, its tines pass over the table's rails and lip (so
+	-- re-hooking never pushes the table away); coming back, they catch
+	self.railNC = {}
+	local tbl = self:Find("Table")
+	if tbl then
+		for _, rp in tbl:GetChildren() do
+			if rp:IsA("BasePart") and (string.sub(rp.Name, 1, 4) == "Rail" or string.sub(rp.Name, 1, 3) == "Lip") then
+				for _, t in self.tines do
+					local nc = Instance.new("NoCollisionConstraint")
+					nc.Part0 = t
+					nc.Part1 = rp
+					nc.Enabled = false
+					nc.Parent = t
+					table.insert(self.railNC, nc)
+				end
+			end
+		end
+	end
+	self.latch = nil
+	self.latchPart = nil
+	self.lastTip = nil
 	self.body = Bodies.Build(self.bodyName, f)
 	f.Parent = self.parent
 	self.state = "play"
@@ -275,6 +304,102 @@ function Session.PoseBody(self: Session)
 	self.body.mouth = pose.mouth
 end
 
+-- Which way the fork's tip is going (+1 away from him, -1 toward him, 0 still), from its motion this frame.
+local function tipHeading(self: Session, dt: number): number
+	local tip = self.rig:TipPosition()
+	if not tip then
+		self.lastTip = nil
+		return 0
+	end
+	local last = self.lastTip
+	self.lastTip = tip
+	if not last or dt <= 0 then
+		return 0
+	end
+	local out = Vector3.new(tip.X - self.rig.ik.hip.X, 0, 0).Unit
+	local v = (tip - last):Dot(out) / dt
+	return if v > 0.6 then 1 elseif v < -0.6 then -1 else 0
+end
+
+-- Is this point behind (inside) the table rail or lip part, seen from outside the table?
+local function behind(tbl: BasePart, rp: BasePart, p: Vector3): boolean
+	local thin = if rp.Size.X < rp.Size.Z then rp.CFrame.XVector else rp.CFrame.ZVector
+	local inward = if (tbl.Position - rp.Position):Dot(thin) >= 0 then thin else -thin
+	return (p - rp.Position):Dot(inward) > 0
+end
+
+-- The forgiving catch. Tines that touch a rail (or the lip) from behind latch on with a short rope: a rope only
+-- pulls, so steady pulls drag the table and pushing forward just goes slack. The latch lets go when the player
+-- clearly pushes forward (slack past Config.CatchSlack), lifts the tines well above the rail, or lets go of the fork.
+-- Moving away from him, tines pass over rails and the lip (one-way), so re-hooking never shoves the table away.
+function Session.StepHook(self: Session, dt: number)
+	local held = self.rig:Held()
+	local tblModel = self:Find("Table")
+	local tbl = tblModel and tblModel.PrimaryPart
+	local holdingFork = held ~= nil and held:GetAttribute("Kind") == "Fork"
+	local heading = tipHeading(self, dt)
+	for _, nc in self.railNC do
+		nc.Enabled = holdingFork and heading > 0 and self.latch == nil
+	end
+	local latch = self.latch
+	if latch then
+		local a0 = latch.Attachment0 :: Attachment
+		local a1 = latch.Attachment1 :: Attachment
+		local gap = (a0.WorldPosition - a1.WorldPosition).Magnitude
+		local rp = self.latchPart :: BasePart
+		local lifted = a0.WorldPosition.Y > rp.Position.Y + rp.Size.Y / 2 + self.cfg.CatchLift
+		if not holdingFork or lifted or gap < latch.Length - self.cfg.CatchSlack or not rp.Parent then
+			latch:Destroy()
+			a0:Destroy()
+			a1:Destroy()
+			self.latch = nil
+			self.latchPart = nil
+		end
+	end
+	local hk: string? = nil
+	if holdingFork and tblModel and tbl then
+		for _, t in self.tines do
+			for _, p in t:GetTouchingParts() do
+				if p.Parent == tblModel then
+					local isRail = string.sub(p.Name, 1, 4) == "Rail"
+					local isLip = string.sub(p.Name, 1, 3) == "Lip"
+					if (isRail or isLip) and behind(tbl, p, t.Position) then
+						hk = if isRail then "rail" else (hk or "lip")
+						if not self.latch and heading <= 0 then
+							local a0 = Instance.new("Attachment")
+							a0.Name = "CatchTine"
+							a0.Parent = t
+							local a1 = Instance.new("Attachment")
+							a1.Name = "CatchRail"
+							local lp = p.CFrame:PointToObjectSpace(t.Position)
+							local h = p.Size / 2
+							a1.Position = Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
+							a1.Parent = p
+							local rope = Instance.new("RopeConstraint")
+							rope.Name = "Catch"
+							rope.Attachment0 = a0
+							rope.Attachment1 = a1
+							rope.Length = (a0.WorldPosition - a1.WorldPosition).Magnitude + 0.05
+							rope.Visible = false
+							rope.Parent = t
+							self.latch = rope
+							self.latchPart = p
+						end
+					end
+				end
+			end
+		end
+	end
+	if self.latch then
+		hk = hk or (if self.latchPart and string.sub((self.latchPart :: BasePart).Name, 1, 3) == "Lip" then "lip" else "rail")
+	end
+	if hk and not self.hooked then
+		self.hooks += 1
+		self.onEvent("hook", hk)
+	end
+	self.hooked = hk
+end
+
 function Session.Step(self: Session, dt: number)
 	self.now += dt
 	workspace.Gravity = self.cfg.Gravity
@@ -305,27 +430,7 @@ function Session.Step(self: Session, dt: number)
 			end
 		end
 		-- the fork's tines caught behind the table's low rail or under its lip
-		local hk: string? = nil
-		local held = self.rig:Held()
-		local tableModel = self:Find("Table")
-		if held and held:GetAttribute("Kind") == "Fork" and tableModel then
-			for _, t in self.tines do
-				for _, p in t:GetTouchingParts() do
-					if p.Parent == tableModel then
-						if string.sub(p.Name, 1, 4) == "Rail" then
-							hk = "rail"
-						elseif string.sub(p.Name, 1, 3) == "Lip" and hk == nil then
-							hk = "lip"
-						end
-					end
-				end
-			end
-		end
-		if hk and not self.hooked then
-			self.hooks += 1
-			self.onEvent("hook", hk)
-		end
-		self.hooked = hk
+		self:StepHook(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back
 			-- quietly and note it for the playtest report.
