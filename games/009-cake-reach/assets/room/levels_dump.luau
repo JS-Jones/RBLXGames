@@ -83,7 +83,7 @@ test("every level dump", function()
 	local s = Session.new(workspace, Config, "StandIn")
 	task.wait(6)
 	for n = 1, require(RS.Shared.Sim.Levels).Count do
-		if not (n == 4 or n == 7 or n == 10 or n == 11) then
+		if not (n == 1 or n == 3 or n == 11) then
 			continue
 		end
 		s:LoadLevel(n)
