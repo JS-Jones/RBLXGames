@@ -67,7 +67,7 @@ local Config = {
 	-- The layout along the play plane (x; the chair is at HipX): the table stands on the far end of the rug by the
 	-- left wall (x = -10), the cake on its far half, so only a dragged table brings it in; the rug's near end is
 	-- only just within reach of a fully leaning hand.
-	TableX = -7.3, -- at full length the tines get about 0.3 studs behind the low rail (owner: just barely in reach)
+	TableX = -7.1, -- at full length the tines only just get behind the low rail (owner: just barely in reach)
 	
 	CakeOnTable = -1.3, -- the plate's centre from the table's centre (negative = away from him)
 	RugLen = 12.1, -- its far end just short of the wall, past the table's far feet

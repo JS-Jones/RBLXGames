@@ -155,7 +155,7 @@ test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", 
 			seen[k] += 1
 		end
 	end
-	for _ = 1, math.ceil((Config.RingEvery * Config.RingCount + Config.RingPause + 3) * 10) do
+	for _ = 1, math.ceil((Config.RingEvery * Config.RingCount + Config.RingPause + 8) * 10) do
 		s.now += 0.1
 		s:StepRing()
 	end

@@ -283,6 +283,7 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	end
 	pk:Toggle()
 	expect(pk.open, "the picker opens")
+	s:LoadLevel(1)
 	expect(Show.nextLevel() == 2, "the win card offers the next open level")
 	expect(AppStub.LoadLevel(2), "level 2 loads")
 	run(0.3)

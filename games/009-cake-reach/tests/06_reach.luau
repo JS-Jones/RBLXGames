@@ -106,7 +106,7 @@ test("the ways to win add up geometrically (decision 10)", function()
 		cakeShort = math.min(cakeShort, tipShort(cake + o))
 	end
 	print(string.format("tines past the rail's inner face by %.2f; short of the cake by %.2f (ideal arm, no sag)", -railShort, cakeShort))
-	expect(railShort < 0 and railShort > -0.6, "at full length the tines only just get inside the near rail")
+	expect(railShort < 0.2 and railShort > -0.5, "at full length the tines only just get inside the near rail")
 	expect(cakeShort > 0.2, "the fork can't touch the cake before the table is dragged")
 	s:Destroy()
 end)

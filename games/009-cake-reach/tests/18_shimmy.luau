@@ -21,8 +21,9 @@ end
 local function play(release: number, limit: number): (any, number, { [string]: number })
 	local s = Shimmy.new(Config, Config.HipX, Config.HipX, Config.ChairStop, blocks())
 	local t, hold, seen = 0, true, {}
+	local more = 0 -- after a bonk he tips a little higher
 	while t < limit and not s.arrived do
-		if hold and math.abs(s.angle) > release * math.rad(Config.ShimmyTip) then
+		if hold and math.abs(s.angle) > (release + more) * math.rad(Config.ShimmyTip) then
 			hold = false
 		end
 		for _, e in Shimmy.step(s, if hold then 1 else 0, 1 / 60) do
@@ -30,13 +31,18 @@ local function play(release: number, limit: number): (any, number, { [string]: n
 			if e == "land" or e == "bonk" or e == "up" then
 				hold = true
 			end
+			if e == "bonk" and release > 0.3 then
+				more = 0.15
+			elseif e == "land" then
+				more = 0
+			end
 		end
 		t += 1 / 60
 	end
 	return s, t, seen
 end
 
-test("a good rhythm gets there; greed falls over; timid steps get stuck at the cat", function()
+test("a good rhythm, tipping higher when something is in the way, gets there; greed falls over; timid steps get stuck at the cat", function()
 	local s, t, seen = play(0.45, 120)
 	print(string.format("rhythm: %.0f s, %d steps, %d falls", t, s.steps, s.falls))
 	expect(s.arrived and s.falls == 0 and t > 12 and t < 70, "a good rhythm arrives in " .. t)
@@ -87,7 +93,11 @@ test("the scene: the look, the turn, the way, the telephone at his ear", functio
 	local s = Session.new(workspace, Config, "Mortimer")
 	s:LoadLevel(Levels.Find("Ring Ring"))
 	local seen: { [string]: number } = {}
+	local more = 0
 	s.onEvent = function(k: string, d: any)
+		if k == "shimmy" and (d == "bonk" or d == "land") then
+			more = if d == "bonk" then 0.15 else 0
+		end
 		local key = if k == "shimmy" then tostring(d) else k
 		seen[key] = (seen[key] or 0) + 1
 	end
@@ -98,7 +108,7 @@ test("the scene: the look, the turn, the way, the telephone at his ear", functio
 	for _ = 1, 60 * 90 do
 		local sh = s.shimmy
 		if s.going == "go" then
-			if hold and sh.angle > 0.45 * math.rad(Config.ShimmyTip) then
+			if hold and sh.angle > (0.45 + more) * math.rad(Config.ShimmyTip) then
 				hold = false
 			elseif not hold and sh.angle == 0 then
 				hold = true
