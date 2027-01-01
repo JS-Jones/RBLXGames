@@ -26,3 +26,35 @@ test("unlock rule", function()
 		expect((Content.Cast :: any)[c.id] ~= nil, c.id .. " has a name and lines")
 	end
 end)
+
+test("lifetime counts and the Fewest Pulls score", function()
+	expect(Cast.Have("smashes", { smashes = 12 }) == 12 and Cast.Have("drops", {}) == 0, "counts")
+	expect(not Cast.Open("Pip", { smashes = 49 }), "49 smashes: not yet")
+	expect(Cast.Open("Pip", { smashes = 50 }) == Cast.Ready("Pip"), "50 smashes")
+	expect(Cast.Open("Yuzu", { drops = 25 }) == Cast.Ready("Yuzu"), "25 drops")
+	local Progress = require(game.ServerScriptService.Server.Game.Progress)
+	local save: any = { unlocked = 3, levels = { ["1"] = { served = true, bestPulls = 3 }, ["2"] = { served = true, bestPulls = 4 } } }
+	expect(Progress.PullsTotal(save, 3) == 0, "no score until every level is served")
+	save.levels["3"] = { served = true, bestPulls = 0 }
+	expect(Progress.PullsTotal(save, 3) == 7, "the sum of the best pulls")
+	local Store = require(RS.Lib.Kit.Server.Store) :: any
+	local Handles = require(RS.Lib.Kit.Server.Handles) :: any
+	local h = Handles.fake and Handles.fake("Tally") or nil
+	if h then
+		Store.loadFake(h)
+		expect(not Progress.Tally(h, 21, true) and not Progress.Tally(h, 1.5, true) and not Progress.Tally(h, 1, "yes"), "bad tallies refused")
+		expect(Progress.Tally(h, 7, true), "a try counted")
+		expect(not Progress.Tally(h, 7, true), "one a second")
+		local p = Progress.Get(h)
+		expect(p.smashes == 7 and p.drops == 1, "7 smashes, 1 drop")
+		Store.releaseFake(h)
+	end
+end)
+
+test("the board's text", function()
+	local Picker = require(game.StarterPlayer.StarterPlayerScripts.Client.Show.Picker) :: any
+	local empty = Picker.BoardText({}, 0)
+	expect(string.find(empty, Content.Board.Empty, 1, true) ~= nil, "empty board says so")
+	local t = Picker.BoardText({ { rank = 1, name = "Ann", score = 21 } }, 30)
+	expect(string.find(t, "1. Ann  21", 1, true) ~= nil and string.find(t, "30", 1, true) ~= nil, t)
+end)

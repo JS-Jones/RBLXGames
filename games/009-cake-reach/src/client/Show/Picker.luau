@@ -47,6 +47,8 @@ export type Picker = typeof(setmetatable({} :: {
 	who: { { id: string, button: TextButton, label: TextLabel } },
 	cast: any,
 	character: string,
+	page: Frame?,
+	pageText: any,
 }, Picker))
 
 local function corner(p: GuiObject, r: UDim)
@@ -174,6 +176,47 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean, ca
 		end)
 		table.insert(self.rows, { button = b, name = name, lock = lock, num = num, dots = dots, note = note })
 	end
+	-- the top ten: a page over the list, opened from the title row
+	local bb = Instance.new("TextButton")
+	bb.Name = "BoardButton"
+	bb.Text = ""
+	bb.BackgroundColor3 = PAPER
+	bb.AnchorPoint = Vector2.new(1, 0)
+	bb.Position = UDim2.new(1, -6, 0, 3)
+	bb.Size = UDim2.fromOffset(120, 25)
+	bb.ZIndex = 21
+	bb.Parent = panel
+	corner(bb, UDim.new(0, 6))
+	stroke(bb, 1.5, 0.4)
+	local bt = text(bb, UI.FontBody or Enum.Font.PatrickHand, Content.Board.Title, 18)
+	bt.Size = UDim2.new(1, -8, 1, -4)
+	bt.Position = UDim2.fromOffset(4, 2)
+	bt.ZIndex = 22
+	title.Size = UDim2.new(1, -144, 0, 24)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local page = Instance.new("Frame")
+	page.Name = "Board"
+	page.BackgroundColor3 = PAPER
+	page.Position = UDim2.fromOffset(4, 30)
+	page.Size = UDim2.new(1, -8, 1, -34)
+	page.Visible = false
+	page.ZIndex = 30
+	page.Parent = panel
+	corner(page, UDim.new(0, 8))
+	local body = text(page, UI.FontBody or Enum.Font.PatrickHand, "", 22)
+	body.Name = "Rows"
+	body.Position = UDim2.fromOffset(8, 4)
+	body.Size = UDim2.new(1, -16, 1, -8)
+	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.ZIndex = 31
+	self.page = page
+	self.pageText = body
+	bb.Activated:Connect(function()
+		page.Visible = not page.Visible
+		bt.Text = if page.Visible then Content.LevelSelect.Title else Content.Board.Title
+		self:Refresh()
+	end)
 	-- who sits in the chair: one button per character under the levels
 	for i, id in who do
 		local b = Instance.new("TextButton")
@@ -202,7 +245,42 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean, ca
 	return self
 end
 
+-- The board's text from its rows (pure; tests call it): rows = { { rank, name, score } }.
+function Picker.BoardText(rows: any, mine: number): string
+	local out = { Content.Board.Sub }
+	for _, r in if type(rows) == "table" then rows else {} do
+		table.insert(out, string.format(Content.Board.Row, r.rank or 0, tostring(r.name), r.score or 0))
+	end
+	if #out == 1 then
+		table.insert(out, Content.Board.Empty)
+	end
+	if mine > 0 then
+		table.insert(out, string.format(Content.Board.You, mine))
+	end
+	return table.concat(out, "\n")
+end
+
+local function myPulls(p: any, count: number): number
+	local sum = 0
+	for n = 1, count do
+		local l = (p.levels or {})[tostring(n)]
+		if not (l and l.served and type(l.bestPulls) == "number" and l.bestPulls >= 0) then
+			return 0
+		end
+		sum += l.bestPulls
+	end
+	return math.max(1, sum)
+end
+
 function Picker.Refresh(self: Picker)
+	if self.page and self.page.Visible then
+		local ks = game:GetService("ReplicatedStorage"):FindFirstChild("KitState")
+		local v = ks and ks:FindFirstChild("Board_Pulls")
+		local ok, rows = pcall(function()
+			return game:GetService("HttpService"):JSONDecode((v :: StringValue).Value)
+		end)
+		self.pageText.Text = Picker.BoardText(if ok then rows else {}, myPulls(self.progress, #self.rows))
+	end
 	for _, w in self.who do
 		local can = self.cast.can(w.id)
 		local c = (Content.Cast :: any)[w.id]

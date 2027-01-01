@@ -247,7 +247,7 @@ function App.Start()
 				return
 			end
 			local reached = math.clamp(math.floor(p.unlocked), 1, Levels.Count)
-			App.progress = { unlocked = if TRY_ALL then Levels.Count else reached, levels = if type(p.levels) == "table" then p.levels else {} }
+			App.progress = { unlocked = if TRY_ALL then Levels.Count else reached, levels = if type(p.levels) == "table" then p.levels else {}, smashes = p.smashes, drops = p.drops }
 			local who = Cast.Of(p)
 			if first and not session.touched and session.state == "play" and (reached > 1 or who ~= session.bodyName) then
 				local changed = who ~= session.bodyName
@@ -272,6 +272,14 @@ function App.Start()
 	local proofs = false
 	local hookFlash = -10
 	session.onEvent = function(kind: string, _data: any)
+		if (kind == "lost" or kind == "won") and not proofs then
+			-- lifetime counts (china smashed, cakes dropped) open more characters
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local tally = remotes and remotes:FindFirstChild("Tally")
+			if tally and tally:IsA("RemoteEvent") then
+				tally:FireServer(math.min(20, session.attempt.smashes), kind == "lost")
+			end
+		end
 		if kind == "lost" then
 			line.Text = pick(LOSE_LINES)
 		elseif kind == "won" then

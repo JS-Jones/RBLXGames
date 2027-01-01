@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Cast: who can sit in the chair, and how each one is unlocked (pure; server and client use the same rule).
-	Cast.List: { { id, levels } }              in unlock order; `levels` = how many levels must be Served
+	Cast.List: { { id, need, count } }         in unlock order; need = "served" (levels), "smashes" or "drops" (lifetime)
+	Cast.Have(need, progress): number          how far the player is
 	Cast.Ready(id): boolean                    is this character's model in the game (Shared.Models.<id>)?
 	Cast.Served(progress): number              levels Served in a progress save
 	Cast.Open(id, progress): boolean           may this player use the character?
@@ -11,11 +12,13 @@
 local Cast = {}
 
 Cast.List = {
-	{ id = "Mortimer", levels = 0 },
-	{ id = "Prudence", levels = 3 },
+	{ id = "Mortimer", need = "served", count = 0 },
+	{ id = "Prudence", need = "served", count = 3 },
+	{ id = "Pip", need = "smashes", count = 50 },
+	{ id = "Yuzu", need = "drops", count = 25 },
 }
 
-local function find(id: any): { id: string, levels: number }?
+local function find(id: any): { id: string, need: string, count: number }?
 	for _, c in Cast.List do
 		if c.id == id then
 			return c
@@ -39,9 +42,17 @@ function Cast.Served(progress: any): number
 	return n
 end
 
+function Cast.Have(need: string, progress: any): number
+	if need == "served" then
+		return Cast.Served(progress)
+	end
+	local v = progress and progress[need]
+	return if type(v) == "number" and v == v then v else 0
+end
+
 function Cast.Open(id: any, progress: any): boolean
 	local c = find(id)
-	return c ~= nil and Cast.Ready(c.id) and Cast.Served(progress) >= c.levels
+	return c ~= nil and Cast.Ready(c.id) and Cast.Have(c.need, progress) >= c.count
 end
 
 function Cast.Of(progress: any): string
