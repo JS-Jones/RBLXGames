@@ -105,3 +105,6 @@ What it means: the next big step after single player is finished. Not now. Two p
 **Owner, new direction, verbatim:** "we still need a better game loop mechanics, so think about ways were we can add a prgression system, like they have to unlock characters along the way. Or lets make this a story more. So first start off with the cake, and then the walrus gets a phone call that they have to answer, so on and so forth." (I promised: a short chapter plan shown to the owner BEFORE building it.)
 
 **Owner, verbatim:** "push the physics stuff and updated arm now so i can test"
+
+**Owner, after playing the seated build, verbatim:** "thoughts on the new walrus arm movement: its pretty good but it still looks odd when it reached behind it or below it especially for the fork."
+**Owner, verbatim:** "can you also make the environment more cartoony and a happier mood, its too scenic right now and the lighting just doesnt fit. I dont like the noises that it makes when it talks, and I want all the noises to be cuter in nature"
