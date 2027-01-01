@@ -496,5 +496,227 @@
   "sha1": "cc8ea4d0e4c52a93baa8e2de121011eb45c9bd2e",
   "assetId": 91920189614442,
   "moderation": "Approved"
+ },
+ "LineCast": {
+  "file": "day_line_cast.ogg",
+  "sha1": "f1d5c67d3d7917ca3a0214b2a151e3ea3e046197",
+  "assetId": 83702875588061,
+  "moderation": "Approved"
+ },
+ "LineReel": {
+  "file": "day_line_reel_loop.ogg",
+  "sha1": "30c641b4ad9442c8b353c2d99e081a5d90712f1e",
+  "assetId": 90581987630599,
+  "moderation": "Approved"
+ },
+ "LineSnap": {
+  "file": "day_line_snap.ogg",
+  "sha1": "3f6feee4cc06603a46634dd71d1dbac0ff7b0b3e",
+  "assetId": 79035864456825,
+  "moderation": "Approved"
+ },
+ "HookSet": {
+  "file": "day_hook_set.ogg",
+  "sha1": "9e6e5dfdf1ea58c733ecef3a90d56afbdf8fa0fb",
+  "assetId": 131485848753822,
+  "moderation": "Approved"
+ },
+ "CurtainSwish": {
+  "file": "day_curtain_swish.ogg",
+  "sha1": "d84d5a131ea5b8dd7e68a6e90b6c9ba0dfe1bf95",
+  "assetId": 83739460971546,
+  "moderation": "Approved"
+ },
+ "CatPatter": {
+  "file": "day_cat_patter_loop.ogg",
+  "sha1": "fd9d41ff89eaf2999fbb92a414e818724e7e52cd",
+  "assetId": 101989305755468,
+  "moderation": "Approved"
+ },
+ "CatPounce": {
+  "file": "day_cat_pounce.ogg",
+  "sha1": "806b4ca53576344bee4f93ea2bca67065069bd1d",
+  "assetId": 120087840021593,
+  "moderation": "Approved"
+ },
+ "CatPurr": {
+  "file": "day_cat_purr_loop.ogg",
+  "sha1": "68f4b50668afdb2ed03d2cf527f73e7ddb5e4fc2",
+  "assetId": 140435750996710,
+  "moderation": "Approved"
+ },
+ "ToyIn": {
+  "file": "day_toy_in.ogg",
+  "sha1": "c1b9def3bad7b212611e78915daddd84f67260e0",
+  "assetId": 96914156468101,
+  "moderation": "Approved"
+ },
+ "Blower": {
+  "file": "day_blower_loop.ogg",
+  "sha1": "cf52e40e29c6ec02034efe7b9ad3747d08322182",
+  "assetId": 102974345161381,
+  "moderation": "Approved"
+ },
+ "CastorRoll": {
+  "file": "day_castor_roll_loop.ogg",
+  "sha1": "f93c289bb7f5e43ee7318c90d8b2e80558996dd3",
+  "assetId": 75263304061950,
+  "moderation": "Approved"
+ },
+ "CupRattle": {
+  "file": "day_cup_rattle.ogg",
+  "sha1": "f7d628a7ec5892e78a1682cfc0e5e761520add1e",
+  "assetId": 114410742054749,
+  "moderation": "Approved"
+ },
+ "Snore": {
+  "file": "day_snore_loop.ogg",
+  "sha1": "1b69ca1c23b6caba8814b063f156a5431abc9924",
+  "assetId": 109998025512064,
+  "moderation": "Approved"
+ },
+ "RopeCreak": {
+  "file": "day_rope_creak.ogg",
+  "sha1": "04c803077c802c270a3ffc4e73d3dd004ecd5b19",
+  "assetId": 106913660514859,
+  "moderation": "Approved"
+ },
+ "HighNote1": {
+  "file": "day_high_note_1.ogg",
+  "sha1": "396ed2783f2ad641816a369196b2e9420dd156e5",
+  "assetId": 119844213284541,
+  "moderation": "Approved"
+ },
+ "HighNote2": {
+  "file": "day_high_note_2.ogg",
+  "sha1": "65558d1d5cdd5ecaba5a63ef440a3b457aa56113",
+  "assetId": 95174302213358,
+  "moderation": "Approved"
+ },
+ "HighNote3": {
+  "file": "day_high_note_3.ogg",
+  "sha1": "ce74b283ffc90f5033fd1ab4ec0967f4ca80c301",
+  "assetId": 109582322197801,
+  "moderation": "Approved"
+ },
+ "CorkPop": {
+  "file": "day_cork_pop.ogg",
+  "sha1": "5884437e3575930a71d9ef9d04e368b26b12fde1",
+  "assetId": 95008127660779,
+  "moderation": "Approved"
+ },
+ "BookTopple": {
+  "file": "day_book_topple.ogg",
+  "sha1": "16d5e441364d786aa116f6ba8de55573c071cdda",
+  "assetId": 134368133494723,
+  "moderation": "Approved"
+ },
+ "SwitchClick": {
+  "file": "day_switch_click.ogg",
+  "sha1": "23759ef9c937b21a8a3e9b8c1f54da4f812e40cb",
+  "assetId": 131249980846770,
+  "moderation": "Approved"
+ },
+ "CandlePuff": {
+  "file": "day_candle_puff.ogg",
+  "sha1": "14f7c9fea4af1827e7bab83eee3c0fcca258d6cc",
+  "assetId": 90025558163237,
+  "moderation": "Approved"
+ },
+ "PartyBlower": {
+  "file": "day_party_blower.ogg",
+  "sha1": "f8343e3896d3c085494c98da1e8f6131d1a0a183",
+  "assetId": 130508796857410,
+  "moderation": "Approved"
+ },
+ "ClockWind": {
+  "file": "day_clock_wind.ogg",
+  "sha1": "c590cdb6e16d74d8f6acaf11736c903cdfb0a8ae",
+  "assetId": 71409035315535,
+  "moderation": "Approved"
+ },
+ "StandUp": {
+  "file": "day_stand_up.ogg",
+  "sha1": "6b8811789cf82c767ab9f4a17dc7d283dc486652",
+  "assetId": 77314214739489,
+  "moderation": "Approved"
+ },
+ "DoorOpen": {
+  "file": "day_door_open.ogg",
+  "sha1": "6598e89e01af059c06df45847d842c9b0c25e0d4",
+  "assetId": 139432020546170,
+  "moderation": "Approved"
+ },
+ "OldRing": {
+  "file": "lore_old_ring.ogg",
+  "sha1": "ad4258762208ca6df8420879413e5439eb147e27",
+  "assetId": 78691077078252,
+  "moderation": "Approved"
+ },
+ "Crackle": {
+  "file": "lore_crackle.ogg",
+  "sha1": "7f64c732b130ae88513501db840913f6e01d6046",
+  "assetId": 107517014854489,
+  "moderation": "Approved"
+ },
+ "Foghorn": {
+  "file": "lore_foghorn.ogg",
+  "sha1": "5cada68f08dc04cbff81b900388c0ea2dae89942",
+  "assetId": 122886131272927,
+  "moderation": "Approved"
+ },
+ "Marigold": {
+  "file": "lore_marigold.ogg",
+  "sha1": "9d829a067f15d339bf1e9a4875346594fe24516d",
+  "assetId": 127072210683591,
+  "moderation": "Approved"
+ },
+ "DraughtHum": {
+  "file": "lore_draught_hum_loop.ogg",
+  "sha1": "53ebec6fc8a2fe2c43d0276769e825e0ce4bdfab",
+  "assetId": 118819449269321,
+  "moderation": "Approved"
+ },
+ "BirthdayTune": {
+  "file": "music_birthday_tune.ogg",
+  "sha1": "99ef8f9efd094bb83c079a01cbf1c5fd943545e2",
+  "assetId": 83126344778829,
+  "moderation": "Approved"
+ },
+ "MusicBox1": {
+  "file": "music_box_1.ogg",
+  "sha1": "5a5c98b45376a09c7ce6b20455816ed020197cc9",
+  "assetId": 96572168510382,
+  "moderation": "Approved"
+ },
+ "MusicBox2": {
+  "file": "music_box_2.ogg",
+  "sha1": "8cf8a26bcab70e8d2a6c46b6c00aa8b66244002b",
+  "assetId": 76284144570355,
+  "moderation": "Approved"
+ },
+ "MusicBox3": {
+  "file": "music_box_3.ogg",
+  "sha1": "ed63a5a794ab80a0ecb338abc6d10f45b0982fb8",
+  "assetId": 102647593803918,
+  "moderation": "Approved"
+ },
+ "MusicBox4": {
+  "file": "music_box_4.ogg",
+  "sha1": "529a3a9d17a9220c92b52bca1f6b9ec197672c10",
+  "assetId": 103619292428912,
+  "moderation": "Approved"
+ },
+ "MusicBox5": {
+  "file": "music_box_5.ogg",
+  "sha1": "ff91dcd70f40b6d0e602287e98c151a23fb4fed0",
+  "assetId": 117693954398445,
+  "moderation": "Approved"
+ },
+ "Dawn": {
+  "file": "music_dawn.ogg",
+  "sha1": "b56f3a9c988ed1bd7ffed121c2c67cbc7ca777b5",
+  "assetId": 132889433764538,
+  "moderation": "Approved"
  }
 }

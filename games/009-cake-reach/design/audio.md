@@ -1,4 +1,4 @@
-# Audio plan: Cake Too Far (009), audio composer, rev 2 (2027-01-01, the cute set)
+# Audio plan: Cake Too Far (009), audio composer, rev 3 (2027-01-01, the lazy day and the lore)
 
 Cosy sea-cottage sound: wood, china, a fire, a slow clock, the sea outside, and one grumpy walrus. Everything is
 synthesised in `audio/compose.py` (+ `dsp.py` adapted from 006, `music.py`); nothing from the reference game.
@@ -85,6 +85,60 @@ integrated loudness equal to 0.1 dB. Prudence plays the same set x1.3 (about 400
 ## Room (AudioIds.Room), unchanged from rev 1
 Fire (12 s loop, 0.5), Clock (4 s loop, 0.45), Sea (20 s loop, 0.45), one Gull every 25-45 s.
 
+## Rev 3: the lazy day (design/acts.md "New sounds"; builders in `audio/day.py`)
+Owner brief: every noise cute, soft and short, never harsh; the lore gentle and a little uncanny, never scary.
+All synthesised (no samples, no known melodies). Volumes and pitch ranges are in `AudioIds.Volume` / `AudioIds.Pitch`
+(generated from `audio/gen_ids.py` MIX, which also holds the When line below).
+
+### Effects (AudioIds.Sfx)
+| Name | When | Sound | Length (s) |
+|------|------|-------|------------|
+| LineCast | the cast is let go | rod swish, a small zing, the reel ticking out | 0.73 |
+| LineReel (loop) | while reeling: volume 0..0.45, pitch 0.85..1.2 with reel speed | soft ratchet, 12 ticks/s, a small whirr | 1.0 loop |
+| LineSnap | the line gives (strained too long) | a soft "pyoing" and a little slide down | 0.53 |
+| HookSet | the hook takes the cord, ring or basket | brass "tik", kalimba C6-G6 blip | 0.4 |
+| CurtainSwish | a curtain opens | soft fabric, tiny brass rings | 0.63 |
+| CatPatter (loop) | while Biscuit runs (3D on the cat) | muffled paws, 4 strides/s | 1.0 loop |
+| CatPounce | Biscuit leaps or pounces | a trilled "mrrp!" and a soft landing | 0.45 |
+| CatPurr (loop) | while Biscuit naps or sits | 25 Hz purr, one breath per loop | 2.0 loop |
+| ToyIn | a toy lands in the toy box | wooden clonk, kalimba C6-E6 "ta-da" | 0.74 |
+| Blower (loop) | while blowing: volume with the puff, pitch with strength | a soft fan, a little 20 Hz putter | 1.5 loop |
+| CastorRoll (loop) | the chair rolls on castors: volume and pitch with speed | soft rumble, a tick per wheel turn | 1.2 loop |
+| CupRattle | cups on the tray slide or land (max every 0.3 s) | tink-tik-tink | 0.48 |
+| Snore (loop, tiny) | Yuzu asleep (3D, RollOff ~30); stop when she wakes | a small "hnk" in, a little whistle out | 3.2 loop |
+| RopeCreak | the rope or pulley takes weight (max every 0.8 s) | a slow, soft "eeerk" | 0.82 |
+| HighNote x3 | Dolores's high notes, **in order** 1, 2, 3 (not random) | silly soft opera "laaa~" on C5, E5, G5, wide vibrato | 1.45 |
+| CorkPop | a cork is fired | a round "pop", a fizz, a tiny ping | 0.4 |
+| BookTopple | each book in the row tips; raise the pitch 0.05 per book | a soft wooden "tok" | 0.21 |
+| SwitchClick | a light switch flips | "tk-chk" and a low "bmp" | 0.15 |
+| CandlePuff | a candle blows out | a small "fff" and a "pyu" | 0.55 |
+| PartyBlower | scene 15, the friends cheer | a party horn unrolling and rolling back | 0.8 |
+| ClockWind | the hands spin back to 8:00 | soft ticks speeding up and settling, a backwards sparkle falling F-D-C-A (the music box's lost notes), a chime | 2.5 |
+| StandUp | secret ending: Mortimer stands (hold Up) | a slow chair creak, then a long happy "haah~" | 3.1 |
+| DoorOpen | the front door opens | latch, a gentle hinge, fresh air | 1.7 |
+
+### The lore (AudioIds.Lore): gentle, a little uncanny
+| Name | When | Sound | Length (s) |
+|------|------|-------|------------|
+| OldRing | the first ring of each day only (the lighthouse line) instead of PhoneRing; repeat every 2.4 s | two thin old gongs, F6 and D6 (the first two lost notes), 12 strikes/s, slightly flat, a little wow | 2.0 |
+| Crackle | that call is answered: "(a crackle, like wind)"; under Marigold's line | wind on the line, a wire singing at ~880 Hz, a few soft lowpassed crackles, phone band | 4.0 |
+| Foghorn | far off, one every 90-150 s from scene 3; under HighNote3 at 0.3 | a low F2 "hooo" through fog (lowpassed, big reverb), sinks a semitone at the end | 3.2 |
+| Marigold | secret ending: her line through the Crackle | tender puffin babble ("ma-mo-mi") with soft pre-echo swells. **Reversed it hums the main tune's first phrase** (A4 C5 F5 E5 D5 C5 Bb4 G4 C5): built as that hum, then reversed. Checked on the decoded file: the reversed pitch track reads exactly those 9 notes | 3.9 |
+| DraughtHum (loop) | near the window; volume 0.05 + 0.02 per scene; off after "Got Up" | cold air 250-900 Hz breathing, a faint drone (F3 pair beating 3 times a loop, C4) | 12.0 loop |
+
+### Music (AudioIds.Music)
+| Name | When | Notes | Length (s) |
+|------|------|-------|------------|
+| BirthdayTune | scene 15, once; duck Main to 0.15 | our own melody, F major, 4/4, 80 BPM, degrees 1 3 5 6 5 3 / 4 6 8 7 / 6 5 4 3 2 5 / 3 2 7 1 (no repeated pickup, not 3/4: nothing like the well-known song), hummed by three friend voices (melody, octave below, a third below) over a soft ukulele F / Bb C / Gm C / F | 11.8 |
+| MusicBox x5 (loops) | the menu: MusicBox[chapter]. 1 = the whole tune; each later one loses one more note: F5 (bar 1), D5 (bar 2), C5 (bar 4), A4 (bar 8) | "Mortimer's Waltz" bars 1-8 on a music box (comb tines, broken-chord accompaniment), 90 BPM 3/4, exactly 16.0 s, same seed and timing in all five, so swapping at the same TimePosition is seamless | 16.0 loop |
+| Dawn | secret ending, once, from the moment he stands; stop Main and DraughtHum | intro 1 bar / A 8 (the music box; the four lost notes come back, doubled by a soft clarinet and glockenspiel) / B 8 (the warm F-major half of the B theme on clarinet, music box arpeggios, strums) / tag "A C F" / a long F chord | 39.8 |
+
+### Checked in numbers (decoded .ogg, rev 3)
+Peaks -2.1 to -21.5 dBFS, no clipped samples, limiter on under 0.9% of samples, under 1% energy above 6 kHz.
+Every loop's seam step (last sample to first) is below the file's 99th-percentile sample step (most below the median).
+The five music boxes are 705,600 samples each; at each lost note MusicBox5 is 3-5 dB quieter there than MusicBox1
+(the accompaniment keeps going). Buses: lore -19, draught -36 (barely there), music stings integrated -22.
+
 ## Mix notes
 - Buses (compose.py TARGET): win -11, talking syllables -14 (integrated), voice -14, key cues -15, sfx -16.5,
   soft repeats -20, music -22, room -27/-31. The voice sits above the effects and below the win fanfare.
@@ -97,3 +151,6 @@ Fire (12 s loop, 0.5), Clock (4 s loop, 0.45), Sea (20 s loop, 0.45), one Gull e
 All group-owned, uploaded 2027-01-01 with `audio/upload.py` (ids and states in `audio/uploads.json`, ids in
 `src/shared/AudioIds.luau`). Rev 1: 74 sounds + music, all Approved. Rev 2 (the cute set): 78 new or changed
 files uploaded (room loops and gulls unchanged, same ids); all 83 ids **Approved** at the check on 2027-01-01, music included.
+Rev 3 (the lazy day and the lore, 2027-01-01): 36 new files (23 effects in 25 files, 5 lore, BirthdayTune, MusicBox1-5,
+Dawn) uploaded group-owned with `audio/upload.py`; all 36 **Approved** at the `--status` check the same day, so
+all 120 ids are live. `gen_ids.py` now writes an id only once its state is Approved (anything else stays 0 = silent).
