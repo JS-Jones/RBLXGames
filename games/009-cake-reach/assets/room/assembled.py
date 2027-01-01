@@ -170,7 +170,9 @@ def main(path):
             continue
         nodes, unknown = scene(parts)
         print(tag, len(parts), "parts;", len(unknown), "unknown meshes", unknown[:6])
-        if tag == "rest":
+        if tag[0] == "L" and tag[1:].isdigit():     # levels_dump.luau: every level at its start
+            shoot(nodes, 16 / 9, 960, 540, f"level_{tag[1:]}.png")
+        elif tag == "rest":
             shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:
             shoot(nodes, 16 / 9, 1600, 900, "assembled_reach.png")

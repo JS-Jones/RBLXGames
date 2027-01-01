@@ -50,8 +50,9 @@ test("assembled scene dump", function()
 	-- the looks, exactly as src/client/App.registerLooks plugs them in
 	local RoomM = require(Models.Room)
 	for kind, skin in { Rug = "Rug", Cake = "CakeSlice", Plate = "Plate" } do
-		Looks.props[kind] = function(_m: Model, pivot: CFrame): Instance?
-			return RoomM.Skin(skin, pivot)
+		Looks.props[kind] = function(m: Model, pivot: CFrame): Instance?
+			local root = m.PrimaryPart
+			return RoomM.Skin(skin, pivot, if kind == "Rug" and root then root.Size.X else nil)
 		end
 	end
 	for _, kind in { "Chair", "Table", "Fork" } do

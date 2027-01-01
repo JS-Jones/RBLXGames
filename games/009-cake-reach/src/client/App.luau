@@ -169,7 +169,9 @@ end
 
 -- Level progress as the server saved it ({ unlocked, levels = { ["n"] = { served, tidy, steady, sneaky, bestPulls } } })
 -- and the level picker's hooks (the UI engineer's picker calls App.LoadLevel).
-App.progress = { unlocked = 1, levels = {} } :: any
+-- In Studio every level is open, so the owner can try any of them (the saved progress itself isn't touched).
+local TRY_ALL = RunService:IsStudio()
+App.progress = { unlocked = if TRY_ALL then Levels.Count else 1, levels = {} } :: any
 App.session = nil :: any
 App.onProgress = nil :: ((any) -> ())?
 
@@ -209,9 +211,10 @@ function App.Start()
 			if type(p) ~= "table" or type(p.unlocked) ~= "number" then
 				return
 			end
-			App.progress = { unlocked = math.clamp(math.floor(p.unlocked), 1, Levels.Count), levels = if type(p.levels) == "table" then p.levels else {} }
-			if first and not session.touched and session.state == "play" and App.progress.unlocked > 1 then
-				session:LoadLevel(App.progress.unlocked)
+			local reached = math.clamp(math.floor(p.unlocked), 1, Levels.Count)
+			App.progress = { unlocked = if TRY_ALL then Levels.Count else reached, levels = if type(p.levels) == "table" then p.levels else {} }
+			if first and not session.touched and session.state == "play" and reached > 1 then
+				session:LoadLevel(reached)
 			end
 			first = false
 			if App.onProgress then
