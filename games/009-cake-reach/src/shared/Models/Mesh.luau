@@ -18,7 +18,7 @@ local MeshIds = require(script.Parent.MeshIds)
 local MeshNodes = require(script.Parent.MeshNodes)
 
 local Mesh = {}
-Mesh.Packs = { "Mortimer", "Chair", "Table", "Fork" }
+Mesh.Packs = { "Mortimer", "Chair", "Table", "Fork", "Prudence" }
 
 local function folder(): Folder
 	local f = ReplicatedStorage:FindFirstChild("Assets")

@@ -39,9 +39,9 @@ CREAM, CREAM_D = C.rgb(232, 214, 184), C.rgb(196, 170, 136)
 QUILL, QUILL_D, QUILL_TIP = C.rgb(104, 88, 76), C.rgb(66, 54, 48), C.rgb(204, 192, 172)
 SKIN = C.rgb(118, 92, 80)
 NOSE = C.rgb(38, 30, 28)
-PLUM, PLUM_D = C.rgb(70, 42, 70), C.rgb(40, 22, 40)
-TWEED, TWEED_B = C.rgb(96, 100, 70), C.rgb(140, 124, 88)
-STOCK = C.rgb(170, 122, 50)
+PLUM, PLUM_D = C.rgb(92, 44, 72), C.rgb(52, 24, 40)
+TWEED, TWEED_B = C.rgb(62, 70, 92), C.rgb(150, 150, 146)   # navy / grey check
+STOCK = C.rgb(102, 110, 80)   # moss wool
 SHOE, LACE = C.rgb(70, 44, 32), C.rgb(222, 208, 180)
 FRAME_C, FRAME_L = C.rgb(70, 38, 22), C.rgb(168, 100, 44)
 BRASS = C.T["Brass"]
@@ -167,7 +167,7 @@ def build_muzzle():
 def _quills():
     rng = np.random.default_rng(350)
     out = []
-    rows = [(80, 7, 0.9), (64, 10, 1.05), (46, 11, 1.15), (27, 12, 1.2), (8, 12, 1.15), (-12, 11, 1.0), (-30, 9, 0.8)]
+    rows = [(84, 6, 0.8), (70, 10, 0.95), (55, 13, 1.05), (40, 14, 1.1), (25, 15, 1.1), (10, 15, 1.05), (-5, 14, 1.0), (-20, 12, 0.9), (-34, 10, 0.75)]
     for i, (el, n, L) in enumerate(rows):
         span = 118 if el > 0 else 104
         for j in range(n):
@@ -181,7 +181,7 @@ def _quills():
             dvec = u * 0.8 + sweep / np.linalg.norm(sweep) * 0.75
             dvec = dvec / np.linalg.norm(dvec)
             ln = L * rng.uniform(0.85, 1.1)
-            out.append((base - dvec * 0.12, base + dvec * ln, rng.uniform(0.25, 0.29)))
+            out.append((base - dvec * 0.12, base + dvec * ln, rng.uniform(0.27, 0.3)))
     return out
 
 
@@ -234,7 +234,7 @@ def build_quills():
 
 
 # ------------------------------------------------------------------ GLASSES (cat-eye, on a bead chain; rides Head)
-GZ = -1.8
+GZ = -1.66
 
 
 def _lens(p, s):
@@ -242,7 +242,7 @@ def _lens(p, s):
     c = EYE_C[s]
     u = (p[:, 0] - c[0]) * s
     v = p[:, 1] - c[1] + 0.02
-    v = v - 0.22 * np.clip(u, 0, None) ** 2 * 2.2 - 0.06 * u                       # sweep the outer corner up
+    v = v - 0.9 * np.clip(u, 0, None) ** 2 - 0.1 * u                       # sweep the outer corner up
     e = np.hypot(u / 0.36, v / 0.25)
     return (e - 1.0) * 0.27
 
@@ -252,31 +252,33 @@ def glasses_sdf(p):
     z = p64[:, 2] - (GZ + 0.06 * (p64[:, 0] ** 2))                                   # the front wraps a little
     d = None
     for s in (1, -1):
-        rim = np.maximum(np.abs(_lens(p64, s)) - 0.045, np.abs(z) - 0.04)
+        rim = np.maximum(np.abs(_lens(p64, s)) - 0.05, np.abs(z) - 0.045)
         d = rim if d is None else np.minimum(d, rim)
-        hinge = EYE_C[s] + V(0.42 * s, 0.16, -0.42)
-        d = np.minimum(d, sdf.cap(p, hinge.astype(F32), (hinge + V(0.2 * s, -0.02, 1.15)).astype(F32), 0.035, 0.03))
-    bridge = sdf.cap(p, V(-0.24, 8.05, GZ).astype(F32), V(0.24, 8.05, GZ).astype(F32), 0.04, 0.04)
-    bridge = bridge - 0.02 * np.clip(1 - (p64[:, 0] / 0.24) ** 2, 0, 1)
+        hinge = EYE_C[s] + V(0.4 * s, 0.2, GZ - EYE_C[s][2])
+        d = np.minimum(d, sdf.cap(p, hinge.astype(F32), (hinge + V(0.22 * s, -0.02, 1.05)).astype(F32), 0.035, 0.03))
+    bridge = sdf.cap(p, V(-0.26, 7.92, GZ - 0.02).astype(F32), V(0.26, 7.92, GZ - 0.02).astype(F32), 0.04, 0.04)
+    bridge = bridge + 0.0 * p64[:, 0]
     d = np.minimum(d, bridge)
     d = np.minimum(d, CHAIN_SDF(p))
     return d.astype(F32)
 
 
 def _chain_pts():
-    """Beads from each hinge, drooping along the cheek and around under the jaw, kept 0.1 off the head."""
+    """One unbroken drooping curve per side: from the hinge down the cheek, round to the back of the neck,
+    kept 0.09 off the head (the two sides meet at the nape)."""
+    hf = lambda x: np.asarray(head_sdf(np.asarray(x, F32), False), np.float64)  # noqa: E731
     pts = []
     for s in (1, -1):
-        h = EYE_C[s] + V(0.82 * s, 0.2, -0.35)
-        tgt = V(0.0, 6.35, 0.0)
-        for t in np.linspace(0.04, 0.5, 16):
-            q = (1 - t) * h + t * (V(1.35 * s, 6.55, -0.6)) + V(0, -0.25 * np.sin(np.pi * t), 0)
-            for _ in range(8):
-                dd = float(head_sdf(q[None].astype(F32), False)[0])
-                g = C.grad3(lambda x: np.asarray(head_sdf(np.asarray(x, F32), False), np.float64), q[None], 0.01)[0]
-                q = q - g / max(np.linalg.norm(g), 1e-6) * (dd - 0.1)
-            pts.append(q)
-        del tgt
+        ctrl = [EYE_C[s] + V(0.62 * s, 0.2, 0.3 - 0.0), V(1.5 * s, 7.0, -0.9), V(1.45 * s, 6.55, 0.2),
+                V(0.8 * s, 6.5, 1.05), V(0.0, 6.55, 1.25)]
+        for i in range(len(ctrl) - 1):
+            for t in np.linspace(0, 1, 7, endpoint=False):
+                q = (1 - t) * ctrl[i] + t * ctrl[i + 1]
+                for _ in range(6):
+                    g = C.grad3(hf, q[None], 0.01)[0]
+                    q = q - g / max(np.linalg.norm(g), 1e-6) * (hf(q[None])[0] - 0.09)
+                pts.append(q)
+        pts.append(ctrl[-1])
     return np.array(pts, F32)
 
 
@@ -285,8 +287,11 @@ BEADS = _chain_pts()
 
 def CHAIN_SDF(p):
     d = np.full(len(p), 9.0, F32)
-    for b in BEADS:
-        d = np.minimum(d, np.linalg.norm(p - b, axis=1).astype(F32) - 0.045)
+    half = len(BEADS) // 2
+    for k in range(len(BEADS) - 1):
+        if k == half - 1:
+            continue
+        d = np.minimum(d, sdf.cap(p, BEADS[k], BEADS[k + 1], 0.03, 0.03))
     return d
 
 
@@ -332,7 +337,7 @@ def build_body():
         r = base(p, n)
         sk = p[:, 1] < HEM_Y + 0.35 - 0.25 * smoothstep(-0.5, 1.5, p[:, 2])       # the skirt's waist under the hem
         t = tweed_h(p[sk])
-        r["col"][sk] = TWEED * (0.85 + 0.3 * t / 0.008)[:, None] * 0.9
+        r["col"][sk] = check_col(p[sk]) * 0.9 + 0.0 * t[:, None]
         r["rough"][sk] = 0.95
         return r
     return C.bake_hi("Body", part, 512, paint, W.body_sdf, height=lambda q: pr.height(q, 0.5, (0, 1, 0), scrape=0.3))
@@ -446,7 +451,12 @@ def build_arm(s):
     tag = "R" if s == 1 else "L"
     A_EL, A_WR = W.A_EL, W.A_WR
     out = []
-    fu = W.upper_sdf(s)
+    fu0 = W.upper_sdf(s)
+
+    def fu(p):
+        x = p[:, 0] * s
+        top = 5.7 + 0.5 + 0.12 * smoothstep(1.6, W.A_EL, x)          # a sloping, slimmer shoulder cap
+        return smax(fu0(p), (p[:, 1] - top).astype(F32), 0.3)
     lo, hi = V(min(0.3 * s, (A_EL + 1.0) * s), 4.3, -1.3), V(max(0.3 * s, (A_EL + 1.0) * s), 7.0, 1.3)
     part = C.organic(fu, lo, hi, 0.035, 850, smooth=4)
     out.append(C.bake_hi("Upper" + tag, part, 512, sleeve_paint(fu, 390 + s), fu, height=knit_h))
@@ -487,6 +497,16 @@ def build_arm(s):
 
 
 # ------------------------------------------------------------------ LEGS (Mortimer's leg shapes: tweed skirt, stockings, shoes)
+def check_col(p):
+    """Navy / grey check: light grey bands every 0.36 studs in two directions over the navy-grey ground."""
+    p = np.asarray(p, np.float64)
+    a = np.abs(np.sin((p[:, 0] + 0.3 * p[:, 2]) * np.pi / 0.36))
+    b = np.abs(np.sin((p[:, 1] - 0.3 * p[:, 2]) * np.pi / 0.36))
+    band = (smoothstep(0.92, 0.98, a) + smoothstep(0.92, 0.98, b)) * 0.5
+    col = mix(np.tile(TWEED, (len(p), 1)), np.tile(TWEED_B, (len(p), 1)), band[:, None])
+    return col * (0.9 + 0.15 * tweed_h(p) / 0.008)[:, None]
+
+
 def tweed_h(q):
     q = np.asarray(q, np.float64)
     a = np.floor(q[:, 1] / 0.14)
@@ -505,8 +525,8 @@ def build_legs():
             p = np.asarray(p, np.float64)
             h = tweed_h(p)
             fleck = sdf.cellular(p.astype(F32), 0.05, 401) < 0.1
-            col = np.tile(TWEED, (len(p), 1)) * (0.85 + 0.3 * h / 0.008)[:, None]
-            col[fleck] = TWEED_B
+            col = check_col(p) + 0.0 * h[:, None]
+            col[fleck] *= 1.15
             occ = C.ao(fn, p, n)
             col *= (0.55 + 0.45 * occ)[:, None]
             return dict(col=col, rough=np.full(len(p), 0.95))
@@ -539,7 +559,7 @@ def build_legs():
             k = W.KNEE[s]
             hemy = k[1] - 0.3 + 0.05 * np.sin((p[:, 0] - k[0]) * 9)
             sk = p[:, 1] > hemy                                                  # the skirt's hem over the knee
-            tw = np.tile(TWEED, (len(p), 1)) * (0.85 + 0.3 * tweed_h(p) / 0.008)[:, None]
+            tw = check_col(p)
             col[sk] = tw[sk]
             col[np.abs(p[:, 1] - hemy) < 0.03] *= 0.6
             occ = C.ao(fn2, p, n)
