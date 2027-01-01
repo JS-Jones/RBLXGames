@@ -18,7 +18,7 @@ local cyl, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
 
 local TINT: { [string]: { [string]: Color3 } } = {
 	Prudence = {
-		WallBack = rgb(255, 176, 214), WallLeft = rgb(255, 176, 214), WallRight = rgb(255, 176, 214),
+		WallBack = rgb(255, 180, 250), WallLeft = rgb(255, 180, 250), WallRight = rgb(255, 180, 250),
 		Curtains = rgb(255, 196, 200), Shelf = rgb(255, 214, 190), WainBack = rgb(255, 244, 244),
 	},
 }

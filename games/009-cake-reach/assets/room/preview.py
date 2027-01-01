@@ -126,7 +126,7 @@ def lights(nodes, sun_center=V(3, 3, 2)):
         {"kind": "dir", "toward": soft_dir, "col": V(1.0, 0.94, 0.84), "shadow": soft_sm, "wrap": 0.5},
         {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(0.8, 0.5, 0.22), "range": 6.0},
         {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(0.6, 0.55, 0.45), "range": 10.0},
-        {"kind": "point", "pos": V(5.8, 8.6, 4.2), "col": V(0.8, 0.76, 0.7), "range": 9.0},
+        {"kind": "point", "pos": V(6.5, 7.5, 5.5), "col": V(1.5, 1.4, 1.25), "range": 11.0},      # fill on Mortimer (Room.luau MortFill)
         {"kind": "point", "pos": PLATE + V(0.3, 1.6, 1.6), "col": V(0.4, 0.38, 0.36), "range": 3.5},
     ]
 

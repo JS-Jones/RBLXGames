@@ -11,7 +11,7 @@
 		loads the meshes in the background and swaps them in; the fallback parts are hidden when the meshes land.
 		Always built: the outer shell (so the sun only comes in through the window), the window view, the fire's
 		light and flames (flicker), the floor lamp's glow, the pendulum clock (swings), dust in the window light.
-	Room.ApplyLighting()          the warm evening preset (sun low in the west through the window)
+	Room.ApplyLighting()          bright, even afternoon daylight (sun in the west through the window, high ambient)
 	Room.LoadMeshes(): boolean    YIELDS (server only): InsertService:LoadAsset(RoomIds.Room) into ReplicatedStorage
 	                              .Assets.Room (flat Model, one MeshPart per node). true when the meshes are there.
 	Room.Skin(name, pivot): Model?
@@ -47,20 +47,21 @@ local EMISSIVE = { Fire = true, WindowView = true }
 -- nodes never shown: the foreground side table stood in the camera's way on narrow screens (tests/09_room)
 local HIDDEN = { Foreground = true }
 
+-- the stylised cottage palette (assets/room/build.py): sage, cream, honey, brick, navy, brass
 local C = {
-	Sage = rgb(140, 156, 126),
-	Cream = rgb(206, 186, 150),
-	Walnut = rgb(100, 64, 40),
-	Oak = rgb(84, 54, 34),
-	Stone = rgb(132, 132, 130),
-	Soot = rgb(26, 21, 18),
-	Duck = rgb(124, 152, 150),
-	Navy = rgb(46, 60, 96),
-	Linen = rgb(255, 214, 150),
-	Brass = rgb(200, 150, 70),
-	Fire = rgb(255, 150, 60),
-	Sky = rgb(255, 196, 128),
-	Sun = rgb(255, 200, 130),
+	Sage = rgb(160, 184, 152),
+	Cream = rgb(242, 232, 206),
+	Walnut = rgb(242, 188, 96), -- the honey floor
+	Oak = rgb(150, 96, 58),
+	Stone = rgb(176, 160, 136),
+	Soot = rgb(54, 40, 36),
+	Duck = rgb(96, 140, 136),
+	Navy = rgb(52, 68, 108),
+	Linen = rgb(255, 226, 170),
+	Brass = rgb(216, 168, 76),
+	Fire = rgb(255, 170, 70),
+	Sky = rgb(150, 204, 246),
+	Sun = rgb(255, 240, 210),
 }
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?,
@@ -164,14 +165,14 @@ local function buildLife(m: Model)
 	local f = Instance.new("Folder")
 	f.Name = "Life"
 	f.Parent = m
-	-- the evening outside: an unlit picture behind the window
+	-- the bright day outside: an unlit picture behind the window
 	local view = part(f, "View", Vector3.new(0.2, 12.4, 22), at(X0 - 2.5, 6.6, (WIN_Z0 + WIN_Z1) / 2), C.Sky,
 		Enum.Material.SmoothPlastic)
 	view.CastShadow = false
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Right
 	gui.LightInfluence = 0
-	gui.Brightness = 1.6
+	gui.Brightness = 1.15
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.Parent = view
@@ -183,11 +184,10 @@ local function buildLife(m: Model)
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
 	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rgb(120, 118, 150)),
-		ColorSequenceKeypoint.new(0.45, rgb(236, 150, 104)),
-		ColorSequenceKeypoint.new(0.6, rgb(255, 206, 132)),
-		ColorSequenceKeypoint.new(0.61, rgb(96, 110, 126)),
-		ColorSequenceKeypoint.new(1, rgb(46, 70, 92)),
+		ColorSequenceKeypoint.new(0, rgb(86, 168, 240)),
+		ColorSequenceKeypoint.new(0.6, rgb(190, 230, 255)),
+		ColorSequenceKeypoint.new(0.66, rgb(150, 214, 110)),
+		ColorSequenceKeypoint.new(1, rgb(104, 190, 86)),
 	})
 	g.Parent = grad
 	if RoomIds.View > 0 then
@@ -209,9 +209,9 @@ local function buildLife(m: Model)
 	end
 	local light = Instance.new("PointLight")
 	light.Name = "FireLight"
-	light.Color = rgb(255, 140, 60)
-	light.Range = 16
-	light.Brightness = 2.2
+	light.Color = rgb(255, 176, 100)
+	light.Range = 9
+	light.Brightness = 1
 	light.Shadows = true
 	light.Parent = fire
 	local embers = Instance.new("ParticleEmitter")
@@ -236,6 +236,16 @@ local function buildLife(m: Model)
 	ll.Brightness = 1.2
 	ll.Shadows = false
 	ll.Parent = bulb
+	-- a soft daylight fill on Mortimer from the camera side (keeps him from reading dark against the wall)
+	local fill = part(f, "MortFill", Vector3.new(0.3, 0.3, 0.3), at(6.5, 7.5, 5.5), C.Sun)
+	fill.Transparency = 1
+	fill.CastShadow = false
+	local fl = Instance.new("PointLight")
+	fl.Color = rgb(255, 244, 228)
+	fl.Range = 12
+	fl.Brightness = 0.9
+	fl.Shadows = false
+	fl.Parent = fill
 	-- the pendulum (swings by itself, see animate)
 	local pend = part(f, "Pendulum", Vector3.new(0.05, 0.9, 0.04), at(CLOCK.X, CLOCK.Y - 0.45, Z0 + 0.43), C.Brass,
 		Enum.Material.Metal)
@@ -250,7 +260,7 @@ local function buildLife(m: Model)
 	shaft.CastShadow = false
 	local dust = Instance.new("ParticleEmitter")
 	dust.Name = "Dust"
-	dust.Color = ColorSequence.new(rgb(255, 226, 170))
+	dust.Color = ColorSequence.new(rgb(255, 246, 226))
 	dust.LightEmission = 0.6
 	dust.LightInfluence = 0.4
 	dust.Size = NumberSequence.new(0.045)
@@ -278,7 +288,7 @@ local function animate(m: Model)
 	local bob = life:FindFirstChild("Bob") :: BasePart
 	local pivot = pend:GetAttribute("Pivot") :: Vector3
 	local rng = Random.new(7)
-	local t, nextFlick, target = 0, 0, 2.2
+	local t, nextFlick, target = 0, 0, 1
 	local conn: RBXScriptConnection
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		if not m.Parent then
@@ -289,7 +299,7 @@ local function animate(m: Model)
 		-- fire: wander toward a new brightness every ~0.12 s
 		if t >= nextFlick then
 			nextFlick = t + rng:NextNumber(0.06, 0.18)
-			target = rng:NextNumber(1.6, 2.7)
+			target = rng:NextNumber(0.8, 1.2)
 		end
 		light.Brightness += (target - light.Brightness) * math.min(1, dt * 12)
 		-- pendulum: one swing a second
@@ -440,16 +450,18 @@ end
 
 -- ------------------------------------------------------------------ lighting
 function Room.ApplyLighting()
-	Lighting.ClockTime = 16.4
-	Lighting.GeographicLatitude = 5 -- sun about (-0.8, 0.4, -0.35): low in the west-north-west, in by the window only
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = rgb(70, 56, 44)
-	Lighting.OutdoorAmbient = rgb(96, 84, 74)
-	Lighting.EnvironmentDiffuseScale = 0.4
-	Lighting.EnvironmentSpecularScale = 0.5
-	Lighting.ShadowSoftness = 0.35
+	-- bright, happy, even daylight: an afternoon sun in the west (in by the window only), high ambient, soft
+	-- shadows, a light warm key, no orange gloom
+	Lighting.ClockTime = 15.6
+	Lighting.GeographicLatitude = 5 -- sun about (-0.75, 0.6, -0.3): the window wall, away from the open front
+	Lighting.Brightness = 3
+	Lighting.Ambient = rgb(150, 142, 132)
+	Lighting.OutdoorAmbient = rgb(170, 168, 166)
+	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.EnvironmentSpecularScale = 0.4
+	Lighting.ShadowSoftness = 0.6
 	Lighting.GlobalShadows = true
-	Lighting.ColorShift_Top = rgb(255, 196, 130)
+	Lighting.ColorShift_Top = rgb(255, 240, 218)
 	local function fx(class: string, name: string): Instance
 		local e = Lighting:FindFirstChild(name)
 		if not e then
@@ -460,19 +472,19 @@ function Room.ApplyLighting()
 		return e :: Instance
 	end
 	local cc = fx("ColorCorrectionEffect", "RoomGrade") :: ColorCorrectionEffect
-	cc.Saturation = 0.08
-	cc.Contrast = 0.1
+	cc.Saturation = 0.1
+	cc.Contrast = 0.06
 	cc.Brightness = 0.02
-	cc.TintColor = rgb(255, 240, 222)
+	cc.TintColor = rgb(255, 252, 246)
 	local bl = fx("BloomEffect", "RoomBloom") :: BloomEffect
-	bl.Intensity = 0.4
-	bl.Size = 24
-	bl.Threshold = 1.3
+	bl.Intensity = 0.15
+	bl.Size = 20
+	bl.Threshold = 1.6
 	local dof = fx("DepthOfFieldEffect", "RoomFocus") :: DepthOfFieldEffect
 	dof.FocusDistance = 24
 	dof.InFocusRadius = 9
-	dof.NearIntensity = 0.5
-	dof.FarIntensity = 0.12
+	dof.NearIntensity = 0.1
+	dof.FarIntensity = 0
 end
 
 -- ------------------------------------------------------------------ build

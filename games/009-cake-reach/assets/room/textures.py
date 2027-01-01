@@ -39,9 +39,9 @@ def rgb(*c):
 
 
 # ------------------------------------------------------------------ floor
-HONEY = rgb(236, 168, 78)
-HONEY_HI = rgb(250, 196, 110)
-HONEY_LO = rgb(206, 134, 58)
+HONEY = rgb(242, 188, 96)
+HONEY_HI = rgb(255, 214, 128)
+HONEY_LO = rgb(214, 150, 70)
 
 
 def floor_atlas(n=1024, boards=8, seed=3):
