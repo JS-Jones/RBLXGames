@@ -3,6 +3,8 @@
 	Models/DayProps: the props of the lazy day (design/acts.md, "Props"). Owner: world-builder. Part-built, visual only.
 
 	DayProps.Kinds: { string }
+	DayProps.Variants: { [string]: number }   Sock 4, Toy 4, Flag 5, Cup 2, Domino 5 (the rest have one)
+	Offline: assets/room/dayprops.sh (mock build, dump, test) and dayprops.py (reviews/renders/day_props.png).
 	DayProps.Build(kind: string, variant: number?): Model
 		Every part Anchored, Massless, CanCollide / CanQuery / CanTouch false, no shadows from the tiny ones. The model's
 		PrimaryPart is an invisible "Root" at the pivot named in acts.md, identity rotation (+Z faces the camera, +Y up),
