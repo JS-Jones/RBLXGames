@@ -8,7 +8,14 @@
 ]]
 
 local Config = {
-	Id = "proto-1",
+	Id = "proto-2",
+
+	-- The play plane (owner, decision 9): the hand, fork, cake, plate, table, rug, crate, china and lamp move only
+	-- left-right and up-down on the plane z = PlaneZ, and only turn within it (PlaneConstraint + an axis-locked
+	-- AlignOrientation on every body: real contacts, stacking, tipping and sliding, no position resets). The mouse
+	-- ray maps onto the same plane. Between his mouth (z = HipZ) and his reaching shoulder (HipZ + ShoulderSide).
+	PlaneZ = 1.6,
+	PlaneLock = true,
 
 	-- Sizes the sculptor builds the real models from (studs). The fork's head must fit the table's rails with room:
 	-- tines resting on the floor or rug stand ForkTineRise tall, taller than RailGap, so they catch the low rail
@@ -29,13 +36,23 @@ local Config = {
 	ChairD = 5.4,
 	ChairArmY = 3.2, -- armrest top
 	ChairBackY = 6.0, -- top of the back rail
-	ForkLen = 11.2, -- handle end to tine tips
+	ForkLen = 7.8, -- handle end to tine tips (decision 10: at full lean and stretch the tines only just catch the near rail)
 	ForkHeadW = 1.4,
 	ForkHeadL = 2.4, -- neck + dished palm + tines
 	ForkTineThick = 0.14,
 	ForkTineCurve = 15, -- degrees the last part of each tine turns up
 	ForkTineRise = 0.36, -- a tine's height off the floor at its upturned tip (must exceed RailGap)
 	ForkHeadDensity = 4,
+
+	-- The layout along the play plane (x; the chair is at HipX): the table stands on the far end of the rug by the
+	-- left wall (x = -10), the cake on its far half, so only a dragged table brings it in; the rug's near end is
+	-- only just within reach of a fully leaning hand.
+	TableX = -7.8,
+	CakeOnTable = -0.75, -- the plate's centre from the table's centre (negative = away from him)
+	RugLen = 11.8,
+	RugNearX = 2.3,
+	CrateX = -3.4, -- a crate of china standing on the rug, between him and the table
+	ForkRestX = 10.8, -- the fork lies on the floor, handle end under the chair here, tines toward the table (clear of the rug)
 
 	-- World
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects
@@ -65,9 +82,10 @@ local Config = {
 	LongTorque = 3500, -- how hard a held long object is kept pointing along the arm (the tip sags when it's heavy)
 	LongResponse = 20,
 	GripReachMin = 2.8, -- holding the fork, the hand stays this far out from the shoulder; nearer, the grip slides
-	GripSlideSpeed = 5,
-	CatchSlack = 0.7, -- a caught fork lets go when pushed forward this much past the catch
-	CatchLift = 0.9, -- ... or lifted this far above the rail's top -- studs/s the grip slides along the fork shaft
+	GripSlideSpeed = 5, -- studs/s the grip slides along the shaft (he takes the fork in hand over hand)
+	LongGrabBonus = 0.35, -- the fork counts as this much nearer the hand than it is (it wins over the rug under it)
+	CatchSlack = 0.7, -- a caught fork lets go when pushed toward the table this much past the catch
+	CatchLift = 0.9, -- ... or when the tines are lifted this far above the caught rail's top
 	LongDroop = 0, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
 	DragHold = true, -- big things (rug, trolley) are held on a pivot, not rigidly
 
@@ -85,7 +103,7 @@ local Config = {
 	SpearBreakAccel = 1000, -- a jerk that accelerates the tines this hard (studs/s^2) tears the cake off the fork
 
 	-- Rules
-	MouthReach = 1.7, -- the cake within this of the mouth wins
+	MouthReach = 1.7, -- the cake within this of the mouth (seen on the play plane) wins
 	FloorTouch = 0.12, -- the cake within this of the floor or rug loses
 	LoseBeat = 1.4, -- the beat after a drop before the reset
 	ResetTime = 2.0, -- the drop-to-playable time in total

@@ -6,8 +6,7 @@
 	Reset button, a GRAB button on touch, a win or drop line, and a fade over the reset. Studio adds the tune panel.
 
 	App.Start()
-	Depth: the hand moves on a plane facing the camera. Its depth eases to whatever prop is under the cursor, and
-	stays put over the floor or walls, so the player only ever points at things.
+	Depth: none. The cursor's ray meets the one play plane (Config.PlaneZ), where every playable thing lives.
 ]]
 
 local Players = game:GetService("Players")
@@ -265,9 +264,7 @@ function App.Start()
 	hl.Name = "GrabHighlight"
 	hl.Parent = workspace
 
-	local depth = 0.4
 	local tipOffset: Vector3? = nil
-	local wantDepth = depth
 	local pushT = 0
 
 	RunService.RenderStepped:Connect(function(dt: number)
@@ -296,29 +293,10 @@ function App.Start()
 		input:Update(dt)
 		dot.Visible = input.device ~= "mouse"
 		dot.Position = UDim2.fromOffset(input.cursor.X, input.cursor.Y)
-		-- the hand target: the cursor's ray on the hand's depth plane
+		-- the hand target: the cursor's ray on the one play plane (exact aiming: nothing moves in depth)
 		local ray = cam:ViewportPointToRay(input.cursor.X, input.cursor.Y)
-		local rp = RaycastParams.new()
-		rp.FilterType = Enum.RaycastFilterType.Exclude
-		local ex: { Instance } = { session.rig.hand, session.body.model }
 		local held = session.rig:Held()
-		if held then
-			table.insert(ex, held)
-		end
-		rp.FilterDescendantsInstances = ex
-		local hit = workspace:Raycast(ray.Origin, ray.Direction * 200, rp)
-		if hit then
-			local inst: Instance? = hit.Instance
-			while inst and inst ~= workspace and not (inst:IsA("Model") and inst:GetAttribute("Grab") ~= nil) do
-				inst = inst.Parent
-			end
-			if inst and inst ~= workspace and inst:GetAttribute("Kind") ~= "Rug" then
-				-- the depth of the part under the cursor (its middle, not its front face)
-				wantDepth = math.clamp(hit.Instance.Position.Z, -4.3, 3.8)
-			end
-		end
-		depth = InputMap.depthStep(depth, wantDepth, Config.MouseDepthRate, dt)
-		local p = InputMap.rayPlaneZ(ray.Origin, ray.Direction, depth)
+		local p = InputMap.rayPlaneZ(ray.Origin, ray.Direction, Config.PlaneZ)
 		local tip = session.rig:TipPosition()
 		if p and tip then
 			-- holding the fork: the cursor steers its tines (relative to where they were at the grab, so it

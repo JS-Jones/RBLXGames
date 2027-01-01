@@ -3,7 +3,7 @@
 	Smash: china breaks into shards on a hard knock (gameplay engineer). Every frame it compares each breakable's
 	velocity with the last 3 frames'; a jump of Config.SmashSpeed or more (a hard landing, a throw into a wall, a whack
 	with the fork) smashes it. A gentle set-down never does. Nothing smashes for Config.SmashGrace after a reset.
-	Shards stay and get in the way; the oldest are cleared past Config.MaxShards.
+	Shards scatter for show (off the play plane, not grabbable); the oldest are cleared past Config.MaxShards.
 
 	Smash.new(folder, cfg, props): Smash     props = Props module (builds "Shard")
 	smash:Track(model)                       watch a Breakable prop

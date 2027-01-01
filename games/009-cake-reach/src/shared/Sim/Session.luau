@@ -29,6 +29,7 @@ local Layout = require(script.Parent.Layout)
 local Rig = require(script.Parent.Rig)
 local Smash = require(script.Parent.Smash)
 local Bodies = require(script.Parent.Bodies)
+local Plane = require(script.Parent.Plane)
 
 local Session = {}
 Session.__index = Session
@@ -65,7 +66,42 @@ export type Session = typeof(setmetatable({} :: {
 	latchPart: BasePart?,
 	railNC: { NoCollisionConstraint },
 	lastTip: Vector3?,
+	latchAt: number,
+	latchX: number,
+	locks: { { model: Model, att: Attachment } },
+	cakeV: Vector3?,
+	jerks: { { t: number, a: number } },
+	spearOffAt: number,
+	stats: Stats,
+	diag: Diag,
 }, Session))
+
+-- The player's own attempts (kept across resets; the physics check prints a short note of them).
+export type Stats = {
+	startedAt: number,
+	rooms: number,
+	firstHookAt: number?,
+	firstWinAt: number?,
+	pulls: number,
+	forkGrabs: number,
+	rugGrabs: number,
+	wins: number,
+	losses: { string },
+}
+
+-- What the physics check reads (reset per check with s:ResetDiag()).
+export type Diag = {
+	cakeJerkMax: number, -- the largest acceleration of the cake (studs/s^2), in the hand or not
+	offPlane: number, -- the farthest any locked body got off the play plane (studs)
+	offWho: string,
+	tiltMax: number, -- the table's largest tilt (degrees)
+	latchHeldMax: number, -- the longest a catch lasted (s)
+	latchCount: number,
+	lastRelease: string, -- why the last catch let go: "push", "lift", "let go", "gone"
+	lastHold: number,
+	lastPullMoved: number, -- how far the table came in during the last catch (studs, + toward him)
+	lossCause: string,
+}
 
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 	local self = setmetatable({
@@ -100,7 +136,16 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		latchPart = nil,
 		railNC = {},
 		lastTip = nil,
+		latchAt = 0,
+		latchX = 0,
+		locks = {},
+		cakeV = nil,
+		jerks = {},
+		spearOffAt = -10,
+		stats = { startedAt = 0, rooms = 0, firstHookAt = nil, firstWinAt = nil, pulls = 0, forkGrabs = 0, rugGrabs = 0, wins = 0, losses = {} },
+		diag = nil :: any,
 	}, Session)
+	self:ResetDiag()
 	self:Build()
 	return self
 end
@@ -126,6 +171,12 @@ end
 
 function Session.Mouth(self: Session): Vector3
 	return self.body and self.body.mouth or Vector3.zero
+end
+
+-- The mouth as the play plane sees it (the win test): the cake only has to come to his mouth on the plane.
+function Session.PlaneMouth(self: Session): Vector3
+	local m = self:Mouth()
+	return if self.cfg.PlaneLock then Vector3.new(m.X, m.Y, self.cfg.PlaneZ) else m
 end
 
 function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boolean
@@ -159,19 +210,52 @@ function Session.TrySpear(self: Session, tine: BasePart, other: BasePart): boole
 	return true
 end
 
+function Session.ResetDiag(self: Session)
+	self.diag = { cakeJerkMax = 0, offPlane = 0, offWho = "", tiltMax = 0, latchHeldMax = 0, latchCount = 0, lastRelease = "", lastHold = 0, lastPullMoved = 0, lossCause = "" }
+end
+
 function Session.Build(self: Session)
+	Plane.Groups()
 	local f = Instance.new("Folder")
 	f.Name = "Play"
 	self.folder = f
 	for _, it in Layout.Items do
 		Props.Build(it.name, it.cf, f)
 	end
+	-- the one play plane: every loose prop (and the hand, below) moves only in it
+	local anchor = Plane.Anchor(f, self.cfg)
+	self.locks = {}
+	for _, m in f:GetChildren() do
+		local root = if m:IsA("Model") then m.PrimaryPart else nil
+		if root and not root.Anchored and m:GetAttribute("Grab") ~= nil then
+			local made = Plane.Lock(root, anchor, self.cfg)
+			if made[1] then
+				table.insert(self.locks, { model = m :: Model, att = made[1] :: Attachment })
+			end
+		end
+	end
 	local room = self:Find("Room") :: Model
 	local chair = self:Find("Chair") :: Model
 	local rug = self:Find("Rug") :: Model
 	self.floorParts = { room:FindFirstChild("Floor") :: BasePart, rug.PrimaryPart :: BasePart }
 	self.rig = Rig.new(f, self.cfg, { chair })
+	Plane.Lock(self.rig.hand, anchor, self.cfg)
+	-- the hand passes through the rug (it can't pin it to the floor by pressing on it) but still grabs it
+	for _, rp in rug:GetDescendants() do
+		if rp:IsA("BasePart") then
+			local nc = Instance.new("NoCollisionConstraint")
+			nc.Part0 = self.rig.hand
+			nc.Part1 = rp
+			nc.Parent = self.rig.hand
+		end
+	end
 	self.rig.onGrab = function(m: Model)
+		local kind = m:GetAttribute("Kind")
+		if kind == "Fork" then
+			self.stats.forkGrabs += 1
+		elseif kind == "Rug" then
+			self.stats.rugGrabs += 1
+		end
 		-- taking the cake in the hand pulls it off the fork
 		if m:GetAttribute("Kind") == "Cake" and self.spearJoint then
 			(self.spearJoint :: Instance):Destroy()
@@ -222,6 +306,9 @@ function Session.Build(self: Session)
 	self.latch = nil
 	self.latchPart = nil
 	self.lastTip = nil
+	self.cakeV = nil
+	table.clear(self.jerks)
+	self.stats.rooms += 1
 	self.body = Bodies.Build(self.bodyName, f)
 	f.Parent = self.parent
 	self.state = "play"
@@ -349,6 +436,15 @@ function Session.StepHook(self: Session, dt: number)
 		local rp = self.latchPart :: BasePart
 		local lifted = a0.WorldPosition.Y > rp.Position.Y + rp.Size.Y / 2 + self.cfg.CatchLift
 		if not holdingFork or lifted or gap < latch.Length - self.cfg.CatchSlack or not rp.Parent then
+			local d = self.diag
+			d.lastRelease = if not rp.Parent then "gone" elseif not holdingFork then "let go" elseif lifted then "lift" else "push"
+			d.lastHold = self.now - self.latchAt
+			d.latchHeldMax = math.max(d.latchHeldMax, d.lastHold)
+			local tx = if tbl then tbl.Position.X else self.latchX
+			d.lastPullMoved = tx - self.latchX
+			if d.lastPullMoved >= 0.3 then
+				self.stats.pulls += 1
+			end
 			latch:Destroy()
 			a0:Destroy()
 			a1:Destroy()
@@ -384,6 +480,12 @@ function Session.StepHook(self: Session, dt: number)
 							rope.Parent = t
 							self.latch = rope
 							self.latchPart = p
+							self.latchAt = self.now
+							self.latchX = tbl.Position.X
+							self.diag.latchCount += 1
+							if not self.stats.firstHookAt then
+								self.stats.firstHookAt = self.now - self.stats.startedAt
+							end
 						end
 					end
 				end
@@ -398,6 +500,70 @@ function Session.StepHook(self: Session, dt: number)
 		self.onEvent("hook", hk)
 	end
 	self.hooked = hk
+end
+
+-- Per frame: the cake's acceleration (jerks), how far anything got off the plane, the table's tilt.
+function Session.StepDiag(self: Session, dt: number)
+	local d = self.diag
+	local cake = self:Cake()
+	if cake and dt > 0 then
+		local v = cake.AssemblyLinearVelocity
+		if self.cakeV then
+			local a = (v - (self.cakeV :: Vector3)).Magnitude / math.max(dt, 1 / 240)
+			d.cakeJerkMax = math.max(d.cakeJerkMax, a)
+			table.insert(self.jerks, { t = self.now, a = a })
+			while #self.jerks > 0 and self.now - self.jerks[1].t > 0.7 do
+				table.remove(self.jerks, 1)
+			end
+		end
+		self.cakeV = v
+	end
+	for _, l in self.locks do
+		if l.att.Parent then
+			local off = math.abs(l.att.WorldPosition.Z - self.cfg.PlaneZ)
+			if off > d.offPlane then
+				d.offPlane = off
+				d.offWho = tostring(l.model:GetAttribute("Kind"))
+			end
+		end
+	end
+	local off = math.abs(self.rig.hand.Position.Z - self.cfg.PlaneZ)
+	if off > d.offPlane then
+		d.offPlane = off
+		d.offWho = "Hand"
+	end
+	local t = self:Find("Table")
+	if t and t.PrimaryPart then
+		d.tiltMax = math.max(d.tiltMax, math.deg(math.acos(math.clamp((t.PrimaryPart :: BasePart).CFrame.UpVector.Y, -1, 1))))
+	end
+	if self.spearJoint then
+		self.spearOffAt = self.now
+	end
+end
+
+-- Why the cake just fell (for the reports): in the hand, off the fork, the table tipped, a jerk, or a knock.
+function Session.LossCause(self: Session): string
+	local held = self.rig:Held()
+	if held and held:GetAttribute("Kind") == "Cake" then
+		return "dropped from the hand"
+	end
+	if self.now - self.spearOffAt < 0.8 then
+		return "fell off the fork"
+	end
+	local t = self:Find("Table")
+	if t and t.PrimaryPart and (t.PrimaryPart :: BasePart).CFrame.UpVector.Y < math.cos(math.rad(25)) then
+		return "the table tipped"
+	end
+	local peak = 0
+	for _, j in self.jerks do
+		if self.now - j.t > 0.15 then -- not the landing itself
+			peak = math.max(peak, j.a)
+		end
+	end
+	if peak >= 300 then
+		return string.format("jerked off (%.0f studs/s2)", peak)
+	end
+	return "slid or was knocked off"
 end
 
 function Session.Step(self: Session, dt: number)
@@ -431,6 +597,7 @@ function Session.Step(self: Session, dt: number)
 		end
 		-- the fork's tines caught behind the table's low rail or under its lip
 		self:StepHook(dt)
+		self:StepDiag(dt)
 		if self:CakeOnFloor() and not self.touched then
 			-- safety net: the cake fell before the player touched anything (a physics hiccup). Put the room back
 			-- quietly and note it for the playtest report.
@@ -441,17 +608,24 @@ function Session.Step(self: Session, dt: number)
 			return
 		end
 		if self:CakeOnFloor() then
+			local cause = self:LossCause()
+			self.diag.lossCause = cause
+			table.insert(self.stats.losses, cause)
 			self.state = "lost"
 			self.stateAt = self.now
 			self.drops += 1
 			self.rig:Release()
 			self.onEvent("lost", nil)
-		elseif cake and (cake.Position - self:Mouth()).Magnitude <= self.cfg.MouthReach then
+		elseif cake and (cake.Position - self:PlaneMouth()).Magnitude <= self.cfg.MouthReach then
 			self.winSince = self.winSince or self.now
 			if self.now - (self.winSince :: number) >= self.cfg.WinHold then
 				self.state = "won"
 				self.stateAt = self.now
 				self.wins += 1
+				self.stats.wins += 1
+				if not self.stats.firstWinAt then
+					self.stats.firstWinAt = self.now - self.stats.startedAt
+				end
 				self.onEvent("won", nil)
 			end
 		else

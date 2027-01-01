@@ -12,6 +12,7 @@
 ]]
 
 local Config = require(script.Parent.Parent.Config)
+local Plane = require(script.Parent.Plane)
 
 local Props = {}
 
@@ -114,8 +115,13 @@ builders.Room = function(m, pv)
 	part(m, { name = "BackWall", size = Vector3.new(44, 16, 1), at = Vector3.new(1, 8, -5.5), color = Color3.fromRGB(196, 214, 190) }, pv)
 	part(m, { name = "LeftWall", size = Vector3.new(1, 16, 16), at = Vector3.new(-10.5, 8, -1), color = Color3.fromRGB(186, 204, 180) }, pv)
 	part(m, { name = "Skirting", size = Vector3.new(44, 0.6, 0.2), at = Vector3.new(1, 0.3, -4.95), color = DARKWOOD }, pv)
-	part(m, { name = "Beam", size = Vector3.new(24, 0.8, 1), at = Vector3.new(-1, 11.4, 0.2), color = DARKWOOD }, pv)
+	part(m, { name = "Beam", size = Vector3.new(24, 0.8, 1), at = Vector3.new(-1, 11.4, Config.PlaneZ), color = DARKWOOD }, pv)
 	anchorAll(m)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = Plane.ROOM -- shards bounce off the room only
+		end
+	end
 end
 
 -- A wooden captain's chair with arms and a spindle back (sizes in Config). Anchored: the character never moves.
@@ -143,7 +149,7 @@ end
 
 -- A long, thin rug. Slides on the polished floor (and under the chair, between its legs); grips what stands on it.
 builders.Rug = function(m, pv)
-	part(m, { name = "Rug", size = Vector3.new(11.8, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
+	part(m, { name = "Rug", size = Vector3.new(Config.RugLen, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
@@ -310,10 +316,12 @@ builders.Lamp = function(m, pv)
 	m:SetAttribute("Grab", "Drag")
 end
 
--- Shards of broken china: small flat wedges.
+-- Shards of broken china: small flat wedges, for show only (not grabbable, off the play plane, bouncing off the
+-- room and nothing else).
 builders.Shard = function(m, pv)
-	part(m, { name = "Shard", size = Vector3.new(0.08, 0.32, 0.42), at = Vector3.new(0, 0.05, 0), shape = "Wedge", color = CHINA, density = 0.9, friction = 0.6, rot = CFrame.Angles(0, 0, math.rad(90)) }, pv)
-	m:SetAttribute("Grab", "Rigid")
+	local p = part(m, { name = "Shard", size = Vector3.new(0.08, 0.32, 0.42), at = Vector3.new(0, 0.05, 0), shape = "Wedge", color = CHINA, density = 0.9, friction = 0.6, rot = CFrame.Angles(0, 0, math.rad(90)) }, pv)
+	p.CollisionGroup = Plane.SHARD
+	p.CanQuery = false
 	weldAll(m)
 end
 

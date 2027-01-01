@@ -78,7 +78,10 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 	hand.Material = Enum.Material.SmoothPlastic
 	local vol = (4 / 3) * math.pi * cfg.HandRadius ^ 3
 	hand.CustomPhysicalProperties = PhysicalProperties.new(math.clamp(cfg.HandMass / vol, 0.01, 100), 0.9, 0, 2, 1)
-	local start = IK.clampTarget(ik, ik.hip + Vector3.new(-2.2, 0.6, 1.2))
+	local start = IK.clampTarget(ik, Vector3.new(ik.hip.X - 2.2, ik.hip.Y + 0.6, if cfg.PlaneLock then cfg.PlaneZ else ik.hip.Z + 1.2))
+	if cfg.PlaneLock then
+		start = Vector3.new(start.X, start.Y, cfg.PlaneZ)
+	end
 	hand.CFrame = CFrame.new(start)
 	hand.TopSurface = Enum.SurfaceType.Smooth
 	hand.BottomSurface = Enum.SurfaceType.Smooth
@@ -136,7 +139,11 @@ end
 
 function Rig.SetTarget(self: Rig, pos: Vector3)
 	self.ik = IK.rig(self.cfg)
-	self.target = IK.clampTarget(self.ik, pos)
+	local t = IK.clampTarget(self.ik, pos)
+	if self.cfg.PlaneLock then
+		t = Vector3.new(t.X, t.Y, self.cfg.PlaneZ)
+	end
+	self.target = t
 	self.align.Position = self.target
 end
 
@@ -217,10 +224,11 @@ function Rig.Candidate(self: Rig): (Model?, BasePart?)
 	end
 	local c = self.hand.Position
 	local r = self.cfg.HandRadius + self.cfg.GrabRadius
+	local bonus = self.cfg.LongGrabBonus or 0
 	local best: BasePart? = nil
 	local bestModel: Model? = nil
 	local bestD = math.huge
-	for _, p in workspace:GetPartBoundsInRadius(c, r, overlapParams(self)) do
+	for _, p in workspace:GetPartBoundsInRadius(c, r + bonus, overlapParams(self)) do
 		local m = propOf(p)
 		if m and not p.Anchored then
 			-- distance from the hand centre to the part's box surface
@@ -228,6 +236,11 @@ function Rig.Candidate(self: Rig): (Model?, BasePart?)
 			local h = p.Size / 2
 			local q = Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
 			local d = (lp - q).Magnitude
+			-- the fork (Long) counts as LongGrabBonus nearer than it is: a hand on the fork always takes the fork,
+			-- even with the rug or a cup just under it (picking up the fork must always work)
+			if m:GetAttribute("Grab") == "Long" then
+				d -= bonus
+			end
 			if d <= r and d < bestD then
 				bestD, best, bestModel = d, p, m
 			end
@@ -271,7 +284,14 @@ function Rig.LongDir(self: Rig): Vector3
 	return (d * math.cos(a) + perp.Unit * math.sin(a)).Unit
 end
 
-local function frameAlong(x: Vector3): CFrame
+local function frameAlong(x: Vector3, normal: Vector3?): CFrame
+	if normal then
+		-- on the play plane: the long axis in the plane, the object's depth axis kept on the plane's normal
+		local xp = Vector3.new(x.X, x.Y, 0)
+		xp = if xp.Magnitude > 1e-4 then xp.Unit else Vector3.new(-1, 0, 0)
+		local y = normal:Cross(xp).Unit
+		return CFrame.fromMatrix(Vector3.zero, xp, y, normal)
+	end
 	local up = Vector3.new(0, 1, 0)
 	if math.abs(x:Dot(up)) > 0.97 then
 		up = Vector3.new(0, 0, 1)
@@ -409,7 +429,12 @@ function Rig.Step(self: Rig, _dt: number)
 	if al then
 		al.MaxTorque = cfg.LongTorque
 		al.Responsiveness = cfg.LongResponse
-		al.CFrame = frameAlong(self:LongDir())
+		local normal: Vector3? = nil
+		if cfg.PlaneLock and self.heldPart then
+			-- keep the held object's own depth axis on whichever side of the plane it already faces
+			normal = if (self.heldPart :: BasePart).CFrame.ZVector.Z >= 0 then Vector3.zAxis else -Vector3.zAxis
+		end
+		al.CFrame = frameAlong(self:LongDir(), normal)
 	end
 	-- a part that was destroyed while held (a smashed cup) is let go
 	if self.held and (self.heldPart == nil or (self.heldPart :: BasePart).Parent == nil) then
