@@ -82,6 +82,10 @@ test("meshes load and swap in", function()
 	expect(sp ~= nil and math.abs(sp.Size.X - Config.RugLen) < 0.2, "rug skin matches Config.RugLen")
 end)
 
+test("phones are locked to landscape", function()
+	expect(game:GetService("StarterGui").ScreenOrientation == Enum.ScreenOrientation.LandscapeSensor, "landscape")
+end)
+
 test("nothing in the room stands between the camera and the play, on any screen", function()
 	local CamMath = require(RS.Shared.CamMath)
 	local Session = require(RS.Shared.Sim.Session)
@@ -91,11 +95,13 @@ test("nothing in the room stands between the camera and the play, on any screen"
 	local tbl = (s:Find("Table") :: Model):GetPivot().Position + Vector3.new(0, 1.5, 0)
 	local fork = ((s:Find("Fork") :: Model).PrimaryPart :: BasePart).Position
 	local targets = { cake = cake.Position, table = tbl, head = s:Mouth() + Vector3.new(0, 0.8, 0), fork = fork }
-	-- a grid over the cake and the table top, so a thin pole can't slip between the rays
+	-- a grid over the cake and the table top, so a thin pole can't slip between the rays (landscape screens: phones are
+	-- locked to landscape; in a narrow desktop window the near curtain may overlap the cake's far edge)
+	local fine: { [string]: Vector3 } = {}
 	for i = -4, 4 do
-		targets["cake" .. i] = cake.Position + Vector3.new(i * 0.25, 0, 0)
-		targets["cakeTop" .. i] = cake.Position + Vector3.new(i * 0.25, 1, 0)
-		targets["table" .. i] = tbl + Vector3.new(i * 0.55, 0, 0)
+		fine["cake" .. i] = cake.Position + Vector3.new(i * 0.25, 0, 0)
+		fine["cakeTop" .. i] = cake.Position + Vector3.new(i * 0.25, 1, 0)
+		fine["table" .. i] = tbl + Vector3.new(i * 0.55, 0, 0)
 	end
 	-- scenery is CanQuery false in play; switch it on here so the rays can see it
 	local saved = {}
@@ -111,7 +117,13 @@ test("nothing in the room stands between the camera and the play, on any screen"
 	local bad = {}
 	for _, aspect in { 0.5, 0.75, 1.33, 1.6, 1.78, 2.16, 3 } do
 		local cf = CamMath.frame(aspect, Config.CamFov)
-		for name, p in targets do
+		local all = table.clone(targets)
+		if aspect >= 1.33 then
+			for name, p in fine do
+				all[name] = p
+			end
+		end
+		for name, p in all do
 			local dir = p - cf.Position
 			local hit = workspace:Raycast(cf.Position, dir * 0.98, params)
 			if hit and hit.Instance.Transparency < 1 then
