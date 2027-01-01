@@ -458,7 +458,7 @@ function Room.ApplyLighting()
 	-- bright, happy, even daylight: an afternoon sun in the west (in by the window only), high ambient, soft
 	-- shadows, a light warm key, no orange gloom
 	Lighting.ClockTime = 13.6
-	Lighting.GeographicLatitude = 40 -- afternoon sun high behind the house (-Z, a little west): in by the back window
+	Lighting.GeographicLatitude = -20 -- afternoon sun high behind the house (-Z, a little west): in by the back window
 	Lighting.Brightness = 2.4
 	Lighting.Ambient = rgb(120, 114, 106)
 	Lighting.OutdoorAmbient = rgb(140, 138, 136)

@@ -173,12 +173,13 @@ def scene(parts):
     return nodes, unknown
 
 
-def shoot(nodes, aspect, W, H, out, ss=2):
+def shoot(nodes, aspect, W, H, out, ss=2, shift=0.0):
     import importlib.util
     spec = importlib.util.spec_from_file_location("room_preview", os.path.join(HERE, "preview.py"))
     PV = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(PV)
     eye, tgt, fov = frame(aspect)
+    eye, tgt = eye + V(shift, 0, 0), tgt + V(shift, 0, 0)     # CamMath.roomShift
     im = KT.render(nodes, eye, tgt, W, H, fov=fov, lights=PV.lights(nodes), ss=ss,
                    dof=(np.linalg.norm(tgt - eye), 3.0, 2), grade=PV.grade, near=1.0, **PV.RENDER)
     im.save(os.path.join(C.REN, out))
@@ -199,6 +200,8 @@ def main(path):
         elif tag[0] == "P" and tag[1:].isdigit():     # poses_dump.luau: the arm in several places
             shoot(nodes, 16 / 9, int(os.environ.get("W", 640)), int(os.environ.get("H", 360)),
                   os.environ.get("OUT", f"pose_{tag[1:]}.png"))
+        elif tag in ("S1", "S2"):     # levels_dump.luau: the chair halfway to the telephone, and there
+            shoot(nodes, 16 / 9, 960, 540, f"shimmy_{tag[1:]}.png", shift={"S1": 15.9, "S2": 21.0}[tag])
         elif tag == "rest":
             shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:

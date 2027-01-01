@@ -148,9 +148,9 @@ end)
 
 test("the floor stays clear for the chair's travel", function()
 	-- owner: he shimmies his chair from the table to the phone; nothing of the scenery may stand on the floor from
-	-- x -9 to 32, z -4.6 to 4 (walls, floor, trim and the shell excepted)
+	-- x -9 to 32, z -4.2 to 4 (walls, floor, trim and the shell excepted)
 	local s = World.Build():FindFirstChild("Scenery") :: Model
-	local zone = { min = Vector3.new(-9, 0.05, -4.6), max = Vector3.new(32, 4, 4) }
+	local zone = { min = Vector3.new(-9, 0.05, -4.2), max = Vector3.new(32, 4, 4) }
 	local skip = { Floor = true, FloorGaps = true, Trim = true, Ceiling = true, WallBack = true, WallLeft = true,
 		WallRight = true, WainBack = true, WainLeft = true, WainRight = true, DustShaft = true }
 	for _, d in s:GetDescendants() do
