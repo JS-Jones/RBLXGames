@@ -9,7 +9,9 @@
 	  Faces      strain, near miss, smash, cake on the floor, win, boredom, a glance when the cake comes close
 	  Hud        Log tag, level tag, Reset, sound on / off, first-minute hints, the win card
 
-	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)? }  (after App sets onEvent)
+	Show.Start(app)   app = { session, gui, reset: () -> (), busy: (() -> boolean)?, App?, seed? }  (after App sets
+	                  onEvent). App = LoadLevel / progress / onProgress for the level picker (default: the App module)
+	Show.nextLevel(): number?   the next open level (the win card's Next level); Show.picker() for tests
 	Show.step(dt)     every Heartbeat right after session:Step
 	Show.event(kind, data)   what the session's onEvent also calls (tests call it directly)
 	Show.winHold      App's auto-reset delay after a win: never (the win card's button resets)
@@ -33,12 +35,13 @@ local Lines = require(script.Lines)
 local Poke = require(script.Poke)
 local Subtitles = require(script.Subtitles)
 local Hud = require(script.Hud)
+local Picker = require(script.Picker)
 local HudSlots = require(script.Parent:WaitForChild("HudSlots"))
 
 local Show = {}
 
 Show.winHold = math.huge
-Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0, win = false }
+Show.state = { tries = 1, pulls = 0, face = "Idle", lines = 0, events = 0, win = false, level = 1 }
 
 local app: any = nil
 local rng = Random.new()
@@ -49,6 +52,9 @@ local picker: Lines.Picker = nil :: any
 local poker: Poke.Poker = Poke.new()
 local strip: Subtitles.Strip = nil :: any
 local hud: Hud.Hud = nil :: any
+local picker2: Picker.Picker? = nil
+local levelsApi: any = nil -- App (LoadLevel, progress, onProgress)
+local levelCount = #Content.Levels
 local glint: Highlight? = nil
 local flash: Frame? = nil
 
@@ -417,8 +423,20 @@ function Show.event(kind: string, data: any)
 			local ss = session()
 			local pulls = if ss and ss.stats then ss.stats.pulls - try.pullsBase else 0
 			Show.state.pulls = pulls
-			hud:ShowWin(pulls)
+			hud:ShowWin(pulls, if Show.nextLevel() then Content.Buttons.Next else Content.Buttons.Again)
 		end)
+	elseif kind == "level" then
+		local n = if type(data) == "number" then data else 1
+		Show.state.tries = 1
+		Show.state.level = n
+		hud:SetLog(1)
+		hud:SetLevel(n)
+		hud:HideWin()
+		hud:Hint(string.format(Content.Hud.LevelTag, n, (Content.Levels[n] or Content.Levels[1]).Name), 2)
+		if picker2 then
+			picker2:SetCurrent(n)
+			picker2:Close()
+		end
 	elseif kind == "autofix" then
 		skipReset = true
 	elseif kind == "reset" then
@@ -673,8 +691,26 @@ local function stepIdle()
 	end
 end
 
+-- the next level if it's open (the win card then says Next level), else nil
+function Show.nextLevel(): number?
+	local s = session()
+	local n = (if s and type(s.level) == "number" then s.level else 1) + 1
+	local p = levelsApi and levelsApi.progress
+	if levelsApi and n <= levelCount and p and (p.unlocked or 1) >= n then
+		return n
+	end
+	return nil
+end
+
+function Show.picker(): any
+	return picker2
+end
+
 function Show.Start(a: any)
 	app = a
+	if type(a.seed) == "number" then
+		rng = Random.new(a.seed)
+	end
 	local s = a.session
 	Sound.Init(AudioIds)
 	talker = Talk.new(Sound, body, rng)
@@ -700,6 +736,7 @@ function Show.Start(a: any)
 	f.ZIndex = 0
 	f.Parent = gui
 	flash = f
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	strip = Subtitles.new(gui, HudSlots.slots, touch)
 	hud = Hud.new(gui, HudSlots.slots, {
@@ -707,12 +744,53 @@ function Show.Start(a: any)
 			a.reset()
 		end,
 		onAgain = function()
-			a.reset()
+			local n = Show.nextLevel()
+			if not (n and levelsApi.LoadLevel(n)) then
+				a.reset()
+			end
 		end,
 		onSound = function(muted: boolean)
 			Sound.SetMuted(muted)
 		end,
 	})
+	-- the level picker hangs from the luggage tag (App.LoadLevel / App.progress / App.onProgress)
+	levelsApi = a.App
+	if not levelsApi and RunService:IsClient() then
+		local mod = script.Parent:FindFirstChild("App")
+		local ok, res = pcall(require, mod :: ModuleScript)
+		levelsApi = if ok then res else nil
+	end
+	local okL, Levels = pcall(function()
+		return require(Shared:WaitForChild("Sim"):WaitForChild("Levels")) :: any
+	end)
+	if okL and Levels and Levels.Count then
+		levelCount = Levels.Count
+	end
+	if levelsApi and type(levelsApi.LoadLevel) == "function" then
+		local lvTag = hud.levelButton.Parent :: GuiObject
+		local pk = Picker.new(lvTag, levelCount, function(n: number): boolean
+			return levelsApi.LoadLevel(n)
+		end)
+		picker2 = pk
+		pk:SetProgress(levelsApi.progress)
+		local prevP = levelsApi.onProgress
+		levelsApi.onProgress = function(p: any)
+			if prevP then
+				prevP(p)
+			end
+			pk:SetProgress(p)
+		end
+		hud.levelButton.Activated:Connect(function()
+			pk:Toggle()
+		end)
+	end
+	local startLevel = if s and type(s.level) == "number" then s.level else 1
+	Show.state.level = startLevel
+	hud:SetLevel(startLevel)
+	if picker2 then
+		picker2:SetCurrent(startLevel)
+	end
+	hud:Hint(string.format(Content.Hud.LevelTag, startLevel, (Content.Levels[startLevel] or Content.Levels[1]).Name), 2)
 	-- the prototype's own line and Reset button give way to these
 	local proto = a.gui
 	if proto then

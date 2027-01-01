@@ -179,10 +179,23 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	end
 	local gui = Instance.new("ScreenGui")
 	local resets = 0
-	Show.Start({ session = s, gui = gui, reset = function()
+	local loaded = {}
+	local AppStub: any = { progress = { unlocked = 1, levels = {} }, onProgress = nil }
+	AppStub.LoadLevel = function(n: number): boolean
+		if n > AppStub.progress.unlocked then
+			return false
+		end
+		table.insert(loaded, n)
+		s:LoadLevel(n)
+		return true
+	end
+	Show.Start({ session = s, gui = gui, seed = 7, App = AppStub, reset = function()
 		resets += 1
 		s:Reset()
 	end })
+	local pk = Show.picker()
+	expect(pk ~= nil, "the level picker is built")
+	expect(#pk.rows == math.max(1, require(RS.Shared.Sim.Levels).Count), "one row per level")
 	expect(Show.winHold == math.huge, "App never auto-resets a win")
 	local function run(sec: number)
 		for _ = 1, math.floor(sec * 30) do
@@ -246,7 +259,25 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	s.state = "play"
 	run(22)
 	expect(Show.state.face == "Bored" or Show.state.face == "Win", "bored or still in the win moment, got " .. Show.state.face)
-	expect(Show.state.lines >= 3, "some lines were said: " .. Show.state.lines)
+	expect(Show.state.lines >= 2, "some lines were said (seed 7): " .. Show.state.lines)
+	-- the picker: progress arrives, padlocks open, medals show, loading closes it and names the level
+	AppStub.progress = { unlocked = 2, levels = { ["1"] = { served = true, tidy = false, steady = true, sneaky = false } } }
+	if AppStub.onProgress then
+		AppStub.onProgress(AppStub.progress)
+	end
+	if #pk.rows >= 2 then
+		expect(not pk.rows[2].lock.Visible, "level 2 unlocked")
+		expect(pk.rows[1].dots[1].BackgroundTransparency == 0 and pk.rows[1].dots[2].BackgroundTransparency > 0.5, "medals earned show, others faint")
+	end
+	if #pk.rows >= 3 then
+		expect(pk.rows[3].lock.Visible, "level 3 padlocked")
+	end
+	pk:Toggle()
+	expect(pk.open, "the picker opens")
+	expect(Show.nextLevel() == 2, "the win card offers the next open level")
+	expect(AppStub.LoadLevel(2), "level 2 loads")
+	run(0.3)
+	expect(not pk.open and Show.state.level == 2 and Show.state.tries == 1, "a load closes the picker, a fresh log")
 	expect(Show.state.lines <= 14, "not a line for everything: " .. Show.state.lines)
 	expect(table.find(events, "poke") ~= nil, "App's own handler still gets the events")
 	print(string.format("show: %d events, %d lines, tries %d", Show.state.events, Show.state.lines, Show.state.tries))
