@@ -28,9 +28,9 @@ BOARD = (1.72, 1.95)
 ARM_Y = 3.06            # arm bow centreline (top = 3.2)
 BACK_Y = 6.0
 HX, FZ, BZ = 3.65, -2.6, 2.55     # seat half width, front z, back z (ellipse)
-OAK = C.rgb(98, 66, 44)
-OAK_WORN = C.rgb(158, 116, 76)
-CUSHION = C.rgb(72, 108, 100)
+OAK = C.rgb(146, 92, 56)
+OAK_WORN = C.rgb(170, 116, 72)
+CUSHION = C.rgb(164, 72, 56)
 RNG = np.random.default_rng(9)
 
 
@@ -192,18 +192,12 @@ def chair_sdf(p):
 
 # ------------------------------------------------------------------ paint
 def wood_paint(fn, grain=(1, 8, 1), seed=0):
-    g = np.asarray(grain, np.float64)
-
+    """Cartoon look (owner, 2027-01-01): flat bright caramel with a soft two-tone shade, no grain or wear."""
     def paint(p, n):
-        q = p * g
-        gr = sdf.fbm(q.astype(F32), 0.6, 3, seed).astype(np.float64)
-        col = np.tile(OAK, (len(p), 1)) * (1 + 0.18 * gr)[:, None]
+        col = np.tile(OAK, (len(p), 1)) * (1 + 0.07 * smoothstep(0.3, 0.9, n[:, 1]))[:, None]
         occ = C.ao(fn, p, n, (0.03, 0.08, 0.16))
-        wear = np.clip(smoothstep(0.3, 0.95, n[:, 1]) * 0.5 + (1 - occ) * -1.0 + smoothstep(0.85, 1.0, occ) * 0.25, 0, 1)
-        wear *= smoothstep(-0.3, 0.4, sdf.fbm(p.astype(F32), 0.35, 2, seed + 3).astype(np.float64))
-        col = mix(col, np.tile(OAK_WORN, (len(p), 1)), wear * 0.7)
-        col *= (0.5 + 0.5 * occ)[:, None]
-        return dict(col=col, rough=0.62 - 0.22 * wear)
+        col *= (0.75 + 0.25 * smoothstep(0.35, 0.9, occ))[:, None]
+        return dict(col=col, rough=0.5)
     return paint
 
 
@@ -211,8 +205,7 @@ def wood_height(grain, seed):
     g = np.asarray(grain, np.float64)
 
     def h(q):
-        a = np.abs(sdf.vnoise((q * g).astype(F32), 0.25, seed + 5).astype(np.float64))
-        return -0.004 * (1 - smoothstep(0.0, 0.15, a)) + 0.002 * sdf.fbm(q.astype(F32), 0.08, 2, seed + 6)
+        return np.zeros(len(q))      # cartoon look: no grain in the normal map
     return h
 
 
@@ -227,18 +220,16 @@ def build(name):
         part = C.organic(cushion_sdf, (-3.5, 1.9, -2.4), (3.5, 2.35, 2.4), 0.025, 1400, smooth=3)
 
         def paint(p, n):
-            col = np.tile(CUSHION, (len(p), 1)) * (1 + 0.06 * sdf.fbm(p.astype(F32), 0.3, 3, 40))[:, None]
-            worn = smoothstep(0.6, -0.3, np.hypot((p[:, 0]) / 2.3, (p[:, 2] - 0.25) / 1.5) - 0.6)
-            col = mix(col, col * C.rgb(220, 214, 190) / CUSHION * 0.55, worn * 0.35)
-            edge = np.abs(plan(p[:, 0], p[:, 2], 0.32)) < 0.04
-            col[edge] *= 0.7
+            col = np.tile(CUSHION, (len(p), 1))
+            edge = np.abs(plan(p[:, 0], p[:, 2], 0.32)) < 0.05      # a chunky white piping
+            col[edge] = C.rgb(236, 224, 198)
             occ = C.ao(cushion_sdf, p, n, (0.03, 0.08, 0.16))
-            col *= (0.55 + 0.45 * occ)[:, None]
+            col *= (0.75 + 0.25 * smoothstep(0.35, 0.9, occ))[:, None]
             return dict(col=col, rough=0.95)
 
         def h(q):
             th = np.arctan2(q[:, 2], q[:, 0])
-            return 0.003 * np.sin(q[:, 0] * 60) * np.sin(q[:, 2] * 60) + 0.002 * np.sin(th * 3)
+            return 0.0 * th
         return C.bake_hi(name, part, 512, paint, cushion_sdf, height=h)
     if name == "ChairArms":
         part = C.organic(arms_sdf, (-3.95, 1.8, -2.65), (3.95, 3.35, 2.65), 0.02, 3600, smooth=2)

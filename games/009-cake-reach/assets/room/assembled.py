@@ -195,7 +195,8 @@ def main(path):
             shoot(nodes, 16 / 9, int(os.environ.get("W", 960)), int(os.environ.get("H", 540)),
                   os.environ.get("OUT", f"level_{tag[1:]}.png"))
         elif tag[0] == "P" and tag[1:].isdigit():     # poses_dump.luau: the arm in several places
-            shoot(nodes, 16 / 9, 640, 360, f"pose_{tag[1:]}.png")
+            shoot(nodes, 16 / 9, int(os.environ.get("W", 640)), int(os.environ.get("H", 360)),
+                  os.environ.get("OUT", f"pose_{tag[1:]}.png"))
         elif tag == "rest":
             shoot(nodes, 16 / 9, int(os.environ.get("W", 1600)), int(os.environ.get("H", 900)), "assembled_rest.png")
         else:

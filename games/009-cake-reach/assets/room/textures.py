@@ -1,14 +1,14 @@
 """Image textures for Mortimer's room (game 009). Owner: world-builder. All painted here from shapes (no photo noise).
 
-Saturday-morning-cartoon look (owner, 2027-01-01: "more cartoony and a happier mood"): flat, clean, saturated
+Stylised grown-up cottage (owner, 2027-01-01: "more cartoony and a happier mood", then "not for a baby"): flat, clean, saturated
 colours with a soft two-tone shade, rounded edges in the height maps and hardly any other normal detail.
 
   floor_atlas()   1024: 8 wide honey-yellow planks (one atlas column per board), a painted highlight and shade edge,
                   two or three big cartoon grain swooshes each
-  wallpaper()     1024 tile = 6 x 6 studs: calm sky-blue paper with chunky white clouds (two-tone) and little dots
+  wallpaper()     1024 tile = 3 x 3 studs: warm sage paper with one quiet tone-on-tone sprig
   beadboard()     512 x 1024 tile = 1.6 x 3.2 studs: clean cream boards, soft grooves
-  knit()          512 x 1024: chunky knit rug, 1.2 studs along u (wraps) x the rug's 3-stud width (blue, white, sun
-                  yellow, mint)
+  knit()          512 x 1024: chunky knit rug, 1.2 studs along u (wraps) x the rug's 3-stud width (navy, cream,
+                  mustard, brick)
   window_view()   512: a bright day outside (blue sky, a puffy cloud, a round sun, green hills, his little lighthouse)
 Each returns (col 0..1 HxWx3, height studs HxW, rough HxW[, metal]).
 """
@@ -79,10 +79,8 @@ def floor_atlas(n=1024, boards=8, seed=3):
 
 
 # ------------------------------------------------------------------ wallpaper
-SKY = rgb(176, 222, 242)
-CLOUD = rgb(250, 253, 255)
-CLOUD_LO = rgb(218, 238, 250)
-DOT = rgb(204, 234, 248)
+SAGE = rgb(160, 184, 152)
+SPRIG = rgb(170, 194, 162)
 
 
 def _cloud(d, cx, cy, s, fill):
@@ -91,43 +89,34 @@ def _cloud(d, cx, cy, s, fill):
     d.rounded_rectangle([cx - 0.62 * s, cy + 0.0 * s, cx + 0.68 * s, cy + 0.3 * s], radius=0.15 * s, fill=fill)
 
 
-def wallpaper(n=1024, studs=6.0, seed=5):
+def _sprig(d, cx, cy, s, fill):
+    """A quiet little four-leaf sprig (tone-on-tone)."""
+    for ang in (0, 90, 180, 270):
+        a = np.radians(ang + 45)
+        ex, ey = cx + np.cos(a) * 0.16 * s, cy + np.sin(a) * 0.16 * s
+        d.ellipse([ex - 0.1 * s, ey - 0.1 * s, ex + 0.1 * s, ey + 0.1 * s], fill=fill)
+    d.ellipse([cx - 0.05 * s, cy - 0.05 * s, cx + 0.05 * s, cy + 0.05 * s], fill=fill)
+
+
+def wallpaper(n=1024, studs=3.0, seed=5):
+    """Warm sage paper with one very quiet tone-on-tone sprig on a half-drop grid."""
     up = 2
     N = n * up
     px = N / studs
-    cl = Image.new("L", (N, N), 0)
-    lo = Image.new("L", (N, N), 0)
-    dt = Image.new("L", (N, N), 0)
-    dc, dl, dd = ImageDraw.Draw(cl), ImageDraw.Draw(lo), ImageDraw.Draw(dt)
+    im = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(im)
     cell = studs / 2
-    motifs = []
     for i in range(2):
         for j in range(2):
             x = (i + 0.5) * cell
             y = (j + 0.5 + 0.5 * (i % 2)) * cell
-            motifs.append(("cloud" if (i + j) % 2 == 0 else "dots", x, y))
-    for kind, x, y in motifs:
-        for ox in (-studs, 0, studs):
-            for oy in (-studs, 0, studs):
-                cx, cy = (x + ox) * px, (y + oy) * px
-                if not (-2 * px < cx < N + 2 * px and -2 * px < cy < N + 2 * px):
-                    continue
-                if kind == "cloud":
-                    s = 1.55 * px
-                    _cloud(dl, cx, cy, s, 255)
-                    _cloud(dc, cx, cy - 0.09 * s, s * 0.97, 255)
-                else:
-                    for (ax, ay, r) in ((0, 0, 0.16), (-0.75, 0.55, 0.1), (0.7, -0.6, 0.1), (0.8, 0.7, 0.07),
-                                        (-0.7, -0.75, 0.07)):
-                        dd.ellipse([cx + (ax - r) * px, cy + (ay - r) * px, cx + (ax + r) * px, cy + (ay + r) * px],
-                                   fill=255)
-    f = lambda im: np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255  # noqa: E731
-    cl, lo, dt = f(cl), f(lo), f(dt)
-    col = SKY + (DOT - SKY) * dt[..., None]
-    col = col + (CLOUD_LO - col) * lo[..., None]
-    col = col + (CLOUD - col) * (cl * lo)[..., None]
-    h = 0.004 * lo
-    rough = np.full((n, n), 0.8)
+            for ox in (-studs, 0, studs):
+                for oy in (-studs, 0, studs):
+                    _sprig(d, (x + ox) * px, (y + oy) * px, 0.9 * px, 255)
+    m = np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+    col = SAGE + (SPRIG - SAGE) * m[..., None]
+    h = 0.0015 * m
+    rough = np.full((n, n), 0.85)
     return np.clip(col, 0, 1), h, rough
 
 
@@ -160,7 +149,7 @@ def knit(w=512, hgt=1024, cols_u=10, rows=24, seed=11):
     loop = np.sin(np.pi * slant) ** 1.6 * np.sin(np.pi * np.clip(leg * 1.02, 0, 1)) ** 0.5
     row = (ys // sv).astype(int)
     v = (row + 0.5) / rows
-    blue, white, sun, mint = rgb(78, 146, 232), rgb(252, 248, 236), rgb(255, 204, 64), rgb(118, 212, 172)
+    blue, white, sun, mint = rgb(48, 64, 104), rgb(236, 224, 198), rgb(214, 162, 58), rgb(168, 72, 54)
     stripe = np.zeros(v.shape + (3,)) + white
 
     def band(a, b, c):

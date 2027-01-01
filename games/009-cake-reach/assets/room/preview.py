@@ -109,7 +109,7 @@ def mortimer(aim_at):
 
 # bright, even, happy daylight (Room.ApplyLighting): a light warm sun in by the window, a big soft sky fill, high
 # ambient, soft shadows, a small friendly fire
-HEMI = ((0.62, 0.66, 0.72), (0.5, 0.44, 0.36))
+HEMI = ((0.5, 0.53, 0.58), (0.42, 0.35, 0.27))
 RENDER = dict(exposure=1.0, bloom=0.08, vignette=0.08, hemi=HEMI)
 
 
@@ -119,11 +119,11 @@ def lights(nodes, sun_center=V(3, 3, 2)):
     sun_dir = unit(V(-0.75, 0.6, -0.28))   # Room.ApplyLighting: afternoon sun in the west, in by the window
     soft_dir = unit(V(-0.2, 0.85, 0.55))
     sun_sm = KT.ShadowMap([n for n in casters_all if not n.get("emissive")], sun_dir, sun_center, 24, 3072, bias=0.04,
-                          soft=4)
+                          soft=3)
     soft_sm = KT.ShadowMap(casters_props, soft_dir, V(3, 3, 0), 16, 2048, bias=0.03, soft=8)
     return [
-        {"kind": "dir", "toward": sun_dir, "col": V(1.9, 1.78, 1.55), "shadow": sun_sm, "wrap": 0.2},
-        {"kind": "dir", "toward": soft_dir, "col": V(1.05, 1.02, 0.96), "shadow": soft_sm, "wrap": 0.6},
+        {"kind": "dir", "toward": sun_dir, "col": V(2.3, 2.05, 1.7), "shadow": sun_sm, "wrap": 0.15},
+        {"kind": "dir", "toward": soft_dir, "col": V(1.0, 0.94, 0.84), "shadow": soft_sm, "wrap": 0.5},
         {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(0.8, 0.5, 0.22), "range": 6.0},
         {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(0.6, 0.55, 0.45), "range": 10.0},
         {"kind": "point", "pos": V(5.8, 8.6, 4.2), "col": V(0.8, 0.76, 0.7), "range": 9.0},
@@ -143,9 +143,11 @@ def frame_cam(aspect=16 / 9, fov=34.0):
 
 
 def grade(img):
-    # a touch more saturation, clean whites (no film-stock tint)
+    # a touch more saturation and contrast (a gentle S-curve), clean whites
     lum = (img * np.array([0.3, 0.59, 0.11])).sum(-1, keepdims=True)
-    return np.clip(lum + (img - lum) * 1.12, 0, None)
+    img = np.clip(lum + (img - lum) * 1.06, 0, None)
+    x = np.clip(img, 0, 1)
+    return img + 0.35 * (x * x * (3 - 2 * x) - x)
 
 
 def scene():

@@ -5,19 +5,20 @@ FRAME = WORLD: Roblox studs, +Y up, floor top y = 0, the play camera looks towar
 shell (Sim/Props.luau): back wall face z = -5, left wall face x = -10. The play space (chair at x 9.4, table at -4.2,
 the rug, the crate, the books, the hanging lamp on the beam at z 0.2, the fork along the back wall) is left free.
 
-Look (owner, 2027-01-01): a cheerful Saturday-morning-cartoon cottage in bright daylight. Chunky, slightly wonky,
-rounded shapes; flat saturated colours with a soft two-tone shade; no photo grain, stains or stone noise. Pink is
+Look (owner, 2027-01-01): a stylised, grown-up cosy cottage in bright daylight (animated-feature style, not a nursery). Chunky, slightly wonky,
+rounded shapes; flat colours from a limited palette (sage, cream, honey, brick, navy, brass) with a soft two-tone shade; no photo
+grain, stains or stone noise. Pink is
 reserved for the cake. The wall behind the play plane stays calm and lighter than the characters.
 
 Layout, left to right as the camera sees it:
-  left wall   a mint bookshelf with oversized candy-coloured books in the back corner, a leafy plant on top;
-              a deep cottage window with yellow gingham curtains and a bright day outside (blue sky, a puffy cloud,
-              a round sun, green hills, his little lighthouse)
-  back wall   calm sky-blue wallpaper with chunky white clouds over clean cream wainscoting; three bright pictures
-              over the table; a fat pendulum clock with a friendly face in the middle
-  right       a gold floor lamp behind the chair; a rounded fireplace of big pastel stones with a small friendly
-              fire, a chunky caramel mantel with a striped lighthouse model and a photo, a ship's wheel above
-  ceiling     low, cream boards, caramel beams (one is the lamp's beam at z 0.2, y 11.0 .. 11.8)
+  left wall   a muted-teal bookshelf with chunky books (brick, mustard, teal, navy) in the back corner, a leafy plant
+              on top; a deep cottage window with navy-striped linen curtains and a bright day outside (blue sky, a
+              cloud, the sun, green hills, his little lighthouse)
+  back wall   warm sage wallpaper with a quiet tone-on-tone sprig over clean cream wainscoting; three framed sea
+              pictures over the table; a handsome simple pendulum clock in the middle
+  right       a brass floor lamp behind the chair; a rounded fireplace of big slate and sandstone blocks with a small
+              friendly fire, a chunky oak mantel with a striped lighthouse model and a photo, a ship's wheel above
+  ceiling     low, cream boards, warm mid-brown beams (one is the lamp's beam at z 0.2, y 11.0 .. 11.8)
   floor       wide honey-yellow planks running toward the camera
   foreground  his little side table with a teacup and his knitting, by the camera on the left (out of focus)
 Also here: the knitted rug skin (the Rug prop's size), and the hero cake slice with its plate.
@@ -48,7 +49,7 @@ LAMP = V(-8.1, 0, 5.4)
 # material ids (mat = id * 1000 + piece * 4 + grain axis)
 CREAM, OAK, STONE, BRASS, IRON, SOOT, DUCK, BOOK, CANVAS, CLOCKF, GLASS, CERAMIC, LEAF, POT, SOIL, LOG, LINEN, ROPE, \
     WICKER, YARN, WAX, SHELL, FELT, PAPER, HEARTH, TOY = range(1, 27)
-TOY_C = [(232, 86, 64), (255, 196, 60), (92, 170, 236), (120, 206, 140), (170, 126, 226), (255, 150, 70)]
+TOY_C = [(168, 72, 54), (214, 166, 72), (48, 64, 104), (70, 128, 124), (150, 96, 58), (236, 224, 198)]
 
 
 def M(mid, axis=0, piece=0):
@@ -266,7 +267,7 @@ def fireplace_node():
     P.append(lathe([(0.0, 0), (0.34, 0), (0.3, 0.08), (0.0, 0.5)], (lx, top + 2.22, mz), M(TOY, 0, 0), 16))
     # a small framed photo leaning back
     R = C.rot((1, 0, 0), -10) @ C.rot((0, 0, 1), -4)
-    P.append(box((FX + 1.4, top + 0.62, z + 0.42), (0.55, 0.62, 0.07), M(TOY, 0, 2), r=0.1, R=R))
+    P.append(box((FX + 1.4, top + 0.62, z + 0.42), (0.55, 0.62, 0.07), M(TOY, 0, 4), r=0.1, R=R))
     P.append(box((FX + 1.4, top + 0.64, z + 0.48), (0.4, 0.46, 0.01), M(PAPER, 0, 1), r=0.005, n=1, R=R))
     # ship's wheel on the chimney breast above the mantel
     wc = V(FX, 8.3, Z0 + 0.25)
@@ -485,23 +486,25 @@ def walldecor_node():
     pics = [  # centre x, centre y, w, h, tilt (deg), kind
         (-6.3, 7.9, 2.7, 2.0, -1.8, "sea"),
         (-3.75, 8.55, 1.3, 1.6, 2.4, "boat"),
-        (-3.8, 6.55, 1.5, 1.0, -1.0, "whale"),
+        (-3.8, 6.55, 1.5, 1.0, -1.0, "tower"),
     ]
     for i, (cx, cy, w, h, tilt, kind) in enumerate(pics):
         R = C.rot((0, 0, 1), tilt)
         fw = 0.2
-        P.append(box((cx, cy, z + 0.08), (w / 2 + fw, h / 2 + fw, 0.08), M(TOY, 0, (2, 1, 3)[i]), r=0.1, R=R))
+        P.append(box((cx, cy, z + 0.08), (w / 2 + fw, h / 2 + fw, 0.08), M(TOY, 0, (4, 1, 4)[i]), r=0.1, R=R))
         P.append(box((cx, cy, z + 0.15), (w / 2, h / 2, 0.03), M(CANVAS, 0, i), r=0.01, n=1, R=R))
         CANVASES[i] = (V(cx, cy, z), w, h, R, kind)
     # pendulum wall clock in the middle, above the action
     cx, cy = 2.3, 8.7
-    P.append(box((cx, cy - 0.35, z + 0.2), (0.62, 1.2, 0.2), M(TOY, 0, 0), r=0.3, n=3, R=rotm(0, 0, 1.5)))
-    body = cyl_y(V(0, 0, 0), 1.0, 0.44, M(TOY, 0, 0), seg=32)
+    P.append(box((cx, cy - 0.4, z + 0.2), (0.6, 1.15, 0.2), M(OAK, 1, 12), r=0.18, n=3))
+    P.append(box((cx, cy - 1.6, z + 0.24), (0.7, 0.1, 0.24), M(OAK, 0, 13), r=0.08))
+    body = cyl_y(V(0, 0, 0), 0.86, 0.4, M(OAK, 0, 13), seg=32)
     P.append(KT.xform(body, C.rot((1, 0, 0), 90), (cx, cy + 0.72, z + 0.02)))
-    face = cyl_y(V(0, 0, 0), 0.8, 0.06, M(CLOCKF), seg=32)
+    rim = cyl_y(V(0, 0, 0), 0.74, 0.06, M(BRASS), seg=32)
+    P.append(KT.xform(rim, C.rot((1, 0, 0), 90), (cx, cy + 0.72, z + 0.44)))
+    face = cyl_y(V(0, 0, 0), 0.64, 0.06, M(CLOCKF), seg=32)
     P.append(KT.xform(face, C.rot((1, 0, 0), 90), (cx, cy + 0.72, z + 0.5)))
-    for s in (-1, 1):       # two little bells on top, like an alarm clock
-        P.append(KT.setmat(C.M.sphere((cx + s * 0.62, cy + 1.62, z + 0.25), 0.26, 14, 8), M(BRASS)))
+    P.append(KT.setmat(C.M.sphere((cx, cy + 1.62, z + 0.2), 0.14, 12, 8), M(BRASS)))      # finial
     P.append(box((cx, cy - 0.55, z + 0.4), (0.34, 0.6, 0.02), M(SOOT), r=0.01, n=1))           # pendulum window
     P.append(cyl_y(V(cx, cy - 0.95, z + 0.43), 0.16, 0.03, M(BRASS), seg=16, R=C.rot((1, 0, 0), 90)))
     P.append(box((cx, cy - 0.45, z + 0.43), (0.02, 0.45, 0.01), M(BRASS), r=0.005, n=1))
@@ -659,9 +662,9 @@ def window_view_node():
 
 
 # ------------------------------------------------------------------ painting (all baked nodes share these)
-PAL_BOOK = [C.rgb(*c) for c in ((236, 84, 68), (86, 148, 236), (255, 200, 58), (108, 200, 118), (255, 150, 60),
-                                (160, 112, 226), (64, 196, 200), (250, 244, 228), (120, 206, 140), (70, 110, 210))]
-YARN_C = [C.rgb(255, 196, 60), C.rgb(92, 170, 236), C.rgb(120, 206, 140), C.rgb(250, 244, 228)]
+PAL_BOOK = [C.rgb(*c) for c in ((160, 68, 52), (206, 158, 58), (64, 124, 122), (46, 62, 100), (226, 212, 180),
+                                (118, 124, 70), (180, 104, 60), (62, 96, 72), (140, 56, 46), (84, 110, 140))]
+YARN_C = [C.rgb(206, 158, 58), C.rgb(168, 72, 54), C.rgb(64, 124, 122), C.rgb(236, 224, 198)]
 
 
 def worley2(p, cell, seed=0):
@@ -699,42 +702,37 @@ def paint_canvas(p, piece):
     nz = KT.fbm(p * 1.0, 0.08, 2, piece)
     if kind == "sea":
         hz = 0.42
-        sky = KT.mix(C.rgb(255, 236, 170), C.rgb(110, 184, 246), smoothstep(hz, 1.0, t))
-        sea = KT.mix(C.rgb(40, 130, 210), C.rgb(80, 170, 230), smoothstep(0.0, hz, t))
+        sky = KT.mix(C.rgb(244, 226, 184), C.rgb(140, 184, 210), smoothstep(hz, 1.0, t))
+        sea = KT.mix(C.rgb(46, 96, 124), C.rgb(76, 134, 152), smoothstep(0.0, hz, t))
         
         col = np.where((t > hz)[:, None], sky, sea)
         cliff = (t < hz + 0.22 * smoothstep(0.62, 0.95, s) + 0.02 * np.sin(s * 30)) & (s > 0.62)
-        col[cliff] = C.rgb(110, 196, 96)
+        col[cliff] = C.rgb(112, 140, 92)
         tower = (np.abs(s - 0.8) < 0.028 - (t - 0.6) * 0.03) & (t > 0.55) & (t < 0.86)
-        col[tower] = np.where(((t[tower] * 22).astype(int) % 2 == 0)[:, None], C.rgb(252, 250, 244), C.rgb(230, 74, 62))
+        col[tower] = np.where(((t[tower] * 22).astype(int) % 2 == 0)[:, None], C.rgb(240, 232, 212), C.rgb(168, 72, 54))
         lampm = np.hypot(s - 0.8, (t - 0.89) * 0.75) < 0.03
         col[lampm] = C.rgb(255, 230, 150)
         sun = np.hypot((s - 0.3), (t - hz - 0.12) * 0.75) < 0.07
-        col[sun] = C.rgb(255, 214, 70)
+        col[sun] = C.rgb(250, 228, 170)
     elif kind == "boat":
-        col = KT.mix(C.rgb(255, 244, 200), C.rgb(170, 220, 250), t)
+        col = KT.mix(C.rgb(236, 224, 196), C.rgb(180, 204, 210), t)
         hull = (t > 0.25) & (t < 0.36) & (np.abs(s - 0.5) < 0.32 - (0.36 - t) * 1.2)
-        col[hull] = C.rgb(236, 84, 68)
+        col[hull] = C.rgb(48, 64, 104)
         sail = (s > 0.5) & (s < 0.5 + (0.8 - t) * 0.6) & (t > 0.38) & (t < 0.8)
-        col[sail] = C.rgb(255, 200, 58)
+        col[sail] = C.rgb(168, 72, 54)
         sail2 = (s < 0.48) & (s > 0.48 - (0.72 - t) * 0.5) & (t > 0.38) & (t < 0.72)
         col[sail2] = C.rgb(244, 238, 222)
         mast = (np.abs(s - 0.49) < 0.01) & (t > 0.3) & (t < 0.84)
         col[mast] = C.rgb(60, 44, 34)
         waves = (t < 0.25) & (np.sin(s * 50 + np.sin(t * 40) * 2) > 0.3 + t * 2)
-        col[waves] = C.rgb(70, 150, 230)
-    elif kind == "whale":
-        col = KT.mix(C.rgb(120, 200, 246), C.rgb(60, 140, 226), t)
-        body = ((s - 0.5) / 0.32) ** 2 + ((t - 0.5) / 0.2) ** 2 < 1
-        col[body] = C.rgb(120, 150, 236)
-        belly = body & (t < 0.42)
-        col[belly] = C.rgb(220, 226, 226)
-        tail = (s > 0.78) & (s < 0.92) & (np.abs(t - 0.62 - (s - 0.78) * 1.4) < 0.08)
-        col[tail] = C.rgb(120, 150, 236)
-        eye = np.hypot(s - 0.3, t - 0.52) < 0.018
-        col[eye] = C.rgb(20, 20, 30)
-        spout = (np.abs(s - 0.32) < 0.02 + (t - 0.7) * 0.15) & (t > 0.7) & (t < 0.9)
-        col[spout] = C.rgb(230, 240, 244)
+        col[waves] = C.rgb(76, 134, 152)
+    elif kind == "tower":
+        col = KT.mix(C.rgb(76, 134, 152), C.rgb(160, 196, 212), smoothstep(0.3, 0.9, t))
+        rock = (t < 0.3 + 0.08 * np.sin(s * 9)) & (np.abs(s - 0.35) < 0.3)
+        col[rock] = C.rgb(120, 112, 100)
+        tw = (np.abs(s - 0.35) < 0.07 - (t - 0.3) * 0.05) & (t > 0.3) & (t < 0.78)
+        col[tw] = np.where(((t[tw] * 12).astype(int) % 2 == 0)[:, None], C.rgb(240, 232, 212), C.rgb(168, 72, 54))
+        col[(np.abs(s - 0.35) < 0.06) & (t >= 0.78) & (t < 0.88)] = C.rgb(232, 196, 110)
     return col
 
 
@@ -757,37 +755,37 @@ def paint(p, n, mat):
         q = p[S]
         nn = n[S]
         if m in (CREAM, DUCK):
-            base = C.rgb(252, 244, 222) if m == CREAM else C.rgb(140, 216, 184)
+            base = C.rgb(242, 232, 206) if m == CREAM else C.rgb(96, 140, 136)
             col[S] = two_tone(base, nn)
             rough[S] = 0.5
         elif m in (OAK, LOG):
-            base = C.rgb(206, 130, 70) if m == OAK else C.rgb(170, 104, 60)
+            base = C.rgb(150, 96, 58) if m == OAK else C.rgb(120, 80, 52)
             c = two_tone(base, nn)
             if m == LOG:      # cut log ends: a pale ring
-                c[np.abs(nn[:, 0]) > 0.8] = C.rgb(240, 200, 140)
+                c[np.abs(nn[:, 0]) > 0.8] = C.rgb(214, 176, 120)
             col[S] = c
             rough[S] = 0.55
         elif m in (STONE, HEARTH):
             f1, f2, idv = worley2(q * np.array([1.0, 1.25, 1.0]), 1.05, 3 if m == STONE else 8)
             edge = f2 - f1
             mort = smoothstep(0.1, 0.03, edge)
-            tones = np.array([C.rgb(206, 196, 238), C.rgb(255, 214, 170), C.rgb(255, 236, 160), C.rgb(178, 228, 200),
-                              C.rgb(176, 214, 244), C.rgb(236, 226, 214)])
+            tones = np.array([C.rgb(206, 180, 138), C.rgb(122, 130, 140), C.rgb(190, 164, 124), C.rgb(104, 112, 124),
+                              C.rgb(218, 196, 154), C.rgb(140, 136, 128)])
             if m == HEARTH:
-                tones = np.array([C.rgb(236, 150, 100), C.rgb(246, 176, 118)] * 3)
+                tones = np.array([C.rgb(112, 118, 128), C.rgb(98, 104, 114)] * 3)
             tcol = tones[(idv * len(tones)).astype(int) % len(tones)]
-            c = KT.mix(two_tone(tcol, nn), np.tile(C.rgb(250, 244, 230), (len(q), 1)), mort)
+            c = KT.mix(two_tone(tcol, nn), np.tile(C.rgb(226, 214, 190), (len(q), 1)), mort)
             col[S] = c
             rough[S] = 0.75
         elif m == BRASS:
-            col[S] = two_tone(C.rgb(246, 194, 72), nn, 0.12)
+            col[S] = two_tone(C.rgb(216, 168, 76), nn, 0.12)
             rough[S] = 0.35
-            metal[S] = 0.25
+            metal[S] = 0.5
         elif m == IRON:
-            col[S] = two_tone(C.rgb(86, 90, 120), nn)
+            col[S] = two_tone(C.rgb(62, 60, 62), nn)
             rough[S] = 0.6
         elif m == SOOT:
-            col[S] = C.rgb(92, 56, 52)
+            col[S] = C.rgb(54, 40, 36)
             rough[S] = 0.95
         elif m == TOY:
             c = np.array([C.rgb(*TOY_C[int(k) % len(TOY_C)]) for k in piece[S]])
@@ -798,8 +796,8 @@ def paint(p, n, mat):
             c = np.array([PAL_BOOK[int(k) % len(PAL_BOOK)] for k in pc])
             pages = (np.abs(nn[:, 1]) > 0.7) | (nn[:, 2] < -0.7)
             c = two_tone(c, nn)
-            c[pages] = C.rgb(255, 248, 228)
-            # one chunky white band on the spine of every other upright book
+            c[pages] = C.rgb(240, 228, 200)
+            # one brass band on the spine of every other upright book
             for k in np.unique(pc):
                 bi = [b for b in BOOKS if b[0] == k]
                 if not bi or k % 2:
@@ -809,7 +807,7 @@ def paint(p, n, mat):
                 if kind == "up":
                     rel = (q[sk, 1] - cc[1]) / hh[1]
                     idx = np.flatnonzero(sk)[np.abs(rel - 0.45) < 0.1]
-                    c[idx] = C.rgb(255, 250, 236)
+                    c[idx] = C.rgb(214, 170, 84)
             col[S] = c
             rough[S] = 0.6
         elif m == CANVAS:
@@ -824,54 +822,47 @@ def paint(p, n, mat):
             dx, dy = (q[:, 0] - cc[0]) / 0.8 * 0.5, (q[:, 1] - cc[1]) / 0.8 * 0.5
             r = np.hypot(dx, dy)
             a = np.arctan2(dx, dy)
-            c = np.tile(C.rgb(255, 250, 236), (len(q), 1))
-            ink = C.rgb(70, 52, 60)
+            c = np.tile(C.rgb(242, 232, 206), (len(q), 1))
+            ink = C.rgb(44, 40, 40)
             dot = (r > 0.4) & (r < 0.46) & (np.abs(((a / (2 * np.pi) * 12) + 0.5) % 1 - 0.5) < 0.1)
             c[dot] = ink
-            # a friendly face: two happy closed-eye arcs, rosy-orange cheeks, a wide smile
-            for ex in (-0.16, 0.16):
-                er = np.hypot(dx - ex, dy - 0.08)
-                c[(np.abs(er - 0.07) < 0.018) & (dy > 0.08)] = ink
-                c[np.hypot(dx - ex * 1.6, dy + 0.06) < 0.06] = C.rgb(255, 170, 110)
-            sr = np.hypot(dx, dy + 0.02)
-            c[(np.abs(sr - 0.2) < 0.02) & (dy < -0.08)] = ink
             for ang, ln, w in ((np.radians(-60), 0.28, 0.025), (np.radians(40), 0.36, 0.018)):
                 along = dx * np.sin(ang) + dy * np.cos(ang)
                 perp = np.abs(dx * np.cos(ang) - dy * np.sin(ang))
-                c[(along > -0.03) & (along < ln) & (perp < w) & (r > 0.3)] = ink
+                c[(along > -0.03) & (along < ln) & (perp < w)] = ink
+            c[r < 0.035] = ink
             col[S] = c
             rough[S] = 0.4
         elif m == GLASS:
-            col[S] = C.rgb(150, 220, 230)
+            col[S] = C.rgb(120, 160, 150)
             rough[S] = 0.1
         elif m == CERAMIC:
             if (piece[S] == 1).all():
-                col[S] = two_tone(C.rgb(252, 250, 244), nn)
+                col[S] = two_tone(C.rgb(242, 236, 222), nn)
             else:
                 stripe = ((q[:, 1] - MANTEL_Y) * 2.2).astype(int) % 2 == 0
-                col[S] = two_tone(np.where(stripe[:, None], C.rgb(252, 250, 244), C.rgb(230, 74, 62)), nn)
+                col[S] = two_tone(np.where(stripe[:, None], C.rgb(240, 232, 212), C.rgb(168, 72, 54)), nn)
             rough[S] = 0.3
         elif m == LEAF:
-            col[S] = two_tone(np.tile(C.rgb(96, 196, 90), (len(q), 1)), nn, 0.15)
+            col[S] = two_tone(np.tile(C.rgb(84, 150, 78), (len(q), 1)), nn, 0.15)
             rough[S] = 0.5
         elif m == POT:
-            col[S] = two_tone(C.rgb(240, 130, 72), nn)
+            col[S] = two_tone(C.rgb(188, 104, 66), nn)
             rough[S] = 0.7
         elif m == SOIL:
             col[S] = C.rgb(120, 82, 60)
             rough[S] = 1.0
         elif m == LINEN:
-            # curtains: yellow gingham (z across, y down the panel)
-            gz = np.abs(((q[:, 2] * 1.6) % 1.0) - 0.5) < 0.25
-            gy = np.abs(((q[:, 1] * 1.6) % 1.0) - 0.5) < 0.25
-            c = np.tile(C.rgb(255, 252, 240), (len(q), 1))
-            c[gz ^ gy] = C.rgb(255, 222, 120)
-            c[gz & gy] = C.rgb(255, 190, 50)
+            # curtains: cream linen with navy stripes (vertical)
+            zz = q[:, 2]
+            stripe = (np.abs(((zz * 1.1) % 1.0) - 0.5) < 0.12) | (np.abs(((zz * 1.1 + 0.25) % 1.0) - 0.5) < 0.04)
+            c = np.tile(C.rgb(236, 226, 202), (len(q), 1))
+            c[stripe] = C.rgb(52, 68, 108)
             c[q[:, 1] < 0.6] *= 0.94
             col[S] = c
             rough[S] = 0.95
         elif m == ROPE:
-            col[S] = two_tone(C.rgb(255, 190, 50), nn)
+            col[S] = two_tone(C.rgb(196, 164, 112), nn)
             rough[S] = 0.9
         elif m == WICKER:
             col[S] = C.rgb(230, 170, 96)
@@ -881,7 +872,7 @@ def paint(p, n, mat):
             col[S] = np.array([YARN_C[int(k) % 4] for k in pc])
             rough[S] = 0.95
         elif m == WAX:
-            col[S] = C.rgb(255, 250, 236)
+            col[S] = C.rgb(240, 232, 212)
             rough[S] = 0.5
         elif m == SHELL:
             col[S] = C.rgb(255, 222, 190)
@@ -889,7 +880,7 @@ def paint(p, n, mat):
         elif m == PAPER:
             # the photo: Mortimer's little lighthouse under a blue sky (flat shapes)
             t = q[:, 1] - (MANTEL_Y + 0.5 + 0.64)
-            c = np.where((t > -0.1)[:, None], C.rgb(150, 210, 250), C.rgb(110, 196, 96))
+            c = np.where((t > -0.1)[:, None], C.rgb(150, 190, 210), C.rgb(112, 140, 92))
             col[S] = c
             rough[S] = 0.5
         elif m == FELT:
