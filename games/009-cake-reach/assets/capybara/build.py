@@ -44,12 +44,12 @@ SLIPPER = C.rgb(226, 206, 160)
 YUZU, LEAF = C.rgb(246, 204, 48), C.rgb(86, 140, 60)
 NOSE = C.rgb(52, 34, 26)
 
-EYE_C = {s: V(0.78 * s, 8.18, -1.02) for s in (1, -1)}
+EYE_C = {s: V(0.72 * s, 8.32, -1.24) for s in (1, -1)}
 EYE_R, LID_R = 0.15, 0.17
-BROW_MID = {s: V(0.8 * s, 8.42, -1.0) for s in (1, -1)}
-MUZ_ROOT = V(0, 7.75, -1.05)
-HAT_BASE = V(0.12, 9.08, -0.25)
-BOBBLE_C = V(0.2, 9.78, -0.25)
+BROW_MID = {s: V(0.74 * s, 8.55, -1.2) for s in (1, -1)}
+MUZ_ROOT = V(0, 7.8, -1.2)
+HAT_BASE = V(0.12, 8.84, -0.3)
+BOBBLE_C = V(0.2, 9.55, -0.3)
 
 
 def flat_paint(base, fn, seed, light=None, light_w=None, dark=None):
@@ -73,10 +73,10 @@ def soft_h(seed):
 
 # ------------------------------------------------------------------ HEAD + MUZZLE
 def head_sdf(p, eyes=True):
-    d = sdf.rbox(p, V(0, 8.0, -0.3).astype(F32), V(1.0, 0.72, 0.95).astype(F32), 0.5)      # rounded boxy cranium
+    d = sdf.rbox(p, V(0, 8.0, -0.3).astype(F32), V(1.1, 0.86, 1.02).astype(F32), 0.5)      # rounded boxy cranium
     d = smin(d, ell(p, (0, 7.15, -0.3), (1.5, 0.62, 1.3)), 0.5)                               # cheeks onto the collar
     for s in (1, -1):
-        d = smin(d, ell(p, (0.95 * s, 9.05, 0.05), (0.24, 0.2, 0.14)), 0.1)                   # small round ears
+        d = smin(d, ell(p, (0.88 * s, 8.86, 0.05), (0.24, 0.2, 0.14)), 0.1)                   # small round ears
         d = smax(d, -sdf.sph(p, EYE_C[s].astype(F32), EYE_R + 0.02), 0.03)
     d = d + 0.004 * sdf.fbm(p, 0.5, 2, 705)
     if eyes:
@@ -99,31 +99,31 @@ def build_head():
             r["rough"][e] = 0.05
             g = e & (np.linalg.norm(p - (EYE_C[s] + V(-0.04 * s, 0.05, -0.12)), axis=1) < 0.03)
             r["col"][g] = C.rgb(225, 228, 235)
-            ear = np.linalg.norm((p - V(0.95 * s, 9.05, -0.02)) / [0.2, 0.16, 0.12], axis=1) < 1.0
+            ear = np.linalg.norm((p - V(0.88 * s, 8.86, -0.02)) / [0.2, 0.16, 0.12], axis=1) < 1.0
             r["col"][ear] = SKIN
         return r
     return C.bake_hi("Head", part, 1024, paint, head_sdf, height=soft_h(706), reach=0.05)
 
 
-NOSTRIL = {s: V(0.34 * s, 7.88, -2.14) for s in (1, -1)}
+NOSTRIL = {s: V(0.36 * s, 7.98, -2.36) for s in (1, -1)}
 
 
 def muzzle_sdf(p):
-    d = sdf.rbox(p, V(0, 7.55, -1.6).astype(F32), V(0.62, 0.38, 0.42).astype(F32), 0.32)
+    d = sdf.rbox(p, V(0, 7.6, -1.78).astype(F32), V(0.74, 0.46, 0.56).astype(F32), 0.36)
     for s in (1, -1):
         d = smax(d, -ell(p, NOSTRIL[s], (0.09, 0.05, 0.08)), 0.03)
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
-    d = d + 0.012 * gauss(y - 7.32, 0.02) * (np.abs(x) < 0.55) * (z < -1.9)                # the calm mouth line
+    d = d + 0.012 * gauss(y - 7.32, 0.02) * (np.abs(x) < 0.6) * (z < -2.1)                 # the calm mouth line
     return d + 0.003 * sdf.fbm(p, 0.3, 2, 710)
 
 
 def build_muzzle():
-    part = C.organic(muzzle_sdf, (-1.1, 6.9, -2.5), (1.1, 8.2, -0.9), 0.02, 900, smooth=3)
+    part = C.organic(muzzle_sdf, (-1.2, 6.9, -2.8), (1.2, 8.3, -1.0), 0.02, 900, smooth=3)
     base = flat_paint(FUR_L, muzzle_sdf, 711, dark=FUR_D)
 
     def paint(p, n):
         r = base(p, n)
-        nose = (p[:, 1] > 7.7) & (p[:, 2] < -1.95) & (np.abs(p[:, 0]) < 0.52)
+        nose = (p[:, 1] > 7.8) & (p[:, 2] < -2.15) & (np.abs(p[:, 0]) < 0.58)
         r["col"][nose] = mix(r["col"][nose], np.tile(SKIN, (nose.sum(), 1)), 0.7)
         for s in (1, -1):
             m = np.linalg.norm((p - NOSTRIL[s]) / [0.12, 0.08, 0.1], axis=1) < 1.0
@@ -196,7 +196,7 @@ KNOT = W._front_point(-0.75, SASH_Y) + V(0, 0, -0.18)
 
 
 def _neck(x, z):
-    return 6.7 - 1.7 * smoothstep(1.1, 0.0, np.abs(x)) * smoothstep(-0.6, -1.5, z)          # a deep wrap V
+    return 6.7 - 1.25 * smoothstep(1.0, 0.0, np.abs(x)) * smoothstep(-0.6, -1.5, z)          # a deep wrap V
 
 
 def gown_sdf(p):

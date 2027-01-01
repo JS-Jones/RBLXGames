@@ -8,4 +8,5 @@ return {
 	Fork = 122127793721969, -- Grip, Shaft, Neck, Tines; 6.8k tris (the shaft stretches to Config.ForkLen at runtime)
 	Prudence = 73464335038661, -- 19 nodes (Mortimer's rig: body, head, muzzle, quills, glasses, face, cardigan, arms, paws, lap skirt, shins), 18,999 tris
 	Pip = 96187236167450, -- 19 nodes (Mortimer's rig: body, head, beak, tufts, scarf, face, romper, sleeves, mittens, lap, shins), 18,218 tris
+	Yuzu = 123684004266275, -- 19 nodes (Mortimer's rig: body, head, boxy muzzle, citrus hat + leaf, face, gown, sleeves, hands, lap, shins), 16,818 tris
 }
