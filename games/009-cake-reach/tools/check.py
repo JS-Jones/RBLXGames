@@ -294,10 +294,11 @@ class Check:
         self.tip_to(lambda: s.cake_pos() + V(0.5, 3.5), 2, 3)
         if not s.spear_on:
             return False, "fell off the fork while lifting"
-        s.move_to(self.pl(V(8.4, 8.6)), 45, 1)
-        s.release()
-        s.wait_until(lambda: s.state != "play", 4)
-        return s.state == "won", f"flick: {s.state}"
+        t0, best = s.t, 99.0
+        while s.t - t0 < 12 and s.state == "play" and s.spear_on:
+            self.tip_to(lambda: s.plane_mouth() + V(-1.5, 0.3), 3, 0.5)
+            best = min(best, float(np.linalg.norm(s.cake_pos() - s.plane_mouth())))
+        return s.state == "won", f"bite: {s.state}, closest {best:.2f}"
 
 
 LEVEL = int(sys.argv[sys.argv.index("--level") + 1]) if "--level" in sys.argv else 1

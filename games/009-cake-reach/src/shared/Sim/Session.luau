@@ -768,7 +768,7 @@ function Session.Step(self: Session, dt: number)
 			self.drops += 1
 			self.rig:Release()
 			self.onEvent("lost", nil)
-		elseif cake and (cake.Position - self:PlaneMouth()).Magnitude <= self.cfg.MouthReach then
+		elseif cake and (cake.Position - self:PlaneMouth()).Magnitude <= (if self.spearJoint then self.cfg.MouthReachFork else self.cfg.MouthReach) then
 			self.winSince = self.winSince or self.now
 			if self.now - (self.winSince :: number) >= self.cfg.WinHold then
 				self.state = "won"

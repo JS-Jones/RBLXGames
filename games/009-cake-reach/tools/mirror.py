@@ -833,7 +833,7 @@ class Mirror:
                 self.state = "lost"
                 self.events.append(("lost", self.t))
                 self.release()
-            elif np.linalg.norm(self.cake_pos() - self.plane_mouth()) <= c["MouthReach"]:
+            elif np.linalg.norm(self.cake_pos() - self.plane_mouth()) <= (self.cfg["MouthReachFork"] if self.spear_on else self.cfg["MouthReach"]):
                 self.state = "won"
                 self.events.append(("won", self.t))
 

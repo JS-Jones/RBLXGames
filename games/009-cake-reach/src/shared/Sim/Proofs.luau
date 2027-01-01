@@ -2,7 +2,7 @@
 --[[
 	Proofs: the Studio physics check (gameplay engineer). Headless test servers never step physics, so the owner's
 	Studio is the only place real Roblox physics can be seen. One button runs every check below on the live room
-	with scripted hands (the same moves the offline mirror in tools/ runs), in under two minutes, and returns one
+	with scripted hands (the same moves the offline mirror in tools/ runs), in about four minutes, and returns one
 	short text block to copy back: for each check where and why it failed (positions on the play plane, speeds, how
 	long a catch held, the cake's biggest jerk, anything that left the plane), the fork's length and the frame rate,
 	then a note of the player's own attempts before the check.
@@ -20,13 +20,17 @@ local IK = require(script.Parent.IK)
 
 local Proofs = {}
 
-Proofs.Checks = { "settle", "holds", "rug", "hook", "spear" }
+Proofs.Checks = { "settle", "holds", "rug", "hook", "spear", "tall", "castors", "basket", "best" }
 Proofs.Titles = {
 	settle = "Room settles (cake stays on its plate)",
 	holds = "Hand holds a cup, and picks up the fork anywhere",
 	rug = "Way to win: pull the rug",
 	hook = "Way to win: hook the table's low rail and drag",
-	spear = "Way to win: spear the cake and flick it",
+	spear = "Way to win: spear the cake and bring it in on the fork",
+	tall = "Level 3, Tall Order: haul the table with the cake stand",
+	castors = "Level 4, On Castors: haul the rolling table",
+	basket = "Level 5, Hanging Basket: push it, catch the cake on the swing",
+	best = "Level 6, Sunday Best: the stand on the rolling table",
 }
 
 local V = Vector3.new
@@ -404,23 +408,77 @@ local function spear(d: any): (boolean, string)
 	if not s.spearJoint then
 		return false, "fell off the fork while lifting"
 	end
-	d:moveTo(plane(s, V(8.4, 8.6, 0)), 45, 1)
-	d:release()
+	-- bring the tines in toward his face: the grip slides down the shaft and he bites the cake off the fork
 	local best = math.huge
 	local t0 = os.clock()
-	while os.clock() - t0 < 4 and s.state == "play" do
+	while os.clock() - t0 < 12 and s.state == "play" and s.spearJoint do
+		d:tipTo(function()
+			return s:PlaneMouth() + V(-1.5, 0.3, 0)
+		end, 3, 0.5)
 		best = math.min(best, (cakePos(s) - s:PlaneMouth()).Magnitude)
-		task.wait()
 	end
-	return s.state == "won", string.format("flick: %s, closest to mouth %.2f", s.state, best)
+	return s.state == "won", string.format("bite: %s, closest to mouth %.2f", s.state, best)
 end
 
-local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear }
+-- Level 5: push the basket with the tines, let the fork go, take the cake in the hand as it swings in.
+local function basket(d: any): (boolean, string)
+	local s = d.session
+	local ok, why = grabFork(d, 1.0)
+	if not ok then
+		return false, "fork: " .. why
+	end
+	local base = part(s, "Basket", "Base") :: BasePart
+	d:moveTo(plane(s, V(5.5, 5.0, 0)), 6, 4)
+	local b0 = base.Position
+	local sway = 0
+	d:tipTo(function()
+		return plane(s, b0 + V(1.8, 0.3, 0))
+	end, 5, 4)
+	d:tipTo(function()
+		return plane(s, b0 + V(-3.0, 0.8, 0))
+	end, 6, 3)
+	d:tipTo(function()
+		return V(4, 2, s.cfg.PlaneZ)
+	end, 30, 0.4)
+	local pushed = base.Position.X - b0.X
+	d:release()
+	local far, near = -math.huge, math.huge
+	local t0 = os.clock()
+	while os.clock() - t0 < 8 and s.state == "play" do
+		local c = cakePos(s)
+		far = math.max(far, c.X)
+		sway = math.max(sway, base.AssemblyLinearVelocity.Magnitude)
+		d:moveTo(IK.clampTarget(s.rig.ik, plane(s, c + V(0.2, 0.3, 0))), 20, 0.05)
+		local dist = (s.rig.hand.Position - cakePos(s)).Magnitude
+		near = math.min(near, dist)
+		if dist < 1.2 and d:grab() then
+			if s.rig:Held() == s:Find("Cake") then
+				break
+			end
+			d:release()
+		end
+	end
+	local note = string.format("pushed %.1f, cake swung to x %.1f (fastest %.1f/s), hand got within %.1f", pushed, far, sway, near)
+	if s.rig:Held() ~= s:Find("Cake") then
+		return false, note .. ", no cake, " .. s.state
+	end
+	d:moveTo(plane(s, s.rig.hand.Position + V(0, 1.5, 0)), 5, 2)
+	t0 = os.clock()
+	while os.clock() - t0 < 6 and s.state == "play" do
+		d:moveTo(s:PlaneMouth() + V(-0.4, 0.2, 0), 5, 0.3)
+	end
+	return s.state == "won", note .. ", " .. s.state
+end
+
+-- the level each check runs on (1 unless listed)
+local ON_LEVEL: { [string]: number } = { tall = 3, castors = 4, basket = 5, best = 6 }
+
+local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds = holds, rug = rug, hook = hook, spear = spear, tall = hook, castors = hook, basket = basket, best = hook }
 
 export type Result = { name: string, ok: boolean, note: string, seconds: number, offPlane: number, offWho: string }
 
 function Proofs.Run(d: any, name: string): (boolean, string)
-	d.session.level = 1 -- the check always runs on level 1, whatever level is open
+	d.session.level = ON_LEVEL[name] or 1 -- each check has its own level, whatever level is open
 	d.session:Reset()
 	d:wait(1.0)
 	d.session:ResetDiag()

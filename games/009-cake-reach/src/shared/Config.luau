@@ -104,11 +104,12 @@ local Config = {
 	MaxShards = 90, -- the oldest shards are cleared past this
 
 	-- Fork spear: the tines stick into the cake when they hit it this fast
-	SpearSpeed = 9,
+	SpearSpeed = 7.5,
 	SpearBreakAccel = 1000, -- a jerk that accelerates the tines this hard (studs/s^2) tears the cake off the fork
 
 	-- Rules
 	MouthReach = 1.7, -- the cake within this of the mouth (seen on the play plane) wins
+	MouthReachFork = 3.0, -- ... and this far when the cake is on the tines (the fork is too long to bring its tip right to his mouth: he leans in and bites)
 	FloorTouch = 0.12, -- the cake within this of the floor or rug loses
 	LoseBeat = 1.4, -- the beat after a drop before the reset
 	ResetTime = 2.0, -- the drop-to-playable time in total

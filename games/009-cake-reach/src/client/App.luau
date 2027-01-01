@@ -336,7 +336,7 @@ function App.Start()
 		end
 		proofs = true
 		checkPanel.Visible = true
-		local header = "Running the physics check (under 2 minutes). Please don't touch anything...\n"
+		local header = "Running the physics check (about 4 minutes). Please don't touch anything...\n"
 		checkText.Text = header
 		-- the player's own attempts so far (the check's scripted hands don't count toward them)
 		local play = Proofs.PlayNote(session.stats, session.now)
