@@ -2,7 +2,7 @@
 """Pip previews and clip test (game 009). Owner: world-builder. Mortimer's poses (walrus/preview) drive him; the
 Muzzle and Tufts ride the head, the Scarf rides the body.
 
-    python3 games/009-cake-reach/assets/pip/preview.py [seated] [side] [clip]   # -> reviews/renders/pip.png, pip_side.png
+    python3 games/009-cake-reach/assets/penguin/preview.py [seated] [side] [clip]   # -> reviews/renders/pip.png, pip_side.png
 """
 import os
 import pickle
@@ -17,11 +17,11 @@ from walrus import pose as PZ  # noqa: E402
 from walrus import preview as WP  # noqa: E402
 from walrus import cliptest as CT  # noqa: E402
 from walrus import build as W  # noqa: E402
-from pip import build as PP  # noqa: E402
+from penguin import build as PP  # noqa: E402
 
 NODES = pickle.load(open(PP.PKL, "rb"))
 W.jumper_sdf = PP.romper_sdf
-CT.SELF = CT.SELF + ("Muzzle", "Tufts", "Scarf")
+CT.SELF = CT.SELF + ("Muzzle", "Tufts", "Scarf", "Lap")
 _COMPOSE = PZ.compose
 
 
@@ -33,6 +33,8 @@ def compose(P):
     insts.append(C.inst(NODES["Muzzle"], PZ.comp(neck, PZ.about(A, PP.BEAK_ROOT))))
     insts.append(C.inst(NODES["Tufts"], neck, sheen=0.5))
     insts.append(C.inst(NODES["Scarf"], hip, sheen=0.4))
+    if "Lap" in NODES:
+        insts.append(C.inst(NODES["Lap"], pts["root"], sheen=0.4))
     return insts, pts
 
 
@@ -51,6 +53,15 @@ def seated():
 
 def side():
     shot("pip_side.png", V(-15.5, 6.8, -5.5), V(0, 5.0, -0.6), "Pip: side, from his front left (play camera side)")
+
+
+def hands():
+    P = WP.reach_pose(25, (-0.05, 0.3, -1), 80)
+    insts, pts = compose(P)
+    g = pts["gripL"]
+    scene = insts + WP.chair_insts(pts["chair"]) + WP.fork_insts(pts["MtL"], -1) + [WP.set_piece(WP.wall_node(7.0))]
+    im = C.render(scene, g + V(-1.5, 1.6, -3.6), g, 900, 900, fov=30, ss=2, shadow_center=g, shadow_ext=5, exposure=0.9)
+    C.label(im, "Pip: mitten on the fork (curl 80)", size=24).save(os.path.join(C.REN, "pip_hands.png"))
 
 
 def clip():

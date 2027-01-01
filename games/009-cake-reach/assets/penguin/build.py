@@ -14,9 +14,10 @@ Nodes:
   Jumper          chunky knitted teal romper: big front pocket, two wooden buttons
   Scarf           over-long mustard scarf wrapped twice round the neck, one end hanging down his front (rides Body)
   UpperR/L, LowerR/L, TipR/L   flippers in teal knitted sleeves, mustard mitten tips (Mortimer's arm shapes)
-  ThighR/L, ShinR/L            short teal trousered legs, orange legs and big orange webbed feet
+  Lap             teal romper shorts: one piece over his lap and both knees (Prudence's Lap; no thigh nodes)
+  ShinR/L         orange legs and big orange webbed feet (Mortimer's shin and shoe shapes)
 
-    python3 games/009-cake-reach/assets/pip/build.py [node ...]   # -> out/pip_nodes.pkl
+    python3 games/009-cake-reach/assets/penguin/build.py [node ...]   # -> out/pip_nodes.pkl
 """
 import os
 import pickle
@@ -128,12 +129,12 @@ def _tufts():
         d = V(np.sin(np.radians(tilt)), 1.0, 0.35 + 0.2 * dz)
         d = d / np.linalg.norm(d)
         tip = a + d * L + V(0, 0, 0.18)                            # curl back like a cowlick
-        out.append((a, tip, 0.2))
+        out.append((a, tip, 0.24))
     for s in (1, -1):                                            # cheek puffs, sticking out and down
         for (y, z, L) in ((7.55, -0.65, 0.5), (7.2, -0.55, 0.45), (7.85, -0.45, 0.42), (7.35, -0.2, 0.4)):
             a = V(1.35 * s, y, z)
             d = V(s * 1.0, -0.35, 0.25)
-            out.append((a, a + d / np.linalg.norm(d) * L, 0.2))
+            out.append((a, a + d / np.linalg.norm(d) * L * 0.8, 0.24))
     for i in range(16):                                          # fluff over the back of the head
         el, az = np.radians(rng.uniform(-10, 60)), np.radians(rng.uniform(-120, 120))
         u = V(np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el))
@@ -141,7 +142,7 @@ def _tufts():
         if a[2] < -0.5:
             continue
         d = u * 0.7 + V(0, -0.3, 0.6)
-        out.append((a - u * 0.05, a + d / np.linalg.norm(d) * rng.uniform(0.32, 0.45), 0.19))
+        out.append((a - u * 0.1, a + d / np.linalg.norm(d) * rng.uniform(0.22, 0.3), 0.25))
     return out
 
 
@@ -155,19 +156,19 @@ def tufts_sdf(p):
         m = np.all((p > lo) & (p < hi), axis=1)
         if m.any():
             dq = np.full(len(p), 9.0, F32)
-            dq[m] = sdf.cap(p[m], a.astype(F32), b.astype(F32), r, 0.05)
+            dq[m] = sdf.cap(p[m], a.astype(F32), b.astype(F32), r, 0.11)
             d = smin(d, dq, 0.1)
     d = smax(d, -(W.body_sdf(p) - 0.06), 0.05)
     return d + 0.005 * sdf.fbm(p, 0.2, 2, 551)
 
 
 def build_tufts():
-    part = C.organic(tufts_sdf, (-2.4, 6.6, -1.3), (2.4, 10.3, 1.9), 0.026, 1500, smooth=2)
+    part = C.organic(tufts_sdf, (-2.4, 6.6, -1.3), (2.4, 10.3, 1.9), 0.026, 1400, smooth=2)
 
     def paint(p, n):
         p = np.asarray(p, np.float64)
         t = np.clip(head_sdf(p.astype(F32), False).astype(np.float64) / 0.45, 0, 1)
-        col = mix(np.tile(GREY, (len(p), 1)), np.tile(GREY_L, (len(p), 1)), smoothstep(0.2, 0.9, t)[:, None])
+        col = mix(np.tile(GREY, (len(p), 1)), np.tile(GREY_L, (len(p), 1)), 0.45 * smoothstep(0.3, 1.0, t)[:, None])
         col *= (1 + 0.06 * sdf.fbm(p.astype(F32), 0.2, 3, 552)).astype(np.float64)[:, None]
         occ = C.ao(tufts_sdf, p, n)
         return dict(col=col * (0.5 + 0.5 * occ)[:, None], rough=np.full(len(p), 0.8))
@@ -314,6 +315,7 @@ def recolour():
     PB.TWEED = PB.TWEED_B = TEAL                 # trousers (plain)
     PB.STOCK, PB.SHOE, PB.LACE = ORANGE, ORANGE, ORANGE * 0.85   # legs, big webbed feet
     PB.QUILL, PB.QUILL_D, PB.CREAM = GREY, GREY_D, WHITE
+    PB.MITTEN = True                              # knitted mittens with a free thumb
 
 
 recolour()
@@ -328,6 +330,7 @@ BUILDERS = {
     "Arms": lambda: PB.build_arm(1) + PB.build_arm(-1),
     "Jumper": lambda: [build_romper()],
     "Legs": PB.build_legs,
+    "Lap": lambda: [PB.build_lap()],           # teal romper shorts: one piece over his lap and both knees
 }
 
 PIVOTS = dict(W.PIVOTS)
@@ -341,6 +344,8 @@ PKL = os.path.join(C.OUT, "pip_nodes.pkl")
 
 def main(which):
     nodes = pickle.load(open(PKL, "rb")) if os.path.exists(PKL) else {}
+    for k in ("ThighR", "ThighL"):
+        nodes.pop(k, None)
     for k in which or BUILDERS:
         print(k, flush=True)
         for nd in BUILDERS[k]():
