@@ -51,6 +51,7 @@ local Config = {
 	CakeOnTable = -1.3, -- the plate's centre from the table's centre (negative = away from him)
 	RugLen = 12.1, -- its far end just short of the wall, past the table's far feet
 	RugNearX = 2.3,
+	StandH = 1.87, -- level 3's glass cake stand: base, stem and dish (the cake sits on top)
 	ForkRestX = 10.8, -- the fork lies on the floor, handle end under the chair here, tines toward the table (clear of the rug)
 
 	-- World

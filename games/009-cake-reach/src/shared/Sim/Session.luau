@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Session: one play of the room (gameplay engineer). Builds the props from Layout, the shared rig and the body,
+	Session: one play of the room (gameplay engineer). Builds the props of its level (Levels), the shared rig and the body,
 	watches smashing, the fork spear (a WeldConstraint torn off by a hard jerk: SpearBreakAccel) and the rules, and resets. The client runs it on locally built parts (so the
 	player's machine owns every body: full 3D tumbling, no lag); tests run the very same code on the server.
 
@@ -14,6 +14,8 @@
 	s:Cake(): BasePart?                              the cake's part
 	s:Mouth(): Vector3
 	s:CakeOnFloor(): boolean                         the cake touches the floor or the rug
+	s:LoadLevel(n) / s.level                         play level n (Levels.luau) from a fresh room; onEvent("level", n)
+	s.attempt, s.medals                              this try's counts; on "won" the medals it earned (Levels.Medals)
 	s:Poke(part, pos)                                a tap that grabbed nothing hit the character: onEvent("poke", { part, pos })
 	s:PlaneMouth(): Vector3                          the mouth on the play plane (the win test)
 	s.stats: Stats, s.diag: Diag, s:ResetDiag()      the player's attempts / what the physics check reads
@@ -29,7 +31,7 @@
 ]]
 
 local Props = require(script.Parent.Props)
-local Layout = require(script.Parent.Layout)
+local Levels = require(script.Parent.Levels)
 local Rig = require(script.Parent.Rig)
 local Smash = require(script.Parent.Smash)
 local Bodies = require(script.Parent.Bodies)
@@ -84,7 +86,22 @@ export type Session = typeof(setmetatable({} :: {
 	spearOffAt: number,
 	stats: Stats,
 	diag: Diag,
+	level: number,
+	attempt: Attempt,
+	medals: any,
 }, Session))
+
+-- This room's try (reset by every build): what the level's medals are judged on.
+export type Attempt = {
+	pulls: number,
+	catches: number,
+	smashes: number,
+	cupGrabs: number,
+	tiltMax: number,
+	tableStartX: number,
+	tableX: number,
+	tableMoved: number,
+}
 
 -- The player's own attempts (kept across resets; the physics check prints a short note of them).
 export type Stats = {
@@ -160,6 +177,9 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		spearOffAt = -10,
 		stats = { startedAt = 0, rooms = 0, firstHookAt = nil, firstWinAt = nil, pulls = 0, forkGrabs = 0, rugGrabs = 0, wins = 0, losses = {} },
 		diag = nil :: any,
+		level = 1,
+		attempt = nil :: any,
+		medals = nil,
 	}, Session)
 	self:ResetDiag()
 	self:Build()
@@ -236,8 +256,8 @@ function Session.Build(self: Session)
 	local f = Instance.new("Folder")
 	f.Name = "Play"
 	self.folder = f
-	for _, it in Layout.Items do
-		Looks.Dress(Props.Build(it.name, it.cf, f), it.cf)
+	for _, it in Levels.Items(self.level) do
+		Looks.Dress(Props.Build(it.name, it.cf, f, it.opts), it.cf)
 	end
 	-- the one play plane: every loose prop (and the hand, below) moves only in it
 	local anchor = Plane.Anchor(f, self.cfg)
@@ -272,6 +292,8 @@ function Session.Build(self: Session)
 			self.stats.forkGrabs += 1
 		elseif kind == "Rug" then
 			self.stats.rugGrabs += 1
+		elseif kind == "Teacup" or kind == "Saucer" then
+			self.attempt.cupGrabs += 1
 		end
 		-- taking the cake in the hand pulls it off the fork
 		if m:GetAttribute("Kind") == "Cake" and self.spearJoint then
@@ -283,6 +305,7 @@ function Session.Build(self: Session)
 	self.smash = Smash.new(f, self.cfg, Props)
 	self.smash.born = self.now
 	self.smash.onBreak = function(m: Model, pos: Vector3)
+		self.attempt.smashes += 1
 		self.onEvent("smash", { kind = m:GetAttribute("Kind"), pos = pos })
 	end
 	for _, c in f:GetChildren() do
@@ -340,6 +363,10 @@ function Session.Build(self: Session)
 	self.cakeV = nil
 	table.clear(self.jerks)
 	self.stats.rooms += 1
+	local tm = self:Find("Table")
+	local tx = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else 0
+	self.attempt = { pulls = 0, catches = 0, smashes = 0, cupGrabs = 0, tiltMax = 0, tableStartX = tx, tableX = tx, tableMoved = 0 }
+	self.medals = nil
 	local lb = Looks.body
 	self.body = if lb then lb(self.bodyName, f) else Bodies.Build(self.bodyName, f)
 	f.Parent = self.parent
@@ -351,6 +378,13 @@ function Session.Build(self: Session)
 	self.spearJoint = nil
 	self.look = Vector3.zero
 	self:PoseBody()
+end
+
+-- Play level n (1..Levels.Count) from a fresh room.
+function Session.LoadLevel(self: Session, n: number)
+	self.level = math.clamp(math.floor(n), 1, Levels.Count)
+	self:Reset()
+	self.onEvent("level", self.level)
 end
 
 -- A tap that didn't grab anything landed on the character (part = the body part's name): a poke. It never touches
@@ -497,6 +531,7 @@ function Session.StepHook(self: Session, dt: number)
 			d.lastPullMoved = tx - self.latchX
 			if d.lastPullMoved >= 0.3 then
 				self.stats.pulls += 1
+				self.attempt.pulls += 1
 			end
 			self.rig.pullFrom = nil
 			self.armed = false
@@ -542,6 +577,7 @@ function Session.StepHook(self: Session, dt: number)
 							self.latchAt = self.now
 							self.latchX = tbl.Position.X
 							self.diag.latchCount += 1
+							self.attempt.catches += 1
 							if not self.stats.firstHookAt then
 								self.stats.firstHookAt = self.now - self.stats.startedAt
 							end
@@ -636,7 +672,9 @@ function Session.StepDiag(self: Session, dt: number)
 	end
 	local t = self:Find("Table")
 	if t and t.PrimaryPart then
-		d.tiltMax = math.max(d.tiltMax, math.deg(math.acos(math.clamp((t.PrimaryPart :: BasePart).CFrame.UpVector.Y, -1, 1))))
+		local tilt = math.deg(math.acos(math.clamp((t.PrimaryPart :: BasePart).CFrame.UpVector.Y, -1, 1)))
+		d.tiltMax = math.max(d.tiltMax, tilt)
+		self.attempt.tiltMax = math.max(self.attempt.tiltMax, tilt)
 	end
 	if self.spearJoint then
 		self.spearOffAt = self.now
@@ -728,6 +766,11 @@ function Session.Step(self: Session, dt: number)
 				self.state = "won"
 				self.stateAt = self.now
 				self.wins += 1
+				local tm = self:Find("Table")
+				local a = self.attempt
+				a.tableX = if tm and tm.PrimaryPart then (tm.PrimaryPart :: BasePart).Position.X else a.tableStartX
+				a.tableMoved = a.tableX - a.tableStartX
+				self.medals = Levels.Medals(self.level, a, self.cfg)
 				self.stats.wins += 1
 				if not self.stats.firstWinAt then
 					self.stats.firstWinAt = self.now - self.stats.startedAt

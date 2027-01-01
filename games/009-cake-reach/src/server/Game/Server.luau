@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plane = require(ReplicatedStorage.Shared.Sim.Plane)
+local Progress = require(script.Parent.Progress)
 
 local Server = {}
 
@@ -20,6 +21,7 @@ function Server.Start()
 	workspace.Gravity = Config.Gravity
 	Plane.Groups()
 	Players.CharacterAutoLoads = false
+	Progress.Start() -- levels opened and medals, saved with the kit's Store (remotes LevelResult, Progress)
 end
 
 return Server

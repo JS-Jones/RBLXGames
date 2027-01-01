@@ -20,7 +20,7 @@ local Layout = require(script.Parent.Layout)
 
 local Levels = {}
 
-export type Item = { name: string, cf: CFrame }
+export type Item = { name: string, cf: CFrame, opts: { [string]: any }? }
 export type Level = { id: number, name: string, par: number, items: { Item }, sneaky: string, stamp: string }
 export type Medals = { served: boolean, tidy: boolean, steady: boolean, sneaky: boolean }
 
@@ -37,7 +37,7 @@ local function copy(items: { Item }, drop: { [string]: boolean }?): { Item }
 	local out = {}
 	for _, it in items do
 		if not (drop and drop[it.name]) then
-			table.insert(out, { name = it.name, cf = it.cf })
+			table.insert(out, { name = it.name, cf = it.cf, opts = (it :: any).opts })
 		end
 	end
 	return out
@@ -62,7 +62,7 @@ tower(L2, Config.TableX + Config.TableW / 2 + 4.6, RUG_TOP)
 -- Tall Order: a short rug by the wall (no help), the cake high on a wobbly glass stand instead of the plate.
 local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })
 local shortLen = 5.3
-table.insert(L3, 3, { name = "Rug", cf = at(-10 + 0.2 + shortLen / 2, GAP) })
+table.insert(L3, 3, { name = "Rug", cf = at(-10 + 0.2 + shortLen / 2, GAP), opts = { len = shortLen } })
 table.insert(L3, 4, { name = "Table", cf = at(Config.TableX, RUG_TOP) })
 local standX = Config.TableX + Config.CakeOnTable
 table.insert(L3, { name = "CakeStand", cf = at(standX, TABLE_TOP) })

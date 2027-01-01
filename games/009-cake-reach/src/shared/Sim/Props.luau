@@ -108,6 +108,7 @@ end
 local CYL_UP = CFrame.Angles(0, 0, math.rad(90)) -- a Cylinder's axis is X: this stands it up
 
 local builders: { [string]: (Model, CFrame) -> () } = {}
+local opts: { [string]: any }? = nil -- per-item options for the builder being run (Props.Build's 4th argument)
 
 -- The room shell: floor (polished planks, slippery), back wall, left wall, and a ceiling beam for the lamp.
 builders.Room = function(m, pv)
@@ -150,7 +151,7 @@ end
 
 -- A long, thin rug. Slides on the polished floor (and under the chair, between its legs); grips what stands on it.
 builders.Rug = function(m, pv)
-	part(m, { name = "Rug", size = Vector3.new(Config.RugLen, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
+	part(m, { name = "Rug", size = Vector3.new(opts and opts.len or Config.RugLen, 0.2, 3.0), at = Vector3.new(0, 0.1, 0), color = Color3.fromRGB(176, 72, 60), material = Enum.Material.Fabric, density = 0.6, friction = 0.75, frictionWeight = 1 }, pv)
 	m:SetAttribute("Grab", "Drag")
 	weldAll(m)
 end
@@ -237,6 +238,19 @@ builders.Teapot = function(m, pv)
 	part(m, { name = "Pot", size = Vector3.new(1.2, 1.2, 1.2), at = Vector3.new(0, 0.6, 0), shape = "Ball", color = CHINA_BLUE, density = 0.9 }, pv)
 	part(m, { name = "Spout", size = Vector3.new(0.6, 0.18, 0.18), at = Vector3.new(-0.75, 0.75, 0), color = CHINA_BLUE, density = 0.9, rot = CFrame.Angles(0, 0, math.rad(-35)) }, pv)
 	part(m, { name = "Lid", size = Vector3.new(0.2, 0.5, 0.5), at = Vector3.new(0, 1.22, 0), shape = "Cylinder", rot = CYL_UP, color = CHINA, density = 0.9 }, pv)
+	m:SetAttribute("Grab", "Rigid")
+	m:SetAttribute("Breakable", true)
+	weldAll(m)
+end
+
+-- Level 3's glass cake stand: a small round foot, a tall thin stem and a wide dish. Top-heavy with the cake on it,
+-- so a jerk sets it rocking and a yank topples it. Breakable.
+builders.CakeStand = function(m, pv)
+	local glass = Color3.fromRGB(200, 226, 232)
+	local h = Config.StandH
+	part(m, { name = "Foot", size = Vector3.new(0.15, 1.2, 1.2), at = Vector3.new(0, 0.075, 0), shape = "Cylinder", rot = CYL_UP, color = glass, material = Enum.Material.Glass, density = 1.6, friction = 0.6, transparency = 0.2 }, pv)
+	part(m, { name = "Stem", size = Vector3.new(0.2, h - 0.27, 0.2), at = Vector3.new(0, 0.15 + (h - 0.27) / 2, 0), color = glass, material = Enum.Material.Glass, density = 1.2, transparency = 0.2 }, pv)
+	part(m, { name = "Dish", size = Vector3.new(0.12, 2.0, 2.0), at = Vector3.new(0, h - 0.06, 0), shape = "Cylinder", rot = CYL_UP, color = glass, material = Enum.Material.Glass, density = 1.0, friction = 0.9, transparency = 0.2 }, pv)
 	m:SetAttribute("Grab", "Rigid")
 	m:SetAttribute("Breakable", true)
 	weldAll(m)
@@ -332,11 +346,13 @@ for k in builders do
 end
 table.sort(Props.Names)
 
-function Props.Build(name: string, cframe: CFrame, parent: Instance): Model
+function Props.Build(name: string, cframe: CFrame, parent: Instance, options: { [string]: any }?): Model
 	local b = builders[name]
 	assert(b, "no prop named " .. name)
 	local m = newModel(name, parent, cframe)
+	opts = options
 	b(m, cframe)
+	opts = nil
 	return m
 end
 

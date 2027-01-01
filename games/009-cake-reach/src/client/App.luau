@@ -29,6 +29,7 @@ local Sfx = require(ReplicatedStorage:WaitForChild("Lib"):WaitForChild("Sfx"))
 local Input = require(script.Parent.Input)
 local TunePanel = require(script.Parent.TunePanel)
 local Show = require(script.Parent.Show)
+local Levels = require(Sim:WaitForChild("Levels"))
 
 local App = {}
 
@@ -164,6 +165,21 @@ local function registerLooks()
 	end
 end
 
+-- Level progress as the server saved it ({ unlocked, levels = { ["n"] = { served, tidy, steady, sneaky, bestPulls } } })
+-- and the level picker's hooks (the UI engineer's picker calls App.LoadLevel).
+App.progress = { unlocked = 1, levels = {} } :: any
+App.session = nil :: any
+App.onProgress = nil :: ((any) -> ())?
+
+function App.LoadLevel(n: number): boolean
+	local s = App.session
+	if not s or n < 1 or n > Levels.Count or n > App.progress.unlocked then
+		return false
+	end
+	s:LoadLevel(n)
+	return true
+end
+
 function App.Start()
 	local player = Players.LocalPlayer
 	registerLooks()
@@ -178,11 +194,36 @@ function App.Start()
 	end
 	local session = Session.new(workspace, Config, "StandIn")
 	local gui, dot, line, fade, resetBtn, grabBtn, tuneBtn, checkBtn = makeGui(player)
+	App.session = session
+	-- saved progress: on join, open the highest level reached (only if nothing has been touched yet)
+	task.spawn(function()
+		local remotes = ReplicatedStorage:WaitForChild("Remotes", 30)
+		local ev = remotes and remotes:WaitForChild("Progress", 10)
+		if not (ev and ev:IsA("RemoteEvent")) then
+			return
+		end
+		local first = true
+		ev.OnClientEvent:Connect(function(p: any)
+			if type(p) ~= "table" or type(p.unlocked) ~= "number" then
+				return
+			end
+			App.progress = { unlocked = math.clamp(math.floor(p.unlocked), 1, Levels.Count), levels = if type(p.levels) == "table" then p.levels else {} }
+			if first and not session.touched and session.state == "play" and App.progress.unlocked > 1 then
+				session:LoadLevel(App.progress.unlocked)
+			end
+			first = false
+			if App.onProgress then
+				App.onProgress(App.progress)
+			end
+		end)
+		ev:FireServer()
+	end)
 
 	local function pick(t: { string }): string
 		return t[math.random(1, #t)]
 	end
 	local endAt = 0
+	local proofs = false
 	local hookFlash = -10
 	session.onEvent = function(kind: string, _data: any)
 		if kind == "lost" then
@@ -190,6 +231,15 @@ function App.Start()
 		elseif kind == "won" then
 			line.Text = pick(WIN_LINES)
 			endAt = os.clock()
+			-- tell the server (it checks and saves; winning opens the next level)
+			if session.medals and not proofs then
+				local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+				local ev = remotes and remotes:FindFirstChild("LevelResult")
+				if ev and ev:IsA("RemoteEvent") then
+					ev:FireServer(session.level, session.medals, session.attempt.pulls)
+				end
+				App.progress.unlocked = math.max(App.progress.unlocked, math.min(session.level + 1, Levels.Count))
+			end
 		elseif kind == "reset" then
 			line.Text = ""
 		elseif kind == "hook" then
@@ -198,7 +248,6 @@ function App.Start()
 			Sfx.Play("Hook", { volume = 0.5 })
 		end
 	end
-	local proofs = false
 	local function resetRoom()
 		if not proofs then
 			session:Reset()
@@ -411,7 +460,12 @@ function App.Start()
 		session:Step(math.min(dt, 0.1))
 		Show.step(dt)
 		if session.state == "won" and os.clock() - endAt > Show.winHold then
-			session:Reset()
+			-- a win opens the next level and goes straight on to it
+			if session.level < Levels.Count and App.progress.unlocked > session.level then
+				session:LoadLevel(session.level + 1)
+			else
+				session:Reset()
+			end
 		end
 	end)
 end
