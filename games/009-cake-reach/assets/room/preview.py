@@ -64,6 +64,29 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
+FORK_LEN = 8.5          # decision 10 (was 11.2): the head and grip stay, the plain shaft gets shorter
+
+
+def short_fork(nodes, L0=11.2, L=FORK_LEN):
+    out = {}
+    cut = L0 - L
+    for k, nd in nodes.items():
+        nd = dict(nd)
+        v = nd["v"].copy()
+        if k in ("Tines", "Neck"):
+            v[:, 0] -= cut
+        elif k == "Shaft":
+            a, b0 = 2.4, L0 - 3.45
+            m = v[:, 0] > a
+            v[m, 0] = a + (v[m, 0] - a) * (b0 - cut - a) / (b0 - a)
+        nd["v"] = v
+        out[k] = nd
+    return out
+
+
+WP.FORK = short_fork(WP.FORK)
+
+
 def mortimer(aim_at):
     """Mortimer reaching with the fork toward aim_at (the play pose from walrus/preview.py, re-aimed)."""
     Ry = C.rot((0, 1, 0), WP.PLAY_YAW)
@@ -98,9 +121,9 @@ def lights(nodes, sun_center=V(3, 3, 2)):
         {"kind": "point", "pos": V(16.0, 1.1, -3.7), "col": V(1.9, 0.75, 0.22), "range": 10.0},
         {"kind": "point", "pos": V(-8.1, 6.7, 5.4), "col": V(1.4, 1.0, 0.55), "range": 10.0},
         # the engineer's hanging lamp over the gap (Layout: hook at (-1.6, 11, 0.2), shade ~4 below)
-        {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(1.3, 0.95, 0.55), "range": 9.0},
+        {"kind": "point", "pos": V(-1.6, 6.6, 0.6), "col": V(1.5, 1.1, 0.62), "range": 12.0},
         # a warm fill on Mortimer from camera-left, and the fire's rim on his back
-        {"kind": "point", "pos": V(4.5, 8.0, 6.5), "col": V(1.1, 0.8, 0.55), "range": 9.0},
+        {"kind": "point", "pos": V(5.8, 8.6, 4.2), "col": V(1.6, 1.15, 0.8), "range": 8.0},
         {"kind": "dir", "toward": unit(V(0.7, 0.35, -0.6)), "col": V(0.9, 0.5, 0.22), "shadow": None, "wrap": 0.0},
         {"kind": "point", "pos": PLATE + V(0.3, 1.6, 1.6), "col": V(0.7, 0.55, 0.45), "range": 3.5},
     ]
@@ -124,7 +147,7 @@ def grade(img):
 
 
 def scene():
-    aim = V(-8.4, 4.4, 0.25)
+    aim = V(-5.2, 4.5, 0.25)
     return room_insts() + mortimer(aim) + cake_insts()
 
 

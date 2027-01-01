@@ -106,10 +106,19 @@ def wall_planar(name, quads, tex, su, sv, uvfn, hscale=1.0):
     col, h, rough = tex
     v, f, uv = [], [], []
     for q in quads:
+        c, a, bb = q[0], q[1] - q[0], q[2] - q[0]
+        na = max(1, int(np.ceil(np.linalg.norm(a) / 4.0)))
+        nb = max(1, int(np.ceil(np.linalg.norm(bb) / 4.0)))
         k = len(v)
-        v += q
-        uv += [uvfn(p) for p in q]
-        f += [(k, k + 1, k + 2), (k + 1, k + 3, k + 2)]
+        for i in range(na + 1):
+            for j in range(nb + 1):
+                p = c + a * i / na + bb * j / nb
+                v.append(p)
+                uv.append(uvfn(p))
+        for i in range(na):
+            for j in range(nb):
+                s = k + i * (nb + 1) + j
+                f += [(s, s + nb + 1, s + 1), (s + nb + 1, s + nb + 2, s + 1)]
     v = np.array(v)
     f = np.array(f)
     # face the room: flip any face whose normal points away from the room centre
@@ -579,7 +588,7 @@ def cake_sdf(p):
 
 
 def cake_nodes():
-    part = organic(cake_sdf, (-1.2, -0.05, -0.8), (1.25, 2.05, 0.8), 0.018, 6000, M(SPONGE_ID := 99), 1)
+    part = organic(cake_sdf, (-1.2, -0.05, -0.8), (1.25, 2.05, 0.8), 0.018, 3000, M(99), 1)
 
     def pf(p, n, mat):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]

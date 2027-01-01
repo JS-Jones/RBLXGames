@@ -1,0 +1,490 @@
+--!strict
+--[[
+	Models/Room: Mortimer's cottage living room, the scenery behind and around the play area (owner: world-builder).
+	Art: assets/room/build.py (our own textured meshes). Frame = world studs, floor top y = 0, camera looks toward -Z;
+	the engineer's Room shell (Sim/Props) has its back wall face at z = -5 and left wall face at x = -10, so every
+	visible surface here sits a hair in front of those. The play plane (z about 0.2, decision 9) stays clear: all
+	scenery is behind z = -3.8, far right of the chair, or in front of the camera's near plane side.
+
+	Room.Build(parent: Instance?): Model
+		Idempotent: returns parent.Scenery if it exists. Builds at once with plain parts (the fallback), then (server)
+		loads the meshes in the background and swaps them in; the fallback parts are hidden when the meshes land.
+		Always built: the outer shell (so the sun only comes in through the window), the window view, the fire's
+		light and flames (flicker), the floor lamp's glow, the pendulum clock (swings), dust in the window light.
+	Room.ApplyLighting()          the warm evening preset (sun low in the west through the window)
+	Room.LoadMeshes(): boolean    YIELDS (server only): InsertService:LoadAsset(RoomIds.Room) into ReplicatedStorage
+	                              .Assets.Room (flat Model, one MeshPart per node). true when the meshes are there.
+	Room.Skin(name, pivot): MeshPart?
+		A clone of a play-prop skin ("Rug", "CakeSlice", "Plate") placed for a prop whose Layout pivot is `pivot`
+		(weld it to the prop; it is unanchored, massless, no collision). nil until the meshes have loaded.
+	Room.Nodes                    node name -> { c = centre, s = size } (from assets/out/room.json)
+	Room.Stats(model): { parts: number, tris: number }
+]]
+
+local InsertService = game:GetService("InsertService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local RoomIds = require(script.Parent.RoomIds)
+local RoomNodes = require(script.Parent.RoomNodes)
+
+local Room = {}
+Room.Nodes = RoomNodes.Nodes
+
+local rgb = Color3.fromRGB
+local X0, X1, Z0, Z1 = -10, 19.5, -5, 27
+local CEIL, WAIN = 11.8, 3.6
+local FX = 16
+local WIN_Z0, WIN_Z1, WIN_Y0, WIN_Y1 = -0.4, 3.6, 3.9, 9.3
+local LAMP = Vector3.new(-8.1, 0, 5.4)
+local CLOCK = Vector3.new(2.3, 8.7, Z0)
+local SKINS = { Rug = Vector3.new(-1.9, 0, 0.2), CakeSlice = Vector3.new(0, 0, 0), Plate = Vector3.new(0, 0, 0) }
+local EMISSIVE = { Fire = true, WindowView = true }
+
+local C = {
+	Sage = rgb(140, 156, 126),
+	Cream = rgb(206, 186, 150),
+	Walnut = rgb(100, 64, 40),
+	Oak = rgb(84, 54, 34),
+	Stone = rgb(132, 132, 130),
+	Soot = rgb(26, 21, 18),
+	Duck = rgb(124, 152, 150),
+	Navy = rgb(46, 60, 96),
+	Linen = rgb(255, 214, 150),
+	Brass = rgb(200, 150, 70),
+	Fire = rgb(255, 150, 60),
+	Sky = rgb(255, 196, 128),
+	Sun = rgb(255, 200, 130),
+}
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?,
+	fallback: boolean?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if fallback then
+		p:SetAttribute("Fallback", true)
+	end
+	p.Parent = parent
+	return p
+end
+
+local function at(x: number, y: number, z: number): CFrame
+	return CFrame.new(x, y, z)
+end
+
+-- ------------------------------------------------------------------ shell: closes the room (casts the shadows)
+local function buildShell(m: Model)
+	local f = Instance.new("Folder")
+	f.Name = "Shell"
+	f.Parent = m
+	local w, d, h = X1 - X0, Z1 - Z0, CEIL
+	local cx, cz = (X0 + X1) / 2, (Z0 + Z1) / 2
+	part(f, "Roof", Vector3.new(w + 6, 1, d + 6), at(cx, CEIL + 0.55, cz), C.Oak)
+	part(f, "Back", Vector3.new(w + 6, h + 2, 1), at(cx, h / 2, Z0 - 0.75), C.Sage)
+	part(f, "Front", Vector3.new(w + 6, h + 2, 1), at(cx, h / 2, Z1 + 0.6), C.Sage)
+	part(f, "Right", Vector3.new(1, h + 2, d + 2), at(X1 + 0.6, h / 2, cz), C.Sage)
+	part(f, "Under", Vector3.new(w + 6, 1, d + 6), at(cx, -0.75, cz), C.Walnut)
+	-- the left wall, with the window opening
+	local lx = X0 - 0.75
+	part(f, "LeftA", Vector3.new(1, h + 2, WIN_Z0 - Z0 + 1), at(lx, h / 2, (Z0 - 1 + WIN_Z0) / 2), C.Sage)
+	part(f, "LeftB", Vector3.new(1, h + 2, Z1 + 1 - WIN_Z1), at(lx, h / 2, (WIN_Z1 + Z1 + 1) / 2), C.Sage)
+	part(f, "LeftC", Vector3.new(1, WIN_Y0 + 1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y0 - 1) / 2, (WIN_Z0 + WIN_Z1) / 2), C.Sage)
+	part(f, "LeftD", Vector3.new(1, h + 1 - WIN_Y1, WIN_Z1 - WIN_Z0), at(lx, (WIN_Y1 + h + 1) / 2, (WIN_Z0 + WIN_Z1) / 2),
+		C.Sage)
+end
+
+-- ------------------------------------------------------------------ fallback: plain parts in the room's colours
+local function buildFallback(m: Model)
+	local f = Instance.new("Folder")
+	f.Name = "Fallback"
+	f.Parent = m
+	local w, cx = X1 - X0, (X0 + X1) / 2
+	part(f, "Floor", Vector3.new(w, 0.2, Z1 - Z0), at(cx, -0.09, (Z0 + Z1) / 2), C.Walnut, Enum.Material.WoodPlanks, true)
+	part(f, "Wallpaper", Vector3.new(w, CEIL - WAIN, 0.1), at(cx, (CEIL + WAIN) / 2, Z0 + 0.01), C.Sage,
+		Enum.Material.Fabric, true)
+	part(f, "Wainscot", Vector3.new(w, WAIN, 0.1), at(cx, WAIN / 2, Z0 + 0.06), C.Cream, Enum.Material.Wood, true)
+	part(f, "WallpaperL", Vector3.new(0.1, CEIL - WAIN, Z1 - Z0), at(X0 + 0.01, (CEIL + WAIN) / 2, (Z0 + Z1) / 2), C.Sage,
+		Enum.Material.Fabric, true).Transparency = 0
+	part(f, "WainscotL", Vector3.new(0.1, WAIN, Z1 - Z0), at(X0 + 0.06, WAIN / 2, (Z0 + Z1) / 2), C.Cream,
+		Enum.Material.Wood, true)
+	part(f, "Ceiling", Vector3.new(w, 0.1, Z1 - Z0), at(cx, CEIL, (Z0 + Z1) / 2), C.Cream, Enum.Material.Wood, true)
+	part(f, "ChairRail", Vector3.new(w, 0.18, 0.24), at(cx, WAIN + 0.07, Z0 + 0.16), C.Cream, nil, true)
+	for i, zb in { -4.3, 0.2, 6.2, 12.4 } do
+		part(f, "Beam" .. i, Vector3.new(w, 0.8, 1.0), at(cx, CEIL - 0.4, zb), C.Oak, Enum.Material.Wood, true)
+	end
+	-- fireplace, mantel, hearth
+	part(f, "Chimney", Vector3.new(6, 5, 1), at(FX, 2.5, Z0 + 0.5), C.Stone, Enum.Material.Cobblestone, true)
+	part(f, "Firebox", Vector3.new(2.9, 2.5, 0.2), at(FX, 1.25, Z0 + 1.0), C.Soot, nil, true)
+	part(f, "Mantel", Vector3.new(7.1, 0.5, 1.36), at(FX, 5.25, Z0 + 0.68), C.Oak, Enum.Material.Wood, true)
+	part(f, "Hearth", Vector3.new(7.2, 0.2, 2.1), at(FX, 0.1, Z0 + 1.05), C.Stone, Enum.Material.Slate, true)
+	-- bookshelf in the back-left corner, curtains, the lamp stand, the pictures
+	part(f, "Shelf", Vector3.new(3.0, 8.2, 1.13), at(-8.41, 4.1, Z0 + 0.58), C.Duck, Enum.Material.Wood, true)
+	for _, z in { WIN_Z0 - 0.9, WIN_Z1 + 0.9 } do
+		part(f, "Curtain", Vector3.new(0.2, 9.5, 1.6), at(X0 + 0.45, 5.4, z), C.Navy, Enum.Material.Fabric, true)
+	end
+	part(f, "LampPole", Vector3.new(0.12, 6.2, 0.12), at(LAMP.X, 3.1, LAMP.Z), C.Brass, Enum.Material.Metal, true)
+	part(f, "Picture1", Vector3.new(3.0, 2.3, 0.14), at(-6.3, 7.9, Z0 + 0.07), rgb(70, 110, 120), nil, true)
+	part(f, "Picture2", Vector3.new(1.6, 1.9, 0.14), at(-3.75, 8.55, Z0 + 0.07), rgb(196, 116, 92), nil, true)
+	part(f, "ClockCase", Vector3.new(1.24, 2.9, 0.4), at(CLOCK.X, CLOCK.Y, Z0 + 0.2), C.Oak, Enum.Material.Wood, true)
+	local rug = part(f, "RugLook", Vector3.new(0.01, 0.01, 0.01), at(0, -5, 0), C.Cream, nil, true)
+	rug.Transparency = 1
+end
+
+-- ------------------------------------------------------------------ always: light, fire, view, clock, dust
+local function buildLife(m: Model)
+	local f = Instance.new("Folder")
+	f.Name = "Life"
+	f.Parent = m
+	-- the evening outside: an unlit picture behind the window
+	local view = part(f, "View", Vector3.new(0.2, 12.4, 22), at(X0 - 2.5, 6.6, (WIN_Z0 + WIN_Z1) / 2), C.Sky,
+		Enum.Material.SmoothPlastic)
+	view.CastShadow = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Right
+	gui.LightInfluence = 0
+	gui.Brightness = 1.6
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.Parent = view
+	local grad = Instance.new("Frame")
+	grad.Size = UDim2.fromScale(1, 1)
+	grad.BorderSizePixel = 0
+	grad.BackgroundColor3 = Color3.new(1, 1, 1)
+	grad.Parent = gui
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rgb(120, 118, 150)),
+		ColorSequenceKeypoint.new(0.45, rgb(236, 150, 104)),
+		ColorSequenceKeypoint.new(0.6, rgb(255, 206, 132)),
+		ColorSequenceKeypoint.new(0.61, rgb(96, 110, 126)),
+		ColorSequenceKeypoint.new(1, rgb(46, 70, 92)),
+	})
+	g.Parent = grad
+	if RoomIds.View > 0 then
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.Image = "rbxassetid://" .. RoomIds.View
+		img.ScaleType = Enum.ScaleType.Stretch
+		img.Parent = gui
+	end
+	-- fire: flames (Neon; the mesh replaces them), a flickering light, embers
+	local fire = part(f, "FireGlow", Vector3.new(1.6, 0.3, 0.6), at(FX, 0.75, Z0 + 0.7), C.Fire, Enum.Material.Neon)
+	fire.CastShadow = false
+	for i, o in { -0.45, 0, 0.4 } do
+		local fl = part(f, "Flame" .. i, Vector3.new(0.5, 0.9 + (i % 2) * 0.5, 0.4), at(FX + o, 1.3, Z0 + 0.65),
+			rgb(255, 170 - i * 20, 60), Enum.Material.Neon, true)
+		fl.CastShadow = false
+		fl.Transparency = 0.2
+	end
+	local light = Instance.new("PointLight")
+	light.Name = "FireLight"
+	light.Color = rgb(255, 140, 60)
+	light.Range = 16
+	light.Brightness = 2.2
+	light.Shadows = true
+	light.Parent = fire
+	local embers = Instance.new("ParticleEmitter")
+	embers.Name = "Embers"
+	embers.Color = ColorSequence.new(rgb(255, 180, 90), rgb(255, 90, 30))
+	embers.LightEmission = 1
+	embers.Size = NumberSequence.new(0.06, 0)
+	embers.Lifetime = NumberRange.new(0.8, 1.6)
+	embers.Rate = 6
+	embers.Speed = NumberRange.new(1, 2)
+	embers.SpreadAngle = Vector2.new(20, 20)
+	embers.Acceleration = Vector3.new(0, 1, 0)
+	embers.EmissionDirection = Enum.NormalId.Top
+	embers.Parent = fire
+	-- the floor lamp's glow (foreground left) and a soft fill on Mortimer from the camera side
+	local bulb = part(f, "LampBulb", Vector3.new(0.3, 0.3, 0.3), at(LAMP.X, 6.7, LAMP.Z), C.Linen, Enum.Material.Neon)
+	bulb.Transparency = 1
+	bulb.CastShadow = false
+	local ll = Instance.new("PointLight")
+	ll.Color = rgb(255, 200, 130)
+	ll.Range = 14
+	ll.Brightness = 1.2
+	ll.Shadows = false
+	ll.Parent = bulb
+	-- the pendulum (swings by itself, see animate)
+	local pend = part(f, "Pendulum", Vector3.new(0.05, 0.9, 0.04), at(CLOCK.X, CLOCK.Y - 0.45, Z0 + 0.43), C.Brass,
+		Enum.Material.Metal)
+	local bob = part(f, "Bob", Vector3.new(0.32, 0.32, 0.06), at(CLOCK.X, CLOCK.Y - 0.95, Z0 + 0.43), C.Brass,
+		Enum.Material.Metal)
+	bob.Shape = Enum.PartType.Cylinder
+	bob.CFrame = at(CLOCK.X, CLOCK.Y - 0.95, Z0 + 0.43) * CFrame.Angles(0, math.rad(90), 0)
+	pend:SetAttribute("Pivot", Vector3.new(CLOCK.X, CLOCK.Y, Z0 + 0.43))
+	-- dust drifting in the window light
+	local shaft = part(f, "DustShaft", Vector3.new(9, 5, 4), at(-5.5, 5.2, 0.6), C.Sun)
+	shaft.Transparency = 1
+	shaft.CastShadow = false
+	local dust = Instance.new("ParticleEmitter")
+	dust.Name = "Dust"
+	dust.Color = ColorSequence.new(rgb(255, 226, 170))
+	dust.LightEmission = 0.6
+	dust.LightInfluence = 0.4
+	dust.Size = NumberSequence.new(0.045)
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.35),
+		NumberSequenceKeypoint.new(0.7, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	dust.Lifetime = NumberRange.new(6, 10)
+	dust.Rate = 10
+	dust.Speed = NumberRange.new(0.05, 0.2)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.Acceleration = Vector3.new(0.02, -0.01, 0)
+	dust.Shape = Enum.ParticleEmitterShape.Box
+	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	dust.Parent = shaft
+end
+
+local function animate(m: Model)
+	local life = m:FindFirstChild("Life") :: Folder
+	local fire = life:FindFirstChild("FireGlow") :: BasePart
+	local light = fire:FindFirstChild("FireLight") :: PointLight
+	local pend = life:FindFirstChild("Pendulum") :: BasePart
+	local bob = life:FindFirstChild("Bob") :: BasePart
+	local pivot = pend:GetAttribute("Pivot") :: Vector3
+	local rng = Random.new(7)
+	local t, nextFlick, target = 0, 0, 2.2
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		if not m.Parent then
+			conn:Disconnect()
+			return
+		end
+		t += dt
+		-- fire: wander toward a new brightness every ~0.12 s
+		if t >= nextFlick then
+			nextFlick = t + rng:NextNumber(0.06, 0.18)
+			target = rng:NextNumber(1.6, 2.7)
+		end
+		light.Brightness += (target - light.Brightness) * math.min(1, dt * 12)
+		-- pendulum: one swing a second
+		local a = math.rad(9) * math.sin(t * math.pi)
+		local cf = CFrame.new(pivot) * CFrame.Angles(0, 0, a)
+		pend.CFrame = cf * CFrame.new(0, -0.45, 0)
+		bob.CFrame = cf * CFrame.new(0, -0.95, 0) * CFrame.Angles(0, math.rad(90), 0)
+	end)
+end
+
+-- ------------------------------------------------------------------ meshes
+local function assetsFolder(): Folder
+	local f = ReplicatedStorage:FindFirstChild("Assets")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "Assets"
+		f.Parent = ReplicatedStorage
+	end
+	return f :: Folder
+end
+
+local function meshModel(): Model?
+	local m = assetsFolder():FindFirstChild("Room")
+	return if m and m:IsA("Model") then m else nil
+end
+
+function Room.LoadMeshes(): boolean
+	if meshModel() then
+		return true
+	end
+	if RoomIds.Room <= 0 or not RunService:IsServer() then
+		return false
+	end
+	for _ = 1, 3 do
+		local ok, res = pcall(function()
+			return InsertService:LoadAsset(RoomIds.Room)
+		end)
+		if ok and res then
+			local flat = Instance.new("Model")
+			flat.Name = "Room"
+			for _, d in (res :: Instance):GetDescendants() do
+				if d:IsA("MeshPart") then
+					local nm = string.gsub(d.Name, "_Node$", "")
+					if (nm == "MeshPart" or nm == "") and d.Parent then
+						nm = string.gsub(d.Parent.Name, "_Node$", "")
+					end
+					local info = RoomNodes.Nodes[nm]
+					if info then
+						d.Name = nm
+						d.Anchored = true
+						d.CanCollide = false
+						d.CanQuery = false
+						d.CanTouch = false
+						d.CFrame = CFrame.new(info.c)
+						d.Parent = flat
+					end
+				end
+			end
+			;(res :: Instance):Destroy()
+			if #flat:GetChildren() > 0 then
+				flat.Parent = assetsFolder()
+				return true
+			end
+		end
+		task.wait(2)
+	end
+	return false
+end
+
+local function swapIn(m: Model)
+	local src = meshModel()
+	if not src or m:FindFirstChild("Meshes") then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "Meshes"
+	for _, p in src:GetChildren() do
+		if p:IsA("MeshPart") and not SKINS[p.Name] then
+			local c = p:Clone()
+			if EMISSIVE[c.Name] then
+				local sa = c:FindFirstChildOfClass("SurfaceAppearance")
+				if sa and c.Name == "Fire" then
+					sa:Destroy()
+				end
+				c.CastShadow = false
+				if c.Name == "Fire" then
+					c.Material = Enum.Material.Neon
+					c.Color = C.Fire
+				end
+			end
+			if c.Name == "LampShade" then
+				c.CastShadow = false
+			end
+			c.Parent = f
+		end
+	end
+	f.Parent = m
+	local fb = m:FindFirstChild("Fallback")
+	if fb then
+		for _, p in fb:GetChildren() do
+			if p:IsA("BasePart") then
+				p.Transparency = 1
+				p.CastShadow = false
+			end
+		end
+	end
+	-- the mesh's own window view and flames replace the plain ones
+	local life = m:FindFirstChild("Life")
+	local view = life and life:FindFirstChild("View")
+	if view and f:FindFirstChild("WindowView") then
+		(f:FindFirstChild("WindowView") :: BasePart).Transparency = 1
+	end
+	m:SetAttribute("Meshes", true)
+end
+
+function Room.Skin(name: string, pivot: CFrame): MeshPart?
+	local src = meshModel()
+	local p = src and src:FindFirstChild(name)
+	local info = RoomNodes.Nodes[name]
+	if not (p and p:IsA("MeshPart") and info and SKINS[name]) then
+		return nil
+	end
+	local c = p:Clone()
+	c.Anchored = false
+	c.Massless = true
+	c.CanCollide = false
+	c.CanQuery = false
+	c.CanTouch = false
+	c.CFrame = pivot * CFrame.new(info.c - SKINS[name])
+	return c
+end
+
+-- ------------------------------------------------------------------ lighting
+function Room.ApplyLighting()
+	Lighting.ClockTime = 17.6
+	Lighting.GeographicLatitude = 40
+	Lighting.Brightness = 2.6
+	Lighting.Ambient = rgb(70, 56, 44)
+	Lighting.OutdoorAmbient = rgb(96, 84, 74)
+	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentSpecularScale = 0.5
+	Lighting.ShadowSoftness = 0.35
+	Lighting.GlobalShadows = true
+	Lighting.ColorShift_Top = rgb(255, 196, 130)
+	local function fx(class: string, name: string): Instance
+		local e = Lighting:FindFirstChild(name)
+		if not e then
+			e = Instance.new(class)
+			e.Name = name
+			e.Parent = Lighting
+		end
+		return e :: Instance
+	end
+	local cc = fx("ColorCorrectionEffect", "RoomGrade") :: ColorCorrectionEffect
+	cc.Saturation = 0.08
+	cc.Contrast = 0.1
+	cc.Brightness = 0.02
+	cc.TintColor = rgb(255, 240, 222)
+	local bl = fx("BloomEffect", "RoomBloom") :: BloomEffect
+	bl.Intensity = 0.4
+	bl.Size = 24
+	bl.Threshold = 1.3
+	local dof = fx("DepthOfFieldEffect", "RoomFocus") :: DepthOfFieldEffect
+	dof.FocusDistance = 24
+	dof.InFocusRadius = 9
+	dof.NearIntensity = 0.5
+	dof.FarIntensity = 0.12
+end
+
+-- ------------------------------------------------------------------ build
+function Room.Build(parent: Instance?): Model
+	local par = parent or workspace
+	local have = par:FindFirstChild("Scenery")
+	if have and have:IsA("Model") then
+		return have
+	end
+	local m = Instance.new("Model")
+	m.Name = "Scenery"
+	buildShell(m)
+	buildFallback(m)
+	buildLife(m)
+	m.Parent = par
+	Room.ApplyLighting()
+	animate(m)
+	if meshModel() then
+		swapIn(m)
+	else
+		task.spawn(function()
+			if RunService:IsServer() then
+				Room.LoadMeshes()
+			else
+				assetsFolder():WaitForChild("Room", 30)
+			end
+			if m.Parent then
+				swapIn(m)
+			end
+		end)
+	end
+	return m
+end
+
+function Room.Stats(m: Model): { parts: number, tris: number }
+	local parts, tris = 0, 0
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			local info = RoomNodes.Nodes[d.Name]
+			if d:IsA("MeshPart") and info then
+				tris += info.t
+			end
+		end
+	end
+	return { parts = parts, tris = tris }
+end
+
+return Room
