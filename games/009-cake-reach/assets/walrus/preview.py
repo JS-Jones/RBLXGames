@@ -229,37 +229,35 @@ def playcam():
 
 
 def hook():
-    """The rail sits in a slot between two tines: the fork comes in on its side (head plane vertical) and straddles
-    the low rail, so pulling drags the table. Placement is solved, then measured against the table and the floor."""
+    """The hook (Config / Proofs): the fork comes in over the near low rail with its head flat (not on its side), the
+    tips go down onto the floor inside the rail, then he draws it back until the upturned tips catch the rail's
+    inside face. The shaft rises toward his flipper. Placement is solved (tips as close to the rail as clears), then
+    measured against the table and the floor."""
     tbl = (np.eye(3), np.zeros(3))
-    R = C.rot((1, 0, 0), 90) @ C.rot((0, 1, 0), 180)     # fork +X -> world -X, its tine spread -> world Y
-    rail_y = TBL.RAIL_GAP + TBL.RAIL_T / 2
+    inner = TBL.RAIL_X - TBL.RAIL_T / 2
     best = None
-    for depth in np.linspace(0.9, 0.3, 13):               # how far past the rail the tips reach (deepest first)
-        for dy in np.linspace(-0.06, 0.06, 7):
-            for tz in (0.0, -0.06, 0.06, -0.12, 0.12):
-                tipx = TBL.LX - depth
-                t = V(tipx + 11.2, rail_y + 0.4 + dy, tz)
-                f = fork_at(R, t)
-                dmin = min(min(float(TBL.table_sdf(nd["v"].astype(F32)).min()), float(nd["v"][:, 1].min())) for nd in f)
-                if dmin >= 0.01:
-                    best = (depth, f, dmin)
-                    break
-            if best:
+    for a in np.linspace(30.0, 62.0, 17):                   # pitch: tips down, handle up toward the hand (Proofs: ~50)
+        R = C.rot((0, 0, 1), a) @ C.rot((0, 1, 0), 180)
+        f0 = fork_at(R, V(0, 0, 0))
+        tv = f0[[nd["name"] for nd in f0].index("Tines")]["v"]
+        for shift in np.linspace(0.02, 1.0, 50):            # tips this far inside the rail's inner face
+            f = fork_at(R, V(inner - shift - tv[:, 0].min(), 0.004 - tv[:, 1].min(), 0.0))
+            dmin = min(min(float(TBL.table_sdf(nd["v"].astype(F32)).min()), float(nd["v"][:, 1].min())) for nd in f)
+            if dmin >= 0.003:
+                if best is None or shift < best[0] - 1e-6:
+                    best = (shift, f, dmin, a)
                 break
-        if best:
-            break
     if best is None:
-        raise SystemExit("hook: no clear placement: the tine slots do not fit the rail")
-    depth, f, dmin = best
-    print("hook: tips %.2f past the rail, min clearance to table and floor %+.3f" % (depth, dmin))
-    scene = table_insts(tbl) + f + [set_piece(floor_node(cx=4, size=30)), set_piece(wall_node(-3.0, cx=4, w=40))]
+        raise SystemExit("hook: no clear placement")
+    shift, f, dmin, a = best
+    print("hook: tips %.2f inside the rail, pitch %.1f deg, min clearance %+.3f" % (shift, a, dmin))
+    scene = table_insts(tbl) + f + [set_piece(floor_node(cx=4, size=30)), set_piece(wall_node(-4.0, cx=4, w=40))]
     scene.append(C.inst(cake_node(), (C.rot((0, 1, 0), 160), V(0.2, TBL.TOP_Y, 0))))
     tiles = []
-    for eye, tgt, txt, fov in ((V(6.0, 2.6, 6.5), V(1.2, 0.7, 0.0), "The low rail caught between two tines", 36),
-                               (V(2.6, 0.55, 2.6), V(1.3, 0.35, 0.0), "Close", 30)):
-        im = C.render(scene, eye, tgt, 900, 700, fov=fov, ss=2, shadow_center=V(1, 1, 0), shadow_ext=6, exposure=0.9)
-        tiles.append(C.label(im, txt + f" (clearance {dmin:+.3f})", size=24))
+    for eye, tgt, txt, fov in ((V(4.5, 3.0, 7.0), V(0.6, 0.9, 0.0), "Hook: head flat, tips down inside the low rail", 40),
+                               (V(-0.4, 1.3, 2.6), V(0.9, 0.25, 0.0), "Close: the upturned tips catch the rail", 36)):
+        im = C.render(scene, eye, tgt, 900, 700, fov=fov, ss=2, shadow_center=V(1, 1, 0), shadow_ext=7, exposure=0.9)
+        tiles.append(C.label(im, txt + f" (clearance {dmin:+.3f})", size=22))
     C.sheet(tiles, 2, os.path.join(C.REN, "mortimer_hook.png"))
 
 

@@ -29,6 +29,7 @@ RAIL_GAP, RAIL_T = 0.1, 0.35
 UNDER = TOP_Y - THICK                      # 2.3
 APRON = (UNDER - LIP_DEPTH, UNDER)         # 1.95 .. 2.3
 LX, LZ = W / 2 - LIP_INSET - LEG / 2, D / 2 - LIP_INSET - LEG / 2    # leg centres 1.5, 1.2
+RAIL_X, RAIL_Z = LX + LEG / 2 - RAIL_T / 2, LZ + LEG / 2 - RAIL_T / 2   # rails flush with the legs' outer faces (Props)
 WOOD = C.rgb(112, 74, 48)
 WOOD_WORN = C.rgb(170, 128, 86)
 
@@ -83,9 +84,9 @@ def frame_sdf(p):
     ry = RAIL_GAP + RAIL_T / 2
     wob = 0.01 * np.sin(x * 3.1) + 0.01 * np.sin(z * 2.7)
     for sz in (1, -1):
-        d = np.minimum(d, rbox(p, (0, ry, sz * LZ), (LX, RAIL_T / 2, RAIL_T / 2), 0.04) + wob)
+        d = np.minimum(d, rbox(p, (0, ry, sz * RAIL_Z), (LX, RAIL_T / 2, RAIL_T / 2), 0.04) + wob)
     for sx in (1, -1):
-        d = np.minimum(d, rbox(p, (sx * LX, ry, 0), (RAIL_T / 2, RAIL_T / 2, LZ), 0.04) + wob)
+        d = np.minimum(d, rbox(p, (sx * RAIL_X, ry, 0), (RAIL_T / 2, RAIL_T / 2, LZ), 0.04) + wob)
     return d + 0.004 * sdf.fbm(p, 0.3, 2, 4)
 
 

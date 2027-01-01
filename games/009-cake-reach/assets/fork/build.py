@@ -43,7 +43,14 @@ def rope_sdf(p):
     return d
 
 
-LEN = 11.2
+def _forklen():
+    import re
+    src = open(os.path.join(C.GAME, "src", "shared", "Config.luau")).read()
+    m = re.search(r"\bForkLen\s*=\s*([\d.]+)", src)
+    return float(m.group(1)) if m else 11.2
+
+
+LEN = _forklen()          # Config.ForkLen: only the plain shaft changes length; the head and the grip never do
 HEAD_L, HEAD_W = 2.4, 1.4
 SILVER = C.rgb(226, 226, 222)      # polished silver, a touch warm
 TINE_L = 1.05
@@ -52,25 +59,35 @@ TINE_L = 1.05
 TINE_W, TINE_GAP = 0.14, 0.28      # Config: 4 even tines 0.14 wide (and thick) with 0.28 gaps = 1.4
 
 
+TIP_R, ROOT_R = 0.045, 0.1      # 0.14 wide at mid-length; each tine tapers in a clean straight line to a neat round point
+TINE_C = [-0.7 + TINE_W / 2 + i * (TINE_W + TINE_GAP) for i in range(4)]
+
+
 def head_outline():
+    """The palm only (the tines are exact tapered capsules in sd2)."""
     from scipy.interpolate import PchipInterpolator
-    from shapely.geometry import Point, Polygon, box
-    from shapely.ops import unary_union
-    zs_k = [TINE_L - 0.05, 1.25, 1.55, 1.85, 2.1, 2.4]
-    hw_k = [0.7, 0.69, 0.55, 0.3, 0.16, 0.14]
+    from shapely.geometry import Polygon
+    zs_k = [TINE_L + 0.1, 1.3, 1.55, 1.85, 2.1, 2.4]
+    hw_k = [0.66, 0.66, 0.55, 0.3, 0.16, 0.14]
     f = PchipInterpolator(zs_k, hw_k)
-    zs = np.linspace(TINE_L - 0.05, HEAD_L, 100)
+    zs = np.linspace(TINE_L + 0.1, HEAD_L, 100)
     hw = f(zs)
-    palm = Polygon(list(zip(hw, zs)) + list(zip(-hw[::-1], zs[::-1])))
-    parts = [palm]
-    for i in range(4):
-        c = -0.7 + TINE_W / 2 + i * (TINE_W + TINE_GAP)
-        parts.append(box(c - TINE_W / 2, TINE_W / 2, c + TINE_W / 2, TINE_L + 0.05))
-        parts.append(Point(c, TINE_W / 2).buffer(TINE_W / 2, 32))            # rounded tips
-    head = unary_union(parts)
-    # round the inside corners where the gaps meet the palm
-    head = head.buffer(-0.04, join_style=1).buffer(0.08, join_style=1).buffer(-0.04, join_style=1)
-    return head.simplify(0.001)
+    return Polygon(list(zip(hw, zs)) + list(zip(-hw[::-1], zs[::-1]))).buffer(0.04, join_style=1).buffer(-0.04, join_style=1)
+
+
+def tine_sd(x, z):
+    """Exact 2D distance to the four tapered tines (iq's uneven capsule), tip centre at z = TIP_R."""
+    h = TINE_L + 0.25 - TIP_R
+    bb = (TIP_R - ROOT_R) / h
+    aa = np.sqrt(1 - bb * bb)
+    out = np.full(len(x), 9.0)
+    for c in TINE_C:
+        px, py = np.abs(x - c), z - TIP_R
+        k = -bb * px + aa * py
+        d = np.where(k < 0, np.hypot(px, py) - TIP_R,
+                     np.where(k > aa * h, np.hypot(px, py - h) - ROOT_R, aa * px + bb * py - TIP_R))
+        out = np.minimum(out, d)
+    return out
 
 
 def head_y(x, z):
@@ -83,7 +100,7 @@ def head_y(x, z):
 _SD2 = None
 
 
-def _sd2_grid(res=0.004):
+def _sd2_grid(res=0.003):
     """Signed 2D distance to the head outline on a fine grid (negative inside), from an exact rasterisation."""
     global _SD2
     if _SD2 is None:
@@ -102,6 +119,14 @@ def _sd2_grid(res=0.004):
 
 
 def sd2(x, z):
+    d = tine_sd(x, z)
+    p = palm_sd(x, z)
+    k = 0.11                                  # a round fillet where each tine meets the palm
+    hh = np.clip(0.5 + 0.5 * (p - d) / k, 0, 1)
+    return p * (1 - hh) + d * hh - k * hh * (1 - hh)
+
+
+def palm_sd(x, z):
     x0, z0, res, g = _sd2_grid()
     fx = np.clip((x - x0) / res, 0, g.shape[0] - 1.001)
     fz = np.clip((z - z0) / res, 0, g.shape[1] - 1.001)
@@ -129,7 +154,7 @@ def head_sdf(p):
     zc = np.clip(zo, 1.55, 3.2)
     t = np.clip((2.75 - zc) / 1.2, 0, 1)
     rt = 0.135 + 0.025 * np.sin(np.pi * np.clip(t / 0.55, 0, 1)) - 0.075 * smoothstep(0.45, 1.0, t)
-    rt = rt - 0.033 * smoothstep(2.75, 3.15, zc)          # from the shaft's own radius, so the join is seamless
+    rt = rt - 0.038 * smoothstep(2.75, 3.15, zc)          # from the shaft's own radius, so the join is seamless
     ytube = np.where(zc > 2.4, 0.18, head_y(0.0, zc) + (top - bot) / 2 * smoothstep(2.4, 2.0, zc))
     tube = np.hypot(np.hypot(xo, yo - ytube), zo - zc) - rt
     k = 0.09
@@ -150,7 +175,7 @@ def polished(p, n):
 def neck_part():
     """The last plain stretch of shaft (the swell into the head belongs to the Tines mesh, so the join is seamless)."""
     import hs
-    prof = [(0.0, 7.7), (0.1, 7.7), (0.1, 8.1), (0.0, 8.12)]
+    prof = [(0.0, LEN - 3.5), (0.1, LEN - 3.5), (0.1, LEN - 3.1), (0.0, LEN - 3.08)]
     part = hs.lathe(prof, n=28, crease=60)
     part = hs.transform(part, np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], np.float64), (0, 0.18, 0))
     part.n = C.K.vertex_normals(part.v, part.f) if part.n is None else part.n
@@ -175,7 +200,7 @@ def build():
         return dict(col=col * (1 + 0.1 * sdf.fbm(p.astype(F32), 0.04, 2, 6))[:, None], rough=0.93)
     out.append(C.bake_hi("Grip", part, 512, paint, gfn, reach=0.04))
     import hs
-    prof = [(0.0, 1.9), (0.15, 1.9), (0.15, 2.0), (0.13, 2.1), (0.108, 2.22), (0.1, 2.4), (0.1, 7.75), (0.0, 7.77)]
+    prof = [(0.0, 1.9), (0.15, 1.9), (0.15, 2.0), (0.13, 2.1), (0.108, 2.22), (0.1, 2.4), (0.1, LEN - 3.45), (0.0, LEN - 3.43)]
     shaft = hs.lathe(prof, n=24, crease=60)
     shaft = hs.transform(shaft, np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], np.float64), (0, 0.18, 0))
     shaft.n = C.K.vertex_normals(shaft.v, shaft.f) if shaft.n is None else shaft.n
