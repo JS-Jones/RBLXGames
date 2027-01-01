@@ -418,7 +418,7 @@ function Show.event(kind: string, data: any)
 		end)
 	elseif kind == "won" then
 		local goal = if session() and session().Goal then session():Goal() else "mouth"
-		Sound.Play(if goal == "ear" then "CupSetDown" else "Chomp")
+		Sound.Play(if goal == "ear" then "PhonePickup" else "Chomp")
 		setFace("Win", 30)
 		after(0.6, function()
 			Sound.Play("WinFanfare")
@@ -440,16 +440,12 @@ function Show.event(kind: string, data: any)
 			hud:ShowWin(pulls, if Show.nextLevel() then Content.Buttons.Next else Content.Buttons.Again)
 		end)
 	elseif kind == "cat" then
-		Sound.Play("HatSqueak", { speed = 1.7, volume = 0.5 }) -- an indignant mew
+		Sound.Play("CatMew")
 		setFace("NearMiss", 0.8)
 	elseif kind == "train" then
-		Sound.Play("TuskTing", { speed = 1.5, volume = 0.35 })
+		Sound.Play("TrainToot")
 	elseif kind == "ring" then
-		for i = 0, 3 do
-			after(i * 0.13, function()
-				Sound.Play("TuskTing", { speed = if i % 2 == 0 then 2.1 else 2.35, volume = 0.5 })
-			end)
-		end
+		Sound.Play("PhoneRing")
 		local ph = session() and session():Find("Handset")
 		local look = ph and ph:FindFirstChild("Look")
 		if look and data == 1 then
@@ -459,9 +455,9 @@ function Show.event(kind: string, data: any)
 		say("Missed", true)
 	elseif kind == "gust" then
 		if data == "warn" then
-			Sound.Play("ResetWhoosh", { speed = 0.7, volume = 0.25 })
+			Sound.Play("WindWhoosh", { speed = 1.3, volume = 0.25 })
 		elseif data == "blow" then
-			Sound.Play("ResetWhoosh", { speed = 0.45, volume = 0.6 })
+			Sound.Play("WindWhoosh")
 		end
 	elseif kind == "level" then
 		local n = if type(data) == "number" then data else 1
@@ -781,6 +777,7 @@ end
 function storyIntro(n: number)
 	local st = storyOf(n)
 	if card and st then
+		Sound.Play("CardFlip")
 		card:Show(st.Time .. ", " .. st.Place, st.Intro, 6)
 	end
 end
@@ -795,6 +792,10 @@ function storyHook(n: number)
 	if strip then
 		strip:Hide()
 	end
+	Sound.Play("CardFlip")
+	after(2, function()
+		Sound.Play("KeepsakeChime")
+	end)
 	card:Show(if who then who.Name .. (if n == 2 then ", on the telephone" else "") else "And then...", st.Hook, 9)
 	if who and talker then
 		local ss = session()
@@ -804,11 +805,8 @@ function storyHook(n: number)
 	end
 	if st.Ring then
 		for i = 0, 2 do
-			after(0.6 + i * 0.9, function()
-				Sound.Play("TuskTing", { speed = 2.1, volume = 0.6 })
-				after(0.12, function()
-					Sound.Play("TuskTing", { speed = 2.3, volume = 0.6 })
-				end)
+			after(0.6 + i * 1.6, function()
+				Sound.Play("PhoneRing")
 			end)
 		end
 	end
