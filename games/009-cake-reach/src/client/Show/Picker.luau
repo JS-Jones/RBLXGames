@@ -89,7 +89,7 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean, ca
 	local cols = if count > 4 then 2 else 1
 	local per = math.ceil(count / cols)
 	local who: { string } = if cast and #cast.list > 1 then cast.list else {}
-	panel.Size = UDim2.fromOffset(264 * cols + 6, 30 + per * (ROW + 4) + 6 + (if #who > 0 then ROW + 4 else 0))
+	panel.Size = UDim2.fromOffset(264 * cols + 6, 30 + per * (ROW + 4) + 6 + math.ceil(#who / 3) * (ROW + 4))
 	panel.Visible = false
 	panel.ZIndex = 20
 	panel.Parent = tag
@@ -223,8 +223,9 @@ function Picker.new(tag: GuiObject, count: number, load: (number) -> boolean, ca
 		b.Name = "Who" .. id
 		b.Text = ""
 		b.BackgroundColor3 = PAPER
-		local w = math.floor((264 * cols - 6) / #who)
-		b.Position = UDim2.fromOffset(6 + (i - 1) * w, 30 + per * (ROW + 4))
+		-- three to a row
+		local w = math.floor((264 * cols - 6) / math.min(3, #who))
+		b.Position = UDim2.fromOffset(6 + ((i - 1) % 3) * w, 30 + (per + (i - 1) // 3) * (ROW + 4))
 		b.Size = UDim2.fromOffset(w - 6, ROW)
 		b.ZIndex = 21
 		b.Parent = panel
