@@ -58,8 +58,8 @@ def _config():
 
 
 CFG = _config()
-UA = CFG.get("UpperArm", 2.5)       # flipper segment lengths at full reach (Config wins)
-FA = CFG.get("ForeArm", 2.7)
+UA = 2.5       # AUTHORED segment lengths (pinned so the mesh pivots never move; the game scales the
+FA = 2.7       # segments to Config.UpperArm / ForeArm at runtime)
 # Model frame: seat (cushion) top at y = 3.0. In the world the chair's seat is Config.ChairSeatY 2.1, so the
 # walrus is placed at OFFSET. Rig: hip pivot 3.6 here = Config.HipY 2.7 in the world; shoulders hip + 2.5.
 OFFSET = V(0, CFG.get("ChairSeatY", 2.1) - 3.0, 0)

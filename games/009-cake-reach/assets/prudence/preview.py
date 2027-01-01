@@ -32,6 +32,8 @@ def compose(P):
     A = C.rot((1, 0, 0), 12 * max(m, 0.0) + P.get("flap", 0.0)) @ np.diag([1 + 0.04 * m, 1 + 0.1 * m, 1 + 0.14 * m])
     insts.append(C.inst(P_NODES["Muzzle"], PZ.comp(neck, PZ.about(A, PB.MOUS_ROOT))))
     insts.append(C.inst(P_NODES["Quills"], neck))
+    if "Lap" in P_NODES:
+        insts.append(C.inst(P_NODES["Lap"], pts["root"], sheen=0.4))
     g = P.get("glasses", 0.0)
     insts.append(C.inst(P_NODES["Glasses"], PZ.comp(neck, (np.eye(3), V(0, -0.012 * g, -0.01 * g)))))
     return insts, pts
@@ -54,6 +56,25 @@ def face():
     im = C.render(insts + [WP.set_piece(WP.wall_node(7.0))], V(-3.2, 8.0, -10.5), V(0, 7.5, -0.8), 900, 900, fov=22,
                   ss=2, shadow_center=V(0, 6, 0), shadow_ext=6, exposure=0.95)
     im.save(os.path.join(C.REN, "prudence_face.png"))
+
+
+def hands():
+    """Close-up of her hand holding the fork (curl 80, as in play) and of her lap with the shins lifted."""
+    tiles = []
+    P = WP.reach_pose(25, (-0.05, 0.3, -1), 80)
+    insts, pts = compose(P)
+    g = pts["gripL"]
+    scene = insts + WP.chair_insts(pts["chair"]) + WP.fork_insts(pts["MtL"], -1) + [WP.set_piece(WP.wall_node(7.0))]
+    im = C.render(scene, g + V(-1.5, 1.6, -3.6), g, 700, 700, fov=30, ss=2, shadow_center=g, shadow_ext=5, exposure=0.9)
+    tiles.append(C.label(im, "hand on the fork (curl 80)", size=24))
+    for nm, legs in (("lap, resting", WP.IDLE_LEGS), ("lap, shins lifted and splayed", WP.STRAIN_LEGS)):
+        P = dict(WP.POSES["Resting"], legs=legs)
+        insts, pts = compose(P)
+        scene = insts + WP.chair_insts(pts["chair"]) + [WP.set_piece(WP.floor_node()), WP.set_piece(WP.wall_node(7.0))]
+        im = C.render(scene, V(-5.5, 4.6, -9.0), V(0, 3.2, -2.2), 700, 700, fov=36, ss=2, shadow_center=V(0, 3, -1),
+                      shadow_ext=8, exposure=0.9)
+        tiles.append(C.label(im, nm, size=24))
+    C.sheet(tiles, 3, os.path.join(C.REN, "prudence_hands.png"))
 
 
 def clip():
