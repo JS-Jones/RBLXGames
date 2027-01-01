@@ -39,13 +39,13 @@ MUSTARD, MUSTARD_D = C.rgb(204, 152, 44), C.rgb(140, 96, 24)
 BRICK = C.rgb(170, 70, 46)
 BREECH = C.rgb(44, 78, 56)
 SHOE, BUCKLE = C.rgb(46, 36, 32), C.rgb(212, 172, 80)
-BRONZE = C.rgb(184, 124, 62)
+BRONZE = C.rgb(214, 158, 72)
 
 EYE_C = {s: V(0.74 * s, 8.5, -1.06) for s in (1, -1)}
 EYE_R, LID_R = 0.29, 0.31
 BROW_MID = {s: V(0.76 * s, 8.86, -1.02) for s in (1, -1)}
 JAW_ROOT = V(0, 7.3, -0.5)
-HAT_BASE = V(0.05, 8.58, 0.05)
+HAT_BASE = V(0.0, 8.86, -0.55)
 BUMPS = [V(0.9, 7.9, -0.9), V(-1.1, 7.7, -0.6), V(1.3, 7.6, -0.2), V(-0.5, 8.35, 0.4), V(0.4, 8.2, 0.7),
          V(-1.3, 7.9, 0.3), V(0.0, 8.4, -0.2)]
 
@@ -123,28 +123,40 @@ def build_jaw():
     return C.bake_hi("Muzzle", part, 512, paint, jaw_sdf, height=soft_h(812), reach=0.04)
 
 
-# ------------------------------------------------------------------ CROWN (Hat): an upturned crimped bottle cap
-CROWN_C = HAT_BASE + V(0, 0.05, 0)
+# ------------------------------------------------------------------ CROWN (Hat): a big crimped bottle cap, flat top up
+# Perched forward, between and above his eyes, tipped back a little and cocked to one side.
+CROWN_C = V(0.0, 8.86, -0.55)                  # the centre of the cap's rim
+CROWN_R = C.rot((1, 0, 0), -4) @ C.rot((0, 0, 1), -8)     # level-ish, the crimped skirt faces you; cocked to his left
+CAP_R, CAP_H = 0.78, 0.48
 
 
 def crown_sdf(p):
-    q = p - CROWN_C
+    q = (np.asarray(p, np.float64) - CROWN_C) @ CROWN_R          # cap frame: y up, rim at y 0, flat top at CAP_H
     th = np.arctan2(q[:, 2], q[:, 0])
     r = np.hypot(q[:, 0], q[:, 2])
-    rad = 0.58 + 0.035 * np.cos(21 * th)
-    top = 0.5 + 0.14 * np.maximum(np.cos(21 * th), 0) ** 3                              # crimped points up
-    wall = np.maximum(np.abs(r - rad) - 0.035, np.maximum(-q[:, 1], q[:, 1] - top))
-    base = np.maximum(r - rad, np.abs(q[:, 1] - 0.02) - 0.03)
-    return (np.minimum(wall, base) * 0.9).astype(F32)
+    flute = 0.045 * np.cos(12.0 * th) * (1 - 0.6 * np.clip(q[:, 1] / CAP_H, 0, 1))                       # 14 crimped flutes round the skirt
+    rad = CAP_R + 0.08 - 0.14 * np.clip(q[:, 1] / CAP_H, 0, 1) + flute      # the skirt flares at the rim
+    bottom = -0.1 * np.maximum(np.cos(12 * th), 0) ** 2           # crimp points along the rim
+    wall = np.maximum(np.abs(r - rad + 0.05) - 0.08, np.maximum(bottom - q[:, 1], q[:, 1] - CAP_H))
+    top = np.maximum(r - (CAP_R - 0.08), np.abs(q[:, 1] - CAP_H + 0.06) - 0.07)
+    ring = np.maximum(np.abs(r - 0.5) - 0.03, np.abs(q[:, 1] - CAP_H - 0.02) - 0.02)   # an embossed ring on the top
+    return (np.minimum(np.minimum(wall, top), ring) * 0.85).astype(F32)
 
 
 def build_crown():
-    part = C.organic(crown_sdf, CROWN_C - V(0.8, 0.2, 0.8), CROWN_C + V(0.8, 0.8, 0.8), 0.012, 900, smooth=1)
+    part = C.organic(crown_sdf, CROWN_C - V(1.05, 0.4, 1.05), CROWN_C + V(1.05, 0.7, 1.05), 0.024, 1600, smooth=0)
 
     def paint(p, n):
-        col = np.tile(BRONZE, (len(p), 1)) * (0.85 + 0.25 * np.clip(n[:, 1], 0, 1))[:, None]
-        return dict(col=col, rough=np.full(len(p), 0.35), metal=np.full(len(p), 0.9))
-    return C.bake("Hat", part, 256, paint)
+        p = np.asarray(p, np.float64)
+        q = (p - CROWN_C) @ CROWN_R
+        th = np.arctan2(q[:, 2], q[:, 0])
+        col = np.tile(BRONZE, (len(p), 1)) * (0.9 + 0.1 * np.cos(12.0 * th))[:, None]   # flat-shaded flutes
+        topf = q[:, 1] > CAP_H - 0.06
+        col[topf] = BRONZE * 1.12
+        ring = topf & (np.abs(np.hypot(q[:, 0], q[:, 2]) - 0.5) < 0.05)
+        col[ring] = BRONZE * 0.8
+        return dict(col=col, rough=np.full(len(p), 0.45), metal=np.full(len(p), 0.15))
+    return C.bake_hi("Hat", part, 512, paint, crown_sdf, height=lambda q: np.zeros(len(q)), reach=0.04)
 
 
 # ------------------------------------------------------------------ CRAVAT (rides Body)
