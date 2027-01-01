@@ -85,5 +85,5 @@ play all the time. One Gull (random of 2, pitch 0.9-1.1) every 25-45 s. All loop
 
 ## Upload log
 All group-owned, uploaded 2027-01-01 with `audio/upload.py`. Ids and states are in `audio/uploads.json`, and the
-ids are in `src/shared/AudioIds.luau`. 74 effects, voice, poke and room sounds: all Reviewing at upload.
-Music Main: see uploads.json.
+ids are in `src/shared/AudioIds.luau`. 74 effects, voice, poke and room sounds: all **Approved** (checked 2027-01-01).
+Music Main (137837347008979): Reviewing at the last check; `upload.py --status` refreshes it.

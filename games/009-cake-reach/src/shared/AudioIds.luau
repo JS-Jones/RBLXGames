@@ -3,7 +3,7 @@
 -- Volume = suggested Sound.Volume, Pitch = {lo, hi} random PlaybackSpeed range. When = design/audio.md.
 return {
 	Music = {
-		Main = 0, -- not composed yet
+		Main = 137837347008979,
 	},
 	Sfx = {
 		HookCatch = { 135327444017253, 134678079228067, 126302556762154 },

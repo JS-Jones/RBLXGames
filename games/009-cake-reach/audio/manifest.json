@@ -890,5 +890,18 @@
   "peak": -22.96,
   "limited_pct": 0.0,
   "hf6k_pct": 0.0
+ },
+ "Main": {
+  "name": "Main",
+  "file": "music_main.ogg",
+  "kind": "music",
+  "bus": "music",
+  "seconds": 77.143,
+  "target": -22.0,
+  "got": -22.0,
+  "peak": -5.22,
+  "limited_pct": 0.0,
+  "hf6k_pct": 0.0,
+  "seam_db": -11.1
  }
 }
