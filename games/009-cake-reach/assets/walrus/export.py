@@ -21,10 +21,11 @@ from walrus import build as B  # noqa: E402
 
 PACKS = {"mortimer": "walrus_nodes.pkl", "chair": "chair_nodes.pkl", "table": "table_nodes.pkl", "fork": "fork_nodes.pkl",
          "prudence": "prudence_nodes.pkl", "pip": "pip_nodes.pkl",
-         "yuzu": "yuzu_nodes.pkl", "bartleby": "bartleby_nodes.pkl"}
-MODULE = {"prudence": "prudence", "pip": "penguin", "yuzu": "capybara", "bartleby": "toad"}   # character build modules (not "pip": that is the installer)
+         "yuzu": "yuzu_nodes.pkl", "bartleby": "bartleby_nodes.pkl",
+         "dolores": "dolores_nodes.pkl"}
+MODULE = {"prudence": "prudence", "pip": "penguin", "yuzu": "capybara", "bartleby": "toad", "dolores": "hippo"}   # character build modules (not "pip": that is the installer)
 LUA_KEY = {"mortimer": "Mortimer", "chair": "Chair", "table": "Table", "fork": "Fork", "prudence": "Prudence", "pip": "Pip",
-           "yuzu": "Yuzu", "bartleby": "Bartleby"}
+           "yuzu": "Yuzu", "bartleby": "Bartleby", "dolores": "Dolores"}
 
 
 def v3(a):
