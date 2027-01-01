@@ -58,7 +58,7 @@ class Body:
         return {"name": self.name, "kind": self.name, "grab": self.grab, "breakable": self.breakable, "parts": self.parts, "rope": self.rope}
 
 
-def build(c):
+def build(c, level=1):
     GAP = 0.02
     Z = c["PlaneZ"]
     RUG_TOP = 0.2 + GAP
@@ -71,8 +71,10 @@ def build(c):
     room.part("BackWall", (44, 16, 1), (1, 8, -5.5), anchored=True)
     room.part("LeftWall", (1, 16, 16), (-10.5, 8, -1), anchored=True)
     bodies.append(room)
-    rug = Body("Rug", (c["RugNearX"] - c["RugLen"] / 2, GAP, Z), grab="Drag")
-    rug.part("Rug", (c["RugLen"], 0.2, 3.0), (0, 0.1, 0), density=0.6, friction=0.75)
+    rl = 5.3 if level == 3 else c["RugLen"]
+    rx = (-10 + 0.2 + rl / 2) if level == 3 else c["RugNearX"] - rl / 2
+    rug = Body("Rug", (rx, GAP, Z), grab="Drag")
+    rug.part("Rug", (rl, 0.2, 3.0), (0, 0.1, 0), density=0.6, friction=0.75)
     bodies.append(rug)
     t = Body("Table", (TX, RUG_TOP, Z), grab="Drag")
     w, d, top, th, dens, ls = c["TableW"], c["TableD"], c["TableTopY"], c["TableTopThick"], c["TableDensity"], c["LegSize"]
@@ -96,24 +98,43 @@ def build(c):
     t.part("RailBack", (2 * lx - ls, rt, rt), (0, ry, -lz - ls / 2 + rt / 2), density=dens)
     t.part("RailFront", (2 * lx - ls, rt, rt), (0, ry, lz + ls / 2 - rt / 2), density=dens)
     bodies.append(t)
-    pl = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)
-    pl.part("Plate", (0.2, 1.9, 1.9), (0, 0.1, 0), "Cylinder", CYL_UP, 1.0, 0.9)
-    for i in range(8):
-        a = i * math.pi / 4
-        pl.part("Rim", (0.12, 0.14, 0.78), (math.cos(a) * 0.9, 0.27, math.sin(a) * 0.9), rot=rot_y(-math.degrees(a)), density=1.0, friction=0.9)
-    bodies.append(pl)
-    ck = Body("Cake", (PX, TOP + 0.2 + GAP, Z), 20, grab="Rigid")
-    ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
-    ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
-    bodies.append(ck)
-    sx = TX + c["TableW"] / 2 - 0.65
-    sa = Body("Saucer", (sx, TOP, Z), grab="Rigid", breakable=True)
-    sa.part("Saucer", (0.14, 1.0, 1.0), (0, 0.07, 0), "Cylinder", CYL_UP, 0.9)
-    bodies.append(sa)
-    cu = Body("Teacup", (sx, TOP + 0.14 + GAP, Z), 30, grab="Rigid", breakable=True)
-    cu.part("Cup", (0.6, 0.62, 0.62), (0, 0.3, 0), "Cylinder", CYL_UP, 0.9)
-    cu.part("Handle", (0.12, 0.3, 0.2), (0.38, 0.32, 0), density=0.9)
-    bodies.append(cu)
+    if level == 3:
+        st = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)  # the glass stand, named Plate for the mirror
+        h = c["StandH"]
+        st.part("Foot", (0.15, 1.2, 1.2), (0, 0.075, 0), "Cylinder", CYL_UP, 1.6, 0.6)
+        st.part("Stem", (0.2, h - 0.27, 0.2), (0, 0.15 + (h - 0.27) / 2, 0), density=1.2)
+        st.part("Dish", (0.12, 2.0, 2.0), (0, h - 0.06, 0), "Cylinder", CYL_UP, 1.0, 0.9)
+        bodies.append(st)
+        ck = Body("Cake", (PX, TOP + h + GAP, Z), 20, grab="Rigid")
+        ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
+        ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
+        bodies.append(ck)
+    if level != 3:
+        pl = Body("Plate", (PX, TOP, Z), grab="Rigid", breakable=True)
+        pl.part("Plate", (0.2, 1.9, 1.9), (0, 0.1, 0), "Cylinder", CYL_UP, 1.0, 0.9)
+        for i in range(8):
+            a = i * math.pi / 4
+            pl.part("Rim", (0.12, 0.14, 0.78), (math.cos(a) * 0.9, 0.27, math.sin(a) * 0.9), rot=rot_y(-math.degrees(a)), density=1.0, friction=0.9)
+        bodies.append(pl)
+        ck = Body("Cake", (PX, TOP + 0.2 + GAP, Z), 20, grab="Rigid")
+        ck.part("Cake", (0.9, 1.0, 1.3), (0, 0.5, 0), rot=rot_y(90), density=0.5, friction=1.0)
+        ck.part("Icing", (0.92, 0.18, 1.32), (0, 1.05, 0), rot=rot_y(90), density=0.3)
+        bodies.append(ck)
+        cups = [(TX + c["TableW"] / 2 - 0.65, TOP)]
+        if level == 2:
+            for tx in (0.2, 1.6):
+                y = RUG_TOP
+                for _ in range(3):
+                    cups.append((tx, y))
+                    y += 0.14 + GAP + 0.62 + GAP
+        for sx, sy in cups:
+            sa = Body("Saucer", (sx, sy, Z), grab="Rigid", breakable=True)
+            sa.part("Saucer", (0.14, 1.0, 1.0), (0, 0.07, 0), "Cylinder", CYL_UP, 0.9)
+            bodies.append(sa)
+            cu = Body("Teacup", (sx, sy + 0.14 + GAP, Z), 30, grab="Rigid", breakable=True)
+            cu.part("Cup", (0.6, 0.62, 0.62), (0, 0.3, 0), "Cylinder", CYL_UP, 0.9)
+            cu.part("Handle", (0.12, 0.3, 0.2), (0.38, 0.32, 0), density=0.9)
+            bodies.append(cu)
     lp = Body("Lamp", (-1.6, 11.0, Z), grab="Drag")
     lp.part("Shade", (1.0, 1.4, 1.4), (0, -4.1, 0), "Cylinder", CYL_UP, 0.5)
     lp.part("Bulb", (0.5, 0.5, 0.5), (0, -4.7, 0), "Ball", density=0.5)

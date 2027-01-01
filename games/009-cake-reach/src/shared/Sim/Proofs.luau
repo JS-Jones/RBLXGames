@@ -420,6 +420,7 @@ local RUN: { [string]: (any) -> (boolean, string) } = { settle = settle, holds =
 export type Result = { name: string, ok: boolean, note: string, seconds: number, offPlane: number, offWho: string }
 
 function Proofs.Run(d: any, name: string): (boolean, string)
+	d.session.level = 1 -- the check always runs on level 1, whatever level is open
 	d.session:Reset()
 	d:wait(1.0)
 	d.session:ResetDiag()

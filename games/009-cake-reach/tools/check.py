@@ -265,6 +265,9 @@ class Check:
         return s.state == "won", f"flick: {s.state}"
 
 
+LEVEL = int(sys.argv[sys.argv.index("--level") + 1]) if "--level" in sys.argv else 1
+
+
 def run(name, human=False, seed=0, over=None):
     scene = None
     if over:
@@ -273,6 +276,11 @@ def run(name, human=False, seed=0, over=None):
         c = scene_offline.config()
         c.update(over)
         scene = {"bodies": scene_offline.build(c), "config": c, "offline": True}
+    if LEVEL != 1:
+        import scene_offline
+        c = scene_offline.config()
+        c.update(over or {})
+        scene = {"bodies": scene_offline.build(c, LEVEL), "config": c, "offline": True}
     s = Mirror(scene=scene, cfg_over=over, seed=seed)
     s.run(1.0)
     h = Hand(s, human, np.random.default_rng(seed))

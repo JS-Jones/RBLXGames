@@ -6,7 +6,7 @@
 	corners and the wall at the top. The touch GRAB button (App) sits in the kit's reserved jump zone on purpose
 	(there is no jump button: App turns the default touch controls off), so it is not a slot.
 	  Log          the logbook tag: "Log 3" and tally marks                 TL
-	  Level        the level's hanging luggage tag                          TL
+	  Level        the level's hanging luggage tag; tap it for the picker   TL
 	  Reset        round brass button                                       TR
 	  Sound        sound on / off                                           TR
 	  Hint         the first-minute hint chip (a few words, rarely shown)   TC
@@ -17,7 +17,7 @@
 
 local slots = {
 	{ name = "Log", anchor = "TL", w = 210, h = 52, order = 1, phone = { w = 150, h = 44 } },
-	{ name = "Level", anchor = "TL", w = 230, h = 38, order = 2, phone = { w = 150, h = 32 } },
+	{ name = "Level", anchor = "TL", w = 230, h = 44, order = 2, phone = { w = 150, h = 44 } },
 	{ name = "Reset", anchor = "TR", w = 64, h = 64, order = 1, phone = { w = 52, h = 52 } },
 	{ name = "Sound", anchor = "TR", w = 52, h = 52, order = 2, phone = { w = 44, h = 44 } },
 	{ name = "Hint", anchor = "TC", w = 440, h = 46, order = 1, phone = { w = 300, h = 38 } },

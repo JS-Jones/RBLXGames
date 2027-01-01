@@ -335,6 +335,7 @@ function App.Start()
 			fpsN += 1
 			fpsT += dt
 		end)
+		local levelBefore = session.level
 		local d = Driver.new(session)
 		local results = Proofs.RunAll(d, function(r)
 			checkText.Text ..= string.format("%s  %s\n      %s\n", if r.ok then "PASS" else "FAIL", Proofs.Titles[r.name] or r.name, r.note)
@@ -342,7 +343,7 @@ function App.Start()
 		d:stop()
 		fpsConn:Disconnect()
 		session.stats = saved
-		session:Reset()
+		session:LoadLevel(levelBefore)
 		local extra = string.format("(build %s, config %s, fork %.1f, plane z %.1f, %.0f fps)", buildId, tostring(Config.Id), Config.ForkLen, Config.PlaneZ, fpsN / math.max(fpsT, 1e-3))
 		local report = Proofs.Report(results, session, extra, play)
 		checkText.Text = report .. "\n\nSelect this text (click it, Ctrl+A, Ctrl+C) and send it to the studio."

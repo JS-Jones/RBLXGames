@@ -56,8 +56,8 @@ end
 local L1 = copy(Layout.Items)
 
 local L2 = copy(Layout.Items)
-tower(L2, Config.TableX + Config.TableW / 2 + 2.0, RUG_TOP)
-tower(L2, Config.TableX + Config.TableW / 2 + 4.6, RUG_TOP)
+tower(L2, 0.2, RUG_TOP) -- near enough that the hand can lift the top cups off (gdd: lift them away first)
+tower(L2, 1.6, RUG_TOP)
 
 -- Tall Order: a short rug by the wall (no help), the cake high on a wobbly glass stand instead of the plate.
 local L3 = copy(Layout.Items, { Rug = true, Plate = true, Cake = true, Table = true, Saucer = true, Teacup = true })

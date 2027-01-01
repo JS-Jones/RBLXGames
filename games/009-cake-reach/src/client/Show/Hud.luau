@@ -8,7 +8,8 @@
 	                                                    onAgain: () -> () }
 	hud:SetLog(tries)
 	hud:Hint(text?, seconds?)              nil hides the chip
-	hud:ShowWin(pulls) / hud:HideWin()     hud.winOpen: boolean
+	hud:ShowWin(pulls, button?) / hud:HideWin()   hud.winOpen; button = the card button's words (default Once more)
+	hud:SetLevel(n)                        the luggage tag's text; hud.levelButton: TextButton (opens the picker)
 	hud:SetMuted(on)
 ]]
 
@@ -48,6 +49,9 @@ export type Hud = typeof(setmetatable({} :: {
 	winScale: UIScale,
 	winPulls: TextLabel,
 	winOpen: boolean,
+	winButton: TextLabel,
+	levelText: TextLabel,
+	levelButton: TextButton,
 }, Hud))
 
 local function corner(p: GuiObject, r: UDim)
@@ -144,11 +148,17 @@ function Hud.new(gui: ScreenGui, slots: { any }, handlers: { [string]: any }): H
 	hole.Size = UDim2.fromOffset(8, 8)
 	hole.Parent = lvl
 	corner(hole, UDim.new(1, 0))
-	local level = Content.Levels[1]
-	local lvt = label(lvl, F_BODY, string.format(Content.Hud.LevelTag, 1, level.Name), 22)
+	local lvt = label(lvl, F_BODY, "", 22)
 	lvt.Position = UDim2.fromOffset(22, 2)
 	lvt.Size = UDim2.new(1, -28, 1, -4)
 	lvt.TextXAlignment = Enum.TextXAlignment.Left
+	local lvb = Instance.new("TextButton")
+	lvb.Name = "Open"
+	lvb.Text = ""
+	lvb.BackgroundTransparency = 1
+	lvb.Size = UDim2.fromScale(1, 1)
+	lvb.ZIndex = 3
+	lvb.Parent = lvl
 	-- Reset
 	local reset = roundButton(gui, "Reset")
 	HudLayout.bind(reset, "Reset", slots)
@@ -260,6 +270,9 @@ function Hud.new(gui: ScreenGui, slots: { any }, handlers: { [string]: any }): H
 		winScale = wsc,
 		winPulls = pulls,
 		winOpen = false,
+		winButton = at,
+		levelText = lvt,
+		levelButton = lvb,
 	}, Hud)
 	snd.Activated:Connect(function()
 		local muted = not cross[1].Visible
@@ -267,6 +280,7 @@ function Hud.new(gui: ScreenGui, slots: { any }, handlers: { [string]: any }): H
 		handlers.onSound(muted)
 	end)
 	self:SetLog(1)
+	self:SetLevel(1)
 	return self
 end
 
@@ -327,7 +341,13 @@ function Hud.Hint(self: Hud, text: string?, seconds: number?)
 	end
 end
 
-function Hud.ShowWin(self: Hud, pulls: number)
+function Hud.SetLevel(self: Hud, n: number)
+	local level = Content.Levels[n] or Content.Levels[1]
+	self.levelText.Text = string.format(Content.Hud.LevelTag, n, level.Name)
+end
+
+function Hud.ShowWin(self: Hud, pulls: number, button: string?)
+	self.winButton.Text = button or Content.Buttons.Again
 	self.winPulls.Text = string.format(Content.Hud.Pulls, pulls)
 	self.win.Visible = true
 	self.winOpen = true
