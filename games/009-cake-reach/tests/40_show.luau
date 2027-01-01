@@ -202,6 +202,16 @@ test("scripted session: every event through Show with Mortimer, no errors, faces
 	run(2)
 	s.onEvent("spear", s:Cake())
 	run(1)
+	for _ = 1, 3 do
+		s.onEvent("wobble", 9)
+		run(0.1)
+		expect(Show.state.face == "Bend", "wobble: worried face every time, got " .. Show.state.face)
+		run(0.5)
+	end
+	s.onEvent("fling", 20)
+	run(0.2)
+	expect(Show.state.face == "NearMiss", "fling: horrified face, got " .. Show.state.face)
+	run(2)
 	-- pokes: every part, then a fast streak to the raspberry
 	local parts = { "Belly", "Muzzle", "Hat", "Tusk", "Foot", "Head" }
 	for i, n in parts do

@@ -194,6 +194,7 @@ local function screenFlash(alpha: number)
 		return
 	end
 	f.BackgroundTransparency = 1 - alpha
+	f.Visible = true
 end
 
 -- the poked body part(s) and their neighbours wobble together (pure visuals, put back by the next Pose)
@@ -695,6 +696,7 @@ function Show.Start(a: any)
 	f.BackgroundTransparency = 1
 	f.Size = UDim2.fromScale(1, 1)
 	f.Active = false
+	f.Visible = false
 	f.ZIndex = 0
 	f.Parent = gui
 	flash = f
@@ -807,6 +809,7 @@ function Show.step(dt: number)
 	Sound.SetMusicLevel(if now < winDuckUntil then 0.2 elseif talker:Busy() then 0.25 else 0.35)
 	if flash then
 		flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 3)
+		flash.Visible = flash.BackgroundTransparency < 1
 	end
 end
 
