@@ -23,7 +23,7 @@ end
 
 test("candidate, rigid grab, release and throw", function()
 	local s = Session.new(workspace, Config)
-	handAt(s, Vector3.new(3, 7, 0))
+	handAt(s, Vector3.new(0, 9, 0))
 	local m0 = s.rig:Candidate()
 	expect(m0 == nil, "nothing to grab in mid-air")
 	expect(not s.rig:Grab(), "grabbed air")
