@@ -464,6 +464,9 @@ function Session.Build(self: Session)
 				end
 			end
 		end
+		if it.name == (if self:Goal() == "ear" then "Handset" else "Cake") then
+			m:SetAttribute("Wanted", true)
+		end
 		Looks.Dress(m, it.cf)
 	end
 	-- the one play plane: every loose prop (and the hand, below) moves only in it

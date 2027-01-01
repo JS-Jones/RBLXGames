@@ -251,6 +251,8 @@ function Rig.Candidate(self: Rig): (Model?, BasePart?)
 			-- even with the rug or a cup just under it (picking up the fork must always work)
 			if m:GetAttribute("Grab") == "Long" then
 				d -= bonus
+			elseif m:GetAttribute("Wanted") then
+				d -= bonus -- the thing this level is about wins over the table or plate it stands on
 			end
 			if d <= r and d < bestD then
 				bestD, best, bestModel = d, p, m

@@ -143,6 +143,9 @@ test("Ring Ring: it rings, gives up, tries again; the handset at his ear wins", 
 	s:LoadLevel(Levels.Find("Ring Ring"))
 	expect(s:Goal() == "ear" and s:Cake() == (s:Find("Handset") :: Model).PrimaryPart, "the handset is the goal")
 	expect(((s:Find("Phone") :: Model).PrimaryPart :: BasePart):FindFirstChild("Cord") ~= nil, "on its cord")
+	local hp = (s:Find("Handset") :: Model).PrimaryPart :: BasePart
+	s.rig.hand.CFrame = CFrame.new(hp.Position + Vector3.new(0.9, 0.3, 0))
+	expect(s.rig:Candidate() == s:Find("Handset"), "the hand takes the handset, not the table")
 	local seen = { ring = 0, missed = 0, lost = 0, won = 0 }
 	s.onEvent = function(k: string)
 		if seen[k] then
