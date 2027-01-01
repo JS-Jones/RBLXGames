@@ -64,13 +64,14 @@ local Config = {
 	Gravity = 110, -- slower than Roblox's 196: big, heavy, stop-motion objects
 
 	-- The shared rig (every character uses it; bodies are only visuals on top)
-	HipX = 9.4, HipY = 2.7, HipZ = 0.3, -- the hip (the chair's centre; Mortimer's rig origin)
+	HipX = 8.6, HipY = 2.7, HipZ = -1.1, -- the hip (the chair's centre; Mortimer's rig origin)
 	LeanPivotForward = 2.6, LeanPivotY = 2.1, -- he leans about the seat's FRONT EDGE (belly rolls over it, never into it)
 	TorsoLen = 2.5, -- hip to shoulder
-	UpperArm = 2.7,
-	ForeArm = 2.9,
+	UpperArm = 3.1,
+	ForeArm = 3.3,
+	ArmStretch = 1.12, -- the arm keeps one length, and gives at most this much at full reach (owner: "within realistic realms")
 	ShoulderSide = 2.55, -- the reaching shoulder sits this far toward the camera (+Z)
-	MaxLean = 78, -- degrees the torso may tip from upright toward the hand
+	MaxLean = 32, -- degrees the torso may tip toward the hand (owner: 78 had him falling out of his chair; the longer arm keeps the reach)
 	BellyForward = 1.0, BellyUp = 0.7, BellyR = 3.0, -- the belly sphere (from the hip, leaning with him): the hand stays outside it
 	MouthForward = 1.6, MouthUp = 3.55, -- the mouth from the hip, leaning with him
 	ReachSlack = 0.97, -- the hand target stays inside this fraction of full reach
@@ -99,8 +100,13 @@ local Config = {
 	LongDroop = 0, -- degrees a held long object tips below the arm line at full stretch (the wrist lets the tip drop)
 	DragHold = true, -- big things (rug, trolley) are held on a pivot, not rigidly
 
-	-- Throwing: the release keeps the physical velocity; this adds a small boost along it
-	ThrowBoost = 1.15,
+	-- Throwing: a flick counts by its fastest moment just before the release (not the instant of letting go, when
+	-- the hand has often slowed), times the boost. A gentle let-go stays gentle.
+	ThrowBoost = 1.7,
+	ThrowWindow = 0.2, -- seconds looked back for the fastest moment
+	ThrowMin = 9, -- slower than this is putting down, not throwing
+	ThrowMax = 65, -- studs/s, the hardest throw
+	CarryGrip = 120, -- how firmly things ride a table, rug or train being pulled (per second): the table lurches, they must not lag
 
 	-- Smashing
 	SmashSpeed = 18, -- a breakable smashes when its velocity changes by this much in one frame (not while in the hand)
@@ -114,7 +120,7 @@ local Config = {
 
 	-- Rules
 	MouthReach = 1.7, -- the cake within this of the mouth (seen on the play plane) wins
-	MouthReachFork = 3.0, -- ... and this far when the cake is on the tines (the fork is too long to bring its tip right to his mouth: he leans in and bites)
+	MouthReachFork = 3.9, -- ... and this far when the cake is on the tines (the fork is too long to bring its tip right to his mouth: he leans in and bites)
 	FloorTouch = 0.12, -- the cake within this of the floor or rug loses
 	LoseBeat = 1.4, -- the beat after a drop before the reset
 	ResetTime = 2.0, -- the drop-to-playable time in total

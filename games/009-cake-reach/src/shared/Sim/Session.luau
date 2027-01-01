@@ -83,6 +83,8 @@ export type Session = typeof(setmetatable({} :: {
 	catAt: number,
 	trainDir: number,
 	trainWait: number,
+	ghost: boolean,
+	ghostAt: number,
 	gust: string, -- "calm" | "warn" | "blow"
 	locks: { { model: Model, att: Attachment } },
 	cakeV: Vector3?,
@@ -139,6 +141,9 @@ export type Diag = {
 	spearAlong: number, -- the fastest tine poke into the cake along the fork (studs/s)
 }
 
+-- what Session.StepCarry brings along
+local RIDES: { [any]: boolean } = { Cake = true, Plate = true, Saucer = true, Teacup = true, Teapot = true, CakeStand = true, Book = true }
+
 function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 	local self = setmetatable({
 		parent = parent,
@@ -180,6 +185,8 @@ function Session.new(parent: Instance, cfg: any, bodyName: string?): Session
 		wobbleAt = -10,
 		latchX = 0,
 		catAt = -math.huge,
+		ghost = false,
+		ghostAt = -math.huge,
 		trainDir = 1,
 		trainWait = 0,
 		gust = "calm",
@@ -277,6 +284,73 @@ function Session.PokeCat(self: Session, o: BasePart): boolean
 	return true
 end
 
+-- While the fork is hooked (or the hand drags the table or the rug), the fork and the hand pass freely by whatever
+-- stands on the table: the fork's shaft lies across the tabletop and would hold the cake back.
+function Session.StepGhost(self: Session)
+	local held = self.rig:Held()
+	local kind = held and held:GetAttribute("Kind")
+	if self.latch or kind == "Table" or kind == "Rug" then
+		self.ghostAt = self.now
+	end
+	local want = self.now - self.ghostAt < 0.5
+	if want == self.ghost then
+		return
+	end
+	self.ghost = want
+	local group = if want then Plane.GHOST else "Default"
+	self.rig.hand.CollisionGroup = group
+	local fork = self:Find("Fork")
+	for _, p in if fork then fork:GetChildren() else {} do
+		if p:IsA("BasePart") then
+			p.CollisionGroup = group
+		end
+	end
+end
+
+-- Things ride what they stand on: while a table, rug or train moves, whatever rests on it (directly or stacked) is
+-- eased to the same speed along the floor, so a pull brings the cake and the cups along instead of sliding out from
+-- under them. Not while it's held or speared, falling, or on a table tipped past 20 degrees; a yank past
+-- Config.PullFlingSpeed still leaves them behind.
+function Session.StepCarry(self: Session, dt: number)
+	if dt <= 0 then
+		return
+	end
+	local held = self.rig:Held()
+	local k = 1 - math.exp(-self.cfg.CarryGrip * dt)
+	local done: { [Instance]: boolean } = {} -- each thing rides only what it stands on: the table before the rug under it
+	for _, kind in { "Table", "Train", "Rug" } do
+		local host = self:Find(kind)
+		local hp = host and host.PrimaryPart
+		if not (host and hp) then
+			continue
+		end
+		local hv = hp.AssemblyLinearVelocity
+		local go = math.abs(hv.X) >= 0.15 and math.abs(hv.X) <= self.cfg.PullFlingSpeed and hp.CFrame.UpVector.Y >= 0.94
+		local top = hp.Position.Y + hp.Size.Y / 2
+		local half = hp.Size.X / 2
+		for _, m in self.folder:GetChildren() do
+			local root = if m:IsA("Model") and m ~= host and m ~= held and not done[m] then m.PrimaryPart else nil
+			local what = m:GetAttribute("Kind")
+			if not root or root.Anchored or not RIDES[what] then
+				continue
+			end
+			if what == "Cake" and self.spearJoint then
+				continue
+			end
+			local base = (m :: Model):GetPivot().Position
+			local v = root.AssemblyLinearVelocity
+			-- resting: over the host, not falling or flying, upright enough to be standing, no higher than a stack
+			if math.abs(base.X - hp.Position.X) <= half and base.Y > top - 0.25 and base.Y < top + 3.2 then
+				done[m] = true
+				if not go or math.abs(v.Y) >= 2 then
+					continue
+				end
+				root.AssemblyLinearVelocity = Vector3.new(v.X + (hv.X - v.X) * k, v.Y, v.Z)
+			end
+		end
+	end
+end
+
 -- The toy train goes to and fro between Config.TrainFar and TrainNear, waiting a little at each end.
 function Session.StepTrain(self: Session, dt: number)
 	local m = self:Find("Train")
@@ -340,7 +414,15 @@ function Session.Build(self: Session)
 	f.Name = "Play"
 	self.folder = f
 	for _, it in Levels.Items(self.level) do
-		Looks.Dress(Props.Build(it.name, it.cf, f, it.opts), it.cf)
+		local m = Props.Build(it.name, it.cf, f, it.opts)
+		if RIDES[it.name] then
+			for _, p in m:GetChildren() do
+				if p:IsA("BasePart") then
+					p.CollisionGroup = Plane.RIDE
+				end
+			end
+		end
+		Looks.Dress(m, it.cf)
 	end
 	-- the one play plane: every loose prop (and the hand, below) moves only in it
 	local anchor = Plane.Anchor(f, self.cfg)
@@ -450,6 +532,8 @@ function Session.Build(self: Session)
 	self.latch = nil
 	self.latchPart = nil
 	self.catAt = -math.huge
+	self.ghost = false
+	self.ghostAt = -math.huge
 	self.trainDir = 1
 	self.trainWait = 0
 	self.gust = "calm"
@@ -834,6 +918,8 @@ function Session.Step(self: Session, dt: number)
 		end
 		-- the fork's tines caught behind the table's low rail or under its lip
 		self:StepHook(dt)
+		self:StepGhost()
+		self:StepCarry(dt)
 		self:StepYank(dt)
 		self:StepTrain(dt)
 		self:StepGust(dt)

@@ -148,6 +148,11 @@ builders.Chair = function(m, pv)
 		part(m, { name = "Spindle", size = Vector3.new(0.16, c.ChairBackY - seat - 0.5, 0.16), at = Vector3.new(hd - 0.2, seat + (c.ChairBackY - seat - 0.5) / 2, i * (w - 1.0) / 5), color = DARKWOOD, material = Enum.Material.Wood }, pv)
 	end
 	anchorAll(m)
+	for _, leg in m:GetChildren() do
+		if leg.Name == "Leg" then
+			(leg :: BasePart).CanCollide = false -- the rug slides in under the chair's legs
+		end
+	end
 end
 
 -- A long, thin rug. Slides on the polished floor (and under the chair, between its legs); grips what stands on it.

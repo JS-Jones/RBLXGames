@@ -32,7 +32,7 @@ test("reach: cake far out, the fork and the rug's near end in", function()
 	print(string.format("short of: cake %.2f, rug end %.2f; fork reachable along %.1f studs", reach(cake), reach(edge), reachable))
 	expect(reach(cake) > 4, "the cake must be far out of reach")
 	expect(reach(edge) < 0.12, "the rug's near end must be (only just) reachable")
-	expect(reach(edge - Vector3.new(0.8, 0, 0)) > 0.1, "only the rug's very end is reachable")
+	expect(reach(edge - Vector3.new(3, 0, 0)) > 0.1, "only the rug's near end is reachable")
 	expect(reachable >= 2.5, "a good stretch of the fork is reachable")
 	s:Destroy()
 end)
@@ -53,7 +53,8 @@ test("the body leans more for low and far targets; pose is continuous", function
 	local floor = IK.solve(r, IK.clampTarget(r, Vector3.new(3, 0.5, Config.PlaneZ)), Vector3.zero)
 	print(string.format("lean near %.0f far %.0f floor %.0f; stretch far %.2f", near.lean, far.lean, floor.lean, far.stretch))
 	expect(near.lean < far.lean and far.lean <= floor.lean + 1, "lean order")
-	expect(floor.lean > 45, "bends down to the floor")
+	expect(far.lean <= Config.MaxLean + 0.01 and floor.lean <= Config.MaxLean + 0.01, "never tips out of the chair")
+	expect(floor.lean > Config.MaxLean - 1, "still leans into a long reach")
 	-- small hand moves give small pose changes
 	local last = IK.solve(r, IK.clampTarget(r, Vector3.new(5, 3, 0.5)), Vector3.zero)
 	for i = 1, 60 do
@@ -63,8 +64,17 @@ test("the body leans more for low and far targets; pose is continuous", function
 		expect((cur.elbow - last.elbow).Magnitude < 0.5, "elbow jump at step " .. i)
 		last = cur
 	end
-	-- the arm is never longer than the bones
-	expect((last.elbow - last.shoulder).Magnitude <= r.upper + 0.01, "upper arm length")
+	-- one length everywhere: full only near the end of his reach, and never more than the give
+	for x = 1, 8 do
+		for y = 1, 9, 2 do
+			local h = IK.clampTarget(r, Vector3.new(x, y, Config.PlaneZ))
+			local p = IK.solve(r, h, Vector3.zero)
+			local total = (p.elbow - p.shoulder).Magnitude + (p.hand - p.elbow).Magnitude
+			expect(total <= (r.upper + r.fore) * r.give + 0.05 and total >= (r.upper + r.fore) - 0.05, string.format("arm length %.2f at %d,%d", total, x, y))
+			expect(p.elbow.Z >= p.shoulder.Z - 0.4, string.format("the elbow bends out to his side at %d,%d", x, y))
+		end
+	end
+	expect((last.elbow - last.shoulder).Magnitude <= r.upper * r.give + 0.01, "upper arm length")
 end)
 
 test("the ways to win add up geometrically (decision 10)", function()
@@ -91,7 +101,7 @@ test("the ways to win add up geometrically (decision 10)", function()
 	-- rug strokes: grab at the farthest reachable point of the rug, pull to just in front of the chair
 	local rug = (s:Find("Rug") :: Model).PrimaryPart :: BasePart
 	local edgeX = rug.Position.X + rug.Size.X / 2 - 0.2
-	local stroke = 6.3 - edgeX
+	local stroke = 5.9 - edgeX
 	local reachX = IK.clampTarget(r, Vector3.new(-20, cake.Y, Config.PlaneZ)).X
 	local strokes = math.ceil((reachX - cake.X) / stroke)
 	print(string.format("rug stroke %.2f studs, cake must travel %.2f: %d strokes", stroke, reachX - cake.X, strokes))

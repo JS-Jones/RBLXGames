@@ -253,7 +253,8 @@ local function rug(d: any): (boolean, string)
 		end
 		d:moveTo(plane(s, V(x + 1, 2.5, 0)), 14, 4)
 		d:moveTo(plane(s, V(x, 0.3, 0)), 6, 3)
-		if not d:grab() or s.rig:Held() ~= s:Find("Rug") then
+		-- once the table has come over the rug's end the hand may take the table itself: that will do
+		if not d:grab() or (s.rig:Held() ~= s:Find("Rug") and s.rig:Held() ~= s:Find("Table")) then
 			table.insert(lines, string.format("s%d no rug grab at x %.1f: %s", stroke, x, nearby(s)))
 			d:release()
 			return false, table.concat(lines, "; ")

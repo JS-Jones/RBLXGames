@@ -37,7 +37,7 @@ class IK:
         self.hip = np.array([c["HipX"], c["HipY"], c["HipZ"]])
         self.torso = c["TorsoLen"]
         self.upper, self.fore = c["UpperArm"], c["ForeArm"]
-        self.arm = self.upper + self.fore
+        self.arm = (self.upper + self.fore) * c.get("ArmStretch", 1)
         self.side = c["ShoulderSide"]
         self.maxLean = math.radians(c["MaxLean"])
         self.belly = np.array([c["HipX"] - c["BellyForward"], c["HipY"] + c["BellyUp"], c["HipZ"]])
@@ -233,7 +233,7 @@ class Mirror:
             static = [p for p in b["parts"] if p["anchored"]]
             moving = [p for p in b["parts"] if not p["anchored"]]
             for i, p in enumerate(static):
-                ct, ca = (1, 1) if k == "Chair" else (1, 3)
+                ct, ca = (1, 1) if k == "Chair" else (1, 3 | 4 | 64)
                 xml.append(geom_xml(p, np.zeros(3), f"{name}_{p['name']}_{i}", fric, 1.0, ct, ca))
             if moving:
                 dyn.append((name, b, moving))
@@ -408,6 +408,32 @@ class Mirror:
         if self.latch:
             hk = hk or "rail"
         return hk
+
+    def _step_carry(self, fdt):
+        """Session.StepCarry: things ride the table, train or rug they stand on."""
+        c = self.cfg
+        k = 1 - math.exp(-c["CarryGrip"] * fdt)
+        done = set()  # each thing rides only what it stands on: the table before the rug under it
+        for host in ("Table", "Train", "Rug"):
+            if host not in self.bodies:
+                continue
+            hv, hp = self.vel(host)[0], self.pos(host)
+            go = not (abs(hv) < 0.15 or abs(hv) > c["PullFlingSpeed"] or self.R(host)[1, 1] < 0.94)
+            p0 = self.bodies[host]["parts"][0]["size"]
+            top = hp[1] + p0[1] / 2
+            for n, info in self.bodies.items():
+                if info["kind"] not in ("Cake", "Plate", "Saucer", "Teacup") or n == self.held or n in done or not self._alive(n):
+                    continue
+                if n == "Cake" and self.spear_on:
+                    continue
+                q, v = self.pos(n), self.vel(n)
+                if abs(q[0] - hp[0]) <= p0[0] / 2 and top - 0.1 < q[1] < top + 3.7:
+                    done.add(n)
+                    if not go or abs(v[1]) >= 2:
+                        continue
+                    v = v.copy()
+                    v[0] += (hv - v[0]) * k
+                    self.set_vel(n, v)
 
     def _step_yank(self, fdt):
         """Session.StepYank: a fast pull wobbles the cake, a hard yank flings it."""
@@ -639,6 +665,8 @@ class Mirror:
                         self.m.geom_conaffinity[g] = 1 if n == self.held else 3
             return
         fork_held = self.held == "Fork"
+        ghost = getattr(self, "ghost", False)  # hooked: the fork and the hand pass the things on the table
+        riders = ("Cake", "Plate", "Saucer", "Teacup")
         for n in self.bodies:
             for g in self.geoms_of[n]:
                 name = self.gname(g)
@@ -656,6 +684,11 @@ class Mirror:
                     ct, ca = 16, 1 | hand_bit | 64
                 else:
                     ct, ca = 1, 1 | hand_bit | 32 | (4 if True else 0) | 64
+                if ghost:
+                    if n in ("Fork", "Hand"):
+                        ca &= ~1
+                    elif self.bodies[n]["kind"] in riders:
+                        ca &= ~(2 | 4 | 64)
                 self.m.geom_contype[g], self.m.geom_conaffinity[g] = ct, ca
 
     def candidate(self):
@@ -739,7 +772,11 @@ class Mirror:
         self.d.eq_active[self.held_eq] = 0
         self._set_hand_collide(n, True)
         if self.held_mode == "Rigid" and self._alive(n):
-            self.set_vel(n, self.vel("Hand") * self.cfg["ThrowBoost"])
+            v = self.vel("Hand")
+            sp = float(np.linalg.norm(v))
+            if sp >= self.cfg.get("ThrowMin", 0):
+                v = v / max(sp, 1e-6) * min(sp * self.cfg["ThrowBoost"], self.cfg.get("ThrowMax", 1e9))
+            self.set_vel(n, v)
         self.held = self.held_mode = self.held_eq = None
 
     def _alive(self, n):
@@ -803,6 +840,12 @@ class Mirror:
 
     def _frame(self, fdt):
         c = self.cfg
+        if getattr(self, "latch", None):
+            self.ghost_t = self.t
+        want = self.t - getattr(self, "ghost_t", -9) < c.get("GhostAfter", 0.5)
+        if want != getattr(self, "ghost", False):
+            self.ghost = want
+            self._collide_bits()
         if "Cat" in self.bodies and self.held == "Fork" and self.t - self.cat_t > c.get("CatRest", 0.8):
             cg = set(self.geoms_of["Cat"])
             for i in range(self.d.ncon):
@@ -846,6 +889,8 @@ class Mirror:
                         hk = "rail" if "Rail" in gname(b) else "lip"
         if self.new_rules and "PullFlingSpeed" in c and self.held != "Cake" and not self.spear_on:
             self._step_yank(fdt)
+        if c.get("CarryGrip"):
+            self._step_carry(fdt)
         # diagnostics (as Session.StepDiag)
         v = self.vel("Cake")
         if self.cake_v is not None:

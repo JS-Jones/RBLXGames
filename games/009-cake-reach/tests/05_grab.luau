@@ -43,6 +43,67 @@ test("candidate, rigid grab, release and throw", function()
 	s:Destroy()
 end)
 
+test("a flick throws by its fastest moment; a gentle let-go just drops", function()
+	local s = Session.new(workspace, Config)
+	local cup = s:Find("Teacup") :: Model
+	local root = cup.PrimaryPart :: BasePart
+	handAt(s, root.Position + Vector3.new(0, 0.4, 0))
+	expect(s.rig:Grab() and s.rig:Held() == cup, "took the cup")
+	table.insert(s.rig.trail, { t = os.clock(), v = Vector3.new(-25, 12, 0) }) -- the flick
+	s.rig.hand.AssemblyLinearVelocity = Vector3.new(-4, 0, 0) -- the hand has slowed by the time the button lifts
+	s.rig:Release()
+	local v = root.AssemblyLinearVelocity
+	expect(v.Magnitude > 40 and v.Magnitude <= Config.ThrowMax + 0.1 and v.X < 0 and v.Y > 0, "thrown hard: " .. tostring(v))
+	s:Reset()
+	cup = s:Find("Teacup") :: Model
+	root = cup.PrimaryPart :: BasePart
+	handAt(s, root.Position + Vector3.new(0, 0.4, 0))
+	expect(s.rig:Grab(), "again")
+	s.rig.hand.AssemblyLinearVelocity = Vector3.new(-3, 0, 0)
+	s.rig:Release()
+	expect(root.AssemblyLinearVelocity.Magnitude < 4, "put down gently")
+	s:Destroy()
+end)
+
+test("things on a pulled table come along; a yank leaves them", function()
+	local s = Session.new(workspace, Config)
+	local tbl = (s:Find("Table") :: Model).PrimaryPart :: BasePart
+	local cake = s:Cake() :: BasePart
+	local cup = (s:Find("Teacup") :: Model).PrimaryPart :: BasePart
+	tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0)
+	cake.AssemblyLinearVelocity = Vector3.zero
+	cup.AssemblyLinearVelocity = Vector3.zero
+	for _ = 1, 20 do
+		tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0)
+		s:StepCarry(1 / 60)
+	end
+	expect(cake.AssemblyLinearVelocity.X > 1.8 and cup.AssemblyLinearVelocity.X > 1.8, "cake and cup ride along: " .. cake.AssemblyLinearVelocity.X)
+	cake.AssemblyLinearVelocity = Vector3.zero
+	tbl.AssemblyLinearVelocity = Vector3.new(Config.PullFlingSpeed + 2, 0, 0)
+	s:StepCarry(1 / 60)
+	expect(cake.AssemblyLinearVelocity.X == 0, "a yank leaves it behind")
+	-- the rug under a pulled table doesn't hold the cake back
+	tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0);
+	((s:Find("Rug") :: Model).PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0.5, 0, 0)
+	for _ = 1, 10 do
+		tbl.AssemblyLinearVelocity = Vector3.new(2, 0, 0)
+		s:StepCarry(1 / 60)
+	end
+	expect(cake.AssemblyLinearVelocity.X > 1.8, "rides the table, not the rug under it")
+	-- hauling: the fork and hand pass what stands on the table, then touch it again
+	local PS = game:GetService("PhysicsService")
+	local grip = (s:Find("Fork") :: Model):FindFirstChild("Grip") :: BasePart
+	expect(PS:CollisionGroupsAreCollidable(grip.CollisionGroup, cake.CollisionGroup), "the fork touches the cake")
+	s.ghostAt = s.now
+	s:StepGhost()
+	expect(not PS:CollisionGroupsAreCollidable(grip.CollisionGroup, cake.CollisionGroup), "hauling: the fork passes the cake")
+	expect(PS:CollisionGroupsAreCollidable(grip.CollisionGroup, tbl.CollisionGroup), "but not the table")
+	s.now += 1
+	s:StepGhost()
+	expect(PS:CollisionGroupsAreCollidable(grip.CollisionGroup, cake.CollisionGroup), "and touches it again after")
+	s:Destroy()
+end)
+
 test("the fork is held where grabbed, on a pivot, pointing along the arm", function()
 	local s = Session.new(workspace, Config)
 	local fork = s:Find("Fork") :: Model

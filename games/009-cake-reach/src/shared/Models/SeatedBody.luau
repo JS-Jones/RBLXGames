@@ -153,10 +153,10 @@ function SeatedBody.new(cfg: Config): Character
 		local function arm(s: number, sh: Vector3, el: Vector3, hand: Vector3, upHint: Vector3, curl: number)
 			local tag = tagOf(s)
 			local du = el - sh
-			local su = clampf(du.Magnitude / ARM.Upper, 0.3, 1.25)
+			local su = clampf(du.Magnitude / ARM.Upper, 0.3, 1.35)
 			local wr = hand - (hand - el).Unit * HAND_IN
 			local dl = wr - el
-			local sl = clampf(dl.Magnitude / ARM.Fore, 0.3, 1.25)
+			local sl = clampf(dl.Magnitude / ARM.Fore, 0.3, 1.35)
 			local Fu = frameAlong(sh, du * s, upHint)
 			local Fl = frameAlong(el, dl * s, upHint)
 			place("Upper" .. tag, Fu, PV["Shoulder" .. tag], Vector3.new(su, 1 + (1 - su) * 0.3, 1 + (1 - su) * 0.3))

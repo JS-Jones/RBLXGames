@@ -18,11 +18,14 @@ local function at(x: number, y: number, z: number, yaw: number?): CFrame
 	return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw or 0), 0)
 end
 
-Layout.Chair = at(9.4, 0, 0.3)
 
 -- Every playable prop stands with its middle on the play plane z = Config.PlaneZ (owner decision 9).
 local Config = require(script.Parent.Parent.Config)
 local Z = Config.PlaneZ
+
+-- the chair sits behind the play plane, so his arm works in front of his lap and never through it
+Layout.Chair = at(Config.HipX, 0, Config.HipZ)
+
 local RUG_TOP = 0.2 + GAP
 local TABLE_X = Config.TableX
 local TABLE_TOP = RUG_TOP + Config.TableTopY + GAP

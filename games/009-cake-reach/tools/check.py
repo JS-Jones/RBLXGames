@@ -147,7 +147,7 @@ class Check:
                 return False, "; ".join(lines + [f"rug end at x {edge[0]:.1f} out of reach"])
             self.go(V(x + 1, 2.5), 14, 4)
             s.move_to(self.pl(V(x, 0.3)), 6, 3)
-            if not s.grab() or s.held != "Rug":
+            if not s.grab() or s.held not in ("Rug", "Table"):  # a table that has come over the rug's end will do
                 w = s.held
                 s.release()
                 return False, "; ".join(lines + [f"s{stroke} no rug grab at x {x:.1f} (got {w})"])

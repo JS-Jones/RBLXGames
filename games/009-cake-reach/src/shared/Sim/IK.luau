@@ -21,6 +21,7 @@ export type Rig = {
 	arm: number,
 	side: number,
 	maxLean: number,
+	give: number,
 	belly: Vector3,
 	bellyR: number,
 	pivot: Vector3,
@@ -52,9 +53,10 @@ function IK.rig(cfg: any): Rig
 		torsoLen = cfg.TorsoLen,
 		upper = cfg.UpperArm,
 		fore = cfg.ForeArm,
-		arm = cfg.UpperArm + cfg.ForeArm,
+		arm = (cfg.UpperArm + cfg.ForeArm) * (cfg.ArmStretch or 1), -- the longest reach
 		side = cfg.ShoulderSide,
 		maxLean = math.rad(cfg.MaxLean),
+		give = cfg.ArmStretch or 1,
 		belly = Vector3.new(cfg.HipX - cfg.BellyForward, cfg.HipY + cfg.BellyUp, cfg.HipZ),
 		pivot = Vector3.new(cfg.HipX - cfg.LeanPivotForward, cfg.LeanPivotY, cfg.HipZ),
 		mouth = Vector3.new(cfg.HipX - cfg.MouthForward, cfg.HipY + cfg.MouthUp, cfg.HipZ),
@@ -158,27 +160,33 @@ function IK.clampTarget(r: Rig, target: Vector3): Vector3
 	return t
 end
 
--- Two-bone IK with the elbow bending down and out (away from the body).
+local function smooth(e0: number, e1: number, x: number): number
+	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Two-bone IK. The arm keeps one length (both bones give together, at most r.give, only near full reach). The elbow
+-- swings OUT to his side, a little up, and higher the lower the hand: over his own knee, like a person reaching down
+-- from a chair. Measured against the body, lap and shins over the whole reach: the arm stays outside them.
 local function elbowOf(r: Rig, s: Vector3, h: Vector3): (Vector3, number)
 	local d = h - s
 	local len = d.Magnitude
-	local a, b = r.upper, r.fore
+	local rest = r.upper + r.fore
+	local k = math.clamp(len / (rest * 0.98), 1, r.give)
+	local a, b = r.upper * k, r.fore * k
 	local reach = math.clamp(len, math.abs(a - b) + 1e-3, a + b - 1e-3)
 	local dir = if len > 1e-4 then d / len else Vector3.new(-1, 0, 0)
 	local x = (a * a - b * b + reach * reach) / (2 * reach)
 	local y = math.sqrt(math.max(0, a * a - x * x))
-	-- bend direction: down and slightly out toward the camera, perpendicular to the arm
-	local hint = Vector3.new(0.35, -1, 0.45)
-	local perp = hint - dir * hint:Dot(dir)
-	if perp.Magnitude < 1e-4 then
-		perp = Vector3.new(0, 0, 1)
+	local side = if r.side >= 0 then Vector3.zAxis else -Vector3.zAxis
+	local out = side - dir * side:Dot(dir)
+	if out.Magnitude < 1e-3 then
+		out = UP - dir * UP:Dot(dir)
 	end
-	perp = perp.Unit
-	local stretch = math.clamp(len / (a + b), 0, 1)
-	if len >= a + b then
-		return s + dir * a, 1
-	end
-	return s + dir * x + perp * y, stretch
+	out = out.Unit
+	local up = dir:Cross(out) * (if r.side >= 0 then 1 else -1)
+	local ang = math.rad(15 + 40 * (1 - smooth(2.5, 4.5, h.Y)))
+	return s + dir * x + (out * math.cos(ang) + up * math.sin(ang)) * y, math.clamp(len / rest, 0, 1)
 end
 
 function IK.solve(r: Rig, hand: Vector3, look: Vector3): Pose

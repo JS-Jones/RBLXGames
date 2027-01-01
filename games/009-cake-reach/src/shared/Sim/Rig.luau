@@ -57,6 +57,7 @@ export type Rig = typeof(setmetatable({} :: {
 	pullFrom: number?,
 	grabLocal: Vector3,
 	grabAt: number,
+	trail: { { t: number, v: Vector3 } },
 	onGrab: ((Model) -> ())?,
 }, Rig))
 
@@ -135,6 +136,7 @@ function Rig.new(parent: Instance, cfg: any, ignore: { Instance }): Rig
 		pullFrom = nil,
 		grabLocal = Vector3.zero,
 		grabAt = 0,
+		trail = {},
 		onGrab = nil,
 	}, Rig)
 	self:Step(0)
@@ -409,9 +411,22 @@ function Rig.Release(self: Rig)
 	end
 	local m = self.held :: Model
 	local p = self.heldPart
+	-- the throw: the hand's fastest moment in the last Config.ThrowWindow seconds
 	local v = self.hand.AssemblyLinearVelocity
+	local now = os.clock()
+	for _, h in self.trail do
+		if now - h.t <= self.cfg.ThrowWindow and h.t >= self.grabAt and h.v.Magnitude > v.Magnitude then
+			v = h.v
+		end
+	end
+	table.clear(self.trail)
+	local thrown = v.Magnitude >= self.cfg.ThrowMin
 	for _, j in self.joints do
-		j:Destroy()
+		if thrown and j:IsA("NoCollisionConstraint") then
+			task.delay(0.3, j.Destroy, j) -- a thrown thing never bumps the hand on its way out
+		else
+			j:Destroy()
+		end
 	end
 	table.clear(self.joints)
 	self.longAlign = nil
@@ -420,14 +435,23 @@ function Rig.Release(self: Rig)
 	self.pullFrom = nil
 	self.held = nil
 	self.heldPart = nil
-	-- throw: small things keep the hand's speed, a touch more
 	if m:GetAttribute("Grab") == "Rigid" and p and p.Parent then
-		p.AssemblyLinearVelocity = v * self.cfg.ThrowBoost
+		if thrown then
+			p.AssemblyLinearVelocity = v.Unit * math.min(v.Magnitude * self.cfg.ThrowBoost, self.cfg.ThrowMax)
+		else
+			p.AssemblyLinearVelocity = self.hand.AssemblyLinearVelocity
+		end
 	end
 end
 
 function Rig.Step(self: Rig, _dt: number)
 	local cfg = self.cfg
+	-- the hand's recent speeds, for throwing
+	local t = os.clock()
+	table.insert(self.trail, { t = t, v = self.hand.AssemblyLinearVelocity })
+	while #self.trail > 0 and t - self.trail[1].t > cfg.ThrowWindow do
+		table.remove(self.trail, 1)
+	end
 	local a = self.align
 	a.MaxForce = cfg.HandForce
 	a.Responsiveness = cfg.HandResponse

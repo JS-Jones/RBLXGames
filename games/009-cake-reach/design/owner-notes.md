@@ -91,3 +91,15 @@ What it means: gibberish babble plays with his subtitles, and poking him gets si
 > when you are done with the singleplayer, we can actually have a multiplayer function for 2 people where each player controls 1 arm. this woudl require different levels
 
 What it means: the next big step after single player is finished. Not now. Two players share one body; the levels are built around needing both arms.
+
+**Owner, 2027-01-01 (after playing the ten-level build), verbatim:** "you can upload, show me all characters when you are done. The physics are alright, i want to be able to throw items better. Sometimes as im draggin the table, the items on the table just stay stationary in its spot which makes it hard sometimes."
+
+**Owner, a minute later, verbatim:** "the walrus also tilts why too much forward out of his chair when he is stretching"
+
+**Owner, next, verbatim (about the arms):** "thats fine, but arm should be changing in lenght as we are moving around. I want the arms to be realistic in movement meanign that they shouldnt be bending in weird ways clipping against the body" (read as: the arm should NOT change length; told the owner so)
+
+**Owner, next, verbatim:** "arms can stretch within realistic realms" (a small stretch at full reach, 12% at most; one length otherwise)
+
+**Owner, about Prudence, verbatim:** "thats fine but the hands need to be better, and make sure the legs are attached to the body"
+
+**Owner, new direction, verbatim:** "we still need a better game loop mechanics, so think about ways were we can add a prgression system, like they have to unlock characters along the way. Or lets make this a story more. So first start off with the cake, and then the walrus gets a phone call that they have to answer, so on and so forth." (I promised: a short chapter plan shown to the owner BEFORE building it.)

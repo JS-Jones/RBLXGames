@@ -22,10 +22,12 @@ local Plane = {}
 
 Plane.SHARD = "CakeShard"
 Plane.ROOM = "CakeRoom"
+Plane.RIDE = "CakeRide" -- what stands on tables (cake, china, books)
+Plane.GHOST = "CakeGhost" -- the fork and the hand while they haul: they pass what stands on the table
 
 function Plane.Groups()
 	pcall(function()
-		for _, g in { Plane.SHARD, Plane.ROOM } do
+		for _, g in { Plane.SHARD, Plane.ROOM, Plane.RIDE, Plane.GHOST } do
 			if not PhysicsService:IsCollisionGroupRegistered(g) then
 				PhysicsService:RegisterCollisionGroup(g)
 			end
@@ -33,6 +35,9 @@ function Plane.Groups()
 		PhysicsService:CollisionGroupSetCollidable(Plane.SHARD, "Default", false)
 		PhysicsService:CollisionGroupSetCollidable(Plane.SHARD, Plane.SHARD, false)
 		PhysicsService:CollisionGroupSetCollidable(Plane.SHARD, Plane.ROOM, true)
+		PhysicsService:CollisionGroupSetCollidable(Plane.SHARD, Plane.RIDE, false)
+		PhysicsService:CollisionGroupSetCollidable(Plane.SHARD, Plane.GHOST, false)
+		PhysicsService:CollisionGroupSetCollidable(Plane.GHOST, Plane.RIDE, false)
 	end)
 end
 
